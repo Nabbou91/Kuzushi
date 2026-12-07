@@ -407,3 +407,12 @@ body.onb-on .tabbar{display:none}
 .tile.tbtn{border:0;text-align:left;color:var(--ink);font:inherit;background:var(--s1)}
 .tile.tbtn[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--c)}
 a.btn{text-decoration:none}
+
+/* ---------- superséries ---------- */
+.ex.ss{box-shadow:inset 4px 0 0 var(--c)}
+.ssb{font-weight:700;color:var(--acc-t)}
+.sslink{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:6px 14px;font:600 12px var(--t);color:var(--ink3);text-align:center}
+.sslink[aria-pressed=true]{color:var(--acc-t);background:var(--acc-soft)}
+.sslink+.edrow{border-top:0}
+.edrow.ss{box-shadow:inset 3px 0 0 var(--c)}
+.exs .ex.ss+.ex.ss{margin-top:-4px}

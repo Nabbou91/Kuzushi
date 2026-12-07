@@ -160,7 +160,7 @@ function stopRunner(){ if (run) clearInterval(run.iv); run = null; $("#runner")?
 
 /* ============================== SAISIE DES SÉRIES ============================== */
 const standalone = () => window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-const exByIndex = i => cs().ex[+i];
+const exByIndex = i => exsToday(cs(), cur())[+i];
 function logSet(i, v){
   const x = cs(), ex = exByIndex(i), c = cur(), key = state.sel + ":" + ex.k, d = state.draft[key] || {};
   const kg = noLoad(ex) ? null : num(d.kg), r = num(d.r);
@@ -170,11 +170,16 @@ function logSet(i, v){
   const idx = arr.filter(z => z && z.done).length, before = JSON.stringify(arr);
   arr.splice(idx, arr.length - idx, {kg, r, rir:+v, done:true, t:Date.now()});
   putLog(c);
-  const es = exState(ex, c), allDone = x.ex.every(e => exState(e, c).done);
-  if (es.done) { const nx = x.ex.findIndex(e => !exState(e, c).done); state.open = nx < 0 ? null : nx; }
+  const L = exsToday(x, c), es = exState(ex, c), allDone = L.every(e => exState(e, c).done), grp = ssGroups(L)[+i];
+  let rest = ex.rest, label = ex.n, next = false;
+  if (grp) {
+    const g = grp.g, nx = g.slice(g.indexOf(+i) + 1).find(k => !exState(L[k], c).done);
+    if (nx != null) { state.open = nx; rest = 15; label = "Enchaîne : " + L[nx].n; next = true; }
+    else { const first = g.find(k => !exState(L[k], c).done), after = L.findIndex(e => !exState(e, c).done); state.open = first != null ? first : after < 0 ? null : after; rest = Math.max(...g.map(k => L[k].rest)); label = state.open != null ? L[state.open].n : ""; next = first == null; }
+  } else if (es.done) { const nx = L.findIndex(e => !exState(e, c).done); state.open = nx < 0 ? null : nx; label = L[state.open]?.n || ""; next = true; }
   render();
-  if (!allDone) startRest(ex.rest, es.done ? (x.ex[state.open]?.n || "") : ex.n, es.done); else { stopRest(); beep(2, 990); }
-  if (es.done && state.open != null) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60);
+  if (!allDone) startRest(rest, label, next); else { stopRest(); beep(2, 990); }
+  if (state.open != null && state.open !== +i) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60);
   toast(`Série ${idx + 1} : ${kg != null ? fk(kg) + " × " : ""}${r}${noLoad(ex) ? " " + repsLabel(ex) : ""}, réserve ${v >= 4 && ex.t !== "carry" ? "4+" : v}.`, "Annuler", () => { const c2 = cur(); c2.sets[ex.k] = JSON.parse(before); putLog(c2); if (!exState(ex, c2).done) state.open = +i; stopRest(); render(); });
 }
 
@@ -202,7 +207,6 @@ function startOnb(){
     disc:[], week:emptyWeek(), level:p.level || "inter", equip:p.equip || "complete", likes:p.likes || "", dislikes:p.dislikes || "", ai:p.ai || "claude"}};
   render(); scrollTo(0, 0);
 }
-const tokens = s => String(s || "").split(/[,;\n/]+| et /).map(t => slugify(t.trim())).filter(t => t.length >= 3);
 function finishOnb(withAI){
   const d = state.onb.d, p = P(), nSalle = Object.values(d.week).flat().filter(x => x === "salle").length;
   Object.assign(p, {name:String(d.name || "").trim(), sex:d.sex, age:num(d.age), height:num(d.height), goal:d.goal, rate:num(d.rate) || .5, goalW:num(d.goalW), activity:d.activity, level:d.level, equip:d.equip, likes:d.likes, dislikes:d.dislikes, ai:d.ai, blockStart:mondayOf(today()), reprise:false, kcalAdj:0});
@@ -247,6 +251,7 @@ function onClick(e){
   if (a === "tech-pos" || a === "tech-disc" || a === "tech-status") { sheetState.tech[a.slice(5)] = v; setPressed(b); return; }
   if (a === "tech-review") { sheetState.tech.review = v === "1"; setPressed(b); return; }
   if (a === "goal-target") { sheetState.goal.target = +v; setPressed(b); return; }
+  if (a === "swap-perm") { sheetState.swap.perm = v === "1"; setPressed(b); return; }
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
   switch (a) {
     case "tab": go(b.dataset.tab); break;
@@ -273,14 +278,14 @@ function onClick(e){
       break; }
     case "log": logSet(b.dataset.i, +v); break;
     case "edit-set": { const ex = exByIndex(b.dataset.i); state.edit = {k:ex.k, i:+b.dataset.j}; delete state.draft[state.sel + ":" + ex.k]; render(); break; }
-    case "edit-cancel": { const ex = cs().ex.find(z => z.k === state.edit?.k); state.edit = null; if (ex) delete state.draft[state.sel + ":" + ex.k]; render(); break; }
+    case "edit-cancel": { const ex = exsToday(cs(), cur()).find(z => z.k === state.edit?.k); state.edit = null; if (ex) delete state.draft[state.sel + ":" + ex.k]; render(); break; }
     case "del-set": { const ex = exByIndex(b.dataset.i), c = cur(); (c.sets[ex.k] || []).splice(state.edit.i, 1); state.edit = null; delete state.draft[state.sel + ":" + ex.k]; putLog(c); render(); toast("Série supprimée."); break; }
     case "clear-sess": openSheet(`<h2>Effacer la séance du jour ?</h2><p class="small">Toutes les séries de ${esc(cs().name)} notées aujourd'hui seront supprimées.</p><button class="btn block" style="margin-top:12px;background:var(--warn)" data-act="clear-go">Effacer</button>`); break;
     case "clear-go": delete DB.logs[logId(today(), state.sel)]; persist(); state.draft = {}; state.open = null; closeSheet(); stopRest(); render(); toast("Séance effacée."); break;
     /* modifier une séance de salle */
     case "ex-edit": exSheet(cs(), +b.dataset.i); break;
-    case "ex-up": case "ex-down": { const s = cs(), i = +b.dataset.i, j = a === "ex-up" ? i - 1 : i + 1; if (j < 0 || j >= s.ex.length) break; [s.ex[i], s.ex[j]] = [s.ex[j], s.ex[i]]; persist(); render(); break; }
-    case "ex-del": { const s = cs(), i = +b.dataset.i, gone = s.ex.splice(i, 1)[0]; persist(); render(); toast(`« ${gone.n} » retiré.`, "Annuler", () => { s.ex.splice(i, 0, gone); persist(); render(); }); break; }
+    case "ex-up": case "ex-down": { const s = cs(), i = +b.dataset.i, j = a === "ex-up" ? i - 1 : i + 1; if (j < 0 || j >= s.ex.length) break; [s.ex[i], s.ex[j]] = [s.ex[j], s.ex[i]]; fixSS(s); persist(); render(); break; }
+    case "ex-del": { const s = cs(), i = +b.dataset.i, gone = s.ex.splice(i, 1)[0]; fixSS(s); persist(); render(); toast(`« ${gone.n} » retiré.`, "Annuler", () => { s.ex.splice(i, 0, gone); persist(); render(); }); break; }
     case "ex-new": openSheet(`<h2>Exercice libre</h2><p class="small">Un exercice qui n'est pas dans le catalogue. ${aiName()} peut t'en expliquer l'exécution et régler les séries.</p>${field("free-n", "Nom", "", `maxlength="60" placeholder="Ex. : rotation au landmine"`)}<div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="free-go">Créer</button><button class="btn sm" data-act="free-go" data-v="ai">${I.claude}Avec ${aiName()}</button></div>`); break;
     case "free-go": case "pick-free": {
       const n = String(a === "pick-free" ? state.pick?.q : $("#free-n")?.value || "").trim().slice(0, 60); if (!n) { toast("Donne un nom à l'exercice."); break; }
@@ -299,7 +304,7 @@ function onClick(e){
     case "pick": pickSheet(v, b.dataset.i != null ? +b.dataset.i : null); setTimeout(() => $("#pick-q")?.focus(), 50); break;
     case "pick-g": state.pick.g = v; setPressed(b); drawPick(); break;
     case "pick-ex": { const s = cs(), e = exFromCat(k), p = state.pick; if (!e) break;
-      if (p.mode === "swap" && s.ex[p.i]) { const old = s.ex[p.i]; s.ex[p.i] = e; toast(`« ${old.n} » remplacé par « ${e.n} ».`); }
+      if (p.mode === "swap" && s.ex[p.i]) { const old = s.ex[p.i]; s.ex[p.i] = {...e, ss:old.ss}; const c = getLog(today(), s.id); if (c?.swap) { delete c.swap[old.k]; putLog(c); } toast(`« ${old.n} » remplacé par « ${e.n} ».`); }
       else { if (s.ex.some(z => z.k === e.k)) { toast("Déjà dans la séance."); break; } s.ex.push(e); toast(`« ${e.n} » ajouté.`); }
       persist(); closeSheet(); render(); break; }
     case "ai-ex": { const s = cs(), i = +b.dataset.i; sheetState.ai = {sid:s.id, i}; aiSend(promptExercise(s.ex[i].n, s.name)); openPaste("exercice"); break; }
@@ -340,7 +345,7 @@ function onClick(e){
     case "watch": importWatch(b.dataset.target); break;
     case "watch-go": { const w = parseShortcut($("#wpaste")?.value); if (!w) { $("#wmsg").textContent = "Je ne reconnais pas ces données. Relance le raccourci juste après ta séance, puis colle à nouveau."; break; } storeWatch(b.dataset.target, w); break; }
     /* IA, coach */
-    case "coach": { let extra = ""; const s = x || null; if (s && s.type === "salle") { const c = cur(); extra = `Séance ouverte : ${s.name}\n` + s.ex.map(ex => { const sg = suggest(ex, c); return `- ${ex.n} : ${ex.s} × ${rangeTxt(ex)} ${repsLabel(ex)}, réserve visée ${rirTxt(ex)}${noLoad(ex) ? "" : ", charge proposée " + (sg.kg ?? "à trouver")}`; }).join("\n"); } else if (s) extra = `Séance ouverte : ${s.name} (${subOf(s)}).`; openCoach("", extra); break; }
+    case "coach": { let extra = ""; const s = x || null; if (s && s.type === "salle") { const c = cur(); extra = `Séance ouverte : ${s.name}\n` + exsToday(s, c).map(ex => { const sg = suggest(ex, c); return `- ${ex.n} : ${ex.s} × ${rangeTxt(ex)} ${repsLabel(ex)}, réserve visée ${rirTxt(ex)}${noLoad(ex) ? "" : ", charge proposée " + (sg.kg ?? "à trouver")}`; }).join("\n"); } else if (s) extra = `Séance ouverte : ${s.name} (${subOf(s)}).`; openCoach("", extra); break; }
     case "coach-bilan": { const r = weekReview(); openCoach(`Fais le bilan de ma semaine en 6-8 lignes et donne-moi 2-3 ajustements concrets pour la semaine prochaine. Données : salle ${r.gym}/${r.gymPlan}, combat ${r.mat}/${r.matPlan}, cardio ${r.car}/${r.carPlan}, RPE moyen au combat ${r.rpe != null ? f1(r.rpe) : "inconnu"}, exercices en hausse ${r.up}, stables ${r.same}, en baisse ${r.down}. ${weightStats().msg}`); break; }
     case "coach-go": { const q = ($("#coachq")?.value || "").trim(); if (!q) { toast("Écris ta question."); break; } aiSend(promptCoach(q, sheetState.coachExtra || "")); setTimeout(closeSheet, 300); break; }
     case "close-sheet": closeSheet(); break;
@@ -367,6 +372,19 @@ function onClick(e){
       if (!p) { p = {id:uid("pain"), zone:z.zone, side:z.side, start:today(), end:null, lv:{}}; DB.pains.push(p); }
       p.lv[today()] = z.lv; p.end = null; state.draft = {}; persist(); closeSheet(); render(); toast(z.lv >= 6 ? "Noté. Les exercices qui chargent cette zone sont à remplacer aujourd'hui." : "Noté. Kuzushi allège les exercices concernés."); break; }
     case "pain-heal": { const p = DB.pains.find(x => x.id === sheetState.pain?.id); if (p) { p.end = today(); state.draft = {}; persist(); } closeSheet(); render(); toast("Guérie. Reprends progressivement."); break; }
+    /* remplacement, express, superséries */
+    case "swap": swapSheet(+b.dataset.i); break;
+    case "swap-go": { const s = cs(), i = sheetState.swap.i, plan = s.ex[i], e = exFromCat(k); if (!e || !plan) break;
+      if (sheetState.swap.perm) { s.ex[i] = {...e, ss:plan.ss}; const c = getLog(today(), s.id); if (c?.swap) { delete c.swap[plan.k]; putLog(c); } toast(`« ${plan.n} » remplacé par « ${e.n} » dans la séance.`); }
+      else { const c = cur(); c.swap = {...(c.swap || {}), [plan.k]:e}; putLog(c); toast(`Aujourd'hui : ${e.n} à la place de ${plan.n}.`); }
+      state.draft = {}; persist(); closeSheet(); render(); break; }
+    case "swap-undo": { const c = cur(), plan = cs().ex[sheetState.swap.i]; if (c.swap) delete c.swap[plan.k]; putLog(c); state.draft = {}; closeSheet(); render(); toast(`Retour à ${plan.n}.`); break; }
+    case "swap-all": { const i = sheetState.swap.i; closeSheet(); pickSheet("swap", i); break; }
+    case "express": { const c = cur(); c.express = v === "1"; putLog(c); state.open = null; state.draft = {}; render(); break; }
+    case "ss-link": { const s = cs(), i = +b.dataset.i, A = s.ex[i], B = s.ex[i + 1]; if (!A || !B) break;
+      if (A.ss && A.ss === B.ss) { const id = uid("ss"); for (let j = i + 1; j < s.ex.length && s.ex[j].ss === A.ss; j++) s.ex[j].ss = id; }
+      else { const id = A.ss || B.ss || uid("ss"); const old = B.ss; A.ss = id; for (let j = i + 1; j < s.ex.length && (j === i + 1 || (old && s.ex[j].ss === old)); j++) s.ex[j].ss = id; }
+      fixSS(s); persist(); render(); break; }
     /* techniques et objectif */
     case "tf": state.tf = v || ""; render(); break;
     case "tech-new": techSheet(null, v === "link" ? state.sub : null); setTimeout(() => $("#tq-n")?.focus(), 50); break;

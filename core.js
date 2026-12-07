@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -244,6 +244,18 @@ function cur(){ const s = state.sel; return getLog(today(), s) || {kind:s, date:
 const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < today()).sort((a, b) => a.date < b.date ? 1 : -1);
 function modifiers(c){ const w = blockWeek(), deload = w === 7, tired = c?.forme === "fatigue"; return {deload, tired, f:(deload ? .9 : 1) * (tired ? .95 : 1)}; }
 function setsToday(ex, c){ const m = modifiers(c); return m.deload ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : ex.s; }
+/* Exercices du jour : remplacements « juste aujourd'hui » et mode express appliqués. */
+function exsToday(x, c){ let L = x.ex.map(e => c?.swap?.[e.k] ? {...c.swap[e.k], ss:e.ss, from:e.k} : e); if (c?.express) L = L.slice(0, 3).map(e => ({...e, s:Math.min(e.s, 3), rest:Math.min(e.rest, 120), ss:null})); return L; }
+function ssGroups(L){ const out = {}; let letter = 0, i = 0; while (i < L.length) { if (L[i].ss && L[i + 1]?.ss === L[i].ss) { const g = []; let j = i; while (j < L.length && L[j].ss === L[i].ss) g.push(j++); const lt = String.fromCharCode(65 + letter++); g.forEach((k, n) => { out[k] = {lt, n:n + 1, g}; }); i = j; } else i++; } return out; }
+function fixSS(x){ x.ex.forEach((e, i) => { if (e.ss && x.ex[i - 1]?.ss !== e.ss && x.ex[i + 1]?.ss !== e.ss) e.ss = null; }); }
+const tokens = s => String(s || "").split(/[,;\n/]+| et /).map(t => slugify(t.trim())).filter(t => t.length >= 3);
+function alternatives(ex, x){
+  const p = P(), have = new Set(x.ex.map(e => e.k)), avoid = tokens(p.dislikes), ids = [];
+  const slots = Object.values(CATALOG.SLOT).filter(sl => Object.values(sl).some(a => a.includes(ex.k)));
+  [p.equip, "complete", "basique", "maison"].forEach(q => slots.forEach(sl => (sl[q] || []).forEach(id => ids.push(id))));
+  const c = catEx(ex.k); if (c) CATALOG.EX.filter(e => e.g === c.g).forEach(e => ids.push(e.id)); else CATALOG.EX.filter(e => e.t === ex.t && e.load === ex.load).forEach(e => ids.push(e.id));
+  return [...new Set(ids)].filter(id => id !== ex.k && !have.has(id) && !avoid.some(t => id.includes(t)) && !painFor({k:id})).slice(0, 4).map(catEx);
+}
 const doneSets = (c, ex) => ((c.sets || {})[ex.k] || []).filter(x => x && x.done);
 function lastSets(ex){ for (const d of exLogs(ex)) { const a = d.sets[ex.k].filter(x => x && x.done && (noLoad(ex) ? num(x.r) != null : num(x.kg) != null)); if (a.length) return {date:d.date, sets:a}; } return null; }
 function refBeforeBlock(ex){
@@ -360,7 +372,7 @@ function promptSession(s){
 }
 function promptCoach(q, extra = ""){
   const recent = allLogs().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 12).map(d => { const s = S(d.kind); if (!s) return "";
-    if (s.type === "salle") return `${d.date} salle ${s.name} (forme ${d.forme || "normal"}) : ` + s.ex.map(ex => { const a = doneSets(d, ex); return a.length ? ex.n + " " + a.map(x => (noLoad(ex) ? "" : x.kg + "×") + x.r + (x.rir != null ? " R" + x.rir : "")).join(", ") : ""; }).filter(Boolean).join(" ; ");
+    if (s.type === "salle") return `${d.date} salle ${s.name} (forme ${d.forme || "normal"}) : ` + exsToday(s, d).map(ex => { const a = doneSets(d, ex); return a.length ? ex.n + " " + a.map(x => (noLoad(ex) ? "" : x.kg + "×") + x.r + (x.rir != null ? " R" + x.rir : "")).join(", ") : ""; }).filter(Boolean).join(" ; ");
     return `${d.date} ${s.name}${d.minutes ? " " + d.minutes + " min" : ""}${d.rpe ? ", RPE " + d.rpe : ""}${d.tags?.length ? ", thèmes " + d.tags.join("/") : ""}${d.notes ? ", notes : " + String(d.notes).slice(0, 240) : ""}${d.watch?.avg ? `, FC moy. ${d.watch.avg} max ${d.watch.max}` : ""}`; }).filter(Boolean).join("\n");
   const ls = loadStats(), rd = readiness(checkin());
   return `${profileText()}\n${rd != null ? `Forme ce matin : ${f1(rd)}/5 (sommeil ${checkin().sleep}, fraîcheur ${checkin().fresh}, énergie ${checkin().energy}).\n` : ""}Charge d'entraînement (sRPE) : ${n0(ls.acute)} UA sur 7 jours, moyenne ${n0(ls.chronic)} UA par semaine sur 4 semaines${ls.ratio != null ? `, ratio ${f1(ls.ratio)}` : ""}.\nNutrition : environ ${n0(kcalFor(new Date().getDay()))} kcal et ${protFor()} g de protéines par jour. Semaine ${blockWeek()} de mon bloc de 12 semaines (décharge en semaine 7). Ma salle suit une double progression avec reps en réserve.\n${extra}\nDernières séances :\n${recent || "aucune notée"}\n\nMa question : ${q}\n\nRéponds en français, court et concret.`;
