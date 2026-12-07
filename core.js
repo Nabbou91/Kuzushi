@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.0.1";
+const VERSION = "2.1.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -101,10 +101,10 @@ const PDEF = {name:"", sex:"h", age:null, height:null, startW:null, startD:null,
   kcalManual:null, protManual:null, kcalAdj:0, hrmax:null, blockStart:null, reprise:false, coachNotes:"", weights:{}, comp:null,
   level:"inter", equip:"complete", ai:"claude", likes:"", dislikes:""};
 const emptyWeek = () => ({0:[],1:[],2:[],3:[],4:[],5:[],6:[]});
-function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, meta:{created:today()}}; }
+function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], meta:{created:today()}}; }
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
-  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, meta:o.meta || {}};
+  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], meta:o.meta || {}};
   if (o.logs && o.prof) return migrate1(o);
   return fresh();
 }
@@ -234,7 +234,7 @@ function weightStats(){
 /* ============================== MOTEUR DE CHARGE ============================== */
 const state = {tab:"jour", sub:null, sel:null, open:null, edit:null, draft:{}, mode:null, progEx:null, scroll:{}, pick:null, onb:null};
 const cs = () => S(state.sel);
-function cur(){ const s = state.sel; return getLog(today(), s) || {kind:s, date:today(), sets:{}, forme:"normal"}; }
+function cur(){ const s = state.sel; return getLog(today(), s) || {kind:s, date:today(), sets:{}, forme:lowReady() ? "fatigue" : "normal"}; }
 /* Historique d'un exercice : toutes séances confondues, pour qu'on puisse le déplacer d'une séance à l'autre. */
 const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < today()).sort((a, b) => a.date < b.date ? 1 : -1);
 function modifiers(c){ const w = blockWeek(), deload = w === 7, tired = c?.forme === "fatigue"; return {deload, tired, f:(deload ? .9 : 1) * (tired ? .95 : 1)}; }
@@ -247,7 +247,8 @@ function refBeforeBlock(ex){
   return ex.start ?? null;
 }
 function wasHard(ex, h){ if (!h) return false; const rs = h.sets.map(x => num(x.r) || 0), rirs = h.sets.map(x => x.rir).filter(x => x != null); return rs.some(r => r < ex.r[0]) || (rirs.length && Math.min(...rirs) < ex.rir[0] - 1); }
-function suggest(ex, c){
+function suggest(ex, c){ return painAdjust(ex, suggestReprise(ex, c)); }
+function suggestReprise(ex, c){
   const out = suggestBase(ex, c);
   if (!inReprise() || noLoad(ex)) return out;
   const w = blockWeek(), ref = refBeforeBlock(ex), h = lastSets(ex), inBlock = h && h.date >= blockStart(), m = modifiers(c);
@@ -340,7 +341,7 @@ function profileText(){
   const p = P(), ws = weightStats(), w = ws.a1 ?? ws.last ?? num(p.startW);
   const who = [p.name && `prénom ${p.name}`, p.sex === "f" ? "femme" : "homme", p.age && `${p.age} ans`, p.height && `${p.height} cm`, w && `${f1(w)} kg`, `objectif : ${GOALS[p.goal].toLowerCase()}${p.goal === "masse" || p.goal === "seche" ? ` (${f1(num(p.rate) || .5)} kg par semaine)` : ""}`, p.goalW && `poids visé ${p.goalW} kg`, `niveau ${({debutant:"débutant", inter:"intermédiaire", avance:"avancé"})[p.level] || "intermédiaire"} en musculation`, `matériel : ${({complete:"salle complète", basique:"salle basique (haltères, banc, barre de traction)", maison:"à la maison (haltères, élastiques, barre de traction)"})[p.equip] || "salle complète"}`].filter(Boolean).join(", ");
   const wk = ORDER.map(d => DAYN[d] + " : " + (daySess(d).filter(s => s.type !== "mobilite").map(s => s.type === "salle" ? "salle " + s.name : s.type === "combat" ? discOf(s).n + " (" + (CATALOG.MODES[s.mode] || CATALOG.MODES.normal).n.toLowerCase() + ")" : s.name).join(" + ") || "repos")).join(" ; ");
-  return `Je pratique le JJB et/ou le grappling no-gi, et la musculation. Moi : ${who}.\n${p.coachNotes ? "À savoir : " + p.coachNotes + "\n" : ""}${p.likes ? "Exercices que je veux garder : " + p.likes + "\n" : ""}${p.dislikes ? "Exercices à éviter : " + p.dislikes + "\n" : ""}Ma semaine : ${wk}.`;
+  return `Je pratique le JJB et/ou le grappling no-gi, et la musculation. Moi : ${who}.\n${p.coachNotes ? "À savoir : " + p.coachNotes + "\n" : ""}${activePains().length ? "Douleurs en cours : " + activePains().map(x => `${ZONES[x.zone].n.toLowerCase()}${x.side && x.side !== "deux" ? " " + x.side : ""} ${painLevel(x)}/10 depuis le ${fmtDate(x.start, {day:"numeric", month:"long"})}`).join(", ") + "\n" : ""}${p.likes ? "Exercices que je veux garder : " + p.likes + "\n" : ""}${p.dislikes ? "Exercices à éviter : " + p.dislikes + "\n" : ""}Ma semaine : ${wk}.`;
 }
 function promptExercise(name, sessName){
   return `${profileText()}\n\nJe veux ajouter l'exercice « ${name} » à ma séance de salle${sessName ? " « " + sessName + " »" : ""}.\n1. Explique-moi comment bien l'exécuter (placement, mouvement, erreurs fréquentes, ce que je dois sentir).\n2. Dis-moi ce qu'il apporte pour le JJB et le grappling.\n3. Propose les séries, reps, réserve et repos adaptés à mon objectif.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Kuzushi :\n\`\`\`json\n{"kuzushi":"exercice",${EX_JSON.slice(1)}\n\`\`\`\n${EX_RULES}`;
@@ -356,7 +357,8 @@ function promptCoach(q, extra = ""){
   const recent = allLogs().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 12).map(d => { const s = S(d.kind); if (!s) return "";
     if (s.type === "salle") return `${d.date} salle ${s.name} (forme ${d.forme || "normal"}) : ` + s.ex.map(ex => { const a = doneSets(d, ex); return a.length ? ex.n + " " + a.map(x => (noLoad(ex) ? "" : x.kg + "×") + x.r + (x.rir != null ? " R" + x.rir : "")).join(", ") : ""; }).filter(Boolean).join(" ; ");
     return `${d.date} ${s.name}${d.minutes ? " " + d.minutes + " min" : ""}${d.rpe ? ", RPE " + d.rpe : ""}${d.tags?.length ? ", thèmes " + d.tags.join("/") : ""}${d.notes ? ", notes : " + String(d.notes).slice(0, 240) : ""}${d.watch?.avg ? `, FC moy. ${d.watch.avg} max ${d.watch.max}` : ""}`; }).filter(Boolean).join("\n");
-  return `${profileText()}\nNutrition : environ ${n0(kcalFor(new Date().getDay()))} kcal et ${protFor()} g de protéines par jour. Semaine ${blockWeek()} de mon bloc de 12 semaines (décharge en semaine 7). Ma salle suit une double progression avec reps en réserve.\n${extra}\nDernières séances :\n${recent || "aucune notée"}\n\nMa question : ${q}\n\nRéponds en français, court et concret.`;
+  const ls = loadStats(), rd = readiness(checkin());
+  return `${profileText()}\n${rd != null ? `Forme ce matin : ${f1(rd)}/5 (sommeil ${checkin().sleep}, fraîcheur ${checkin().fresh}, énergie ${checkin().energy}).\n` : ""}Charge d'entraînement (sRPE) : ${n0(ls.acute)} UA sur 7 jours, moyenne ${n0(ls.chronic)} UA par semaine sur 4 semaines${ls.ratio != null ? `, ratio ${f1(ls.ratio)}` : ""}.\nNutrition : environ ${n0(kcalFor(new Date().getDay()))} kcal et ${protFor()} g de protéines par jour. Semaine ${blockWeek()} de mon bloc de 12 semaines (décharge en semaine 7). Ma salle suit une double progression avec reps en réserve.\n${extra}\nDernières séances :\n${recent || "aucune notée"}\n\nMa question : ${q}\n\nRéponds en français, court et concret.`;
 }
 /* Réponse collée : on prend le premier bloc JSON qui contient "kuzushi". */
 function parseAI(txt){
@@ -375,4 +377,77 @@ function cleanEx(o){
     bar:typeof o.bar === "boolean" ? o.bar : !!base.bar, s:clamp(Math.round(num(o.s) || base.s || 3), 1, 8), r:pair(o.r, 1, 200, base.r || [8,12]), rir:pair(o.rir, 0, 5, base.rir || [1,2]),
     rest:clamp(Math.round(num(o.rest) || base.rest || 90), 15, 600), step:clamp(num(o.step) || base.step || 2.5, .5, 25), u:["s","m"].includes(o.u) ? o.u : (base.u || ""),
     cue:String(o.cue || base.cue || "").slice(0, 700), tips:(Array.isArray(o.tips) ? o.tips : []).map(x => String(x).slice(0, 300)).filter(Boolean).slice(0, 6), src:"ia"};
+}
+
+/* ============================== CHARGE D'ENTRAÎNEMENT (sRPE de Foster) ==============================
+   Charge d'une séance = durée (min) × intensité ressentie (1-10), en unités arbitraires (UA).
+   Ratio aigu/chronique = charge des 7 derniers jours / moyenne hebdomadaire des 28 derniers jours.
+   Repères usuels : 0,8 à 1,3 stable ; au-delà de 1,5, hausse brutale associée à plus de blessures. C'est un indicateur, pas un diagnostic. */
+const RPE_DEF = s => s.type === "salle" ? 6 : s.type === "combat" ? ({normal:7, sparring:8, technique:4, flow:4, open:6})[s.mode] || 7 : s.type === "cardio" ? ({"4x4":8, z2:4, rounds:8, frac:8, libre:6})[s.proto] || 6 : 2;
+function logLoad(l){
+  const s = S(l.kind); if (!s || s.type === "mobilite") return 0;
+  let min;
+  if (s.type === "salle") {
+    const t = []; let any = false;
+    Object.values(l.sets || {}).forEach(a => (a || []).forEach(x => { if (x && x.done) { any = true; if (x.t) t.push(x.t); } }));
+    if (!any) return 0;
+    const span = t.length > 1 ? Math.round((Math.max(...t) - Math.min(...t)) / 6e4) + 10 : null;
+    min = num(l.minutes) ?? l.watch?.min ?? span ?? num(s.dur) ?? 60;
+  } else {
+    if (!(l.done || l.rpe || l.minutes || l.watch || l.notes || l.tags?.length)) return 0;
+    min = num(l.minutes) ?? l.watch?.min ?? num(s.dur) ?? 60;
+  }
+  return min * (num(l.rpe) || RPE_DEF(s));
+}
+function loadsByDay(){ const m = {}; allLogs().forEach(l => { const v = logLoad(l); if (!v) return; const t = S(l.kind).type; (m[l.date] ||= {salle:0, combat:0, cardio:0})[t] += v; }); return m; }
+function loadStats(){
+  const m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0;
+  const sum = (a, b) => { let x = 0; for (let i = a; i <= b; i++) x += tot(m[addDays(today(), -i)]); return x; };
+  const acute = sum(0, 6), chronic = sum(0, 27) / 4, first = Object.keys(m).sort()[0], days = first ? dayDiff(today(), first) + 1 : 0;
+  const ratio = chronic > 0 && days >= 21 ? acute / chronic : null;
+  const weeks = [5,4,3,2,1,0].map(w => { const mon = addDays(mondayOf(today()), -7 * w), o = {mon, salle:0, combat:0, cardio:0}; for (let i = 0; i < 7; i++) { const d = m[addDays(mon, i)]; if (d) { o.salle += d.salle; o.combat += d.combat; o.cardio += d.cardio; } } return o; });
+  let zone = "calibrage", msg = `Encore ${Math.max(1, 21 - days)} jour${21 - days > 1 ? "s" : ""} de séances notées pour comparer ta semaine à ton mois.`;
+  if (ratio != null) {
+    const pc = Math.round((ratio - 1) * 100);
+    if (ratio > 1.5) { zone = "trop"; msg = `Charge des 7 derniers jours ${pc} % au-dessus de ta moyenne du mois : c'est dans ces hausses brutales que les blessures arrivent. Allège les 3 prochains jours : tapis en flow, salle en mode fatigué.`; }
+    else if (ratio > 1.3) { zone = "haute"; msg = `Charge en hausse de ${pc} % sur ta moyenne du mois. Garde un tapis en flow cette semaine ou passe la salle en mode fatigué.`; }
+    else if (ratio < .8) { zone = "basse"; msg = "Semaine plus légère que ton habitude : parfait si c'est voulu (décharge, compét, repos). Sinon, reprends progressivement."; }
+    else { zone = "ok"; msg = "Charge stable par rapport à ton mois : ton corps suit. Continue."; }
+  }
+  return {acute, chronic, ratio, days, weeks, zone, msg};
+}
+
+/* ============================== BILAN DU MATIN ============================== */
+const CHECK = [["sleep","Sommeil",["Très mauvais","Mauvais","Moyen","Bon","Excellent"]],["fresh","Fraîcheur",["Très courbaturé","Courbaturé","Moyen","Frais","Très frais"]],["energy","Énergie",["À plat","Faible","Moyenne","Bonne","Au top"]]];
+const checkin = (d = today()) => (DB.checkins || {})[d] || null;
+const ckDone = c => !!c && CHECK.every(([k]) => c[k]);
+const readiness = c => ckDone(c) ? (c.sleep + c.fresh + c.energy) / 3 : null;
+const lowReady = () => { const r = readiness(checkin()); return r != null && r <= 2.34; };
+function readyAvg(days = 7){ const v = []; for (let i = 0; i < days; i++) { const r = readiness(checkin(addDays(today(), -i))); if (r != null) v.push(r); } return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+
+/* ============================== DOULEURS ============================== */
+const ZONES = {
+  cou:{n:"Cou", x:100, y:58, p:["cou-","nuque","shrug","zercher","front-squat"]},
+  epaule:{n:"Épaule", x:62, y:72, p:["developpe","dips","push-press","snatch","pompes","elevations","barre-au-front","traction","montee-de-corde","oiseau"]},
+  coude:{n:"Coude", x:53, y:120, p:["curl","barre-au-front","extension-triceps","dips","traction","montee-de-corde"]},
+  main:{n:"Poignet et doigts", x:53, y:164, p:["clean","snatch","front-squat","farmer","suspension","pinch","corde","zercher","rowing","souleve","curl"]},
+  cotes:{n:"Côtes", x:118, y:108, p:["roue","crunch","pallof","releves","zercher","sandbag","developpe-couche","dips"]},
+  dos:{n:"Bas du dos", x:100, y:142, p:["souleve","good-morning","pendlay","rowing-barre","squat-high-bar","clean","snatch","swing","extension-lombaire","sandbag","zercher"]},
+  hanche:{n:"Hanche et aine", x:86, y:166, p:["adducteur","fente","squat","sandbag-a-l-epaule","step-up"]},
+  genou:{n:"Genou", x:84, y:224, p:["squat","fente","presse","leg-extension","box-jump","jump","step-up","nordic","leg-curl"]},
+  cheville:{n:"Cheville", x:84, y:280, p:["box-jump","jump","fentes-marchees","mollets","farmer"]}
+};
+const SIDES = {gauche:"gauche", droite:"droite", deux:"des deux côtés"};
+const activePains = () => (DB.pains || []).filter(x => !x.end);
+const painLevel = x => { const e = Object.entries(x.lv || {}).sort((a, b) => a[0] < b[0] ? -1 : 1); return e.length ? e[e.length - 1][1] : 0; };
+const painDays = x => dayDiff(today(), x.start) + 1;
+const needsDoctor = x => { const l = painLevel(x), d = painDays(x); return l >= 7 || (d >= 4 && l >= 4) || (d >= 14 && l >= 2); };
+function painFor(ex){ let best = null; activePains().forEach(x => { const z = ZONES[x.zone]; if (z && z.p.some(t => ex.k.includes(t))) { const l = painLevel(x); if (l >= 3 && (!best || l > best.level)) best = {level:l, zone:z.n, pain:x}; } }); return best; }
+function painAdjust(ex, out){
+  const pn = painFor(ex); if (!pn) return out;
+  const hard = pn.level >= 6, why = ` Douleur ${pn.zone.toLowerCase()} (${pn.level}/10) : `;
+  if (noLoad(ex)) return {...out, reps:out.reps != null ? Math.max(ex.r[0], out.reps - repStep(ex)) : out.reps, why:out.why + why + (hard ? "remplace l'exercice ou saute-le." : "moins de reps et une de plus en réserve.")};
+  if (out.kg == null) return {...out, why:out.why + why + (hard ? "remplace l'exercice ou saute-le." : "prends plus léger que d'habitude.")};
+  const kg = rnd(out.kg * (hard ? .8 : .9), ex.step);
+  return {...out, kg, why:out.why + why + (hard ? `charge −20 % (${fk(kg)} kg). Mieux : remplace l'exercice.` : `charge −10 % (${fk(kg)} kg), une rep de plus en réserve. Arrête si la douleur monte.`)};
 }

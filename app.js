@@ -240,6 +240,8 @@ function onClick(e){
   if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = isNaN(+v) || v === "" ? v : +v; persist(); render(); return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
+  if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
+  if (a === "pain-zone") { sheetState.pain.zone = v; document.querySelectorAll('.body .hot').forEach(g => g.classList.toggle("on", g.dataset.v === v)); document.querySelectorAll('#pz .chip').forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === v))); return; }
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
   switch (a) {
     case "tab": go(b.dataset.tab); break;
@@ -350,6 +352,16 @@ function onClick(e){
     case "restart-block": P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; persist(); render(); toast("Bloc relancé : semaine 1, reprise à 70 %."); break;
     case "reprise-off": P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); break;
     case "new-block": P().blockStart = mondayOf(today()); P().reprise = false; state.draft = {}; persist(); render(); toast("Nouveau bloc : semaine 1."); break;
+    /* bilan du matin, douleurs */
+    case "ck": { const c = (DB.checkins[today()] ||= {}); c[b.dataset.f] = +v; if (ckDone(c)) state.ckEdit = false; persist(); render(); if (ckDone(c) && lowReady()) toast("Forme basse : salle en mode fatigué aujourd'hui."); break; }
+    case "ck-edit": state.ckEdit = true; render(); break;
+    case "pain-new": painSheet(null); break;
+    case "pain-edit": painSheet((DB.pains || []).find(p => p.id === k)); break;
+    case "pain-save": { const z = sheetState.pain; if (!z.zone) { toast("Touche la zone qui fait mal."); break; } if (!z.lv) { toast("Indique l'intensité."); break; }
+      let p = z.id ? DB.pains.find(x => x.id === z.id) : null;
+      if (!p) { p = {id:uid("pain"), zone:z.zone, side:z.side, start:today(), end:null, lv:{}}; DB.pains.push(p); }
+      p.lv[today()] = z.lv; p.end = null; state.draft = {}; persist(); closeSheet(); render(); toast(z.lv >= 6 ? "Noté. Les exercices qui chargent cette zone sont à remplacer aujourd'hui." : "Noté. Kuzushi allège les exercices concernés."); break; }
+    case "pain-heal": { const p = DB.pains.find(x => x.id === sheetState.pain?.id); if (p) { p.end = today(); state.draft = {}; persist(); } closeSheet(); render(); toast("Guérie. Reprends progressivement."); break; }
     /* configuration initiale */
     case "onb-restart": openSheet(`<h2>Refaire la configuration ?</h2><p class="small">Tes séances et ta semaine seront remplacées par un nouveau programme. Ton historique, tes charges et tes pesées sont gardés.</p><button class="btn block" style="margin-top:12px" data-act="onb-go">Recommencer</button>`); break;
     case "onb-go": closeSheet(); startOnb(); break;

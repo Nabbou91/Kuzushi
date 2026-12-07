@@ -31,13 +31,16 @@ const field = (id, label, val, attrs = "", unit = "") => `<div class="field"><la
 function dayTips(dow){
   const x = daySess(dow).filter(s => s.type !== "mobilite"), T = [];
   const salle = x.some(s => s.type === "salle"), combat = x.filter(s => s.type === "combat"), cardio = x.some(s => s.type === "cardio");
-  if (!x.length) return ["Jour de repos : une marche de 20 à 30 min si tu veux, rien d'intense. Mange normalement, c'est aujourd'hui que tu récupères."];
+  const P_ = activePains(), out = [];
+  P_.forEach(p => out.push(`Douleur ${ZONES[p.zone].n.toLowerCase()} (${painLevel(p)}/10) : préviens tes partenaires, évite les positions qui la chargent et passe en flow si ça tire.`));
+  if (lowReady() && x.length) out.push("Forme basse ce matin : la salle passe en mode fatigué, et garde le tapis en flow.");
+  if (!x.length) return [...out, "Jour de repos : une marche de 20 à 30 min si tu veux, rien d'intense. Mange normalement, c'est aujourd'hui que tu récupères."];
   T.push("Un vrai repas 2 à 3 h avant ta première séance, puis protéines et glucides dans l'heure qui suit.");
   if (salle && combat.length) T.push("Salle d'abord, au moins 3 à 4 h avant le tapis. Jamais l'échec : garde 2 à 3 reps en réserve sur les gros mouvements.");
   if (combat.filter(hard).length >= 2) T.push("Deux séances de tapis intenses : garde la deuxième en flow.");
   if (salle && cardio) T.push("Salle et cardio le même jour : la salle d'abord, ou 6 h d'écart.");
-  if (combat.length && !salle) T.push("Pas de salle aujourd'hui : tu peux donner plus au tapis.");
-  return T;
+  if (combat.length && !salle && !lowReady()) T.push("Pas de salle aujourd'hui : tu peux donner plus au tapis.");
+  return [...out, ...T];
 }
 function blockNote(){
   const w = blockWeek();
@@ -78,6 +81,7 @@ function renderJour(){
   <header class="top"><div><div class="eyebrow">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}</div><h1>Aujourd'hui</h1></div>
     <div class="ring" title="Semaine ${w} du bloc"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}"/></svg><b>S${Math.max(1, w)}</b><small>sur 12</small></div></header>
   ${installCard()}
+  ${checkinCard()}${painsCard()}${loadAlert()}
   <button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b>${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b>${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
@@ -130,7 +134,7 @@ function exCard(ex, i, c){
   const arr = c.sets[ex.k] || [], dn = arr.filter(x => x && x.done);
   const loadShown = nl ? null : dn.length ? num(dn[dn.length-1].kg) : sug.kg;
   const right = nl ? `<span class="ld">${rangeTxt(ex)}<small>${repsLabel(ex)}</small></span>` : `<span class="ld">${loadShown != null ? fk(loadShown) : "?"}<small>${unitShort(ex)}</small></span>`;
-  const head = `<button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${open}"><span class="badge">${es.done ? I.check : i + 1}</span><span><span class="nm">${esc(ex.n)}</span><span class="mt">${es.n} × ${rangeTxt(ex)} ${repsLabel(ex)} · réserve ${rirTxt(ex)}${ex.t === "explo" ? " · vite" : ""}</span></span><span>${right}<span class="pips">${Array.from({length:es.n}, (_, j) => `<i class="${j < es.d ? "f" : ""}"></i>`).join("")}</span></span></button>`;
+  const head = `<button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${open}"><span class="badge">${es.done ? I.check : i + 1}</span><span><span class="nm">${esc(ex.n)}</span><span class="mt">${es.n} × ${rangeTxt(ex)} ${repsLabel(ex)} · réserve ${rirTxt(ex)}${ex.t === "explo" ? " · vite" : ""}${painFor(ex) ? " · douleur" : ""}</span></span><span>${right}<span class="pips">${Array.from({length:es.n}, (_, j) => `<i class="${j < es.d ? "f" : ""}"></i>`).join("")}</span></span></button>`;
   if (!open) return `<article class="ex ${cls}" id="ex${i}">${head}</article>`;
   const dft = draftFor(ex, c, sug, lv), editing = state.edit && state.edit.k === ex.k, u = repsLabel(ex);
   const setsHtml = arr.map((s, j) => s && s.done ? `<button class="ds" data-act="edit-set" data-i="${i}" data-j="${j}" aria-label="Modifier la série ${j+1}"><span class="sn">S${j+1}</span><b>${nl ? "" : fk(num(s.kg)) + " × "}${esc(s.r)}<small> ${nl || ex.t === "carry" ? u : ""}</small></b><span class="r">${s.rir != null ? (ex.t === "carry" ? ["au bout","5 m de marge","10 m de marge","20 m+ de marge"][s.rir] : "réserve " + (s.rir >= 4 ? "4+" : s.rir)) : ""}</span></button>` : "").join("");
@@ -149,7 +153,8 @@ function exCard(ex, i, c){
       ${editing ? `<button class="btn sm line block" style="margin-top:10px;color:var(--warn)" data-act="del-set" data-i="${i}">Supprimer cette série</button>` : ""}
     </div>` : "";
   const tips = (ex.tips || []).length ? `<ul class="tips" style="margin-top:6px">${ex.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
-  return `<article class="ex ${cls}" id="ex${i}">${head}<div class="exb">
+  const pn = painFor(ex), painHtml = pn ? `<div class="${pn.level >= 6 ? "alert" : "note"}" style="margin:0 0 10px"><b>Douleur ${esc(pn.zone.toLowerCase())} (${pn.level}/10).</b> ${pn.level >= 6 ? "Remplace cet exercice aujourd'hui." : "Charge allégée, arrête si ça monte."}${pn.level >= 6 ? ` <button class="linkbtn" data-act="pick" data-v="swap" data-i="${i}">Remplacer</button>` : ""}</div>` : "";
+  return `<article class="ex ${cls}" id="ex${i}">${head}<div class="exb">${painHtml}
     ${nl ? `<div class="load"><span class="k">Objectif</span><div class="big">${esc(sug.reps ?? rangeTxt(ex))}<small>${u}</small></div><p class="why">${esc(sug.why)}</p></div>` :
     `<div class="load"><span class="k">${dn.length ? "Prochaine série" : "Charge du jour"}</span><div class="big">${dft.kg != null ? fk(dft.kg) : "?"}<small>${unitOf(ex)}</small></div>
       ${ex.bar && dft.kg != null ? barbell(dft.kg) : ""}
@@ -187,7 +192,8 @@ function finishCard(c, x){
   const mob = sessions("mobilite")[0];
   return `<div class="finish"><h2 class="h2" style="margin:0">Séance terminée</h2><p class="sub">Bien joué. Voilà ce que tu as fait.</p>
     <div class="tiles"><div class="tile"><span>Durée</span><b>${dur ?? "–"}<small> min</small></b></div><div class="tile"><span>Tonnage</span><b>${(vol/1000).toLocaleString("fr-FR", {maximumFractionDigits:1})}<small> t</small></b></div><div class="tile"><span>Records</span><b>${recs}</b></div></div>
-    <p class="small">Records : exercices où ton max estimé dépasse ta meilleure séance précédente.</p></div>
+    <p class="small">Records : exercices où ton max estimé dépasse ta meilleure séance précédente.</p>
+    <div class="field" style="margin-top:14px"><label>Séance ressentie</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(c.rpe) === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div></div>
     <div class="sec">${watchBlock(today() + "_" + x.id, c.watch)}</div>
     ${mob ? `<button class="btn sm sec block" style="margin-top:10px" data-act="open" data-k="${mob.id}">${I.stretch}${esc(mob.name)}</button>` : ""}`;
 }
@@ -395,7 +401,8 @@ function renderProgres(){
   const rec = hist.reduce((m, h) => h.e > (m?.e || 0) ? h : m, null), nl = ex && noLoad(ex);
   view().innerHTML = `
   <header class="top"><div><div class="eyebrow">Depuis le ${esc(fmtDate(r.mon, {weekday:"long", day:"numeric", month:"long"}))}</div><h1>Progrès</h1></div><button class="ibtn" data-act="coach-bilan" aria-label="Bilan avec ${aiName()}">${I.claude}</button></header>
-  <div class="card"><h3 class="h3">Ta semaine</h3>
+  ${loadCard()}
+  <div class="card" style="margin-top:10px"><h3 class="h3">Ta semaine</h3>
     <div class="tiles"><div class="tile"><span>Salle</span><b>${r.gym}<small> / ${r.gymPlan}</small></b></div><div class="tile"><span>Tapis</span><b>${r.mat}<small> / ${r.matPlan}</small></b></div><div class="tile"><span>Cardio</span><b>${r.car}<small> / ${r.carPlan}</small></b></div></div>
     <div class="tiles"><div class="tile"><span>En hausse</span><b style="color:var(--green-t)">${r.up}</b></div><div class="tile"><span>Stables</span><b>${r.same}</b></div><div class="tile"><span>En baisse</span><b style="color:var(--warn)">${r.down}</b></div></div>
     <p class="small">Exercices comparés à leur séance précédente, d'après ton max estimé.${r.rpe != null ? ` Intensité moyenne au tapis : ${f1(r.rpe)} sur 10.` : ""}</p>
@@ -417,6 +424,7 @@ const MENU = [
   ["moi","Mon profil","Âge, taille, poids, bloc, compét",I.user,"var(--salle)"],
   ["ia","Claude ou ChatGPT","Ton assistant pour les conseils et les programmes",I.claude,"var(--jjb)"],
   ["montre","Apple Watch","Le raccourci qui envoie tes données",I.watch,"var(--red)"],
+  ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],
   ["regles","Comment ça marche","Réserve, progression, bloc, douleurs",I.rules,"var(--cardio)"],
   ["donnees","Sauvegarde","Exporter ou restaurer tes données",I.save,"var(--souple)"],
   ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
@@ -484,6 +492,11 @@ function renderProfil(){
         <p class="small">Après la séance : lance le raccourci, ouvre la séance dans Kuzushi, touche « Importer la séance ». La séance est repérée toute seule (les moments au-dessus de 100 bpm).</p></section>
       <section class="sec"><h2>Ta FC max</h2><div class="card">${stepper(`data-act="p-step" data-f="hrmax"`, hrmax(), "bpm", -1, 1, "Fréquence cardiaque maximale")}
         <p class="small">Par défaut : 220 moins ton âge. Si la montre t'a déjà mesuré plus haut, mets ce chiffre : les zones seront plus justes.</p></div></section>`;
+  }
+  else if (s === "corps") {
+    const all = (DB.pains || []).slice().sort((a, b) => a.start < b.start ? 1 : -1);
+    view().innerHTML = B + H("Douleurs", "Note une douleur dès qu'elle apparaît : Kuzushi adapte les exercices qui la chargent.") + `<button class="btn block" data-act="pain-new">${I.add}Nouvelle douleur</button>
+      <div class="sec">${all.length ? `<div class="list">${all.map(p => `<button class="li" data-act="pain-edit" data-k="${p.id}"><span class="ic" style="--k:${p.end ? "var(--s3)" : painLevel(p) >= 6 ? "var(--red)" : "var(--cardio)"}">${p.end ? I.check : painLevel(p)}</span><span><b>${esc(ZONES[p.zone].n)}${p.side && p.side !== "deux" ? " " + SIDES[p.side] : ""}</b><span>${esc(fmtDate(p.start, {day:"numeric", month:"short"}))}${p.end ? " → " + esc(fmtDate(p.end, {day:"numeric", month:"short"})) + " · guérie" : " · en cours, " + painLevel(p) + "/10"}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>` : `<p class="small">Aucune douleur notée.</p>`}</div>`;
   }
   else if (s === "regles") {
     view().innerHTML = B + H("Comment ça marche") + `<div class="card"><ol class="steps">
@@ -590,3 +603,46 @@ function barbell(kg){
   <div class="plates">${pl.length ? `<span>Par côté</span>` + collapse(pl).map(([w, c, n]) => `<span><i class="dot" style="--k:${c}"></i>${n > 1 ? n + " × " : ""}${fk(w)}</span>`).join("") : "<span>Barre seule, 20 kg</span>"}</div>`;
 }
 const warm = kg => [[.5,5],[.7,3],[.85,2]].map(([p, r]) => `${r} × ${fk(rnd(kg*p, 2.5))}`);
+
+/* ============================== BILAN DU MATIN, DOULEURS, CHARGE ============================== */
+function checkinCard(){
+  const c = checkin() || {}, done = ckDone(c);
+  if (done && !state.ckEdit) { const r = readiness(c);
+    return `<div class="card ck-sum"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="eyebrow">Forme ce matin</span><b class="ck-score" style="color:${r <= 2.34 ? "var(--warn)" : r >= 4 ? "var(--green-t)" : "var(--ink)"}">${f1(r)}<small> / 5</small></b></div><button class="btn sm sec" data-act="ck-edit">Modifier</button></div>
+      <p class="small">Sommeil ${c.sleep} · fraîcheur ${c.fresh} · énergie ${c.energy}${r <= 2.34 ? " · la salle passe en mode fatigué" : ""}</p>${activePains().length ? "" : `<button class="linkbtn" data-act="pain-new">Une douleur ? Note-la</button>`}</div>`; }
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Ce matin</h3><span class="small">10 secondes</span></div>
+    ${CHECK.map(([k, l, words]) => `<div class="ck-row"><span class="ck-l">${l}<small>${c[k] ? esc(words[c[k] - 1]) : "&nbsp;"}</small></span><div class="ck-btns">${[1,2,3,4,5].map(v => `<button data-act="ck" data-f="${k}" data-v="${v}" aria-pressed="${c[k] === v}" aria-label="${l} : ${words[v-1]}">${v}</button>`).join("")}</div></div>`).join("")}
+    <button class="linkbtn" style="margin-top:10px" data-act="pain-new">Une douleur ? Note-la</button></div>`;
+}
+function painsCard(){
+  const L = activePains(); if (!L.length) return "";
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Douleurs</h3><button class="linkbtn" data-act="pain-new">Ajouter</button></div>
+    <div class="pains">${L.map(p => `<button class="pain" data-act="pain-edit" data-k="${p.id}"><span class="lv" style="--k:${painLevel(p) >= 6 ? "var(--red)" : painLevel(p) >= 3 ? "var(--cardio)" : "var(--green)"}">${painLevel(p)}</span><span><b>${esc(ZONES[p.zone].n)}${p.side && p.side !== "deux" ? " " + SIDES[p.side] : ""}</b><span>depuis ${painDays(p)} jour${painDays(p) > 1 ? "s" : ""}${p.lv?.[today()] != null ? " · noté aujourd'hui" : " · touche pour noter aujourd'hui"}</span></span></button>`).join("")}</div>
+    ${L.filter(needsDoctor).map(p => `<div class="alert"><b>${esc(ZONES[p.zone].n)} :</b> ${painLevel(p) >= 7 ? "douleur forte" : "ça dure"}. Montre-la à un médecin ou à un kiné avant de forcer dessus.</div>`).join("")}</div>`;
+}
+function loadAlert(){ const ls = loadStats(); return ls.zone === "haute" || ls.zone === "trop" ? `<div class="${ls.zone === "trop" ? "alert" : "note"}"><b>Charge d'entraînement :</b> ${esc(ls.msg)}</div>` : ""; }
+function loadCard(){
+  const ls = loadStats(), W = chartW(), Hh = 130, max = Math.max(1, ...ls.weeks.map(w => w.salle + w.combat + w.cardio)), bw = (W - 20) / 6;
+  const bars = ls.weeks.map((w, i) => { let y = Hh - 18, out = ""; [["combat","var(--tapis)"],["salle","var(--salle)"],["cardio","var(--cardio)"]].forEach(([k, c]) => { const h = w[k] / max * (Hh - 30); if (h > 0) { y -= h; out += `<rect x="${(10 + i * bw + bw * .18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${c}"/>`; } }); return out + `<text x="${(10 + i * bw + bw / 2).toFixed(1)}" y="${Hh - 3}" text-anchor="middle">${i === 5 ? "cette sem." : esc(fmtDate(w.mon, {day:"numeric", month:"short"}))}</text>`; }).join("");
+  const ra = readyAvg();
+  return `<div class="card"><h3 class="h3">Charge d'entraînement</h3>
+    <div class="tiles"><div class="tile"><span>7 jours</span><b>${n0(ls.acute)}<small> UA</small></b></div><div class="tile"><span>Moy. / sem.</span><b>${ls.chronic ? n0(ls.chronic) : "–"}<small> UA</small></b></div><div class="tile"><span>Ratio</span><b style="color:${ls.zone === "trop" ? "var(--warn)" : ls.zone === "haute" ? "var(--cardio-t)" : "var(--ink)"}">${ls.ratio != null ? f1(ls.ratio) : "–"}</b></div></div>
+    <svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Charge des 6 dernières semaines">${bars}</svg>
+    <div class="legend"><span><i style="--k:var(--tapis)"></i>Tapis</span><span><i style="--k:var(--salle)"></i>Salle</span><span><i style="--k:var(--cardio)"></i>Cardio</span></div>
+    <p style="margin-top:10px">${esc(ls.msg)}</p>
+    ${ra != null ? `<p class="small">Forme moyenne au réveil sur 7 jours : ${f1(ra)} sur 5.</p>` : ""}
+    <p class="small">Charge d'une séance = durée × intensité ressentie de 1 à 10 (méthode sRPE). Note l'intensité à la fin de chaque séance : sans note, Kuzushi l'estime selon le type de séance.</p></div>`;
+}
+function painSheet(p){
+  const z = sheetState.pain = {id:p?.id || null, zone:p?.zone || null, side:p?.side || "deux", lv:p ? (p.lv?.[today()] ?? painLevel(p)) : null};
+  const dots = Object.entries(ZONES).map(([k, Z]) => `<g class="hot${z.zone === k ? " on" : ""}" data-act="pain-zone" data-v="${k}" role="button" aria-label="${Z.n}"><circle cx="${Z.x}" cy="${Z.y}" r="13"/><circle cx="${200 - Z.x}" cy="${Z.y}" r="13" class="${["cou","dos","cotes"].includes(k) ? "hide" : ""}"/></g>`).join("");
+  openSheet(`<h2>${p ? esc(ZONES[p.zone].n) : "Où as-tu mal ?"}</h2>
+    ${p ? `<p class="small">Depuis le ${esc(fmtDate(p.start, {day:"numeric", month:"long"}))}. Note l'intensité d'aujourd'hui.</p>` : `<div class="body-wrap"><svg class="body" viewBox="0 0 200 300" aria-label="Silhouette">
+      <circle cx="100" cy="28" r="20" class="sil"/><rect x="92" y="44" width="16" height="16" rx="5" class="sil"/><rect x="66" y="60" width="68" height="104" rx="18" class="sil"/><rect x="44" y="64" width="18" height="108" rx="9" class="sil"/><rect x="138" y="64" width="18" height="108" rx="9" class="sil"/><rect x="70" y="150" width="28" height="142" rx="12" class="sil"/><rect x="102" y="150" width="28" height="142" rx="12" class="sil"/>${dots}</svg>
+      <div class="chips" id="pz">${Object.entries(ZONES).map(([k, Z]) => `<button class="chip" data-act="pain-zone" data-v="${k}" aria-pressed="${z.zone === k}">${Z.n}</button>`).join("")}</div></div>`}
+    ${p ? "" : `<div class="field" style="margin-top:12px"><label>Côté</label>${seg("pain-side", z.side, [["gauche","Gauche"],["droite","Droite"],["deux","Les deux"]])}</div>`}
+    <div class="field" style="margin-top:12px"><label>Intensité aujourd'hui</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="pain-lv" data-v="${v}" aria-pressed="${z.lv === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · gêne légère</span><span>10 · insupportable</span></div></div>
+    <button class="btn block" style="margin-top:14px" data-act="pain-save">${p ? "Noter" : "Enregistrer"}</button>
+    ${p ? `<button class="btn block sec" style="margin-top:8px" data-act="pain-heal">${I.check}C'est guéri</button>` : ""}
+    <p class="small">Kuzushi allège ou te fait remplacer les exercices qui chargent cette zone. Une douleur forte, qui gonfle, ou qui dure plus de quelques jours : médecin ou kiné.</p>`);
+}
