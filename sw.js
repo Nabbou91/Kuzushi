@@ -1,13 +1,10 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "1.0.1";
+const VERSION = "1.1.0";
 const CACHE = "kuzushi-" + VERSION;
 const ASSETS = [
   "./", "index.html", "styles.css", "app.js", "manifest.webmanifest",
   "fonts/inter-latin-wght-normal.woff2",
-  "fonts/barlow-condensed-latin-600-normal.woff2",
-  "fonts/barlow-condensed-latin-700-normal.woff2",
-  "fonts/barlow-condensed-latin-800-normal.woff2",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/favicon-32.png", "icons/mark.svg"
 ];

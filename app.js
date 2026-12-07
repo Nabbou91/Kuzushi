@@ -2,7 +2,7 @@
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
 (() => {
-const VERSION = "1.0.1";
+const VERSION = "1.1.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -69,8 +69,8 @@ const SESS = {
   {n:"Shrugs",s:4,r:[10,12],rir:[1,2],t:"hyp",step:2,rest:90,load:"hal",start:30,cue:"Haltères et sangles. Épaules droit vers les oreilles, léger recul en haut, 1 s de pause, descente en 3 s jusqu'à l'étirement."},
   {n:"Curl marteau",s:3,r:[10,12],rir:[1,2],t:"hyp",step:2,rest:90,load:"hal",hint:"10 à 13",cue:"Pouces vers le haut, coudes collés, sans balancer."}]}
 };
-const COL = {puissance:"var(--red)",lutteur:"var(--blue)",volume:"var(--yellow)",grappling:"var(--green)",jjb:"var(--white)",jjbflow:"var(--white)",cardio:"var(--chrome)",repos:"var(--ink3)",souple:"var(--chrome)"};
-const COLT = {puissance:"var(--red-t)",lutteur:"var(--blue-t)",volume:"var(--yellow-t)",grappling:"var(--green-t)",jjb:"var(--white)",jjbflow:"var(--white)",cardio:"var(--chrome)",repos:"var(--ink2)"};
+const COL = {puissance:"var(--salle)",lutteur:"var(--salle)",volume:"var(--salle)",grappling:"var(--tapis)",jjb:"var(--jjb)",jjbflow:"var(--jjb)",cardio:"var(--cardio)",repos:"var(--ink3)",souple:"var(--souple)"};
+const COLT = {puissance:"var(--salle-t)",lutteur:"var(--salle-t)",volume:"var(--salle-t)",grappling:"var(--tapis-t)",jjb:"var(--jjb-t)",jjbflow:"var(--jjb-t)",cardio:"var(--cardio-t)",repos:"var(--ink2)",souple:"var(--souple-t)"};
 const MATN = {grappling:"Grappling", jjb:"JJB", jjbflow:"JJB en flow"};
 const DAYN = ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
 const ORDER = [1,2,3,4,5,6,0];
@@ -378,7 +378,8 @@ function openCoach(q = ""){
 const view = () => $("#view");
 const chartW = () => Math.min(588, Math.max(260, document.documentElement.clientWidth - 64));
 const dot = k => `<i class="dot" style="--k:${COL[k] || k}"></i>`;
-const setAccent = k => { document.documentElement.style.setProperty("--c", COL[k] || k); document.documentElement.style.setProperty("--c-t", COLT[k] || COL[k] || k); };
+/* --act : couleur de l'activité affichée (bandeaux, repères). Les actions gardent la couleur unique --c. */
+const setAccent = k => { document.documentElement.style.setProperty("--act", COL[k] || k); document.documentElement.style.setProperty("--act-t", COLT[k] || COL[k] || k); };
 function frTypo(root){
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) { const p = n.parentNode && n.parentNode.nodeName; if (p === "SCRIPT" || p === "STYLE" || p === "TEXTAREA") continue;
@@ -397,7 +398,7 @@ function go(tab, sub = null){ state.scroll[state.tab + (state.sub || "")] = scro
 /* ---------- Jour ---------- */
 function renderJour(){
   const d = new Date(), dow = d.getDay(), c = dayCfg(dow), w = blockWeek(), st = weightStats(), p = P();
-  const main = c.gym || c.mats[0] || (c.cardio ? "cardio" : "repos"); setAccent(main === "cardio" || main === "repos" ? "jjb" : main);
+  const main = c.gym || c.mats[0] || (c.cardio ? "cardio" : "repos"); setAccent(main);
   const kcal = (num(p.kcal) || 3500) + (loadOf(dow) >= 3 ? 300 : 0);
   const pct = clamp(w / 12, 0, 1), R = 24, C = 2 * Math.PI * R;
   const block = P().reprise && w <= 2 ? `<div class="note"><b>Reprise après une pause.</b> Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour progressif. Kuzushi calcule tout.</div>` : w === 7 ? `<div class="alert"><b>Semaine 7 : décharge.</b> Moitié des séries, charges −10 %. Kuzushi ajuste tout seul.</div>` : w === 8 ? `<div class="note"><b>Semaine 8 : bilan.</b> Poids et charges en hausse : continue jusqu'à la semaine 12. Sinon, demande à Claude.</div>` : w > 12 ? `<div class="note"><b>Bloc de 12 semaines terminé.</b> Change la date de début dans Profil pour lancer le suivant.</div>` : "";
@@ -427,7 +428,7 @@ function renderJour(){
       <button class="btn block sec" style="margin-top:8px" data-act="w-save">${p.weights?.[today()] != null ? "Mettre à jour la pesée" : "Noter la pesée du jour"}</button>
       <div class="tiles"><div class="tile"><span>Moy. 7 jours</span><b>${st.a1 != null ? f1(st.a1) : "–"}</b></div><div class="tile"><span>Sem. passée</span><b>${st.a0 != null ? f1(st.a0) : "–"}</b></div><div class="tile"><span>Objectif</span><b>${p.goalW ? f1(num(p.goalW)) : "–"}</b></div></div>
       ${weightChart(chartW())}
-      <p class="small" style="${st.tone ? "color:#ffd9cb" : ""}">${esc(st.msg)}</p>
+      <p class="small" style="${st.tone ? "color:var(--warn-ink)" : ""}">${esc(st.msg)}</p>
     </div></section>
   <section class="sec"><button class="btn block line" data-act="coach">${I.claude}Demander à Claude</button></section>`;
 }
@@ -692,7 +693,7 @@ function renderPlus(){
   else if (s === "installer") {
     view().innerHTML = H("Installer sur l'iPhone") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Kuzushi est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Ouvre cette page dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (le carré avec la flèche).</li><li>Choisis <b>Sur l'écran d'accueil</b>, vérifie que « Ouvrir comme app web » est activé, puis <b>Ajouter</b>.</li><li>Ouvre Kuzushi depuis l'icône : plein écran, sans barre Safari, et ça marche hors ligne.</li></ol>`}</div>
       <p class="small">Les mises à jour arrivent toutes seules : quand une nouvelle version est prête, un message te propose de recharger.</p>
-      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Kuzushi ${VERSION}. Polices Inter et Barlow Condensed, sous licence SIL Open Font.</p><p class="small">Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
+      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Kuzushi ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small">Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
   }
 }
 
@@ -733,10 +734,10 @@ function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; }
 
 /* ============================== ROUTINES GUIDÉES ============================== */
 function phases(kind){
-  if (kind === "4x4") { const p = [{l:"Échauffement", s:600, i:"Vélo ou assault bike à environ 100 W, facile. Monte doucement le rythme sur les deux dernières minutes.", k:"var(--chrome)"}];
+  if (kind === "4x4") { const p = [{l:"Échauffement", s:600, i:"Vélo ou assault bike à environ 100 W, facile. Monte doucement le rythme sur les deux dernières minutes.", k:"var(--cardio)"}];
     for (let b = 1; b <= 4; b++) { p.push({l:`Bloc fort ${b} sur 4`, s:240, i:"175-185 bpm. Tu peux dire 2-3 mots, pas une phrase. Mêmes watts que le bloc 1 ; si tu ne tiens pas, baisse de 10 W la prochaine fois.", k:"var(--red)"}); if (b < 4) p.push({l:"Récupération active", s:180, i:"Continue de pédaler à environ 100 W. Ne t'arrête pas.", k:"var(--green)"}); }
-    p.push({l:"Retour au calme", s:300, i:"Très facile. Ensuite, étirements.", k:"var(--chrome)"}); return p; }
-  return STRETCH[kind].items.flatMap(x => x.ph.map(([l, s]) => ({l, s, i:x.how.join(" ") + " Tu dois sentir " + x.feel, k:"var(--blue)"})));
+    p.push({l:"Retour au calme", s:300, i:"Très facile. Ensuite, étirements.", k:"var(--cardio)"}); return p; }
+  return STRETCH[kind].items.flatMap(x => x.ph.map(([l, s]) => ({l, s, i:x.how.join(" ") + " Tu dois sentir " + x.feel, k:"var(--souple)"})));
 }
 let run = null;
 const remain = () => run.hold ? run.left : Math.max(0, run.end - Date.now());

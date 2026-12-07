@@ -19,7 +19,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Page, balises iOS, écrans de lancement |
-| `styles.css` | Système visuel « Plateau » |
+| `styles.css` | Système visuel « Santé / Nuit » (clair et sombre) |
 | `app.js` | Toute l'app : programme, moteur de charge, écrans |
 | `sw.js` | Service worker : cache hors ligne et mises à jour |
 | `manifest.webmanifest` | Nom, icônes, mode plein écran |
@@ -33,4 +33,4 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Licences
 
-Polices Inter et Barlow Condensed sous licence SIL Open Font License 1.1 (voir `fonts/`).
+Police Inter sous licence SIL Open Font License 1.1 (voir `fonts/`).
