@@ -130,7 +130,7 @@ const DISC = [
  {id:"nogi", n:"Grappling no-gi", tags:["Lutte","Passage","Garde","Soumission","Leg locks","Défense","Dos"]}
 ];
 const MODES = {
- normal:{n:"Cours normal", met:6.5, d:"Technique puis rounds."},
+ normal:{n:"Cours normal", met:5, d:"Échauffement, technique, puis 4 à 5 rounds."},
  sparring:{n:"Sparring dur", met:8.5, d:"Rounds intenses, comme en compétition."},
  technique:{n:"Technique", met:4, d:"Drills et répétitions, peu de rounds."},
  flow:{n:"Flow", met:4.5, d:"Rounds à 50 % au maximum, sans forcer. Idéal les jours de salle."},
