@@ -559,7 +559,7 @@ function renderProfil(){
   else if (s === "fond") {
     const bp = bgPrefs(), cats = ["Japon", "Nature", "Fantasy"];
     const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="180" height="320"></canvas>`}<b>${esc(n)}</b></button>`;
-    view().innerHTML = B + H("Fond d'écran", "Des scènes animées, dessinées pour Kuzushi, ou ta propre image. Elles ralentissent et pâlissent pendant une séance de salle.") + `
+    view().innerHTML = B + H("Fond d'écran", "Des scènes animées, dessinées pour Kuzushi, ou ta propre image, visibles sur tout l'écran. Elles ralentissent pendant une séance de salle.") + `
       <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
       ${cats.map(c => `<section class="sec"><h2>${c}</h2><div class="bgg">${Object.entries(SCENES).filter(([, v]) => v.cat === c).map(([k, v]) => tile(k, v.n)).join("")}</div></section>`).join("")}
       <section class="sec"><h2>Ton image</h2><div class="card">
@@ -569,7 +569,7 @@ function renderProfil(){
         ${bp.img ? `<div class="field" style="margin-top:14px"><label>Mouvement</label>${seg("bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Parallaxe"],["fixe","Fixe"]])}</div>
         <div class="field" style="margin-top:12px"><label>Effet par-dessus</label><div class="chips">${Object.entries(FX).map(([k, f]) => `<button class="chip" data-act="bg-fx" data-v="${k}" aria-pressed="${(bp.fx || "aucun") === k}">${f.n}</button>`).join("")}</div></div>` : ""}
       </div></section>
-      <section class="sec"><h2>Lisibilité</h2><div class="card"><div class="field"><label>Voile sous les cartes</label>${seg("bg-veil", bp.veil || "moyen", [["leger","Léger"],["moyen","Moyen"],["fort","Fort"]])}</div><p class="small">Plus le voile est fort, plus le fond s'efface derrière le contenu. Le haut de l'écran reste toujours visible.</p></div></section>`;
+      <section class="sec"><h2>Cartes en verre</h2><div class="card"><div class="field"><label>Transparence</label>${seg("bg-veil", bp.veil || "moyen", [["leger","Très transparentes"],["moyen","Équilibré"],["fort","Plus opaques"]])}</div><p class="small">Le fond reste visible sur tout l'écran, à travers les cartes. Les couleurs de l'app suivent la scène : claires sur une scène de jour, sombres sur une scène de nuit.</p></div></section>`;
     requestAnimationFrame(() => view().querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} }));
   }
   else if (s === "rappels") {

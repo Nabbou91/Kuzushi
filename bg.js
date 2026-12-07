@@ -165,11 +165,11 @@ function bgMount(){
   cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector("canvas.bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img");
   if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) { BGX.scene = null; return; }
   const cv = document.createElement("canvas"); cv.className = "bgc"; host.prepend(cv);
-  const band = p.id !== "image", fit = () => { const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = band ? Math.round(innerHeight * .34) : innerHeight; cv.width = W * d; cv.height = H * d; const s = stage(cv, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); return s; };
+  const band = p.id !== "image", fit = () => { const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; cv.width = W * d; cv.height = H * d; const s = stage(cv, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); return s; };
   BGX.s = fit(); BGX.scene = p.id === "image" ? null : SCENES[p.id]; BGX.fx = null; BGX.img = null;
   if (BGX.scene) BGX.scene.init(BGX.s);
   else { const im = new Image(); im.onload = () => { BGX.img = im; BGX.tone = imgTone(im); applyTone(); }; im.src = p.img; const f = FX[p.fx] || FX.aucun; if (f.init) { f.init(BGX.s); BGX.fx = f; } }
-  document.body.classList.add("bg-on"); document.body.classList.toggle("bg-img", !band); cv.classList.toggle("band", band); applyTone();
+  document.body.classList.add("bg-on"); document.body.classList.toggle("bg-img", !band); applyTone();
   addEventListener("resize", bgResize);
   BGX.run = true; BGX.last = performance.now(); BGX.raf = requestAnimationFrame(bgLoop);
 }
@@ -179,8 +179,7 @@ function applyTone(){
   const p = bgPrefs(), sc = BGX.scene, dyn = sc?.dyn ? sc.dyn() : null, tone = dyn?.tone || sc?.tone || BGX.tone || "dark", top = dyn?.top || sc?.top || (tone === "light" ? "#e9e5df" : "#14161c");
   document.body.classList.toggle("bg-dark", tone === "dark"); document.body.classList.toggle("bg-light", tone !== "dark");
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top));
-  document.documentElement.style.setProperty("--veil-start", ({leger:"30vh", moyen:"26vh", fort:"20vh"})[p.veil || "moyen"]);
-  document.documentElement.style.setProperty("--veil", ({leger:.55, moyen:.75, fort:.9})[p.veil || "moyen"]);
+  document.body.style.setProperty("--glass", ({leger:.42, moyen:.6, fort:.78})[p.veil || "moyen"]);
 }
 function bgFrame(t, dt){
   const s = BGX.s, c = s.ctx;

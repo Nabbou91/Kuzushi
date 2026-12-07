@@ -579,3 +579,32 @@ body.bg-on:not(.bg-img) #aura .veil{opacity:1;background:linear-gradient(180deg,
 body.bg-img #aura .veil{background:linear-gradient(180deg,transparent 0,transparent var(--veil-start,34vh),var(--bg) 78vh)}
 body.bg-on .screen>header.top:first-child{padding-bottom:64px}
 body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-bottom:max(120px,calc(30vh - 70px))}
+
+/* ============================== MODE VERRE ==============================
+   Avec un fond animé, la scène occupe tout l'écran et les cartes deviennent du verre dépoli.
+   La palette suit la scène : claire sur une scène de jour, sombre sur une scène de nuit. */
+body.bg-on #aura .veil{display:none}
+body.bg-on:not(.bg-img) #aura .veil{display:none}
+#aura canvas.bgc{height:100%}
+body.bg-on.bg-light{color-scheme:light;--ink:#1c1c1e;--ink2:#48484d;--ink3:#5f5f66;--on:#fff;--acc:#5856d6;--acc-t:#4644b8;--acc-soft:rgba(88,86,214,.14);
+  --s1:rgba(255,255,255,var(--glass,.6));--s2:rgba(116,116,128,.13);--s3:rgba(116,116,128,.2);--bg:rgba(116,116,128,.1);--line:rgba(60,60,80,.12);--line2:rgba(60,60,80,.2);--pop:rgba(255,255,255,.88);--seg-on:rgba(255,255,255,.9);
+  --salle:#5856d6;--salle-t:#4644b8;--tapis:#1c8550;--tapis-t:#166b40;--jjb:#11807a;--jjb-t:#0c6662;--cardio:#bd5707;--cardio-t:#954405;--souple:#bf3c74;--souple-t:#9c2f5e;--green-t:#166b40;--warn:#b3390a;--warn-bg:rgba(255,236,224,.85);--warn-ink:#6d290a}
+body.bg-on.bg-dark{color-scheme:dark;--ink:#f3f5fa;--ink2:#c3c9d6;--ink3:#a4acbd;--on:#0d1016;--acc:#a3b2ff;--acc-t:#b8c4ff;--acc-soft:rgba(147,165,255,.18);
+  --s1:rgba(14,17,26,var(--glass,.6));--s2:rgba(255,255,255,.09);--s3:rgba(255,255,255,.15);--bg:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.18);--pop:rgba(24,28,38,.9);--seg-on:rgba(255,255,255,.16);
+  --salle:#a3b2ff;--salle-t:#b8c4ff;--tapis:#86dba7;--tapis-t:#9ae3b6;--jjb:#7fd8d2;--jjb-t:#93e0db;--cardio:#f3c290;--cardio-t:#f6cfa6;--souple:#f5b2cf;--souple-t:#f8c3da;--green-t:#9ae3b6;--warn:#ffb084;--warn-bg:rgba(60,35,25,.7);--warn-ink:#ffe0cf}
+body.bg-on{--c:var(--acc);--c-t:var(--acc-t)}
+body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.tabbar,.note,.alert,.btn.sec,.btn.line,.chip,.pill,.hint-card,.goal.card){-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+body.bg-on .card .card,body.bg-on .card .chip,body.bg-on .list .btn{-webkit-backdrop-filter:none;backdrop-filter:none}
+body.bg-on :is(.note,.alert){background:var(--s1)}
+body.bg-on .tabbar{background:var(--s1)}
+body.bg-on .sheet{background:var(--pop);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6)}
+body.bg-on .sheet :is(.card,.list){background:var(--s2)}
+body.bg-on .input,body.bg-on textarea{background:var(--s2)}
+/* textes posés directement sur la scène */
+body.bg-on.bg-dark .screen :is(.top,.sec>h2,.sec>.tips,.sec>p,.screen>p,.back,.edrow){text-shadow:0 1px 10px rgba(0,0,0,.55)}
+body.bg-on.bg-light .screen :is(.top,.sec>h2,.sec>.tips,.sec>p,.back){text-shadow:0 1px 10px rgba(255,255,255,.75)}
+body.bg-on .screen>header.top:first-child{padding-bottom:28px}
+body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-bottom:96px}
+body.bg-focus #aura canvas.bgc{opacity:.6}
+body.bg-on .tips{background:var(--s1);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-radius:18px;padding:14px 16px}
+body.bg-on .tips li{color:var(--ink);text-shadow:none}
