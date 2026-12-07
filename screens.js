@@ -557,7 +557,7 @@ function renderProfil(){
       <section class="sec"><h2>Check-list</h2><div class="list">${COMP_LIST.map((t, i) => `<button class="li" data-act="comp-chk" data-v="${i}"><span class="ic" style="--k:${chk[i] ? "var(--tapis)" : "var(--s3)"}">${chk[i] ? I.check : ""}</span><span><b style="font-weight:${chk[i] ? 500 : 600};${chk[i] ? "color:var(--ink3)" : ""}">${esc(t)}</b></span><span></span></button>`).join("")}</div></section>` : `<p class="small" style="margin-top:14px">Indique la date de ta prochaine compét pour voir ta préparation.</p>`}`;
   }
   else if (s === "fond") {
-    const bp = bgPrefs(), cats = ["Japon", "Nature", "Fantasy"];
+    const bp = bgPrefs(), cats = ["Légendes", "Japon", "Nature"];
     const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="180" height="320"></canvas>`}<b>${esc(n)}</b></button>`;
     view().innerHTML = B + H("Fond d'écran", "Des scènes animées, dessinées pour Kuzushi, ou ta propre image, visibles sur tout l'écran. Elles ralentissent pendant une séance de salle.") + `
       <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
