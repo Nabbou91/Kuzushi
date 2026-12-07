@@ -243,7 +243,7 @@ function onClick(e){
   if (e.target.id === "scrim") { closeSheet(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
-  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = isNaN(+v) || v === "" ? v : +v; persist(); render(); return; }
+  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" ? v === "1" : isNaN(+v) || v === "" ? v : +v; persist(); render(); return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
@@ -385,6 +385,12 @@ function onClick(e){
       if (A.ss && A.ss === B.ss) { const id = uid("ss"); for (let j = i + 1; j < s.ex.length && s.ex[j].ss === A.ss; j++) s.ex[j].ss = id; }
       else { const id = A.ss || B.ss || uid("ss"); const old = B.ss; A.ss = id; for (let j = i + 1; j < s.ex.length && (j === i + 1 || (old && s.ex[j].ss === old)); j++) s.ex[j].ss = id; }
       fixSS(s); persist(); render(); break; }
+    /* compétition, tests, calendrier */
+    case "comp-chk": { const p = P(); if (!p.compCheck || p.compCheck.date !== p.comp) p.compCheck = {date:p.comp, items:{}}; p.compCheck.items[v] = !p.compCheck.items[v]; persist(); render(); break; }
+    case "comp-nutri": P().goal = "seche"; P().rate = +v; P().kcalAdj = 0; persist(); render(); toast(`Nutrition réglée : sèche à ${f1(+v)} kg par semaine.`); break;
+    case "tests": testsSheet(); break;
+    case "tests-save": { const t = {date:today(), w:Math.round(curW() * 10) / 10, ...autoTests()}; ["pull","hang","jump"].forEach(k => { const n = num($("#ts-" + k)?.value); t[k] = n != null && n >= 0 ? n : null; }); if (["pull","hang","jump","squat","dead","bench"].every(k => t[k] == null)) { toast("Rien à enregistrer."); break; } DB.tests = (DB.tests || []).filter(z => z.date !== today()); DB.tests.push(t); persist(); closeSheet(); render(); toast("Tests enregistrés."); break; }
+    case "cal": state.calM = Math.min(0, (state.calM || 0) + +v); render(); break;
     /* techniques et objectif */
     case "tf": state.tf = v || ""; render(); break;
     case "tech-new": techSheet(null, v === "link" ? state.sub : null); setTimeout(() => $("#tq-n")?.focus(), 50); break;
@@ -432,9 +438,9 @@ function onChange(e){
   if (t.dataset.sf && x) { x[t.dataset.sf] = t.dataset.sf === "dur" ? clamp(Math.round(num(t.value) || 60), 10, 300) : (t.value.trim().slice(0, 40) || x.name); persist(); return; }
   if (t.dataset.pf) {
     const f = t.dataset.pf, raw = t.value.trim();
-    P()[f] = ["name","blockStart","comp","coachNotes","likes","dislikes"].includes(f) ? (raw || (f === "blockStart" ? mondayOf(today()) : f === "comp" ? null : "")) : num(raw);
+    P()[f] = ["name","blockStart","comp","coachNotes","likes","dislikes","beltDate"].includes(f) ? (raw || (f === "blockStart" ? mondayOf(today()) : f === "comp" || f === "beltDate" ? null : "")) : num(raw);
     if (f === "startW" && num(raw)) { if (!P().startD) P().startD = today(); if (!Object.keys(P().weights || {}).length) P().weights = {[today()]: num(raw)}; }
-    persist(); if (state.tab === "nutrition") render(); else toast("Enregistré."); return;
+    persist(); if (state.tab === "nutrition" || f === "comp" || f === "compClass") render(); else toast("Enregistré."); return;
   }
 }
 

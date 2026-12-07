@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.3.0";
+const VERSION = "2.4.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -99,12 +99,12 @@ const stretchOf = id => CATALOG.ST.find(s => s.id === id);
 const KEY = "kuzushi.v1";
 const PDEF = {name:"", sex:"h", age:null, height:null, startW:null, startD:null, goalW:null, goal:"masse", rate:0.5, activity:"assis",
   kcalManual:null, protManual:null, kcalAdj:0, hrmax:null, blockStart:null, reprise:false, coachNotes:"", weights:{}, comp:null,
-  level:"inter", equip:"complete", ai:"claude", likes:"", dislikes:""};
+  level:"inter", equip:"complete", ai:"claude", likes:"", dislikes:"", belt:"blanche", beltDate:null, matBefore:0, compClass:null, compGi:true, compCheck:null};
 const emptyWeek = () => ({0:[],1:[],2:[],3:[],4:[],5:[],6:[]});
-function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], meta:{created:today()}}; }
+function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], meta:{created:today()}}; }
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
-  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], meta:o.meta || {}};
+  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], meta:o.meta || {}};
   if (o.logs && o.prof) return migrate1(o);
   return fresh();
 }
@@ -480,3 +480,40 @@ const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || "").trim()) ? Str
 function promptTech(t){
   return `${profileText()}\n\nJe travaille la technique « ${t.n} » (${t.pos.toLowerCase()}, ${t.disc === "nogi" ? "no-gi" : t.disc === "jjb" ? "JJB en kimono" : "kimono et no-gi"}). Où j'en suis : ${CATALOG.STAT[t.status].toLowerCase()}.${t.note ? " Mes notes : " + t.note : ""}\nExplique-moi :\n1. Les détails clés de l'exécution, étape par étape.\n2. Les 3 erreurs les plus fréquentes et comment les corriger.\n3. Les réactions de l'adversaire et les enchaînements qui en découlent.\n4. Un drill progressif pour la passer en sparring, sur 2 à 3 semaines.\nRéponds en français, concret, comme un coach au bord du tapis.`;
 }
+
+/* ============================== TAPIS : CEINTURE ET HEURES ============================== */
+const BELTS = {blanche:["Blanche","#f4f4f4"], bleue:["Bleue","#2f6fd1"], violette:["Violette","#7b44b8"], marron:["Marron","#7a4a2a"], noire:["Noire","#161616"]};
+const matLogs = (from, to) => allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && (!from || l.date >= from) && (!to || l.date <= to) && (l.done || l.rpe || l.minutes || l.notes || l.tags?.length || l.techs?.length); });
+const matMin = (from, to) => matLogs(from, to).reduce((a, l) => a + (num(l.minutes) ?? num(S(l.kind).dur) ?? 90), 0);
+
+/* ============================== COMPÉTITION ============================== */
+function compPlan(){
+  const p = P(); if (!p.comp) return null; const days = dayDiff(p.comp, today()); if (days < 0) return null;
+  const w = curW(), lim = num(p.compClass), gi = p.compGi ? 2 : 0, target = lim ? lim - gi - .3 : null, need = target != null ? w - target : null;
+  const weeks = days / 7, rate = need > 0 ? need / Math.max(weeks, .3) : 0, pct = rate / w * 100;
+  const phase = days <= 7 ? "semaine" : days <= 21 ? "affutage" : days <= 56 ? "prepa" : "loin";
+  return {days, weeks, w, lim, gi, target, need, rate, pct, phase};
+}
+const PHASES = {
+  loin:["Construction", "Programme normal : force, cardio, technique. Fais un essai de pesée en kimono un matin pour savoir où tu en es."],
+  prepa:["Préparation", "Cardio : rounds de grappling à la durée de tes combats à la place du 4×4. Tapis : rounds durs et situations de compét (départ debout, mené au score). Salle : on garde la force, pas de nouvel exercice."],
+  affutage:["Affûtage", "Volume −30 à −40 %, intensité gardée. Salle : 2 séances au plus, une série de moins par exercice, dernière séance lourde 5 jours avant. Tapis : rounds courts et intenses."],
+  semaine:["Semaine de la compét", "Technique, drills et quelques rounds courts. Une seule séance de salle légère, au moins 3 jours avant. Sommeil en priorité, pas de nouvel aliment, pas de régime de dernière minute."]
+};
+const COMP_LIST = ["Inscription validée et horaire de ta catégorie","Pièce d'identité et licence","Kimono propre et réglementaire, ceinture","Rashguard et short (no-gi)","Ongles des mains et des pieds coupés","Protège-dents","Gourde, banane, riz ou pain pour la journée","Élastique pour les cheveux, strap","Une tenue chaude entre les combats","Échauffement prêt : 15 min avant le premier combat"];
+
+/* ============================== TESTS ATHLÈTE ============================== */
+const TESTS = [
+  ["pull","Tractions","Tractions strictes au maximum, bras tendus en bas, menton au-dessus de la barre.","reps",[15,8]],
+  ["hang","Suspension","Suspension à la barre, prise pronation, le plus longtemps possible.","s",[90,60]],
+  ["jump","Saut","Saut en longueur sans élan, pieds joints, meilleur de 3 essais.","cm",[240,190]],
+  ["squat","Squat","Calculé depuis tes séances : max estimé au squat divisé par ton poids.","× poids",[1.75,1.4]],
+  ["dead","Soulevé","Calculé : max estimé au soulevé de terre (ou trap bar) divisé par ton poids.","× poids",[2,1.7]],
+  ["bench","Couché","Calculé : max estimé au développé couché divisé par ton poids (haltères : estimation).","× poids",[1.25,.8]]
+];
+function bestE1(keys, days = 90){ let m = 0; allLogs().filter(l => dayDiff(today(), l.date) <= days).forEach(l => keys.forEach(([k, f]) => ((l.sets || {})[k] || []).filter(x => x && x.done).forEach(x => { const e = e1rm(x); if (e) m = Math.max(m, e * f); }))); return m || null; }
+function autoTests(){ const w = curW(); const r = v => v ? Math.round(v / w * 100) / 100 : null;
+  return {squat:r(bestE1([["squat-high-bar",1],["front-squat",1.18]])), dead:r(bestE1([["souleve-de-terre",1],["souleve-de-terre-trap-bar",.95],["souleve-de-terre-roumain",1.25]])), bench:r(bestE1([["developpe-couche",1],["developpe-couche-halteres",2 * .85]]))}; }
+const lastTest = () => (DB.tests || []).slice().sort((a, b) => a.date < b.date ? 1 : -1)[0] || null;
+const testsDue = () => { const t = lastTest(); return t ? dayDiff(today(), t.date) >= 90 : dayDiff(today(), DB.meta.created || today()) >= 21; };
+const testScore = (k, v) => { const T = TESTS.find(t => t[0] === k), tgt = T[4][P().sex === "f" ? 1 : 0]; return v == null ? 0 : clamp(v / tgt, 0, 1.2); };
