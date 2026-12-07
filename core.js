@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.0.0";
+const VERSION = "2.0.1";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -153,7 +153,7 @@ function removeSession(id){ delete DB.sessions[id]; DB.order = DB.order.filter(x
 /* ============================== TYPES DE SÉANCE ============================== */
 const TYPES = {
   salle:{n:"Salle", ic:"salle", col:"var(--salle)", colt:"var(--salle-t)"},
-  combat:{n:"Combat", ic:"tapis", col:"var(--tapis)", colt:"var(--tapis-t)"},
+  combat:{n:"Tapis", ic:"tapis", col:"var(--tapis)", colt:"var(--tapis-t)"},
   cardio:{n:"Cardio", ic:"bike", col:"var(--cardio)", colt:"var(--cardio-t)"},
   mobilite:{n:"Mobilité", ic:"stretch", col:"var(--souple)", colt:"var(--souple-t)"}
 };
@@ -183,9 +183,9 @@ function weekWarnings(){
   const W = [];
   ORDER.forEach(d => { const n = (d + 1) % 7; if (daySess(d).some(s => s.type === "salle") && daySess(n).some(s => s.type === "salle")) W.push(`${DAYN[d]} et ${DAYN[n].toLowerCase()} : deux jours de salle d'affilée. Si les deux séances travaillent les jambes, elles n'auront pas récupéré.`); });
   if (!ORDER.some(isRest)) W.push("Aucun jour de repos complet : garde-en au moins un.");
-  ORDER.forEach(d => { const x = daySess(d); if (x.some(s => s.type === "salle") && x.filter(hard).length >= 2) W.push(`${DAYN[d]} : salle et deux séances de combat intenses. Passe l'une des deux en flow ou en technique.`); });
+  ORDER.forEach(d => { const x = daySess(d); if (x.some(s => s.type === "salle") && x.filter(hard).length >= 2) W.push(`${DAYN[d]} : salle et deux séances de tapis intenses. Passe l'une des deux en flow ou en technique.`); });
   const h = ORDER.reduce((a, d) => a + daySess(d).filter(hard).length, 0);
-  if (h > 6) W.push(`${h} séances de combat intenses par semaine : c'est beaucoup${P().goal === "masse" ? " en prise de masse" : ""}. Passes-en en flow.`);
+  if (h > 6) W.push(`${h} séances de tapis intenses par semaine : c'est beaucoup${P().goal === "masse" ? " en prise de masse" : ""}. Passes-en en flow.`);
   sessions("salle").forEach(s => { if (!dowsOf(s.id).length) W.push(`La séance de salle « ${s.name} » n'est placée sur aucun jour.`); });
   return W;
 }
@@ -340,17 +340,17 @@ function profileText(){
   const p = P(), ws = weightStats(), w = ws.a1 ?? ws.last ?? num(p.startW);
   const who = [p.name && `prénom ${p.name}`, p.sex === "f" ? "femme" : "homme", p.age && `${p.age} ans`, p.height && `${p.height} cm`, w && `${f1(w)} kg`, `objectif : ${GOALS[p.goal].toLowerCase()}${p.goal === "masse" || p.goal === "seche" ? ` (${f1(num(p.rate) || .5)} kg par semaine)` : ""}`, p.goalW && `poids visé ${p.goalW} kg`, `niveau ${({debutant:"débutant", inter:"intermédiaire", avance:"avancé"})[p.level] || "intermédiaire"} en musculation`, `matériel : ${({complete:"salle complète", basique:"salle basique (haltères, banc, barre de traction)", maison:"à la maison (haltères, élastiques, barre de traction)"})[p.equip] || "salle complète"}`].filter(Boolean).join(", ");
   const wk = ORDER.map(d => DAYN[d] + " : " + (daySess(d).filter(s => s.type !== "mobilite").map(s => s.type === "salle" ? "salle " + s.name : s.type === "combat" ? discOf(s).n + " (" + (CATALOG.MODES[s.mode] || CATALOG.MODES.normal).n.toLowerCase() + ")" : s.name).join(" + ") || "repos")).join(" ; ");
-  return `Je pratique les sports de combat et la musculation. Moi : ${who}.\n${p.coachNotes ? "À savoir : " + p.coachNotes + "\n" : ""}${p.likes ? "Exercices que je veux garder : " + p.likes + "\n" : ""}${p.dislikes ? "Exercices à éviter : " + p.dislikes + "\n" : ""}Ma semaine : ${wk}.`;
+  return `Je pratique le JJB et/ou le grappling no-gi, et la musculation. Moi : ${who}.\n${p.coachNotes ? "À savoir : " + p.coachNotes + "\n" : ""}${p.likes ? "Exercices que je veux garder : " + p.likes + "\n" : ""}${p.dislikes ? "Exercices à éviter : " + p.dislikes + "\n" : ""}Ma semaine : ${wk}.`;
 }
 function promptExercise(name, sessName){
-  return `${profileText()}\n\nJe veux ajouter l'exercice « ${name} » à ma séance de salle${sessName ? " « " + sessName + " »" : ""}.\n1. Explique-moi comment bien l'exécuter (placement, mouvement, erreurs fréquentes, ce que je dois sentir).\n2. Dis-moi ce qu'il apporte pour mes sports de combat.\n3. Propose les séries, reps, réserve et repos adaptés à mon objectif.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Kuzushi :\n\`\`\`json\n{"kuzushi":"exercice",${EX_JSON.slice(1)}\n\`\`\`\n${EX_RULES}`;
+  return `${profileText()}\n\nJe veux ajouter l'exercice « ${name} » à ma séance de salle${sessName ? " « " + sessName + " »" : ""}.\n1. Explique-moi comment bien l'exécuter (placement, mouvement, erreurs fréquentes, ce que je dois sentir).\n2. Dis-moi ce qu'il apporte pour le JJB et le grappling.\n3. Propose les séries, reps, réserve et repos adaptés à mon objectif.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Kuzushi :\n\`\`\`json\n{"kuzushi":"exercice",${EX_JSON.slice(1)}\n\`\`\`\n${EX_RULES}`;
 }
 function promptProgram(n){
   const own = sessions("salle").flatMap(s => s.ex.map(e => e.n));
-  return `${profileText()}\n\nConstruis-moi ${n} séance${n > 1 ? "s" : ""} de salle par semaine, pensée${n > 1 ? "s" : ""} pour un pratiquant de sports de combat : explosivité, force, chaîne postérieure, tirage, cou et grip, sans me fatiguer pour le tapis. ${own.length ? "Mes exercices actuels : " + own.join(", ") + ". Garde ceux qui sont pertinents." : ""}\nExplique en quelques lignes la logique du programme et comment placer les séances par rapport au combat.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Kuzushi :\n\`\`\`json\n{"kuzushi":"programme","seances":[{"name":"Nom de la séance","ex":[${EX_JSON}]}]}\n\`\`\`\n${EX_RULES} 4 à 7 exercices par séance, l'exercice explosif en premier.`;
+  return `${profileText()}\n\nConstruis-moi ${n} séance${n > 1 ? "s" : ""} de salle par semaine, pensée${n > 1 ? "s" : ""} pour un pratiquant de JJB et de grappling : explosivité, force, chaîne postérieure, tirage, cou et grip, sans me fatiguer pour le tapis. ${own.length ? "Mes exercices actuels : " + own.join(", ") + ". Garde ceux qui sont pertinents." : ""}\nExplique en quelques lignes la logique du programme et comment placer les séances par rapport au combat.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Kuzushi :\n\`\`\`json\n{"kuzushi":"programme","seances":[{"name":"Nom de la séance","ex":[${EX_JSON}]}]}\n\`\`\`\n${EX_RULES} 4 à 7 exercices par séance, l'exercice explosif en premier.`;
 }
 function promptSession(s){
-  return `${profileText()}\n\nVoici ma séance de salle « ${s.name} » :\n${s.ex.map(e => `- ${e.n} : ${e.s} × ${rangeTxt(e)} ${repsLabel(e)}, réserve ${rirTxt(e)}, repos ${e.rest} s`).join("\n")}\n\nAnalyse-la pour mes sports de combat et mon objectif. Corrige ce qui ne va pas (ordre, volume, exercices manquants ou inutiles), en gardant au maximum mes choix. Explique tes changements.\n\nTermine ta réponse par la séance corrigée dans ce bloc JSON, entre trois accents graves, pour que je le colle dans mon app Kuzushi :\n\`\`\`json\n{"kuzushi":"seance","name":"${s.name.replace(/"/g, "")}","ex":[${EX_JSON}]}\n\`\`\`\n${EX_RULES}`;
+  return `${profileText()}\n\nVoici ma séance de salle « ${s.name} » :\n${s.ex.map(e => `- ${e.n} : ${e.s} × ${rangeTxt(e)} ${repsLabel(e)}, réserve ${rirTxt(e)}, repos ${e.rest} s`).join("\n")}\n\nAnalyse-la pour le JJB, le grappling et mon objectif. Corrige ce qui ne va pas (ordre, volume, exercices manquants ou inutiles), en gardant au maximum mes choix. Explique tes changements.\n\nTermine ta réponse par la séance corrigée dans ce bloc JSON, entre trois accents graves, pour que je le colle dans mon app Kuzushi :\n\`\`\`json\n{"kuzushi":"seance","name":"${s.name.replace(/"/g, "")}","ex":[${EX_JSON}]}\n\`\`\`\n${EX_RULES}`;
 }
 function promptCoach(q, extra = ""){
   const recent = allLogs().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 12).map(d => { const s = S(d.kind); if (!s) return "";

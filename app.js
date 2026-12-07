@@ -248,7 +248,7 @@ function onClick(e){
     case "edit-mode": state.mode = "edit"; state.edit = null; render(); scrollTo(0, 0); break;
     case "edit-done": state.mode = null; state.open = null; state.draft = {}; render(); scrollTo(0, 0); break;
     case "new-sess": {
-      if (!v) { openSheet(`<h2>Nouvelle séance</h2><div class="list" style="margin-top:12px">${Object.entries(TYPES).map(([t, T]) => `<button class="li" data-act="new-sess" data-v="${t}"><span class="ic" style="--k:${T.col}">${I[T.ic]}</span><span><b>${T.n}</b><span>${t === "salle" ? "Tes exercices, tes charges" : t === "combat" ? "JJB, grappling, judo, boxe…" : t === "cardio" ? "4×4, zone 2, rounds, fractionné" : "Souplesse, échauffement"}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`); break; }
+      if (!v) { openSheet(`<h2>Nouvelle séance</h2><div class="list" style="margin-top:12px">${Object.entries(TYPES).map(([t, T]) => `<button class="li" data-act="new-sess" data-v="${t}"><span class="ic" style="--k:${T.col}">${I[T.ic]}</span><span><b>${T.n}</b><span>${t === "salle" ? "Tes exercices, tes charges" : t === "combat" ? "JJB ou grappling no-gi" : t === "cardio" ? "4×4, zone 2, rounds, fractionné" : "Souplesse, échauffement"}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`); break; }
       closeSheet();
       if (v === "salle") { const s = addSession({id:uid("salle"), type:"salle", name:"Nouvelle séance", dur:60, ex:[]}); openSession(s.id); state.mode = "edit"; render(); }
       else if (v === "combat") combatSheet(null);
@@ -316,7 +316,7 @@ function onClick(e){
     /* cardio */
     case "cd-proto": x.proto = v; if (v !== "z2" && v !== "libre") x.dur = phasesDur(cardioPhases(x)); else x.dur = x.dur || 40; persist(); render(); break;
     case "cd-mach": x.machine = v; persist(); render(); break;
-    case "cd-step": { const f = b.dataset.f, def = {rounds:6, work:x.proto === "frac" ? 30 : 180, rest:x.proto === "frac" ? 30 : 60, reps:10, dur:40}[f]; x[f] = Math.max(f === "dur" ? 10 : 1, (num(x[f]) ?? def) + +b.dataset.d); if (x.proto !== "z2" && x.proto !== "libre") x.dur = phasesDur(cardioPhases(x)); persist(); render(); break; }
+    case "cd-step": { const f = b.dataset.f, def = {rounds:6, work:x.proto === "frac" ? 30 : 300, rest:x.proto === "frac" ? 30 : 60, reps:10, dur:40}[f]; x[f] = Math.max(f === "dur" ? 10 : 1, (num(x[f]) ?? def) + +b.dataset.d); if (x.proto !== "z2" && x.proto !== "libre") x.dur = phasesDur(cardioPhases(x)); persist(); render(); break; }
     case "cd-done": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}; d.done = true; d.minutes = x.dur; putLog(d); render(); toast("Séance notée."); break; }
     /* mobilité */
     case "mob-edit": mobSheet(x); break;

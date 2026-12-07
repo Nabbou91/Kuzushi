@@ -106,15 +106,7 @@ const ROUTINES = {
 
 const DISC = [
  {id:"jjb", n:"JJB (kimono)", tags:["Garde","Passage","Soumission","Défense","Dos","Projections","Grips"]},
- {id:"nogi", n:"Grappling no-gi", tags:["Lutte","Passage","Garde","Soumission","Leg locks","Défense","Dos"]},
- {id:"judo", n:"Judo", tags:["Kumikata","Projections","Ne-waza","Contre-prises","Randori"]},
- {id:"lutte", n:"Lutte", tags:["Takedowns","Défense de takedown","Par terre","Contrôles","Clinch"]},
- {id:"sambo", n:"Sambo", tags:["Projections","Clés de jambe","Contrôles","Défense"]},
- {id:"mma", n:"MMA", tags:["Pieds-poings","Lutte contre la cage","Ground and pound","Soumission","Défense"]},
- {id:"boxe", n:"Boxe anglaise", tags:["Technique","Pao","Sac","Sparring","Défense","Déplacements"]},
- {id:"pieds", n:"Muay thaï / kick", tags:["Technique","Pao","Clinch","Sparring","Défense"]},
- {id:"karate", n:"Karaté / taekwondo", tags:["Kihon","Kata","Combat","Technique"]},
- {id:"autre", n:"Autre sport de combat", tags:["Technique","Sparring","Physique"]}
+ {id:"nogi", n:"Grappling no-gi", tags:["Lutte","Passage","Garde","Soumission","Leg locks","Défense","Dos"]}
 ];
 const MODES = {
  normal:{n:"Cours normal", met:7.5, d:"Technique puis rounds."},
@@ -127,13 +119,13 @@ const MODES = {
 const CARDIO = {
  "4x4":{n:"4×4 norvégien", d:"La méthode qui fait le plus monter la VO2max : enchaîner les efforts dans un même round.", dur:38},
  z2:{n:"Endurance zone 2", d:"Effort facile et long, à 60-70 % de ta FC max : tu peux parler en phrases. Construit le fond.", dur:40},
- rounds:{n:"Rounds de combat", d:"Calqué sur le combat : rounds intenses et minute de récupération. Sac, corde, assault bike ou shadow.", dur:30},
+ rounds:{n:"Rounds de grappling", d:"Calqué sur tes rounds au tapis : 5 à 6 min intenses, 1 min de récupération. Assault bike, rameur, corde ou sac.", dur:40},
  frac:{n:"Fractionné court", d:"Efforts courts à fond et récupérations courtes. Puissance et récupération entre les explosions.", dur:25},
  libre:{n:"Cardio libre", d:"Course, vélo, natation, corde : tu notes la durée et la montre fait le reste.", dur:30}
 };
-const MACHINES = ["Vélo","Assault bike","Rameur","Course","Corde à sauter","Sac de frappe","Shadow","Natation","Autre"];
+const MACHINES = ["Vélo","Assault bike","Rameur","Course","Corde à sauter","Natation","Autre"];
 
-/* Gabarits de programme hors ligne, pensés pour les sports de combat :
+/* Gabarits de programme hors ligne, pensés pour le JJB et le grappling :
    explosif d'abord, chaîne postérieure, tirage, cou et grip. Chaque emplacement liste des choix par matériel. */
 const SLOT = {
  explo:   {complete:["hang-power-clean","power-clean-du-sol","push-press","trap-bar-jump"], basique:["kettlebell-swing","jump-squat-halteres"], maison:["jump-squat-halteres","box-jump"]},
