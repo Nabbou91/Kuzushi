@@ -2,7 +2,7 @@
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
 (() => {
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -116,7 +116,7 @@ const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ":
 
 /* ============================== STOCKAGE ============================== */
 const KEY = "kuzushi.v1";
-const PDEF = {name:"", age:null, height:null, startW:null, startD:null, goalW:null, kcal:3500, prot:145, hrmax:null, blockStart:"2026-11-09", coachNotes:"", week:null, weights:{}, comp:null};
+const PDEF = {name:"", age:null, height:null, startW:null, startD:null, goalW:null, kcal:3500, prot:145, hrmax:null, blockStart:"2026-11-09", reprise:false, coachNotes:"", week:null, weights:{}, comp:null};
 let DB = load();
 function load(){
   try { const s = localStorage.getItem(KEY); if (s) { const o = JSON.parse(s); if (o && typeof o === "object") return {v:1, logs:o.logs || {}, prof:{...PDEF, ...(o.prof || {})}, meta:o.meta || {}}; } } catch {}
@@ -139,6 +139,8 @@ const week = () => ({...DEFAULT_WEEK, ...(P().week || {})});
 const dayCfg = dow => { const c = week()[dow] || {}; return {gym:c.gym || null, mats:c.mats || [], cardio:!!c.cardio}; };
 const loadOf = dow => { const c = dayCfg(dow); return (c.gym ? 1 : 0) + c.mats.length + (c.cardio ? 1 : 0); };
 const blockWeek = () => Math.floor(dayDiff(today(), P().blockStart || "2026-11-09") / 7) + 1;
+const mondayOf = s => { const d = pd(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ds(d); };
+const inReprise = () => !!P().reprise && blockWeek() >= 1 && blockWeek() <= 6;
 const hrmax = () => num(P().hrmax) || (num(P().age) ? 220 - num(P().age) : 190);
 function nextGym(){ for (let i = 0; i < 7; i++) { const g = dayCfg((new Date().getDay() + i) % 7).gym; if (g) return g; } return "puissance"; }
 const gymDay = k => ORDER.find(d => dayCfg(d).gym === k);
@@ -177,7 +179,27 @@ function modifiers(c){ const w = blockWeek(), deload = w === 7, tired = c?.forme
 function setsToday(ex, c){ const m = modifiers(c); return m.deload ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : ex.s; }
 const doneSets = (c, ex) => (c.sets[ex.k] || []).filter(x => x && x.done);
 function lastSets(ex){ for (const d of prevOf(state.sel)) { const a = (d.sets?.[ex.k] || []).filter(x => x && x.done && num(x.kg) != null); if (a.length) return {date:d.date, sets:a}; } return null; }
+/* Charge de référence d'avant la pause : dernière charge de travail notée avant le début du bloc, sinon la charge de départ. */
+function refBeforeBlock(ex){
+  const bs = P().blockStart || "2026-11-09";
+  const d = allLogs().filter(x => x.kind === state.sel && x.date < bs).sort((a, b) => a.date < b.date ? 1 : -1).find(x => (x.sets?.[ex.k] || []).some(s => s && s.done && num(s.kg) != null));
+  if (d) { const a = d.sets[ex.k].filter(s => s && s.done && num(s.kg) != null); return num(a[a.length-1].kg); }
+  return ex.start ?? null;
+}
+function wasHard(ex, h){ if (!h) return false; const rs = h.sets.map(x => num(x.r) || 0), rirs = h.sets.map(x => x.rir).filter(x => x != null); return rs.some(r => r < ex.r[0]) || (rirs.length && Math.min(...rirs) < ex.rir[0] - 1); }
 function suggest(ex, c){
+  const out = suggestBase(ex, c);
+  if (!inReprise()) return out;
+  const w = blockWeek(), ref = refBeforeBlock(ex), h = lastSets(ex), inBlock = h && h.date >= P().blockStart, m = modifiers(c);
+  if (ref == null) return w <= 2 && !inBlock ? {...out, why:out.why + " Reprise : prends nettement plus léger qu'avant ta pause."} : out;
+  let kg = out.kg, why = out.why;
+  if (w === 1 && !inBlock) { kg = rnd(ref * .70, ex.step); why = `Reprise, semaine 1 : 70 % de ta charge d'avant la pause (${fk(ref)} kg). Garde au moins 3 reps en réserve et soigne la technique.`; }
+  else if (w === 2) { if (!(inBlock && wasHard(ex, h))) { const t = rnd(ref * .85, ex.step); if (kg == null || kg < t) { kg = t; why = `Reprise, semaine 2 : 85 % de ta charge d'avant la pause (${fk(ref)} kg). Garde 2-3 reps en réserve.`; } } }
+  else if (w >= 3 && inBlock && !wasHard(ex, h) && kg != null && kg < ref) { const fast = Math.min(rnd(ref, ex.step), num(h.sets[h.sets.length-1].kg) + 2 * ex.step); if (fast > kg) { kg = fast; why += ` Retour progressif vers ta charge d'avant la pause (${fk(ref)} kg) : double palier.`; } }
+  if (kg !== out.kg && m.f !== 1) kg = rnd(kg * m.f, ex.step);
+  return {...out, kg, why};
+}
+function suggestBase(ex, c){
   const h = lastSets(ex), m = modifiers(c); let kg = null, why = "", reps = ex.r[1];
   if (!h) {
     if (ex.start != null) { kg = ex.start; why = "Charge de départ proposée. Si tu as progressé, ajuste avec + et −."; }
@@ -378,7 +400,7 @@ function renderJour(){
   const main = c.gym || c.mats[0] || (c.cardio ? "cardio" : "repos"); setAccent(main === "cardio" || main === "repos" ? "jjb" : main);
   const kcal = (num(p.kcal) || 3500) + (loadOf(dow) >= 3 ? 300 : 0);
   const pct = clamp(w / 12, 0, 1), R = 24, C = 2 * Math.PI * R;
-  const block = w === 7 ? `<div class="alert"><b>Semaine 7 : décharge.</b> Moitié des séries, charges −10 %. Kuzushi ajuste tout seul.</div>` : w === 8 ? `<div class="note"><b>Semaine 8 : bilan.</b> Poids et charges en hausse : continue jusqu'à la semaine 12. Sinon, demande à Claude.</div>` : w > 12 ? `<div class="note"><b>Bloc de 12 semaines terminé.</b> Change la date de début dans Profil pour lancer le suivant.</div>` : "";
+  const block = P().reprise && w <= 2 ? `<div class="note"><b>Reprise après une pause.</b> Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour progressif. Kuzushi calcule tout.</div>` : w === 7 ? `<div class="alert"><b>Semaine 7 : décharge.</b> Moitié des séries, charges −10 %. Kuzushi ajuste tout seul.</div>` : w === 8 ? `<div class="note"><b>Semaine 8 : bilan.</b> Poids et charges en hausse : continue jusqu'à la semaine 12. Sinon, demande à Claude.</div>` : w > 12 ? `<div class="note"><b>Bloc de 12 semaines terminé.</b> Change la date de début dans Profil pour lancer le suivant.</div>` : "";
   const install = !standalone() && !DB.meta.hideInstall ? `<div class="card" style="margin-bottom:14px;border:1.5px solid var(--line2);background:transparent"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Kuzushi sur ton iPhone</b><p class="small" style="margin-top:4px">Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvrira en plein écran et marchera hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
   const chips = [c.gym ? [c.gym, "Salle " + SESS[c.gym].name] : null, ...c.mats.map(m => [m, MATN[m]]), c.cardio ? ["cardio", "4×4"] : null].filter(Boolean);
   const comp = compLine();
@@ -474,6 +496,7 @@ function renderSalle(){
   <header class="top" style="padding-top:16px"><div><div class="eyebrow">${gd != null ? DAYN[gd] : "Séance"} · ${dn} série${dn > 1 ? "s" : ""} sur ${tot}</div><h1>${S.name}</h1></div><button class="ibtn" data-act="coach" aria-label="Demander à Claude">${I.claude}</button></header>
   <div class="progress" aria-hidden="true">${all.map(e => `<span><i style="width:${(Math.min(e.d, e.n) / e.n * 100).toFixed(0)}%"></i></span>`).join("")}</div>
   <div class="seg" style="margin-top:14px" role="group" aria-label="Forme du jour">${[["fatigue","Fatigué"],["normal","Normal"],["forme","En forme"]].map(([k, l]) => `<button data-act="forme" data-k="${k}" aria-pressed="${(c.forme || "normal") === k}">${l}</button>`).join("")}</div>
+  ${P().reprise && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
   ${m.deload ? `<div class="alert"><b>Semaine de décharge.</b> Moitié des séries, charges −10 %.</div>` : m.tired ? `<div class="alert"><b>Mode fatigué :</b> une série de moins par exercice et −5 %. Deux mauvaises nuits de suite : fais seulement les trois premiers exercices.</div>` : ""}
   <p class="small" style="margin-top:12px">${mats ? "Tapis le soir même : jamais l'échec, et 2-3 reps en réserve sur le squat et le soulevé de terre." : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve."}</p>
   <div class="exs">${S.ex.map((ex, i) => exCard(ex, i, c)).join("")}</div>
@@ -647,7 +670,13 @@ function renderPlus(){
         <div class="field"><label for="pf-blockStart">Début du bloc (lundi de la semaine 1)</label><input class="input" type="date" id="pf-blockStart" data-pf="blockStart" value="${esc(p.blockStart || "")}"></div>
         <div class="field"><label for="pf-comp">Prochaine compét</label><input class="input" type="date" id="pf-comp" data-pf="comp" value="${esc(p.comp || "")}"></div>
         <div class="field"><label for="pf-coachNotes">À savoir pour Claude (alimentation, blessures…)</label><textarea id="pf-coachNotes" data-pf="coachNotes" placeholder="Ex. : genou fragile, pas de produits laitiers.">${esc(p.coachNotes || "")}</textarea></div>
-      </div><p class="small">Chaque champ est enregistré dès que tu le quittes.</p>`;
+      </div><p class="small">Chaque champ est enregistré dès que tu le quittes.</p>
+      <section class="sec"><h2>Reprise après une pause</h2><div class="card">
+        <p style="margin:0">${p.reprise ? `Reprise en cours depuis le ${esc(fmtDate(p.blockStart, {day:"numeric", month:"long"}))} : semaine ${blockWeek()} du bloc.` : "Tu as arrêté la salle quelques semaines ? Le bloc repart à la semaine 1 et les charges reprennent en douceur."}</p>
+        <p class="small">Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour par doubles paliers jusqu'à ton niveau.</p>
+        <button class="btn block" style="margin-top:12px" data-act="restart-block">${p.reprise ? "Recommencer encore à la semaine 1" : "Reprendre à la semaine 1"}</button>
+        ${p.reprise ? `<button class="btn block line" style="margin-top:8px" data-act="reprise-off">Arrêter le mode reprise</button>` : ""}
+      </div></section>`;
   }
   else if (s === "donnees") {
     const n = Object.keys(DB.logs).length, last = DB.meta.lastBackup ? fmtDate(ds(new Date(DB.meta.lastBackup)), {day:"numeric", month:"long", year:"numeric"}) : "jamais";
@@ -826,6 +855,8 @@ function onClick(e){
     case "import": $("#importIn")?.click(); break;
     case "import-go": if (pendingImport) { DB = {v:1, logs:pendingImport.logs, prof:{...PDEF, ...pendingImport.prof}, meta:{...(pendingImport.meta || {}), lastBackup:Date.now()}}; flush(); pendingImport = null; closeSheet(); state.draft = {}; render(); toast("Sauvegarde restaurée."); } break;
     case "hide-install": DB.meta.hideInstall = true; persist(); render(); break;
+    case "restart-block": P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; persist(); render(); toast("Bloc relancé : semaine 1, reprise à 70 %."); break;
+    case "reprise-off": P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); break;
     case "onb-go": { DB.meta.onboarded = true; persist(); closeSheet(); render(); break; }
   }
 }
