@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.11.1";
+const VERSION = "2.12.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -183,7 +183,7 @@ const daySess = dow => dayIds(dow).map(S);
 const hard = s => s.type === "combat" && !softCombat(s);
 const isRest = dow => !daySess(dow).some(s => s.type !== "mobilite");
 const blockStart = () => P().blockStart || mondayOf(DB.meta.created || today());
-const blockWeek = () => Math.floor(dayDiff(today(), blockStart()) / 7) + 1;
+const blockWeek = (d = wday()) => Math.floor(dayDiff(d, blockStart()) / 7) + 1;
 const inReprise = () => !!P().reprise && blockWeek() >= 1 && blockWeek() <= 6;
 const hrmax = () => num(P().hrmax) || (num(P().age) ? 220 - num(P().age) : 190);
 const dowsOf = id => ORDER.filter(d => dayIds(d).includes(id));
@@ -203,7 +203,8 @@ function weekWarnings(){
 const PAL = {assis:1.35, debout:1.5, physique:1.7};
 const ACTN = {assis:"Assis la plupart du temps", debout:"Debout, je bouge pas mal", physique:"Travail physique"};
 const GOALS = {masse:"Prise de masse", seche:"Sèche", maintien:"Maintien", perf:"Performance"};
-function sessMet(s){ if (s.type === "salle") return 5; if (s.type === "combat") return (CATALOG.MODES[s.mode] || CATALOG.MODES.normal).met; if (s.type === "cardio") return ({"4x4":8, z2:6, rounds:9, frac:9, libre:7})[s.proto] || 7; return 2.3; }
+/* MET moyens sur toute la séance, pauses comprises (Compendium 2024 : musculation 3,5 à 6 ; un cours de tapis mêle échauffement, technique et rounds). */
+function sessMet(s){ if (s.type === "salle") return 4; if (s.type === "combat") return (CATALOG.MODES[s.mode] || CATALOG.MODES.normal).met; if (s.type === "cardio") return ({"4x4":8, z2:6, rounds:9, frac:9, libre:7})[s.proto] || 7; return 2.3; }
 const sessKcal = (s, kg) => Math.max(0, sessMet(s) - 1) * kg * (num(s.dur) || 60) / 60;
 function curW(){ const w = weights(); const a = avgWin(0, 6); return a ?? (w.length ? w[w.length-1][1] : null) ?? num(P().startW) ?? 75; }
 function bmr(){ const p = P(), w = curW(), h = num(p.height) || (p.sex === "f" ? 165 : 177), a = num(p.age) || 28; return 10*w + 6.25*h - 5*a + (p.sex === "f" ? -161 : 5); }
@@ -241,11 +242,14 @@ function weightStats(){
 }
 
 /* ============================== MOTEUR DE CHARGE ============================== */
-const state = {tab:"jour", sub:null, sel:null, open:null, edit:null, draft:{}, mode:null, progEx:null, scroll:{}, pick:null, onb:null};
+const state = {tab:"jour", sub:null, sel:null, open:null, edit:null, draft:{}, mode:null, progEx:null, scroll:{}, pick:null, onb:null, day:null};
 const cs = () => S(state.sel);
-function cur(){ const s = state.sel; return getLog(today(), s) || {kind:s, date:today(), sets:{}, forme:lowReady() ? "fatigue" : "normal"}; }
+/* Journée en cours de saisie : aujourd'hui, ou un jour passé choisi depuis l'écran du jour (séance oubliée). Jamais dans le futur. */
+const wday = () => state.day && state.day < today() ? state.day : today();
+const pastDay = () => wday() !== today();
+function cur(){ const s = state.sel; return getLog(wday(), s) || {kind:s, date:wday(), sets:{}, forme:lowReady() ? "fatigue" : "normal"}; }
 /* Historique d'un exercice : toutes séances confondues, pour qu'on puisse le déplacer d'une séance à l'autre. */
-const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < today()).sort((a, b) => a.date < b.date ? 1 : -1);
+const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < wday()).sort((a, b) => a.date < b.date ? 1 : -1);
 function modifiers(c){ const w = blockWeek(), deload = w === 7, tired = c?.forme === "fatigue"; return {deload, tired, f:(deload ? .9 : 1) * (tired ? .95 : 1)}; }
 function setsToday(ex, c){ const m = modifiers(c); return m.deload ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : ex.s; }
 /* Exercices du jour : remplacements « juste aujourd'hui » et mode express appliqués. */
@@ -478,7 +482,7 @@ const monthOf = (d = today()) => d.slice(0, 7);
 const goalNow = () => (DB.goals || []).find(g => g.month === monthOf()) || null;
 const goalHits = g => Object.values(g?.hits || {}).reduce((a, b) => a + b, 0);
 const toReview = () => (DB.techs || []).filter(t => t.review || t.status === "drill").sort((a, b) => (b.review ? 1 : 0) - (a.review ? 1 : 0) || (a.updated < b.updated ? 1 : -1));
-function lastNotes(x, n = 3){ return allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && (s.id === x.id || s.disc === x.disc) && l.date < today() && (l.notes || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, n); }
+function lastNotes(x, n = 3){ return allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && (s.id === x.id || s.disc === x.disc) && l.date < wday() && (l.notes || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, n); }
 const techOf = id => (DB.techs || []).find(t => t.id === id);
 const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || "").trim()) ? String(u).trim() : "";
 function promptTech(t){

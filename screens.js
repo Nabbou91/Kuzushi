@@ -87,41 +87,53 @@ function compLine(){
   const [t, txt] = PHASES[c.phase];
   return `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="comp"><b>Compét dans ${c.days} jour${c.days > 1 ? "s" : ""} · ${t}.</b> ${esc(txt)}${c.need != null && c.need > 0 ? ` Poids : encore ${f1(c.need)} kg à perdre.` : ""}</button>`;
 }
-function sessDone(s, date = today()){ const d = getLog(date, s.id); if (!d) return false; if (s.type === "salle") { const L = exsToday(s, d); return L.length > 0 && L.every(ex => doneSets(d, ex).length >= setsToday(ex, d)); } return !!(d.done || d.rpe || d.minutes || d.watch); }
-function sessStarted(s){ const d = getLog(today(), s.id); return !!d && (s.type !== "salle" || Object.values(d.sets || {}).some(a => (a || []).some(x => x && x.done))); }
+function sessDone(s, date = wday()){ const d = getLog(date, s.id); if (!d) return false; if (s.type === "salle") { const L = exsToday(s, d); return L.length > 0 && L.every(ex => doneSets(d, ex).length >= setsToday(ex, d)); } return !!(d.done || d.rpe || d.minutes || d.watch); }
+function sessStarted(s){ const d = getLog(wday(), s.id); return !!d && (s.type !== "salle" || Object.values(d.sets || {}).some(a => (a || []).some(x => x && x.done))); }
 const swipe = (html, type, id) => `<div class="sw"><button class="sw-del" data-act="del" data-v="${type}" data-k="${id}" tabindex="-1">${I.trash}Supprimer</button>${html}</div>`;
 function sessRow(s, extra = ""){
   const done = sessDone(s), started = !done && sessStarted(s);
   return `<button class="li" data-act="open" data-k="${s.id}"><span class="ic" style="--k:${colOf(s)}">${icOf(s)}</span><span><b>${esc(s.name)}</b><span>${esc(subOf(s))}${extra}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
 }
 function weighCard(){
-  const p = P(), st = weightStats(), v = num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70;
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Pesée du matin</h3><button class="back" style="height:28px;font-size:15px" data-act="tab" data-tab="nutrition">Tendance</button></div>
+  const p = P(), st = weightStats(), dd = wday(), past = pastDay(), v = num(p.weights?.[dd]) ?? st.last ?? num(p.startW) ?? 70;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">${past ? "Pesée " + (dayDiff(today(), dd) === 1 ? "d'hier" : "du " + esc(fmtDate(dd, {weekday:"long", day:"numeric"}))) : "Pesée du matin"}</h3><button class="back" style="height:28px;font-size:15px" data-act="tab" data-tab="nutrition">Tendance</button></div>
     <div class="stepper" style="margin-top:10px"><button data-act="w-step" data-d="-0.1" aria-label="Moins 100 g">${I.minus}</button><div class="val"><input id="wIn" inputmode="decimal" value="${esc(f1(v))}" style="--len:4" aria-label="Poids ce matin en kg"><span class="u">kg</span></div><button data-act="w-step" data-d="0.1" aria-label="Plus 100 g">${I.add}</button></div>
-    <button class="btn block sec" style="margin-top:8px" data-act="w-save">${p.weights?.[today()] != null ? "Mettre à jour la pesée" : "Noter la pesée du jour"}</button></div>`;
+    <button class="btn block sec" style="margin-top:8px" data-act="w-save" data-d="${dd}">${p.weights?.[dd] != null ? "Mettre à jour la pesée" : past ? "Noter la pesée de ce jour" : "Noter la pesée du jour"}</button></div>`;
+}
+/* Saisie d'un jour passé : bandeau rappel sur tous les écrans de séance. */
+const dayLabel = (d = wday()) => { const n = dayDiff(today(), d); return n === 0 ? "aujourd'hui" : n === 1 ? "hier" : fmtDate(d, {weekday:"long", day:"numeric", month:"long"}); };
+function pastBanner(){
+  if (!pastDay()) return "";
+  return `<div class="note daynote"><span>Tu remplis <b>${esc(dayLabel())}</b>${dayDiff(today(), wday()) === 1 ? ` (${esc(fmtDate(wday(), {weekday:"long", day:"numeric"}))})` : ""}. Ce que tu notes s'enregistre à cette date.</span><button class="btn sm sec" data-act="day-set" data-v="">Revenir à aujourd'hui</button></div>`;
+}
+function dayStrip(){
+  const t = today(), w = wday(), days = Array.from({length:7}, (_, i) => addDays(t, i - 6)), by = {};
+  allLogs().forEach(l => { if (l.date >= days[0]) (by[l.date] ||= []).push(l); });
+  return `<div class="daystrip" role="group" aria-label="Choisir le jour à remplir">${days.map(d => { const L = (by[d] || []).map(l => S(l.kind)).filter(s => s && s.type !== "mobilite"); return `<button data-act="day-set" data-v="${d === t ? "" : d}" aria-pressed="${d === w}"><b>${d === t ? "Auj." : esc(fmtDate(d, {weekday:"short"}))}</b><span>${pd(d).getDate()}</span><i>${L.slice(0, 3).map(s => `<em style="--k:${colOf(s)}"></em>`).join("")}</i></button>`; }).join("")}</div>
+  <p class="small" style="margin-top:6px">Une séance oubliée ? Choisis le jour, puis ouvre-la comme d'habitude.</p>`;
 }
 function installCard(){
   return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Kuzushi sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
 function renderJour(){
-  const d = new Date(), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow);
+  const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent(colOf(list.find(s => s.type !== "mobilite")));
   const pct = clamp(w / 12, 0, 1), R = 24, C = 2 * Math.PI * R;
   const main = list.find(s => s.type !== "mobilite" && !sessDone(s)) || list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? "Noter" : "Lancer";
   view().innerHTML = `
-  <header class="top"><div><div class="eyebrow">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}</div><h1>Aujourd'hui</h1></div>
+  <header class="top"><div><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div>
     <div class="ring" title="Semaine ${w} du bloc"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle cx="29" cy="29" r="${R}" fill="none" class="ringarc" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}" style="--c0:${C.toFixed(1)}"/></svg><b>S${Math.max(1, w)}</b><small>sur 12</small></div></header>
-  ${installCard()}
-  ${checkinCard()}${painsCard()}${loadAlert()}
+  ${state.dayPick || past ? dayStrip() : ""}${pastBanner()}
+  ${past ? "" : installCard() + checkinCard() + painsCard() + loadAlert()}
   <button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
-  ${blockNote()}${compLine()}${backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
+  ${past ? "" : blockNote() + compLine()}${!past && backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${!past && testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
   <section class="sec"><h2>Au programme</h2>
-    ${list.length ? `<div class="list">${list.map(s => sessRow(s)).join("")}</div>` : `<div class="card"><b>Repos</b><p class="small">Rien de prévu aujourd'hui.</p></div>`}
+    ${list.length ? `<div class="list">${list.map(s => sessRow(s)).join("")}</div>` : `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`}
     ${main ? `<button class="btn block" style="margin-top:12px" data-act="open" data-k="${main.id}">${I.play}${verb(main)} ${esc(main.name)}</button>` : ""}
-    <ul class="tips">${dayTips(dow).map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+    ${past ? "" : `<ul class="tips">${dayTips(dow).map(t => `<li>${esc(t)}</li>`).join("")}</ul>`}
   </section>
   <section class="sec">${weighCard()}</section>
   <section class="sec"><button class="btn block line" data-act="coach">${I.claude}Demander à ${aiName()}</button></section>`;
@@ -140,7 +152,7 @@ function renderSeances(){
   state.sub = null; setAccent("var(--salle)");
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""} · glisse vers la gauche pour supprimer</div><h1>Séances</h1></div><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
-  ${weekStrip()}
+  ${pastBanner()}${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
     <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
     ${k === "mobilite" ? `<div class="chips" style="margin-top:10px">${Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join())).map(([rk, R]) => `<button class="chip" data-act="routine-add" data-k="${rk}">${I.add}${esc(R.name)}</button>`).join("")}</div>` : ""}</section>`; }).join("")}`;
@@ -207,7 +219,7 @@ function renderSalle(x){
   if (state.open == null) { const ce = currentEx(c, x); state.open = ce < 0 ? null : ce; }
   const L = exsToday(x, c), SS = ssGroups(L), all = L.map(ex => exState(ex, c)), tot = all.reduce((a, e) => a + e.n, 0), dn = all.reduce((a, e) => a + Math.min(e.d, e.n), 0), finished = all.every(e => e.done);
   const sib = sessions("salle");
-  view().innerHTML = `${backTo("seances", "Séances")}
+  view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
   ${sib.length > 1 && sib.length <= 4 ? `<div class="seg" role="group" aria-label="Séance">${sib.map(s => `<button data-act="open" data-k="${s.id}" aria-pressed="${s.id === x.id}">${esc(s.name)}</button>`).join("")}</div>` : ""}
   <header class="top" style="padding-top:12px"><div><div class="eyebrow">${gd.length ? gd.map(d => DAYN[d]).join(", ") : "Séance"} · ${dn} série${dn > 1 ? "s" : ""} sur ${tot}</div><h1>${esc(x.name)}</h1></div><div class="row" style="flex-wrap:nowrap"><button class="ibtn" data-act="edit-mode" aria-label="Modifier la séance">${I.pencil}</button><button class="ibtn" data-act="coach" aria-label="Demander à ${aiName()}">${I.claude}</button></div></header>
   <div class="progress" aria-hidden="true">${all.map(e => `<span><i style="width:${(Math.min(e.d, e.n) / e.n * 100).toFixed(0)}%"></i></span>`).join("")}</div>
@@ -219,7 +231,7 @@ function renderSalle(x){
   <p class="small" style="margin-top:12px">${combatSameDay ? "Tapis le même jour : jamais l'échec, et 2-3 reps en réserve sur les gros mouvements." : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve."}</p>
   <div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>
   ${finished ? finishCard(c, x) : ""}
-  ${!finished ? `<div class="sec">${watchBlock(today() + "_" + x.id, c.watch)}</div>` : ""}
+  ${!finished ? `<div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>` : ""}
   <p class="small" style="margin-top:20px;text-align:center">Séance du ${esc(fmtDate(c.date, {weekday:"long", day:"numeric", month:"long"}))} · <button class="linkbtn" data-act="clear-sess">Effacer</button></p>`;
 }
 function finishCard(c, x){
@@ -231,7 +243,7 @@ function finishCard(c, x){
     <div class="tiles"><div class="tile"><span>Durée</span><b>${dur ?? "–"}<small> min</small></b></div><div class="tile"><span>Tonnage</span><b>${(vol/1000).toLocaleString("fr-FR", {maximumFractionDigits:1})}<small> t</small></b></div><div class="tile"><span>Records</span><b>${recs}</b></div></div>
     <p class="small">Records : exercices où ton max estimé dépasse ta meilleure séance précédente.</p>
     <div class="field" style="margin-top:14px"><label>Séance ressentie</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(c.rpe) === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div></div>
-    <div class="sec">${watchBlock(today() + "_" + x.id, c.watch)}</div>
+    <div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>
     ${mob ? `<button class="btn sm sec block" style="margin-top:10px" data-act="open" data-k="${mob.id}">${I.stretch}${esc(mob.name)}</button>` : ""}`;
 }
 
@@ -290,15 +302,15 @@ function drawPick(){
 
 /* ---------- Tapis (JJB, grappling) : pas de montre au tapis ---------- */
 function renderCombat(x){
-  const d = getLog(today(), x.id) || {kind:x.id, date:today()}, tags = d.tags || [], disc = discOf(x), mode = CATALOG.MODES[x.mode] || CATALOG.MODES.normal;
+  const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, tags = d.tags || [], disc = discOf(x), mode = CATALOG.MODES[x.mode] || CATALOG.MODES.normal;
   const allTags = [...new Set([...(disc.tags || []), ...(x.tags || [])])];
   const journal = allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && s.disc === x.disc && (l.notes || l.rpe || l.tags?.length || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 20);
-  view().innerHTML = `${backTo("seances", "Séances")}
+  view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
   <header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(disc.n)} · ${esc(mode.n.toLowerCase())}</div><h1>${esc(x.name)}</h1></div><div class="row" style="flex-wrap:nowrap"><button class="ibtn" data-act="combat-edit" aria-label="Modifier">${I.pencil}</button><button class="ibtn" data-act="coach" aria-label="Demander à ${aiName()}">${I.claude}</button></div></header>
   <p class="small" style="margin-top:-6px">${esc(mode.d)}</p>
   ${beforeClass(x)}
   <div class="card" style="margin-top:12px">
-    <div class="eyebrow" style="margin-bottom:10px">${esc(fmtDate(today(), {weekday:"long", day:"numeric", month:"long"}))}</div>
+    <div class="eyebrow" style="margin-bottom:10px">${esc(fmtDate(wday(), {weekday:"long", day:"numeric", month:"long"}))}</div>
     <div style="display:flex;flex-direction:column;gap:12px">
       <div class="field"><label>Durée</label>${stepper(`data-act="m-step" data-f="minutes"`, d.minutes ?? x.dur ?? 90, "min", -5, 5, "Durée en minutes", "numeric", "sm")}</div>
       <div class="field"><label>Rounds</label>${stepper(`data-act="m-step" data-f="rounds"`, d.rounds ?? (x.mode === "technique" ? 2 : 5), "rounds", -1, 1, "Nombre de rounds", "numeric", "sm")}</div>
@@ -309,7 +321,7 @@ function renderCombat(x){
     <div class="field" style="margin-top:16px"><label>Thèmes travaillés</label><div class="chips">${allTags.map(t => `<button class="chip" data-act="tag" data-v="${esc(t)}" aria-pressed="${tags.includes(t)}">${esc(t)}</button>`).join("")}<button class="chip" data-act="tag-new">${I.add}Autre</button></div></div>
     <div class="field" style="margin-top:16px"><label>Techniques travaillées</label><div class="chips">${techsFor(x).slice(0, 14).map(t => `<button class="chip" data-act="tech-link" data-k="${t.id}" aria-pressed="${(d.techs || []).includes(t.id)}">${esc(t.n)}</button>`).join("")}<button class="chip" data-act="tech-new" data-v="link">${I.add}Nouvelle</button></div></div>
     <div class="field" style="margin-top:16px"><label for="mnotes">Ce que tu as appris, ce qui a marché, ce qui a coincé</label><textarea id="mnotes" data-mf="notes" placeholder="Ex. : passage en toreando, contrôler les genoux avant de passer.">${esc(d.notes || "")}</textarea></div>
-    ${getLog(today(), x.id) ? `<p class="small">Enregistré automatiquement.</p>` : `<button class="btn block" style="margin-top:12px" data-act="mat-save">Enregistrer la séance</button>`}
+    ${getLog(wday(), x.id) ? `<p class="small">Enregistré automatiquement.</p>` : `<button class="btn block" style="margin-top:12px" data-act="mat-save">Enregistrer la séance</button>`}
   </div>
   <section class="sec"><h2>Journal</h2>
     ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? " · RPE " + esc(j.rpe) : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}</span>${j.techs?.length ? `<p class="small" style="margin-top:2px">${esc(j.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
@@ -341,9 +353,9 @@ function cardioPhases(x){
 }
 const phasesDur = p => Math.round(p.reduce((a, x) => a + x.s, 0) / 60);
 function renderCardio(x){
-  const P_ = CATALOG.CARDIO[x.proto] || CATALOG.CARDIO.libre, d = getLog(today(), x.id) || {kind:x.id, date:today()}, ph = cardioPhases(x);
+  const P_ = CATALOG.CARDIO[x.proto] || CATALOG.CARDIO.libre, d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, ph = cardioPhases(x);
   const params = x.proto === "rounds" ? [["rounds","Rounds",x.rounds || 6,"",1],["work","Durée d'un round",x.work || 300,"s",15],["rest","Repos",x.rest || 60,"s",15]] : x.proto === "frac" ? [["reps","Efforts",x.reps || 10,"",1],["work","Effort",x.work || 30,"s",5],["rest","Récupération",x.rest || 30,"s",5]] : x.proto === "z2" || x.proto === "libre" ? [["dur","Durée totale",x.dur || 40,"min",5]] : [];
-  view().innerHTML = `${backTo("seances", "Séances")}
+  view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
   <header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(P_.n)}${x.machine ? " · " + esc(x.machine) : ""}</div><h1>${esc(x.name)}</h1></div><button class="ibtn" data-act="coach" aria-label="Demander à ${aiName()}">${I.claude}</button></header>
   <p class="small" style="margin-top:-6px">${esc(P_.d)}</p>
   ${ph.length ? `<div class="card" style="margin-top:12px"><div class="kv">${ph.filter((p, i, a) => a.findIndex(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")) === i).map(p => { const n = ph.filter(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")).length; return `<div><span>${esc(p.l.replace(/ \d+ sur \d+/, ""))}${n > 1 ? " × " + n : ""}</span><b>${mmss(p.s)}</b></div>`; }).join("")}<div><span>Total</span><b>${phasesDur(ph)} min</b></div></div>
@@ -353,10 +365,10 @@ function renderCardio(x){
     <div class="field"><label>Matériel</label><div class="chips">${CATALOG.MACHINES.map(m => `<button class="chip" data-act="cd-mach" data-v="${m}" aria-pressed="${x.machine === m}">${m}</button>`).join("")}</div></div>
     ${params.map(([f, l, v, u, st]) => `<div class="field"><label>${l}</label>${stepper(`data-act="cd-step" data-f="${f}"`, v, u, -st, st, l, "numeric", "sm")}</div>`).join("")}
   </div></section>
-  <section class="sec"><h2>Aujourd'hui</h2><div class="card">
+  <section class="sec"><h2>${pastDay() ? esc(dayLabel().charAt(0).toUpperCase() + dayLabel().slice(1)) : "Aujourd'hui"}</h2><div class="card">
     <div class="field"><label>Intensité ressentie</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(d.rpe) === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div>
     ${d.done ? `<p class="small">Séance notée.</p>` : `<button class="btn block sec" style="margin-top:12px" data-act="cd-done">${I.check}Séance faite</button>`}</div></section>
-  <div class="sec">${watchBlock(today() + "_" + x.id, d.watch)}</div>
+  <div class="sec">${watchBlock(wday() + "_" + x.id, d.watch)}</div>
   <section class="sec"><button class="btn block line" style="color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
 }
 
@@ -364,12 +376,12 @@ function renderCardio(x){
 function stCard(x){ return `<div class="st"><h3 class="h3">${esc(x.n)}</h3><div class="dur">${esc(x.d)}</div><ol>${x.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol><div class="feel">${I.ok}<span><b>Tu dois sentir</b> ${esc(x.feel)}</span></div><div class="err">${I.warn}<span><b>Erreur fréquente :</b> ${esc(x.err)}</span></div></div>`; }
 function mobPhases(x){ return (x.items || []).map(stretchOf).filter(Boolean).flatMap(it => it.ph.map(([l, s]) => ({l, s, i:it.how.join(" ") + " Tu dois sentir " + it.feel, k:"var(--souple)"}))); }
 function renderMob(x){
-  const items = (x.items || []).map(stretchOf).filter(Boolean), ph = mobPhases(x), d = getLog(today(), x.id);
-  view().innerHTML = `${backTo("seances", "Séances")}
+  const items = (x.items || []).map(stretchOf).filter(Boolean), ph = mobPhases(x), d = getLog(wday(), x.id);
+  view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
   <header class="top" style="padding-top:2px"><div><div class="eyebrow">${items.length} étirements · ${phasesDur(ph)} min</div><h1>${esc(x.name)}</h1></div><button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></header>
   <div class="note"><b>La règle :</b> une tension qui tire, autour de 6 sur 10, jamais une douleur vive. Respire lentement par le ventre ; à chaque expiration, laisse-toi descendre un peu.</div>
   ${ph.length ? `<button class="btn block" style="margin-top:12px" data-act="run" data-k="${x.id}">${I.play}Routine guidée</button>` : ""}
-  ${d?.done ? `<p class="small" style="text-align:center">Faite aujourd'hui.</p>` : ""}
+  ${d?.done ? `<p class="small" style="text-align:center">Faite ${pastDay() ? "ce jour-là" : "aujourd'hui"}.</p>` : ""}
   <div class="sec">${items.map(stCard).join("") || `<p class="small">Aucun étirement. Touche le crayon pour en ajouter.</p>`}</div>
   <div class="note"><b>Pour aller plus vite :</b> dans la position, sans bouger, pousse 5 s avec le muscle étiré contre le sol. Relâche en soufflant et descends un peu plus. 2 à 3 fois par étirement.</div>`;
 }

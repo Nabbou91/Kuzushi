@@ -197,7 +197,7 @@ function startRunner(id){
 }
 function drawRunner(full){
   if (!run) return;
-  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = Date.now() + run.p[run.k].s * 1000; SFX.soft(); full = true; } else { SFX.finish(); const id = run.id; stopRunner(); const d = getLog(today(), id) || {kind:id, date:today()}; d.done = true; putLog(d); render(); toast("Séance terminée. Bien joué."); return; } }
+  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = Date.now() + run.p[run.k].s * 1000; SFX.soft(); full = true; } else { SFX.finish(); const id = run.id; stopRunner(); const d = getLog(wday(), id) || {kind:id, date:wday()}; d.done = true; putLog(d); render(); toast("Séance terminée. Bien joué."); return; } }
   const ph = run.p[run.k], l = Math.ceil(remain() / 1000), el = $("#runner"), R = 46, C = 2 * Math.PI * R;
   if (full) {
     el.style.setProperty("--k", ph.k);
@@ -367,7 +367,7 @@ function onClick(e){
     case "edit-cancel": { const ex = exsToday(cs(), cur()).find(z => z.k === state.edit?.k); state.edit = null; if (ex) delete state.draft[state.sel + ":" + ex.k]; render(); break; }
     case "del-set": { const ex = exByIndex(b.dataset.i), c = cur(); (c.sets[ex.k] || []).splice(state.edit.i, 1); state.edit = null; delete state.draft[state.sel + ":" + ex.k]; putLog(c); render(); toast("Série supprimée."); break; }
     case "clear-sess": openSheet(`<h2>Effacer la séance du jour ?</h2><p class="small">Toutes les séries de ${esc(cs().name)} notées aujourd'hui seront supprimées.</p><button class="btn block" style="margin-top:12px;background:var(--warn)" data-act="clear-go">Effacer</button>`); break;
-    case "clear-go": delete DB.logs[logId(today(), state.sel)]; persist(); state.draft = {}; state.open = null; closeSheet(); stopRest(); render(); toast("Séance effacée."); break;
+    case "clear-go": delete DB.logs[logId(wday(), state.sel)]; persist(); state.draft = {}; state.open = null; closeSheet(); stopRest(); render(); toast("Séance effacée."); break;
     /* modifier une séance de salle */
     case "ex-edit": exSheet(cs(), +b.dataset.i); break;
     case "ex-up": case "ex-down": { const s = cs(), i = +b.dataset.i, j = a === "ex-up" ? i - 1 : i + 1; if (j < 0 || j >= s.ex.length) break; [s.ex[i], s.ex[j]] = [s.ex[j], s.ex[i]]; fixSS(s); persist(); render(); break; }
@@ -390,7 +390,7 @@ function onClick(e){
     case "pick": pickSheet(v, b.dataset.i != null ? +b.dataset.i : null); setTimeout(() => $("#pick-q")?.focus(), 50); break;
     case "pick-g": state.pick.g = v; setPressed(b); drawPick(); break;
     case "pick-ex": { const s = cs(), e = exFromCat(k), p = state.pick; if (!e) break;
-      if (p.mode === "swap" && s.ex[p.i]) { const old = s.ex[p.i]; s.ex[p.i] = {...e, ss:old.ss}; const c = getLog(today(), s.id); if (c?.swap) { delete c.swap[old.k]; putLog(c); } toast(`« ${old.n} » remplacé par « ${e.n} ».`); }
+      if (p.mode === "swap" && s.ex[p.i]) { const old = s.ex[p.i]; s.ex[p.i] = {...e, ss:old.ss}; const c = getLog(wday(), s.id); if (c?.swap) { delete c.swap[old.k]; putLog(c); } toast(`« ${old.n} » remplacé par « ${e.n} ».`); }
       else { if (s.ex.some(z => z.k === e.k)) { toast("Déjà dans la séance."); break; } s.ex.push(e); toast(`« ${e.n} » ajouté.`); }
       persist(); closeSheet(); render(); break; }
     case "ai-ex": { const s = cs(), i = +b.dataset.i; sheetState.ai = {sid:s.id, i}; aiSend(promptExercise(s.ex[i].n, s.name)); openPaste("exercice"); break; }
@@ -405,17 +405,17 @@ function onClick(e){
     case "cb-save": { const c = sheetState.cb, disc = CATALOG.DISC.find(d => d.id === c.disc), name = String($("#cb-name")?.value || "").trim().slice(0, 40) || disc.n.replace(/ \(.*\)/, "") + (c.mode !== "normal" ? " · " + CATALOG.MODES[c.mode].n.toLowerCase() : ""), dur = clamp(Math.round(num($("#cb-dur")?.value) || 90), 10, 300);
       if (c.id && S(c.id)) Object.assign(S(c.id), {disc:c.disc, mode:c.mode, name, dur}); else { const s = addSession({id:uid("combat"), type:"combat", disc:c.disc, mode:c.mode, name, dur}); sheetState.cb = null; persist(); openSession(s.id); toast("Séance créée. Place-la dans Ma semaine."); break; }
       persist(); closeSheet(); render(); break; }
-    case "rpe": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}; d.rpe = +v; putLog(d); render(); break; }
-    case "tag": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}, tg = new Set(d.tags || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.tags = [...tg]; putLog(d); render(); break; }
+    case "rpe": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.rpe = +v; putLog(d); render(); break; }
+    case "tag": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, tg = new Set(d.tags || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.tags = [...tg]; putLog(d); render(); break; }
     case "tag-new": openSheet(`<h2>Nouveau thème</h2>${field("tag-n", "Thème", "", `maxlength="30" placeholder="Ex. : berimbolo"`)}<button class="btn block" style="margin-top:12px" data-act="tag-add">Ajouter</button>`); setTimeout(() => $("#tag-n")?.focus(), 50); break;
-    case "tag-add": { const t = String($("#tag-n")?.value || "").trim().slice(0, 30); if (!t) break; x.tags = [...new Set([...(x.tags || []), t])]; const d = getLog(today(), x.id) || {kind:x.id, date:today()}; d.tags = [...new Set([...(d.tags || []), t])]; putLog(d); closeSheet(); render(); break; }
-    case "mat-save": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}; d.minutes = num(document.querySelector('input[data-x="m-step"][data-f="minutes"]')?.value) ?? x.dur ?? 90; d.rounds = num(document.querySelector('input[data-x="m-step"][data-f="rounds"]')?.value) ?? 5; putLog(d); render(); toast("Séance enregistrée."); break; }
-    case "m-step": { const f = b.dataset.f, d = getLog(today(), x.id) || {kind:x.id, date:today()}, inp = document.querySelector(`input[data-x="m-step"][data-f="${f}"]`); const nv = Math.max(0, (num(inp?.value) ?? 0) + +b.dataset.d); d[f] = nv; putLog(d); if (inp) { inp.value = nv; inp.style.setProperty("--len", lenOf(nv)); } break; }
+    case "tag-add": { const t = String($("#tag-n")?.value || "").trim().slice(0, 30); if (!t) break; x.tags = [...new Set([...(x.tags || []), t])]; const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.tags = [...new Set([...(d.tags || []), t])]; putLog(d); closeSheet(); render(); break; }
+    case "mat-save": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.minutes = num(document.querySelector('input[data-x="m-step"][data-f="minutes"]')?.value) ?? x.dur ?? 90; d.rounds = num(document.querySelector('input[data-x="m-step"][data-f="rounds"]')?.value) ?? 5; putLog(d); render(); toast("Séance enregistrée."); break; }
+    case "m-step": { const f = b.dataset.f, d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, inp = document.querySelector(`input[data-x="m-step"][data-f="${f}"]`); const nv = Math.max(0, (num(inp?.value) ?? 0) + +b.dataset.d); d[f] = nv; putLog(d); if (inp) { inp.value = nv; inp.style.setProperty("--len", lenOf(nv)); } break; }
     /* cardio */
     case "cd-proto": x.proto = v; if (v !== "z2" && v !== "libre") x.dur = phasesDur(cardioPhases(x)); else x.dur = x.dur || 40; persist(); render(); break;
     case "cd-mach": x.machine = v; persist(); render(); break;
     case "cd-step": { const f = b.dataset.f, def = {rounds:6, work:x.proto === "frac" ? 30 : 300, rest:x.proto === "frac" ? 30 : 60, reps:10, dur:40}[f]; x[f] = Math.max(f === "dur" ? 10 : 1, (num(x[f]) ?? def) + +b.dataset.d); if (x.proto !== "z2" && x.proto !== "libre") x.dur = phasesDur(cardioPhases(x)); persist(); render(); break; }
-    case "cd-done": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}; d.done = true; d.minutes = x.dur; putLog(d); render(); toast("Séance notée."); break; }
+    case "cd-done": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.done = true; d.minutes = x.dur; putLog(d); render(); toast("Séance notée."); break; }
     /* mobilité */
     case "mob-edit": mobSheet(x); break;
     case "mob-tog": { const m = sheetState.mob, i = m.items.indexOf(k); if (i >= 0) m.items.splice(i, 1); else m.items.push(k); const ic = b.querySelector(".ic"); const on = m.items.includes(k); ic.style.setProperty("--k", on ? "var(--souple)" : "var(--s3)"); ic.innerHTML = on ? I.check : I.add; break; }
@@ -438,13 +438,15 @@ function onClick(e){
     case "close-sheet": closeSheet(); break;
     /* poids, nutrition, profil */
     case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); break; }
-    case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); P().weights = {...(P().weights || {}), [today()]: Math.round(w * 10) / 10}; if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
+    case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
     case "kcal-adj": P().kcalAdj = (num(P().kcalAdj) || 0) + +v; DB.meta.adjWeek = mondayOf(today()); persist(); render(); toast(`Objectif ajusté de ${+v > 0 ? "+" : "−"}${Math.abs(+v)} kcal par jour.`); break;
     case "kcal-reset": P().kcalAdj = 0; persist(); render(); break;
     case "p-step": { const f = b.dataset.f, nv = (num(P()[f]) || (f === "hrmax" ? hrmax() : 0)) + +b.dataset.d; P()[f] = nv; persist(); const inp = document.querySelector(`input[data-x="p-step"][data-f="${f}"]`); if (inp) inp.value = nv; break; }
     case "export": exportData(); break;
     case "import": $("#importIn")?.click(); break;
     case "import-go": if (pendingImport) { const m = pendingImport.meta || {}; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; render(); toast("Sauvegarde restaurée."); } break;
+    case "day-pick": state.dayPick = !state.dayPick; render(); break;
+    case "day-set": state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
     case "hide-install": DB.meta.hideInstall = true; persist(); render(); break;
     case "restart-block": P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; persist(); render(); toast("Bloc relancé : semaine 1, reprise à 70 %."); break;
     case "reprise-off": P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); break;
@@ -463,7 +465,7 @@ function onClick(e){
     /* remplacement, express, superséries */
     case "swap": swapSheet(+b.dataset.i); break;
     case "swap-go": { const s = cs(), i = sheetState.swap.i, plan = s.ex[i], e = exFromCat(k); if (!e || !plan) break;
-      if (sheetState.swap.perm) { s.ex[i] = {...e, ss:plan.ss}; const c = getLog(today(), s.id); if (c?.swap) { delete c.swap[plan.k]; putLog(c); } toast(`« ${plan.n} » remplacé par « ${e.n} » dans la séance.`); }
+      if (sheetState.swap.perm) { s.ex[i] = {...e, ss:plan.ss}; const c = getLog(wday(), s.id); if (c?.swap) { delete c.swap[plan.k]; putLog(c); } toast(`« ${plan.n} » remplacé par « ${e.n} » dans la séance.`); }
       else { const c = cur(); c.swap = {...(c.swap || {}), [plan.k]:e}; putLog(c); toast(`Aujourd'hui : ${e.n} à la place de ${plan.n}.`); }
       state.draft = {}; persist(); closeSheet(); render(); break; }
     case "swap-undo": { const c = cur(), plan = cs().ex[sheetState.swap.i]; if (c.swap) delete c.swap[plan.k]; putLog(c); state.draft = {}; closeSheet(); render(); toast(`Retour à ${plan.n}.`); break; }
@@ -497,11 +499,11 @@ function onClick(e){
     case "tech-save": { const z = sheetState.tech, n = String($("#tq-n")?.value || "").trim().slice(0, 60); if (!n) { toast("Donne un nom à la technique."); break; }
       let t = z.id ? techOf(z.id) : null; const fields = {n, pos:z.pos, disc:z.disc, status:z.status, review:z.review, video:safeUrl($("#tq-video")?.value), note:String($("#tq-note")?.value || "").slice(0, 1000), updated:today()};
       if (t) Object.assign(t, fields); else { t = {id:uid("tech"), created:today(), ...fields}; DB.techs.push(t); }
-      if (z.link && S(z.link)) { const d = getLog(today(), z.link) || {kind:z.link, date:today()}; d.techs = [...new Set([...(d.techs || []), t.id])]; putLog(d); }
+      if (z.link && S(z.link)) { const d = getLog(wday(), z.link) || {kind:z.link, date:wday()}; d.techs = [...new Set([...(d.techs || []), t.id])]; putLog(d); }
       if ($("#tq-video")?.value.trim() && !fields.video) toast("Lien ignoré : il doit commencer par https://"); else toast(z.id ? "Technique enregistrée." : "Technique ajoutée.");
       persist(); closeSheet(); render(); break; }
     case "tech-ai": { const t = techOf(sheetState.tech?.id); if (t) aiSend(promptTech(t)); break; }
-    case "tech-link": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}, set = new Set(d.techs || []); set.has(k) ? set.delete(k) : set.add(k); d.techs = [...set]; const t = techOf(k); if (t && set.has(k)) t.updated = today(); putLog(d); render(); break; }
+    case "tech-link": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, set = new Set(d.techs || []); set.has(k) ? set.delete(k) : set.add(k); d.techs = [...set]; const t = techOf(k); if (t && set.has(k)) t.updated = wday(); putLog(d); render(); break; }
     case "goal-new": goalSheet(); break;
     case "goal-save": { const text = String($("#gq-t")?.value || "").trim().slice(0, 80); if (!text) { toast("Écris ton objectif."); break; } let g = goalNow(); if (g) Object.assign(g, {text, target:sheetState.goal.target}); else DB.goals.push({id:uid("goal"), month:monthOf(), text, target:sheetState.goal.target, hits:{}}); persist(); closeSheet(); render(); break; }
     case "goal-hit": { const g = goalNow(); if (!g) break; g.hits = g.hits || {}; g.hits[today()] = (g.hits[today()] || 0) + 1; persist(); render(); goalHits(g) === g.target ? SFX.finish() : SFX.done(); toast(goalHits(g) === g.target ? "Objectif du mois atteint. Bravo." : "Noté."); break; }
@@ -531,8 +533,8 @@ function onChange(e){
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (t.dataset.draft) { const ex = exByIndex(t.dataset.i), d = state.draft[state.sel + ":" + ex.k]; if (d) { d[t.dataset.draft] = num(t.value); if (t.dataset.draft === "kg") render(); } return; }
-  if (t.dataset.mf && x) { const d = getLog(today(), x.id) || {kind:x.id, date:today()}; d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
-  if (t.dataset.x === "m-step" && x) { const d = getLog(today(), x.id) || {kind:x.id, date:today()}; d[t.dataset.f] = num(t.value); putLog(d); return; }
+  if (t.dataset.mf && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
+  if (t.dataset.x === "m-step" && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.f] = num(t.value); putLog(d); return; }
   if (t.dataset.x === "p-step") { P()[t.dataset.f] = num(t.value); persist(); return; }
   if (t.dataset.sf && x) { x[t.dataset.sf] = t.dataset.sf === "dur" ? clamp(Math.round(num(t.value) || 60), 10, 300) : (t.value.trim().slice(0, 40) || x.name); persist(); return; }
   if (t.dataset.pf) {
@@ -557,7 +559,7 @@ function shell(){
   document.addEventListener("touchend", swipeEnd, {passive:true});
   document.addEventListener("touchcancel", swipeEnd, {passive:true});
   addEventListener("pagehide", flush);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else { tickTimer(); if (state.tab === "jour" && !$("#scrim")) render(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); if (state.tab === "jour" && !$("#scrim")) render(); } });
 }
 /* Lancement : l'ensō se peint d'un seul geste, puis l'app apparaît. Une fois par ouverture. */
 function intro(){

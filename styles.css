@@ -615,3 +615,17 @@ body.bg-on #intro{background:var(--scene-top,var(--solid))}
 body.bg-on .runner{background:var(--pop);-webkit-backdrop-filter:blur(34px) saturate(1.4);backdrop-filter:blur(34px) saturate(1.4)}
 .runner .info{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
 .runner .rclock{width:min(64vw,280px,34vh)}
+
+/* Saisie d'un jour passé */
+.daybtn{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;margin:0;cursor:pointer;font:inherit}
+.daybtn svg{width:14px;height:14px;transform:rotate(90deg);transition:transform .2s}
+.daybtn[aria-expanded="true"] svg{transform:rotate(-90deg)}
+.daystrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;background:var(--s1);border-radius:var(--r-card);padding:8px;box-shadow:var(--lift)}
+.daystrip button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;border-radius:12px;padding:6px 0 7px;color:var(--ink);cursor:pointer;min-width:0}
+.daystrip b{font:600 12px var(--t);color:var(--ink2);text-transform:lowercase}
+.daystrip span{font:600 17px var(--t);font-variant-numeric:tabular-nums}
+.daystrip i{display:flex;gap:3px;height:6px}
+.daystrip em{display:block;width:6px;height:6px;border-radius:50%;background:var(--k)}
+.daystrip button[aria-pressed="true"]{background:var(--acc-soft)}
+.daystrip button[aria-pressed="true"] :is(b,span){color:var(--acc-t)}
+.daynote{display:flex;flex-direction:column;gap:10px;align-items:flex-start;border-left:3px solid var(--acc-t)}
