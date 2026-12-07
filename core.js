@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.4.0";
+const VERSION = "2.5.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -517,3 +517,30 @@ function autoTests(){ const w = curW(); const r = v => v ? Math.round(v / w * 10
 const lastTest = () => (DB.tests || []).slice().sort((a, b) => a.date < b.date ? 1 : -1)[0] || null;
 const testsDue = () => { const t = lastTest(); return t ? dayDiff(today(), t.date) >= 90 : dayDiff(today(), DB.meta.created || today()) >= 21; };
 const testScore = (k, v) => { const T = TESTS.find(t => t[0] === k), tgt = T[4][P().sex === "f" ? 1 : 0]; return v == null ? 0 : clamp(v / tgt, 0, 1.2); };
+
+/* ============================== ROUTINES, PARTAGE, BILAN DU MOIS ============================== */
+const ZONE_ROUTINE = {cou:"prev_cou", epaule:"prev_epaule", coude:"prev_epaule", main:"prev_main", genou:"prev_genou", cheville:"prev_genou", hanche:"garde", dos:"recup", cotes:"recup"};
+function routineSession(key){
+  const R = CATALOG.ROUTINES[key]; if (!R) return null;
+  const id = "r-" + key; if (S(id)) return S(id);
+  const same = sessions("mobilite").find(s => (s.items || []).join() === R.items.join()); if (same) return same;
+  return addSession({id, type:"mobilite", name:R.name, items:[...R.items], dur:R.dur});
+}
+/* Partage d'une séance ou du programme par lien : le contenu tient dans l'adresse, rien ne passe par un serveur. */
+const b64e = str => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
+const packEx = e => { const o = {n:e.n, t:e.t, load:e.load, s:e.s, r:e.r, rir:e.rir, rest:e.rest, step:e.step}; if (e.bar) o.bar = true; if (e.u) o.u = e.u; if (e.ss) o.ss = e.ss; if (!catEx(e.k) && e.cue) o.cue = e.cue.slice(0, 240); return o; };
+function shareUrl(list){ const data = {kuzushi:"partage", seances:list.map(s => ({name:s.name, ex:s.ex.map(packEx)}))}; return location.origin + location.pathname + "#k=" + b64e(JSON.stringify(data)); }
+function readShare(){ const m = /#k=([\w-]+)/.exec(location.hash); if (!m) return null; try { const o = JSON.parse(b64d(m[1])); return o && Array.isArray(o.seances) ? o : null; } catch { return null; } }
+function monthReport(off = 0){
+  const t = new Date(), a = new Date(t.getFullYear(), t.getMonth() + off, 1), z = new Date(t.getFullYear(), t.getMonth() + off + 1, 0), A = ds(a), Z = ds(z) > today() ? today() : ds(z);
+  const L = allLogs().filter(l => l.date >= A && l.date <= Z && logLoad(l) > 0), cnt = k => L.filter(l => S(l.kind)?.type === k).length;
+  const ws = weights().filter(([d]) => d >= A && d <= Z), wa = ws.length ? ws[0][1] : null, wz = ws.length ? ws[ws.length - 1][1] : null;
+  let up = 0; const ups = [];
+  sessions("salle").forEach(s => s.ex.forEach(ex => { const inM = allLogs().filter(l => l.date >= A && l.date <= Z && l.sets?.[ex.k]).map(l => bestOf(l, ex)).filter(Boolean), before = allLogs().filter(l => l.date < A && l.sets?.[ex.k]).map(l => bestOf(l, ex)).filter(Boolean); if (inM.length && before.length && Math.max(...inM) > Math.max(...before) * 1.01) { up++; ups.push(ex.n); } }));
+  const techs = (DB.techs || []).filter(x => x.status === "sparring" && x.updated >= A && x.updated <= Z).map(x => x.n), g = (DB.goals || []).find(x => x.month === A.slice(0, 7));
+  const rpe = L.filter(l => S(l.kind)?.type === "combat").map(l => num(l.rpe)).filter(Boolean), load = L.reduce((x, l) => x + logLoad(l), 0);
+  const pains = (DB.pains || []).filter(p => p.start <= Z && (!p.end || p.end >= A)).map(p => ZONES[p.zone].n.toLowerCase());
+  return {label:a.toLocaleDateString("fr-FR", {month:"long", year:"numeric"}), salle:cnt("salle"), tapis:cnt("combat"), cardio:cnt("cardio"), matH:matMin(A, Z) / 60, load, wa, wz, up, ups, techs, goal:g ? `${g.text} : ${goalHits(g)}/${g.target}` : null, rpe:rpe.length ? rpe.reduce((x, y) => x + y, 0) / rpe.length : null, pains};
+}
+const reportText = r => `Bilan de ${r.label} (Kuzushi)\n- Salle : ${r.salle} séances · Tapis : ${r.tapis} séances (${f1(r.matH)} h) · Cardio : ${r.cardio}\n- Charge totale : ${n0(r.load)} UA${r.rpe != null ? ` · intensité moyenne au tapis ${f1(r.rpe)}/10` : ""}\n- Poids : ${r.wa != null ? f1(r.wa) + " → " + f1(r.wz) + " kg" : "pas de pesée"}\n- Exercices en progrès : ${r.up}${r.ups.length ? " (" + r.ups.slice(0, 6).join(", ") + ")" : ""}\n- Techniques réussies en sparring : ${r.techs.length ? r.techs.join(", ") : "aucune notée"}${r.goal ? "\n- Objectif du mois : " + r.goal : ""}${r.pains.length ? "\n- Douleurs : " + r.pains.join(", ") : ""}`;

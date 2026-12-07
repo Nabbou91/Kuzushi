@@ -436,3 +436,4 @@ a.btn{text-decoration:none}
 .mbars i{display:block;width:60%;min-height:2px;border-radius:4px 4px 2px 2px;background:var(--tapis)}
 .mbars b{font:500 11px var(--t);color:var(--ink3)}
 .kv b small{font-size:13px}
+.sheet .tile{background:var(--s1)}

@@ -64,7 +64,8 @@ function toast(msg, action, fn){
 function openCoach(q = "", extra = ""){
   sheetState.coachExtra = extra;
   openSheet(`<h2>Demander à ${aiName()}</h2><p class="small">Ta question part avec ton profil, ta semaine et tes dernières séances. ${aiName()} s'ouvre avec tout déjà écrit ; si le champ est vide, colle (c'est aussi copié).</p>
-  <textarea id="coachq" placeholder="Ex. : la machine est prise, je remplace par quoi ?">${esc(q)}</textarea>
+  <div class="chips" style="margin-top:10px">${["Plan de jeu pour mon prochain open mat","Pourquoi je stagne sur un exercice ?","Je suis fatigué : j'adapte comment ma semaine ?","Que manger avant et après l'entraînement ?","Quelle technique travailler en priorité ?"].map(t => `<button class="chip" data-act="coach-preset" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+  <textarea id="coachq" style="margin-top:10px" placeholder="Ex. : la machine est prise, je remplace par quoi ?">${esc(q)}</textarea>
   <button class="btn block" style="margin-top:12px" data-act="coach-go">${I.claude}Envoyer à ${aiName()}</button>`);
 }
 function openPaste(kind){
@@ -232,7 +233,7 @@ function finishOnb(withAI){
   DB.meta.onboarded = true; DB.meta.created = DB.meta.created || today();
   state.onb = null; state.tab = "jour"; state.sub = null; persist();
   if (withAI && nSalle) { state.tab = "seances"; sheetState.ai = {replace:true}; aiSend(promptProgram(nSalle)); render(); openPaste("programme"); }
-  else { render(); toast("Ton programme est prêt."); }
+  else { render(); toast("Ton programme est prêt."); if (incoming) importShareSheet(incoming); }
   scrollTo(0, 0);
 }
 
@@ -348,6 +349,7 @@ function onClick(e){
     case "coach": { let extra = ""; const s = x || null; if (s && s.type === "salle") { const c = cur(); extra = `Séance ouverte : ${s.name}\n` + exsToday(s, c).map(ex => { const sg = suggest(ex, c); return `- ${ex.n} : ${ex.s} × ${rangeTxt(ex)} ${repsLabel(ex)}, réserve visée ${rirTxt(ex)}${noLoad(ex) ? "" : ", charge proposée " + (sg.kg ?? "à trouver")}`; }).join("\n"); } else if (s) extra = `Séance ouverte : ${s.name} (${subOf(s)}).`; openCoach("", extra); break; }
     case "coach-bilan": { const r = weekReview(); openCoach(`Fais le bilan de ma semaine en 6-8 lignes et donne-moi 2-3 ajustements concrets pour la semaine prochaine. Données : salle ${r.gym}/${r.gymPlan}, combat ${r.mat}/${r.matPlan}, cardio ${r.car}/${r.carPlan}, RPE moyen au combat ${r.rpe != null ? f1(r.rpe) : "inconnu"}, exercices en hausse ${r.up}, stables ${r.same}, en baisse ${r.down}. ${weightStats().msg}`); break; }
     case "coach-go": { const q = ($("#coachq")?.value || "").trim(); if (!q) { toast("Écris ta question."); break; } aiSend(promptCoach(q, sheetState.coachExtra || "")); setTimeout(closeSheet, 300); break; }
+    case "coach-preset": { const t = $("#coachq"); if (t) { t.value = v; t.focus(); } break; }
     case "close-sheet": closeSheet(); break;
     /* poids, nutrition, profil */
     case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); break; }
@@ -385,6 +387,17 @@ function onClick(e){
       if (A.ss && A.ss === B.ss) { const id = uid("ss"); for (let j = i + 1; j < s.ex.length && s.ex[j].ss === A.ss; j++) s.ex[j].ss = id; }
       else { const id = A.ss || B.ss || uid("ss"); const old = B.ss; A.ss = id; for (let j = i + 1; j < s.ex.length && (j === i + 1 || (old && s.ex[j].ss === old)); j++) s.ex[j].ss = id; }
       fixSS(s); persist(); render(); break; }
+    /* routines, partage, bilan du mois */
+    case "routine": { const s = routineSession(k); if (s) { persist(); startRunner(s.id); } break; }
+    case "routine-add": { const s = routineSession(k); persist(); if (s) openSession(s.id); break; }
+    case "month": monthSheet(v != null ? Math.min(0, +v) : 0); break;
+    case "month-copy": { const t = reportText(monthReport(state.monthOff || 0)); try { navigator.clipboard.writeText(t).then(() => toast("Bilan copié.")).catch(() => toast("Copie impossible.")); } catch {} break; }
+    case "month-ai": aiSend(promptCoach("Analyse mon mois : ce qui progresse, ce qui bloque, et les 3 priorités du mois prochain (salle, tapis, récupération).", reportText(monthReport(state.monthOff || 0)))); break;
+    case "share": shareSheet(v === "all" ? sessions("salle") : [cs()]); break;
+    case "share-go": { const u = sheetState.shareUrl; if (navigator.share) navigator.share({title:"Séance Kuzushi", text:"Ma séance dans Kuzushi :", url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u); toast("Lien copié."); } catch {} } break; }
+    case "share-copy": try { navigator.clipboard.writeText(sheetState.shareUrl).then(() => toast("Lien copié.")).catch(() => toast("Copie impossible.")); } catch {} break;
+    case "share-import": { const o = sheetState.incoming; if (!o) break; const made = o.seances.map(s => ({name:String(s.name || "Séance").slice(0, 40), ex:dedupe((s.ex || []).map(cleanEx).filter(Boolean).map((e, i) => ({...e, src:"partage", ss:typeof s.ex[i]?.ss === "string" ? s.ex[i].ss : null})))})).filter(s => s.ex.length).map(s => addSession({id:uid("salle"), type:"salle", name:s.name, dur:60, ex:s.ex}));
+      made.forEach(fixSS); sheetState.incoming = null; persist(); closeSheet(); go("seances", "semaine"); toast(`${made.length} séance${made.length > 1 ? "s" : ""} ajoutée${made.length > 1 ? "s" : ""}. Place-les dans ta semaine.`); break; }
     /* compétition, tests, calendrier */
     case "comp-chk": { const p = P(); if (!p.compCheck || p.compCheck.date !== p.comp) p.compCheck = {date:p.comp, items:{}}; p.compCheck.items[v] = !p.compCheck.items[v]; persist(); render(); break; }
     case "comp-nutri": P().goal = "seche"; P().rate = +v; P().kcalAdj = 0; persist(); render(); toast(`Nutrition réglée : sèche à ${f1(+v)} kg par semaine.`); break;
@@ -468,11 +481,13 @@ function registerSW(){
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
 shell();
+const incoming = readShare(); if (incoming) history.replaceState(null, "", location.pathname);
 if (DB.meta.migratedFrom === 1 && !DB.meta.migratedSaved) { DB.meta.migratedSaved = true; flush(); }
 if (!DB.meta.onboarded) startOnb();
 else {
   const started = daySess(new Date().getDay()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s));
   if (started) { state.sel = started.id; state.tab = "seances"; state.sub = started.id; }
   render();
+  if (incoming) importShareSheet(incoming);
 }
 registerSW();

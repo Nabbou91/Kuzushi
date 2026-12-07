@@ -38,3 +38,15 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 ## Licences
 
 Police Inter sous licence SIL Open Font License 1.1 (voir `fonts/`).
+
+## Tests
+
+Parcours complets sur iPhone simulé, en mode clair et sombre : migration des anciennes données, nouvel utilisateur, salle, tapis, cardio, douleurs, compétition, partage.
+
+```sh
+npm install && npx playwright install chromium
+npm run serve &   # http://localhost:8791
+npm test
+```
+
+GitHub Actions les lance à chaque push (`.github/workflows/tests.yml`) et garde les captures 7 jours.

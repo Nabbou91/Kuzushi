@@ -1,0 +1,33 @@
+const { chromium, devices } = require('playwright');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-C';
+const logs = {}; const day = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
+for (let n = 1; n <= 60; n++) { const dw = new Date(Date.now() - n*864e5).getDay();
+  if ([1,3,5].includes(dw)) logs[day(n) + '_puissance'] = {kind:'puissance', date:day(n), sets:{'squat-high-bar':[{kg:90,r:6,rir:2,done:true}], 'souleve-de-terre-roumain':[{kg:100,r:8,rir:2,done:true}], 'developpe-couche-halteres':[{kg:28,r:8,rir:2,done:true}]}};
+  if ([1,2,3,5].includes(dw)) logs[day(n) + '_grappling'] = {kind:'grappling', date:day(n), rpe:7, minutes:90}; }
+const w = {}; for (let n = 0; n < 14; n++) w[day(n)] = 78.2 - n * .05;
+const comp = (() => { const x = new Date(); x.setDate(x.getDate() + 30); return x.toISOString().slice(0, 10); })();
+const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-09", weights:w, comp}, meta:{onboarded:true, hideInstall:true}};
+(async () => {
+  const b = await chromium.launch(), errs = [];
+  const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS });
+  await ctx.addInitScript(`if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
+  await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
+  await p.screenshot({path:OUT + '1-jour.png'}); await ov('jour');
+  await p.click('[data-act="tab"][data-tab="profil"]'); await p.click('[data-act="go"][data-sub="comp"]'); await p.waitForTimeout(100);
+  await p.fill('#pf-compClass', '76'); await p.locator('#pf-compClass').blur(); await p.waitForTimeout(150);
+  await p.click('[data-act="comp-chk"][data-v="0"]'); await p.click('[data-act="comp-chk"][data-v="4"]');
+  await p.screenshot({path:OUT + '2-comp.png', fullPage:true}); await ov('comp');
+  console.log('comp plan:', await p.evaluate(() => { const c = compPlan(); return [c.phase, c.target, c.need && c.need.toFixed(1), c.rate.toFixed(2), c.pct.toFixed(2)].join(' '); }));
+  await p.click('[data-act="comp-nutri"]').catch(() => console.log('no nutri btn'));
+  console.log('goal now', await p.evaluate(() => P().goal + ' ' + P().rate));
+  await p.click('[data-act="go"][data-tab="profil"]'); await p.click('[data-act="go"][data-sub="moi"]'); await p.click('[data-act="pf-belt"][data-v="bleue"]'); await p.fill('#pf-beltDate', '2026-10-15'); await p.locator('#pf-beltDate').blur();
+  await p.click('[data-act="tab"][data-tab="progres"]'); await p.waitForTimeout(100);
+  await p.click('[data-act="tests"]'); await p.fill('#ts-pull', '12'); await p.fill('#ts-hang', '70'); await p.fill('#ts-jump', '225');
+  await p.screenshot({path:OUT + '3-tests.png'}); await p.click('[data-act="tests-save"]'); await p.waitForTimeout(150);
+  console.log('test:', await p.evaluate(() => JSON.stringify(lastTest())));
+  await p.screenshot({path:OUT + '4-progres.png', fullPage:true}); await ov('progres');
+  await p.click('[data-act="cal"][data-v="-1"]'); await p.waitForTimeout(100); await ov('cal');
+  console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
+})();

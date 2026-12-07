@@ -85,7 +85,7 @@ function renderJour(){
   <button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b>${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b>${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
-  ${blockNote()}${compLine()}${testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
+  ${blockNote()}${compLine()}${backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
   <section class="sec"><h2>Au programme</h2>
     ${list.length ? `<div class="list">${list.map(s => sessRow(s)).join("")}</div>` : `<div class="card"><b>Repos</b><p class="small">Rien de prévu aujourd'hui.</p></div>`}
     ${main ? `<button class="btn block" style="margin-top:12px" data-act="open" data-k="${main.id}">${I.play}${verb(main)} ${esc(main.name)}</button>` : ""}
@@ -110,7 +110,8 @@ function renderSeances(){
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Séances</h1></div><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
   ${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée")).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
-    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}</div></section>`; }).join("")}`;
+    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
+    ${k === "mobilite" ? `<div class="chips" style="margin-top:10px">${Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join())).map(([rk, R]) => `<button class="chip" data-act="routine-add" data-k="${rk}">${I.add}${esc(R.name)}</button>`).join("")}</div>` : ""}</section>`; }).join("")}`;
 }
 function renderSemaine(){
   const W = weekWarnings(), all = DB.order.map(S).filter(Boolean);
@@ -217,7 +218,7 @@ function renderSalleEdit(x){
   <section class="sec"><h2>Avec ${aiName()}</h2><div class="card">
     <p style="margin:0">${aiName()} analyse ta séance pour le JJB, le grappling et ton objectif, garde tes choix et corrige le reste.</p>
     <div class="grid2" style="margin-top:12px"><button class="btn sm" data-act="ai-session">${I.claude}Demander</button><button class="btn sm sec" data-act="ai-paste" data-v="seance">${I.copy}Coller</button></div></div></section>
-  <section class="sec"><button class="btn block line" style="color:var(--warn)" data-act="sess-del">${I.trash}Supprimer la séance</button></section>`;
+  <section class="sec"><button class="btn block sec" data-act="share" data-v="one">${I.share}Partager cette séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="sess-del">${I.trash}Supprimer la séance</button></section>`;
 }
 function exSheet(x, i){
   const e = x.ex[i], loadOpts = [["kg","Charge (kg)"],["hal","Haltères"],["lest","Lest"],["aucune","Sans charge"]], tOpts = [["hyp","Force"],["explo","Explosif"],["carry","Porté"]];
@@ -413,7 +414,7 @@ function renderProgres(){
     <div class="tiles"><div class="tile"><span>En hausse</span><b style="color:var(--green-t)">${r.up}</b></div><div class="tile"><span>Stables</span><b>${r.same}</b></div><div class="tile"><span>En baisse</span><b style="color:var(--warn)">${r.down}</b></div></div>
     <p class="small">Exercices comparés à leur séance précédente, d'après ton max estimé.${r.rpe != null ? ` Intensité moyenne au tapis : ${f1(r.rpe)} sur 10.` : ""}</p>
     <div class="hr"></div><b>À retenir</b><ol class="steps">${r.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
-    <button class="btn sm sec block" data-act="coach-bilan">${I.claude}Bilan détaillé avec ${aiName()}</button></div>
+    <div class="grid2"><button class="btn sm sec" data-act="coach-bilan">${I.claude}Bilan semaine</button><button class="btn sm sec" data-act="month">${I.week}Bilan du mois</button></div></div>
   ${calCard()}
   ${matCard()}
   ${athleteCard()}
@@ -436,6 +437,7 @@ const MENU = [
   ["comp","Compétition","Date, catégorie, préparation, check-list",I.flame,"var(--red)"],
   ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],
   ["regles","Comment ça marche","Réserve, progression, bloc, douleurs",I.rules,"var(--cardio)"],
+  ["rappels","Rappels","Pesée, bilan du matin, étirements",I.watch,"var(--salle)"],
   ["donnees","Sauvegarde","Exporter ou restaurer tes données",I.save,"var(--souple)"],
   ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
 ];
@@ -517,6 +519,15 @@ function renderProfil(){
         <p class="small">${c.gi ? "Pesée en kimono : on compte 2 kg de kimono et 300 g de marge. " : "On garde 300 g de marge. "}${c.need <= 0 ? "Tu es dans ta catégorie : garde ton alimentation actuelle." : c.pct > 1 ? `Il faudrait perdre ${f1(c.rate)} kg par semaine, plus de 1 % de ton poids : tu perdrais force et cardio. Change de catégorie ou vise une compét plus tard.` : `${f1(c.rate)} kg par semaine pendant ${Math.max(1, Math.round(c.weeks))} semaine${c.weeks >= 1.5 ? "s" : ""} : c'est jouable sans perdre en performance.`} En JJB, la pesée a lieu juste avant le combat : pas de coupe d'eau.</p>
         ${c.need > 0 && c.pct <= 1 && P().goal !== "seche" ? `<button class="btn sm block" style="margin-top:10px" data-act="comp-nutri" data-v="${Math.min(.75, Math.max(.25, Math.round(c.rate * 4) / 4))}">Régler la nutrition : sèche à ${f1(Math.min(.75, Math.max(.25, Math.round(c.rate * 4) / 4)))} kg/sem.</button>` : ""}` : `<p class="small" style="margin:0">Indique la limite de ta catégorie pour savoir combien perdre, et à quel rythme.</p>`}</div></section>
       <section class="sec"><h2>Check-list</h2><div class="list">${COMP_LIST.map((t, i) => `<button class="li" data-act="comp-chk" data-v="${i}"><span class="ic" style="--k:${chk[i] ? "var(--tapis)" : "var(--s3)"}">${chk[i] ? I.check : ""}</span><span><b style="font-weight:${chk[i] ? 500 : 600};${chk[i] ? "color:var(--ink3)" : ""}">${esc(t)}</b></span><span></span></button>`).join("")}</div></section>` : `<p class="small" style="margin-top:14px">Indique la date de ta prochaine compét pour voir ta préparation.</p>`}`;
+  }
+  else if (s === "rappels") {
+    view().innerHTML = B + H("Rappels", "Une app web ne peut pas envoyer de notification toute seule. L'app Raccourcis de l'iPhone peut le faire à sa place, gratuitement.") + `
+      <div class="card"><ol class="steps">
+        <li>Ouvre <b>Raccourcis</b> → onglet <b>Automatisation</b> → <b>+</b> → <b>Heure de la journée</b>.</li>
+        <li>Choisis l'heure (par exemple 7 h 30), <b>Quotidien</b>, puis <b>Exécuter immédiatement</b>.</li>
+        <li>Ajoute l'action <b>Afficher la notification</b> avec ton texte, par exemple « Pesée et bilan du matin dans Kuzushi ».</li>
+        <li>Recommence pour le soir : « Étirements, 12 min ». Et le jour de la sauvegarde, une fois par mois.</li></ol></div>
+      <section class="sec"><h2>Idées de rappels</h2><div class="card"><div class="kv">${[["7 h 30","Pesée et bilan du matin"],["2 h avant le tapis","Repas, et relire tes notes de cours"],["21 h 30","Souplesse du soir"],["1er du mois","Sauvegarde et tests athlète"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
   }
   else if (s === "corps") {
     const all = (DB.pains || []).slice().sort((a, b) => a.start < b.start ? 1 : -1);
@@ -643,6 +654,7 @@ function painsCard(){
   const L = activePains(); if (!L.length) return "";
   return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Douleurs</h3><button class="linkbtn" data-act="pain-new">Ajouter</button></div>
     <div class="pains">${L.map(p => `<button class="pain" data-act="pain-edit" data-k="${p.id}"><span class="lv" style="--k:${painLevel(p) >= 6 ? "var(--red)" : painLevel(p) >= 3 ? "var(--cardio)" : "var(--green)"}">${painLevel(p)}</span><span><b>${esc(ZONES[p.zone].n)}${p.side && p.side !== "deux" ? " " + SIDES[p.side] : ""}</b><span>depuis ${painDays(p)} jour${painDays(p) > 1 ? "s" : ""}${p.lv?.[today()] != null ? " · noté aujourd'hui" : " · touche pour noter aujourd'hui"}</span></span></button>`).join("")}</div>
+    ${[...new Set(L.map(p => ZONE_ROUTINE[p.zone]).filter(Boolean))].map(k => `<button class="btn sm sec block" style="margin-top:8px" data-act="routine" data-k="${k}">${I.play}${esc(CATALOG.ROUTINES[k].name)} · ${CATALOG.ROUTINES[k].dur} min</button>`).join("")}
     ${L.filter(needsDoctor).map(p => `<div class="alert"><b>${esc(ZONES[p.zone].n)} :</b> ${painLevel(p) >= 7 ? "douleur forte" : "ça dure"}. Montre-la à un médecin ou à un kiné avant de forcer dessus.</div>`).join("")}</div>`;
 }
 function loadAlert(){ const ls = loadStats(); return ls.zone === "haute" || ls.zone === "trop" ? `<div class="${ls.zone === "trop" ? "alert" : "note"}"><b>Charge d'entraînement :</b> ${esc(ls.msg)}</div>` : ""; }
@@ -781,4 +793,27 @@ function testsSheet(){
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">${TESTS.slice(0, 3).map(([k, n_, d, u]) => `<div>${field("ts-" + k, n_, "", `inputmode="decimal"`, u)}<p class="small" style="margin-top:4px">${esc(d)}</p></div>`).join("")}</div>
     <div class="kv" style="margin-top:12px">${TESTS.slice(3).map(([k, n_, d, u]) => `<div><span>${n_} (calculé)</span><b>${a[k] != null ? fk(a[k]) + " " + u : "pas assez de séances"}</b></div>`).join("")}</div>
     <button class="btn block" style="margin-top:14px" data-act="tests-save">Enregistrer</button>`);
+}
+
+/* ============================== BILAN DU MOIS, PARTAGE ============================== */
+const backupDue = () => Object.keys(DB.logs).length >= 8 && (!DB.meta.lastBackup || Date.now() - DB.meta.lastBackup > 30 * 864e5);
+function monthSheet(off = 0){
+  const r = monthReport(off); state.monthOff = off;
+  openSheet(`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="ibtn sm" data-act="month" data-v="${off - 1}" aria-label="Mois précédent">${I.back}</button><h2 style="text-transform:capitalize">${esc(r.label)}</h2><button class="ibtn sm" data-act="month" data-v="${off + 1}" aria-label="Mois suivant"${off >= 0 ? " disabled" : ""}>${I.chev}</button></div>
+    <div class="tiles"><div class="tile"><span>Salle</span><b>${r.salle}</b></div><div class="tile"><span>Tapis</span><b>${r.tapis}<small> · ${f1(r.matH).replace(",0", "")} h</small></b></div><div class="tile"><span>Cardio</span><b>${r.cardio}</b></div></div>
+    <div class="card" style="margin-top:10px"><div class="kv">${[["Charge totale", n0(r.load) + " UA"], ["Intensité au tapis", r.rpe != null ? f1(r.rpe) + " / 10" : "–"], ["Poids", r.wa != null ? f1(r.wa) + " → " + f1(r.wz) + " kg" : "–"], ["Exercices en progrès", String(r.up)], ["Réussies en sparring", r.techs.length ? r.techs.join(", ") : "–"], ...(r.goal ? [["Objectif du mois", r.goal]] : []), ...(r.pains.length ? [["Douleurs", r.pains.join(", ")]] : [])].map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join("")}</div></div>
+    <div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="month-copy">${I.copy}Copier</button><button class="btn sm" data-act="month-ai">${I.claude}Analyser</button></div>
+    <p class="small">Copier : pour l'envoyer à ton coach. Analyser : ${aiName()} lit ton mois et te propose les priorités du suivant.</p>`);
+}
+function shareSheet(list){
+  const url = shareUrl(list); sheetState.shareUrl = url;
+  openSheet(`<h2>Partager ${list.length > 1 ? "ton programme" : "« " + esc(list[0].name) + " »"}</h2><p class="small">Le lien contient ${list.length > 1 ? "tes séances" : "la séance"}, sans tes charges ni ton historique. Ton pote l'ouvre sur son téléphone et l'ajoute à son Kuzushi.</p>
+    <button class="btn block" style="margin-top:12px" data-act="share-go">${I.share}Envoyer le lien</button>
+    <button class="btn block sec" style="margin-top:8px" data-act="share-copy">${I.copy}Copier le lien</button>`);
+}
+function importShareSheet(o){
+  sheetState.incoming = o;
+  openSheet(`<h2>Séance${o.seances.length > 1 ? "s" : ""} partagée${o.seances.length > 1 ? "s" : ""}</h2><p class="small">Quelqu'un t'a envoyé ${o.seances.length > 1 ? o.seances.length + " séances" : "une séance"}. Elles s'ajoutent à tes séances de salle : place-les ensuite dans ta semaine.</p>
+    ${o.seances.map(s => `<div class="card" style="margin-top:10px"><b>${esc(s.name)}</b><p class="small">${esc((s.ex || []).map(e => e.n).join(", "))}</p></div>`).join("")}
+    <button class="btn block" style="margin-top:12px" data-act="share-import">Ajouter à mes séances</button>`);
 }
