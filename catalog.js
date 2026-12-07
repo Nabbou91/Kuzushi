@@ -94,6 +94,12 @@ const ST = [
  {n:"Pigeon",d:"45 s par côté",how:["À quatre pattes, ramène un genou devant toi, vers la main du même côté.","Le tibia passe en travers sous toi, pied vers l'autre hanche. Allonge l'autre jambe en arrière.","Hanches face au sol, descends le buste sur les avant-bras."],feel:"le fessier de la jambe avant.",err:"forcer si le genou tire : rapproche le pied de la hanche.",ph:[["Pigeon · jambe gauche devant",45],["Pigeon · jambe droite devant",45]]},
  {n:"Papillon",d:"2 × 45 s",how:["Assis, plantes des pieds l'une contre l'autre, talons proches du bassin.","Dos droit, laisse les genoux descendre vers le sol, mains sur les chevilles.","Penche-toi en avant depuis les hanches pour aller plus loin."],feel:"l'intérieur des cuisses, près de l'aine.",err:"appuyer fort sur les genoux avec les mains.",ph:[["Papillon · série 1",45],["Papillon · série 2",45]]},
  {n:"Fente basse",d:"45 s par côté",how:["Un genou au sol, l'autre pied devant, genou au-dessus de la cheville.","Avance doucement le bassin vers l'avant, buste droit, fessier de la jambe arrière serré."],feel:"l'avant de la hanche de la jambe arrière.",err:"cambrer le bas du dos au lieu d'avancer le bassin.",ph:[["Fente basse · genou gauche au sol",45],["Fente basse · genou droit au sol",45]]},
+ {n:"Mobilité du cou",d:"5 dans chaque direction",how:["Debout ou à genoux, dos droit.","Menton vers la poitrine puis regard au plafond, lentement.","Oreille vers chaque épaule, puis regarde par-dessus chaque épaule.","Petits mouvements d'abord, l'amplitude vient toute seule."],feel:"le cou qui se délie, sans pincement.",err:"faire de grands cercles rapides : reste lent et contrôlé.",ph:[["Cou · flexion et extension",30],["Cou · inclinaisons et rotations",30]]},
+ {n:"Cercles d'épaules",d:"10 dans chaque sens",how:["Bras tendus sur les côtés.","Petits cercles vers l'avant qui grandissent, puis vers l'arrière.","Termine par 10 grands moulinets bras tendus."],feel:"les épaules qui chauffent.",err:"hausser les épaules vers les oreilles.",ph:[["Cercles d'épaules",40]]},
+ {n:"Shrimps",d:"2 longueurs de tapis",how:["Sur le dos, pieds au sol.","Pousse sur un pied pour sortir les hanches sur le côté en te mettant sur l'épaule.","Mains devant, comme pour repousser un adversaire. Alterne les côtés en avançant."],feel:"les hanches qui s'échappent, le gainage qui travaille.",err:"rester à plat sur le dos : passe vraiment sur l'épaule.",ph:[["Shrimps · aller",40],["Shrimps · retour",40]]},
+ {n:"Ponts",d:"10 de chaque côté",how:["Sur le dos, pieds près des fesses.","Monte les hanches haut et roule sur une épaule, regard vers le tapis.","Redescends et passe de l'autre côté."],feel:"le haut du dos et les hanches qui s'activent.",err:"pousser sur la tête : c'est l'épaule qui touche le tapis.",ph:[["Ponts · alternés",45]]},
+ {n:"Sprawls",d:"8 à 10",how:["Debout, en garde.","Lance les jambes en arrière, hanches lourdes au sol, buste relevé.","Ramène les pieds et remonte en garde aussitôt."],feel:"le cardio qui monte et les hanches qui descendent vite.",err:"tomber à plat ventre sans relever le buste.",ph:[["Sprawls",40]]},
+ {n:"Relevé technique",d:"5 de chaque côté",how:["Assis, une main au sol derrière toi, un pied au sol.","Monte les hanches et ramène la jambe tendue derrière toi, sous ton corps.","Retrouve ta garde debout, l'autre main devant pour te protéger."],feel:"un relevé fluide, sans perdre l'équilibre.",err:"se relever de face, sans main au sol ni protection.",ph:[["Relevé technique · côté gauche",30],["Relevé technique · côté droit",30]]},
  {n:"Étirement du cou",d:"30 s par côté",how:["Assis, une main sous la cuisse du même côté pour garder l'épaule basse.","Penche doucement l'oreille opposée vers l'épaule, sans forcer avec l'autre main."],feel:"le côté du cou et le haut du trapèze.",err:"tirer sur la tête avec la main.",ph:[["Cou · côté gauche",30],["Cou · côté droit",30]]}
 ];
 ST.forEach(s => { s.id = slugify(s.n); });
@@ -101,6 +107,7 @@ const ROUTINES = {
  debut:{name:"Échauffement mobilité", dur:5, items:["balancements-de-jambe","cossack-squat","rotations-90-90"], why:"Des mouvements, pas des positions tenues : les hanches chauffent sans que tu perdes de force."},
  fin:{name:"Souplesse du soir", dur:12, items:["grenouille","ecart-assis-buste-en-avant","ischios-jambe-sur-un-banc","couch-stretch","pigeon"], why:"Muscles chauds, après l'entraînement ou avant de dormir : c'est là qu'on gagne de l'amplitude."},
  garde:{name:"Hanches pour la garde", dur:8, items:["rotations-90-90","papillon","pigeon","fente-basse"], why:"Pour les gardes ouvertes, les inversions et les jambes qui reviennent vite."},
+ tapis:{name:"Avant le tapis", dur:7, items:["mobilite-du-cou","cercles-d-epaules","rotations-90-90","shrimps","ponts","sprawls","releve-technique"], why:"Cou, épaules et hanches prêts avant le premier round. Les blessures de début de cours viennent souvent d'un corps froid."},
  recup:{name:"Récupération", dur:6, items:["ouverture-thoracique","fente-basse","etirement-du-cou"], why:"Les jours de repos ou après un entraînement dur."}
 };
 
@@ -158,6 +165,8 @@ const TEMPLATES = {
     {name:"Haut · volume", slots:["vpull","hpull","hpush","traps","arms","core"]}]
 };
 
-return {GROUPS:G, EX, ST, ROUTINES, DISC, MODES, CARDIO, MACHINES, SLOT, TEMPLATES};
+const POS = ["Debout","Garde fermée","Demi-garde","Garde ouverte","Passage","Montée","Côté","Dos","Leg locks","Sorties et défense"];
+const STAT = {decouverte:"Découverte", drill:"En drill", sparring:"Réussie en sparring"};
+return {GROUPS:G, EX, ST, ROUTINES, POS, STAT, DISC, MODES, CARDIO, MACHINES, SLOT, TEMPLATES};
 })();
 function slugify(s){ return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase(); }

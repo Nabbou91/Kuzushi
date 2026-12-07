@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -101,10 +101,10 @@ const PDEF = {name:"", sex:"h", age:null, height:null, startW:null, startD:null,
   kcalManual:null, protManual:null, kcalAdj:0, hrmax:null, blockStart:null, reprise:false, coachNotes:"", weights:{}, comp:null,
   level:"inter", equip:"complete", ai:"claude", likes:"", dislikes:""};
 const emptyWeek = () => ({0:[],1:[],2:[],3:[],4:[],5:[],6:[]});
-function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], meta:{created:today()}}; }
+function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], meta:{created:today()}}; }
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
-  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], meta:o.meta || {}};
+  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], meta:o.meta || {}};
   if (o.logs && o.prof) return migrate1(o);
   return fresh();
 }
@@ -134,7 +134,12 @@ function migrate1(o){
   db.meta = {...(o.meta || {}), onboarded:true, migratedFrom:1, created:p.startD || "2026-11-09"};
   return db;
 }
-function load(){ let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {} return normalize(o); }
+/* Ajouts de versions : une seule fois par appareil. */
+function upgrade(db){
+  if (!db.meta.tapisWarm && db.meta.onboarded) { const id = "avant-tapis"; if (!db.sessions[id]) { db.sessions[id] = {id, type:"mobilite", name:"Avant le tapis", items:[...CATALOG.ROUTINES.tapis.items], dur:7}; db.order.push(id); } db.meta.tapisWarm = true; }
+  return db;
+}
+function load(){ let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {} return upgrade(normalize(o)); }
 let DB = load();
 let saveT = null, saveFail = false;
 function persist(){ clearTimeout(saveT); saveT = setTimeout(flush, 200); }
@@ -341,7 +346,7 @@ function profileText(){
   const p = P(), ws = weightStats(), w = ws.a1 ?? ws.last ?? num(p.startW);
   const who = [p.name && `prénom ${p.name}`, p.sex === "f" ? "femme" : "homme", p.age && `${p.age} ans`, p.height && `${p.height} cm`, w && `${f1(w)} kg`, `objectif : ${GOALS[p.goal].toLowerCase()}${p.goal === "masse" || p.goal === "seche" ? ` (${f1(num(p.rate) || .5)} kg par semaine)` : ""}`, p.goalW && `poids visé ${p.goalW} kg`, `niveau ${({debutant:"débutant", inter:"intermédiaire", avance:"avancé"})[p.level] || "intermédiaire"} en musculation`, `matériel : ${({complete:"salle complète", basique:"salle basique (haltères, banc, barre de traction)", maison:"à la maison (haltères, élastiques, barre de traction)"})[p.equip] || "salle complète"}`].filter(Boolean).join(", ");
   const wk = ORDER.map(d => DAYN[d] + " : " + (daySess(d).filter(s => s.type !== "mobilite").map(s => s.type === "salle" ? "salle " + s.name : s.type === "combat" ? discOf(s).n + " (" + (CATALOG.MODES[s.mode] || CATALOG.MODES.normal).n.toLowerCase() + ")" : s.name).join(" + ") || "repos")).join(" ; ");
-  return `Je pratique le JJB et/ou le grappling no-gi, et la musculation. Moi : ${who}.\n${p.coachNotes ? "À savoir : " + p.coachNotes + "\n" : ""}${activePains().length ? "Douleurs en cours : " + activePains().map(x => `${ZONES[x.zone].n.toLowerCase()}${x.side && x.side !== "deux" ? " " + x.side : ""} ${painLevel(x)}/10 depuis le ${fmtDate(x.start, {day:"numeric", month:"long"})}`).join(", ") + "\n" : ""}${p.likes ? "Exercices que je veux garder : " + p.likes + "\n" : ""}${p.dislikes ? "Exercices à éviter : " + p.dislikes + "\n" : ""}Ma semaine : ${wk}.`;
+  return `Je pratique le JJB et/ou le grappling no-gi, et la musculation. Moi : ${who}.\n${p.coachNotes ? "À savoir : " + p.coachNotes + "\n" : ""}${activePains().length ? "Douleurs en cours : " + activePains().map(x => `${ZONES[x.zone].n.toLowerCase()}${x.side && x.side !== "deux" ? " " + x.side : ""} ${painLevel(x)}/10 depuis le ${fmtDate(x.start, {day:"numeric", month:"long"})}`).join(", ") + "\n" : ""}${(DB.techs || []).filter(t => t.status !== "sparring").length ? "Techniques que je travaille : " + DB.techs.filter(t => t.status !== "sparring").slice(0, 8).map(t => `${t.n} (${t.pos.toLowerCase()})`).join(", ") + "\n" : ""}${p.likes ? "Exercices que je veux garder : " + p.likes + "\n" : ""}${p.dislikes ? "Exercices à éviter : " + p.dislikes + "\n" : ""}Ma semaine : ${wk}.`;
 }
 function promptExercise(name, sessName){
   return `${profileText()}\n\nJe veux ajouter l'exercice « ${name} » à ma séance de salle${sessName ? " « " + sessName + " »" : ""}.\n1. Explique-moi comment bien l'exécuter (placement, mouvement, erreurs fréquentes, ce que je dois sentir).\n2. Dis-moi ce qu'il apporte pour le JJB et le grappling.\n3. Propose les séries, reps, réserve et repos adaptés à mon objectif.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Kuzushi :\n\`\`\`json\n{"kuzushi":"exercice",${EX_JSON.slice(1)}\n\`\`\`\n${EX_RULES}`;
@@ -450,4 +455,16 @@ function painAdjust(ex, out){
   if (out.kg == null) return {...out, why:out.why + why + (hard ? "remplace l'exercice ou saute-le." : "prends plus léger que d'habitude.")};
   const kg = rnd(out.kg * (hard ? .8 : .9), ex.step);
   return {...out, kg, why:out.why + why + (hard ? `charge −20 % (${fk(kg)} kg). Mieux : remplace l'exercice.` : `charge −10 % (${fk(kg)} kg), une rep de plus en réserve. Arrête si la douleur monte.`)};
+}
+
+/* ============================== TECHNIQUES ET OBJECTIF DU MOIS ============================== */
+const monthOf = (d = today()) => d.slice(0, 7);
+const goalNow = () => (DB.goals || []).find(g => g.month === monthOf()) || null;
+const goalHits = g => Object.values(g?.hits || {}).reduce((a, b) => a + b, 0);
+const toReview = () => (DB.techs || []).filter(t => t.review || t.status === "drill").sort((a, b) => (b.review ? 1 : 0) - (a.review ? 1 : 0) || (a.updated < b.updated ? 1 : -1));
+function lastNotes(x, n = 3){ return allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && (s.id === x.id || s.disc === x.disc) && l.date < today() && (l.notes || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, n); }
+const techOf = id => (DB.techs || []).find(t => t.id === id);
+const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || "").trim()) ? String(u).trim() : "";
+function promptTech(t){
+  return `${profileText()}\n\nJe travaille la technique « ${t.n} » (${t.pos.toLowerCase()}, ${t.disc === "nogi" ? "no-gi" : t.disc === "jjb" ? "JJB en kimono" : "kimono et no-gi"}). Où j'en suis : ${CATALOG.STAT[t.status].toLowerCase()}.${t.note ? " Mes notes : " + t.note : ""}\nExplique-moi :\n1. Les détails clés de l'exécution, étape par étape.\n2. Les 3 erreurs les plus fréquentes et comment les corriger.\n3. Les réactions de l'adversaire et les enchaînements qui en découlent.\n4. Un drill progressif pour la passer en sparring, sur 2 à 3 semaines.\nRéponds en français, concret, comme un coach au bord du tapis.`;
 }

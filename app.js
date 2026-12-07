@@ -216,6 +216,8 @@ function finishOnb(withAI){
   const car = hasCardio ? addSession({id:uid("cardio"), type:"cardio", name:d.goal === "seche" ? "Endurance" : "4×4 norvégien", proto:d.goal === "seche" ? "z2" : "4x4", machine:"Vélo", dur:d.goal === "seche" ? 45 : 38}).id : null;
   const soup = addSession({id:uid("mob"), type:"mobilite", name:"Souplesse du soir", items:[...CATALOG.ROUTINES.fin.items], dur:12}).id;
   addSession({id:uid("mob"), type:"mobilite", name:"Échauffement mobilité", items:[...CATALOG.ROUTINES.debut.items], dur:5});
+  if (d.disc.length) addSession({id:"avant-tapis", type:"mobilite", name:"Avant le tapis", items:[...CATALOG.ROUTINES.tapis.items], dur:7});
+  DB.meta.tapisWarm = true;
   let si = 0;
   ORDER.forEach(dw => { const day = d.week[dw] || [], ids = [];
     if (day.includes("salle") && salle.length) ids.push(salle[si++ % salle.length].id);
@@ -242,6 +244,9 @@ function onClick(e){
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
   if (a === "pain-zone") { sheetState.pain.zone = v; document.querySelectorAll('.body .hot').forEach(g => g.classList.toggle("on", g.dataset.v === v)); document.querySelectorAll('#pz .chip').forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === v))); return; }
+  if (a === "tech-pos" || a === "tech-disc" || a === "tech-status") { sheetState.tech[a.slice(5)] = v; setPressed(b); return; }
+  if (a === "tech-review") { sheetState.tech.review = v === "1"; setPressed(b); return; }
+  if (a === "goal-target") { sheetState.goal.target = +v; setPressed(b); return; }
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
   switch (a) {
     case "tab": go(b.dataset.tab); break;
@@ -347,7 +352,7 @@ function onClick(e){
     case "p-step": { const f = b.dataset.f, nv = (num(P()[f]) || (f === "hrmax" ? hrmax() : 0)) + +b.dataset.d; P()[f] = nv; persist(); const inp = document.querySelector(`input[data-x="p-step"][data-f="${f}"]`); if (inp) inp.value = nv; break; }
     case "export": exportData(); break;
     case "import": $("#importIn")?.click(); break;
-    case "import-go": if (pendingImport) { const m = pendingImport.meta || {}; DB = normalize(pendingImport); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; render(); toast("Sauvegarde restaurée."); } break;
+    case "import-go": if (pendingImport) { const m = pendingImport.meta || {}; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; render(); toast("Sauvegarde restaurée."); } break;
     case "hide-install": DB.meta.hideInstall = true; persist(); render(); break;
     case "restart-block": P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; persist(); render(); toast("Bloc relancé : semaine 1, reprise à 70 %."); break;
     case "reprise-off": P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); break;
@@ -362,6 +367,22 @@ function onClick(e){
       if (!p) { p = {id:uid("pain"), zone:z.zone, side:z.side, start:today(), end:null, lv:{}}; DB.pains.push(p); }
       p.lv[today()] = z.lv; p.end = null; state.draft = {}; persist(); closeSheet(); render(); toast(z.lv >= 6 ? "Noté. Les exercices qui chargent cette zone sont à remplacer aujourd'hui." : "Noté. Kuzushi allège les exercices concernés."); break; }
     case "pain-heal": { const p = DB.pains.find(x => x.id === sheetState.pain?.id); if (p) { p.end = today(); state.draft = {}; persist(); } closeSheet(); render(); toast("Guérie. Reprends progressivement."); break; }
+    /* techniques et objectif */
+    case "tf": state.tf = v || ""; render(); break;
+    case "tech-new": techSheet(null, v === "link" ? state.sub : null); setTimeout(() => $("#tq-n")?.focus(), 50); break;
+    case "tech-edit": techSheet(techOf(k)); break;
+    case "tech-save": { const z = sheetState.tech, n = String($("#tq-n")?.value || "").trim().slice(0, 60); if (!n) { toast("Donne un nom à la technique."); break; }
+      let t = z.id ? techOf(z.id) : null; const fields = {n, pos:z.pos, disc:z.disc, status:z.status, review:z.review, video:safeUrl($("#tq-video")?.value), note:String($("#tq-note")?.value || "").slice(0, 1000), updated:today()};
+      if (t) Object.assign(t, fields); else { t = {id:uid("tech"), created:today(), ...fields}; DB.techs.push(t); }
+      if (z.link && S(z.link)) { const d = getLog(today(), z.link) || {kind:z.link, date:today()}; d.techs = [...new Set([...(d.techs || []), t.id])]; putLog(d); }
+      if ($("#tq-video")?.value.trim() && !fields.video) toast("Lien ignoré : il doit commencer par https://"); else toast(z.id ? "Technique enregistrée." : "Technique ajoutée.");
+      persist(); closeSheet(); render(); break; }
+    case "tech-del": { const id = sheetState.tech?.id; DB.techs = DB.techs.filter(t => t.id !== id); persist(); closeSheet(); render(); toast("Technique supprimée."); break; }
+    case "tech-ai": { const t = techOf(sheetState.tech?.id); if (t) aiSend(promptTech(t)); break; }
+    case "tech-link": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}, set = new Set(d.techs || []); set.has(k) ? set.delete(k) : set.add(k); d.techs = [...set]; const t = techOf(k); if (t && set.has(k)) t.updated = today(); putLog(d); render(); break; }
+    case "goal-new": goalSheet(); break;
+    case "goal-save": { const text = String($("#gq-t")?.value || "").trim().slice(0, 80); if (!text) { toast("Écris ton objectif."); break; } let g = goalNow(); if (g) Object.assign(g, {text, target:sheetState.goal.target}); else DB.goals.push({id:uid("goal"), month:monthOf(), text, target:sheetState.goal.target, hits:{}}); persist(); closeSheet(); render(); break; }
+    case "goal-hit": { const g = goalNow(); if (!g) break; g.hits = g.hits || {}; g.hits[today()] = (g.hits[today()] || 0) + 1; persist(); render(); toast(goalHits(g) === g.target ? "Objectif du mois atteint. Bravo." : "Noté."); break; }
     /* configuration initiale */
     case "onb-restart": openSheet(`<h2>Refaire la configuration ?</h2><p class="small">Tes séances et ta semaine seront remplacées par un nouveau programme. Ton historique, tes charges et tes pesées sont gardés.</p><button class="btn block" style="margin-top:12px" data-act="onb-go">Recommencer</button>`); break;
     case "onb-go": closeSheet(); startOnb(); break;

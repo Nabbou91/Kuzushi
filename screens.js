@@ -33,6 +33,7 @@ function dayTips(dow){
   const salle = x.some(s => s.type === "salle"), combat = x.filter(s => s.type === "combat"), cardio = x.some(s => s.type === "cardio");
   const P_ = activePains(), out = [];
   P_.forEach(p => out.push(`Douleur ${ZONES[p.zone].n.toLowerCase()} (${painLevel(p)}/10) : préviens tes partenaires, évite les positions qui la chargent et passe en flow si ça tire.`));
+  const rv = toReview().slice(0, 3); if (x.some(s => s.type === "combat") && rv.length) out.push(`À revoir avant le tapis : ${rv.map(t => t.n).join(", ")}.`);
   if (lowReady() && x.length) out.push("Forme basse ce matin : la salle passe en mode fatigué, et garde le tapis en flow.");
   if (!x.length) return [...out, "Jour de repos : une marche de 20 à 30 min si tu veux, rien d'intense. Mange normalement, c'est aujourd'hui que tu récupères."];
   T.push("Un vrai repas 2 à 3 h avant ta première séance, puis protéines et glucides dans l'heure qui suit.");
@@ -103,13 +104,14 @@ function weekStrip(){
 function renderSeances(){
   const s = state.sub;
   if (s === "semaine") return renderSemaine();
+  if (s === "techniques") return renderTechs();
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--c)");
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Séances</h1></div><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
   ${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée")).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
-    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}</div></section>`; }).join("")}`;
+    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}</div></section>`; }).join("")}`;
 }
 function renderSemaine(){
   const W = weekWarnings(), all = DB.order.map(S).filter(Boolean);
@@ -255,10 +257,11 @@ function drawPick(){
 function renderCombat(x){
   const d = getLog(today(), x.id) || {kind:x.id, date:today()}, tags = d.tags || [], disc = discOf(x), mode = CATALOG.MODES[x.mode] || CATALOG.MODES.normal;
   const allTags = [...new Set([...(disc.tags || []), ...(x.tags || [])])];
-  const journal = allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && s.disc === x.disc && (l.notes || l.rpe || l.tags?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 20);
+  const journal = allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && s.disc === x.disc && (l.notes || l.rpe || l.tags?.length || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 20);
   view().innerHTML = `${backTo("seances", "Séances")}
   <header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(disc.n)} · ${esc(mode.n.toLowerCase())}</div><h1>${esc(x.name)}</h1></div><div class="row" style="flex-wrap:nowrap"><button class="ibtn" data-act="combat-edit" aria-label="Modifier">${I.pencil}</button><button class="ibtn" data-act="coach" aria-label="Demander à ${aiName()}">${I.claude}</button></div></header>
   <p class="small" style="margin-top:-6px">${esc(mode.d)}</p>
+  ${beforeClass(x)}
   <div class="card" style="margin-top:12px">
     <div class="eyebrow" style="margin-bottom:10px">${esc(fmtDate(today(), {weekday:"long", day:"numeric", month:"long"}))}</div>
     <div style="display:flex;flex-direction:column;gap:12px">
@@ -269,11 +272,12 @@ function renderCombat(x){
       <div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(d.rpe) === v}">${v}</button>`).join("")}</div>
       <div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div>
     <div class="field" style="margin-top:16px"><label>Thèmes travaillés</label><div class="chips">${allTags.map(t => `<button class="chip" data-act="tag" data-v="${esc(t)}" aria-pressed="${tags.includes(t)}">${esc(t)}</button>`).join("")}<button class="chip" data-act="tag-new">${I.add}Autre</button></div></div>
+    <div class="field" style="margin-top:16px"><label>Techniques travaillées</label><div class="chips">${techsFor(x).slice(0, 14).map(t => `<button class="chip" data-act="tech-link" data-k="${t.id}" aria-pressed="${(d.techs || []).includes(t.id)}">${esc(t.n)}</button>`).join("")}<button class="chip" data-act="tech-new" data-v="link">${I.add}Nouvelle</button></div></div>
     <div class="field" style="margin-top:16px"><label for="mnotes">Ce que tu as appris, ce qui a marché, ce qui a coincé</label><textarea id="mnotes" data-mf="notes" placeholder="Ex. : passage en toreando, contrôler les genoux avant de passer.">${esc(d.notes || "")}</textarea></div>
     ${getLog(today(), x.id) ? `<p class="small">Enregistré automatiquement.</p>` : `<button class="btn block" style="margin-top:12px" data-act="mat-save">Enregistrer la séance</button>`}
   </div>
-  <section class="sec"><h2>Avant le prochain cours</h2>
-    ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? " · RPE " + esc(j.rpe) : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}</span>${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
+  <section class="sec"><h2>Journal</h2>
+    ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? " · RPE " + esc(j.rpe) : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}</span>${j.techs?.length ? `<p class="small" style="margin-top:2px">${esc(j.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
   </section>`;
 }
 function combatSheet(x){
@@ -645,4 +649,59 @@ function painSheet(p){
     <button class="btn block" style="margin-top:14px" data-act="pain-save">${p ? "Noter" : "Enregistrer"}</button>
     ${p ? `<button class="btn block sec" style="margin-top:8px" data-act="pain-heal">${I.check}C'est guéri</button>` : ""}
     <p class="small">Kuzushi allège ou te fait remplacer les exercices qui chargent cette zone. Une douleur forte, qui gonfle, ou qui dure plus de quelques jours : médecin ou kiné.</p>`);
+}
+
+/* ============================== TECHNIQUES ============================== */
+const STATC = {decouverte:"var(--ink3)", drill:"var(--cardio)", sparring:"var(--tapis)"};
+const techsFor = x => (DB.techs || []).filter(t => t.disc === "both" || t.disc === x.disc).sort((a, b) => a.updated < b.updated ? 1 : -1);
+function goalCard(compact){
+  const g = goalNow();
+  if (!g) return compact ? `<button class="linkbtn" data-act="goal-new">Fixe-toi un objectif technique pour ce mois</button>` : `<div class="card"><h3 class="h3">Objectif du mois</h3><p class="small">Une technique précise à réussir en sparring ce mois-ci. Exemple : finir 3 triangles, passer 5 fois la demi-garde.</p><button class="btn sm" style="margin-top:10px" data-act="goal-new">${I.add}Fixer mon objectif</button></div>`;
+  const h = goalHits(g), pct = clamp(h / g.target, 0, 1), done = h >= g.target;
+  return `<div class="${compact ? "goal compact" : "card goal"}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><span class="eyebrow">Objectif de ${esc(pd(g.month + "-01").toLocaleDateString("fr-FR", {month:"long"}))}</span><b>${esc(g.text)}</b></div>${compact ? "" : `<button class="ibtn sm" data-act="goal-new" aria-label="Modifier l'objectif">${I.pencil}</button>`}</div>
+    <div class="gbar"><i style="width:${(pct * 100).toFixed(0)}%"></i></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small" style="margin:0">${h} sur ${g.target}${done ? " · objectif atteint" : ""}${g.hits?.[today()] ? ` · ${g.hits[today()]} aujourd'hui` : ""}</span><button class="btn sm${done ? " sec" : ""}" data-act="goal-hit">${I.add}Réussi</button></div></div>`;
+}
+function beforeClass(x){
+  const notes = lastNotes(x), rv = toReview().filter(t => t.disc === "both" || t.disc === x.disc).slice(0, 4), warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name));
+  return `<div class="card" style="margin-top:12px"><h3 class="h3">Avant ce cours</h3>
+    ${warm ? `<button class="btn sm block" style="margin-top:10px" data-act="run" data-k="${warm.id}">${I.play}${esc(warm.name)} · ${phasesDur(mobPhases(warm))} min</button>` : ""}
+    ${rv.length ? `<div class="bc-sec"><span class="eyebrow">À revoir</span>${rv.map(t => `<button class="bc-t" data-act="tech-edit" data-k="${t.id}"><i style="--k:${STATC[t.status]}"></i><b>${esc(t.n)}</b><span>${esc(t.pos)}</span></button>`).join("")}</div>` : ""}
+    ${notes.length ? `<div class="bc-sec"><span class="eyebrow">Tes dernières notes</span>${notes.map(l => `<div class="bc-n"><span class="small" style="margin:0">${esc(fmtDate(l.date))} · ${esc(S(l.kind).name)}</span>${l.notes ? `<p>${esc(l.notes)}</p>` : ""}${l.techs?.length ? `<p class="small" style="margin-top:2px">${esc(l.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}</div>`).join("")}</div>` : `<p class="small">Tes notes des cours précédents s'afficheront ici, pour les relire avant de monter sur le tapis.</p>`}
+    <div class="bc-sec">${goalCard(true)}</div></div>`;
+}
+function renderTechs(){
+  const T = DB.techs || [], f = state.tf || "", L = T.filter(t => !f || t.pos === f || t.status === f);
+  const byPos = CATALOG.POS.map(p => [p, L.filter(t => t.pos === p)]).filter(x => x[1].length);
+  const n = k => T.filter(t => t.status === k).length;
+  view().innerHTML = backTo("seances", "Séances") + H("Mes techniques", "Range ce que tu apprends par position. Passe-les de découverte à drill, puis à réussie en sparring.") + `
+  ${goalCard(false)}
+  <div class="tiles" style="margin-top:10px">${Object.entries(CATALOG.STAT).map(([k, l]) => `<button class="tile tbtn" data-act="tf" data-v="${f === k ? "" : k}" aria-pressed="${f === k}"><span>${l}</span><b style="color:${STATC[k]}">${n(k)}</b></button>`).join("")}</div>
+  <div class="chips" style="margin-top:12px"><button class="chip" data-act="tf" data-v="" aria-pressed="${!f}">Tout</button>${CATALOG.POS.map(p => `<button class="chip" data-act="tf" data-v="${p}" aria-pressed="${f === p}">${p}</button>`).join("")}</div>
+  <button class="btn block" style="margin-top:12px" data-act="tech-new">${I.add}Nouvelle technique</button>
+  ${byPos.length ? byPos.map(([p, ts]) => `<section class="sec"><h2>${esc(p)}</h2><div class="list">${ts.map(t => `<button class="li" data-act="tech-edit" data-k="${t.id}"><span class="ic" style="--k:${STATC[t.status]}">${t.status === "sparring" ? I.check : t.status === "drill" ? I.bolt : I.add}</span><span><b>${esc(t.n)}${t.review ? " ★" : ""}</b><span>${CATALOG.STAT[t.status]} · ${t.disc === "both" ? "kimono et no-gi" : t.disc === "nogi" ? "no-gi" : "kimono"}${t.video ? " · vidéo" : ""}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div></section>`).join("") : `<p class="small" style="margin-top:16px">${T.length ? "Rien dans ce filtre." : "Ta bibliothèque est vide. Ajoute la technique vue au dernier cours."}</p>`}`;
+}
+function techSheet(t, link){
+  const z = sheetState.tech = {id:t?.id || null, pos:t?.pos || CATALOG.POS[4], disc:t?.disc || (S(state.sub)?.disc) || "both", status:t?.status || "decouverte", review:t ? !!t.review : true, link:link || null};
+  openSheet(`<h2>${t ? esc(t.n) : "Nouvelle technique"}</h2>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+      ${field("tq-n", "Nom", t?.n || "", `maxlength="60" placeholder="Ex. : triangle depuis la garde fermée"`)}
+      <div class="field"><label>Position</label><div class="chips">${CATALOG.POS.map(p => `<button class="chip" data-act="tech-pos" data-v="${p}" aria-pressed="${z.pos === p}">${p}</button>`).join("")}</div></div>
+      <div class="field"><label>Où</label>${seg("tech-disc", z.disc, [["jjb","Kimono"],["nogi","No-gi"],["both","Les deux"]])}</div>
+      <div class="field"><label>Où tu en es</label>${seg("tech-status", z.status, Object.entries(CATALOG.STAT).map(([k, l]) => [k, l.replace("Réussie en sparring", "En sparring")]))}</div>
+      <div class="field"><label>Avant le prochain cours</label>${seg("tech-review", z.review ? 1 : 0, [[1,"À revoir"],[0,"Pas besoin"]])}</div>
+      ${field("tq-video", "Lien vers une vidéo (optionnel)", t?.video || "", `inputmode="url" placeholder="https://…"`)}
+      <div class="field"><label for="tq-note">Détails à retenir</label><textarea id="tq-note" placeholder="Ex. : couper l'angle, tirer la tête avant de fermer.">${esc(t?.note || "")}</textarea></div>
+    </div>
+    <button class="btn block" style="margin-top:14px" data-act="tech-save">Enregistrer</button>
+    ${t ? `<div class="grid2" style="margin-top:8px">${t.video ? `<a class="btn sm sec" href="${esc(t.video)}" target="_blank" rel="noopener">${I.play}Vidéo</a>` : ""}<button class="btn sm sec" data-act="tech-ai">${I.claude}Conseils de ${aiName()}</button></div>
+    <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="tech-del">${I.trash}Supprimer</button>` : ""}`);
+}
+function goalSheet(){
+  const g = goalNow();
+  openSheet(`<h2>Objectif du mois</h2><p class="small">Une technique précise, à réussir en sparring contre quelqu'un qui résiste.</p>
+    ${field("gq-t", "Objectif", g?.text || "", `maxlength="80" placeholder="Ex. : finir un triangle"`)}
+    <div class="field" style="margin-top:12px"><label>Combien de fois ce mois-ci</label>${seg("goal-target", g?.target || 3, [[1,"1"],[3,"3"],[5,"5"],[10,"10"]])}</div>
+    <button class="btn block" style="margin-top:14px" data-act="goal-save">Enregistrer</button>`);
+  sheetState.goal = {target:g?.target || 3};
 }
