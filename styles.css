@@ -509,13 +509,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 /* ============================== AMBIANCE ==============================
    Haut d'écran teinté par l'activité (la barre d'état prend la même couleur), grand ensō en filigrane,
    grain de papier très léger, barre d'onglets flottante, cartes posées avec une ombre douce. */
-:root{--tint-k:16%;--tint-k2:6%;--lift:0 1px 2px rgba(28,28,60,.05),0 12px 32px -20px rgba(40,40,110,.28);--wm:.075;--grain:.05}
-@media (prefers-color-scheme:dark){:root{--tint-k:20%;--tint-k2:8%;--lift:inset 0 1px 0 rgba(255,255,255,.045),0 12px 30px -18px rgba(0,0,0,.6);--wm:.11;--grain:.07}}
+:root{--tint-k:16%;--tint-k2:6%;--lift:0 1px 2px rgba(28,28,60,.05),0 12px 32px -20px rgba(40,40,110,.28);--wm:.13;--grain:.05}
+@media (prefers-color-scheme:dark){:root{--tint-k:20%;--tint-k2:8%;--lift:inset 0 1px 0 rgba(255,255,255,.045),0 12px 30px -18px rgba(0,0,0,.6);--wm:.17;--grain:.07}}
 #aura{background:linear-gradient(180deg,color-mix(in srgb,var(--act) var(--tint-k),var(--bg)) 0,color-mix(in srgb,var(--act) var(--tint-k2),var(--bg)) 300px,var(--bg) 560px)}
 #aura i{opacity:.32}
 #aura i+i{opacity:.16}
 @media (prefers-color-scheme:dark){#aura i{opacity:.34}#aura i+i{opacity:.18}}
-#aura .wm{position:absolute;width:118vw;max-width:720px;right:-46vw;top:-22vw;fill:var(--act);opacity:var(--wm);animation:turn 180s linear infinite}
+#aura .wm{position:absolute;width:96vw;max-width:620px;right:-30vw;top:-12vw;fill:var(--act);opacity:var(--wm);animation:turn 90s linear infinite;will-change:transform}
 @media (min-width:640px){#aura .wm{right:-200px;top:-160px}}
 @keyframes turn{to{transform:rotate(360deg)}}
 #aura::before{content:"";position:absolute;inset:0;opacity:var(--grain);mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
