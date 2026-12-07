@@ -10,7 +10,7 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
 (async () => {
   const b = await chromium.launch();
   const errs = [];
-  const mk = async (init) => { const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS }); if (init) await ctx.addInitScript(`if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(init))}); }`); const p = await ctx.newPage(); p.on('pageerror', e => errs.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); return [ctx, p]; };
+  const mk = async (init) => { const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS }); if (init) await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(init))}); }`); const p = await ctx.newPage(); p.on('pageerror', e => errs.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); return [ctx, p]; };
   const ov = async (p, n) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n + ' ' + sw); };
   const shot = async (p, n, full = true) => { await p.waitForTimeout(150); await ov(p, n); await p.screenshot({ path:OUT + n + '.png', fullPage:full }); };
 

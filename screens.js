@@ -20,7 +20,28 @@ function render(){
   ({jour:renderJour, seances:renderSeances, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   frTypo(view());
 }
-function go(tab, sub = null){ state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); scrollTo(0, 0); }
+function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); scrollTo(0, 0); enterFx(tabChange); }
+/* ============================== ANIMATIONS ==============================
+   Discrètes : entrée des écrans, chiffres qui montent, courbes qui se tracent. Rien ne bouge si l'iPhone demande de réduire les animations. */
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function enterFx(tabChange){
+  if (calm()) return; const v = view(); if (!v) return;
+  v.classList.remove("enter"); void v.offsetWidth; [...v.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 9)));
+  v.classList.add("enter"); clearTimeout(enterFx.t); enterFx.t = setTimeout(() => v.classList.remove("enter"), 1300);
+  v.querySelectorAll("[data-count]").forEach(countUp);
+  if (tabChange) { const b = document.querySelector('.tabbar button[aria-current="page"]'); if (b) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } }
+}
+function countUp(el){
+  const to = +el.dataset.count, t0 = performance.now(), dur = 750, node = el.firstChild; if (!node || !isFinite(to)) return;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); node.nodeValue = Math.round(to * e).toLocaleString("fr-FR"); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function popFx(sel){ if (calm()) return; const el = typeof sel === "string" ? document.querySelector(sel) : sel; if (!el) return; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+function burst(host){
+  if (calm() || !host) return; const b = document.createElement("div"); b.className = "burst";
+  b.innerHTML = Array.from({length:16}, (_, i) => `<i style="--a:${(i / 16 * 360 + Math.random() * 14).toFixed(0)}deg;--d:${(60 + Math.random() * 50).toFixed(0)}px;--k:${["var(--c)","var(--act)","var(--cardio)","var(--tapis)"][i % 4]}"></i>`).join("");
+  host.appendChild(b); setTimeout(() => b.remove(), 1400);
+}
 const backTo = (tab, label, sub = "") => `<button class="back" data-act="go" data-tab="${tab}"${sub ? ` data-sub="${sub}"` : ""}>${I.back}${label}</button>`;
 const H = (t, sub = "", right = "") => `<header class="top" style="padding-top:2px"><div><h1>${t}</h1>${sub ? `<p class="sub">${sub}</p>` : ""}</div>${right}</header>`;
 const stepper = (attr, val, unit, dec, inc, label, mode = "numeric", cls = "") => `<div class="stepper ${cls}"><button ${attr} data-d="${dec}" aria-label="Moins">${I.minus}</button><div class="val"><input ${attr.replace("data-act=\"", "data-x=\"")} inputmode="${mode}" value="${esc(val)}" style="--len:${lenOf(val)}" aria-label="${esc(label)}"><span class="u">${unit}</span></div><button ${attr} data-d="${inc}" aria-label="Plus">${I.add}</button></div>`;
@@ -80,11 +101,11 @@ function renderJour(){
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? "Noter" : "Lancer";
   view().innerHTML = `
   <header class="top"><div><div class="eyebrow">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}</div><h1>Aujourd'hui</h1></div>
-    <div class="ring" title="Semaine ${w} du bloc"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*pct).toFixed(1)} ${C.toFixed(1)}"/></svg><b>S${Math.max(1, w)}</b><small>sur 12</small></div></header>
+    <div class="ring" title="Semaine ${w} du bloc"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle cx="29" cy="29" r="${R}" fill="none" class="ringarc" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}" style="--c0:${C.toFixed(1)}"/></svg><b>S${Math.max(1, w)}</b><small>sur 12</small></div></header>
   ${installCard()}
   ${checkinCard()}${painsCard()}${loadAlert()}
   <button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
-    <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b>${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b>${m.pr}<small> g</small></b></div></div>
+    <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
   ${blockNote()}${compLine()}${backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
   <section class="sec"><h2>Au programme</h2>
@@ -619,7 +640,7 @@ function weightChart(W, days = 42){
   const yt = [mn + pad, (mn + mx) / 2, mx - pad].map(v => `<text x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end">${f1(v)}</text><line x1="${padL}" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`).join("");
   return `<svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Poids des ${days} derniers jours">${yt}
     ${w.map(([d, v]) => `<circle cx="${X(d).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" fill="var(--ink3)"/>`).join("")}
-    <polyline points="${avg.map(([d, v]) => X(d).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline class="draw" pathLength="1" points="${avg.map(([d, v]) => X(d).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
     <text x="${padL}" y="${Hh - 3}">${esc(fmtDate(x0, {day:"numeric", month:"short"}))}</text><text x="${W - 6}" y="${Hh - 3}" text-anchor="end">aujourd'hui</text></svg>
     <div class="legend"><span><i style="--k:var(--ink3);height:6px;width:6px;border-radius:50%"></i>Pesées</span><span><i style="--k:var(--c)"></i>Moyenne sur 7 jours</span>${goal ? `<span>Objectif : ${f1(goal)} kg</span>` : ""}</div>`;
 }
@@ -628,7 +649,7 @@ function lineSeries(pts, W, color){
   let mn = Math.min(...vals), mx = Math.max(...vals); const pad = Math.max(1, (mx - mn) * .15); mn -= pad; mx += pad;
   const X = i => padL + i / (pts.length - 1) * (W - padL - 8), Y = v => 6 + (1 - (v - mn) / (mx - mn)) * (Hh - padB - 12);
   const yt = [mn + pad, (mn + mx) / 2, mx - pad].map(v => `<text x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end">${Math.round(v)}</text><line x1="${padL}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`).join("");
-  return `<svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Évolution">${yt}<polyline points="${pts.map((p, i) => X(i).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.5" fill="var(--s1)" stroke="${color}" stroke-width="2"/>`).join("")}<text x="${padL}" y="${Hh - 3}">${esc(fmtDate(pts[0][0], {day:"numeric", month:"short"}))}</text><text x="${W - 8}" y="${Hh - 3}" text-anchor="end">${esc(fmtDate(pts[pts.length-1][0], {day:"numeric", month:"short"}))}</text></svg>`;
+  return `<svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Évolution">${yt}<polyline class="draw" pathLength="1" points="${pts.map((p, i) => X(i).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3.5" fill="var(--s1)" stroke="${color}" stroke-width="2"/>`).join("")}<text x="${padL}" y="${Hh - 3}">${esc(fmtDate(pts[0][0], {day:"numeric", month:"short"}))}</text><text x="${W - 8}" y="${Hh - 3}" text-anchor="end">${esc(fmtDate(pts[pts.length-1][0], {day:"numeric", month:"short"}))}</text></svg>`;
 }
 /* barre chargée : disques olympiques, épaisseurs à l'échelle */
 const PL = [[25,"var(--red)",17,82],[20,"var(--blue)",15,82],[15,"var(--yellow)",13,82],[10,"var(--green)",11,82],[5,"var(--white)",9,56],[2.5,"var(--red)",7,44],[1.25,"var(--chrome)",6,36]];
@@ -663,7 +684,7 @@ function painsCard(){
 function loadAlert(){ const ls = loadStats(); return ls.zone === "haute" || ls.zone === "trop" ? `<div class="${ls.zone === "trop" ? "alert" : "note"}"><b>Charge d'entraînement :</b> ${esc(ls.msg)}</div>` : ""; }
 function loadCard(){
   const ls = loadStats(), W = chartW(), Hh = 130, max = Math.max(1, ...ls.weeks.map(w => w.salle + w.combat + w.cardio)), bw = (W - 20) / 6;
-  const bars = ls.weeks.map((w, i) => { let y = Hh - 18, out = ""; [["combat","var(--tapis)"],["salle","var(--salle)"],["cardio","var(--cardio)"]].forEach(([k, c]) => { const h = w[k] / max * (Hh - 30); if (h > 0) { y -= h; out += `<rect x="${(10 + i * bw + bw * .18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${c}"/>`; } }); return out + `<text x="${(10 + i * bw + bw / 2).toFixed(1)}" y="${Hh - 3}" text-anchor="middle">${i === 5 ? "cette sem." : esc(fmtDate(w.mon, {day:"numeric", month:"short"}))}</text>`; }).join("");
+  const bars = ls.weeks.map((w, i) => { let y = Hh - 18, out = ""; [["combat","var(--tapis)"],["salle","var(--salle)"],["cardio","var(--cardio)"]].forEach(([k, c]) => { const h = w[k] / max * (Hh - 30); if (h > 0) { y -= h; out += `<rect class="bar" x="${(10 + i * bw + bw * .18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${c}"/>`; } }); return out + `<text x="${(10 + i * bw + bw / 2).toFixed(1)}" y="${Hh - 3}" text-anchor="middle">${i === 5 ? "cette sem." : esc(fmtDate(w.mon, {day:"numeric", month:"short"}))}</text>`; }).join("");
   const ra = readyAvg();
   return `<div class="card"><h3 class="h3">Charge d'entraînement</h3>
     <div class="tiles"><div class="tile"><span>7 jours</span><b>${n0(ls.acute)}<small> UA</small></b></div><div class="tile"><span>Moy. / sem.</span><b>${ls.chronic ? n0(ls.chronic) : "–"}<small> UA</small></b></div><div class="tile"><span>Ratio</span><b style="color:${ls.zone === "trop" ? "var(--warn)" : ls.zone === "haute" ? "var(--cardio-t)" : "var(--ink)"}">${ls.ratio != null ? f1(ls.ratio) : "–"}</b></div></div>
@@ -777,7 +798,7 @@ function radar(vals, prev, W){
   const poly = v => TESTS.map(([k], i) => pt(i, R * Math.min(1, testScore(k, v[k])) ).map(z => z.toFixed(1)).join(",")).join(" ");
   const grid = [.25,.5,.75,1].map(f => `<polygon points="${TESTS.map((_, i) => pt(i, R * f).map(z => z.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--line)"/>`).join("");
   const labels = TESTS.map(([k, n_], i) => { const [x, y] = pt(i, R + 16); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${x < cx - 5 ? "end" : x > cx + 5 ? "start" : "middle"}">${n_}</text>`; }).join("");
-  return `<svg class="chart" width="${W}" height="${2 * R + 48}" viewBox="0 0 ${W} ${2 * R + 48}" role="img" aria-label="Profil athlète">${grid}${prev ? `<polygon points="${poly(prev)}" fill="none" stroke="var(--ink3)" stroke-dasharray="4 3" stroke-width="1.5"/>` : ""}<polygon points="${poly(vals)}" fill="var(--c)" fill-opacity=".18" stroke="var(--c)" stroke-width="2"/>${labels}</svg>`;
+  return `<svg class="chart" width="${W}" height="${2 * R + 48}" viewBox="0 0 ${W} ${2 * R + 48}" role="img" aria-label="Profil athlète">${grid}${prev ? `<polygon points="${poly(prev)}" fill="none" stroke="var(--ink3)" stroke-dasharray="4 3" stroke-width="1.5"/>` : ""}<polygon class="radar-in" points="${poly(vals)}" fill="var(--c)" fill-opacity=".18" stroke="var(--c)" stroke-width="2"/>${labels}</svg>`;
 }
 function athleteCard(){
   const L = (DB.tests || []).slice().sort((a, b) => a.date < b.date ? 1 : -1), t = L[0], pv = L[1];

@@ -26,7 +26,7 @@ function hrChart(w, W){
   const x = t => padL + t / T * (W - padL - 4), y = v => 4 + (1 - (v - lo) / (hi - lo)) * (Hh - padB - 8);
   const band = (a, b, c) => `<rect x="${padL}" y="${y(hm*b).toFixed(1)}" width="${W - padL - 4}" height="${(y(hm*a) - y(hm*b)).toFixed(1)}" fill="${c}" opacity=".16"/>`;
   const ticks = [100, 140, 180].filter(v => v < hi).map(v => `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text><line x1="${padL}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>`).join("");
-  return `<svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Fréquence cardiaque pendant la séance">${ticks}${band(.8,.9,"var(--yellow)")}${band(.9,1.08,"var(--red)")}<polyline points="${w.pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="var(--red-t)" stroke-width="2" stroke-linejoin="round"/><text x="${padL}" y="${Hh-2}">${esc(w.start || "0 min")}</text><text x="${W-4}" y="${Hh-2}" text-anchor="end">${esc(w.end || mmss(T))}</text></svg>
+  return `<svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Fréquence cardiaque pendant la séance">${ticks}${band(.8,.9,"var(--yellow)")}${band(.9,1.08,"var(--red)")}<polyline points="${w.pts.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ")}" fill="none" class="draw" pathLength="1" stroke="var(--red-t)" stroke-width="2" stroke-linejoin="round"/><text x="${padL}" y="${Hh-2}">${esc(w.start || "0 min")}</text><text x="${W-4}" y="${Hh-2}" text-anchor="end">${esc(w.end || mmss(T))}</text></svg>
   <div class="legend"><span><i style="--k:var(--yellow)"></i>Zone 4 (80-90 %)</span><span><i style="--k:var(--red)"></i>Zone 5 (90 % et plus)</span></div>`;
 }
 function watchBlock(target, w){
@@ -179,6 +179,8 @@ function logSet(i, v){
     else { const first = g.find(k => !exState(L[k], c).done), after = L.findIndex(e => !exState(e, c).done); state.open = first != null ? first : after < 0 ? null : after; rest = Math.max(...g.map(k => L[k].rest)); label = state.open != null ? L[state.open].n : ""; next = first == null; }
   } else if (es.done) { const nx = L.findIndex(e => !exState(e, c).done); state.open = nx < 0 ? null : nx; label = L[state.open]?.n || ""; next = true; }
   render();
+  const art = document.getElementById("ex" + i); if (art) { const ds = art.querySelectorAll(".ds"); popFx(ds[ds.length - 1]); const pf = art.querySelectorAll(".pips i.f"); popFx(pf[pf.length - 1]); if (es.done) popFx(art.querySelector(".badge")); }
+  if (allDone) { setTimeout(() => { const f = document.querySelector(".finish"); if (f) { f.scrollIntoView({behavior:"smooth", block:"center"}); popFx(f); burst(f); } }, 80); }
   if (!allDone) startRest(rest, label, next); else { stopRest(); beep(2, 990); }
   if (state.open != null && state.open !== +i) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60);
   toast(`Série ${idx + 1} : ${kg != null ? fk(kg) + " × " : ""}${r}${noLoad(ex) ? " " + repsLabel(ex) : ""}, réserve ${v >= 4 && ex.t !== "carry" ? "4+" : v}.`, "Annuler", () => { const c2 = cur(); c2.sets[ex.k] = JSON.parse(before); putLog(c2); if (!exState(ex, c2).done) state.open = +i; stopRest(); render(); });
@@ -254,9 +256,10 @@ function swipeMove(e){ if (!swp.el) return; const t = e.touches[0], dx = t.clien
 function swipeEnd(){ if (!swp.el) return; const el = swp.el; el.classList.remove("drag"); el.querySelector(":scope > .li").style.transform = ""; if (swp.on) { el.classList.toggle("open", swp.dx < -48); swp.block = Date.now(); } swp.el = null; }
 
 /* ============================== ACTIONS ============================== */
-function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; } state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); scrollTo(0, 0); if (x.type === "salle") keepAwake(); }
+function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; } state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); scrollTo(0, 0); enterFx(false); if (x.type === "salle") keepAwake(); }
 function setPressed(b){ b.parentElement.querySelectorAll("[aria-pressed]").forEach(z => z.setAttribute("aria-pressed", String(z === b))); }
 function onClick(e){
+  const it = e.target.closest("#intro"); if (it) { it.classList.add("out"); setTimeout(() => it.remove(), 450); return; }
   if (e.target.id === "scrim") { closeSheet(); return; }
   if (swp.block && Date.now() - swp.block < 350) { swp.block = 0; return; }
   const sw = e.target.closest(".sw"); if (sw && sw.classList.contains("open") && !e.target.closest(".sw-del")) { sw.classList.remove("open"); return; }
@@ -477,7 +480,7 @@ function onChange(e){
 
 /* ============================== DÉMARRAGE ============================== */
 function shell(){
-  document.body.insertAdjacentHTML("afterbegin", `<main id="view" class="screen"></main>
+  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i></div><main id="view" class="screen"></main>
   <nav class="tabbar" aria-label="Navigation">${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);
@@ -491,6 +494,15 @@ function shell(){
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else { tickTimer(); if (state.tab === "jour" && !$("#scrim")) render(); } });
 }
+/* Lancement : l'ensō se peint d'un seul geste, puis l'app apparaît. Une fois par ouverture. */
+function intro(){
+  if (calm() || sessionStorage.getItem("kz-intro")) return; try { sessionStorage.setItem("kz-intro", "1"); } catch {}
+  const d = (MARK.match(/ d="([^"]+)"/) || [])[1]; if (!d) return;
+  const el = document.createElement("div"); el.id = "intro"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = `<svg viewBox="190 190 644 644"><defs><mask id="brush" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)" class="stroke"/></mask></defs><path d="${d}" fill="#e5483b" mask="url(#brush)"/></svg><b>Kuzushi</b>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add("out"), 1250); setTimeout(() => el.remove(), 1750);
+}
 function registerSW(){
   if (!("serviceWorker" in navigator)) return;
   navigator.serviceWorker.register("sw.js").then(reg => {
@@ -503,13 +515,14 @@ function registerSW(){
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
 shell();
+intro();
 const incoming = readShare(); if (incoming) history.replaceState(null, "", location.pathname);
 if (DB.meta.migratedFrom === 1 && !DB.meta.migratedSaved) { DB.meta.migratedSaved = true; flush(); }
 if (!DB.meta.onboarded) startOnb();
 else {
   const started = daySess(new Date().getDay()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s));
   if (started) { state.sel = started.id; state.tab = "seances"; state.sub = started.id; }
-  render();
+  render(); setTimeout(() => enterFx(false), $("#intro") ? 1150 : 0);
   if (incoming) importShareSheet(incoming);
 }
 registerSW();
