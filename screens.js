@@ -6,6 +6,7 @@ const dotC = c => `<i class="dot" style="--k:${c}"></i>`;
 const setAccent = c => { document.documentElement.style.setProperty("--act", c); themeColor(c); };
 /* La barre d'état de l'iPhone prend la couleur du haut de l'écran : plus de bande blanche. */
 function themeColor(c){
+  if (document.body.classList.contains("bg-on")) return;
   const cs_ = getComputedStyle(document.documentElement), res = v => { v = String(v || "").trim(); const m = /^var\((--[\w-]+)\)$/.exec(v); return m ? res(cs_.getPropertyValue(m[1])) : v; };
   const hex = h => { h = res(h).replace("#", ""); if (h.length === 3) h = h.replace(/./g, x => x + x); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
   try { const a = hex(c), b = hex("var(--bg)"), k = matchMedia("(prefers-color-scheme: dark)").matches ? .2 : .16; if (a.some(isNaN) || b.some(isNaN)) return;
@@ -23,7 +24,8 @@ const TABS = [["jour","Aujourd'hui","jour"],["seances","Séances","seances"],["n
 function render(){
   if (state.onb) { document.body.classList.add("onb-on"); renderOnb(); frTypo(view()); return; }
   document.body.classList.remove("onb-on");
-  const t = state.tab;
+  const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t;
+  if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
   document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
   ({jour:renderJour, seances:renderSeances, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   frTypo(view());
@@ -468,6 +470,7 @@ const MENU = [
   ["comp","Compétition","Date, catégorie, préparation, check-list",I.flame,"var(--red)"],
   ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],
   ["regles","Comment ça marche","Réserve, progression, bloc, douleurs",I.rules,"var(--cardio)"],
+  ["fond","Fond d'écran","Scènes animées ou ta propre image",I.image,"var(--souple)"],
   ["rappels","Rappels","Pesée, bilan du matin, étirements",I.watch,"var(--salle)"],
   ["donnees","Sauvegarde","Exporter ou restaurer tes données",I.save,"var(--souple)"],
   ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
@@ -552,6 +555,22 @@ function renderProfil(){
         <p class="small">${c.gi ? "Pesée en kimono : on compte 2 kg de kimono et 300 g de marge. " : "On garde 300 g de marge. "}${c.need <= 0 ? "Tu es dans ta catégorie : garde ton alimentation actuelle." : c.pct > 1 ? `Il faudrait perdre ${f1(c.rate)} kg par semaine, plus de 1 % de ton poids : tu perdrais force et cardio. Change de catégorie ou vise une compét plus tard.` : `${f1(c.rate)} kg par semaine pendant ${Math.max(1, Math.round(c.weeks))} semaine${c.weeks >= 1.5 ? "s" : ""} : c'est jouable sans perdre en performance.`} En JJB, la pesée a lieu juste avant le combat : pas de coupe d'eau.</p>
         ${c.need > 0 && c.pct <= 1 && P().goal !== "seche" ? `<button class="btn sm block" style="margin-top:10px" data-act="comp-nutri" data-v="${Math.min(.75, Math.max(.25, Math.round(c.rate * 4) / 4))}">Régler la nutrition : sèche à ${f1(Math.min(.75, Math.max(.25, Math.round(c.rate * 4) / 4)))} kg/sem.</button>` : ""}` : `<p class="small" style="margin:0">Indique la limite de ta catégorie pour savoir combien perdre, et à quel rythme.</p>`}</div></section>
       <section class="sec"><h2>Check-list</h2><div class="list">${COMP_LIST.map((t, i) => `<button class="li" data-act="comp-chk" data-v="${i}"><span class="ic" style="--k:${chk[i] ? "var(--tapis)" : "var(--s3)"}">${chk[i] ? I.check : ""}</span><span><b style="font-weight:${chk[i] ? 500 : 600};${chk[i] ? "color:var(--ink3)" : ""}">${esc(t)}</b></span><span></span></button>`).join("")}</div></section>` : `<p class="small" style="margin-top:14px">Indique la date de ta prochaine compét pour voir ta préparation.</p>`}`;
+  }
+  else if (s === "fond") {
+    const bp = bgPrefs(), cats = ["Japon", "Nature", "Fantasy"];
+    const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="180" height="320"></canvas>`}<b>${esc(n)}</b></button>`;
+    view().innerHTML = B + H("Fond d'écran", "Des scènes animées, dessinées pour Kuzushi, ou ta propre image. Elles ralentissent et pâlissent pendant une séance de salle.") + `
+      <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
+      ${cats.map(c => `<section class="sec"><h2>${c}</h2><div class="bgg">${Object.entries(SCENES).filter(([, v]) => v.cat === c).map(([k, v]) => tile(k, v.n)).join("")}</div></section>`).join("")}
+      <section class="sec"><h2>Ton image</h2><div class="card">
+        <p style="margin:0">Choisis une image de ta photothèque. Elle reste sur ce téléphone : rien n'est envoyé ni publié.</p>
+        ${bp.img ? `<button class="bgt wide" data-act="bg-set" data-v="image" aria-pressed="${bp.id === "image"}"><img src="${bp.img}" alt=""><b>Mon image</b></button>` : ""}
+        <button class="btn sm${bp.img ? " sec" : ""} block" style="margin-top:12px" data-act="bg-img">${I.upload}${bp.img ? "Changer d'image" : "Choisir une image"}</button><input type="file" id="bgIn" accept="image/*" hidden>
+        ${bp.img ? `<div class="field" style="margin-top:14px"><label>Mouvement</label>${seg("bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Parallaxe"],["fixe","Fixe"]])}</div>
+        <div class="field" style="margin-top:12px"><label>Effet par-dessus</label><div class="chips">${Object.entries(FX).map(([k, f]) => `<button class="chip" data-act="bg-fx" data-v="${k}" aria-pressed="${(bp.fx || "aucun") === k}">${f.n}</button>`).join("")}</div></div>` : ""}
+      </div></section>
+      <section class="sec"><h2>Lisibilité</h2><div class="card"><div class="field"><label>Voile sous les cartes</label>${seg("bg-veil", bp.veil || "moyen", [["leger","Léger"],["moyen","Moyen"],["fort","Fort"]])}</div><p class="small">Plus le voile est fort, plus le fond s'efface derrière le contenu. Le haut de l'écran reste toujours visible.</p></div></section>`;
+    requestAnimationFrame(() => view().querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} }));
   }
   else if (s === "rappels") {
     view().innerHTML = B + H("Rappels", "Une app web ne peut pas envoyer de notification toute seule. L'app Raccourcis de l'iPhone peut le faire à sa place, gratuitement.") + `

@@ -288,6 +288,11 @@ function onClick(e){
   if (a === "tech-review") { sheetState.tech.review = v === "1"; setPressed(b); return; }
   if (a === "goal-target") { sheetState.goal.target = +v; setPressed(b); return; }
   if (a === "swap-perm") { sheetState.swap.perm = v === "1"; setPressed(b); return; }
+  if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "aucun" ? "Fond par défaut." : "Fond appliqué."); return; }
+  if (a === "bg-img") { $("#bgIn")?.click(); return; }
+  if (a === "bg-motion") { const p = bgPrefs(); bgSave({...p, motion:v}); setPressed(b); if (v === "parallaxe") bgTilt().then(ok => { if (!ok) toast("Parallaxe indisponible : autorise les mouvements du téléphone."); }); return; }
+  if (a === "bg-fx") { bgSave({...bgPrefs(), fx:v}); setPressed(b); bgMount(); return; }
+  if (a === "bg-veil") { bgSave({...bgPrefs(), veil:v}); setPressed(b); applyTone(); return; }
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
   switch (a) {
     case "tab": go(b.dataset.tab); break;
@@ -477,6 +482,7 @@ function onInput(e){
 function onChange(e){
   const t = e.target, x = state.sub ? S(state.sub) : null;
   if (t.id === "progSel") { state.progEx = t.value; render(); return; }
+  if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (t.dataset.draft) { const ex = exByIndex(t.dataset.i), d = state.draft[state.sel + ":" + ex.k]; if (d) { d[t.dataset.draft] = num(t.value); if (t.dataset.draft === "kg") render(); } return; }
   if (t.dataset.mf && x) { const d = getLog(today(), x.id) || {kind:x.id, date:today()}; d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
@@ -493,7 +499,7 @@ function onChange(e){
 
 /* ============================== DÉMARRAGE ============================== */
 function shell(){
-  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><svg class="wm" viewBox="190 190 644 644"><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}"/></svg></div><main id="view" class="screen"></main>
+  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><main id="view" class="screen"></main>
   <nav class="tabbar" aria-label="Navigation">${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);
@@ -528,6 +534,7 @@ function registerSW(){
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
 shell();
+bgMount();
 intro();
 const incoming = readShare(); if (incoming) history.replaceState(null, "", location.pathname);
 if (DB.meta.migratedFrom === 1 && !DB.meta.migratedSaved) { DB.meta.migratedSaved = true; flush(); }

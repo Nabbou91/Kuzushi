@@ -540,3 +540,42 @@ body::before{background:transparent;-webkit-backdrop-filter:none;backdrop-filter
 /* titres : un trait de pinceau sous le grand titre */
 .top h1{position:relative}
 .top h1::after{content:"";display:block;width:42px;height:4px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,var(--act),color-mix(in srgb,var(--act) 20%,transparent))}
+
+/* L'ensō en filigrane se repeint d'un coup de pinceau toutes les 14 s, puis s'efface ; il tourne aussi, pour que chaque geste parte d'ailleurs. */
+#aura .wm{animation:turn 70s linear infinite}
+#aura .wstroke{stroke-dasharray:1885;stroke-dashoffset:1885;animation:wpaint 14s cubic-bezier(.55,.1,.3,1) infinite .6s}
+@keyframes wpaint{0%{stroke-dashoffset:1885;opacity:1}22%{stroke-dashoffset:0;opacity:1}78%{stroke-dashoffset:0;opacity:1}96%,100%{stroke-dashoffset:0;opacity:0}}
+
+/* L'art doit se voir : un vrai espace en haut de l'écran (plus grand sur Aujourd'hui) où l'ensō se peint et tourne, sans carte par-dessus. */
+#aura .wm{width:74vw;max-width:360px;right:-12vw;top:calc(var(--safe-t) - 6vw);opacity:var(--wm-hero,.2)}
+@media (prefers-color-scheme:dark){#aura .wm{--wm-hero:.26}}
+@media (min-width:640px){#aura .wm{right:calc(50% - 360px);top:-40px}}
+.screen>header.top:first-child{padding-bottom:34px}
+body[data-tab="jour"] .screen>header.top:first-child{padding-bottom:92px}
+body[data-tab="jour"] #aura .wm{width:84vw;max-width:400px;right:-6vw;top:calc(var(--safe-t) + 4vw)}
+
+/* ============================== FONDS ANIMÉS ============================== */
+#aura canvas.bgc{position:absolute;inset:0;width:100%;height:100%;transition:opacity .8s ease}
+body.bg-on #aura{background:var(--bg)}
+body.bg-on #aura i,body.bg-on #aura .wm,body.bg-on #aura::before,body.bg-on #aura::after{display:none}
+#aura .veil{display:none}
+body.bg-on #aura .veil{display:block;position:absolute;inset:0;opacity:var(--veil,.75);background:linear-gradient(180deg,transparent 0,transparent 24%,var(--bg) 56%,var(--bg) 100%)}
+body.bg-focus #aura canvas.bgc{opacity:.45}
+body.bg-on.bg-dark .screen>header.top :is(h1,.eyebrow,.sub),body.bg-on.bg-dark .screen>.back,body.bg-on.bg-dark .screen>header.top .ring :is(b,small){color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.45)}
+body.bg-on.bg-light .screen>header.top :is(h1,.eyebrow,.sub),body.bg-on.bg-light .screen>header.top .ring :is(b,small){color:#1c1c1e;text-shadow:0 1px 10px rgba(255,255,255,.55)}
+body.bg-on.bg-dark .screen>header.top .ring circle:first-child{stroke:rgba(255,255,255,.28)}
+body.bg-on .top h1::after{background:linear-gradient(90deg,currentColor,transparent);opacity:.7}
+.bgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bgt{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;color:var(--ink);font:600 12px var(--t);text-align:left}
+.bgt canvas,.bgt img,.bgt-none{display:block;width:100%;aspect-ratio:9/16;border-radius:14px;object-fit:cover;box-shadow:var(--lift),0 0 0 1px var(--line)}
+.bgt-none{display:grid;place-items:center;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,var(--bg)),var(--bg))}
+.bgt-none svg{width:46%;height:auto;opacity:.8}
+.bgt[aria-pressed=true] :is(canvas,img,.bgt-none){box-shadow:0 0 0 3px var(--c),var(--lift)}
+.bgt.wide{margin-top:12px;width:40%}
+
+/* La scène occupe le haut de l'écran (56 % de la hauteur) et se fond dans le fond de page : c'est la partie qu'on voit. */
+#aura canvas.bgc.band{height:34vh;bottom:auto}
+body.bg-on:not(.bg-img) #aura .veil{opacity:1;background:linear-gradient(180deg,transparent 0,transparent var(--veil-start,26vh),var(--bg) 34vh)}
+body.bg-img #aura .veil{background:linear-gradient(180deg,transparent 0,transparent var(--veil-start,34vh),var(--bg) 78vh)}
+body.bg-on .screen>header.top:first-child{padding-bottom:64px}
+body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-bottom:max(120px,calc(30vh - 70px))}
