@@ -237,11 +237,30 @@ function finishOnb(withAI){
   scrollTo(0, 0);
 }
 
+/* ============================== SUPPRESSIONS (sans confirmation, avec Annuler) ============================== */
+function delItem(type, id){
+  closeSheet(); sheetState.cb = sheetState.mob = null;
+  if (type === "sess") { const s = S(id); if (!s) return; const snap = removeSession(id); if (state.sub === id) { state.sub = null; state.mode = null; state.tab = "seances"; }
+    render(); toast(`« ${s.name} » supprimée.`, "Annuler", () => { restoreSession(snap); render(); }); }
+  else if (type === "tech") { const i = DB.techs.findIndex(t => t.id === id); if (i < 0) return; const t = DB.techs.splice(i, 1)[0]; persist(); render(); toast(`« ${t.n} » supprimée.`, "Annuler", () => { DB.techs.splice(i, 0, t); persist(); render(); }); }
+  else if (type === "pain") { const i = DB.pains.findIndex(p => p.id === id); if (i < 0) return; const p = DB.pains.splice(i, 1)[0]; state.draft = {}; persist(); render(); toast("Douleur supprimée.", "Annuler", () => { DB.pains.splice(i, 0, p); persist(); render(); }); }
+}
+/* Glisser une ligne vers la gauche fait apparaître « Supprimer ». */
+const swp = {el:null, x:0, y:0, dx:0, on:false, moved:false};
+function swipeStart(e){ const el = e.target.closest(".sw"); document.querySelectorAll(".sw.open").forEach(o => { if (o !== el) o.classList.remove("open"); }); if (!el) return; const t = e.touches[0]; Object.assign(swp, {el, x:t.clientX, y:t.clientY, dx:0, on:false, moved:false, base:el.classList.contains("open") ? -96 : 0}); }
+function swipeMove(e){ if (!swp.el) return; const t = e.touches[0], dx = t.clientX - swp.x, dy = t.clientY - swp.y;
+  if (!swp.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) { swp.on = true; swp.el.classList.add("drag"); } else if (Math.abs(dy) > 10) { swp.el = null; return; } else return; }
+  swp.moved = true; swp.dx = clamp(swp.base + dx, -130, 0); swp.el.querySelector(":scope > .li").style.transform = `translateX(${swp.dx}px)`; }
+function swipeEnd(){ if (!swp.el) return; const el = swp.el; el.classList.remove("drag"); el.querySelector(":scope > .li").style.transform = ""; if (swp.on) { el.classList.toggle("open", swp.dx < -48); swp.block = Date.now(); } swp.el = null; }
+
 /* ============================== ACTIONS ============================== */
 function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; } state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); scrollTo(0, 0); if (x.type === "salle") keepAwake(); }
 function setPressed(b){ b.parentElement.querySelectorAll("[aria-pressed]").forEach(z => z.setAttribute("aria-pressed", String(z === b))); }
 function onClick(e){
   if (e.target.id === "scrim") { closeSheet(); return; }
+  if (swp.block && Date.now() - swp.block < 350) { swp.block = 0; return; }
+  const sw = e.target.closest(".sw"); if (sw && sw.classList.contains("open") && !e.target.closest(".sw-del")) { sw.classList.remove("open"); return; }
+  if (!sw) document.querySelectorAll(".sw.open").forEach(o => o.classList.remove("open"));
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
   if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" ? v === "1" : isNaN(+v) || v === "" ? v : +v; persist(); render(); return; }
@@ -313,8 +332,8 @@ function onClick(e){
     case "ai-program": { const n = Math.max(1, ORDER.filter(d => daySess(d).some(s => s.type === "salle")).length || sessions("salle").length || 3); sheetState.ai = {replace:sessions("salle").length > 0}; aiSend(promptProgram(n)); openPaste("programme"); break; }
     case "ai-paste": sheetState.ai = {sid:state.sub}; openPaste(v); break;
     case "ai-import": aiImport(v); break;
-    case "sess-del": { const id = sheetState.cb?.id || sheetState.mob?.id || state.sub, s = S(id); if (!s) break; openSheet(`<h2>Supprimer « ${esc(s.name)} » ?</h2><p class="small">La séance disparaît de ta semaine. Ce que tu as déjà noté reste dans ton historique.</p><button class="btn block" style="margin-top:12px;background:var(--warn)" data-act="sess-del-go" data-k="${id}">Supprimer</button>`); break; }
-    case "sess-del-go": removeSession(k); sheetState.cb = sheetState.mob = null; closeSheet(); go("seances"); toast("Séance supprimée."); break;
+    case "sess-del": { const id = sheetState.cb?.id || sheetState.mob?.id || state.sub; if (id) delItem("sess", id); break; }
+    case "del": delItem(v, k); break;
     /* combat */
     case "combat-edit": combatSheet(x); break;
     case "cb-save": { const c = sheetState.cb, disc = CATALOG.DISC.find(d => d.id === c.disc), name = String($("#cb-name")?.value || "").trim().slice(0, 40) || disc.n.replace(/ \(.*\)/, "") + (c.mode !== "normal" ? " · " + CATALOG.MODES[c.mode].n.toLowerCase() : ""), dur = clamp(Math.round(num($("#cb-dur")?.value) || 90), 10, 300);
@@ -414,7 +433,6 @@ function onClick(e){
       if (z.link && S(z.link)) { const d = getLog(today(), z.link) || {kind:z.link, date:today()}; d.techs = [...new Set([...(d.techs || []), t.id])]; putLog(d); }
       if ($("#tq-video")?.value.trim() && !fields.video) toast("Lien ignoré : il doit commencer par https://"); else toast(z.id ? "Technique enregistrée." : "Technique ajoutée.");
       persist(); closeSheet(); render(); break; }
-    case "tech-del": { const id = sheetState.tech?.id; DB.techs = DB.techs.filter(t => t.id !== id); persist(); closeSheet(); render(); toast("Technique supprimée."); break; }
     case "tech-ai": { const t = techOf(sheetState.tech?.id); if (t) aiSend(promptTech(t)); break; }
     case "tech-link": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}, set = new Set(d.techs || []); set.has(k) ? set.delete(k) : set.add(k); d.techs = [...set]; const t = techOf(k); if (t && set.has(k)) t.updated = today(); putLog(d); render(); break; }
     case "goal-new": goalSheet(); break;
@@ -466,6 +484,10 @@ function shell(){
   document.addEventListener("change", onChange);
   document.addEventListener("input", onInput);
   document.addEventListener("touchstart", audio, {once:true, passive:true});
+  document.addEventListener("touchstart", swipeStart, {passive:true});
+  document.addEventListener("touchmove", swipeMove, {passive:true});
+  document.addEventListener("touchend", swipeEnd, {passive:true});
+  document.addEventListener("touchcancel", swipeEnd, {passive:true});
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else { tickTimer(); if (state.tab === "jour" && !$("#scrim")) render(); } });
 }

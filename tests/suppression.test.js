@@ -1,0 +1,32 @@
+// Suppression simple : glisser vers la gauche, bouton direct, Annuler ; champs date du profil
+const { chromium, devices } = require('playwright');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-D';
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-09", weights:{}}, meta:{onboarded:true, hideInstall:true}};
+(async () => {
+  const b = await chromium.launch(), errs = [];
+  const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS });
+  await ctx.addInitScript(`if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
+  const swipeLeft = sel => p.evaluate(sel => { const el = document.querySelector(sel), r = el.getBoundingClientRect(), y = r.top + r.height / 2;
+    const T = x => new Touch({identifier:1, target:el, clientX:x, clientY:y});
+    el.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, touches:[T(r.right - 20)], changedTouches:[T(r.right - 20)]}));
+    for (let x = r.right - 30; x >= r.right - 140; x -= 15) el.dispatchEvent(new TouchEvent('touchmove', {bubbles:true, touches:[T(x)], changedTouches:[T(x)]}));
+    el.dispatchEvent(new TouchEvent('touchend', {bubbles:true, touches:[], changedTouches:[T(r.right - 140)]})); }, sel);
+  await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
+  await p.click('[data-act="tab"][data-tab="seances"]'); await p.waitForTimeout(150);
+  await swipeLeft('.sw:has([data-k="lutteur"]) > .li'); await p.waitForTimeout(300);
+  console.log('open after swipe:', await p.evaluate(() => !!document.querySelector('.sw.open [data-k="lutteur"]')));
+  await p.screenshot({path:OUT + '1-glisse.png'});
+  await p.click('.sw.open .sw-del'); await p.waitForTimeout(150);
+  console.log('lutteur gone:', await p.evaluate(() => !S("lutteur")), '| mercredi:', await p.evaluate(() => DB.week[3].join('+')));
+  await p.click('#toast button'); await p.waitForTimeout(150);
+  console.log('restored:', await p.evaluate(() => !!S("lutteur") && DB.week[3].join('+')), '| order idx', await p.evaluate(() => DB.order.indexOf("lutteur")));
+  await p.click('[data-act="open"][data-k="cardio"]'); await p.click('[data-act="del"][data-v="sess"]'); await p.waitForTimeout(150);
+  console.log('cardio gone:', await p.evaluate(() => !S("cardio")), '| tab', await p.evaluate(() => state.tab + '/' + state.sub));
+  await p.click('[data-act="tab"][data-tab="profil"]'); await p.click('[data-act="go"][data-sub="moi"]'); await p.fill('#pf-beltDate', '2025-10-06'); await p.locator('#pf-beltDate').blur(); await p.waitForTimeout(150);
+  await p.locator('#pf-beltDate').scrollIntoViewIfNeeded(); await p.screenshot({path:OUT + '2-ceinture.png'}); await ov('profil');
+  const boxes = await p.evaluate(() => ['#pf-beltDate', '#pf-matBefore'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top)]; }));
+  console.log('boxes', JSON.stringify(boxes));
+  console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
+})();

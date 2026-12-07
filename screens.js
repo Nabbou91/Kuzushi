@@ -58,6 +58,7 @@ function compLine(){
 }
 function sessDone(s, date = today()){ const d = getLog(date, s.id); if (!d) return false; if (s.type === "salle") { const L = exsToday(s, d); return L.length > 0 && L.every(ex => doneSets(d, ex).length >= setsToday(ex, d)); } return !!(d.done || d.rpe || d.minutes || d.watch); }
 function sessStarted(s){ const d = getLog(today(), s.id); return !!d && (s.type !== "salle" || Object.values(d.sets || {}).some(a => (a || []).some(x => x && x.done))); }
+const swipe = (html, type, id) => `<div class="sw"><button class="sw-del" data-act="del" data-v="${type}" data-k="${id}" tabindex="-1">${I.trash}Supprimer</button>${html}</div>`;
 function sessRow(s, extra = ""){
   const done = sessDone(s), started = !done && sessStarted(s);
   return `<button class="li" data-act="open" data-k="${s.id}"><span class="ic" style="--k:${colOf(s)}">${icOf(s)}</span><span><b>${esc(s.name)}</b><span>${esc(subOf(s))}${extra}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
@@ -107,9 +108,9 @@ function renderSeances(){
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--c)");
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
-  view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Séances</h1></div><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
+  view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""} · glisse vers la gauche pour supprimer</div><h1>Séances</h1></div><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
   ${weekStrip()}
-  ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée")).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
+  ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
     <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
     ${k === "mobilite" ? `<div class="chips" style="margin-top:10px">${Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join())).map(([rk, R]) => `<button class="chip" data-act="routine-add" data-k="${rk}">${I.add}${esc(R.name)}</button>`).join("")}</div>` : ""}</section>`; }).join("")}`;
 }
@@ -218,7 +219,7 @@ function renderSalleEdit(x){
   <section class="sec"><h2>Avec ${aiName()}</h2><div class="card">
     <p style="margin:0">${aiName()} analyse ta séance pour le JJB, le grappling et ton objectif, garde tes choix et corrige le reste.</p>
     <div class="grid2" style="margin-top:12px"><button class="btn sm" data-act="ai-session">${I.claude}Demander</button><button class="btn sm sec" data-act="ai-paste" data-v="seance">${I.copy}Coller</button></div></div></section>
-  <section class="sec"><button class="btn block sec" data-act="share" data-v="one">${I.share}Partager cette séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="sess-del">${I.trash}Supprimer la séance</button></section>`;
+  <section class="sec"><button class="btn block sec" data-act="share" data-v="one">${I.share}Partager cette séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
 }
 function exSheet(x, i){
   const e = x.ex[i], loadOpts = [["kg","Charge (kg)"],["hal","Haltères"],["lest","Lest"],["aucune","Sans charge"]], tOpts = [["hyp","Force"],["explo","Explosif"],["carry","Porté"]];
@@ -292,7 +293,7 @@ function combatSheet(x){
     ${field("cb-dur", "Durée habituelle", x?.dur || 90, `inputmode="numeric"`, "min")}
   </div>
   <button class="btn block" style="margin-top:14px" data-act="cb-save">${x ? "Enregistrer" : "Créer la séance"}</button>
-  ${x ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="sess-del">${I.trash}Supprimer la séance</button>` : ""}`);
+  ${x ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button>` : ""}`);
   sheetState.cb = {id:x?.id || null, disc:x?.disc || "jjb", mode:x?.mode || "normal"};
 }
 
@@ -324,7 +325,8 @@ function renderCardio(x){
   <section class="sec"><h2>Aujourd'hui</h2><div class="card">
     <div class="field"><label>Intensité ressentie</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(d.rpe) === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div>
     ${d.done ? `<p class="small">Séance notée.</p>` : `<button class="btn block sec" style="margin-top:12px" data-act="cd-done">${I.check}Séance faite</button>`}</div></section>
-  <div class="sec">${watchBlock(today() + "_" + x.id, d.watch)}</div>`;
+  <div class="sec">${watchBlock(today() + "_" + x.id, d.watch)}</div>
+  <section class="sec"><button class="btn block line" style="color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
 }
 
 /* ---------- Mobilité ---------- */
@@ -346,7 +348,7 @@ function mobSheet(x){
     ${field("mob-name", "Nom de la routine", x.name, `maxlength="40"`)}
     <div class="list" style="margin-top:12px">${CATALOG.ST.map(s => `<button class="li" data-act="mob-tog" data-k="${s.id}"><span class="ic" style="--k:${has.has(s.id) ? "var(--souple)" : "var(--s3)"}">${has.has(s.id) ? I.check : I.add}</span><span><b>${esc(s.n)}</b><span>${esc(s.d)}</span></span><span></span></button>`).join("")}</div>
     <button class="btn block" style="margin-top:12px" data-act="mob-save">Enregistrer</button>
-    <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="sess-del">${I.trash}Supprimer la routine</button>`);
+    <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la routine</button>`);
   sheetState.mob = {id:x.id, items:[...(x.items || [])]};
 }
 
@@ -466,7 +468,8 @@ function renderProfil(){
         <div class="field"><label>Matériel</label>${seg("pf-equip", p.equip, [["complete","Salle complète"],["basique","Salle basique"],["maison","Maison"]])}</div>
         ${field("pf-blockStart", "Début du bloc (lundi de la semaine 1)", p.blockStart || "", `type="date" data-pf="blockStart"`)}
         <div class="field"><label>Ceinture</label><div class="chips">${Object.entries(BELTS).map(([k, [n, col]]) => `<button class="chip belt" data-act="pf-belt" data-v="${k}" aria-pressed="${p.belt === k}"><i class="bdot" style="--k:${col}"></i>${n}</button>`).join("")}</div></div>
-        <div class="grid2">${field("pf-beltDate", "Obtenue le", p.beltDate || "", `type="date" data-pf="beltDate"`)}${F("matBefore", "Heures avant Kuzushi", "h", "numeric", "0")}</div>
+        ${field("pf-beltDate", "Ceinture obtenue le", p.beltDate || "", `type="date" data-pf="beltDate"`)}
+        <div>${F("matBefore", "Heures de tapis déjà faites", "h", "numeric", "0")}<p class="small" style="margin-top:4px">Avant d'utiliser l'app, pour que ton total d'heures soit juste. Laisse 0 si tu ne sais pas.</p></div>
         <div class="field"><label for="pf-coachNotes">À savoir pour l'IA (blessures, alimentation…)</label><textarea id="pf-coachNotes" data-pf="coachNotes" placeholder="Ex. : genou fragile, je mange halal.">${esc(p.coachNotes || "")}</textarea></div>
       </div><p class="small">Chaque champ est enregistré dès que tu le quittes.</p>
       <section class="sec"><h2>Reprise après une pause</h2><div class="card">
@@ -532,7 +535,7 @@ function renderProfil(){
   else if (s === "corps") {
     const all = (DB.pains || []).slice().sort((a, b) => a.start < b.start ? 1 : -1);
     view().innerHTML = B + H("Douleurs", "Note une douleur dès qu'elle apparaît : Kuzushi adapte les exercices qui la chargent.") + `<button class="btn block" data-act="pain-new">${I.add}Nouvelle douleur</button>
-      <div class="sec">${all.length ? `<div class="list">${all.map(p => `<button class="li" data-act="pain-edit" data-k="${p.id}"><span class="ic" style="--k:${p.end ? "var(--s3)" : painLevel(p) >= 6 ? "var(--red)" : "var(--cardio)"}">${p.end ? I.check : painLevel(p)}</span><span><b>${esc(ZONES[p.zone].n)}${p.side && p.side !== "deux" ? " " + SIDES[p.side] : ""}</b><span>${esc(fmtDate(p.start, {day:"numeric", month:"short"}))}${p.end ? " → " + esc(fmtDate(p.end, {day:"numeric", month:"short"})) + " · guérie" : " · en cours, " + painLevel(p) + "/10"}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>` : `<p class="small">Aucune douleur notée.</p>`}</div>`;
+      <div class="sec">${all.length ? `<div class="list">${all.map(p => swipe(`<button class="li" data-act="pain-edit" data-k="${p.id}"><span class="ic" style="--k:${p.end ? "var(--s3)" : painLevel(p) >= 6 ? "var(--red)" : "var(--cardio)"}">${p.end ? I.check : painLevel(p)}</span><span><b>${esc(ZONES[p.zone].n)}${p.side && p.side !== "deux" ? " " + SIDES[p.side] : ""}</b><span>${esc(fmtDate(p.start, {day:"numeric", month:"short"}))}${p.end ? " → " + esc(fmtDate(p.end, {day:"numeric", month:"short"})) + " · guérie" : " · en cours, " + painLevel(p) + "/10"}</span></span><span class="chev">${I.chev}</span></button>`, "pain", p.id)).join("")}</div>` : `<p class="small">Aucune douleur notée.</p>`}</div>`;
   }
   else if (s === "regles") {
     view().innerHTML = B + H("Comment ça marche") + `<div class="card"><ol class="steps">
@@ -680,7 +683,7 @@ function painSheet(p){
     ${p ? "" : `<div class="field" style="margin-top:12px"><label>Côté</label>${seg("pain-side", z.side, [["gauche","Gauche"],["droite","Droite"],["deux","Les deux"]])}</div>`}
     <div class="field" style="margin-top:12px"><label>Intensité aujourd'hui</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="pain-lv" data-v="${v}" aria-pressed="${z.lv === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · gêne légère</span><span>10 · insupportable</span></div></div>
     <button class="btn block" style="margin-top:14px" data-act="pain-save">${p ? "Noter" : "Enregistrer"}</button>
-    ${p ? `<button class="btn block sec" style="margin-top:8px" data-act="pain-heal">${I.check}C'est guéri</button>` : ""}
+    ${p ? `<div class="grid2" style="margin-top:8px"><button class="btn sm sec" data-act="pain-heal">${I.check}C'est guéri</button><button class="btn sm line" style="color:var(--warn)" data-act="del" data-v="pain" data-k="${p.id}">${I.trash}Supprimer</button></div>` : ""}
     <p class="small">Kuzushi allège ou te fait remplacer les exercices qui chargent cette zone. Une douleur forte, qui gonfle, ou qui dure plus de quelques jours : médecin ou kiné.</p>`);
 }
 
@@ -712,7 +715,7 @@ function renderTechs(){
   <div class="tiles" style="margin-top:10px">${Object.entries(CATALOG.STAT).map(([k, l]) => `<button class="tile tbtn" data-act="tf" data-v="${f === k ? "" : k}" aria-pressed="${f === k}"><span>${l}</span><b style="color:${STATC[k]}">${n(k)}</b></button>`).join("")}</div>
   <div class="chips" style="margin-top:12px"><button class="chip" data-act="tf" data-v="" aria-pressed="${!f}">Tout</button>${CATALOG.POS.map(p => `<button class="chip" data-act="tf" data-v="${p}" aria-pressed="${f === p}">${p}</button>`).join("")}</div>
   <button class="btn block" style="margin-top:12px" data-act="tech-new">${I.add}Nouvelle technique</button>
-  ${byPos.length ? byPos.map(([p, ts]) => `<section class="sec"><h2>${esc(p)}</h2><div class="list">${ts.map(t => `<button class="li" data-act="tech-edit" data-k="${t.id}"><span class="ic" style="--k:${STATC[t.status]}">${t.status === "sparring" ? I.check : t.status === "drill" ? I.bolt : I.add}</span><span><b>${esc(t.n)}${t.review ? " ★" : ""}</b><span>${CATALOG.STAT[t.status]} · ${t.disc === "both" ? "kimono et no-gi" : t.disc === "nogi" ? "no-gi" : "kimono"}${t.video ? " · vidéo" : ""}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div></section>`).join("") : `<p class="small" style="margin-top:16px">${T.length ? "Rien dans ce filtre." : "Ta bibliothèque est vide. Ajoute la technique vue au dernier cours."}</p>`}`;
+  ${byPos.length ? byPos.map(([p, ts]) => `<section class="sec"><h2>${esc(p)}</h2><div class="list">${ts.map(t => swipe(`<button class="li" data-act="tech-edit" data-k="${t.id}"><span class="ic" style="--k:${STATC[t.status]}">${t.status === "sparring" ? I.check : t.status === "drill" ? I.bolt : I.add}</span><span><b>${esc(t.n)}${t.review ? " ★" : ""}</b><span>${CATALOG.STAT[t.status]} · ${t.disc === "both" ? "kimono et no-gi" : t.disc === "nogi" ? "no-gi" : "kimono"}${t.video ? " · vidéo" : ""}</span></span><span class="chev">${I.chev}</span></button>`, "tech", t.id)).join("")}</div></section>`).join("") : `<p class="small" style="margin-top:16px">${T.length ? "Rien dans ce filtre." : "Ta bibliothèque est vide. Ajoute la technique vue au dernier cours."}</p>`}`;
 }
 function techSheet(t, link){
   const z = sheetState.tech = {id:t?.id || null, pos:t?.pos || CATALOG.POS[4], disc:t?.disc || (S(state.sub)?.disc) || "both", status:t?.status || "decouverte", review:t ? !!t.review : true, link:link || null};
@@ -728,7 +731,7 @@ function techSheet(t, link){
     </div>
     <button class="btn block" style="margin-top:14px" data-act="tech-save">Enregistrer</button>
     ${t ? `<div class="grid2" style="margin-top:8px">${t.video ? `<a class="btn sm sec" href="${esc(t.video)}" target="_blank" rel="noopener">${I.play}Vidéo</a>` : ""}<button class="btn sm sec" data-act="tech-ai">${I.claude}Conseils de ${aiName()}</button></div>
-    <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="tech-del">${I.trash}Supprimer</button>` : ""}`);
+    <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="tech" data-k="${t.id}">${I.trash}Supprimer</button>` : ""}`);
 }
 function goalSheet(){
   const g = goalNow();

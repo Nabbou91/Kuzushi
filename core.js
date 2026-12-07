@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.5.0";
+const VERSION = "2.5.1";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -153,7 +153,10 @@ const getLog = (date, kind) => DB.logs[logId(date, kind)] || null;
 function putLog(doc){ doc.savedAt = Date.now(); DB.logs[logId(doc.date, doc.kind)] = doc; persist(); }
 const allLogs = () => Object.values(DB.logs);
 function addSession(s){ DB.sessions[s.id] = s; if (!DB.order.includes(s.id)) DB.order.push(s.id); persist(); return s; }
-function removeSession(id){ delete DB.sessions[id]; DB.order = DB.order.filter(x => x !== id); for (const d in DB.week) DB.week[d] = DB.week[d].filter(x => x !== id); persist(); }
+/* Suppression réversible : on garde de quoi tout remettre en place (ordre, jours de la semaine). */
+function removeSession(id){ const snap = {s:DB.sessions[id], at:DB.order.indexOf(id), week:{}}; for (const d in DB.week) { const i = DB.week[d].indexOf(id); if (i >= 0) snap.week[d] = i; }
+  delete DB.sessions[id]; DB.order = DB.order.filter(x => x !== id); for (const d in DB.week) DB.week[d] = DB.week[d].filter(x => x !== id); persist(); return snap; }
+function restoreSession(snap){ if (!snap?.s) return; DB.sessions[snap.s.id] = snap.s; DB.order.splice(Math.max(0, Math.min(snap.at, DB.order.length)), 0, snap.s.id); for (const d in snap.week) DB.week[d].splice(Math.min(snap.week[d], DB.week[d].length), 0, snap.s.id); persist(); }
 
 /* ============================== TYPES DE SÉANCE ============================== */
 const TYPES = {

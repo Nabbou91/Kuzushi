@@ -437,3 +437,19 @@ a.btn{text-decoration:none}
 .mbars b{font:500 11px var(--t);color:var(--ink3)}
 .kv b small{font-size:13px}
 .sheet .tile{background:var(--s1)}
+
+/* ---------- suppression par glissement ---------- */
+.sw{position:relative;overflow:hidden}
+.sw-del{position:absolute;top:0;right:0;bottom:0;width:96px;border:0;background:var(--red);color:#fff;font:600 13px var(--t);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.sw-del svg{width:20px;height:20px}
+.sw>.li{position:relative;z-index:1;background:var(--s1);transition:transform .25s var(--ease);touch-action:pan-y}
+.sw.open>.li{transform:translateX(-96px)}
+.sw.drag>.li{transition:none}
+.list>.sw>.li{border-bottom:1px solid var(--line)}
+.list>.sw:last-child>.li{border-bottom:0}
+/* champs date sur iPhone : ils ne débordent plus sur la case voisine */
+.field{min-width:0}
+input[type=date].input{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;line-height:46px}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.sw-del{visibility:hidden}
+.sw.open .sw-del,.sw.drag .sw-del{visibility:visible}
