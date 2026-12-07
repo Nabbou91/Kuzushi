@@ -1,6 +1,7 @@
 # Kuzushi
 
-Carnet d'entraînement pour iPhone : salle, tapis (grappling, JJB) et cardio.
+Carnet d'entraînement pour les sports de combat et la salle : séances de salle personnalisables, combat (JJB, grappling, judo, lutte, boxe…), cardio, mobilité et nutrition.
+Gratuit : les conseils et programmes passent par le Claude ou le ChatGPT de chaque utilisateur (copier-coller).
 Une app web installable : icône sur l'écran d'accueil, plein écran, fonctionne hors ligne.
 
 ## Installer sur l'iPhone
@@ -20,7 +21,10 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 |---|---|
 | `index.html` | Page, balises iOS, écrans de lancement |
 | `styles.css` | Système visuel « Santé / Nuit » (clair et sombre) |
-| `app.js` | Toute l'app : programme, moteur de charge, écrans |
+| `catalog.js` | Catalogue intégré : exercices, étirements, disciplines, cardio, gabarits de programme |
+| `core.js` | Données, migration, moteur de charge, calories, demandes à l'IA |
+| `screens.js` | Les écrans |
+| `app.js` | Actions, minuteurs, Apple Watch, démarrage |
 | `sw.js` | Service worker : cache hors ligne et mises à jour |
 | `manifest.webmanifest` | Nom, icônes, mode plein écran |
 | `icons/`, `splash/`, `fonts/` | Icônes, écrans de lancement, polices locales |
@@ -28,7 +32,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 ## Mettre en ligne une nouvelle version
 
 1. Modifier les fichiers.
-2. Changer `VERSION` dans `sw.js` (et dans `app.js` pour l'affichage).
+2. Changer `VERSION` dans `sw.js` (et dans `core.js` pour l'affichage).
 3. Pousser sur `main`. L'app propose « Recharger » au prochain lancement.
 
 ## Licences

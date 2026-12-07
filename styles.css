@@ -313,3 +313,56 @@ ol.steps li{margin-bottom:10px;font-size:15px}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:370px){.load .big{font-size:48px}.top h1{font-size:30px}.rirs button{height:54px;font-size:20px}}
+
+/* ---------- v2 : séances, édition, nutrition, configuration ---------- */
+.unit-in{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--ink3);pointer-events:none}
+.hint-card{margin-bottom:14px;border:1.5px solid var(--line2);background:transparent}
+button.today{display:block;width:100%;border:0;text-align:left;color:var(--ink);font:inherit}
+.okmark{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:var(--on)}
+.okmark svg{width:15px;height:15px}
+.tips{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.tips li{position:relative;padding-left:18px;font-size:14px;color:var(--ink2);line-height:1.45}
+.tips li::before{content:"";position:absolute;left:4px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--act)}
+.linkbtn{display:inline;border:0;background:none;padding:0;color:var(--ink3);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.wkstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;border:0;background:var(--s1);border-radius:var(--r-card);padding:10px 8px;color:var(--ink);cursor:pointer}
+.wkstrip>span{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;border-radius:12px}
+.wkstrip>span.on{background:var(--acc-soft)}
+.wkstrip b{font:600 13px var(--t);color:var(--ink2)}
+.wkstrip>span.on b{color:var(--acc-t)}
+.wkstrip i{display:flex;flex-direction:column;gap:3px;align-items:center;min-height:22px}
+.wkstrip em{display:block;width:8px;height:8px;border-radius:50%;background:var(--k)}
+.wkstrip em.z{background:var(--line2);width:6px;height:6px}
+.chips .chip[style*="--k"][aria-pressed=true]{background:var(--k);color:var(--on)}
+.chips .chip[style*="--k"][aria-pressed=true] .dot{background:var(--on)}
+.chip svg{width:16px;height:16px}
+.edrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px 6px 4px;border-bottom:1px solid var(--line)}
+.edrow:last-child{border-bottom:0}
+.edmain{border:0;background:none;text-align:left;color:var(--ink);padding:8px 10px;font:inherit;min-width:0}
+.edmain b{display:block;font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edmain span{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--ink2);margin-top:2px}
+.edmain span svg{width:13px;height:13px;color:var(--jjb-t)}
+.edbtns{display:flex;gap:4px}
+.ibtn.sm{width:36px;height:36px}
+.ibtn.sm svg{width:18px;height:18px}
+.ibtn[disabled]{opacity:.35;pointer-events:none}
+details.tech ul.tips li{color:var(--ink)}
+/* configuration initiale */
+body.onb-on .tabbar{display:none}
+.onb{display:flex;flex-direction:column;padding-top:8px}
+.onb-h{margin:6px 0 0;font:700 32px/1.1 var(--d);letter-spacing:-.022em;text-wrap:balance}
+.onb-p{margin:8px 0 0;font-size:16px;color:var(--ink2);line-height:1.5}
+.onb-dots{display:flex;gap:6px;margin:4px 0 14px}
+.onb-dots i{flex:1;height:4px;border-radius:2px;background:var(--s3)}
+.onb-dots i.f,.onb-dots i.c{background:var(--c)}
+.onb-nav{display:flex;gap:8px;margin-top:22px}
+.onb-nav .btn.sec{width:56px;padding:0;flex:none}
+.onb .li .ic:empty{background:var(--s3)}
+/* correctifs v2 : la classe .sec (section) ne doit pas décaler les boutons secondaires ; contrôles posés sur le fond de page */
+.btn.sec{margin-top:0}
+.back{white-space:nowrap}
+.back svg{width:22px;height:22px;flex:none}
+.screen>.btn.sec,.sec>.btn.sec,.sec>.row>.btn.sec,.sec>.grid2>.btn.sec,.screen>.grid2>.btn.sec,.onb-nav>.btn.sec{background:var(--s1)}
+.screen>.chips .chip:not([aria-pressed=true]),.onb>.chips .chip:not([aria-pressed=true]),.sheet>.chips .chip:not([aria-pressed=true]){background:var(--s1)}
+.sheet{background:var(--bg)}
+.sheet .list,.sheet .card{background:var(--s1)}
+.top .ibtn{background:var(--s1)}
