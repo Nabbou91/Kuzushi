@@ -505,3 +505,38 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @keyframes paint{to{stroke-dashoffset:0}}
 #intro b{font:700 clamp(28px,8vw,36px)/1 var(--d);letter-spacing:-.02em;color:var(--ink);animation:rise .6s var(--ease) both .55s}
 #intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
+
+/* ============================== AMBIANCE ==============================
+   Haut d'écran teinté par l'activité (la barre d'état prend la même couleur), grand ensō en filigrane,
+   grain de papier très léger, barre d'onglets flottante, cartes posées avec une ombre douce. */
+:root{--tint-k:16%;--tint-k2:6%;--lift:0 1px 2px rgba(28,28,60,.05),0 12px 32px -20px rgba(40,40,110,.28);--wm:.075;--grain:.05}
+@media (prefers-color-scheme:dark){:root{--tint-k:20%;--tint-k2:8%;--lift:inset 0 1px 0 rgba(255,255,255,.045),0 12px 30px -18px rgba(0,0,0,.6);--wm:.11;--grain:.07}}
+#aura{background:linear-gradient(180deg,color-mix(in srgb,var(--act) var(--tint-k),var(--bg)) 0,color-mix(in srgb,var(--act) var(--tint-k2),var(--bg)) 300px,var(--bg) 560px)}
+#aura i{opacity:.32}
+#aura i+i{opacity:.16}
+@media (prefers-color-scheme:dark){#aura i{opacity:.34}#aura i+i{opacity:.18}}
+#aura .wm{position:absolute;width:118vw;max-width:720px;right:-46vw;top:-22vw;fill:var(--act);opacity:var(--wm);animation:turn 180s linear infinite}
+@media (min-width:640px){#aura .wm{right:-200px;top:-160px}}
+@keyframes turn{to{transform:rotate(360deg)}}
+#aura::before{content:"";position:absolute;inset:0;opacity:var(--grain);mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){#aura::before{mix-blend-mode:screen;filter:invert(1)}}
+#aura::after{content:"";position:absolute;left:-20vw;right:-20vw;bottom:-30vh;height:60vh;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent);opacity:.10}
+body::before{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* cartes posées */
+.card,.list,.today,.ex,.wkstrip,.st,.finish{box-shadow:var(--lift)}
+.card .card,.sheet .card,.sheet .list{box-shadow:none}
+/* bouton principal : un peu de lumière */
+.btn:not(.sec):not(.line){background:linear-gradient(135deg,color-mix(in srgb,var(--c) 88%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 80%,var(--act)));box-shadow:0 10px 22px -12px color-mix(in srgb,var(--c) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
+/* icônes de séance en relief léger */
+.li .ic,.row .ic,.okmark{background:linear-gradient(150deg,color-mix(in srgb,var(--k,var(--c)) 78%,#fff),var(--k,var(--c)) 70%)}
+/* barre d'onglets flottante, en verre */
+.tabbar{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(var(--safe-b) + 6px);padding:4px 6px;border-radius:30px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:color-mix(in srgb,var(--s1) 72%,transparent);box-shadow:0 12px 30px -12px rgba(20,20,50,.28);max-width:600px;margin:0 auto}
+@media (prefers-color-scheme:dark){.tabbar{box-shadow:0 12px 30px -10px rgba(0,0,0,.7)}}
+.tabbar button{height:54px;border-radius:24px}
+.tabbar button[aria-current=page]{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.timer{bottom:calc(var(--tab-h) + var(--safe-b) + 22px)}
+.toast{bottom:calc(var(--tab-h) + var(--safe-b) + 24px)}
+.timer:not([hidden])~.toast{bottom:calc(var(--tab-h) + var(--safe-b) + 104px)}
+/* titres : un trait de pinceau sous le grand titre */
+.top h1{position:relative}
+.top h1::after{content:"";display:block;width:42px;height:4px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,var(--act),color-mix(in srgb,var(--act) 20%,transparent))}

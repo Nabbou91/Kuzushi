@@ -108,7 +108,19 @@ function dedupe(ex){ const seen = new Set(); ex.forEach((e, i) => { while (seen.
 const timer = {end:0, total:0, label:"", iv:null, done:false};
 let AC = null, wake = null;
 function audio(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); } catch {} }
-function beep(n = 3, f = 880){ try { audio(); for (let j = 0; j < n; j++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, AC.currentTime + j*.22); g.gain.exponentialRampToValueAtTime(.22, AC.currentTime + j*.22 + .02); g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + j*.22 + .16); o.connect(g); g.connect(AC.destination); o.start(AC.currentTime + j*.22); o.stop(AC.currentTime + j*.22 + .18); } } catch {} }
+function beep(n = 3, f = 880){ SFX.bell(); }
+/* Sons de synthèse, sans fichier : doux, courts, et seulement aux moments qui comptent. */
+try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {}
+function note(f, t, d = .5, g = .16, type = "sine"){ const o = AC.createOscillator(), v = AC.createGain(), s = AC.currentTime + t; o.type = type; o.frequency.value = f; v.gain.setValueAtTime(0.0001, s); v.gain.exponentialRampToValueAtTime(g, s + .008); v.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(v); v.connect(AC.destination); o.start(s); o.stop(s + d + .02); }
+const play = fn => { if (P().sound === false) return; try { audio(); if (AC) fn(); } catch {} };
+const SFX = {
+  set:() => play(() => { note(784, 0, .22, .09, "triangle"); note(1568, 0, .12, .03); }),
+  done:() => play(() => { note(659, 0, .35, .1); note(988, .11, .5, .1); }),
+  finish:() => play(() => { [523, 659, 784, 1047].forEach((f, i) => { note(f, i * .12, 1.2, .09); note(f * 2.76, i * .12, .5, .015); }); }),
+  bell:() => play(() => { [0, .55].forEach(t => { note(880, t, 1.1, .14); note(880 * 2.76, t, .6, .03); note(880 * 5.4, t, .3, .012); }); }),
+  soft:() => play(() => { note(660, 0, .7, .1); note(660 * 2.76, 0, .35, .02); }),
+  chime:() => play(() => { note(1047, 0, .5, .06); note(1319, .08, .6, .05); })
+};
 function keepAwake(){ try { if (!wake && navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { wake = w; w.addEventListener?.("release", () => { wake = null; }); }).catch(() => {}); } catch {} }
 function startRest(sec, label, next = false){
   audio(); keepAwake();
@@ -140,7 +152,7 @@ function startRunner(id){
 }
 function drawRunner(full){
   if (!run) return;
-  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = Date.now() + run.p[run.k].s * 1000; beep(2, 660); full = true; } else { beep(4); const id = run.id; stopRunner(); const d = getLog(today(), id) || {kind:id, date:today()}; d.done = true; putLog(d); render(); toast("Séance terminée. Bien joué."); return; } }
+  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = Date.now() + run.p[run.k].s * 1000; SFX.soft(); full = true; } else { SFX.finish(); const id = run.id; stopRunner(); const d = getLog(today(), id) || {kind:id, date:today()}; d.done = true; putLog(d); render(); toast("Séance terminée. Bien joué."); return; } }
   const ph = run.p[run.k], l = Math.ceil(remain() / 1000), el = $("#runner"), R = 46, C = 2 * Math.PI * R;
   if (full) {
     el.style.setProperty("--k", ph.k);
@@ -181,7 +193,8 @@ function logSet(i, v){
   render();
   const art = document.getElementById("ex" + i); if (art) { const ds = art.querySelectorAll(".ds"); popFx(ds[ds.length - 1]); const pf = art.querySelectorAll(".pips i.f"); popFx(pf[pf.length - 1]); if (es.done) popFx(art.querySelector(".badge")); }
   if (allDone) { setTimeout(() => { const f = document.querySelector(".finish"); if (f) { f.scrollIntoView({behavior:"smooth", block:"center"}); popFx(f); burst(f); } }, 80); }
-  if (!allDone) startRest(rest, label, next); else { stopRest(); beep(2, 990); }
+  if (allDone) SFX.finish(); else if (es.done) SFX.done(); else SFX.set();
+  if (!allDone) startRest(rest, label, next); else stopRest();
   if (state.open != null && state.open !== +i) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60);
   toast(`Série ${idx + 1} : ${kg != null ? fk(kg) + " × " : ""}${r}${noLoad(ex) ? " " + repsLabel(ex) : ""}, réserve ${v >= 4 && ex.t !== "carry" ? "4+" : v}.`, "Annuler", () => { const c2 = cur(); c2.sets[ex.k] = JSON.parse(before); putLog(c2); if (!exState(ex, c2).done) state.open = +i; stopRest(); render(); });
 }
@@ -266,7 +279,7 @@ function onClick(e){
   if (!sw) document.querySelectorAll(".sw.open").forEach(o => o.classList.remove("open"));
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
-  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" ? v === "1" : isNaN(+v) || v === "" ? v : +v; persist(); render(); return; }
+  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" ? v === "1" : isNaN(+v) || v === "" ? v : +v; persist(); render(); return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
@@ -375,7 +388,7 @@ function onClick(e){
     case "close-sheet": closeSheet(); break;
     /* poids, nutrition, profil */
     case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); break; }
-    case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } P().weights = {...(P().weights || {}), [today()]: Math.round(w * 10) / 10}; if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
+    case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); P().weights = {...(P().weights || {}), [today()]: Math.round(w * 10) / 10}; if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
     case "kcal-adj": P().kcalAdj = (num(P().kcalAdj) || 0) + +v; DB.meta.adjWeek = mondayOf(today()); persist(); render(); toast(`Objectif ajusté de ${+v > 0 ? "+" : "−"}${Math.abs(+v)} kcal par jour.`); break;
     case "kcal-reset": P().kcalAdj = 0; persist(); render(); break;
     case "p-step": { const f = b.dataset.f, nv = (num(P()[f]) || (f === "hrmax" ? hrmax() : 0)) + +b.dataset.d; P()[f] = nv; persist(); const inp = document.querySelector(`input[data-x="p-step"][data-f="${f}"]`); if (inp) inp.value = nv; break; }
@@ -387,7 +400,7 @@ function onClick(e){
     case "reprise-off": P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); break;
     case "new-block": P().blockStart = mondayOf(today()); P().reprise = false; state.draft = {}; persist(); render(); toast("Nouveau bloc : semaine 1."); break;
     /* bilan du matin, douleurs */
-    case "ck": { const c = (DB.checkins[today()] ||= {}); c[b.dataset.f] = +v; if (ckDone(c)) state.ckEdit = false; persist(); render(); if (ckDone(c) && lowReady()) toast("Forme basse : salle en mode fatigué aujourd'hui."); break; }
+    case "ck": { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (ckDone(c)) { state.ckEdit = false; if (!was) SFX.chime(); } persist(); render(); if (ckDone(c) && lowReady()) toast("Forme basse : salle en mode fatigué aujourd'hui."); break; }
     case "ck-edit": state.ckEdit = true; render(); break;
     case "pain-new": painSheet(null); break;
     case "pain-edit": painSheet((DB.pains || []).find(p => p.id === k)); break;
@@ -440,7 +453,7 @@ function onClick(e){
     case "tech-link": { const d = getLog(today(), x.id) || {kind:x.id, date:today()}, set = new Set(d.techs || []); set.has(k) ? set.delete(k) : set.add(k); d.techs = [...set]; const t = techOf(k); if (t && set.has(k)) t.updated = today(); putLog(d); render(); break; }
     case "goal-new": goalSheet(); break;
     case "goal-save": { const text = String($("#gq-t")?.value || "").trim().slice(0, 80); if (!text) { toast("Écris ton objectif."); break; } let g = goalNow(); if (g) Object.assign(g, {text, target:sheetState.goal.target}); else DB.goals.push({id:uid("goal"), month:monthOf(), text, target:sheetState.goal.target, hits:{}}); persist(); closeSheet(); render(); break; }
-    case "goal-hit": { const g = goalNow(); if (!g) break; g.hits = g.hits || {}; g.hits[today()] = (g.hits[today()] || 0) + 1; persist(); render(); toast(goalHits(g) === g.target ? "Objectif du mois atteint. Bravo." : "Noté."); break; }
+    case "goal-hit": { const g = goalNow(); if (!g) break; g.hits = g.hits || {}; g.hits[today()] = (g.hits[today()] || 0) + 1; persist(); render(); goalHits(g) === g.target ? SFX.finish() : SFX.done(); toast(goalHits(g) === g.target ? "Objectif du mois atteint. Bravo." : "Noté."); break; }
     /* configuration initiale */
     case "onb-restart": openSheet(`<h2>Refaire la configuration ?</h2><p class="small">Tes séances et ta semaine seront remplacées par un nouveau programme. Ton historique, tes charges et tes pesées sont gardés.</p><button class="btn block" style="margin-top:12px" data-act="onb-go">Recommencer</button>`); break;
     case "onb-go": closeSheet(); startOnb(); break;
@@ -480,7 +493,7 @@ function onChange(e){
 
 /* ============================== DÉMARRAGE ============================== */
 function shell(){
-  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i></div><main id="view" class="screen"></main>
+  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><svg class="wm" viewBox="190 190 644 644"><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}"/></svg></div><main id="view" class="screen"></main>
   <nav class="tabbar" aria-label="Navigation">${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);

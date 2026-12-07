@@ -3,7 +3,15 @@
 const view = () => $("#view");
 const chartW = () => Math.min(588, Math.max(260, document.documentElement.clientWidth - 64));
 const dotC = c => `<i class="dot" style="--k:${c}"></i>`;
-const setAccent = c => { document.documentElement.style.setProperty("--act", c); };
+const setAccent = c => { document.documentElement.style.setProperty("--act", c); themeColor(c); };
+/* La barre d'état de l'iPhone prend la couleur du haut de l'écran : plus de bande blanche. */
+function themeColor(c){
+  const cs_ = getComputedStyle(document.documentElement), res = v => { v = String(v || "").trim(); const m = /^var\((--[\w-]+)\)$/.exec(v); return m ? res(cs_.getPropertyValue(m[1])) : v; };
+  const hex = h => { h = res(h).replace("#", ""); if (h.length === 3) h = h.replace(/./g, x => x + x); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  try { const a = hex(c), b = hex("var(--bg)"), k = matchMedia("(prefers-color-scheme: dark)").matches ? .2 : .16; if (a.some(isNaN) || b.some(isNaN)) return;
+    const mix = a.map((x, i) => Math.round(x * k + b[i] * (1 - k))), col = "#" + mix.map(x => x.toString(16).padStart(2, "0")).join("");
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", col)); } catch {}
+}
 const icOf = s => I[TYPES[s.type].ic];
 function frTypo(root){
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
@@ -127,7 +135,7 @@ function renderSeances(){
   if (s === "semaine") return renderSemaine();
   if (s === "techniques") return renderTechs();
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
-  state.sub = null; setAccent("var(--c)");
+  state.sub = null; setAccent("var(--salle)");
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""} · glisse vers la gauche pour supprimer</div><h1>Séances</h1></div><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
   ${weekStrip()}
@@ -376,7 +384,7 @@ function mobSheet(x){
 /* ============================== NUTRITION ============================== */
 function renderNutrition(){
   const p = P(), dow = new Date().getDay(), m = macros(dow), k = kcalParts(dow), st = weightStats(), manual = num(p.kcalManual);
-  setAccent("var(--c)");
+  setAccent("var(--cardio)");
   const canAdj = st.adj && DB.meta.adjWeek !== mondayOf(today()) && !manual;
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${GOALS[p.goal]}${p.goal === "masse" || p.goal === "seche" ? " · " + f1(num(p.rate) || .5).replace(",0", "") + " kg par semaine" : ""}</div><h1>Nutrition</h1></div></header>
   <div class="today"><div class="band"></div>
@@ -423,7 +431,7 @@ function weekReview(){
 }
 function allExercises(){ const m = new Map(); sessions("salle").forEach(s => s.ex.forEach(e => { if (!m.has(e.k)) m.set(e.k, {...e, sn:s.name}); })); return [...m.values()]; }
 function renderProgres(){
-  setAccent("var(--c)");
+  setAccent("var(--tapis)");
   const r = weekReview(), exs = allExercises(), W = chartW(), st = weightStats(), p = P();
   if (!exs.find(e => e.k === state.progEx)) state.progEx = exs[0]?.k || null;
   const ex = exs.find(e => e.k === state.progEx);
@@ -465,7 +473,7 @@ const MENU = [
   ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
 ];
 function renderProfil(){
-  setAccent("var(--c)");
+  setAccent(P().belt && P().belt !== "blanche" ? BELTS[P().belt][1] : "var(--salle)");
   const s = state.sub, p = P();
   if (!s) {
     view().innerHTML = `<header class="top"><div><div class="eyebrow">Kuzushi ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div><span style="width:44px;height:44px;display:block">${MARK}</span></header>
@@ -488,6 +496,7 @@ function renderProfil(){
         <div class="field"><label>Niveau en musculation</label>${seg("pf-level", p.level, [["debutant","Débutant"],["inter","Intermédiaire"],["avance","Avancé"]])}</div>
         <div class="field"><label>Matériel</label>${seg("pf-equip", p.equip, [["complete","Salle complète"],["basique","Salle basique"],["maison","Maison"]])}</div>
         ${field("pf-blockStart", "Début du bloc (lundi de la semaine 1)", p.blockStart || "", `type="date" data-pf="blockStart"`)}
+        <div class="field"><label>Sons</label>${seg("pf-sound", p.sound === false ? 0 : 1, [[1,"Activés"],[0,"Coupés"]])}<p class="small" style="margin-top:4px">Discrets, ils se mélangent à ta musique et respectent le mode silencieux.</p></div>
         <div class="field"><label>Ceinture</label><div class="chips">${Object.entries(BELTS).map(([k, [n, col]]) => `<button class="chip belt" data-act="pf-belt" data-v="${k}" aria-pressed="${p.belt === k}"><i class="bdot" style="--k:${col}"></i>${n}</button>`).join("")}</div></div>
         ${field("pf-beltDate", "Ceinture obtenue le", p.beltDate || "", `type="date" data-pf="beltDate"`)}
         <div>${F("matBefore", "Heures de tapis déjà faites", "h", "numeric", "0")}<p class="small" style="margin-top:4px">Avant d'utiliser l'app, pour que ton total d'heures soit juste. Laisse 0 si tu ne sais pas.</p></div>
