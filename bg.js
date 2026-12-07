@@ -423,7 +423,7 @@ function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}
 const BGX = {s:null, scene:null, fx:null, img:null, raf:0, last:0, t:0, slow:1, run:false};
 function bgMount(){
   const p = bgPrefs(), host = document.getElementById("aura"); if (!host) return;
-  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector("canvas.bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img");
+  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector("canvas.bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";
   if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) { BGX.scene = null; return; }
   const cv = document.createElement("canvas"); cv.className = "bgc"; host.prepend(cv);
   const band = p.id !== "image", fit = () => { const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; cv.width = W * d; cv.height = H * d; const s = stage(cv, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); return s; };
@@ -439,7 +439,7 @@ function imgTone(im){ try { const c = document.createElement("canvas"); c.width 
 function applyTone(){
   const p = bgPrefs(), sc = BGX.scene, dyn = sc?.dyn ? sc.dyn() : null, tone = dyn?.tone || sc?.tone || BGX.tone || "dark", top = dyn?.top || sc?.top || (tone === "light" ? "#e9e5df" : "#14161c");
   document.body.classList.toggle("bg-dark", tone === "dark"); document.body.classList.toggle("bg-light", tone !== "dark");
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top)); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top;
   document.body.style.setProperty("--glass", ({leger:.42, moyen:.6, fort:.78})[p.veil || "moyen"]);
 }
 function bgFrame(t, dt){

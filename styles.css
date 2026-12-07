@@ -8,7 +8,7 @@
 
 :root{
   color-scheme:light;
-  --bg:#f2f2f7; --s1:#ffffff; --s2:#f2f2f7; --s3:#e5e5ea; --line:#e5e5ea; --line2:#d1d1d6;
+  --bg:#f2f2f7; --solid:#f2f2f7; --s1:#ffffff; --s2:#f2f2f7; --s3:#e5e5ea; --line:#e5e5ea; --line2:#d1d1d6;
   --ink:#1c1c1e; --ink2:#636366; --ink3:#6e6e73; --on:#ffffff;
   --acc:#5856d6; --acc-t:#4f4dc9; --acc-soft:#ebebfc;
   /* activités */
@@ -33,7 +33,7 @@
 }
 @media (prefers-color-scheme:dark){:root{
   color-scheme:dark;
-  --bg:#0d1016; --s1:#161a22; --s2:#1e232d; --s3:#2a303c; --line:#242a36; --line2:#343c4c;
+  --bg:#0d1016; --solid:#0d1016; --s1:#161a22; --s2:#1e232d; --s3:#2a303c; --line:#242a36; --line2:#343c4c;
   --ink:#e7eaf0; --ink2:#a3abba; --ink3:#8b93a5; --on:#0d1016;
   --acc:#93a5ff; --acc-t:#a6b4ff; --acc-soft:#242b47;
   --salle:#93a5ff; --salle-t:#a6b4ff; --tapis:#78d39b; --tapis-t:#86dba7; --jjb:#6ccfc9; --jjb-t:#7fd8d2;
@@ -587,10 +587,10 @@ body.bg-on #aura .veil{display:none}
 body.bg-on:not(.bg-img) #aura .veil{display:none}
 #aura canvas.bgc{height:100%}
 body.bg-on.bg-light{color-scheme:light;--ink:#1c1c1e;--ink2:#48484d;--ink3:#5f5f66;--on:#fff;--acc:#5856d6;--acc-t:#4644b8;--acc-soft:rgba(88,86,214,.14);
-  --s1:rgba(255,255,255,var(--glass,.6));--s2:rgba(116,116,128,.13);--s3:rgba(116,116,128,.2);--bg:rgba(116,116,128,.1);--line:rgba(60,60,80,.12);--line2:rgba(60,60,80,.2);--pop:rgba(255,255,255,.88);--seg-on:rgba(255,255,255,.9);
+  --s1:rgba(255,255,255,calc(var(--glass,.6) + .1));--s2:rgba(116,116,128,.13);--s3:rgba(116,116,128,.2);--bg:rgba(116,116,128,.1);--line:rgba(60,60,80,.12);--line2:rgba(60,60,80,.2);--pop:#fbfafd;--seg-on:rgba(255,255,255,.9);
   --salle:#5856d6;--salle-t:#4644b8;--tapis:#1c8550;--tapis-t:#166b40;--jjb:#11807a;--jjb-t:#0c6662;--cardio:#bd5707;--cardio-t:#954405;--souple:#bf3c74;--souple-t:#9c2f5e;--green-t:#166b40;--warn:#b3390a;--warn-bg:rgba(255,236,224,.85);--warn-ink:#6d290a}
 body.bg-on.bg-dark{color-scheme:dark;--ink:#f3f5fa;--ink2:#c3c9d6;--ink3:#a4acbd;--on:#0d1016;--acc:#a3b2ff;--acc-t:#b8c4ff;--acc-soft:rgba(147,165,255,.18);
-  --s1:rgba(14,17,26,var(--glass,.6));--s2:rgba(255,255,255,.09);--s3:rgba(255,255,255,.15);--bg:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.18);--pop:rgba(24,28,38,.9);--seg-on:rgba(255,255,255,.16);
+  --s1:rgba(14,17,26,var(--glass,.6));--s2:rgba(255,255,255,.09);--s3:rgba(255,255,255,.15);--bg:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.18);--pop:#161a24;--seg-on:rgba(255,255,255,.16);
   --salle:#a3b2ff;--salle-t:#b8c4ff;--tapis:#86dba7;--tapis-t:#9ae3b6;--jjb:#7fd8d2;--jjb-t:#93e0db;--cardio:#f3c290;--cardio-t:#f6cfa6;--souple:#f5b2cf;--souple-t:#f8c3da;--green-t:#9ae3b6;--warn:#ffb084;--warn-bg:rgba(60,35,25,.7);--warn-ink:#ffe0cf}
 body.bg-on{--c:var(--acc);--c-t:var(--acc-t)}
 body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.tabbar,.note,.alert,.btn.sec,.btn.line,.chip,.pill,.hint-card,.goal.card){-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
@@ -608,3 +608,10 @@ body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-bottom:96px}
 body.bg-focus #aura canvas.bgc{opacity:.6}
 body.bg-on .tips{background:var(--s1);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-radius:18px;padding:14px 16px}
 body.bg-on .tips li{color:var(--ink);text-shadow:none}
+
+/* Plein écran opaques au-dessus d'une scène : l'accueil prend la couleur du ciel, la séance guidée est du verre épais. */
+#intro{background:var(--solid)}
+body.bg-on #intro{background:var(--scene-top,var(--solid))}
+body.bg-on .runner{background:var(--pop);-webkit-backdrop-filter:blur(34px) saturate(1.4);backdrop-filter:blur(34px) saturate(1.4)}
+.runner .info{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.runner .rclock{width:min(64vw,280px,34vh)}
