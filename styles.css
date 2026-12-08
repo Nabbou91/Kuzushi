@@ -741,8 +741,8 @@ body[data-yg="1"] #aura{display:none}
 .ordl.sm{background:var(--s2);margin-top:6px}.ordl.sm li{padding:4px 6px 4px 12px;gap:8px}.ordl.sm .ic{width:10px;height:10px;border-radius:50%}.ordl.sm .nm b{font-size:14px;font-weight:500}.ordl.sm .ibtn{width:36px;height:36px}
 .wko{margin-top:10px}
 
-/* Défilement dans un conteneur : html et body ne bougent plus, la barre et le chrono restent posés */
-html,body{height:100%;overflow:hidden}
+/* Défilement dans un conteneur : la barre et le chrono restent posés. Ne pas fixer html/body à 100 % avec overflow caché :
+   sur iPhone (app installée), ça raccourcit la fenêtre d'une soixantaine de points et laisse une bande unie en bas. */
 #scroller{position:fixed;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 
 /* Exercice sauté ou arrêté */
