@@ -355,7 +355,9 @@ function onClick(e){
       else if (v === "cardio") { const s = addSession({id:uid("cardio"), type:"cardio", name:"Cardio", proto:"4x4", machine:"Vélo", dur:38}); openSession(s.id); }
       else { const s = addSession({id:uid("mob"), type:"mobilite", name:"Ma routine", items:[], dur:0}); openSession(s.id); mobSheet(s); }
       break; }
-    case "wk-tog": { const d = b.dataset.d, arr = DB.week[d] = (DB.week[d] || []).filter(id => DB.sessions[id]); const i = arr.indexOf(k); if (i >= 0) arr.splice(i, 1); else { arr.push(k); arr.sort((p, q) => DB.order.indexOf(p) - DB.order.indexOf(q)); } persist(); render(); break; }
+    case "wk-tog": { const d = b.dataset.d, arr = DB.week[d] = (DB.week[d] || []).filter(id => DB.sessions[id]); const i = arr.indexOf(k); if (i >= 0) arr.splice(i, 1); else dayInsert(arr, k); persist(); render(); break; }
+    case "day-ord": state.reorder = !state.reorder; render(); break;
+    case "day-mv": { const d = b.dataset.d, arr = DB.week[d] = (DB.week[d] || []).filter(id => DB.sessions[id]), i = arr.indexOf(k), j = i + (+v); if (i < 0 || j < 0 || j >= arr.length) break; [arr[i], arr[j]] = [arr[j], arr[i]]; persist(); render(); break; }
     case "toggle": { const i = +b.dataset.i; state.open = state.open === i ? -1 : i; state.edit = null; render(); if (state.open === i) document.getElementById("ex" + i)?.scrollIntoView({block:"nearest", behavior:"smooth"}); break; }
     case "forme": { const c = cur(); c.forme = k; putLog(c); state.draft = {}; render(); break; }
     case "d-step": { const ex = exByIndex(b.dataset.i), key = state.sel + ":" + ex.k, d = state.draft[key]; if (!d) break; const f = b.dataset.f, dir = +b.dataset.d;

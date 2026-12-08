@@ -124,7 +124,7 @@ function renderJour(){
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent(colOf(list.find(s => s.type !== "mobilite")));
   const pct = clamp(w / 12, 0, 1), R = 24, C = 2 * Math.PI * R;
-  const main = list.find(s => s.type !== "mobilite" && !sessDone(s)) || list.find(s => !sessDone(s));
+  const main = list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? "Noter" : "Lancer";
   view().innerHTML = `
   <header class="top"><div><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div>
@@ -135,9 +135,9 @@ function renderJour(){
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
   ${past ? "" : blockNote() + compLine()}${!past && backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${!past && testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
-  <section class="sec"><h2>Au programme</h2>
-    ${list.length ? `<div class="list">${list.map(s => sessRow(s)).join("")}</div>` : `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`}
-    ${main ? `<button class="btn block" style="margin-top:12px" data-act="open" data-k="${main.id}">${I.play}${verb(main)} ${esc(main.name)}</button>` : ""}
+  <section class="sec"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="linkbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
+    ${list.length ? (state.reorder ? orderList(dow) : `<div class="list">${list.map(s => sessRow(s)).join("")}</div>`) : `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`}
+    ${state.reorder ? `<p class="small" style="margin-top:8px">L'ordre vaut pour tous les ${DAYN[dow].toLowerCase()}s. Il se règle aussi dans Séances → Ma semaine.</p>` : main ? `<button class="btn block" style="margin-top:12px" data-act="open" data-k="${main.id}">${I.play}${verb(main)} ${esc(main.name)}</button>` : ""}
     ${past ? "" : `<ul class="tips">${dayTips(dow).map(t => `<li>${esc(t)}</li>`).join("")}</ul>`}
   </section>
   <section class="sec">${weighCard()}</section>
@@ -162,11 +162,17 @@ function renderSeances(){
     <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
     ${k === "mobilite" ? `<div class="chips" style="margin-top:10px">${Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join())).map(([rk, R]) => `<button class="chip" data-act="routine-add" data-k="${rk}">${I.add}${esc(R.name)}</button>`).join("")}</div>` : ""}</section>`; }).join("")}`;
 }
+/* L'ordre d'une journée, avec des flèches pour le changer. */
+function orderList(d, compact){
+  const ids = dayIds(d);
+  return `<ol class="ordl${compact ? " sm" : ""}">${ids.map((id, i) => { const s = S(id); return `<li><span class="ic" style="--k:${colOf(s)}">${compact ? "" : I[TYPES[s.type].ic]}</span><span class="nm"><b>${esc(s.name)}</b>${compact ? "" : `<small>${esc(subOf(s))}</small>`}</span>
+    <button class="ibtn" data-act="day-mv" data-d="${d}" data-k="${id}" data-v="-1" aria-label="Monter ${esc(s.name)}"${i ? "" : " disabled"}>${I.up}</button><button class="ibtn" data-act="day-mv" data-d="${d}" data-k="${id}" data-v="1" aria-label="Descendre ${esc(s.name)}"${i < ids.length - 1 ? "" : " disabled"}>${I.down}</button></li>`; }).join("")}</ol>`;
+}
 function renderSemaine(){
   const W = weekWarnings(), all = DB.order.map(S).filter(Boolean);
   view().innerHTML = backTo("seances", "Séances") + H("Ma semaine", "Touche une séance pour l'ajouter ou la retirer d'un jour. Les calories et l'écran du jour suivent.") + `
   <div class="card" style="padding-top:4px;padding-bottom:4px">${ORDER.map(d => { const ids = dayIds(d); return `<div class="wk"><div class="wkh"><b>${DAYN[d]}</b><span>${isRest(d) ? "repos" : n0(kcalFor(d)) + " kcal"}</span></div>
-    <div class="chips">${all.map(s => `<button class="chip" data-act="wk-tog" data-d="${d}" data-k="${s.id}" aria-pressed="${ids.includes(s.id)}" style="--k:${colOf(s)}">${dotC(colOf(s))}${esc(s.name)}</button>`).join("")}</div></div>`; }).join("")}</div>
+    <div class="chips">${all.map(s => `<button class="chip" data-act="wk-tog" data-d="${d}" data-k="${s.id}" aria-pressed="${ids.includes(s.id)}" style="--k:${colOf(s)}">${dotC(colOf(s))}${esc(s.name)}</button>`).join("")}</div>${ids.length > 1 ? `<div class="wko"><span class="small">Dans l'ordre</span>${orderList(d, true)}</div>` : ""}</div>`; }).join("")}</div>
   ${W.map(w => `<div class="alert"><b>Attention :</b> ${esc(w)}</div>`).join("")}`;
 }
 

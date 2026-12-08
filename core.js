@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.15.0";
+const VERSION = "2.15.1";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -139,8 +139,20 @@ function migrate1(o){
 /* Ajouts de versions : une seule fois par appareil. */
 function upgrade(db){
   if (!db.meta.tapisWarm && db.meta.onboarded) { const id = "avant-tapis"; if (!db.sessions[id]) { db.sessions[id] = {id, type:"mobilite", name:"Avant le tapis", items:[...CATALOG.ROUTINES.tapis.items], dur:7}; db.order.push(id); } db.meta.tapisWarm = true; }
+  /* Une fois : les échauffements passent avant la séance, la souplesse et la récup après. Ensuite, l'ordre choisi est gardé. */
+  if (!db.meta.dayOrder) { for (const d in db.week) db.week[d] = sortDay(db.week[d] || [], db.sessions); db.meta.dayOrder = true; }
   return db;
 }
+/* Place d'une séance dans sa journée : avant (échauffement, préparation), au milieu (salle, tapis, cardio), après (souplesse, récup). */
+function sessWhen(s){
+  if (!s || s.type !== "mobilite") return 1;
+  const R = CATALOG.ROUTINES, it = (s.items || []).join(), is = k => R[k] && R[k].items.join() === it;
+  if (["debut", "tapis", "prev_cou", "prev_epaule", "prev_genou", "prev_main"].some(is) || /échauff|avant|activation|prépa/i.test(s.name)) return 0;
+  return 2;
+}
+const sortDay = (ids, sess = DB.sessions) => ids.map((id, i) => [id, i]).sort((a, b) => sessWhen(sess[a[0]]) - sessWhen(sess[b[0]]) || a[1] - b[1]).map(x => x[0]);
+/* Ajout d'une séance à un jour : à la bonne place, sans déranger l'ordre déjà choisi. */
+function dayInsert(arr, id){ const w = sessWhen(S(id)); let i = arr.findIndex(x => sessWhen(S(x)) > w); if (i < 0) i = arr.length; arr.splice(i, 0, id); return arr; }
 function load(){ let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {} return upgrade(normalize(o)); }
 let DB = load();
 let saveT = null, saveFail = false;

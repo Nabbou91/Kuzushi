@@ -727,3 +727,16 @@ body[data-yg="1"] #aura{display:none}
 .ck-hrs::-webkit-scrollbar{display:none}
 .ck-hrs button{flex:0 0 auto;min-width:44px;height:40px;padding:0 8px;border-radius:12px;border:0;background:var(--s2);color:var(--ink);font:600 15px var(--t);font-variant-numeric:tabular-nums}
 .ck-hrs button[aria-pressed=true]{background:var(--c);color:var(--on)}
+
+/* Ordre des séances d'une journée */
+.h2row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.h2row .linkbtn{font-size:15px;font-weight:600}
+.ordl{list-style:none;margin:0;padding:0;background:var(--s1);border-radius:var(--r-card);overflow:hidden}
+.ordl li{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line)}
+.ordl li:last-child{border-bottom:0}
+.ordl .ic{flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--k);color:#fff}
+.ordl .ic svg{width:18px;height:18px}
+.ordl .nm{flex:1;min-width:0;display:flex;flex-direction:column}.ordl .nm b{font-weight:600;font-size:16px}.ordl .nm small{font-size:13px;color:var(--ink2)}
+.ordl .ibtn{width:40px;height:40px;flex:0 0 auto}.ordl .ibtn:disabled{opacity:.25}
+.ordl.sm{background:var(--s2);margin-top:6px}.ordl.sm li{padding:4px 6px 4px 12px;gap:8px}.ordl.sm .ic{width:10px;height:10px;border-radius:50%}.ordl.sm .nm b{font-size:14px;font-weight:500}.ordl.sm .ibtn{width:36px;height:36px}
+.wko{margin-top:10px}
