@@ -565,7 +565,7 @@ function bgMount(){
   cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector("canvas.bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";
   if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) { BGX.scene = null; return; }
   const cv = document.createElement("canvas"); cv.className = "bgc"; host.prepend(cv);
-  const band = p.id !== "image", fit = () => { const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; cv.width = W * d; cv.height = H * d; const s = stage(cv, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); return s; };
+  const band = p.id !== "image", fit = () => { const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = document.getElementById("aura")?.clientHeight || innerHeight; cv.width = W * d; cv.height = H * d; const s = stage(cv, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); return s; };
   BGX.s = fit(); BGX.scene = p.id === "image" ? null : SCENES[p.id]; BGX.fx = null; BGX.img = null;
   if (BGX.scene) BGX.scene.init(BGX.s);
   else { const im = new Image(); im.onload = () => { BGX.img = im; BGX.tone = imgTone(im); applyTone(); }; im.src = p.img; const f = FX[p.fx] || FX.aucun; if (f.init) { f.init(BGX.s); BGX.fx = f; } }

@@ -249,6 +249,11 @@ function stopRunner(){ if (run) clearInterval(run.iv); run = null; $("#runner")?
 
 /* ============================== SAISIE DES SÉRIES ============================== */
 const standalone = () => window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+/* iOS (app installée) : la fenêtre que voit la page s'arrête une soixantaine de points avant le bas de l'écran.
+   On mesure l'écart et on prolonge le fond et le défilement jusqu'en bas, pour éviter la bande unie sous la barre. */
+function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width), g = sa ? Math.round(sh - innerHeight) : 0;
+  document.documentElement.style.setProperty("--vgap", (g > 0 && g < 140 ? g : 0) + "px"); }
+fitGap(); addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
 const exByIndex = i => exsToday(cs(), cur())[+i];
 function logSet(i, v){
   const x = cs(), ex = exByIndex(i), c = cur(), key = state.sel + ":" + ex.k, d = state.draft[key] || {};
