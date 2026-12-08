@@ -54,12 +54,12 @@ function storeWatch(target, w){
 function openSheet(html, closable = true){ closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.id = "scrim"; s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}${closable ? `<button class="btn block sec" style="margin-top:12px" data-act="close-sheet">Fermer</button>` : ""}</div>`; document.body.appendChild(s); frTypo(s); }
 function closeSheet(){ $("#scrim")?.remove(); state.pick = null; }
 let toastT = null;
-function toast(msg, action, fn){
+function toast(msg, action, fn, ms){
   $("#toast")?.remove(); clearTimeout(toastT);
   const t = document.createElement("div"); t.className = "toast"; t.id = "toast"; t.setAttribute("role", "status");
   t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action)}</button>` : ""}`;
   if (action) t.querySelector("button").onclick = () => { fn(); t.remove(); };
-  document.body.appendChild(t); toastT = setTimeout(() => t.remove(), action ? 5000 : 2600);
+  document.body.appendChild(t); toastT = setTimeout(() => t.remove(), ms || (action ? 5000 : 2600));
 }
 function openCoach(q = "", extra = ""){
   sheetState.coachExtra = extra;
@@ -497,6 +497,7 @@ function onClick(e){
       const L = exsToday(cs(), c), allDone = L.every(e => exState(e, c).done), nx = currentEx(c); state.open = a === "unskip-ex" ? +b.dataset.i : nx < 0 ? null : nx;
       render(); if (a === "skip-ex") { toast(allDone ? "Exercice sauté. Séance terminée !" : `${ex.n} : sauté.`, "Annuler", () => { delete c.skip[ex.k]; putLog(c); state.open = +b.dataset.i; render(); }); if (allDone) { SFX.finish(); stopRest(); setTimeout(() => { const f = document.querySelector(".finish"); if (f) { f.scrollIntoView({behavior:"smooth", block:"center"}); popFx(f); } }, 80); } else if (state.open != null) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60); }
       break; }
+    case "upd-check": checkUpdate(); break;
     case "hide-install": DB.meta.hideInstall = true; persist(); render(); break;
     case "restart-block": P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; persist(); render(); toast("Bloc relancé : semaine 1, reprise à 70 %."); break;
     case "reprise-off": P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); break;
@@ -625,13 +626,20 @@ function intro(){
   document.body.appendChild(el);
   setTimeout(() => el.classList.add("out"), 1250); setTimeout(() => el.remove(), 1750);
 }
+const UPD = {reg:null, w:null, at:0};
+function checkUpdate(){ if (UPD.w) { UPD.w.postMessage("skip"); return; } if (!UPD.reg) { toast("Mises à jour indisponibles ici."); return; } toast("Recherche d'une mise à jour…"); UPD.at = Date.now();
+  UPD.reg.update().then(() => setTimeout(() => { if (!UPD.w && !UPD.reg.installing) toast(`Tu as la dernière version (${VERSION}).`); }, 2500)).catch(() => toast("Pas de réseau : réessaie plus tard.")); }
 function registerSW(){
   if (!("serviceWorker" in navigator)) return;
   navigator.serviceWorker.register("sw.js").then(reg => {
-    const prompt = w => toast("Nouvelle version de Kuzushi prête.", "Recharger", () => w.postMessage("skip"));
+    /* iOS garde l'app ouverte en arrière-plan des jours entiers : on cherche aussi une mise à jour à chaque retour dans l'app,
+       et l'avis reste affiché tant qu'on ne l'a pas touché. */
+    const prompt = w => { UPD.w = w; toast("Nouvelle version de Kuzushi prête.", "Recharger", () => w.postMessage("skip"), 60000); if (state.tab === "profil") render(); };
+    UPD.reg = reg;
     if (reg.waiting && navigator.serviceWorker.controller) prompt(reg.waiting);
     reg.addEventListener("updatefound", () => { const w = reg.installing; w?.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) prompt(w); }); });
     setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (UPD.w) prompt(UPD.w); else if (Date.now() - (UPD.at || 0) > 120000) { UPD.at = Date.now(); reg.update().catch(() => {}); } });
   }).catch(() => {});
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });

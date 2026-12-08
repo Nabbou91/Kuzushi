@@ -645,7 +645,7 @@ function renderProfil(){
   else if (s === "installer") {
     view().innerHTML = B + H("Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Kuzushi est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Kuzushi depuis l'icône : plein écran, et ça marche hors ligne.</li></ol>`}</div>
       <p class="small">Les mises à jour arrivent toutes seules : quand une nouvelle version est prête, un message te propose de recharger.</p>
-      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Kuzushi ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small">Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
+      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Kuzushi ${VERSION}. Police Inter, sous licence SIL Open Font.</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
   }
 }
 
