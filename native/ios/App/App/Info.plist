@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Kuzushi lit ton sommeil, ta pesée, ta VFC et ton pouls au repos pour remplir ton bilan du matin et aider Yagura à repérer la fatigue.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Kuzushi enregistre dans Santé les pesées que tu notes dans l'app.</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>WKAppBoundDomains</key>
 	<array>
 		<string>nabbou91.github.io</string>

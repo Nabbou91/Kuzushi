@@ -295,6 +295,7 @@ function logSet(i, v){
 
 /* ============================== SAUVEGARDE ============================== */
 function exportData(){
+  if (NATIVE && typeof nExport === "function") { nExport(); return; }
   const name = `kuzushi-sauvegarde-${today()}.json`, blob = new Blob([JSON.stringify({app:"kuzushi", at:new Date().toISOString(), ...DB}, null, 1)], {type:"application/json"});
   const done = () => { DB.meta.lastBackup = Date.now(); persist(); render(); };
   try { const file = new File([blob], name, {type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file], title:"Sauvegarde Kuzushi"}).then(done).catch(() => {}); return; } } catch {}
@@ -373,7 +374,7 @@ function onClick(e){
   if (!sw) document.querySelectorAll(".sw.open").forEach(o => o.classList.remove("open"));
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
-  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } persist(); render(); return; }
+  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } persist(); render(); if (f === "remind" && typeof nRemind === "function") { nRemind(); if (P().remind) nAsk(); } return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
@@ -491,7 +492,7 @@ function onClick(e){
     case "close-sheet": closeSheet(); break;
     /* poids, nutrition, profil */
     case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); break; }
-    case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
+    case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (wd === today() && typeof hkSaveWeight === "function") hkSaveWeight(Math.round(w * 10) / 10); if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
     case "kcal-adj": P().kcalAdj = (num(P().kcalAdj) || 0) + +v; DB.meta.adjWeek = mondayOf(today()); persist(); render(); toast(`Objectif ajusté de ${+v > 0 ? "+" : "−"}${Math.abs(+v)} kcal par jour.`); break;
     case "kcal-reset": P().kcalAdj = 0; persist(); render(); break;
     case "p-step": { const f = b.dataset.f, nv = (num(P()[f]) || (f === "hrmax" ? hrmax() : 0)) + +b.dataset.d; P()[f] = nv; persist(); const inp = document.querySelector(`input[data-x="p-step"][data-f="${f}"]`); if (inp) inp.value = nv; break; }
@@ -517,7 +518,10 @@ function onClick(e){
     case "new-block": P().blockStart = mondayOf(today()); P().reprise = false; state.draft = {}; persist(); render(); toast("Nouveau bloc : semaine 1."); break;
     /* bilan du matin, douleurs */
     case "sfx-try": { const f = SFX[v]; if (f) f(); break; }
-    case "ck": { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (ckDone(c)) { state.ckEdit = false; if (!was) SFX.chime(); } persist(); render(); break; }
+    case "ck": { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (b.dataset.f === "sleepH") { delete c.sleepSrc; delete c.sleepReal; } if (ckDone(c)) { state.ckEdit = false; if (!was) { SFX.chime(); if (typeof nRemind === "function") nRemind(); } } persist(); render(); break; }
+    case "hk-connect": hkConnect(); break;
+    case "hk-sync": toast("Lecture de Santé…"); hkSync(true).then(() => toast("Santé à jour.")); break;
+    case "nbackup": nBackup(true).then(ok => toast(ok ? "Sauvegardé dans Fichiers → Sur mon iPhone → Kuzushi." : "Sauvegarde impossible.")); break;
     case "ck-edit": state.ckEdit = true; render(); break;
     case "pain-new": painSheet(null); break;
     case "pain-edit": painSheet((DB.pains || []).find(p => p.id === k)); break;

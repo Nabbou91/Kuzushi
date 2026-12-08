@@ -38,6 +38,7 @@ function render(){
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
   if (typeof wakeSync === "function") wakeSync();
+  if (typeof nAfter === "function") nAfter();
 }
 function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); toTop(); enterFx(tabChange); }
 /* ============================== ANIMATIONS ==============================
@@ -516,6 +517,7 @@ function renderProfil(){
     <div class="list">${MENU.map(([k, t, d, ic, col]) => `<button class="li" data-act="go" data-tab="profil" data-sub="${k}"><span class="ic" style="--k:${col}">${ic}</span><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>
     <div class="list" style="margin-top:12px"><button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button></div>
+    ${typeof nProfileCard === "function" ? nProfileCard() : ""}
     <button class="btn block line" style="margin-top:18px" data-act="onb-restart">Refaire la configuration</button>
     <p class="small" style="text-align:center;margin-top:14px">Tes données restent sur ce téléphone. Pense à faire une sauvegarde de temps en temps.</p>`;
     return;
@@ -734,7 +736,7 @@ function checkinCard(){
     return `<div class="card ck-sum"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="eyebrow">Forme ce matin</span><b class="ck-score" style="color:${r <= 2.34 ? "var(--warn)" : r >= 4 ? "var(--green-t)" : "var(--ink)"}">${f1(r)}<small> / 5</small></b></div><button class="btn sm sec" data-act="ck-edit">Modifier</button></div>
       <p class="small">Sommeil ${sleepOf(c) != null ? hh(sleepOf(c)) : "–"} · fraîcheur ${c.fresh} · énergie ${c.energy}${c.stress ? ` · stress ${CHECK[2][2][c.stress - 1].toLowerCase()}` : ""}</p>${activePains().length ? "" : `<button class="linkbtn" data-act="pain-new">Une douleur ? Note-la</button>`}</div>`; }
   return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Ce matin</h3><span class="small">15 secondes</span></div>
-    <div class="ck-sl"><span class="ck-l">Sommeil<small>${c.sleepH != null ? "Cette nuit : " + hh(c.sleepH) : "Combien d'heures cette nuit ?"}</small></span><div class="ck-hrs" role="group" aria-label="Heures de sommeil">${SLEEPS.map(h => `<button data-act="ck" data-f="sleepH" data-v="${h}" aria-pressed="${c.sleepH === h}">${h === 5 ? "≤ 5" : h === 9 ? "9 +" : String(h).replace(".5", "½")}</button>`).join("")}</div></div>
+    <div class="ck-sl"><span class="ck-l">Sommeil<small>${c.sleepSrc === "montre" ? `Cette nuit : ${hh(c.sleepReal || c.sleepH)} d'après ta montre` : c.sleepH != null ? "Cette nuit : " + hh(c.sleepH) : "Combien d'heures cette nuit ?"}</small></span><div class="ck-hrs" role="group" aria-label="Heures de sommeil">${SLEEPS.map(h => `<button data-act="ck" data-f="sleepH" data-v="${h}" aria-pressed="${c.sleepH === h}">${h === 5 ? "≤ 5" : h === 9 ? "9 +" : String(h).replace(".5", "½")}</button>`).join("")}</div></div>
     ${CHECK.map(([k, l, words]) => `<div class="ck-row"><span class="ck-l">${l}<small>${c[k] ? esc(words[c[k] - 1]) : k === "stress" ? "1 énorme · 5 aucun" : "&nbsp;"}</small></span><div class="ck-btns">${[1,2,3,4,5].map(v => `<button data-act="ck" data-f="${k}" data-v="${v}" aria-pressed="${c[k] === v}" aria-label="${l} : ${words[v-1]}">${v}</button>`).join("")}</div></div>`).join("")}
     <button class="linkbtn" style="margin-top:10px" data-act="pain-new">Une douleur ? Note-la</button></div>`;
 }

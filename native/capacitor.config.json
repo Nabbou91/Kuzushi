@@ -11,5 +11,20 @@
     "limitsNavigationsToAppBoundDomains": true,
     "backgroundColor": "#0d1016",
     "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 700,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 250,
+      "backgroundColor": "#0e0f11",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "overlaysWebView": true
+    },
+    "LocalNotifications": {
+      "iconColor": "#a6b4ff"
+    }
   }
 }

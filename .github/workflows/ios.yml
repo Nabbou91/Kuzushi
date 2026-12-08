@@ -48,18 +48,24 @@ jobs:
           cd "$RUNNER_TEMP"
           mkdir -p Payload
           cp -R App.xcarchive/Products/Applications/App.app Payload/
+          # Signature ad hoc avec les droits (Santé) : AltStore les lit puis re-signe avec ton identifiant Apple
+          for f in Payload/App.app/Frameworks/*.framework; do codesign -f -s - "$f"; done
+          # Version de secours sans Santé, si AltStore refuse ce droit avec un identifiant gratuit
+          codesign -f -s - Payload/App.app && zip -qry Kuzushi-sans-sante.ipa Payload
+          codesign -f -s - --entitlements "$GITHUB_WORKSPACE/native/ios/App/App/App.entitlements" Payload/App.app
+          codesign -d --entitlements - Payload/App.app | head -20
           zip -qry Kuzushi.ipa Payload
-          ls -la Kuzushi.ipa
+          ls -la Kuzushi*.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: Kuzushi-ipa
-          path: ${{ runner.temp }}/Kuzushi.ipa
+          path: ${{ runner.temp }}/Kuzushi*.ipa
           retention-days: 30
       - name: Publier dans la release « ios »
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Kuzushi pour iPhone, version 1.${{ github.run_number }}. Ouvre ce lien sur l'iPhone, télécharge Kuzushi.ipa, puis Partager → AltStore (ou SideStore)."
+          NOTES="Kuzushi pour iPhone, version 1.${{ github.run_number }}. Ouvre ce lien sur l'iPhone, télécharge Kuzushi.ipa, puis Partager → AltStore (ou SideStore). Si AltStore refuse l'accès à Santé, prends Kuzushi-sans-sante.ipa."
           gh release view ios >/dev/null 2>&1 || gh release create ios --title "Kuzushi pour iPhone" --notes "$NOTES" --latest=false
-          gh release upload ios "$RUNNER_TEMP/Kuzushi.ipa" --clobber
+          gh release upload ios "$RUNNER_TEMP/Kuzushi.ipa" "$RUNNER_TEMP/Kuzushi-sans-sante.ipa" --clobber
           gh release edit ios --notes "$NOTES"

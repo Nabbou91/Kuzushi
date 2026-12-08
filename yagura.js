@@ -53,6 +53,9 @@ function ygSignals(){
   if (pn && pn.l >= 3) S.push({k:"corps", w:pn.l >= 6 ? 2 : 1, t:`Douleur ${ZONES[pn.p.zone]?.n.toLowerCase() || ""} à ${pn.l}/10${pn.p.side && pn.p.side !== "deux" ? " (" + SIDES[pn.p.side] + ")" : ""}.`});
   const r7 = ygReady7(); if (r7 != null && !N.calib && r7 <= N.ready - .5) A.push({k:"fond", t:`Forme moyenne sur 7 jours : ${f1(r7)}, ta normale est ${f1(N.ready)}.`});
   const pd = ygPerfDrop(); if (pd.length >= 2) A.push({k:"perf", t:`Charges en recul deux séances de suite : ${pd.slice(0, 3).join(", ")}.`});
+  /* Montre (app iPhone avec Santé) : VFC en baisse ET pouls au repos en hausse sur 7 jours */
+  const hk = typeof hkTrend === "function" ? hkTrend() : null;
+  if (hk && hk.hrv7 < hk.hrvN * .92 && hk.rhr7 > hk.rhrN + 2) A.push({k:"montre", t:`Ta montre aussi : VFC ${Math.round(hk.hrv7)} ms (normale ${Math.round(hk.hrvN)}), pouls au repos ${Math.round(hk.rhr7)} (normale ${Math.round(hk.rhrN)}).`});
   return {S, A, N, r, r7, sh, L, pn, c};
 }
 
