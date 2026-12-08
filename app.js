@@ -107,7 +107,7 @@ function dedupe(ex){ const seen = new Set(); ex.forEach((e, i) => { while (seen.
 /* ============================== MINUTEUR DE REPOS ============================== */
 const timer = {end:0, total:0, label:"", iv:null, done:false};
 let AC = null, wake = null;
-function audio(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); } catch {} }
+function audio(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); } catch {} if (P().lockBell) lbBell(); }
 function beep(){ SFX.bell(); }
 /* ============================== SONS ==============================
    Instruments japonais synthétisés, sans fichier : koto pincé (Karplus-Strong), rin (bol de temple),
@@ -152,6 +152,33 @@ function breath(f, t = 0, d = .9, g = .12){ const s = at(t), o = AC.createOscill
   v.gain.setValueAtTime(0.0001, s); v.gain.exponentialRampToValueAtTime(g, s + .16); v.gain.setValueAtTime(g, s + d * .55); v.gain.exponentialRampToValueAtTime(0.0001, s + d); o.connect(v); v.connect(bus().inp); o.start(s); lfo.start(s); o.stop(s + d + .05); lfo.stop(s + d + .05);
   const n = noise(t, d * .8, "bandpass", f * 2, 6, g * .5); n.fl.frequency.setValueAtTime(f * 2, n.s); }
 const play = fn => { if (P().sound === false) return; try { audio(); if (AC) fn(); } catch {} };
+/* ---------- Sonnerie écran verrouillé ----------
+   iOS met l'app en pause quand l'écran s'éteint, mais un son déjà lancé continue de jouer.
+   Au début du repos, on lance un enregistrement fait de silence puis de la cloche de fin : elle sonne à l'heure, même téléphone verrouillé.
+   Contrepartie imposée par iOS : ce son met en pause la musique des autres apps. D'où un réglage, coupé par défaut. */
+const LB = {el:null, url:null, bell:null, busy:false};
+function lbBell(){
+  if (LB.bell || LB.busy || !window.OfflineAudioContext) return; LB.busy = true;
+  const sr = 16000, off = new OfflineAudioContext(1, sr * 3, sr), saved = AC, sb = SND.bus;
+  try { AC = off; SND.bus = null; clack(0, .55); clack(.26, .55); rin(YO[13], .5, .22); } catch {} finally { AC = saved; SND.bus = sb; }
+  off.startRendering().then(b => { LB.bell = b.getChannelData(0).slice(); LB.busy = false; }).catch(() => { LB.busy = false; });
+}
+function lbWav(sec){
+  const sr = 16000, b = LB.bell, pre = Math.max(0, Math.round(sec * sr)), n = pre + b.length, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < b.length; i++) v.setInt16(44 + (pre + i) * 2, Math.max(-1, Math.min(1, b[i] * 1.8)) * 32767, true);
+  return new Blob([v.buffer], {type:"audio/wav"});
+}
+function lbStop(){ if (LB.el) { LB.el.onended = null; try { LB.el.pause(); } catch {} LB.el.removeAttribute("src"); } if (LB.url) URL.revokeObjectURL(LB.url); LB.url = null; try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {} }
+function lbStart(sec){
+  if (!P().lockBell || P().sound === false) return; if (!LB.bell) { lbBell(); return; }
+  lbStop(); try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+  LB.el ||= Object.assign(new Audio(), {preload:"auto"}); LB.el.setAttribute("playsinline", "");
+  LB.url = URL.createObjectURL(lbWav(Math.max(0, sec))); LB.el.src = LB.url; LB.el.onended = lbStop;
+  try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({title:"Repos", artist:"Kuzushi · " + (timer.label || ""), album:"Fin du repos : la cloche sonne"}); } catch {}
+  LB.el.play().catch(() => lbStop());
+}
+const lbOn = () => !!(LB.url && LB.el && !LB.el.paused);
 const SFX = {
   /* série validée : une note de koto qui monte d'un cran à chaque série, posée sur un petit coup de bois */
   set:(n = 0) => play(() => { wood(520, 0, .2); koto(YO[Math.min(7 + n, 13)], .02, .5); }),
@@ -176,7 +203,7 @@ function startRest(sec, label, next = false){
   $("#timer").style.setProperty("--tc", colOf(cs()));
   timer.end = Date.now() + sec*1000; timer.total = sec; timer.label = label; timer.next = next; timer.done = false;
   const el = $("#timer"); el.hidden = false; el.classList.remove("done");
-  clearInterval(timer.iv); timer.iv = setInterval(tickTimer, 250); tickTimer();
+  clearInterval(timer.iv); timer.iv = setInterval(tickTimer, 250); tickTimer(); lbStart(sec);
 }
 function tickTimer(){
   const el = $("#timer"); if (!el || el.hidden) return;
@@ -184,9 +211,9 @@ function tickTimer(){
   el.querySelector(".tn").textContent = (left < 0 ? "+" : "") + mmss(Math.abs(left));
   el.querySelector(".tl").innerHTML = `<b>${left > 0 ? (timer.next ? "Exercice suivant" : "Repos") : "C'est reparti"}</b><span>${esc(timer.label)}</span>`;
   el.querySelector(".arc").setAttribute("stroke-dasharray", `${(C * pct).toFixed(1)} ${C.toFixed(1)}`);
-  if (left <= 0 && !timer.done) { timer.done = true; el.classList.add("done"); beep(3); }
+  if (left <= 0 && !timer.done) { timer.done = true; el.classList.add("done"); if (!lbOn()) beep(3); }
 }
-function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; wakeSync(); }
+function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; lbStop(); wakeSync(); }
 
 /* ============================== SÉANCES GUIDÉES (cardio, mobilité) ============================== */
 let run = null;
@@ -270,7 +297,7 @@ function startOnb(){
   const p = P(), w = weightStats();
   state.onb = {step:0, d:{name:p.name || "", sex:p.sex || "h", age:p.age ?? "", height:p.height ?? "", w:w.last ?? p.startW ?? "", activity:p.activity || "assis", goal:p.goal || "masse", rate:num(p.rate) || .5, goalW:p.goalW ?? "",
     disc:[], week:emptyWeek(), level:p.level || "inter", equip:p.equip || "complete", likes:p.likes || "", dislikes:p.dislikes || "", ai:p.ai || "claude"}};
-  render(); scrollTo(0, 0);
+  render(); toTop();
 }
 function finishOnb(withAI){
   const d = state.onb.d, p = P(), nSalle = Object.values(d.week).flat().filter(x => x === "salle").length;
@@ -298,7 +325,7 @@ function finishOnb(withAI){
   state.onb = null; state.tab = "jour"; state.sub = null; persist();
   if (withAI && nSalle) { state.tab = "seances"; sheetState.ai = {replace:true}; aiSend(promptProgram(nSalle)); render(); openPaste("programme"); }
   else { render(); toast("Ton programme est prêt."); if (incoming) importShareSheet(incoming); }
-  scrollTo(0, 0);
+  toTop();
 }
 
 /* ============================== SUPPRESSIONS (sans confirmation, avec Annuler) ============================== */
@@ -318,7 +345,7 @@ function swipeMove(e){ if (!swp.el) return; const t = e.touches[0], dx = t.clien
 function swipeEnd(){ if (!swp.el) return; const el = swp.el; el.classList.remove("drag"); el.querySelector(":scope > .li").style.transform = ""; if (swp.on) { el.classList.toggle("open", swp.dx < -48); swp.block = Date.now(); } swp.el = null; }
 
 /* ============================== ACTIONS ============================== */
-function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; } state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); scrollTo(0, 0); enterFx(false); if (x.type === "salle") keepAwake(); }
+function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; } state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); toTop(); enterFx(false); if (x.type === "salle") keepAwake(); }
 function setPressed(b){ b.parentElement.querySelectorAll("[aria-pressed]").forEach(z => z.setAttribute("aria-pressed", String(z === b))); }
 function onClick(e){
   const it = e.target.closest("#intro"); if (it) { it.classList.add("out"); setTimeout(() => it.remove(), 450); return; }
@@ -328,7 +355,7 @@ function onClick(e){
   if (!sw) document.querySelectorAll(".sw.open").forEach(o => o.classList.remove("open"));
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
-  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" ? v === "1" : isNaN(+v) || v === "" ? v : +v; persist(); render(); return; }
+  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } persist(); render(); return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
@@ -349,8 +376,8 @@ function onClick(e){
     case "tab": go(b.dataset.tab); break;
     case "go": go(b.dataset.tab, b.dataset.sub || null); break;
     case "open": openSession(k); break;
-    case "edit-mode": state.mode = "edit"; state.edit = null; render(); scrollTo(0, 0); break;
-    case "edit-done": state.mode = null; state.open = null; state.draft = {}; render(); scrollTo(0, 0); break;
+    case "edit-mode": state.mode = "edit"; state.edit = null; render(); toTop(); break;
+    case "edit-done": state.mode = null; state.open = null; state.draft = {}; render(); toTop(); break;
     case "new-sess": {
       if (!v) { openSheet(`<h2>Nouvelle séance</h2><div class="list" style="margin-top:12px">${Object.entries(TYPES).map(([t, T]) => `<button class="li" data-act="new-sess" data-v="${t}"><span class="ic" style="--k:${T.col}">${I[T.ic]}</span><span><b>${T.n}</b><span>${t === "salle" ? "Tes exercices, tes charges" : t === "combat" ? "JJB ou grappling no-gi" : t === "cardio" ? "4×4, zone 2, rounds, fractionné" : "Souplesse, échauffement"}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`); break; }
       closeSheet();
@@ -433,7 +460,7 @@ function onClick(e){
     case "run-close": stopRunner(); break;
     case "run-next": if (run) { run.hold = false; run.end = Date.now(); drawRunner(); } break;
     case "run-pause": if (run) { if (run.hold) { run.end = Date.now() + run.left; run.hold = false; } else { run.left = remain(); run.hold = true; } drawRunner(true); } break;
-    case "rest-add": timer.end = Math.max(timer.end, Date.now()) + 30000; timer.total += 30; timer.done = false; $("#timer").classList.remove("done"); tickTimer(); break;
+    case "rest-add": timer.end = Math.max(timer.end, Date.now()) + 30000; timer.total += 30; timer.done = false; $("#timer").classList.remove("done"); tickTimer(); lbStart((timer.end - Date.now()) / 1000); break;
     case "rest-stop": stopRest(); break;
     /* montre */
     case "watch": importWatch(b.dataset.target); break;
@@ -460,6 +487,11 @@ function onClick(e){
       ygLog(`${o[v] ? "Tu as annulé" : "Tu as rétabli"} : ${dd ? dd.t.charAt(0).toLowerCase() + dd.t.slice(1) : v}.`); Y.seen[today()] = ygDecisions().filter(z => z.on).map(z => z.id).join(","); persist(); render(); toast(o[v] ? "Réglage annulé. Ton plan reprend." : "Réglage rétabli."); break; }
     case "yg-lock": { const Y = YG(), was = !!Y.lock[v], nm = ({salle:"la salle", tapis:"le mode du tapis", cardio:"le cardio", sommeil:"le sommeil visé", recup:"la récupération"})[v] || v; if (was) delete Y.lock[v]; else Y.lock[v] = true; if (v === "recup" && !was) Y.recup = null; ygState.memo = null;
       ygLog(was ? `Tu as rendu ${nm} à Yagura.` : `Tu as verrouillé ${nm} : Yagura n'y touche plus.`); persist(); render(); toast(was ? `Yagura règle de nouveau ${nm}.` : `Verrouillé : Yagura ne touchera plus à ${nm}.`); break; }
+    case "skip-ex": case "unskip-ex": { const ex = exByIndex(b.dataset.i), c = cur(); if (!ex) break; c.skip = c.skip || {}; c.sets = c.sets || {};
+      if (a === "skip-ex") c.skip[ex.k] = true; else delete c.skip[ex.k]; putLog(c);
+      const L = exsToday(cs(), c), allDone = L.every(e => exState(e, c).done), nx = currentEx(c); state.open = a === "unskip-ex" ? +b.dataset.i : nx < 0 ? null : nx;
+      render(); if (a === "skip-ex") { toast(allDone ? "Exercice sauté. Séance terminée !" : `${ex.n} : sauté.`, "Annuler", () => { delete c.skip[ex.k]; putLog(c); state.open = +b.dataset.i; render(); }); if (allDone) { SFX.finish(); stopRest(); setTimeout(() => { const f = document.querySelector(".finish"); if (f) { f.scrollIntoView({behavior:"smooth", block:"center"}); popFx(f); } }, 80); } else if (state.open != null) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60); }
+      break; }
     case "hide-install": DB.meta.hideInstall = true; persist(); render(); break;
     case "restart-block": P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; persist(); render(); toast("Bloc relancé : semaine 1, reprise à 70 %."); break;
     case "reprise-off": P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); break;
@@ -523,11 +555,11 @@ function onClick(e){
     /* configuration initiale */
     case "onb-restart": openSheet(`<h2>Refaire la configuration ?</h2><p class="small">Tes séances et ta semaine seront remplacées par un nouveau programme. Ton historique, tes charges et tes pesées sont gardés.</p><button class="btn block" style="margin-top:12px" data-act="onb-go">Recommencer</button>`); break;
     case "onb-go": closeSheet(); startOnb(); break;
-    case "onb-prev": state.onb.step = Math.max(0, state.onb.step - 1); render(); scrollTo(0, 0); break;
+    case "onb-prev": state.onb.step = Math.max(0, state.onb.step - 1); render(); toTop(); break;
     case "onb-next": { const o = state.onb, d = o.d;
       if (o.step === 1 && (!num(d.age) || !num(d.height) || !num(d.w))) { toast("Âge, taille et poids : il faut les trois pour tes calories."); break; }
       if (o.step === 3 && !Object.values(d.week).some(z => z.length)) { toast("Place au moins une séance dans ta semaine."); break; }
-      o.step++; render(); scrollTo(0, 0); break; }
+      o.step++; render(); toTop(); break; }
     case "ob-set": { const f = b.dataset.f; state.onb.d[f] = f === "rate" ? +v : v; render(); break; }
     case "ob-disc": { const d = state.onb.d, i = d.disc.indexOf(v); if (i >= 0) { d.disc.splice(i, 1); Object.values(d.week).forEach(arr => { const j = arr.indexOf(v); if (j >= 0) arr.splice(j, 1); }); } else d.disc.push(v); render(); break; }
     case "ob-day": { const arr = state.onb.d.week[b.dataset.d], i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); render(); break; }
@@ -565,7 +597,7 @@ function peek(on){
   if (on) { document.body.insertAdjacentHTML("beforeend", `<button id="peekout" aria-label="Revenir à l'app"><span>Touche pour revenir</span></button>`); $("#peekout").addEventListener("click", e => { e.stopPropagation(); peek(false); }, {once:true}); }
 }
 function shell(){
-  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><main id="view" class="screen"></main>
+  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><div id="scroller"><main id="view" class="screen"></main></div>
   <nav class="tabbar" aria-label="Navigation">${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);

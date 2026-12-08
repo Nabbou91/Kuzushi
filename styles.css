@@ -740,3 +740,12 @@ body[data-yg="1"] #aura{display:none}
 .ordl .ibtn{width:40px;height:40px;flex:0 0 auto}.ordl .ibtn:disabled{opacity:.25}
 .ordl.sm{background:var(--s2);margin-top:6px}.ordl.sm li{padding:4px 6px 4px 12px;gap:8px}.ordl.sm .ic{width:10px;height:10px;border-radius:50%}.ordl.sm .nm b{font-size:14px;font-weight:500}.ordl.sm .ibtn{width:36px;height:36px}
 .wko{margin-top:10px}
+
+/* Défilement dans un conteneur : html et body ne bougent plus, la barre et le chrono restent posés */
+html,body{height:100%;overflow:hidden}
+#scroller{position:fixed;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+
+/* Exercice sauté ou arrêté */
+.skipbtn{display:block;margin:10px auto 0;border:0;background:none;color:var(--ink2);font:600 14px var(--t);text-decoration:underline;text-underline-offset:3px;min-height:40px;cursor:pointer}
+.mt .skb{color:var(--ink2);font-weight:600}
+.ex.done:has(.skb) .badge{box-shadow:inset 0 0 0 2px var(--ink3);color:var(--ink2)}

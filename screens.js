@@ -1,6 +1,10 @@
 /* Kuzushi · écrans */
 "use strict";
 const view = () => $("#view");
+/* Les pages défilent dans leur propre conteneur : la barre du bas et le chrono, posés au-dessus, ne bougent jamais (iOS fait trembler les éléments fixes quand toute la page défile). */
+const scroller = () => $("#scroller") || document.scrollingElement;
+const scrTop = () => scroller().scrollTop;
+const toTop = () => { const s = scroller(); s.scrollTop = 0; };
 const chartW = () => Math.min(588, Math.max(260, document.documentElement.clientWidth - 64));
 const dotC = c => `<i class="dot" style="--k:${c}"></i>`;
 const setAccent = c => { document.documentElement.style.setProperty("--act", c); themeColor(c); };
@@ -35,7 +39,7 @@ function render(){
   if (typeof ygAfter === "function") ygAfter();
   if (typeof wakeSync === "function") wakeSync();
 }
-function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); scrollTo(0, 0); enterFx(tabChange); }
+function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); toTop(); enterFx(tabChange); }
 /* ============================== ANIMATIONS ==============================
    Discrètes : entrée des écrans, chiffres qui montent, courbes qui se tracent. Rien ne bouge si l'iPhone demande de réduire les animations. */
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -91,7 +95,7 @@ function compLine(){
   const [t, txt] = PHASES[c.phase];
   return `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="comp"><b>Compét dans ${c.days} jour${c.days > 1 ? "s" : ""} · ${t}.</b> ${esc(txt)}${c.need != null && c.need > 0 ? ` Poids : encore ${f1(c.need)} kg à perdre.` : ""}</button>`;
 }
-function sessDone(s, date = wday()){ const d = getLog(date, s.id); if (!d) return false; if (s.type === "salle") { const L = exsToday(s, d); return L.length > 0 && L.every(ex => doneSets(d, ex).length >= setsToday(ex, d)); } return !!(d.done || d.rpe || d.minutes || d.watch); }
+function sessDone(s, date = wday()){ const d = getLog(date, s.id); if (!d) return false; if (s.type === "salle") { const L = exsToday(s, d); return L.length > 0 && L.every(ex => exState(ex, d).done); } return !!(d.done || d.rpe || d.minutes || d.watch); }
 function sessStarted(s){ const d = getLog(wday(), s.id); return !!d && (s.type !== "salle" || Object.values(d.sets || {}).some(a => (a || []).some(x => x && x.done))); }
 const swipe = (html, type, id) => `<div class="sw"><button class="sw-del" data-act="del" data-v="${type}" data-k="${id}" tabindex="-1">${I.trash}Supprimer</button>${html}</div>`;
 function sessRow(s, extra = ""){
@@ -178,7 +182,8 @@ function renderSemaine(){
 }
 
 /* ---------- Salle : séance en cours ---------- */
-function exState(ex, c){ const n = setsToday(ex, c), d = doneSets(c, ex).length; return {n, d, done:d >= n}; }
+/* Un exercice sauté (ou arrêté en cours) compte comme fini : la séance peut se terminer, et la progression ne retient que les séries faites. */
+function exState(ex, c){ const n = setsToday(ex, c), d = doneSets(c, ex).length; if (c?.skip?.[ex.k]) return {n:Math.min(d, n), d, done:true, skip:true, plan:n}; return {n, d, done:d >= n}; }
 function currentEx(c, x = cs()){ return exsToday(x, c).findIndex(ex => !exState(ex, c).done); }
 function draftFor(ex, c, sug, lv){
   const key = state.sel + ":" + ex.k; const arr = doneSets(c, ex);
@@ -192,7 +197,7 @@ function exCard(ex, i, c, ss){
   const arr = c.sets[ex.k] || [], dn = arr.filter(x => x && x.done);
   const loadShown = nl ? null : dn.length ? num(dn[dn.length-1].kg) : sug.kg;
   const right = nl ? `<span class="ld">${rangeTxt(ex)}<small>${repsLabel(ex)}</small></span>` : `<span class="ld">${loadShown != null ? fk(loadShown) : "?"}<small>${unitShort(ex)}</small></span>`;
-  const head = `<button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${open}"><span class="badge">${es.done ? I.check : i + 1}</span><span><span class="nm">${esc(ex.n)}</span><span class="mt">${ss ? `<b class="ssb">Supersérie ${ss.lt}${ss.n}</b> · ` : ""}${ex.from ? "remplace " + esc((cs().ex.find(e => e.k === ex.from) || {}).n || "") + " · " : ""}${es.n} × ${rangeTxt(ex)} ${repsLabel(ex)} · réserve ${rirTxt(ex)}${ex.t === "explo" ? " · vite" : ""}${painFor(ex) ? " · douleur" : ""}</span></span><span>${right}<span class="pips">${Array.from({length:es.n}, (_, j) => `<i class="${j < es.d ? "f" : ""}"></i>`).join("")}</span></span></button>`;
+  const head = `<button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${open}"><span class="badge">${es.skip ? "–" : es.done ? I.check : i + 1}</span><span><span class="nm">${esc(ex.n)}</span><span class="mt">${es.skip ? `<b class="skb">${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""}` : "Sauté"}</b> · ` : ""}${ss ? `<b class="ssb">Supersérie ${ss.lt}${ss.n}</b> · ` : ""}${ex.from ? "remplace " + esc((cs().ex.find(e => e.k === ex.from) || {}).n || "") + " · " : ""}${es.skip ? `${es.plan} × ${rangeTxt(ex)} ${repsLabel(ex)} prévues` : `${es.n} × ${rangeTxt(ex)} ${repsLabel(ex)} · réserve ${rirTxt(ex)}`}${ex.t === "explo" ? " · vite" : ""}${painFor(ex) ? " · douleur" : ""}</span></span><span>${right}<span class="pips">${Array.from({length:es.n}, (_, j) => `<i class="${j < es.d ? "f" : ""}"></i>`).join("")}</span></span></button>`;
   if (!open) return `<article class="ex ${cls}${ss ? " ss" : ""}" id="ex${i}">${head}</article>`;
   const dft = draftFor(ex, c, sug, lv), editing = state.edit && state.edit.k === ex.k, u = repsLabel(ex);
   const setsHtml = arr.map((s, j) => s && s.done ? `<button class="ds" data-act="edit-set" data-i="${i}" data-j="${j}" aria-label="Modifier la série ${j+1}"><span class="sn">S${j+1}</span><b>${nl ? "" : fk(num(s.kg)) + " × "}${esc(s.r)}<small> ${nl || ex.t === "carry" ? u : ""}</small></b><span class="r">${s.rir != null ? (ex.t === "carry" ? ["au bout","5 m de marge","10 m de marge","20 m+ de marge"][s.rir] : "réserve " + (s.rir >= 4 ? "4+" : s.rir)) : ""}</span></button>` : "").join("");
@@ -218,11 +223,13 @@ function exCard(ex, i, c, ss){
       ${ex.bar && dft.kg != null ? barbell(dft.kg) : ""}
       ${showWarm ? `<div class="warm">${warm(sug.kg).map(w => `<span>${w}</span>`).join("")}</div><p class="small" style="margin-top:6px">Échauffement avant la 1re série.</p>` : ""}
       <p class="why">${esc(sug.why)}</p></div>`}
-    ${!dn.length ? `<button class="linkbtn" style="margin-top:10px" data-act="swap" data-i="${i}">${ex.from ? "Changer encore ou revenir à l'exercice prévu" : "Machine prise ? Remplacer cet exercice"}</button>` : ""}
+    ${es.skip ? `<div class="note" style="margin-top:10px"><b>${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""} sur ${es.plan}.` : "Sauté aujourd'hui."}</b> La séance peut se terminer sans lui, et la prochaine fois tu repars de ta dernière vraie séance. <button class="linkbtn" data-act="unskip-ex" data-i="${i}">Reprendre</button></div>` : ""}
+    ${!dn.length && !es.skip ? `<button class="linkbtn" style="margin-top:10px" data-act="swap" data-i="${i}">${ex.from ? "Changer encore ou revenir à l'exercice prévu" : "Machine prise ? Remplacer cet exercice"}</button>` : ""}
     <details class="tech"><summary>${I.chev}Technique et conseils</summary><p>${esc(ex.cue || "Pas encore de consignes pour cet exercice.")}</p>${tips}<button class="btn sm sec" style="margin-top:10px" data-act="ai-ex" data-i="${i}">${I.claude}Conseils de ${aiName()}</button></details>
     ${setsHtml ? `<div class="done-sets">${setsHtml}</div>` : ""}
     ${editor}
-    <div class="live${lv.w ? " warn" : ""}">${lv.w ? I.warn : I.bolt}<span>${esc(lv.t)}</span></div>
+    ${es.skip ? "" : `<div class="live${lv.w ? " warn" : ""}">${lv.w ? I.warn : I.bolt}<span>${esc(lv.t)}</span></div>`}
+    ${!es.done ? `<button class="skipbtn" data-act="skip-ex" data-i="${i}">${dn.length ? `Arrêter ici (${dn.length} série${dn.length > 1 ? "s" : ""} sur ${es.n})` : "Sauter cet exercice"}</button>` : ""}
   </div></article>`;
 }
 function renderSalle(x){
@@ -526,6 +533,7 @@ function renderProfil(){
         <div class="field"><label>Matériel</label>${seg("pf-equip", p.equip, [["complete","Salle complète"],["basique","Salle basique"],["maison","Maison"]])}</div>
         ${field("pf-blockStart", "Début du bloc (lundi de la semaine 1)", p.blockStart || "", `type="date" data-pf="blockStart"`)}
         <div class="field"><label>Sons</label>${seg("pf-sound", p.sound === false ? 0 : 1, [[1,"Activés"],[0,"Coupés"]])}<p class="small" style="margin-top:4px">Koto, bol de temple, claquoirs de bois et clochettes de verre. Ils se mélangent à ta musique et respectent le mode silencieux.</p>${p.sound === false ? "" : `<div class="chips" style="margin-top:10px">${[["set","Série"],["done","Exercice fini"],["bell","Fin du repos"],["finish","Séance finie"],["soft","Étape"],["chime","Check-in"]].map(([k, l]) => `<button class="chip" data-act="sfx-try" data-v="${k}">${I.play || ""}${l}</button>`).join("")}</div>`}</div>
+        ${p.sound === false ? "" : `<div class="field"><label>Sonner écran verrouillé</label>${seg("pf-lockBell", p.lockBell ? 1 : 0, [[1,"Oui"],[0,"Non"]])}<p class="small" style="margin-top:4px">La fin du repos sonne même téléphone en veille ou dans une autre app. Contrepartie imposée par iOS : pendant chaque repos, la musique d'une autre app se met en pause, et ne reprend pas toute seule. Laisse « Non » si tu t'entraînes en musique.</p></div>`}
         <div class="field"><label>Ceinture</label><div class="chips">${Object.entries(BELTS).map(([k, [n, col]]) => `<button class="chip belt" data-act="pf-belt" data-v="${k}" aria-pressed="${p.belt === k}"><i class="bdot" style="--k:${col}"></i>${n}</button>`).join("")}</div></div>
         ${field("pf-beltDate", "Ceinture obtenue le", p.beltDate || "", `type="date" data-pf="beltDate"`)}
         <div>${F("matBefore", "Heures de tapis déjà faites", "h", "numeric", "0")}<p class="small" style="margin-top:4px">Avant d'utiliser l'app, pour que ton total d'heures soit juste. Laisse 0 si tu ne sais pas.</p></div>
