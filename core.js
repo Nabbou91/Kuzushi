@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.14.0";
+const VERSION = "2.15.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -103,10 +103,10 @@ const PDEF = {name:"", sex:"h", age:null, height:null, startW:null, startD:null,
   kcalManual:null, protManual:null, kcalAdj:0, hrmax:null, blockStart:null, reprise:false, coachNotes:"", weights:{}, comp:null,
   level:"inter", equip:"complete", ai:"claude", likes:"", dislikes:"", belt:"blanche", beltDate:null, matBefore:0, compClass:null, compGi:true, compCheck:null};
 const emptyWeek = () => ({0:[],1:[],2:[],3:[],4:[],5:[],6:[]});
-function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], meta:{created:today()}}; }
+function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null}, meta:{created:today()}}; }
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
-  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], meta:o.meta || {}};
+  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, meta:o.meta || {}};
   if (o.logs && o.prof) return migrate1(o);
   return fresh();
 }
@@ -248,10 +248,11 @@ const cs = () => S(state.sel);
 /* Journée en cours de saisie : aujourd'hui, ou un jour passé choisi depuis l'écran du jour (séance oubliée). Jamais dans le futur. */
 const wday = () => state.day && state.day < today() ? state.day : today();
 const pastDay = () => wday() !== today();
-function cur(){ const s = state.sel; return getLog(wday(), s) || {kind:s, date:wday(), sets:{}, forme:lowReady() ? "fatigue" : "normal"}; }
+function cur(){ const s = state.sel; return getLog(wday(), s) || {kind:s, date:wday(), sets:{}, forme:ygGym(s) === "fatigue" || (wday() === today() && !ygState().etat && lowReady()) ? "fatigue" : "normal"}; }
 /* Historique d'un exercice : toutes séances confondues, pour qu'on puisse le déplacer d'une séance à l'autre. */
 const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < wday()).sort((a, b) => a.date < b.date ? 1 : -1);
-function modifiers(c){ const w = blockWeek(), deload = w === 7, tired = c?.forme === "fatigue"; return {deload, tired, f:(deload ? .9 : 1) * (tired ? .95 : 1)}; }
+/* Mode fatigué : une série de moins, charges gardées (on baisse le volume avant l'intensité). Récupération Yagura = décharge. */
+function modifiers(c){ const w = blockWeek(c?.date || wday()), recup = !!c && c.date === today() && ygGym(c.kind) === "recup", deload = w === 7 || recup, tired = c?.forme === "fatigue"; return {deload, recup, tired, f:deload ? .9 : 1}; }
 function setsToday(ex, c){ const m = modifiers(c); return m.deload ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : ex.s; }
 /* Exercices du jour : remplacements « juste aujourd'hui » et mode express appliqués. */
 function exsToday(x, c){ let L = x.ex.map(e => c?.swap?.[e.k] ? {...c.swap[e.k], ss:e.ss, from:e.k} : e); if (c?.express) L = L.slice(0, 3).map(e => ({...e, s:Math.min(e.s, 3), rest:Math.min(e.rest, 120), ss:null})); return L; }
@@ -384,7 +385,7 @@ function promptCoach(q, extra = ""){
     if (s.type === "salle") return `${d.date} salle ${s.name} (forme ${d.forme || "normal"}) : ` + exsToday(s, d).map(ex => { const a = doneSets(d, ex); return a.length ? ex.n + " " + a.map(x => (noLoad(ex) ? "" : x.kg + "×") + x.r + (x.rir != null ? " R" + x.rir : "")).join(", ") : ""; }).filter(Boolean).join(" ; ");
     return `${d.date} ${s.name}${d.minutes ? " " + d.minutes + " min" : ""}${d.rpe ? ", RPE " + d.rpe : ""}${d.tags?.length ? ", thèmes " + d.tags.join("/") : ""}${d.notes ? ", notes : " + String(d.notes).slice(0, 240) : ""}${d.watch?.avg ? `, FC moy. ${d.watch.avg} max ${d.watch.max}` : ""}`; }).filter(Boolean).join("\n");
   const ls = loadStats(), rd = readiness(checkin());
-  return `${profileText()}\n${rd != null ? `Forme ce matin : ${f1(rd)}/5 (sommeil ${checkin().sleep}, fraîcheur ${checkin().fresh}, énergie ${checkin().energy}).\n` : ""}Charge d'entraînement (sRPE) : ${n0(ls.acute)} UA sur 7 jours, moyenne ${n0(ls.chronic)} UA par semaine sur 4 semaines${ls.ratio != null ? `, ratio ${f1(ls.ratio)}` : ""}.\nNutrition : environ ${n0(kcalFor(new Date().getDay()))} kcal et ${protFor()} g de protéines par jour. Semaine ${blockWeek()} de mon bloc de 12 semaines (décharge en semaine 7). Ma salle suit une double progression avec reps en réserve.\n${extra}\nDernières séances :\n${recent || "aucune notée"}\n\nMa question : ${q}\n\nRéponds en français, court et concret.`;
+  return `${profileText()}\n${rd != null ? `Forme ce matin : ${f1(rd)}/5 (sommeil ${sleepOf(checkin()) != null ? hh(sleepOf(checkin())) : "?"}, fraîcheur ${checkin().fresh}, énergie ${checkin().energy}${checkin().stress ? `, stress ${checkin().stress} sur 5 où 5 = aucun` : ""}).\n` : ""}${ygText()}Charge d'entraînement (sRPE) : ${n0(ls.acute)} UA sur 7 jours, moyenne ${n0(ls.chronic)} UA par semaine sur 4 semaines${ls.ratio != null ? `, ratio ${f1(ls.ratio)}` : ""}.\nNutrition : environ ${n0(kcalFor(new Date().getDay()))} kcal et ${protFor()} g de protéines par jour. Semaine ${blockWeek()} de mon bloc de 12 semaines (décharge en semaine 7). Ma salle suit une double progression avec reps en réserve.\n${extra}\nDernières séances :\n${recent || "aucune notée"}\n\nMa question : ${q}\n\nRéponds en français, court et concret.`;
 }
 /* Réponse collée : on prend le premier bloc JSON qui contient "kuzushi". */
 function parseAI(txt){
@@ -444,10 +445,13 @@ function loadStats(){
 }
 
 /* ============================== BILAN DU MATIN ============================== */
-const CHECK = [["sleep","Sommeil",["Très mauvais","Mauvais","Moyen","Bon","Excellent"]],["fresh","Fraîcheur",["Très courbaturé","Courbaturé","Moyen","Frais","Très frais"]],["energy","Énergie",["À plat","Faible","Moyenne","Bonne","Au top"]]];
+/* Sommeil en heures (puces), puis trois notes sur 5 où 5 est toujours le mieux. Les anciens bilans notaient le sommeil sur 5. */
+const CHECK = [["fresh","Fraîcheur",["Très courbaturé","Courbaturé","Moyen","Frais","Très frais"]],["energy","Énergie",["À plat","Faible","Moyenne","Bonne","Au top"]],["stress","Stress",["Énorme","Élevé","Moyen","Faible","Aucun"]]];
+const SLEEPS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+const sleepScore = c => c?.sleepH != null ? (c.sleepH < 5.25 ? 1 : c.sleepH < 6.25 ? 2 : c.sleepH < 7.25 ? 3 : c.sleepH < 7.75 ? 4 : 5) : c?.sleep || null;
 const checkin = (d = today()) => (DB.checkins || {})[d] || null;
-const ckDone = c => !!c && CHECK.every(([k]) => c[k]);
-const readiness = c => ckDone(c) ? (c.sleep + c.fresh + c.energy) / 3 : null;
+const ckDone = c => !!c && sleepScore(c) != null && c.fresh && c.energy && (c.stress || c.sleepH == null);
+const readiness = c => { if (!ckDone(c)) return null; const v = [sleepScore(c), c.fresh, c.energy, c.stress].filter(Boolean); return v.reduce((a, b) => a + b, 0) / v.length; };
 const lowReady = () => { const r = readiness(checkin()); return r != null && r <= 2.34; };
 function readyAvg(days = 7){ const v = []; for (let i = 0; i < days; i++) { const r = readiness(checkin(addDays(today(), -i))); if (r != null) v.push(r); } return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 

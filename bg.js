@@ -591,7 +591,7 @@ function bgFrame(t, dt){
 }
 function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);
-  if (document.hidden) { BGX.last = now; return; }
+  if (document.hidden || BGX.hold) { BGX.last = now; return; }
   const el = now - BGX.last; if (el < 32) return; const dt = Math.min(.08, el / 1000) * BGX.slow; BGX.last = now; BGX.t += dt;
   if (calmBg()) { if (!BGX.drawnStill) { bgFrame(12, 0); BGX.drawnStill = true; } return; }
   bgFrame(BGX.t, dt);

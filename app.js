@@ -449,13 +449,18 @@ function onClick(e){
     case "import-go": if (pendingImport) { const m = pendingImport.meta || {}; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; render(); toast("Sauvegarde restaurée."); } break;
     case "day-pick": state.dayPick = !state.dayPick; render(); break;
     case "day-set": state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
+    case "yg-why": state.ygWhy = !state.ygWhy; render(); break;
+    case "yg-off": { const Y = YG(), o = (Y.off[today()] ||= {}), dd = ygDecisions().find(z => z.id === v); o[v] = !o[v]; if (v === "recup" && o[v]) Y.recup = null; ygState.memo = null;
+      ygLog(`${o[v] ? "Tu as annulé" : "Tu as rétabli"} : ${dd ? dd.t.charAt(0).toLowerCase() + dd.t.slice(1) : v}.`); Y.seen[today()] = ygDecisions().filter(z => z.on).map(z => z.id).join(","); persist(); render(); toast(o[v] ? "Réglage annulé. Ton plan reprend." : "Réglage rétabli."); break; }
+    case "yg-lock": { const Y = YG(), was = !!Y.lock[v], nm = ({salle:"la salle", tapis:"le mode du tapis", cardio:"le cardio", sommeil:"le sommeil visé", recup:"la récupération"})[v] || v; if (was) delete Y.lock[v]; else Y.lock[v] = true; if (v === "recup" && !was) Y.recup = null; ygState.memo = null;
+      ygLog(was ? `Tu as rendu ${nm} à Yagura.` : `Tu as verrouillé ${nm} : Yagura n'y touche plus.`); persist(); render(); toast(was ? `Yagura règle de nouveau ${nm}.` : `Verrouillé : Yagura ne touchera plus à ${nm}.`); break; }
     case "hide-install": DB.meta.hideInstall = true; persist(); render(); break;
     case "restart-block": P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; persist(); render(); toast("Bloc relancé : semaine 1, reprise à 70 %."); break;
     case "reprise-off": P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); break;
     case "new-block": P().blockStart = mondayOf(today()); P().reprise = false; state.draft = {}; persist(); render(); toast("Nouveau bloc : semaine 1."); break;
     /* bilan du matin, douleurs */
     case "sfx-try": { const f = SFX[v]; if (f) f(); break; }
-    case "ck": { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (ckDone(c)) { state.ckEdit = false; if (!was) SFX.chime(); } persist(); render(); if (ckDone(c) && lowReady()) toast("Forme basse : salle en mode fatigué aujourd'hui."); break; }
+    case "ck": { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (ckDone(c)) { state.ckEdit = false; if (!was) SFX.chime(); } persist(); render(); break; }
     case "ck-edit": state.ckEdit = true; render(); break;
     case "pain-new": painSheet(null); break;
     case "pain-edit": painSheet((DB.pains || []).find(p => p.id === k)); break;

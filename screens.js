@@ -32,6 +32,7 @@ function render(){
   const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child");
   if (hd && document.body.classList.contains("bg-on") && !state.sub && !state.mode && !hd.querySelector(".peek")) hd.insertAdjacentHTML("beforeend", `<button class="peek" data-act="peek" aria-label="Contempler le fond">${I.eye || ""}</button>`);
   frTypo(view());
+  if (typeof ygAfter === "function") ygAfter();
 }
 function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); scrollTo(0, 0); enterFx(tabChange); }
 /* ============================== ANIMATIONS ==============================
@@ -68,7 +69,6 @@ function dayTips(dow){
   const P_ = activePains(), out = [];
   P_.forEach(p => out.push(`Douleur ${ZONES[p.zone].n.toLowerCase()} (${painLevel(p)}/10) : préviens tes partenaires, évite les positions qui la chargent et passe en flow si ça tire.`));
   const rv = toReview().slice(0, 3); if (x.some(s => s.type === "combat") && rv.length) out.push(`À revoir avant le tapis : ${rv.map(t => t.n).join(", ")}.`);
-  if (lowReady() && x.length) out.push("Forme basse ce matin : la salle passe en mode fatigué, et garde le tapis en flow.");
   if (!x.length) return [...out, "Jour de repos : une marche de 20 à 30 min si tu veux, rien d'intense. Mange normalement, c'est aujourd'hui que tu récupères."];
   T.push("Un vrai repas 2 à 3 h avant ta première séance, puis protéines et glucides dans l'heure qui suit.");
   if (salle && combat.length) T.push("Salle d'abord, au moins 3 à 4 h avant le tapis. Jamais l'échec : garde 2 à 3 reps en réserve sur les gros mouvements.");
@@ -94,7 +94,8 @@ function sessDone(s, date = wday()){ const d = getLog(date, s.id); if (!d) retur
 function sessStarted(s){ const d = getLog(wday(), s.id); return !!d && (s.type !== "salle" || Object.values(d.sets || {}).some(a => (a || []).some(x => x && x.done))); }
 const swipe = (html, type, id) => `<div class="sw"><button class="sw-del" data-act="del" data-v="${type}" data-k="${id}" tabindex="-1">${I.trash}Supprimer</button>${html}</div>`;
 function sessRow(s, extra = ""){
-  const done = sessDone(s), started = !done && sessStarted(s);
+  const done = sessDone(s), started = !done && sessStarted(s), yd = !done && !extra ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null) : null;
+  if (yd) extra = ` · <span class="yg-sub">櫓 ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>`;
   return `<button class="li" data-act="open" data-k="${s.id}"><span class="ic" style="--k:${colOf(s)}">${icOf(s)}</span><span><b>${esc(s.name)}</b><span>${esc(subOf(s))}${extra}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
 }
 function weighCard(){
@@ -119,6 +120,7 @@ function installCard(){
   return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Kuzushi sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
 function renderJour(){
+  if (state.sub === "yagura") return renderYagura();
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent(colOf(list.find(s => s.type !== "mobilite")));
   const pct = clamp(w / 12, 0, 1), R = 24, C = 2 * Math.PI * R;
@@ -128,7 +130,7 @@ function renderJour(){
   <header class="top"><div><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div>
     <div class="ring" title="Semaine ${w} du bloc"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle cx="29" cy="29" r="${R}" fill="none" class="ringarc" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}" style="--c0:${C.toFixed(1)}"/></svg><b>S${Math.max(1, w)}</b><small>sur 12</small></div></header>
   ${state.dayPick || past ? dayStrip() : ""}${pastBanner()}
-  ${past ? "" : installCard() + checkinCard() + painsCard() + loadAlert()}
+  ${past ? "" : installCard() + checkinCard() + painsCard() + ygCard() + loadAlert()}
   <button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
@@ -230,7 +232,7 @@ function renderSalle(x){
   ${c.express ? `<p class="small">Express : les 3 premiers exercices de la séance, 3 séries maximum, 2 min de repos maximum.</p>` : ""}
   <div class="seg" style="margin-top:8px" role="group" aria-label="Forme du jour">${[["fatigue","Fatigué"],["normal","Normal"],["forme","En forme"]].map(([k, l]) => `<button data-act="forme" data-k="${k}" aria-pressed="${(c.forme || "normal") === k}">${l}</button>`).join("")}</div>
   ${P().reprise && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
-  ${m.deload ? `<div class="alert"><b>Semaine de décharge.</b> Moitié des séries, charges −10 %.</div>` : m.tired ? `<div class="alert"><b>Mode fatigué :</b> une série de moins par exercice et −5 %. Deux mauvaises nuits de suite : fais seulement les trois premiers exercices.</div>` : ""}
+  ${m.recup ? `<div class="alert yg-al"><b>Yagura · récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="salle-${x.id}">Annuler</button></div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> Moitié des séries, charges −10 %.</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? "Yagura · allégé" : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="salle-${x.id}">Annuler</button>` : ""}</div>` : ""}
   <p class="small" style="margin-top:12px">${combatSameDay ? "Tapis le même jour : jamais l'échec, et 2-3 reps en réserve sur les gros mouvements." : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve."}</p>
   <div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>
   ${finished ? finishCard(c, x) : ""}
@@ -311,6 +313,7 @@ function renderCombat(x){
   view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
   <header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(disc.n)} · ${esc(mode.n.toLowerCase())}</div><h1>${esc(x.name)}</h1></div><div class="row" style="flex-wrap:nowrap"><button class="ibtn" data-act="combat-edit" aria-label="Modifier">${I.pencil}</button><button class="ibtn" data-act="coach" aria-label="Demander à ${aiName()}">${I.claude}</button></div></header>
   <p class="small" style="margin-top:-6px">${esc(mode.d)}</p>
+  ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygMat(x.id))}
   ${beforeClass(x)}
   <div class="card" style="margin-top:12px">
     <div class="eyebrow" style="margin-bottom:10px">${esc(fmtDate(wday(), {weekday:"long", day:"numeric", month:"long"}))}</div>
@@ -361,6 +364,7 @@ function renderCardio(x){
   view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
   <header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(P_.n)}${x.machine ? " · " + esc(x.machine) : ""}</div><h1>${esc(x.name)}</h1></div><button class="ibtn" data-act="coach" aria-label="Demander à ${aiName()}">${I.claude}</button></header>
   <p class="small" style="margin-top:-6px">${esc(P_.d)}</p>
+  ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygCardio(x.id))}
   ${ph.length ? `<div class="card" style="margin-top:12px"><div class="kv">${ph.filter((p, i, a) => a.findIndex(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")) === i).map(p => { const n = ph.filter(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")).length; return `<div><span>${esc(p.l.replace(/ \d+ sur \d+/, ""))}${n > 1 ? " × " + n : ""}</span><b>${mmss(p.s)}</b></div>`; }).join("")}<div><span>Total</span><b>${phasesDur(ph)} min</b></div></div>
     <button class="btn block" style="margin-top:12px" data-act="run" data-k="${x.id}">${I.play}Lancer la séance guidée</button></div>` : `<div class="card" style="margin-top:12px"><p style="margin:0">Fais ta séance, puis note-la ici.</p></div>`}
   <section class="sec"><h2>Réglages</h2><div class="card" style="display:flex;flex-direction:column;gap:12px">
@@ -713,9 +717,10 @@ function checkinCard(){
   const c = checkin() || {}, done = ckDone(c);
   if (done && !state.ckEdit) { const r = readiness(c);
     return `<div class="card ck-sum"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="eyebrow">Forme ce matin</span><b class="ck-score" style="color:${r <= 2.34 ? "var(--warn)" : r >= 4 ? "var(--green-t)" : "var(--ink)"}">${f1(r)}<small> / 5</small></b></div><button class="btn sm sec" data-act="ck-edit">Modifier</button></div>
-      <p class="small">Sommeil ${c.sleep} · fraîcheur ${c.fresh} · énergie ${c.energy}${r <= 2.34 ? " · la salle passe en mode fatigué" : ""}</p>${activePains().length ? "" : `<button class="linkbtn" data-act="pain-new">Une douleur ? Note-la</button>`}</div>`; }
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Ce matin</h3><span class="small">10 secondes</span></div>
-    ${CHECK.map(([k, l, words]) => `<div class="ck-row"><span class="ck-l">${l}<small>${c[k] ? esc(words[c[k] - 1]) : "&nbsp;"}</small></span><div class="ck-btns">${[1,2,3,4,5].map(v => `<button data-act="ck" data-f="${k}" data-v="${v}" aria-pressed="${c[k] === v}" aria-label="${l} : ${words[v-1]}">${v}</button>`).join("")}</div></div>`).join("")}
+      <p class="small">Sommeil ${sleepOf(c) != null ? hh(sleepOf(c)) : "–"} · fraîcheur ${c.fresh} · énergie ${c.energy}${c.stress ? ` · stress ${CHECK[2][2][c.stress - 1].toLowerCase()}` : ""}</p>${activePains().length ? "" : `<button class="linkbtn" data-act="pain-new">Une douleur ? Note-la</button>`}</div>`; }
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Ce matin</h3><span class="small">15 secondes</span></div>
+    <div class="ck-sl"><span class="ck-l">Sommeil<small>${c.sleepH != null ? "Cette nuit : " + hh(c.sleepH) : "Combien d'heures cette nuit ?"}</small></span><div class="ck-hrs" role="group" aria-label="Heures de sommeil">${SLEEPS.map(h => `<button data-act="ck" data-f="sleepH" data-v="${h}" aria-pressed="${c.sleepH === h}">${h === 5 ? "≤ 5" : h === 9 ? "9 +" : String(h).replace(".5", "½")}</button>`).join("")}</div></div>
+    ${CHECK.map(([k, l, words]) => `<div class="ck-row"><span class="ck-l">${l}<small>${c[k] ? esc(words[c[k] - 1]) : k === "stress" ? "1 énorme · 5 aucun" : "&nbsp;"}</small></span><div class="ck-btns">${[1,2,3,4,5].map(v => `<button data-act="ck" data-f="${k}" data-v="${v}" aria-pressed="${c[k] === v}" aria-label="${l} : ${words[v-1]}">${v}</button>`).join("")}</div></div>`).join("")}
     <button class="linkbtn" style="margin-top:10px" data-act="pain-new">Une douleur ? Note-la</button></div>`;
 }
 function painsCard(){
