@@ -28,6 +28,9 @@ function render(){
   if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
   document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
   ({jour:renderJour, seances:renderSeances, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
+  /* Vitrine : sur les onglets principaux, un bouton pour contempler le fond. */
+  const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child");
+  if (hd && document.body.classList.contains("bg-on") && !state.sub && !state.mode && !hd.querySelector(".peek")) hd.insertAdjacentHTML("beforeend", `<button class="peek" data-act="peek" aria-label="Contempler le fond">${I.eye || ""}</button>`);
   frTypo(view());
 }
 function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); scrollTo(0, 0); enterFx(tabChange); }
@@ -581,7 +584,8 @@ function renderProfil(){
         ${bp.img ? `<div class="field" style="margin-top:14px"><label>Mouvement</label>${seg("bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Parallaxe"],["fixe","Fixe"]])}</div>
         <div class="field" style="margin-top:12px"><label>Effet par-dessus</label><div class="chips">${Object.entries(FX).map(([k, f]) => `<button class="chip" data-act="bg-fx" data-v="${k}" aria-pressed="${(bp.fx || "aucun") === k}">${f.n}</button>`).join("")}</div></div>` : ""}
       </div></section>
-      <section class="sec"><h2>Cartes en verre</h2><div class="card"><div class="field"><label>Transparence</label>${seg("bg-veil", bp.veil || "moyen", [["leger","Très transparentes"],["moyen","Équilibré"],["fort","Plus opaques"]])}</div><p class="small">Le fond reste visible sur tout l'écran, à travers les cartes. Les couleurs de l'app suivent la scène : claires sur une scène de jour, sombres sur une scène de nuit.</p></div></section>`;
+      <section class="sec"><h2>Cartes en verre</h2><div class="card"><div class="field"><label>Transparence</label>${seg("bg-veil", bp.veil || "moyen", [["leger","Très transparentes"],["moyen","Équilibré"],["fort","Plus opaques"]])}</div><p class="small">Le fond reste visible sur tout l'écran, à travers les cartes. Les couleurs de l'app suivent la scène : claires sur une scène de jour, sombres sur une scène de nuit.</p></div></section>
+      <section class="sec"><h2>Place pour le fond</h2><div class="card"><div class="field"><label>En haut des onglets</label>${seg("bg-vit", bp.vit || "grande", [["grande","Grande"],["moyenne","Moyenne"],["aucune","Aucune"]])}</div><p class="small">Les cartes commencent plus bas : la scène se voit en entier au-dessus, et défile sous les cartes quand tu descends. Le bouton en forme d'œil, en haut de chaque onglet, cache l'app pour contempler le fond ; touche l'écran pour revenir.</p></div></section>`;
     requestAnimationFrame(() => view().querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} }));
   }
   else if (s === "rappels") {

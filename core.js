@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.13.1";
+const VERSION = "2.14.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -15,6 +15,7 @@ const I = {
   add: sv('<path d="M12 5v14M5 12h14"/>', 'stroke-width="2.2"'),
   minus: sv('<path d="M5 12h14"/>', 'stroke-width="2.2"'),
   chev: sv('<path d="M9 5l7 7-7 7"/>'),
+  eye: sv('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   back: sv('<path d="M15 5l-7 7 7 7"/>', 'stroke-width="2.2"'),
   close: sv('<path d="M6 6l12 12M18 6L6 18"/>', 'stroke-width="2.2"'),
   play: sv('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),

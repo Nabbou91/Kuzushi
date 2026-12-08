@@ -338,6 +338,8 @@ function onClick(e){
   if (a === "bg-motion") { const p = bgPrefs(); bgSave({...p, motion:v}); setPressed(b); if (v === "parallaxe") bgTilt().then(ok => { if (!ok) toast("Parallaxe indisponible : autorise les mouvements du téléphone."); }); return; }
   if (a === "bg-fx") { bgSave({...bgPrefs(), fx:v}); setPressed(b); bgMount(); return; }
   if (a === "bg-veil") { bgSave({...bgPrefs(), veil:v}); setPressed(b); applyTone(); return; }
+  if (a === "bg-vit") { bgSave({...bgPrefs(), vit:v}); setPressed(b); applyTone(); return; }
+  if (a === "peek") { peek(true); return; }
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
   switch (a) {
     case "tab": go(b.dataset.tab); break;
@@ -546,6 +548,11 @@ function onChange(e){
 }
 
 /* ============================== DÉMARRAGE ============================== */
+/* Contempler le fond : l'app s'efface, un toucher la fait revenir. */
+function peek(on){
+  document.body.classList.toggle("peeking", on); $("#peekout")?.remove();
+  if (on) { document.body.insertAdjacentHTML("beforeend", `<button id="peekout" aria-label="Revenir à l'app"><span>Touche pour revenir</span></button>`); $("#peekout").addEventListener("click", e => { e.stopPropagation(); peek(false); }, {once:true}); }
+}
 function shell(){
   document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><main id="view" class="screen"></main>
   <nav class="tabbar" aria-label="Navigation">${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>

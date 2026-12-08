@@ -629,3 +629,15 @@ body.bg-on .runner{background:var(--pop);-webkit-backdrop-filter:blur(34px) satu
 .daystrip button[aria-pressed="true"]{background:var(--acc-soft)}
 .daystrip button[aria-pressed="true"] :is(b,span){color:var(--acc-t)}
 .daynote{display:flex;flex-direction:column;gap:10px;align-items:flex-start;border-left:3px solid var(--acc-t)}
+
+/* Vitrine : de la place pour la scène en haut des onglets, et le mode contemplation */
+body.bg-on .screen>header.top:first-child{position:relative;padding-bottom:max(28px,calc(var(--vit-o,0vh) - 70px))}
+body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-bottom:max(96px,calc(var(--vit-j,0vh) - 100px))}
+.peek{position:absolute;right:0;bottom:12px;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.bg-light .peek{background:rgba(255,255,255,.55);color:#1c1c1e}
+.peek svg{width:20px;height:20px}
+body.peeking :is(.screen,#view,.tabbar,#timer,#toast){opacity:0;pointer-events:none;transition:opacity .45s var(--ease)}
+body :is(#view,.tabbar){transition:opacity .35s var(--ease)}
+#peekout{position:fixed;inset:0;z-index:90;border:0;background:transparent;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(28px + var(--safe-b));cursor:pointer}
+#peekout span{font:600 13px var(--t);color:#fff;background:rgba(0,0,0,.32);padding:8px 14px;border-radius:99px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:peekhint 3.2s ease forwards}
+@keyframes peekhint{0%,70%{opacity:1}100%{opacity:0}}

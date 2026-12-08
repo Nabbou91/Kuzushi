@@ -275,7 +275,7 @@ const LEGENDES = {
    murs blancs et bardage noir, toits de tuiles à coins relevés, lune et reflets dans l'eau. Unités locales : 0 = pied du socle, la tour monte en y négatif. */
 const YAGURA = {
  yagura:{n:"Yagura, la tour de guet", cat:"Japon", tone:"dark", top:"#060a15",
-  geo(W, H){ const k = Math.min(H * .37 / 380, W * .62 / 270), gx = W * .57, wy = H * .7; return {k, gx, wy, P:(x, y) => [gx + x * k, wy + y * k], mx:W * .76, my:H * .15, mr:Math.min(W * .075, 32)}; },
+  geo(W, H){ const tall = H / W > 1.3, k = Math.min(H * (tall ? .32 : .56) / 380, W * .64 / 270), gx = W * (tall ? .57 : .5), wy = H * (tall ? .46 : .8); return {k, gx, wy, tall, P:(x, y) => [gx + x * k, wy + y * k], mx:W * (tall ? .8 : .16), my:H * (tall ? .145 : .2), mr:Math.min(W * .075, 30)}; },
   init(s){ s.st = Array.from({length:140}, () => ({x:R(0, 1), y:Math.pow(Math.random(), 1.4) * .42, r:R(.3, 1.15), p:R(0, TAU), f:R(.4, 1.8)}));
     s.lan = Array.from({length:6}, (_, i) => ({x:R(-.1, 1.1), z:R(.15, 1), v:R(.004, .012) * (i % 2 ? 1 : -1), p:R(0, TAU)})).sort((a, b) => a.z - b.z);
     s.ff = Array.from({length:14}, () => ({x:R(0, 1), y:R(.62, .97), p:R(0, TAU), f:R(.25, .6)}));
@@ -406,7 +406,7 @@ const YAGURA = {
     drift(c, strip(s, "ym1", H * .07, "160,180,215", .17, 8), -t * .005 * W, wy - H * .045, W, H * .07);
     c.save(); c.globalCompositeOperation = "lighter"; s.ff.forEach(o => { const a = .1 + .9 * Math.pow(Math.max(0, Math.sin(t * o.f * 2 + o.p)), 3); glow(c, (o.x + Math.sin(t * .2 + o.p) * .02) * W, (o.y + Math.cos(t * .27 + o.p) * .012) * H, 11, "255,205,120", a * .75); }); c.restore();
     c.lineCap = "round"; s.reed.forEach(o => { const x0 = o.x * W, h = o.h * H, sway = wind(t, o.x) * .06 + o.lean * .2, x1 = x0 + Math.sin(sway) * h, y1 = H - Math.cos(sway) * h; c.strokeStyle = "#03050a"; c.lineWidth = o.w; c.beginPath(); c.moveTo(x0, H + 2); c.quadraticCurveTo(x0 + Math.sin(sway) * h * .3, H - h * .55, x1, y1); c.stroke(); if (o.seed) { c.fillStyle = "#03050a"; c.save(); c.translate(x1, y1); c.rotate(sway); c.beginPath(); c.ellipse(0, -h * .05, o.w * 1.3, h * .07, 0, 0, TAU); c.fill(); c.restore(); } });
-    const pw = W * .78, ph = H * .3, ps = s.spr("ypine", pw, ph, this.pineSpr); c.save(); c.translate(0, -H * .01); c.rotate(Math.sin(t * .5) * .006 + wind(t, .1) * .004); c.drawImage(ps, -W * .02, 0, pw, ph); c.restore();
+    const tall = H / W > 1.3, pw = W * (tall ? .6 : .46), ph = H * (tall ? .2 : .34), ps = s.spr("ypine", pw, ph, this.pineSpr); c.save(); c.translate(W * 1.02, -H * .01); c.scale(-1, 1); c.rotate(Math.sin(t * .5) * .006 + wind(t, .1) * .004); c.drawImage(ps, 0, 0, pw, ph); c.restore();
     c.drawImage(s.layer("yvig", (x, w, h) => { x.fillStyle = rad(x, w * .55, h * .48, Math.max(w, h) * .75, [[0, "rgba(0,0,0,0)"], [.65, "rgba(0,0,0,.05)"], [1, "rgba(0,0,6,.55)"]]); x.fillRect(0, 0, w, h); }), 0, 0, W, H); }}
 };
 const SCENES = {
@@ -580,6 +580,7 @@ function applyTone(){
   document.body.classList.toggle("bg-dark", tone === "dark"); document.body.classList.toggle("bg-light", tone !== "dark");
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top)); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top;
   document.body.style.setProperty("--glass", ({leger:.42, moyen:.6, fort:.78})[p.veil || "moyen"]);
+  const vit = ({grande:[46, 30], moyenne:[32, 18], aucune:[0, 0]})[p.vit || "grande"] || [46, 30]; document.body.style.setProperty("--vit-j", vit[0] + "vh"); document.body.style.setProperty("--vit-o", vit[1] + "vh");
 }
 function bgFrame(t, dt){
   const s = BGX.s, c = s.ctx;
