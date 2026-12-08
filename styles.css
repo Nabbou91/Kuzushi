@@ -757,3 +757,7 @@ body[data-yg="1"] #aura{display:none}
 .scrim,.runner{bottom:calc(-1 * var(--vgap,0px))}
 .sheet{padding-bottom:calc(var(--safe-b) + 18px + var(--vgap,0px))}
 .runner{padding-bottom:calc(var(--safe-b) + 20px + var(--vgap,0px))}
+
+/* Fenêtre raccourcie par iOS : la barre et le chrono descendent d'autant, sans passer sous le bord de la fenêtre */
+.tabbar{bottom:max(6px,calc(var(--safe-b) + 6px - var(--vgap,0px)))}
+.timer{bottom:calc(var(--tab-h) + max(6px,calc(var(--safe-b) + 6px - var(--vgap,0px))) + 16px)}

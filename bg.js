@@ -589,12 +589,20 @@ function bgFrame(t, dt){
     const ox = p.motion === "parallaxe" ? (BGX.tilt?.x || 0) * 18 : Math.sin(k * TAU) * W * .05, oy = p.motion === "parallaxe" ? (BGX.tilt?.y || 0) * 18 : Math.cos(k * TAU * .7) * H * .03, z = p.motion === "lent" ? 1 + .04 * Math.sin(k * TAU * .5) : 1;
     const w = im.width * sc * z, h = im.height * sc * z; c.drawImage(im, (W - w) / 2 + ox, (H - h) / 2 + oy, w, h); if (BGX.fx?.draw) BGX.fx.draw(s, t, dt); }
 }
+/* iOS (app installée) laisse une bande en bas de l'écran où la page ne peut pas dessiner : seule la couleur de fond de la page y apparaît.
+   On lui donne la couleur du bas de la scène, mesurée sur le dessin, pour qu'elle se fonde dedans. */
+function bgFoot(){
+  try { const cv = document.querySelector("#aura canvas.bgc"); if (!cv || !cv.width) return; const x = cv.getContext("2d"), h = Math.max(1, Math.round(cv.height * .02)), d = x.getImageData(0, cv.height - h, cv.width, h).data;
+    let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    if (n) document.documentElement.style.backgroundColor = `rgb(${r / n | 0},${g / n | 0},${b / n | 0})`; } catch {}
+}
 function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);
   if (document.hidden || BGX.hold) { BGX.last = now; return; }
   const el = now - BGX.last; if (el < 32) return; const dt = Math.min(.08, el / 1000) * BGX.slow; BGX.last = now; BGX.t += dt;
   if (calmBg()) { if (!BGX.drawnStill) { bgFrame(12, 0); BGX.drawnStill = true; } return; }
   bgFrame(BGX.t, dt);
+  if (now - (BGX.footAt || 0) > 4000) { BGX.footAt = now; bgFoot(); }
   if (BGX.scene?.dyn && now - (BGX.toneAt || 0) > 60000) { BGX.toneAt = now; applyTone(); }
 }
 const calmBg = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

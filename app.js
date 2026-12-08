@@ -169,8 +169,9 @@ function lbWav(sec){
   for (let i = 0; i < b.length; i++) v.setInt16(44 + (pre + i) * 2, Math.max(-1, Math.min(1, b[i] * 1.8)) * 32767, true);
   return new Blob([v.buffer], {type:"audio/wav"});
 }
-function lbStop(){ if (LB.el) { LB.el.onended = null; try { LB.el.pause(); } catch {} LB.el.removeAttribute("src"); } if (LB.url) URL.revokeObjectURL(LB.url); LB.url = null; try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {} }
+function lbStop(){ if (NATIVE) nCancel(); if (LB.el) { LB.el.onended = null; try { LB.el.pause(); } catch {} LB.el.removeAttribute("src"); } if (LB.url) URL.revokeObjectURL(LB.url); LB.url = null; try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {} }
 function lbStart(sec){
+  if (NATIVE) { timer.nOff = false; nRest(sec); return; }
   if (!P().lockBell || P().sound === false) return; if (!LB.bell) { lbBell(); return; }
   lbStop(); try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
   LB.el ||= Object.assign(new Audio(), {preload:"auto"}); LB.el.setAttribute("playsinline", "");
@@ -197,7 +198,9 @@ function keepAwake(){ try { if (!wake && navigator.wakeLock && !document.hidden)
 /* Écran allumé tant qu'une séance de salle, de cardio ou de mobilité est ouverte, ou qu'un chrono tourne.
    iOS rend le verrou dès que l'app passe en arrière-plan : on le reprend au retour. */
 function wakeWanted(){ const x = state.tab === "seances" && state.sub && S(state.sub), t = $("#timer"); return !!run || (t && !t.hidden) || !!(x && ["salle", "cardio", "mobilite"].includes(x.type)); }
-function wakeSync(){ if (document.hidden) return; if (wakeWanted()) keepAwake(); else if (wake) { try { wake.release(); } catch {} wake = null; } }
+function wakeSync(){ if (document.hidden) return; const w = wakeWanted();
+  if (NATIVE) { const K = CP("KeepAwake"); if (K && w !== wakeSync.on) { wakeSync.on = w; (w ? K.keepAwake() : K.allowSleep()).catch(() => {}); } return; }
+  if (w) keepAwake(); else if (wake) { try { wake.release(); } catch {} wake = null; } }
 function startRest(sec, label, next = false){
   audio(); keepAwake();
   $("#timer").style.setProperty("--tc", colOf(cs()));
@@ -211,7 +214,8 @@ function tickTimer(){
   el.querySelector(".tn").textContent = (left < 0 ? "+" : "") + mmss(Math.abs(left));
   el.querySelector(".tl").innerHTML = `<b>${left > 0 ? (timer.next ? "Exercice suivant" : "Repos") : "C'est reparti"}</b><span>${esc(timer.label)}</span>`;
   el.querySelector(".arc").setAttribute("stroke-dasharray", `${(C * pct).toFixed(1)} ${C.toFixed(1)}`);
-  if (left <= 0 && !timer.done) { timer.done = true; el.classList.add("done"); if (!lbOn()) beep(3); }
+  if (NATIVE && !document.hidden && left > 0 && left <= 1.5 && !timer.nOff) { timer.nOff = true; nCancel(); }
+  if (left <= 0 && !timer.done) { timer.done = true; el.classList.add("done"); if (!lbOn() && !(NATIVE && left < -1.5)) beep(3); }
 }
 function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; lbStop(); wakeSync(); }
 
@@ -248,7 +252,16 @@ function drawRunner(full){
 function stopRunner(){ if (run) clearInterval(run.iv); run = null; $("#runner")?.remove(); wakeSync(); }
 
 /* ============================== SAISIE DES SÉRIES ============================== */
-const standalone = () => window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+/* Dans l'app iPhone (coque Capacitor), les mêmes pages tournent avec des outils natifs en plus. */
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+const CP = n => window.Capacitor?.Plugins?.[n];
+const standalone = () => NATIVE || window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+/* Fin du repos en vraie notification iOS : elle sonne écran verrouillé, et la musique continue. */
+function nAsk(){ const L = CP("LocalNotifications"); if (!L || nAsk.done) return; nAsk.done = true; L.checkPermissions().then(p => p.display === "granted" ? null : L.requestPermissions()).catch(() => {}); }
+function nCancel(){ CP("LocalNotifications")?.cancel({notifications:[{id:7}]}).catch(() => {}); }
+function nRest(sec){ const L = CP("LocalNotifications"); if (!L) return; nAsk();
+  const body = timer.next ? `Exercice suivant : ${timer.label}` : `C'est reparti${timer.label ? " : " + timer.label : ""}.`;
+  L.cancel({notifications:[{id:7}]}).catch(() => {}).then(() => L.schedule({notifications:[{id:7, title:"Fin du repos", body, schedule:{at:new Date(Date.now() + Math.max(1, sec) * 1000), allowWhileIdle:true}}]})).catch(() => {}); }
 /* iOS (app installée) : la fenêtre que voit la page s'arrête une soixantaine de points avant le bas de l'écran.
    On mesure l'écart et on prolonge le fond et le défilement jusqu'en bas, pour éviter la bande unie sous la barre. */
 function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width), g = sa ? Math.round(sh - innerHeight) : 0;
