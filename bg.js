@@ -271,8 +271,70 @@ const LEGENDES = {
 };
 
 /* Chaque scène : tone (couleur du texte du haut), top (couleur de la barre d'état), init(s) crée l'état, draw(s, t, dt). */
+/* Yagura : la tour de guet. Mêmes formes que l'écran Yagura (coordonnées de la maquette, 390 de large), mises à l'échelle. */
+const YP = {
+  base:"M118 340 Q 126 306 140 270 L250 270 Q 264 306 272 340Z",
+  joints:"M134 290 H256 M128 312 H262 M124 330 H266 M160 270 V290 M196 270 V290 M230 270 V290 M146 290 V312 M182 290 V312 M218 290 V312 M246 290 V312 M162 312 V330 M204 312 V330 M240 312 V330",
+  roof1:"M120 211 C 138 214 150 206 158 195 L232 195 C 240 206 252 214 270 211 L265 219 L125 219Z", edge1:"M120 211 C 138 214 150 206 158 195 M270 211 C 252 214 240 206 232 195",
+  roof2:"M142 160 C 158 162 168 151 175 138 L215 138 C 222 151 232 162 248 160 L244 167 L146 167Z", edge2:"M142 160 C 158 162 168 151 175 138 M248 160 C 232 162 222 151 215 138",
+  gable:"M180 138 L195 121 L210 138Z", shachi:"M183 118 c -4 -1 -6 -5 -3 -8 c 2 2 4 3 6 3 M207 118 c 4 -1 6 -5 3 -8 c -2 2 -4 3 -6 3",
+  posts:"M160 254 V270 M178 254 V270 M196 254 V270 M214 254 V270 M232 254 V270",
+  lat:"M162 226 V242 M167 226 V242 M172 226 V242 M190 226 V242 M195 226 V242 M200 226 V242 M218 226 V242 M223 226 V242 M228 226 V242 M187 168 V183 M192 168 V183 M198 168 V183 M203 168 V183"
+};
+const YW = [[158, 226, 18, 16, 0], [186, 226, 18, 16, .9], [214, 226, 18, 16, 1.6], [182, 168, 26, 15, .4]];
+const YAGURA = {
+ yagura:{n:"Yagura, la tour de guet", cat:"Japon", tone:"dark", top:"#070a16",
+  geo(W, H){ const k = Math.min(W / 390 * 1.15, H * .34 / 222), gx = W * .5, gy = H * .74; return {k, gx, gy, ox:gx - 195 * k, oy:gy - 340 * k, P:(x, y) => [gx + (x - 195) * k, gy + (y - 340) * k]}; },
+  init(s){ s.st = Array.from({length:130}, () => ({x:R(0, 1), y:Math.pow(Math.random(), 1.2) * .5, r:R(.3, 1.2), p:R(0, TAU), f:R(.5, 2)})); s.ff = Array.from({length:12}, () => ({x:R(0, 1), y:R(.74, .96), p:R(0, TAU), f:R(.3, .7)})); if (!YAGURA.yagura.path) YAGURA.yagura.path = Object.fromEntries(Object.entries(YP).map(([k, d]) => [k, new Path2D(d)])); },
+  base(c, W, H){ const {gy} = YAGURA.yagura.geo(W, H);
+    c.fillStyle = lin(c, 0, 0, 0, H, [[0, "#070a16"], [.42, "#18203d"], [.62, "#2a2d48"], [1, "#0d1120"]]); c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 80; i++) { c.fillStyle = `rgba(255,255,255,${R(.06, .3)})`; c.beginPath(); c.arc(R(0, W), Math.pow(Math.random(), 1.3) * H * .5, R(.2, .7), 0, TAU); c.fill(); }
+    const mx = W * .74, my = H * .2, mr = Math.min(W * .07, 30);
+    glow(c, mx, my, mr * 5, "239,230,207", .2); c.fillStyle = "#efe6cf"; c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.fill();
+    [[-.35, -.2, .16], [.3, .35, .11], [.15, -.45, .08]].forEach(([dx, dy, q]) => { c.fillStyle = "rgba(190,180,150,.35)"; c.beginPath(); c.arc(mx + dx * mr, my + dy * mr, mr * q, 0, TAU); c.fill(); });
+    ridge(c, W, H, (gy - H * .12) / H, H * .05, 3, 1.3, "#232a4c", .45); ridge(c, W, H, (gy - H * .07) / H, H * .045, 4.4, 2.6, "#1b2240", .4);
+    grain(c, W, H, 1400, "255,255,255", .03); },
+  fore(c, W, H){ const Y = YAGURA.yagura, {k, gx, gy, ox, oy} = Y.geo(W, H), P = Y.path;
+    c.fillStyle = "#121729"; c.beginPath(); c.moveTo(0, gy + H * .03); c.quadraticCurveTo(W * .25, gy - H * .015, gx, gy - 4); c.quadraticCurveTo(W * .78, gy + H * .005, W, gy + H * .025); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+    c.save(); c.translate(ox, oy); c.scale(k, k);
+    c.fillStyle = "#3a3b47"; c.fill(P.base); c.strokeStyle = "#272832"; c.lineWidth = 1.4; c.stroke(P.joints);
+    c.fillStyle = "#c9ccd6"; c.fillRect(146, 214, 98, 56); c.fillRect(164, 158, 62, 38);
+    c.fillStyle = "rgba(20,26,50,.22)"; c.fillRect(206, 214, 38, 40); c.fillRect(206, 158, 20, 38);
+    c.fillStyle = "#2b2724"; c.fillRect(146, 254, 98, 16); c.strokeStyle = "#1a1715"; c.lineWidth = 1.2; c.stroke(P.posts);
+    c.fillStyle = "#d98b3f"; YW.forEach(([x, y, w, h]) => c.fillRect(x, y, w, h)); c.strokeStyle = "#5a3a1a"; c.lineWidth = 1; c.stroke(P.lat);
+    c.fillStyle = "#1d2130"; c.fill(P.roof1); c.fill(P.roof2); c.strokeStyle = "#4d5576"; c.lineWidth = 1.2; c.stroke(P.edge1); c.stroke(P.edge2);
+    c.fillStyle = "#262b3d"; c.fill(P.gable); c.lineWidth = 1; c.stroke(P.gable); c.fillStyle = "#1d2130"; c.fillRect(183, 118, 24, 4);
+    c.strokeStyle = "#c9a45c"; c.lineWidth = 1.6; c.lineCap = "round"; c.stroke(P.shachi);
+    c.strokeStyle = "#2b2724"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(104, 250); c.lineTo(104, 342); c.stroke();
+    c.restore();
+    [[.06, .14], [.13, .1], [.2, .07], [.86, .12], [.93, .16], [.99, .09]].forEach(([x, h]) => pine(c, W * x, gy + H * .05 + h * H * .2, H * h, "#0b0f1d"));
+    c.fillStyle = lin(c, 0, gy + H * .04, 0, H, [[0, "rgba(13,17,32,0)"], [1, "#0b0f1c"]]); c.fillRect(0, gy + H * .04, W, H); },
+  draw(s, t, dt){ const {ctx:c, W, H} = s, Y = this, {k, gx, gy, ox, oy, P} = this.geo(W, H);
+    c.drawImage(s.layer("base", this.base), 0, 0, W, H);
+    s.st.forEach(o => { c.fillStyle = `rgba(255,255,255,${.2 + .8 * (.5 + .5 * Math.sin(t * o.f + o.p))})`; c.beginPath(); c.arc(o.x * W, o.y * H, o.r, 0, TAU); c.fill(); });
+    const bx = ((t * 13) % (W + 260)) - 130, by = H * .2 + Math.sin(t * .4) * H * .02; c.strokeStyle = "rgba(142,148,173,.8)"; c.lineWidth = 1.2; c.lineCap = "round";
+    [[0, 0, 1], [24, 9, .85]].forEach(([dx, dy, q]) => { const f = Math.sin(t * 5 + dx) * 2 * q; c.beginPath(); c.moveTo(bx + dx, by + dy); c.quadraticCurveTo(bx + dx + 5 * q, by + dy - 5 * q - f, bx + dx + 10 * q, by + dy); c.quadraticCurveTo(bx + dx + 15 * q, by + dy - 5 * q - f, bx + dx + 20 * q, by + dy); c.stroke(); });
+    const [ex, ey] = P(195, 176), L = Math.hypot(W, H), sw = Math.sin(t * TAU / 14) * .24;
+    c.save(); c.globalCompositeOperation = "lighter";
+    [[-.12 + sw, .15], [Math.PI + .12 - sw * .8, .1]].forEach(([a, al]) => { c.fillStyle = lin(c, ex, ey, ex + Math.cos(a) * L * .6, ey + Math.sin(a) * L * .6, [[0, `rgba(255,190,110,${al})`], [1, "rgba(255,190,110,0)"]]); c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + Math.cos(a - .16) * L, ey + Math.sin(a - .16) * L); c.lineTo(ex + Math.cos(a + .16) * L, ey + Math.sin(a + .16) * L); c.fill(); });
+    c.restore();
+    [[.36, .004, "201,210,238", .15, .07], [.5, .009, "170,180,215", .13, .08]].forEach(([dy, v, rgb, a, h], i) => drift(c, strip(s, "ym" + i, H * h, rgb, a, 8), t * v * W, gy - H * dy * .3, W, H * h));
+    c.drawImage(s.layer("fore", this.fore), 0, 0, W, H);
+    c.save(); c.globalCompositeOperation = "lighter";
+    const fl = t => .78 + .12 * Math.sin(t * 2.3) + .1 * Math.sin(t * 5.9);
+    glow(c, ...P(195, 234), 52 * k, "255,175,90", .16 * fl(t)); glow(c, ex, ey, 34 * k, "255,185,100", .22 * fl(t + 1));
+    YW.forEach(([x, y, w, h, d]) => { const [cx, cy] = P(x + w / 2, y + h / 2); glow(c, cx, cy, 20 * k, "255,190,110", .3 * fl(t + d)); });
+    c.restore();
+    c.save(); c.translate(ox, oy); c.scale(k, k);
+    c.save(); c.translate(262, 216); c.rotate(Math.sin(t * 1.85) * .1); c.strokeStyle = "#6b5a44"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 10); c.stroke(); c.fillStyle = "#f2a64e"; c.beginPath(); c.ellipse(0, 18, 6, 8.5, 0, 0, TAU); c.fill(); c.fillStyle = "#2b2724"; c.fillRect(-3.5, 8.5, 7, 2); c.fillRect(-3.5, 25.5, 7, 2); c.globalCompositeOperation = "lighter"; glow(c, 0, 18, 26, "255,170,80", .35 * fl(t + 2)); c.restore();
+    c.save(); c.translate(105, 256); const fw = Math.sin(t * 2.6); c.transform(1, fw * .12, 0, 1, 0, 0); c.scale(.9 + .1 * Math.cos(t * 2.6), 1); c.fillStyle = "#b8392a"; c.fillRect(0, 0, 13, 50); c.strokeStyle = "#f3e9dc"; c.lineWidth = 1.2; c.beginPath(); c.arc(6.5, 14, 4, 0, TAU); c.stroke(); c.restore();
+    c.restore();
+    c.save(); c.globalCompositeOperation = "lighter"; s.ff.forEach(o => { const a = .1 + .9 * Math.pow(Math.max(0, Math.sin(t * o.f * 2 + o.p)), 3); glow(c, (o.x + Math.sin(t * .2 + o.p) * .02) * W, (o.y + Math.cos(t * .25 + o.p) * .01) * H, 12, "255,200,120", a * .8); }); c.restore();
+    drift(c, strip(s, "ym2", H * .09, "190,200,235", .11, 8), -t * .006 * W, gy + H * .02, W, H * .09); }}
+};
 const SCENES = {
  ...LEGENDES,
+ ...YAGURA,
  encre:{n:"Encre", cat:"Japon", tone:"light", top:"#f3ede2",
   init(s){ s.blooms = []; s.next = 0; },
   base(c, W, H){ c.fillStyle = "#f3ede2"; c.fillRect(0, 0, W, H); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(120,100,70,${R(.015, .05)})`; c.fillRect(R(0, W), R(0, H), R(.5, 1.6), R(.5, 1.6)); }
