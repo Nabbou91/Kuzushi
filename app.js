@@ -166,7 +166,11 @@ const SFX = {
   /* check-in, pesée : la clochette de verre du vent */
   chime:() => play(() => { furin(YO[12] * 2, 0, .08); furin(YO[14] * 2, .14, .065); })
 };
-function keepAwake(){ try { if (!wake && navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { wake = w; w.addEventListener?.("release", () => { wake = null; }); }).catch(() => {}); } catch {} }
+function keepAwake(){ try { if (!wake && navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { wake = w; w.addEventListener?.("release", () => { wake = null; }); }).catch(() => {}); } catch {} }
+/* Écran allumé tant qu'une séance de salle, de cardio ou de mobilité est ouverte, ou qu'un chrono tourne.
+   iOS rend le verrou dès que l'app passe en arrière-plan : on le reprend au retour. */
+function wakeWanted(){ const x = state.tab === "seances" && state.sub && S(state.sub), t = $("#timer"); return !!run || (t && !t.hidden) || !!(x && ["salle", "cardio", "mobilite"].includes(x.type)); }
+function wakeSync(){ if (document.hidden) return; if (wakeWanted()) keepAwake(); else if (wake) { try { wake.release(); } catch {} wake = null; } }
 function startRest(sec, label, next = false){
   audio(); keepAwake();
   $("#timer").style.setProperty("--tc", colOf(cs()));
@@ -182,7 +186,7 @@ function tickTimer(){
   el.querySelector(".arc").setAttribute("stroke-dasharray", `${(C * pct).toFixed(1)} ${C.toFixed(1)}`);
   if (left <= 0 && !timer.done) { timer.done = true; el.classList.add("done"); beep(3); }
 }
-function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; }
+function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; wakeSync(); }
 
 /* ============================== SÉANCES GUIDÉES (cardio, mobilité) ============================== */
 let run = null;
@@ -214,7 +218,7 @@ function drawRunner(full){
   $("#rarc").setAttribute("stroke-dasharray", `${(C * (remain() / 1000 / ph.s)).toFixed(1)} ${C.toFixed(1)}`);
   const cr = $("#rcur"); if (cr) cr.style.setProperty("--p", ((1 - remain() / 1000 / ph.s) * 100).toFixed(1) + "%");
 }
-function stopRunner(){ if (run) clearInterval(run.iv); run = null; $("#runner")?.remove(); }
+function stopRunner(){ if (run) clearInterval(run.iv); run = null; $("#runner")?.remove(); wakeSync(); }
 
 /* ============================== SAISIE DES SÉRIES ============================== */
 const standalone = () => window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
@@ -573,7 +577,7 @@ function shell(){
   document.addEventListener("touchend", swipeEnd, {passive:true});
   document.addEventListener("touchcancel", swipeEnd, {passive:true});
   addEventListener("pagehide", flush);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); if (state.tab === "jour" && !$("#scrim")) render(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); if (state.tab === "jour" && !$("#scrim")) render(); } });
 }
 /* Lancement : l'ensō se peint d'un seul geste, puis l'app apparaît. Une fois par ouverture. */
 function intro(){

@@ -33,6 +33,7 @@ function render(){
   if (hd && document.body.classList.contains("bg-on") && !state.sub && !state.mode && !hd.querySelector(".peek")) hd.insertAdjacentHTML("beforeend", `<button class="peek" data-act="peek" aria-label="Contempler le fond">${I.eye || ""}</button>`);
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
+  if (typeof wakeSync === "function") wakeSync();
 }
 function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrollY; state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); scrollTo(0, 0); enterFx(tabChange); }
 /* ============================== ANIMATIONS ==============================
