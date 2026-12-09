@@ -5,7 +5,7 @@
    Les fiches « à retravailler » ne s'espacent pas au-delà de 3 jours. La série compte les semaines, pas les jours :
    un jour manqué ne casse rien. */
 const REV_MAX = 8, IV_MAX = 90;
-const allFiches = () => VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));
+const allFiches = () => (typeof vSync === "function" && vSync(), VIDEOS).flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));
 /* sr : {due, iv (jours), n (révisions), last, g (dernière note : 0 difficile, 1 moyen, 2 facile)} */
 const srOf = k => vk(k).sr || null;
 function srDue(k){ const x = vk(k), sr = x.sr; if (sr) return sr.due; return x.seen && x.seen < today() ? x.seen : x.seen ? addDays(x.seen, 1) : null; }

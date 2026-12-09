@@ -155,6 +155,7 @@ function renderSeances(){
   if (s === "techniques") return renderTechs();
   if (s === "videos") return renderVideos();
   if (s && s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
+  if (s === "import") return renderImport();
   if (s && s.startsWith("fiche:")) { const [, id, i] = s.split(":"); return renderFiche(id, i); }
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--salle)");

@@ -87,7 +87,7 @@ const VIDEOS = [
      test:"Weave : bras sous sa jambe, puis son coude collé à ton genou"}
    ]}
 ];
-const vidOf = id => VIDEOS.find(v => v.id === id);
+const vidOf = id => { if (typeof vSync === "function") vSync(); return VIDEOS.find(v => v.id === id); };
 const vidUrl = (v, t) => v.src === "bilibili" ? `https://www.bilibili.com/video/${v.bv}/${t ? `?t=${Math.max(0, t - 2)}` : ""}` : v.url;
 /* À tester au prochain cours : un point choisi dans une fiche, et réussi / tenté / pas eu l'occasion après le cours */
 const VT = () => P().vtest || null;
@@ -107,11 +107,13 @@ function vtCard(d = wday()){
     <div class="seg vt-r" role="group" aria-label="Résultat">${[["ok", "Réussi"], ["try", "Tenté"], ["no", "Pas eu l'occasion"]].map(([k, l]) => `<button data-act="vt-res" data-d="${d}" data-v="${k}" aria-pressed="${g.r === k}">${l}</button>`).join("")}</div></div>`;
 }
 function renderVideos(){
+  if (typeof vSync === "function") vSync();
   view().innerHTML = backTo("seances", "Séances") + H("Mes vidéos", "Les vidéos que tu étudies, en fiches. Chaque détail ouvre la vidéo au bon moment.") + `
     ${typeof revCard === "function" ? revCard() : ""}
     ${VT() ? vtCard(today()) || `<div class="card vt"><span class="eyebrow">À tester au prochain cours</span><p class="vt-t">${esc(vidOf(VT().v)?.ch[VT().c]?.test || "")}</p></div>` : ""}
     <div class="list" style="margin-top:12px">${VIDEOS.map(v => `<button class="li" data-act="go" data-tab="seances" data-sub="video:${v.id}"><span class="ic" style="--k:var(--tapis)">${I.play}</span><span><b>${esc(v.n)}</b><span>${esc(v.a)} · ${Math.round(v.dur / 60)} min · ${v.ch.length} fiches</span></span><span></span></button>`).join("")}</div>
-    <p class="small" style="margin-top:12px">Les nouvelles fiches arrivent avec les mises à jour de l'app.</p>`;
+    <button class="btn block sec" style="margin-top:12px" data-act="c-add">${I.add}Ajouter un cours</button>
+    <p class="small" style="margin-top:8px">Gratuit : la vidéo reste sur ton téléphone, les fiches arrivent en fichier, préparées avec Claude.</p>`;
 }
 function renderVideo(id){
   const v = vidOf(id); if (!v) { state.sub = "videos"; return renderVideos(); }
@@ -125,7 +127,9 @@ function renderVideo(id){
     ${favs || n("retravailler") ? `<div class="chips" style="margin-top:10px"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${n("retravailler") ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${n("retravailler")}</button>` : ""}</div>` : ""}
     <div class="vch">${L.map(({c, i, k}) => { const x = vk(k), st = vkStatus(k), isT = T && T.v === v.id && T.c === i, cap = capUrl[k];
       return `<button class="card vc vrow" id="vc${i}" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i}">${cap ? `<img class="vc-img" src="${cap}" alt="">` : `<span class="vc-n">${i + 1}</span>`}<span><b>${esc(c.n)}</b><small>${esc(c.pos)} · ${mmss(c.t)}${isT ? " · à tester" : ""}</small><em style="--k:${VST[st][1]}">${VST[st][0]}${x.note ? " · note" : ""}</em></span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${I.chev}</button>`; }).join("")}</div>
-    <p class="small">Fiches écrites à partir des sous-titres (${esc(v.lang)}). Touche une fiche pour l'étudier avec son extrait en boucle.</p>`;
+    <p class="small">Fiches écrites à partir des sous-titres (${esc(v.lang)}). Touche une fiche pour l'étudier avec son extrait en boucle.</p>
+    ${v.local ? `<div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="c-share" data-k="${v.id}">${I.share}Partager les fiches</button><button class="btn sm line" data-act="c-del-ask" data-k="${v.id}">${I.trash}Retirer le cours</button></div>
+      <p class="small">Le partage envoie les fiches, jamais la vidéo : chaque partenaire choisit son propre fichier vidéo.</p>` : ""}`;
   vLocalCheck(v.id); capLoad(v);
 }
 
@@ -161,7 +165,7 @@ async function vSave(id, file){
 async function vAt(id, t){
   const v = vidOf(id), b = await vBlob(id);
   if (!b) { openSheet(`<h2>Avance à ${mmss(t)}</h2><p class="small">Le passage commence à ${mmss(t)} dans la vidéo. Pour la lancer directement au bon moment, choisis une fois le fichier vidéo en haut de cette page.</p>
-    <a class="btn block sec" style="margin-top:12px" href="${vidUrl(v, t)}" target="_blank" rel="noopener">Ouvrir sur Bilibili</a>`); return; }
+    ${vidUrl(v, t) ? `<a class="btn block sec" style="margin-top:12px" href="${vidUrl(v, t)}" target="_blank" rel="noopener">Ouvrir sur Bilibili</a>` : ""}`); return; }
   vPlayer(v, b, t);
 }
 function vPlayer(v, blob, t){

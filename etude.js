@@ -40,6 +40,7 @@ function renderFiche(id, i){
     ${sec("Détails de l'instructeur", li(c.instr))}
     ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "")}
     ${sec("Réactions de l'adversaire", li(c.react))}
+    ${sec("À vérifier", c.doute?.length ? `<ul class="fs-l fs-dt">${c.doute.map(([tx, t]) => `<li>${esc(tx)}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul><p class="small">Claude n'en était pas sûr. Regarde le passage et garde ce que tu reconnais.</p>` : "")}
     ${sec("Enchaînements", li(c.next))}
     ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
       <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
@@ -183,6 +184,7 @@ function segAdj(n, d){
 
 /* Dans « Mes techniques » : les fiches des vidéos déjà travaillées, avec leur statut, à un tap de leur extrait. */
 function vkWorked(){
+  if (typeof vSync === "function") vSync();
   const L = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)}))).filter(z => vkStatus(z.k) !== "apprendre" || vk(z.k).fav);
   if (!L.length) return "";
   return `<section class="sec"><h2>Fiches des vidéos</h2><div class="list">${L.map(({v, c, i, k}) => { const st = vkStatus(k);

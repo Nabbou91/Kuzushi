@@ -935,7 +935,7 @@ body.studying .peek{display:none}
 .fk-nav .btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;text-align:left}
 .fk-nav .nx{justify-content:flex-end}.fk-nav .nx span{text-align:right}.fk-nav svg{width:16px;height:16px;flex:0 0 auto}
 .vrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.vrow>span:nth-of-type(1),.vrow>span:not(.vc-n){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vrow>span:not(.vc-n){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .vrow b{font-size:16px}.vrow small{font-size:13px;color:var(--ink2)}
 .vrow em{font-style:normal;font:600 12px var(--t);color:var(--k)}
 .vrow>svg{width:16px;height:16px;color:var(--ink3);flex:0 0 auto}
@@ -951,3 +951,13 @@ body.studying .peek{display:none}
 .rv-a li span{display:block;padding:10px 12px;border-radius:12px;background:var(--s2);font-size:15px;line-height:1.4}
 .rv-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rv-g .btn{flex-direction:column;height:auto;min-height:58px;padding:8px 6px;gap:2px}.rv-g b{font-size:15px}.rv-g small{font-size:12px;font-weight:500;opacity:.8}
+/* ---------- Ajouter un cours (2.35) ---------- */
+.ca-steps{margin:14px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:10px}.ca-steps b{display:block;font-size:15px}.ca-steps span{display:block;font-size:14px;color:var(--ink2);line-height:1.4}
+.ci{padding:14px 16px;display:flex;flex-direction:column;gap:10px}.ci.off{opacity:.55}
+.ci-h{display:flex;align-items:center;gap:12px}.ci-h>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ci-h b{font-size:16px}.ci-h small{font-size:13px;color:var(--ink2)}
+.ci-i{margin:0;font:600 15px/1.4 var(--t)}
+.ci-d{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}.ci-d i{font-style:normal;font:600 12px var(--t);color:var(--tapis);margin-right:8px}
+.ci-dt{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;border:1px dashed color-mix(in srgb,var(--warn) 60%,transparent);font-size:14px;line-height:1.4}
+.ci-dt em{display:block;font-style:normal;font:600 12px var(--t);color:var(--warn-ink);margin-bottom:2px}
+.ci-dt.ok{border-style:solid;border-color:var(--tapis)}.ci-dt.no{opacity:.5}
+.fs-dt li{color:var(--ink2)}

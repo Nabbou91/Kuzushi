@@ -446,6 +446,16 @@ function onClick(e){
     /* vidéos */
     case "v-at": vAt(k, +v); break;
     case "fk-at": fkAt(k, +v); break;
+    case "c-add": courseAddSheet(); break;
+    case "c-paste": coursePasteSheet(); break;
+    case "c-paste-go": { const err = courseOpen($("#c-txt")?.value || ""); if (err) { const e = $("#c-err"); if (e) e.textContent = err; } break; }
+    case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }
+    case "ci-dz": { const [i, j, d] = v.split(":"); const cur = state.cimp.dz[+i][+j], nv = d === "1"; state.cimp.dz[+i][+j] = cur === nv ? null : nv; render(); break; }
+    case "c-pub": coursePublish(courseFromImport()); break;
+    case "c-cancel": state.cimp = null; go("seances", "videos"); break;
+    case "c-share": courseShare(k); break;
+    case "c-del-ask": openSheet(`<h2>Retirer ce cours ?</h2><p class="small">Les fiches disparaissent de ce téléphone. Tes notes, statuts et révisions sont gardés, et reviennent si tu réimportes le cours. La vidéo reste sur le téléphone jusqu'à ce que tu la retires.</p><button class="btn block" style="margin-top:12px" data-act="c-del" data-k="${esc(k)}">Retirer le cours</button>`); break;
+    case "c-del": closeSheet(); courseDelete(k); break;
     case "rv-show": case "rv-grade": revAct(a, v); break;
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;
@@ -683,6 +693,7 @@ function onChange(e){
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }
+  if (t.dataset.cfile) { const f = t.files?.[0]; t.value = ""; if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Redemande à Claude le fichier de fiches en suivant la consigne du kit, puis réessaie.</p>`); }); return; }
   if (t.dataset.vfile) { const f = t.files?.[0], id = t.dataset.vfile; t.value = ""; if (f) vSave(id, f); return; }
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
