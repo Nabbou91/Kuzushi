@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.19.1";
+const VERSION = "2.20.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -403,7 +403,7 @@ function promptCoach(q, extra = ""){
     if (s.type === "salle") return `${d.date} salle ${s.name} (forme ${d.forme || "normal"}) : ` + exsToday(s, d).map(ex => { const a = doneSets(d, ex); return a.length ? ex.n + " " + a.map(x => (noLoad(ex) ? "" : x.kg + "×") + x.r + (x.rir != null ? " R" + x.rir : "")).join(", ") : ""; }).filter(Boolean).join(" ; ");
     return `${d.date} ${s.name}${d.minutes ? " " + d.minutes + " min" : ""}${d.rpe ? ", RPE " + d.rpe : ""}${d.tags?.length ? ", thèmes " + d.tags.join("/") : ""}${d.notes ? ", notes : " + String(d.notes).slice(0, 240) : ""}${d.watch?.avg ? `, FC moy. ${d.watch.avg} max ${d.watch.max}` : ""}`; }).filter(Boolean).join("\n");
   const ls = loadStats(), rd = readiness(checkin());
-  return `${profileText()}\n${rd != null ? `Forme ce matin : ${f1(rd)}/5 (sommeil ${sleepOf(checkin()) != null ? hh(sleepOf(checkin())) : "?"}, fraîcheur ${checkin().fresh}, énergie ${checkin().energy}${checkin().stress ? `, stress ${checkin().stress} sur 5 où 5 = aucun` : ""}).\n` : ""}${ygText()}Charge d'entraînement (sRPE) : ${n0(ls.acute)} UA sur 7 jours, moyenne ${n0(ls.chronic)} UA par semaine sur 4 semaines${ls.ratio != null ? `, ratio ${f1(ls.ratio)}` : ""}.\nNutrition : environ ${n0(kcalFor(new Date().getDay()))} kcal et ${protFor()} g de protéines par jour. Semaine ${blockWeek()} de mon bloc de 12 semaines (décharge en semaine 7). Ma salle suit une double progression avec reps en réserve.\n${extra}\nDernières séances :\n${recent || "aucune notée"}\n\nMa question : ${q}\n\nRéponds en français, court et concret.`;
+  return `${profileText()}\n${rd != null ? `Forme ce matin : ${f1(rd)}/5 (sommeil ${sleepOf(checkin()) != null ? hh(sleepOf(checkin())) : "?"}, ${ckText(checkin())}).\n` : ""}${ygText()}Charge d'entraînement (sRPE) : ${n0(ls.acute)} UA sur 7 jours, moyenne ${n0(ls.chronic)} UA par semaine sur 4 semaines${ls.ratio != null ? `, ratio ${f1(ls.ratio)}` : ""}.\nNutrition : environ ${n0(kcalFor(new Date().getDay()))} kcal et ${protFor()} g de protéines par jour. Semaine ${blockWeek()} de mon bloc de 12 semaines (décharge en semaine 7). Ma salle suit une double progression avec reps en réserve.\n${extra}\nDernières séances :\n${recent || "aucune notée"}\n\nMa question : ${q}\n\nRéponds en français, court et concret.`;
 }
 /* Réponse collée : on prend le premier bloc JSON qui contient "kuzushi". */
 function parseAI(txt){
@@ -468,8 +468,11 @@ const CHECK = [["fresh","Fraîcheur",["Très courbaturé","Courbaturé","Moyen",
 const SLEEPS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
 const sleepScore = c => c?.sleepH != null ? (c.sleepH < 5.25 ? 1 : c.sleepH < 6.25 ? 2 : c.sleepH < 7.25 ? 3 : c.sleepH < 7.75 ? 4 : 5) : c?.sleep || null;
 const checkin = (d = today()) => (DB.checkins || {})[d] || null;
-const ckDone = c => !!c && sleepScore(c) != null && c.fresh && c.energy && (c.stress || c.sleepH == null);
-const readiness = c => { if (!ckDone(c)) return null; const v = [sleepScore(c), c.fresh, c.energy, c.stress].filter(Boolean); return v.reduce((a, b) => a + b, 0) / v.length; };
+/* Bilan du matin : sommeil (heures) + forme ressentie de 1 à 5. Avant la 2.20 : fraîcheur, énergie, stress (encore lus). */
+const FORME = ["À plat", "Fatigué", "Moyen", "Bien", "Au top"];
+const ckDone = c => !!c && sleepScore(c) != null && (!!c.forme || (!!c.fresh && !!c.energy && (!!c.stress || c.sleepH == null)));
+const readiness = c => { if (!ckDone(c)) return null; if (c.forme) return (sleepScore(c) + 2 * c.forme) / 3; const v = [sleepScore(c), c.fresh, c.energy, c.stress].filter(Boolean); return v.reduce((a, b) => a + b, 0) / v.length; };
+const ckText = c => c.forme ? `forme ${c.forme} sur 5 (${FORME[c.forme - 1].toLowerCase()})` : `fraîcheur ${c.fresh}, énergie ${c.energy}${c.stress ? `, stress ${c.stress} sur 5 où 5 = aucun` : ""}`;
 const lowReady = () => { const r = readiness(checkin()); return r != null && r <= 2.34; };
 function readyAvg(days = 7){ const v = []; for (let i = 0; i < days; i++) { const r = readiness(checkin(addDays(today(), -i))); if (r != null) v.push(r); } return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 

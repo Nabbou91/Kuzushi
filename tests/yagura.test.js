@@ -16,7 +16,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.waitForTimeout(200);
   if (await p.evaluate(() => ygState().etat) !== null) fail('état sans bilan');
   // bilan du matin : 6 h, fraîcheur 2, énergie 3, stress 3
-  await p.click('[data-act="ck"][data-f="sleepH"][data-v="6"]'); await p.click('[data-act="ck"][data-f="fresh"][data-v="2"]'); await p.click('[data-act="ck"][data-f="energy"][data-v="3"]'); await p.click('[data-act="ck"][data-f="stress"][data-v="3"]');
+  await p.click('[data-act="ck"][data-f="sleepH"][data-v="6"]'); await p.click('[data-act="ck"][data-f="forme"][data-v="3"]');
   await p.waitForTimeout(900);
   const st = await p.evaluate(() => ({e:ygState().etat, s:ygState().sig.S.map(x => x.k), d:ygDecisions().map(d => d.id + (d.on ? '' : '(off)'))}));
   console.log('état', st.e, '| signaux', st.s.join(','), '| décisions', st.d.join(' '));

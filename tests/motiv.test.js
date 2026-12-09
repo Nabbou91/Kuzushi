@@ -1,4 +1,4 @@
-// Motivation : semaines tenues d'affilée, jalons annoncés une fois, principe du jour
+// Régularité : semaines tenues d'affilée ; plus de jalons ni de principe du jour
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-M';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -16,18 +16,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
       else if (s.type === "combat") DB.logs[logId(d, s.id)] = {kind:s.id, date:d, rpe:7, minutes:90}; }); } };
     const mon = mondayOf(today()); fill(addDays(mon, -42), .3); for (let k = 5; k >= 1; k--) fill(addDays(mon, -7 * k), 1); fill(mon, 1, today()); DB.meta.miles = {}; persist(); render(); });
   await p.waitForTimeout(500);
-  const st = await p.evaluate(() => ({s:weekStreak(), v:mileVals(), m:DB.meta.miles, pr:principe()[0]}));
-  console.log('série', st.s.n, st.s.marks.join(''), JSON.stringify(st.s.cur), '| valeurs', JSON.stringify(st.v), '| jalons', Object.keys(st.m).join(','), '| principe', st.pr);
-  if (st.s.n !== 5) fail('série attendue 5, reçu ' + st.s.n);
-  if (!st.m.s50 || !st.m.t25 || !st.m.w4 || st.m.s100) fail('jalons faux');
-  if (/Jalon/.test(await p.textContent('#toast').catch(() => ''))) fail('les jalons déjà acquis ne doivent pas s\'annoncer au premier passage');
-  if (!await p.locator('.principe').count()) fail('principe absent');
-  await p.locator('.principe').scrollIntoViewIfNeeded(); await p.screenshot({path:OUT + '0-principe.png'});
-  // un nouveau jalon s'annonce
-  await p.evaluate(() => { delete DB.meta.miles.s50; render(); }); await p.waitForTimeout(1700);
-  const tt = await p.textContent('#toast').catch(() => ''); console.log('toast', tt); if (!/Jalon : 50 séances/.test(tt)) fail('jalon non annoncé');
+  const st = await p.evaluate(() => weekStreak());
+  console.log('série', st.n, st.marks.join(''), JSON.stringify(st.cur));
+  if (st.n !== 5) fail('série attendue 5, reçu ' + st.n);
+  if (await p.locator('.principe, .tips').count()) fail('principe ou conseils du jour encore affichés');
   await p.evaluate(() => go("progres", null)); await p.waitForTimeout(400);
+  if (!await p.locator('.streak').count()) fail('carte des semaines tenues absente');
+  if (await p.locator('.miles').count()) fail('jalons encore affichés');
   await p.screenshot({path:OUT + '1-progres.png'}); await ov('progres');
-  await p.locator('.miles').scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await p.screenshot({path:OUT + '2-jalons.png'});
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

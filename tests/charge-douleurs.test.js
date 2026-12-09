@@ -15,8 +15,8 @@ const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-1
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   await p.screenshot({path:OUT + '1-jour-avant.png'});
-  for (const [f, v] of [['sleepH',5.5],['fresh',2],['energy',3],['stress',3]]) await p.click(`[data-act="ck"][data-f="${f}"][data-v="${v}"]`);
-  await p.click('[data-act="ck-edit"]'); await p.click('[data-act="ck"][data-f="energy"][data-v="2"]');
+  for (const [f, v] of [['sleepH',5.5],['forme',3]]) await p.click(`[data-act="ck"][data-f="${f}"][data-v="${v}"]`);
+  await p.click('[data-act="ck-edit"]'); await p.click('[data-act="ck"][data-f="forme"][data-v="2"]');
   await p.click('[data-act="pain-new"]'); await p.waitForTimeout(150);
   await p.click('.body .hot[data-v="genou"] circle >> nth=0'); await p.click('[data-act="pain-side"][data-v="gauche"]'); await p.click('[data-act="pain-lv"][data-v="6"]');
   await p.screenshot({path:OUT + '2-douleur.png'}); await ov('douleur');

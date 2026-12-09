@@ -782,7 +782,7 @@ body[data-yg="1"] #aura{display:none}
 .yg-two{display:flex;gap:6px;flex:0 0 auto}.yg-btn.solid.sm{min-height:36px;padding:0 14px;font-size:14px}
 .yg-dh b{flex:1;min-width:0}.yg-tag{flex:0 0 auto;white-space:nowrap}
 .screen:has(>.yg-page){padding-bottom:0}.yg-page{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 112px + var(--vgap,0px))}
-/* Motivation : semaines tenues, jalons, principe du jour */
+/* Régularité : semaines tenues */
 .streak{margin-top:10px}
 .streak-h{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
 .streak-h b{display:block;font:700 30px/1 var(--t);margin-top:4px}.streak-h b small{font-size:14px;font-weight:500;color:var(--ink2);margin-left:4px}
@@ -790,17 +790,6 @@ body[data-yg="1"] #aura{display:none}
 .streak-m i{display:block;width:7px;border-radius:3px;height:22px;background:var(--s3)}
 .streak-m i.m-y{background:var(--tapis);height:30px}.streak-m i.m-c{background:none;box-shadow:inset 0 0 0 1.5px var(--tapis);height:30px}.streak-m i.m-x{opacity:.35;height:14px}
 .streak .small{margin-top:10px}
-.miles{display:flex;flex-direction:column;gap:16px}
-.mile{display:flex;flex-direction:column;gap:8px}.mile+.mile{padding-top:16px;border-top:1px solid var(--line)}
-.mile-h{display:flex;justify-content:space-between;align-items:baseline}.mile-h span{font-weight:600}.mile-h b{font:700 20px var(--t)}
-.mile-seals{display:flex;flex-wrap:wrap;gap:6px}
-.seal{min-width:38px;height:30px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font:600 13px var(--t);color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line)}
-.seal.on{background:#b8352a;color:#fbefe0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15),0 1px 0 rgba(255,255,255,.2) inset;font-family:var(--mincho,serif)}
-.mile-bar{height:6px;border-radius:3px;background:var(--s3);overflow:hidden}.mile-bar i{display:block;height:100%;background:var(--tapis);border-radius:3px}
-.mile small{font-size:13px;color:var(--ink2)}
-.principe{margin:0;padding:18px 18px 18px 20px;border-left:3px solid #b8352a;background:var(--s1);border-radius:0 var(--r-card) var(--r-card) 0}
-.principe figcaption{font:600 12px var(--t);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px}
-.principe blockquote{margin:0;font:400 17px/1.45 var(--mincho,serif);color:var(--ink);text-wrap:pretty}.principe blockquote b{font-weight:700}
 
 /* Saisie après coup */
 .quick{margin-top:12px;display:flex;flex-direction:column;gap:12px}
