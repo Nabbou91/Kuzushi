@@ -156,6 +156,7 @@ function renderSeances(){
   if (s === "videos") return renderVideos();
   if (s && s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
   if (s === "import") return renderImport();
+  if (s === "analyse") return renderAnalyse();
   if (s && s.startsWith("fiche:")) { const [, id, i] = s.split(":"); return renderFiche(id, i); }
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--salle)");
@@ -522,6 +523,7 @@ function renderProgres(){
 const MENU = [
   ["moi","Mon profil","Âge, taille, poids, bloc, compét",I.user,"var(--salle)"],
   ["ia","Claude ou ChatGPT","Ton assistant pour les conseils et les programmes",I.claude,"var(--jjb)"],
+  ["gemini","Clé Gemini","Pour créer des fiches à partir d'un lien YouTube",I.play,"var(--tapis)"],
   ["montre","Apple Watch","Le raccourci qui envoie tes données",I.watch,"var(--red)"],
   ["comp","Compétition","Date, catégorie, préparation, check-list",I.flame,"var(--red)"],
   ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],
@@ -574,6 +576,7 @@ function renderProfil(){
         <button class="btn block sec" style="margin-top:8px" data-act="new-block">Nouveau bloc, sans reprise</button>
       </div></section>`;
   }
+  else if (s === "gemini") renderGemKey();
   else if (s === "ia") {
     view().innerHTML = B + H("Claude ou ChatGPT", "Kuzushi prépare ta demande avec ton profil et ta semaine, puis ouvre ton assistant. C'est gratuit : tu utilises ton propre compte.") + `
       <div class="card"><div class="field"><label>Ton assistant</label>${seg("pf-ai", p.ai, [["claude","Claude"],["chatgpt","ChatGPT"]])}</div></div>

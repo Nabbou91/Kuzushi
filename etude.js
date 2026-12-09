@@ -20,7 +20,7 @@ function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e 
 function renderFiche(id, i){
   const v = vidOf(id); i = +i; if (!v || !v.ch[i]) { state.sub = "videos"; return renderVideos(); }
   if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
-  const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id], T = VT(), isT = T && T.v === v.id && T.c === i;
+  const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id] || !!v.yt, T = VT(), isT = T && T.v === v.id && T.c === i;
   const pr = vtStats(v.id, i), cap = capUrl[k];
   const sec = (t, body) => body ? `<section class="fs"><h2>${t}</h2>${body}</section>` : "";
   const li = a => a?.length ? `<ul class="fs-l">${a.map(z => `<li>${esc(z)}</li>`).join("")}</ul>` : "";
@@ -44,6 +44,7 @@ function renderFiche(id, i){
     ${sec("Enchaînements", li(c.next))}
     ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
       <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
+    ${fkHist(x)}
     <section class="fs"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
     <div class="fk-nav">${i > 0 ? `<button class="btn sec" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i - 1}">${I.back}<span>${esc(v.ch[i - 1].n)}</span></button>` : "<span></span>"}
       ${i < v.ch.length - 1 ? `<button class="btn sec nx" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i + 1}"><span>${esc(v.ch[i + 1].n)}</span>${I.chev}</button>` : "<span></span>"}</div>
@@ -54,27 +55,31 @@ function renderFiche(id, i){
 /* ---------- Lecteur de l'extrait ----------
    Posé hors de la page (qui est redessinée à chaque action) : la lecture ne s'interrompt pas quand on change un statut. */
 const I_REPLAY = sv('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>');
-const VS = {vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0};
+const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0};
 const vsRoute = () => { const m = state.tab === "seances" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
 function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; document.body.classList.remove("studying"); }
 async function vStudySync(){
   const r = vsRoute(); if (!r || !r.v) return vsClose();
   const blob = await vBlob(r.v.id), r2 = vsRoute(); if (!r2 || r2.v !== r.v || r2.i !== r.i) return;
-  if (!blob) return vsClose();
+  /* Le fichier sur le téléphone passe en premier (hors ligne, images) ; sinon, un cours YouTube se lit dans le lecteur officiel. */
+  const kind = blob ? "file" : r.v.yt ? "yt" : null;
+  if (!kind) return vsClose();
   let el = document.getElementById("vstudy");
-  if (!el || VS.vid !== r.v.id) {
-    vsClose(); el = document.createElement("div"); el.id = "vstudy"; el.className = "vstudy";
-    const url = (vPlayer.urls ||= {})[r.v.id] ||= URL.createObjectURL(blob);
-    el.innerHTML = `<video src="${url}" playsinline preload="auto"></video>
+  if (!el || VS.vid !== r.v.id || VS.kind !== kind) {
+    vsClose(); el = document.createElement("div"); el.id = "vstudy"; el.className = "vstudy" + (kind === "yt" ? " is-yt" : "");
+    const media = kind === "file" ? `<video src="${(vPlayer.urls ||= {})[r.v.id] ||= URL.createObjectURL(blob)}" playsinline preload="auto"></video>` : `<div class="vs-yt"><div id="vs-ytp"></div></div>`;
+    el.innerHTML = `${media}
       <div class="vs-prog" aria-hidden="true"><i></i></div>
       <div class="vs-bar"><button data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button>
         <button data-act="vs-loop" aria-pressed="true">Boucle</button><button data-act="vs-rate">1×</button><button data-act="vs-full" aria-pressed="false">Entière</button>
-        <button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}</button></div>
+        ${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}</button>` : `<span></span>`}</div>
       <div class="vs-time"><span class="vs-t">0:00</span><span class="vs-seg"></span><button data-act="vs-adj">Ajuster</button></div>`;
-    document.body.appendChild(el); VS.vd = el.querySelector("video"); VS.vid = r.v.id;
+    document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
+    if (kind === "file") { VS.vd = el.querySelector("video");
+      VS.vd.addEventListener("click", () => vsToggle());
+      VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
+    else VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v.yt);
     VS.vd.addEventListener("play", vsUi); VS.vd.addEventListener("pause", vsUi);
-    VS.vd.addEventListener("click", () => vsToggle());
-    VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true});
     requestAnimationFrame(vsTick);
   }
   document.body.classList.add("studying");
@@ -82,6 +87,35 @@ async function vStudySync(){
   if (VS.key !== k) { const [s, e] = vsBounds(r.v, r.i); Object.assign(VS, {key:k, s, e, loops:0}); vsSeek(s, true); }
   vsUi(); vsPad();
 }
+/* ---------- Lecteur YouTube ----------
+   Le lecteur officiel (rien n'est téléchargé), habillé avec les commandes de Kuzushi : même boucle, mêmes boutons.
+   Il imite la petite partie de <video> dont le lecteur a besoin (currentTime, paused, play, pause, vitesse, événements). */
+let ytApi = null;
+function ytLoad(){ return ytApi ||= new Promise(ok => { if (window.YT?.Player) return ok(window.YT);
+  const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev?.(); ok(window.YT); };
+  const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.onerror = () => { ytApi = null; toast("YouTube ne répond pas : vérifie la connexion."); }; document.head.appendChild(sc); }); }
+function ytPlayer(host, id){
+  const L = {}, emit = ev => (L[ev] || []).forEach(f => f()), box = host.parentElement; let p = null, ready = false, want = null, t0 = 0, rate = 1;
+  const w = {
+    readyState:0, videoWidth:0,
+    get currentTime(){ return ready ? p.getCurrentTime() || 0 : t0; },
+    set currentTime(t){ t0 = t; if (ready) p.seekTo(t, true); },
+    get paused(){ if (!ready) return want !== "play"; const st = p.getPlayerState(); return st !== 1 && st !== 3; },
+    play(){ want = "play"; if (ready) p.playVideo(); return Promise.resolve(); },
+    pause(){ want = "pause"; if (ready) p.pauseVideo(); },
+    get playbackRate(){ return rate; }, set playbackRate(r){ rate = r; if (ready) p.setPlaybackRate(r); },
+    get duration(){ return ready ? p.getDuration() : 0; },
+    get isConnected(){ return !!box?.isConnected; },
+    addEventListener(ev, f, o){ if (ev === "loadedmetadata" && ready) return f(); (L[ev] ||= []).push(o?.once ? function g(){ L[ev] = L[ev].filter(x => x !== g); f(); } : f); }
+  };
+  ytLoad().then(YT => { if (!box?.isConnected) return;
+    p = new YT.Player(host, {videoId:id, width:"100%", height:"100%", playerVars:{playsinline:1, controls:0, rel:0, modestbranding:1, disablekb:1, iv_load_policy:3, start:Math.floor(t0)},
+      events:{onReady(){ ready = true; w.readyState = 4; if (t0) p.seekTo(t0, true); if (rate !== 1) p.setPlaybackRate(rate); if (want === "play") p.playVideo(); emit("loadedmetadata"); },
+        onStateChange(e){ if (e.data === 1) emit("play"); else if (e.data === 2 || e.data === 0) emit("pause"); },
+        onError(){ toast("Cette vidéo YouTube ne se lit pas ici (retirée, privée ou bloquée en intégration)."); }}}); });
+  return w;
+}
+
 /* La page démarre sous le lecteur, quelle que soit sa hauteur (largeur de l'écran, barre d'état) */
 function vsPad(){ const el = document.getElementById("vstudy"); if (el) document.documentElement.style.setProperty("--vs-h", el.offsetHeight + "px"); }
 addEventListener("resize", vsPad);
@@ -189,4 +223,20 @@ function vkWorked(){
   if (!L.length) return "";
   return `<section class="sec"><h2>Fiches des vidéos</h2><div class="list">${L.map(({v, c, i, k}) => { const st = vkStatus(k);
     return `<button class="li" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${VST[st][0]} · ${esc(v.n)}</span></span><span class="chev">${I.chev}</span></button>`; }).join("")}</div></section>`;
+}
+
+/* Historique de la fiche : changements de statut et révisions, du plus récent au plus ancien */
+function fkHist(x){
+  const G = ["difficile", "moyen", "facile"], L = [...(x.h || []).map(([d, st]) => [d, `Statut : ${VST[st]?.[0].toLowerCase() || st}`]), ...(x.rl || []).map(([d, g]) => [d, `Révision : ${G[g]}`])].sort((a, b) => a[0] < b[0] ? 1 : -1);
+  if (!L.length) return "";
+  return `<details class="fs fk-hist"><summary>Historique · ${L.length}</summary><ul>${L.slice(0, 20).map(([d, t]) => `<li><span>${esc(fmtDate(d, {day:"numeric", month:"short"}))}</span>${esc(t)}</li>`).join("")}</ul></details>`;
+}
+/* Dans Mes vidéos : les favoris de tous les cours, et les fiches étudiées récemment */
+function vkQuick(){
+  if (typeof vSync === "function") vSync();
+  const A = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));
+  const fav = A.filter(z => vk(z.k).fav), rec = A.filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1).slice(0, 5);
+  const row = ({v, c, i, k}) => { const st = vkStatus(k); return `<button class="li" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${esc(v.n)} · ${VST[st][0]}</span></span><span class="chev">${I.chev}</span></button>`; };
+  return (fav.length ? `<section class="sec"><h2>Favoris</h2><div class="list">${fav.map(row).join("")}</div></section>` : "")
+    + (rec.length ? `<section class="sec"><h2>Étudiées récemment</h2><div class="list">${rec.map(row).join("")}</div></section>` : "");
 }

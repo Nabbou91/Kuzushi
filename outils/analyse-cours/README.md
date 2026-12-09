@@ -1,5 +1,7 @@
 # Ajouter un cours à Kuzushi, gratuitement
 
+**Vidéo YouTube publique ?** Pas besoin de ce kit : dans l'app, Mes vidéos › Ajouter un cours, colle le lien. Le kit sert pour les autres vidéos (Bilibili, fichiers).
+
 La vidéo reste sur ton ordinateur et ton téléphone. Rien n'est envoyé à un serveur payant : la transcription tourne sur ton ordinateur, et les fiches sont écrites par Claude dans une conversation, avec ton abonnement habituel.
 
 ## Installer une fois (Windows)

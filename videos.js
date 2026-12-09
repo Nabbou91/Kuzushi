@@ -88,7 +88,7 @@ const VIDEOS = [
    ]}
 ];
 const vidOf = id => { if (typeof vSync === "function") vSync(); return VIDEOS.find(v => v.id === id); };
-const vidUrl = (v, t) => v.src === "bilibili" ? `https://www.bilibili.com/video/${v.bv}/${t ? `?t=${Math.max(0, t - 2)}` : ""}` : v.url;
+const vidUrl = (v, t) => v.yt ? `https://www.youtube.com/watch?v=${v.yt}${t ? `&t=${Math.max(0, Math.floor(t) - 2)}s` : ""}` : v.src === "bilibili" ? `https://www.bilibili.com/video/${v.bv}/${t ? `?t=${Math.max(0, t - 2)}` : ""}` : v.url;
 /* À tester au prochain cours : un point choisi dans une fiche, et réussi / tenté / pas eu l'occasion après le cours */
 const VT = () => P().vtest || null;
 const vtRes = () => P().vres || {};
@@ -110,8 +110,10 @@ function renderVideos(){
   if (typeof vSync === "function") vSync();
   view().innerHTML = backTo("seances", "Séances") + H("Mes vidéos", "Les vidéos que tu étudies, en fiches. Chaque détail ouvre la vidéo au bon moment.") + `
     ${typeof revCard === "function" ? revCard() : ""}
+    ${typeof gJob === "function" && gJob() ? `<button class="card ga-mini" data-act="go" data-tab="seances" data-sub="analyse"><span class="eyebrow">Analyse en cours</span><b>${esc(gJob().draft?.n || "Vidéo YouTube")}</b><small>Touche pour suivre</small></button>` : ""}
     ${VT() ? vtCard(today()) || `<div class="card vt"><span class="eyebrow">À tester au prochain cours</span><p class="vt-t">${esc(vidOf(VT().v)?.ch[VT().c]?.test || "")}</p></div>` : ""}
     <div class="list" style="margin-top:12px">${VIDEOS.map(v => `<button class="li" data-act="go" data-tab="seances" data-sub="video:${v.id}"><span class="ic" style="--k:var(--tapis)">${I.play}</span><span><b>${esc(v.n)}</b><span>${esc(v.a)} · ${Math.round(v.dur / 60)} min · ${v.ch.length} fiches</span></span><span></span></button>`).join("")}</div>
+    ${typeof vkQuick === "function" ? vkQuick() : ""}
     <button class="btn block sec" style="margin-top:12px" data-act="c-add">${I.add}Ajouter un cours</button>
     <p class="small" style="margin-top:8px">Gratuit : la vidéo reste sur ton téléphone, les fiches arrivent en fichier, préparées avec Claude.</p>`;
 }
@@ -153,6 +155,8 @@ function vLocalCard(v){
   const inf = vInfo[v.id];
   return `<div class="card vloc">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ce téléphone</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
       <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo du téléphone</button>`
+    : v.yt ? `<b>Lecture depuis YouTube</b><small>Les extraits se lisent dans l'app, avec une connexion. Pour regarder hors ligne : si le fichier de cette vidéo est sur ton téléphone, choisis-le ici, il prendra le relais.</small>
+      <label class="btn sm sec block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`
     : `<b>Regarder dans l'app</b><small>Mets le fichier de la vidéo dans Fichiers (depuis ton ordinateur, ou par AirDrop depuis un partenaire qui l'a déjà), puis choisis-le ici une fois. Il reste sur ce téléphone.</small>
       <label class="btn sm block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`}</div>`;
 }

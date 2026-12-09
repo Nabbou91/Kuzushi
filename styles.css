@@ -961,3 +961,13 @@ body.studying .peek{display:none}
 .ci-dt em{display:block;font-style:normal;font:600 12px var(--t);color:var(--warn-ink);margin-bottom:2px}
 .ci-dt.ok{border-style:solid;border-color:var(--tapis)}.ci-dt.no{opacity:.5}
 .fs-dt li{color:var(--ink2)}
+/* ---------- Lien YouTube → cours (2.36) ---------- */
+.vs-yt{position:relative;width:100%;aspect-ratio:16/9;max-height:38vh;background:#000}.vs-yt iframe,.vs-yt>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media (min-width:820px){.vs-yt{max-height:none}}
+.ca-or{margin:20px 0 2px;font-size:15px}
+.ga{display:flex;flex-direction:column;gap:12px;margin-top:10px}.ga-th{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:var(--s2)}
+.ga-bar{height:6px;border-radius:3px;background:var(--s2);overflow:hidden}.ga-bar i{display:block;height:100%;background:var(--tapis);transform-origin:0 50%;transition:transform .6s var(--ease)}
+.ga-msg{margin:0;font:600 15px/1.4 var(--t)}.ga-err{margin:0;font:600 15px/1.4 var(--t);color:var(--warn-ink)}
+.ga-mini{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;border:0;font:inherit;color:inherit;margin-top:12px;cursor:pointer}.ga-mini b{font-size:16px}.ga-mini small{font-size:13px;color:var(--ink2)}
+.fk-hist summary{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);cursor:pointer;list-style-position:inside}
+.fk-hist ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}.fk-hist li span{display:inline-block;width:64px;color:var(--ink3);font-variant-numeric:tabular-nums}

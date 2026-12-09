@@ -7,7 +7,9 @@
 const KIT_URL = "https://github.com/Nabbou91/Kuzushi/tree/main/outils/analyse-cours";
 const myCourses = () => P().courses || [];
 /* Les cours ajoutés rejoignent ceux livrés avec l'app, à la suite. */
+/* Reconstruit seulement quand la liste a changé (elle est remplacée à chaque ajout ou retrait) : les objets gardent leur identité. */
 function vSync(){
+  const C = P().courses || null; if (vSync.ref === C && vSync.done) return; vSync.ref = C; vSync.done = true;
   for (let i = VIDEOS.length - 1; i >= 0; i--) if (VIDEOS[i].local) VIDEOS.splice(i, 1);
   myCourses().forEach(c => { if (!VIDEOS.some(v => v.id === c.id)) VIDEOS.push({...c, local:true}); });
 }
@@ -16,7 +18,7 @@ function courseParse(txt){
   let o; try { o = JSON.parse(String(txt).replace(/^﻿/, "").replace(/^```(json)?\s*|\s*```\s*$/g, "")); } catch { return {err:"Ce n'est pas un fichier de fiches lisible (JSON invalide)."}; }
   if (o && o.kuzushi !== "cours") return {err:"Ce fichier n'est pas un cours Kuzushi (il manque \"kuzushi\": \"cours\")."};
   const str = (x, n = 300) => typeof x === "string" ? x.trim().slice(0, n) : "", sec = x => Number.isFinite(+x) && +x >= 0 ? Math.round(+x) : null;
-  const pairs = a => (Array.isArray(a) ? a : []).map(z => Array.isArray(z) ? [str(z[0]), sec(z[1])] : [str(z), null]).filter(z => z[0]);
+  const pairs = a => (Array.isArray(a) ? a : []).map(z => Array.isArray(z) ? [str(z[0]), sec(z[1])] : z && typeof z === "object" ? [str(z.texte ?? z.text), sec(z.seconde ?? z.s)] : [str(z), null]).filter(z => z[0]);
   const list = a => (Array.isArray(a) ? a : []).map(z => str(z)).filter(Boolean).slice(0, 12);
   const n = str(o.n, 120); if (!n) return {err:"Le cours n'a pas de titre (champ \"n\")."};
   const ch = (Array.isArray(o.ch) ? o.ch : []).map(c => ({t:sec(c.t), n:str(c.n, 80), pos:str(c.pos, 120), idee:str(c.idee, 400),
@@ -26,10 +28,15 @@ function courseParse(txt){
   const dup = ch.find((c, i) => ch.findIndex(d => d.n === c.n) !== i); if (dup) return {err:`Deux fiches portent le même nom : « ${dup.n} ».`};
   const dur = sec(o.dur) || ch[ch.length - 1].t + 60;
   ch.forEach(c => { ["ctrl", "err", "react", "next", "instr", "doute"].forEach(f => { if (!c[f].length) delete c[f]; }); if (!c.test) delete c.test; });
-  return {course:{id:str(o.id, 60) ? slug(o.id) : slug(n + "-" + str(o.a, 40)), n, a:str(o.a, 80) || "Inconnu", dur, lang:str(o.lang, 60) || "transcription", d:str(o.d, 500), src:"file", ch, valide:!!o.valide}};
+  return {course:{id:str(o.id, 60) ? slug(o.id) : slug(n + "-" + str(o.a, 40)), n, a:str(o.a, 80) || "Inconnu", dur, lang:str(o.lang, 60) || "transcription", d:str(o.d, 500), src:/^[\w-]{11}$/.test(o.yt || "") ? "youtube" : "file", ...(/^[\w-]{11}$/.test(o.yt || "") ? {yt:o.yt, url:`https://www.youtube.com/watch?v=${o.yt}`} : {}), ch, valide:!!o.valide}};
 }
 function courseAddSheet(){
-  openSheet(`<h2>Ajouter un cours</h2><p class="small">Gratuit : la vidéo reste sur ton téléphone, les fiches arrivent en fichier.</p>
+  openSheet(`<h2>Ajouter un cours</h2>
+    <div class="field" style="margin-top:10px"><label for="g-url">Lien d'une vidéo YouTube</label><input class="input" id="g-url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" autocapitalize="off"></div>
+    <p class="small" id="g-err" style="color:var(--warn-ink);margin:6px 0 0"></p>
+    <button class="btn block" style="margin-top:8px" data-act="g-new">Analyser et créer les fiches</button>
+    <p class="small" style="margin-top:6px">Gemini regarde la vidéo et écrit les fiches. Gratuit avec ta clé${typeof gemKey === "function" && gemKey() ? "" : ` (à créer une fois : <button class="linkbtn" data-act="go" data-tab="profil" data-sub="gemini">Clé Gemini</button>)`}. Vidéos publiques seulement.</p>
+    <h3 class="ca-or">Autre vidéo (Bilibili, fichier)</h3><p class="small">La vidéo reste sur ton téléphone, les fiches arrivent en fichier.</p>
     <ol class="ca-steps"><li><b>Sur ton ordinateur</b><span>Le kit gratuit prépare la transcription et des images horodatées de la vidéo.</span></li>
       <li><b>Dans une conversation Claude</b><span>Donne-lui ces fichiers et la consigne du kit : il écrit le fichier de fiches, en marquant ce dont il n'est pas sûr.</span></li>
       <li><b>Ici</b><span>Importe le fichier, valide fiche par fiche, puis choisis la vidéo sur ce téléphone.</span></li></ol>
@@ -87,3 +94,6 @@ function courseShare(id){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function courseDelete(id){ P().courses = myCourses().filter(c => c.id !== id); persist(); vSync(); go("seances", "videos"); toast("Cours retiré. Tes notes et statuts sont gardés s'il revient."); }
+
+/* Demander à iOS de garder le stockage de l'app (vidéos, images) au lieu de pouvoir l'effacer quand la place manque. */
+addEventListener("load", () => { try { navigator.storage?.persist?.().catch(() => {}); } catch {} });
