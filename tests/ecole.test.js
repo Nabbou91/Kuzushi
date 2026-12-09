@@ -18,6 +18,7 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
     const r = route.request(), u = r.url(), json = (o, status = 200, h = {}) => route.fulfill({status, headers:{...cors, 'content-type':'application/json', ...h}, body:JSON.stringify(o)});
     if (r.method() === 'OPTIONS') return route.fulfill({status:204, headers:cors});
     if (u.includes('/upload/v1beta/files')) { M.start++; M.size = +r.headers()['x-goog-upload-header-content-length']; return json({}, 200, {'x-goog-upload-url':'https://generativelanguage.googleapis.com/upload-session/abc'}); }
+    if (u.includes('/upload-session/') && M.failAt === +r.headers()['x-goog-upload-offset']) { M.fails = (M.fails || 0) + 1; return route.abort(); }
     if (u.includes('/upload-session/')) { M.chunks.push([+r.headers()['x-goog-upload-offset'], r.headers()['x-goog-upload-command'], r.postDataBuffer()?.length]);
       return json(/finalize/.test(r.headers()['x-goog-upload-command']) ? {file:{name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'PROCESSING', mimeType:'video/webm'}} : {}); }
     if (u.endsWith('/v1beta/files/abc')) return json({name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'ACTIVE', mimeType:'video/webm'});
@@ -39,12 +40,19 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
   // fichier vidéo : gardé sur le téléphone, envoyé par morceaux, analysé, publié avec sa source
   await p.click('[data-act="c-add"] >> nth=0'); await p.waitForSelector('input[data-gfile]', {state:'attached'}); await p.waitForTimeout(600);
   await shot({path:OUT + '0-ajouter.png'});
+  M.failAt = 262144; /* le 2e morceau ne passe pas : l'envoi doit s'arrêter proprement, puis reprendre là où il en était */
   await p.locator('input[data-gfile]').setInputFiles(__dirname + '/clip-test.webm');
+  await p.waitForSelector('.ga-err', {timeout:60000}).catch(() => fail('coupure de l\'envoi non signalée'));
+  const cut = await p.evaluate(() => ({err:document.querySelector('.ga-err')?.textContent, step:document.querySelector('.ga-steps li')?.textContent, up:gJob().up}));
+  console.log('coupure', JSON.stringify({err:cut.err, step:cut.step, off:cut.up?.off})); if (!/reprendra/.test(cut.err) || !/56 %/.test(cut.step) || cut.up?.off !== 262144) fail('envoi coupé : message ou avancement');
+  await shot({path:OUT + '5-envoi-coupe.png'});
+  M.failAt = null; await p.click('[data-act="g-retry"]');
   await p.waitForFunction(() => !gJob() && (P().courses || []).length, null, {timeout:90000}).catch(async () => { fail('analyse du fichier jamais terminée'); console.log('état', JSON.stringify(await p.evaluate(() => ({j:gJob(), st:gState}))).slice(0, 1200)); });
   const C = await p.evaluate(async () => { const c = P().courses[0]; return {c, vid:!!(await VDB.get(c.id)), raw:!!(await VDB.get(c.id, 'raw'))}; });
   const size = fs.statSync(__dirname + '/clip-test.webm').size;
   console.log('fichier', JSON.stringify({id:C.c.id, src:C.c.src, disc:C.c.disc, termes:C.c.termes, chunks:M.chunks, size, vid:C.vid, raw:C.raw, uri:M.uri}));
   if (C.c.src !== 'file' || !C.vid || !C.raw || M.uri !== 'https://generativelanguage.googleapis.com/v1beta/files/abc') fail('cours depuis un fichier');
+  if (M.start !== 1) fail('envoi reparti du début au lieu de reprendre : ' + M.start + ' démarrages');
   if (M.size !== size || M.chunks.length < 2 || M.chunks.reduce((a, c) => a + c[2], 0) !== size || !/finalize/.test(M.chunks.at(-1)[1]) || M.chunks.some((c, i) => i && c[0] !== M.chunks.slice(0, i).reduce((a, d) => a + d[2], 0))) fail('envoi par morceaux');
   if (C.c.disc !== 'no-gi' || C.c.termes?.[0]?.[0] !== 'butterfly hook' || C.c.ch[0].chap !== 'Bases' || C.c.ch[0].det[1][2] !== 'vu') fail('discipline, termes, chapitres ou source des détails');
   // la fiche : chapitre, détail « vu », source consultable ; progression posée avant de refaire avec Claude

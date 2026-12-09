@@ -1022,3 +1022,4 @@ body.studying .peek{display:none}
 .qz-o.off{opacity:.55}.qz-o:disabled{cursor:default}
 .qz-why{margin-top:12px;display:flex;flex-direction:column;gap:6px}.qz-why b{font-size:16px}.qz-why p{margin:0;font-size:15px;line-height:1.4}
 .qz-score{display:flex;flex-direction:column;align-items:center;gap:4px;margin:8px 0 4px;text-align:center}.qz-score b{font:800 44px var(--t);color:var(--tapis)}.qz-score span{font-size:15px;color:var(--ink2)}
+.ga-up{display:block;height:4px;border-radius:2px;background:var(--s3);overflow:hidden;margin-top:6px}.ga-up i{display:block;height:100%;background:var(--tapis);transition:width .4s}
