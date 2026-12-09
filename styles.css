@@ -884,11 +884,13 @@ body[data-yg="1"] #aura{display:none}
 .vp-x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;font-size:22px;cursor:pointer}.vp-x svg{width:18px;height:18px}
 .vp-bar{display:flex;gap:6px;padding:10px 12px}.vp-bar button{flex:1;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font:600 14px var(--t);cursor:pointer;white-space:nowrap}
 
-/* Bande du bas de l'app de l'écran d'accueil (iOS) : barre d'onglets posée tout en bas, même couleur que la bande */
+/* Bande du bas de l'app de l'écran d'accueil (iOS) : barre d'onglets posée tout en bas, même couleur que la bande.
+   iOS pose sur cette bande un voile blanc d'environ 5,5 % (mesuré sur une capture : 15,17,24 devient 29,31,37) :
+   la barre reçoit le même voile, la couleur de fond de la page reste la couleur pure. */
 :root{--dock:#f6f6f9}
 @media (prefers-color-scheme:dark){:root{--dock:#12131a}}
 body.bg-on{--dock:#0f1118}body.bg-on.bg-light{--dock:#f3f3f7}
-body.gapfix .tabbar{left:0;right:0;bottom:0;max-width:none;margin:0;border-radius:0;border:0;border-top:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:none;background:var(--dock);padding:4px max(8px,env(safe-area-inset-right,0px)) 2px max(8px,env(safe-area-inset-left,0px))}
+body.gapfix .tabbar{left:0;right:0;bottom:0;max-width:none;margin:0;border-radius:0;border:0;border-top:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:none;background:color-mix(in srgb,var(--dock) 94.4%,#fff);padding:4px max(8px,env(safe-area-inset-right,0px)) 2px max(8px,env(safe-area-inset-left,0px))}
 body.gapfix .timer{bottom:calc(var(--tab-h) + 22px)}
 /* (2.28) En-têtes compacts partout : plus de vide au-dessus des cartes */
 .screen>header.top:first-child,body[data-tab="jour"] .screen>header.top:first-child,body.bg-on .screen>header.top:first-child,body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-bottom:14px}
