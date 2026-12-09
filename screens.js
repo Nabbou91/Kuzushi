@@ -41,6 +41,7 @@ function render(){
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
   if (typeof wakeSync === "function") wakeSync();
+  if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
 }
 function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); toTop(); enterFx(tabChange); }
@@ -151,7 +152,8 @@ function renderSeances(){
   if (s === "semaine") return renderSemaine();
   if (s === "techniques") return renderTechs();
   if (s === "videos") return renderVideos();
-  if (s && s.startsWith("video:")) { const [, id, ch] = s.split(":"); return renderVideo(id, ch); }
+  if (s && s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
+  if (s && s.startsWith("fiche:")) { const [, id, i] = s.split(":"); return renderFiche(id, i); }
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--salle)");
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
@@ -850,7 +852,7 @@ function renderTechs(){
   <div class="tiles" style="margin-top:10px">${Object.entries(CATALOG.STAT).map(([k, l]) => `<button class="tile tbtn" data-act="tf" data-v="${f === k ? "" : k}" aria-pressed="${f === k}"><span>${l}</span><b style="color:${STATC[k]}">${n(k)}</b></button>`).join("")}</div>
   <div class="chips" style="margin-top:12px"><button class="chip" data-act="tf" data-v="" aria-pressed="${!f}">Tout</button>${CATALOG.POS.map(p => `<button class="chip" data-act="tf" data-v="${p}" aria-pressed="${f === p}">${p}</button>`).join("")}</div>
   <button class="btn block" style="margin-top:12px" data-act="tech-new">${I.add}Nouvelle technique</button>
-  ${byPos.length ? byPos.map(([p, ts]) => `<section class="sec"><h2>${esc(p)}</h2><div class="list">${ts.map(t => swipe(`<button class="li" data-act="tech-edit" data-k="${t.id}"><span class="ic" style="--k:${STATC[t.status]}">${t.status === "sparring" ? I.check : t.status === "drill" ? I.bolt : I.add}</span><span><b>${esc(t.n)}${t.review ? " ★" : ""}</b><span>${CATALOG.STAT[t.status]} · ${t.disc === "both" ? "kimono et no-gi" : t.disc === "nogi" ? "no-gi" : "kimono"}${t.video ? " · vidéo" : ""}</span></span><span class="chev">${I.chev}</span></button>`, "tech", t.id)).join("")}</div></section>`).join("") : `<p class="small" style="margin-top:16px">${T.length ? "Rien dans ce filtre." : "Ta bibliothèque est vide. Ajoute la technique vue au dernier cours."}</p>`}`;
+  ${byPos.length ? byPos.map(([p, ts]) => `<section class="sec"><h2>${esc(p)}</h2><div class="list">${ts.map(t => swipe(`<button class="li" data-act="tech-edit" data-k="${t.id}"><span class="ic" style="--k:${STATC[t.status]}">${t.status === "sparring" ? I.check : t.status === "drill" ? I.bolt : I.add}</span><span><b>${esc(t.n)}${t.review ? " ★" : ""}</b><span>${CATALOG.STAT[t.status]} · ${t.disc === "both" ? "kimono et no-gi" : t.disc === "nogi" ? "no-gi" : "kimono"}${t.video ? " · vidéo" : ""}</span></span><span class="chev">${I.chev}</span></button>`, "tech", t.id)).join("")}</div></section>`).join("") : `<p class="small" style="margin-top:16px">${T.length ? "Rien dans ce filtre." : "Ta bibliothèque est vide. Ajoute la technique vue au dernier cours."}</p>`}${typeof vkWorked === "function" ? vkWorked() : ""}`;
 }
 function techSheet(t, link){
   const z = sheetState.tech = {id:t?.id || null, pos:t?.pos || CATALOG.POS[4], disc:t?.disc || (S(state.sub)?.disc) || "both", status:t?.status || "decouverte", review:t ? !!t.review : true, link:link || null};

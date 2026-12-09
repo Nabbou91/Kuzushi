@@ -445,6 +445,16 @@ function onClick(e){
       toast("Bilan enregistré."); break; }
     /* vidéos */
     case "v-at": vAt(k, +v); break;
+    case "fk-at": fkAt(k, +v); break;
+    case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
+    case "fk-st": vkSetStatus(k, v); render(); break;
+    case "fk-know": vkSet(k, {know:+v}); render(); break;
+    case "fk-prac": vkSet(k, {prac:+v}); render(); break;
+    case "vf": state.vf = v || null; render(); break;
+    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": vsAct(a, v); break;
+    case "vs-adj": segSheet(); break;
+    case "seg-adj": segAdj(+v, +b.dataset.d); break;
+    case "seg-reset": { const r = vsRoute(); if (r) { delete (P().vseg || {})[fkey(r.v, r.i)]; persist(); VS.key = null; closeSheet(); render(); } break; }
     case "v-del": VDB.del(k).catch(() => {}).then(() => { delete vMem[k]; vInfo[k] = null; render(); toast("Vidéo retirée du téléphone."); }); break;
     case "vp-close": { const el = document.getElementById("vplay"); el?.querySelector("video")?.pause(); el?.remove(); break; }
     case "vp-skip": { const vd = document.querySelector("#vplay video"); if (vd) vd.currentTime = Math.max(0, vd.currentTime + +v); break; }
@@ -671,6 +681,7 @@ function onChange(e){
   if (t.id === "progSel") { state.progEx = t.value; render(); return; }
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
+  if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }
   if (t.dataset.vfile) { const f = t.files?.[0], id = t.dataset.vfile; t.value = ""; if (f) vSave(id, f); return; }
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }

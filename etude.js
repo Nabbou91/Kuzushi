@@ -1,0 +1,160 @@
+/* ============================== ÉTUDE D'UNE FICHE ==============================
+   Une fiche à la fois : l'extrait de la vidéo en haut (début et fin de la séquence, en boucle), l'explication dessous,
+   la fiche précédente et la suivante à portée de pouce. Rien n'est découpé : on lit la vidéo d'origine entre deux secondes.
+   Ce que l'utilisateur ajoute (statut, note, favori, image) est rangé par fiche, à part des fiches elles-mêmes :
+   une mise à jour des fiches ne touche jamais à ses données. */
+
+/* Clé stable d'une fiche : la vidéo + le nom de la fiche (pas sa position, qui peut changer si on en ajoute). */
+const fkey = (v, i) => v.id + "/" + slug(v.ch[i].n);
+const VK = () => (P().vk ||= {});
+const vk = k => VK()[k] || {};
+const vkSet = (k, patch) => { const x = VK()[k] = {...vk(k), ...patch}; persist(); return x; };
+/* Statut : choisi par l'utilisateur, sinon déduit de ce qu'il a déclaré. L'IA ne décide jamais de la maîtrise pratique. */
+const VST = {apprendre:["À apprendre", "var(--ink3)"], cours:["En cours", "var(--cardio)"], retravailler:["À retravailler", "var(--warn)"], maitrise:["Maîtrisé", "var(--tapis)"]};
+function vkStatus(k){ const x = vk(k); if (x.st) return x.st; if (x.know === 2 && x.prac === 2) return "maitrise"; return x.know || x.prac || x.seen ? "cours" : "apprendre"; }
+function vkSetStatus(k, st){ const x = vk(k), h = [...(x.h || []), [today(), st]].slice(-30); vkSet(k, {st, h}); }
+/* Extrait : du début de la fiche au début de la suivante, sauf réglage à la main */
+function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e = v.ch[i + 1]?.t ?? v.dur; return [o?.[0] ?? c.t, o?.[1] ?? e]; }
+
+/* ---------- Écran ---------- */
+function renderFiche(id, i){
+  const v = vidOf(id); i = +i; if (!v || !v.ch[i]) { state.sub = "videos"; return renderVideos(); }
+  if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
+  const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id], T = VT(), isT = T && T.v === v.id && T.c === i;
+  const pr = vtStats(v.id, i), cap = capUrl[k];
+  const sec = (t, body) => body ? `<section class="fs"><h2>${t}</h2>${body}</section>` : "";
+  const li = a => a?.length ? `<ul class="fs-l">${a.map(z => `<li>${esc(z)}</li>`).join("")}</ul>` : "";
+  view().innerHTML = backTo("seances", "Fiches", "video:" + v.id) + `
+    <header class="top fiche-h" style="padding-top:2px"><div><div class="eyebrow">Fiche ${i + 1} sur ${v.ch.length} · ${mmss(s)} à ${mmss(e)}</div><h1>${esc(c.n)}</h1></div>
+      <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
+    ${has ? "" : vLocalCard(v)}
+    <div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
+      <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>
+      <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${x.mem ? esc(x.mem) : "Pas encore révisée. La révision du jour s'en chargera."}</p></div>
+      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]], `data-k="${esc(k)}"`)}</div></div>
+    ${cap ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
+    ${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "")}
+    ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
+    ${sec(c.steps ? "Étapes" : "Étapes et détails", `<ul class="vc-d">${(c.steps || c.det).map(([tx, t]) => `<li><button data-act="fk-at" data-k="${v.id}" data-v="${t}"><span>${esc(tx)}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>`)}
+    ${sec("Points de contrôle", li(c.ctrl))}
+    ${sec("Détails de l'instructeur", li(c.instr))}
+    ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "")}
+    ${sec("Réactions de l'adversaire", li(c.react))}
+    ${sec("Enchaînements", li(c.next))}
+    ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
+      <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
+    <section class="fs"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
+    <div class="fk-nav">${i > 0 ? `<button class="btn sec" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i - 1}">${I.back}<span>${esc(v.ch[i - 1].n)}</span></button>` : "<span></span>"}
+      ${i < v.ch.length - 1 ? `<button class="btn sec nx" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i + 1}"><span>${esc(v.ch[i + 1].n)}</span>${I.chev}</button>` : "<span></span>"}</div>
+    <p class="small">${x.h?.length ? `Statut changé le ${esc(fmtDate(x.h[x.h.length - 1][0], {day:"numeric", month:"long"}))}. ` : ""}Fiche écrite à partir des sous-titres (${esc(v.lang)}).</p>`;
+  vLocalCheck(v.id); capLoad(v);
+}
+
+/* ---------- Lecteur de l'extrait ----------
+   Posé hors de la page (qui est redessinée à chaque action) : la lecture ne s'interrompt pas quand on change un statut. */
+const I_REPLAY = sv('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>');
+const VS = {vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0};
+const vsRoute = () => { const m = state.tab === "seances" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
+function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; document.body.classList.remove("studying"); }
+async function vStudySync(){
+  const r = vsRoute(); if (!r || !r.v) return vsClose();
+  const blob = await vBlob(r.v.id), r2 = vsRoute(); if (!r2 || r2.v !== r.v || r2.i !== r.i) return;
+  if (!blob) return vsClose();
+  let el = document.getElementById("vstudy");
+  if (!el || VS.vid !== r.v.id) {
+    vsClose(); el = document.createElement("div"); el.id = "vstudy"; el.className = "vstudy";
+    const url = (vPlayer.urls ||= {})[r.v.id] ||= URL.createObjectURL(blob);
+    el.innerHTML = `<video src="${url}" playsinline preload="auto"></video>
+      <div class="vs-prog" aria-hidden="true"><i></i></div>
+      <div class="vs-bar"><button data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button>
+        <button data-act="vs-loop" aria-pressed="true">Boucle</button><button data-act="vs-rate">1×</button><button data-act="vs-full" aria-pressed="false">Entière</button>
+        <button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}</button></div>
+      <div class="vs-time"><span class="vs-t">0:00</span><span class="vs-seg"></span><button data-act="vs-adj">Ajuster</button></div>`;
+    document.body.appendChild(el); VS.vd = el.querySelector("video"); VS.vid = r.v.id;
+    VS.vd.addEventListener("play", vsUi); VS.vd.addEventListener("pause", vsUi);
+    VS.vd.addEventListener("click", () => vsToggle());
+    VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true});
+    requestAnimationFrame(vsTick);
+  }
+  document.body.classList.add("studying");
+  const k = fkey(r.v, r.i);
+  if (VS.key !== k) { const [s, e] = vsBounds(r.v, r.i); Object.assign(VS, {key:k, s, e, loops:0}); vsSeek(s, true); }
+  vsUi(); vsPad();
+}
+/* La page démarre sous le lecteur, quelle que soit sa hauteur (largeur de l'écran, barre d'état) */
+function vsPad(){ const el = document.getElementById("vstudy"); if (el) document.documentElement.style.setProperty("--vs-h", el.offsetHeight + "px"); }
+addEventListener("resize", vsPad);
+function vsSeek(t, play){
+  const vd = VS.vd; if (!vd) return;
+  const go_ = () => { try { vd.currentTime = Math.max(0, t); } catch {} if (play) vd.play().catch(() => {}); vsUi(); };
+  if (vd.readyState >= 1) go_(); else vd.addEventListener("loadedmetadata", go_, {once:true});
+}
+function vsToggle(){ const vd = VS.vd; if (!vd) return; if (vd.paused) { if (!VS.full && (vd.currentTime >= VS.e - .06 || vd.currentTime < VS.s - .3)) vd.currentTime = VS.s; vd.play().catch(() => {}); } else vd.pause(); }
+/* La fin de l'extrait est surveillée à chaque image affichée : timeupdate ne passe que 4 fois par seconde, la boucle déborderait. */
+function vsTick(){
+  const vd = VS.vd; if (!vd || !vd.isConnected) return;
+  if (!vd.paused && !VS.full && vd.currentTime >= VS.e - .04) { if (VS.loop) { vd.currentTime = VS.s; VS.loops++; } else { vd.pause(); vd.currentTime = VS.e - .05; } }
+  const el = document.getElementById("vstudy");
+  if (el) { const span = Math.max(.1, VS.e - VS.s), f = VS.full ? vd.currentTime / (vd.duration || 1) : (vd.currentTime - VS.s) / span;
+    el.querySelector(".vs-prog i").style.transform = `scaleX(${clamp(f, 0, 1)})`;
+    const tx = mmss(Math.floor(vd.currentTime)); if (el._t !== tx) { el._t = tx; el.querySelector(".vs-t").textContent = tx; } }
+  requestAnimationFrame(vsTick);
+}
+function vsUi(){
+  const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;
+  const pp = el.querySelector(".vs-pp"); pp.innerHTML = vd.paused ? I.play : I.pause; pp.setAttribute("aria-label", vd.paused ? "Lecture" : "Pause");
+  el.querySelector('[data-act="vs-loop"]').setAttribute("aria-pressed", VS.loop);
+  el.querySelector('[data-act="vs-full"]').setAttribute("aria-pressed", VS.full);
+  el.querySelector('[data-act="vs-rate"]').textContent = String(vd.playbackRate).replace(".", ",") + "×";
+  el.querySelector(".vs-seg").textContent = VS.full ? "vidéo entière" : `extrait ${mmss(VS.s)} à ${mmss(VS.e)}`;
+}
+function vsAct(a, v){
+  const vd = VS.vd; if (!vd) return false;
+  if (a === "vs-play") vsToggle();
+  else if (a === "vs-restart") vsSeek(VS.full ? 0 : VS.s, true);
+  else if (a === "vs-loop") VS.loop = !VS.loop;
+  else if (a === "vs-full") { VS.full = !VS.full; if (!VS.full && (vd.currentTime < VS.s || vd.currentTime > VS.e)) vsSeek(VS.s, !vd.paused); }
+  else if (a === "vs-rate") vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1;
+  else if (a === "vs-cap") capTake();
+  else return false;
+  vsUi(); return true;
+}
+/* Toucher un détail : lecture à partir de là (2 s avant), sans quitter la fiche. Sans fichier : la seconde où avancer. */
+function fkAt(id, t){ if (VS.vd && VS.vid === id) { if (t < VS.s || t > VS.e) VS.full = true; vsSeek(Math.max(0, t - 2), true); vsUi(); toTop(); } else vAt(id, t); }
+
+/* ---------- Image de la fiche ----------
+   Prise sur le téléphone, depuis la vidéo de l'utilisateur, au moment qu'il choisit. Gardée sur ce téléphone seulement. */
+const capUrl = {}, capTried = {};
+async function capLoad(v){
+  if (capTried[v.id]) return; capTried[v.id] = true; let n = 0;
+  for (let i = 0; i < v.ch.length; i++) { const k = fkey(v, i); try { const b = await VDB.get(k, "cap"); if (b) { capUrl[k] = URL.createObjectURL(b); n++; } } catch {} }
+  if (n && (state.sub || "").includes(v.id)) render();
+}
+async function capTake(){
+  const vd = VS.vd, k = VS.key; if (!vd || !k || !vd.videoWidth) return toast("Lance l'extrait d'abord.");
+  const w = Math.min(640, vd.videoWidth), h = Math.round(w * vd.videoHeight / vd.videoWidth), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  try { cv.getContext("2d").drawImage(vd, 0, 0, w, h); const b = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .82)); if (!b) throw 0;
+    await VDB.put(k, b, "cap"); if (capUrl[k]) URL.revokeObjectURL(capUrl[k]); capUrl[k] = URL.createObjectURL(b); render(); toast("Image gardée pour cette fiche."); }
+  catch { toast("Impossible de prendre l'image ici."); }
+}
+
+/* ---------- Réglage de l'extrait ---------- */
+function segSheet(){
+  const r = vsRoute(); if (!r) return; const [s, e] = vsBounds(r.v, r.i), k = fkey(r.v, r.i), mod = !!(P().vseg || {})[k];
+  const row = (n, l, t) => `<div class="fk-dim"><span><b>${l}</b><small>${mmss(t)}</small></span><div class="seg">${[-5, -1, 1, 5].map(d => `<button data-act="seg-adj" data-v="${n}" data-d="${d}">${d > 0 ? "+" : "−"}${Math.abs(d)} s</button>`).join("")}</div></div>`;
+  openSheet(`<h2>Ajuster l'extrait</h2><p class="small">La boucle va de ${mmss(s)} à ${mmss(e)}. Règle-la au plus près du geste.</p>${row(0, "Début", s)}${row(1, "Fin", e)}
+    ${mod ? `<button class="btn block line" style="margin-top:12px" data-act="seg-reset">Revenir aux temps de la fiche</button>` : ""}`);
+}
+function segAdj(n, d){
+  const r = vsRoute(); if (!r) return; const k = fkey(r.v, r.i), b = vsBounds(r.v, r.i);
+  b[n] = clamp(b[n] + d, 0, r.v.dur); if (b[1] - b[0] < 2) return toast("L'extrait doit durer au moins 2 s.");
+  (P().vseg ||= {})[k] = b; persist(); Object.assign(VS, {s:b[0], e:b[1]}); if (VS.vd && !VS.full) vsSeek(n ? Math.max(b[0], b[1] - 3) : b[0], true); segSheet(); vsUi();
+}
+
+/* Dans « Mes techniques » : les fiches des vidéos déjà travaillées, avec leur statut, à un tap de leur extrait. */
+function vkWorked(){
+  const L = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)}))).filter(z => vkStatus(z.k) !== "apprendre" || vk(z.k).fav);
+  if (!L.length) return "";
+  return `<section class="sec"><h2>Fiches des vidéos</h2><div class="list">${L.map(({v, c, i, k}) => { const st = vkStatus(k);
+    return `<button class="li" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${VST[st][0]} · ${esc(v.n)}</span></span><span class="chev">${I.chev}</span></button>`; }).join("")}</div></section>`;
+}

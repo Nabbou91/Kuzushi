@@ -1,0 +1,77 @@
+// Étude d'une fiche : extrait en boucle au-dessus de la fiche, boucle coupée, vidéo entière, image, statut, maîtrise, note, favori, navigation
+const { chromium, devices } = require('playwright');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-E';
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
+/* Une vidéo de test de 60 s, trois fiches : 0 s, 10 s, 20 s. La deuxième a un extrait réglé à 10–13 s. */
+const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", dur:60, lang:"test", d:"Vidéo de test.", ch:[
+  {t:0, n:"Entrée", pos:"Debout", idee:"Entrer.", det:[["Premier détail", 2]], err:["Tête haute"], test:"Entrer"},
+  {t:10, n:"Passage", pos:"Assis en face", idee:"Passer.", det:[["Contrôle des chevilles", 11], ["Angle", 12]], ctrl:["Hanches basses"], test:"Passer"},
+  {t:20, n:"Finition", pos:"Côté", idee:"Finir.", det:[["Fin", 22]], test:"Finir"}]});`;
+(async () => {
+  const b = await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}), errs = [], fail = m => errs.push('FAIL ' + m);
+  const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
+  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
+  await ctx.addInitScript(`addEventListener('DOMContentLoaded', () => { ${CLIP} });`);
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
+  const shot = async (o, el) => { try { await (el ? p.locator(el).screenshot({...o, timeout:15000}) : p.screenshot({...o, timeout:15000})); } catch (e) { console.log('capture ignorée'); } };
+  await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
+  await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; });
+  // le fichier, choisi une fois depuis la liste des fiches
+  await p.evaluate(() => go("seances", "video:clip")); await p.waitForTimeout(300);
+  await p.locator('input[data-vfile="clip"]').setInputFiles(__dirname + '/clip-test.webm'); await p.waitForTimeout(1200);
+  await p.evaluate(() => { (P().vseg ||= {})["clip/passage"] = [10, 13]; persist(); });
+  await p.click('#vc1'); await p.waitForTimeout(1000); await ov('fiche');
+  if (!await p.locator('#vstudy video').count()) fail('pas de lecteur au-dessus de la fiche');
+  const pad = await p.evaluate(() => { const h = document.getElementById('vstudy').getBoundingClientRect().bottom, t = document.querySelector('.screen h1').getBoundingClientRect().top; return {h, t}; });
+  if (pad.t < pad.h) fail('la fiche passe sous le lecteur ' + JSON.stringify(pad));
+  if (await p.locator('.fs h2:text("Points de contrôle")').count() !== 1) fail('rubrique présente non affichée');
+  if (await p.locator('.fs h2:text("Réactions de l\'adversaire")').count()) fail('rubrique vide affichée');
+  // boucle : l'extrait 10–13 s repart au début
+  if (await p.evaluate(() => VS.vd.paused)) await p.click('[data-act="vs-play"]'); /* iOS peut refuser la lecture automatique : bouton lecture */
+  await p.waitForTimeout(4500);
+  const L = await p.evaluate(() => ({t:VS.vd.currentTime, loops:VS.loops, paused:VS.vd.paused}));
+  console.log('boucle', JSON.stringify(L)); if (L.loops < 1 || L.t < 9.9 || L.t > 13.05 || L.paused) fail('boucle');
+  await shot({path:OUT + '0-fiche.png'});
+  // sans boucle : s'arrête à la fin de l'extrait
+  await p.click('[data-act="vs-loop"]'); await p.waitForTimeout(3600);
+  const S1 = await p.evaluate(() => ({t:VS.vd.currentTime, paused:VS.vd.paused})); console.log('sans boucle', JSON.stringify(S1));
+  if (!S1.paused || S1.t < 12.5 || S1.t > 13.01) fail('arrêt en fin d\'extrait');
+  // relecture depuis le début, vidéo entière, vitesse
+  await p.click('[data-act="vs-play"]'); await p.waitForTimeout(300); if (await p.evaluate(() => VS.vd.currentTime > 11)) fail('relecture depuis le début');
+  await p.click('[data-act="vs-full"]'); await p.click('[data-act="vs-rate"]');
+  if (!await p.evaluate(() => VS.full && VS.vd.playbackRate === .5)) fail('vidéo entière ou vitesse');
+  await p.click('[data-act="vs-full"]');
+  // un détail : lecture 2 s avant, sans quitter la fiche
+  await p.click('.vc-d [data-act="fk-at"] >> nth=1'); await p.waitForTimeout(400);
+  const D = await p.evaluate(() => ({t:VS.vd.currentTime, sub:state.sub})); if (D.t < 9.9 || D.t > 11 || D.sub !== 'fiche:clip:1') fail('détail ' + JSON.stringify(D));
+  // image de la fiche
+  await p.click('[data-act="vs-cap"]'); await p.waitForTimeout(800);
+  if (!await p.locator('img.fk-cap').count()) fail('image de la fiche');
+  // statut, maîtrise, note, favori
+  await p.click('[data-act="fk-know"][data-v="2"]'); await p.click('[data-act="fk-prac"][data-v="1"]'); await p.click('[data-act="fk-st"][data-v="retravailler"]'); await p.click('[data-act="fk-fav"]');
+  await p.fill('[data-vnote]', 'Garder les hanches basses'); await p.locator('[data-vnote]').blur(); await p.waitForTimeout(300);
+  const K = await p.evaluate(() => P().vk['clip/passage']); console.log('fiche', JSON.stringify(K));
+  if (K.know !== 2 || K.prac !== 1 || K.st !== 'retravailler' || !K.fav || !/hanches/.test(K.note) || K.h?.length !== 1) fail('données de la fiche');
+  if (!await p.evaluate(() => !VS.vd.paused || VS.vd.currentTime > 0)) fail('lecteur arrêté par un changement de statut');
+  await shot({path:OUT + '1-fiche-bas.png'}, '.fk-st');
+  // fiche suivante : l'extrait change, le lecteur reste
+  await p.click('.fk-nav .nx'); await p.waitForTimeout(700);
+  const N = await p.evaluate(() => ({sub:state.sub, s:VS.s, e:VS.e, n:document.querySelectorAll('#vstudy').length})); if (N.sub !== 'fiche:clip:2' || N.s !== 20 || N.e !== 60 || N.n !== 1) fail('fiche suivante ' + JSON.stringify(N));
+  // ajuster l'extrait
+  await p.click('[data-act="vs-adj"]'); await p.waitForSelector('[data-act="seg-adj"]'); await p.click('[data-act="seg-adj"][data-v="1"][data-d="-5"]'); await p.waitForTimeout(200);
+  if (JSON.stringify(await p.evaluate(() => P().vseg['clip/finition'])) !== '[20,55]') fail('ajustement de l\'extrait');
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  // liste : statuts, favori, image, filtre ; tout reste après rechargement
+  await p.reload(); await p.waitForTimeout(900); await p.evaluate(() => go("seances", "video:clip")); await p.waitForTimeout(900);
+  if (!await p.locator('#vc1 img.vc-img').count()) fail('image perdue après rechargement');
+  if (!/À retravailler/.test(await p.textContent('#vc1'))) fail('statut dans la liste');
+  if (await p.locator('#vstudy').count()) fail('lecteur resté ouvert hors de la fiche');
+  await p.click('[data-act="vf"][data-v="fav"]'); await p.waitForTimeout(200); if (await p.locator('.vrow').count() !== 1) fail('filtre favoris');
+  await shot({path:OUT + '2-liste.png'}); await ov('liste');
+  // écran large : vidéo et fiche côte à côte
+  await p.setViewportSize({width:1024, height:768}); await p.evaluate(() => go("seances", "fiche:clip:1")); await p.waitForTimeout(800);
+  const W = await p.evaluate(() => ({v:document.getElementById('vstudy').getBoundingClientRect().right, f:document.querySelector('.screen h1').getBoundingClientRect().left}));
+  if (W.f < W.v) fail('côte à côte ' + JSON.stringify(W)); await shot({path:OUT + '3-large.png'});
+  console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
+})();

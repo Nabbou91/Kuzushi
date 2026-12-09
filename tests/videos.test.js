@@ -14,14 +14,16 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.screenshot({path:OUT + '0-liste.png'});
   await p.click('[data-sub="video:olivarez-outside"]'); await p.waitForTimeout(300);
   const n = await p.locator('.vc').count(); console.log('fiches', n); if (n < 10) fail('fiches');
-  await p.click('[data-act="vc-open"][data-v="3"]'); await p.waitForTimeout(400); await ov('fiche');
+  await p.click('#vc3'); await p.waitForTimeout(400); await ov('fiche');
   // sans fichier : la seconde à laquelle avancer
-  await p.click('#vc3 .vc-d [data-act="v-at"] >> nth=3'); await p.waitForTimeout(300);
+  await p.click('.vc-d [data-act="fk-at"] >> nth=3'); await p.waitForTimeout(300);
   const sh = await p.textContent('.sheet h2'); console.log('sans fichier :', sh); if (!/Avance à 9:43/.test(sh)) fail('avance à');
   await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
   await p.screenshot({path:OUT + '1-fiche.png'});
   // avec le fichier : choisi une fois, gardé, lu dans l'app à la bonne seconde
   await p.locator('input[data-vfile="olivarez-outside"]').setInputFiles(__dirname + '/clip-test.webm'); await p.waitForTimeout(1200);
+  if (!await p.locator('#vstudy video').count()) fail('lecteur de la fiche absent après le choix du fichier');
+  await p.evaluate(() => go("seances", "video:olivarez-outside")); await p.waitForTimeout(500);
   if (!/Vidéo sur ce téléphone/.test(await p.textContent('.vloc'))) fail('fichier non gardé');
   await p.evaluate(() => vAt('olivarez-outside', 30)); await p.waitForTimeout(1500);
   const ct = await p.evaluate(() => document.querySelector('#vplay video')?.currentTime); console.log('lecture à', ct);
@@ -30,8 +32,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('[data-act="vp-close"]'); await p.waitForTimeout(200);
   await p.reload(); await p.waitForTimeout(800); await p.evaluate(() => go("seances", "video:olivarez-outside")); await p.waitForTimeout(1200);
   if (!/Vidéo sur ce téléphone/.test(await p.textContent('.vloc'))) fail('fichier perdu après rechargement');
-  await p.click('[data-act="vc-open"][data-v="3"]'); await p.waitForTimeout(300);
-  await p.click('#vc3 [data-act="vt-set"]'); await p.waitForTimeout(300);
+  await p.click('#vc3'); await p.waitForTimeout(300);
+  await p.click('[data-act="vt-set"]'); await p.waitForTimeout(300);
   if (!/jambe du bas/.test(await p.evaluate(() => goalFor(today())?.t || ''))) fail('à tester');
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(300);
   if (!await p.locator('.vt').count()) fail('carte à tester absente');

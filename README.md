@@ -23,6 +23,8 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 | `styles.css` | Système visuel « Santé / Nuit » (clair et sombre) |
 | `catalog.js` | Catalogue intégré : exercices, étirements, disciplines, cardio, gabarits de programme |
 | `core.js` | Données, migration, moteur de charge, calories, demandes à l'IA |
+| `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
+| `etude.js` | Étude d'une fiche : extrait en boucle, statut, maîtrise, note, favori, image |
 | `screens.js` | Les écrans |
 | `app.js` | Actions, minuteurs, Apple Watch, démarrage |
 | `sw.js` | Service worker : cache hors ligne et mises à jour |
@@ -34,6 +36,10 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 1. Modifier les fichiers.
 2. Changer `VERSION` dans `sw.js` (et dans `core.js` pour l'affichage).
 3. Pousser sur `main`. L'app propose « Recharger » au prochain lancement.
+
+## Notes de version
+
+- **2.33.0 — Bibliothèque de grappling, phase 1.** Chaque fiche s'étudie avec son extrait de vidéo au-dessus (début → début de la fiche suivante, réglable), en boucle ou non, vidéo entière, vitesse 0,5× et 0,75×, fiche précédente et suivante. Par fiche : statut (à apprendre, en cours, à retravailler, maîtrisé), connaissance et pratique déclarées, note, favori, image prise depuis la vidéo. Données dans `prof.vk` (clé `vidéo/nom-de-la-fiche`), extraits réglés dans `prof.vseg`, images dans IndexedDB (`kuzushi-videos`, magasin `cap`). Rien d'existant n'est modifié ni effacé.
 
 ## Licences
 
