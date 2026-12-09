@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Test écran">
+<meta name="theme-color" content="#2b2a6e">
+<link rel="manifest" href="ecran.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Test écran</title>
+<!-- Banc d'essai pour la barre d'état de l'app installée sur l'écran d'accueil (iPhone).
+     Avec black-translucent, iOS 26 lance l'app un cran trop court : une bande vide en bas (bug WebKit 301994).
+     Deux correctifs publiés, mesurés ici sur le vrai téléphone :
+       B : html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))) }   (frappe-ui, simulateur iOS 26.2)
+       C : html, body { height: 100vh }                                              (LivingSparks10, iOS 18.2)
+     1er lancement : mesure sans correctif, puis B, puis C, appliqués à chaud.
+     2e lancement : le correctif qui a marché est appliqué dès le départ, et on mesure. C'est ce lancement qui fait foi. -->
+<script>
+  var K = "kz-ecran"; try { var R = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) { var R = {}; }
+  if (R.pick) document.documentElement.classList.add("fix-" + R.pick);
+</script>
+<style>
+  :root{--a:#2b2a6e;--b:#5d4bb3;--c:#e9a15b;--ink:#fff;--ok:#7be0a6;--ko:#ff8a7a}
+  html{background:var(--a);margin:0}
+  body{margin:0;font:400 16px/1.45 -apple-system,system-ui,sans-serif;color:var(--ink);-webkit-text-size-adjust:100%}
+  html.fix-B{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+  html.fix-C,html.fix-C body{height:100vh}
+  /* comme dans Kuzushi : le défilement se fait dans un cadre fixe, et la barre d'onglets flotte en bas */
+  #scroller{position:fixed;inset:0;overflow:auto;background:linear-gradient(180deg,var(--a) 0,var(--b) 55%,var(--c) 100%)}
+  .in{padding:calc(env(safe-area-inset-top) + 18px) max(18px,env(safe-area-inset-right)) 160px max(18px,env(safe-area-inset-left))}
+  h1{font-size:30px;line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
+  p{margin:8px 0;color:rgba(255,255,255,.85)}
+  .big{margin:18px 0;padding:18px;border-radius:20px;background:rgba(0,0,0,.28)}
+  .big b{display:block;font-size:24px;line-height:1.2}
+  .ok{color:var(--ok)}.ko{color:var(--ko)}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+  td{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}td+td{text-align:right}
+  button{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:14px;padding:13px 16px;background:rgba(255,255,255,.16);color:#fff;width:100%;margin-top:10px}
+  .bar{position:fixed;left:12px;right:12px;bottom:max(8px,calc(env(safe-area-inset-bottom) - 12px));height:62px;border-radius:31px;background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;font-weight:600}
+  .edge{position:fixed;left:0;right:0;bottom:0;height:4px;background:#ffd34d}
+</style>
+</head>
+<body>
+<div id="scroller"><div class="in" id="out"></div></div>
+<div class="bar">Barre d'onglets</div>
+<div class="edge" aria-hidden="true"></div>
+<script>
+  var out = document.getElementById("out");
+  var sa = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  function save(){ try { localStorage.setItem(K, JSON.stringify(R)); } catch (e) {} }
+  function H(){ return Math.max(screen.height, screen.width); }
+  function gap(){ return Math.max(0, Math.round(H() - innerHeight)); }
+  function wait(ms){ return new Promise(function (r){ setTimeout(r, ms); }); }
+  /* attend jusqu'à ms en surveillant la hauteur : renvoie la plus petite bande vue à la fin */
+  async function watch(ms){ var t = 0, g = gap(); while (t < ms) { await wait(250); t += 250; g = gap(); if (g === 0) { await wait(400); return gap(); } } return g; }
+  var N = {A:"Sans correctif", B:"Correctif B (min-height)", C:"Correctif C (100vh)"};
+  function row(k, g){ return "<tr><td>" + N[k] + "</td><td class='" + (g === 0 ? "ok" : "ko") + "'>" + (g == null ? "–" : g === 0 ? "plein écran" : "bande de " + g + " pt") + "</td></tr>"; }
+  function info(){ return "<p style='font-size:13px;opacity:.7'>Écran " + H() + " pt · fenêtre " + innerHeight + " pt · iOS " + ((navigator.userAgent.match(/OS (\d+)_(\d+)/) || []).slice(1).join(".") || "?") + "</p>"; }
+  function show(html){ out.innerHTML = html + info(); }
+
+  async function run(){
+    if (!sa) { show("<h1>Test écran</h1><p>Cette page vérifie, sur ton iPhone, si la bande du bas peut disparaître sans barre blanche en haut.</p>" +
+      "<div class='big'><b>1. Partager ⎙ → « Sur l'écran d'accueil »</b><p>Garde le nom « Test écran ». Ça n'installe rien dans Kuzushi et ne touche pas à tes données.</p><b>2. Ouvre l'icône « Test écran »</b></div>"); return; }
+    if (innerWidth > innerHeight) { show("<h1>Tiens le téléphone droit</h1><p>Le test se fait en portrait.</p>"); addEventListener("resize", function (){ location.reload(); }, {once:true}); return; }
+
+    if (!R.l1) {
+      show("<h1>Mesure en cours…</h1><p>Ne touche à rien pendant une dizaine de secondes.</p>");
+      var r = {}; r.A = await watch(1500);
+      if (r.A === 0) { R.l1 = r; R.nobug = true; save(); return run(); }
+      document.documentElement.classList.add("fix-B"); r.B = await watch(3000); document.documentElement.classList.remove("fix-B");
+      if (r.B !== 0) { document.documentElement.classList.add("fix-C"); r.C = await watch(3000); }
+      R.l1 = r; R.pick = r.B === 0 ? "B" : r.C === 0 ? "C" : null; save(); return run();
+    }
+    var r1 = R.l1, t1 = "<table>" + row("A", r1.A) + row("B", r1.B) + row("C", r1.C) + "</table>";
+    if (R.nobug) { show("<h1>Pas de bande au lancement</h1><p>Ce lancement-ci est sorti en plein écran sans correctif, donc il ne prouve rien. Ferme l'app (balaye-la vers le haut dans le sélecteur d'apps) et rouvre-la.</p>" + t1 + "<button onclick='localStorage.removeItem(K);location.reload()'>Recommencer</button>"); R = {}; save(); return; }
+    if (!R.pick) { show("<h1 class='ko'>Aucun correctif ne marche ici</h1><p>Sur cet iPhone, la bande reste avec les deux correctifs publiés. Fais une capture de cet écran et envoie-la.</p>" + t1 + "<button onclick='localStorage.removeItem(K);location.reload()'>Recommencer</button>"); return; }
+    if (R.l2 == null) {
+      if (!R.armed) { R.armed = true; save(); show("<h1>Étape 1 sur 2 : " + (R.pick === "B" ? "correctif B" : "correctif C") + " marche</h1>" + t1 +
+        "<div class='big'><b>Ferme l'app complètement et rouvre-la</b><p>Balaye vers le haut depuis le bas de l'écran, puis balaye la carte « Test écran » vers le haut. Ensuite touche l'icône. Au 2e lancement, le correctif est appliqué dès le départ : c'est ce qui compte pour Kuzushi.</p></div>"); return; }
+      show("<h1>Mesure du lancement…</h1>");
+      R.l2 = await watch(3000); save(); return run();
+    }
+    var ok = R.l2 === 0;
+    show("<h1 class='" + (ok ? "ok" : "ko") + "'>" + (ok ? "✓ Confirmé : plein écran au lancement" : "✗ La bande revient au lancement") + "</h1>" +
+      "<p>" + (ok ? "Correctif " + R.pick + ", barre d'état transparente en haut. Fais une capture de cet écran et envoie-la : je l'applique à Kuzushi." : "Le correctif ne tient pas au lancement. Fais une capture et envoie-la.") + "</p>" +
+      t1 + "<table>" + "<tr><td>2e lancement, " + R.pick + " dès le départ</td><td class='" + (ok ? "ok" : "ko") + "'>" + (ok ? "plein écran" : "bande de " + R.l2 + " pt") + "</td></tr></table>" +
+      "<p>La ligne jaune doit toucher le bas de l'écran, et le dégradé violet doit passer sous l'heure en haut.</p><button onclick='localStorage.removeItem(K);location.reload()'>Recommencer le test</button>");
+  }
+  run();
+</script>
+</body>
+</html>

@@ -67,6 +67,27 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   console.log('pomme', JSON.stringify(pom)); if (pom.x.length !== 2 || pom.x[1] !== 2 || pom.q !== 2) fail('portion fixe');
   await p.click('[data-act="n-it-del"]'); await p.waitForTimeout(150);
   if (await p.evaluate(() => P().meals.pdj.some(x => x[0] === 'pomme'))) fail('retrait');
+  // créer son propre aliment depuis l'étiquette, l'ajouter, le modifier, le supprimer
+  const orphan = await p.evaluate(() => Object.keys(FOODS).filter(k => !groupOf(k))); if (orphan.length) fail('aliments sans famille : ' + orphan.join(','));
+  await p.click('[data-act="n-add"][data-v="dej"]'); await p.waitForSelector('[data-act="n-new"]'); await p.click('[data-act="n-new"]');
+  await p.waitForSelector('#nf-n'); await p.fill('#nf-n', 'Couscous de maman'); await p.click('[data-act="nf-u"][data-v="px"]');
+  await p.click('[data-act="nf-save"]'); await p.waitForTimeout(150);
+  if (!/calories/.test(await p.locator('#nf-err').innerText())) fail('formulaire : calories manquantes non signalées');
+  await p.fill('#nf-kcal', '650'); await p.fill('#nf-p', '30'); await p.fill('#nf-g', '80'); await p.fill('#nf-l', '22');
+  await p.click('[data-act="nf-grp"][data-v="feculent"]'); await p.waitForTimeout(600); await shot({path:OUT + '8-nouvel-aliment.png'});
+  await p.click('[data-act="nf-save"]'); await p.waitForTimeout(250);
+  const mine = await p.evaluate(() => { const k = Object.keys(P().foods)[0], D = mealPlan(new Date().getDay()), it = D.M.find(m => m.id === 'dej').it.find(i => i.k === k);
+    return {k, f:P().foods[k], q:it?.q, txt:it && qtyTxt(k, it.q), tot:Math.round(D.tot.kcal), t:D.T.k, sw:swapList('feculent').includes(k)}; });
+  console.log('aliment perso', JSON.stringify(mine));
+  if (!mine.f || mine.f.kcal !== 650 || !mine.f.px || !mine.q || !mine.sw || Math.abs(mine.tot - mine.t) > 150) fail('aliment perso');
+  await shot({path:OUT + '9-repas-perso.png'}, '.meals');
+  await p.click(`[data-act="n-it"][data-v="dej.${mine.k}"]`); await p.waitForSelector('[data-act="n-new"][data-k]'); await p.click('[data-act="n-new"][data-k]');
+  await p.waitForSelector('#nf-kcal'); if (await p.inputValue('#nf-kcal') !== '650') fail('valeurs reprises à la modification');
+  await p.fill('#nf-kcal', '600'); await p.click('[data-act="nf-save"]'); await p.waitForTimeout(200);
+  if (await p.evaluate(k => P().foods[k].kcal, mine.k) !== 600) fail('modification de l\'aliment');
+  await p.click(`[data-act="n-it"][data-v="dej.${mine.k}"]`); await p.click('[data-act="n-new"][data-k]'); await p.waitForSelector('[data-act="nf-del"]'); await p.click('[data-act="nf-del"]'); await p.waitForTimeout(200);
+  const gone = await p.evaluate(k => ({f:!!(P().foods || {})[k], inMeal:Object.values(P().meals || {}).some(L => L.some(x => x[0] === k)), cat:!!FOODS[k]}), mine.k);
+  if (gone.f || gone.inMeal || gone.cat) fail('suppression de l\'aliment ' + JSON.stringify(gone));
   await p.click('[data-act="n-reset"]'); await p.waitForTimeout(150); if (await p.evaluate(() => !!P().meals)) fail('retour au modèle');
   await ov('édition');
   // muscles prioritaires et horaires des cours, dans le profil

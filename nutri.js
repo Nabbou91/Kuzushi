@@ -30,13 +30,47 @@ const FOODS = {
   jus:{n:"jus de fruits", u:"verre de jus de fruits", us:"verres de jus de fruits", kcal:100, p:.5, g:24, l:0, r:[1, 0, 2, 1]},
   huile:{n:"huile d'olive", kcal:900, p:0, g:0, l:100, r:[10, 5, 25, 5]},
   cacahuete:{n:"beurre de cacahuète", kcal:600, p:25, g:15, l:50, r:[15, 0, 45, 15]},
-  amandes:{n:"amandes", kcal:600, p:21, g:9, l:50, r:[20, 0, 45, 15]}
+  amandes:{n:"amandes", kcal:600, p:21, g:9, l:50, r:[20, 0, 45, 15]},
+  quinoa:{n:"quinoa", kcal:360, p:14, g:60, l:6, cru:1, r:[80, 50, 150, 10]},
+  boulgour:{n:"boulgour", kcal:350, p:12, g:70, l:1.5, cru:1, r:[80, 50, 160, 10]},
+  muesli:{n:"muesli", kcal:370, p:10, g:62, l:7, r:[60, 30, 120, 10]},
+  paindemie:{n:"pain de mie complet", kcal:250, p:9, g:43, l:4, r:[60, 30, 150, 30]},
+  wrap:{n:"wrap", u:"wrap", us:"wraps", kcal:180, p:5, g:30, l:4.5, r:[1, 0, 3, 1]},
+  galette:{n:"galette de riz", u:"galette de riz", us:"galettes de riz", kcal:35, p:.7, g:7.3, l:.3, r:[3, 0, 8, 1]},
+  poischiches:{n:"pois chiches (conserve)", kcal:120, p:7, g:15, l:2.5, r:[150, 100, 300, 50]},
+  haricots:{n:"haricots rouges (conserve)", kcal:100, p:7, g:13, l:.5, r:[150, 100, 300, 50]},
+  boeuf15:{n:"bœuf haché 15 %", kcal:210, p:18, g:0, l:15, cru:1, r:[125, 100, 250, 25]},
+  blancdinde:{n:"blanc de dinde en tranches", kcal:110, p:20, g:1, l:3, r:[60, 0, 160, 20]},
+  cabillaud:{n:"cabillaud", kcal:80, p:18, g:0, l:.7, cru:1, r:[150, 100, 250, 25]},
+  crevettes:{n:"crevettes", kcal:90, p:20, g:0, l:1, r:[120, 80, 250, 20]},
+  sardines:{n:"sardines à l'huile (égouttées)", kcal:210, p:24, g:0, l:13, r:[90, 0, 180, 90]},
+  tofu:{n:"tofu", kcal:120, p:13, g:2, l:7, r:[150, 100, 250, 25]},
+  whey:{n:"protéine en poudre", kcal:380, p:78, g:8, l:6, r:[30, 0, 60, 30]},
+  skyr:{n:"skyr", kcal:60, p:11, g:4, l:.2, r:[150, 100, 450, 50]},
+  laitdemi:{n:"lait demi-écrémé", kcal:46, p:3.3, g:4.8, l:1.6, ml:1, r:[250, 0, 500, 50]},
+  mozza:{n:"mozzarella", kcal:250, p:18, g:1, l:19, r:[60, 0, 125, 25]},
+  comte:{n:"comté", kcal:410, p:27, g:0, l:34, r:[30, 0, 60, 10]},
+  orange:{n:"orange", u:"orange", us:"oranges", kcal:60, p:1.2, g:12, l:.2, r:[1, 0, 2, 1]},
+  kiwi:{n:"kiwi", u:"kiwi", us:"kiwis", kcal:45, p:.8, g:9, l:.4, r:[2, 0, 3, 1]},
+  compote:{n:"compote", u:"compote", us:"compotes", kcal:60, p:.3, g:14, l:.1, r:[1, 0, 2, 1]},
+  raisins:{n:"raisins secs", kcal:300, p:3, g:70, l:.5, r:[30, 0, 60, 10]},
+  confiture:{n:"confiture", kcal:250, p:.4, g:60, l:0, r:[20, 0, 40, 10]},
+  noix:{n:"noix", kcal:680, p:15, g:7, l:65, r:[20, 0, 45, 15]},
+  cajou:{n:"noix de cajou", kcal:590, p:18, g:27, l:46, r:[20, 0, 45, 15]},
+  avocat:{n:"avocat", kcal:200, p:2, g:2, l:20, r:[70, 0, 140, 35]},
+  beurre:{n:"beurre", kcal:740, p:.7, g:.7, l:82, r:[10, 0, 20, 5]},
+  chocolat:{n:"chocolat noir", kcal:570, p:8, g:34, l:42, r:[20, 0, 40, 10]}
 };
 /* Ce qui peut s'échanger, à apport équivalent (glucides pour les féculents et les fruits, protéines pour la viande et les laitages) */
-const SWAPS = {feculent:["flocons", "levain", "painc", "pates", "semoule", "riz", "lentilles", "pdt", "patate"], viande:["poulet", "dinde", "boeuf", "saumon", "thon", "oeuf"],
-  laitage:["yaourt", "fblanc"], fruit:["banane", "pomme", "dattes", "jus"], gras:["cacahuete", "amandes", "huile"]};
-const FGROUPS = [["feculent", "Féculents"], ["viande", "Protéines"], ["laitage", "Laitages"], ["fruit", "Fruits et sucre"], ["gras", "Gras"]];
-const groupOf = k => Object.keys(SWAPS).find(g => SWAPS[g].includes(k));
+const SWAPS = {feculent:["flocons", "muesli", "levain", "painc", "paindemie", "wrap", "galette", "pates", "semoule", "riz", "quinoa", "boulgour", "lentilles", "poischiches", "haricots", "pdt", "patate"],
+  viande:["poulet", "dinde", "blancdinde", "boeuf", "boeuf15", "saumon", "cabillaud", "crevettes", "thon", "sardines", "oeuf", "tofu"],
+  laitage:["yaourt", "skyr", "fblanc", "lait", "laitdemi", "mozza", "comte", "fromage", "whey"], fruit:["banane", "pomme", "orange", "kiwi", "compote", "dattes", "raisins", "jus", "miel", "confiture"],
+  gras:["huile", "beurre", "cacahuete", "amandes", "noix", "cajou", "avocat", "chocolat"], autre:[]};
+const FGROUPS = [["feculent", "Féculents"], ["viande", "Viande, poisson, œufs"], ["laitage", "Laitages"], ["fruit", "Fruits et sucré"], ["gras", "Gras"], ["autre", "Autres"]];
+/* Les aliments créés par chacun (P().foods) rejoignent le catalogue et le groupe choisi. */
+function syncFoods(){ const mine = P().foods || {}; for (const k in FOODS) if (FOODS[k].mine && !mine[k]) delete FOODS[k]; Object.assign(FOODS, mine); }
+const swapList = g => [...(SWAPS[g] || []), ...Object.keys(P().foods || {}).filter(k => P().foods[k].grp === g)];
+const groupOf = k => FOODS[k]?.mine ? FOODS[k].grp : Object.keys(SWAPS).find(g => SWAPS[g].includes(k));
 const fStep = k => FOODS[k].r?.[3] || 10;
 /* Le modèle neutre. [aliment, portion de départ, min, max, pas] : sans pas, la portion est fixe. */
 const MEALS = [
@@ -65,6 +99,7 @@ function swapQty(from, to, q){
 const SHAKE_MEAL = {id:"shk", n:"Shake du soir", h:"Les grosses journées, après le cours ou avant de dormir", it:NSHAKE};
 function mealPlan(dow){ const a = mealPlanWith(dow, false); return a.T.k >= 3300 || a.T.k - a.tot.kcal > 100 ? mealPlanWith(dow, true) : a; }
 function mealPlanWith(dow, shake){
+  syncFoods();
   const T = macros(dow), sw = P().swaps || {}, base = MEALS.map(m => ({...m, it:mealItems(m.id)}));
   const M = (shake ? [...base, SHAKE_MEAL] : base).map(m => ({...m, it:m.it.filter(([k]) => FOODS[k]).map(([k, q, lo, hi, st]) => {
     const s = sw[m.id + "." + k], to = s && FOODS[s] && groupOf(s) === groupOf(k) ? s : k, conv = x => x == null ? x : x === 0 ? 0 : swapQty(k, to, x);
@@ -75,7 +110,7 @@ function mealPlanWith(dow, shake){
   const fill = i => (i.q - i.lo) / (i.hi - i.lo || 1);
   /* protéines : la portion la moins remplie d'abord */
   const Pr = lev(i => fRole(i.k) === "p");
-  for (let n = 0; n < 24 && tot().p < T.pr - 15; n++) { const i = Pr.filter(i => i.q + i.st <= i.hi).sort((a, b) => fill(a) - fill(b))[0]; if (!i) break; i.q += i.st; }
+  for (let n = 0; n < 24 && tot().p < T.pr - 15; n++) { const i = Pr.filter(i => i.q + i.st <= i.hi && fmac(i.k, i.st).kcal <= T.k - tot().kcal + 80).sort((a, b) => fill(a) - fill(b))[0]; if (!i) break; i.q += i.st; }
   /* puis lipides et glucides, à tour de rôle selon ce qui manque le plus, jusqu'aux calories */
   const F = lev(i => fRole(i.k) === "l"), G = lev(i => fRole(i.k) === "g");
   for (let n = 0; n < 120; n++) {
@@ -83,15 +118,52 @@ function mealPlanWith(dow, shake){
     /* On fait monter la portion la moins remplie par rapport à son maximum : tout grossit un peu plutôt qu'un seul plat énorme.
        Le gras (huile, oléagineux) passe légèrement avant : moins de volume dans l'assiette pour les mêmes calories. */
     const f2 = i => fill(i) + (F.includes(i) ? -.05 : 0);
-    const i = [...F, ...G].filter(i => i.q + i.st <= i.hi).sort((a, b) => f2(a) - f2(b))[0]; if (!i) break; i.q += i.st;
+    /* une portion qui ferait dépasser la cible de plus de 80 kcal n'est pas montée (une pièce entière, un plat) */
+    const i = [...F, ...G].filter(i => i.q + i.st <= i.hi && fmac(i.k, i.st).kcal <= T.k - t.kcal + 80).sort((a, b) => f2(a) - f2(b))[0]; if (!i) break; i.q += i.st;
   }
   const t = tot(), comb = typeof daySess === "function" && daySess(dow).some(s => s.type === "combat");
   const col = M.find(m => m.id === "col"); if (col) col.h = comb ? `Vers ${hmTxt(colAt())}, 2 h avant le cours` : "Dans l'après-midi";
   return {T, M:M.map(m => ({...m, it:m.it.filter(i => i.q > 0), tot:m.it.reduce((a, i) => addM(a, fmac(i.k, i.q)), Z())})), tot:t, comb};
 }
+/* ---------- Créer ses aliments ----------
+   Quatre nombres, ceux de l'étiquette (colonne « pour 100 g »), ou pour une pièce / une portion (un plat maison, une barre…). */
+const NEW_U = [["g", "Pour 100 g"], ["ml", "Pour 100 ml"], ["px", "Par pièce"]];
+function foodForm(id, k){
+  syncFoods(); const f = k && FOODS[k]?.mine ? FOODS[k] : null, F = sheetState.nf ||= {u:f ? (f.px ? "px" : f.ml ? "ml" : "g") : "g", grp:f?.grp || "autre"};
+  const inp = (n, l, v, a = 'inputmode="decimal"', u = "") => field("nf-" + n, l, v ?? "", a, u);
+  openSheet(`<h2>${f ? "Modifier l'aliment" : "Nouvel aliment"}</h2><p class="small">Recopie l'étiquette. Il restera dans ta liste pour tous tes repas.</p>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+      ${inp("n", "Nom", f?.n, 'maxlength="40" placeholder="Ex. : skyr à la vanille, couscous maison"')}
+      <div class="field"><label>Valeurs</label>${seg("nf-u", F.u, NEW_U)}</div>
+      <div class="grid2">${inp("kcal", "Calories", f?.kcal, 'inputmode="decimal"', "kcal")}${inp("p", "Protéines", f?.p, 'inputmode="decimal"', "g")}</div>
+      <div class="grid2">${inp("g", "Glucides", f?.g, 'inputmode="decimal"', "g")}${inp("l", "Lipides", f?.l, 'inputmode="decimal"', "g")}</div>
+      <div class="field"><label>Famille</label><div class="chips">${FGROUPS.map(([g, n]) => `<button class="chip" data-act="nf-grp" data-v="${g}" aria-pressed="${F.grp === g}">${esc(n)}</button>`).join("")}</div>
+        <p class="small" style="margin-top:4px">Sert à proposer des échanges avec les aliments de la même famille.</p></div>
+      <p class="small" id="nf-err" style="margin:0;color:var(--warn-ink)"></p>
+      <button class="btn block" data-act="nf-save" data-v="${id}" data-k="${k || ""}">${f ? "Enregistrer" : "Créer et ajouter au repas"}</button>
+      ${f ? `<button class="btn block line" data-act="nf-del" data-k="${k}">Supprimer cet aliment de partout</button>` : ""}</div>`);
+}
+/* Lit le formulaire. Renvoie un message d'erreur, ou rien si c'est enregistré. */
+function foodSave(id, k){
+  const v = n => document.getElementById("nf-" + n)?.value.trim() ?? "", x = n => num(v(n).replace(",", ".")), F = sheetState.nf || {u:"g", grp:"autre"};
+  const n = v("n"), kcal = x("kcal"), p = x("p") ?? 0, g = x("g") ?? 0, l = x("l") ?? 0;
+  if (!n) return "Donne-lui un nom.";
+  if (!(kcal > 0)) return "Indique les calories.";
+  if ([p, g, l].some(z => z < 0) || (F.u !== "px" && p + g + l > 100)) return "Les valeurs ne collent pas : plus de 100 g de nutriments pour 100 g.";
+  const est = p * 4 + g * 4 + l * 9; if (est && Math.abs(est - kcal) / kcal > .35) return `Les calories (${kcal}) et les macros (environ ${Math.round(est)} kcal) ne collent pas : vérifie l'étiquette.`;
+  const key = k || "m" + Date.now().toString(36), r = F.u === "px" ? [1, 0, 4, 1] : F.u === "ml" ? [200, 0, 600, 50] : [100, 0, 400, 10];
+  const food = {n, kcal, p, g, l, grp:F.grp, mine:1, r, ...(F.u === "px" ? {u:n, us:n, px:1} : F.u === "ml" ? {ml:1} : {})};
+  const pr = P(); pr.foods = {...(pr.foods || {}), [key]:food}; syncFoods();
+  if (!k && id) mealAdd(id, key);
+  return null;
+}
+function foodDelete(k){ const p = P(); if (p.foods) delete p.foods[k]; Object.keys(p.meals || {}).forEach(id => { p.meals[id] = p.meals[id].filter(x => x[0] !== k); });
+  Object.keys(p.swaps || {}).forEach(s => { if (p.swaps[s] === k || s.endsWith("." + k)) delete p.swaps[s]; }); syncFoods(); }
+
 /* ---------- Modifier ses repas ---------- */
 function mealsEdit(id){ const p = P(); p.meals ||= {}; if (!p.meals[id]) p.meals[id] = mealItems(id).map(x => [...x]); return p.meals[id]; }
-function mealAdd(id, k){ const L = mealsEdit(id); if (L.some(x => x[0] === k)) return; const [d, , hi, st] = FOODS[k].r; L.push([k, d, d, Math.max(d, hi), st]); }
+/* Une pièce ou un plat entier est ajouté en portion fixe : on n'en mange pas « 2,3 ». Le reste s'ajuste. */
+function mealAdd(id, k){ const L = mealsEdit(id); if (L.some(x => x[0] === k)) return; const [d, , hi, st] = FOODS[k].r; L.push(FOODS[k].px ? [k, 1] : [k, d, d, Math.max(d, hi), st]); }
 function mealDel(id, k){ const L = mealsEdit(id), j = L.findIndex(x => x[0] === k); if (j >= 0) L.splice(j, 1); if (P().swaps) delete P().swaps[id + "." + k]; }
 /* Fixe : une portion qui ne bouge plus. Auto : elle part de là et monte jusqu'au maximum de l'aliment si la journée en a besoin. */
 function mealMode(id, k, fixed){ const L = mealsEdit(id), x = L.find(x => x[0] === k); if (!x) return; const [, , hi, st] = FOODS[k].r, q = Math.max(x[1], fixed ? st : 0) || st;
@@ -99,22 +171,26 @@ function mealMode(id, k, fixed){ const L = mealsEdit(id), x = L.find(x => x[0] =
 function mealQty(id, k, d){ const L = mealsEdit(id), x = L.find(x => x[0] === k); if (!x) return; const st = fStep(k), q = Math.max(st, x[1] + d * st);
   x[1] = q; if (x.length > 2) { x[2] = q; x[3] = Math.max(q, x[3]); } }
 function mealItemSheet(key){
+  syncFoods();
   const [id, k] = key.split("."), x = mealItems(id).find(x => x[0] === k); if (!x) return closeSheet();
   const f = FOODS[k], fixed = x.length <= 2, m = MEALS.find(m => m.id === id), u = f.u ? "" : f.ml ? " ml" : " g";
   openSheet(`<h2>${esc(f.n[0].toUpperCase() + f.n.slice(1))}</h2><p class="small">${esc(m.n)}</p>
     <div class="field" style="margin-top:12px"><label>Portion</label>${seg("n-it-mode", fixed ? "f" : "a", [["a","Auto"],["f","Fixe"]], `data-k="${key}"`)}
       <p class="small" style="margin-top:6px">${fixed ? "Toujours la même quantité, quelle que soit la journée." : `Part de la quantité ci-dessous et monte jusqu'à ${f.r[2]}${u} si la journée demande plus.`}</p></div>
     <div class="stepper" style="margin-top:6px"><button class="btn sec" data-act="n-it-q" data-v="${key}" data-d="-1" aria-label="Moins">−</button><b>${esc(f.u ? qtyTxt(k, x[1]) : x[1] + u)}</b><button class="btn sec" data-act="n-it-q" data-v="${key}" data-d="1" aria-label="Plus">+</button></div>
-    <button class="btn block line" style="margin-top:16px" data-act="n-it-del" data-v="${key}">Retirer de ce repas</button>`);
+    <button class="btn block line" style="margin-top:16px" data-act="n-it-del" data-v="${key}">Retirer de ce repas</button>
+    ${f.mine ? `<button class="btn block sec" style="margin-top:8px" data-act="n-new" data-v="${id}" data-k="${k}">Modifier les valeurs de cet aliment</button>` : ""}`);
 }
 function mealAddSheet(id){
+  syncFoods();
   const m = MEALS.find(m => m.id === id), has = new Set(mealItems(id).map(x => x[0]));
   openSheet(`<h2>Ajouter au ${esc(m.n.toLowerCase())}</h2><p class="small">La portion s'ajuste toute seule à ta journée. Tu pourras la fixer ensuite.</p>
-    ${FGROUPS.map(([g, n]) => `<div class="eyebrow" style="margin:14px 0 6px">${n}</div><div class="chips">${SWAPS[g].filter(k => !has.has(k)).map(k => `<button class="chip" data-act="n-add-go" data-v="${id}" data-k="${k}">${esc(FOODS[k].n)}</button>`).join("") || `<span class="small">Déjà tout dans ce repas.</span>`}</div>`).join("")}`);
+    <button class="btn block line" style="margin-top:12px" data-act="n-new" data-v="${id}">${I.add}Créer un aliment</button>
+    ${FGROUPS.map(([g, n]) => { const L = swapList(g).filter(k => FOODS[k] && !has.has(k)); return L.length ? `<div class="eyebrow" style="margin:14px 0 6px">${n}</div><div class="chips">${L.map(k => `<button class="chip${FOODS[k].mine ? " mine" : ""}" data-act="n-add-go" data-v="${id}" data-k="${k}">${esc(FOODS[k].n)}</button>`).join("")}</div>` : ""; }).join("")}`);
 }
 const de = n => /^[aeéèêiouyhœ]/i.test(n) ? "d'" + n : "de " + n;
-const qtyTxt = (k, q) => { const f = FOODS[k]; return f.u ? `${q} ${q > 1 ? f.us : f.u}` : f.ml ? `${q} ml ${de(f.n)}` : `${q} g ${de(f.n)}${f.cru ? " (cru)" : ""}`; };
-const qtyShort = (k, q) => { const f = FOODS[k]; return f.u ? `${q}` : `${q}${f.ml ? " ml" : " g"}`; };
+const qtyTxt = (k, q) => { const f = FOODS[k]; return f.px ? `${q} × ${f.n}` : f.u ? `${q} ${q > 1 ? f.us : f.u}` : f.ml ? `${q} ml ${de(f.n)}` : `${q} g ${de(f.n)}${f.cru ? " (cru)" : ""}`; };
+const qtyShort = (k, q) => { const f = FOODS[k]; return f.px ? `${q} ×` : f.u ? `${q}` : `${q}${f.ml ? " ml" : " g"}`; };
 
 function mealsCard(){
   const now = new Date().getDay(), dow = state.ndow ?? now, D = mealPlan(dow), r = x => Math.round(x), ed = !!state.mEdit;
@@ -134,7 +210,7 @@ function mealsCard(){
 }
 function foodSwapSheet(key){
   const [mid, base] = key.split("."), cur = (P().swaps || {})[key] || base, g = groupOf(base), b0 = FOODS[base].u ? 1 : 100;
-  openSheet(`<h2>Remplacer</h2><p class="small">Même apport, la portion est recalculée.</p><div class="list" style="margin-top:12px">${SWAPS[g].map(k => `<button class="li" data-act="n-swap-go" data-v="${key}" data-k="${k}"><span class="ic" style="--k:${k === cur ? "var(--cardio)" : "var(--s3)"}">${k === cur ? I.check : I.swap}</span><span><b>${esc(FOODS[k].n[0].toUpperCase() + FOODS[k].n.slice(1))}</b><span>${esc(qtyTxt(k, swapQty(base, k, b0)))} pour ${esc(qtyTxt(base, b0).replace(" (cru)", ""))}</span></span><span></span></button>`).join("")}</div>`);
+  openSheet(`<h2>Remplacer</h2><p class="small">Même apport, la portion est recalculée.</p><div class="list" style="margin-top:12px">${swapList(g).map(k => `<button class="li" data-act="n-swap-go" data-v="${key}" data-k="${k}"><span class="ic" style="--k:${k === cur ? "var(--cardio)" : "var(--s3)"}">${k === cur ? I.check : I.swap}</span><span><b>${esc(FOODS[k].n[0].toUpperCase() + FOODS[k].n.slice(1))}</b><span>${esc(qtyTxt(k, swapQty(base, k, b0)))} pour ${esc(qtyTxt(base, b0).replace(" (cru)", ""))}</span></span><span></span></button>`).join("")}</div>`);
 }
 /* Liste de courses : la semaine entière, en unités d'achat */
 function coursesText(){

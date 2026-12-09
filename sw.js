@@ -1,6 +1,6 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.31.0";
+const VERSION = "2.32.0";
 const CACHE = "kuzushi-" + VERSION;
 const ASSETS = [
   "./", "index.html", "styles.css", "catalog.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "screens.js", "app.js", "native.js", "manifest.webmanifest",
@@ -20,10 +20,12 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (req.mode === "navigate") {
+  /* Seule l'app elle-même est servie hors ligne : les autres pages (ex. ecran.html) passent par le réseau. */
+  if (req.mode === "navigate" && /\/(index\.html)?$/.test(url.pathname)) {
     e.respondWith(caches.match("index.html").then(hit => hit || fetch(req)).catch(() => caches.match("index.html")));
     return;
   }
+  if (req.mode === "navigate") return;
   e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => {
     if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;

@@ -463,6 +463,11 @@ function onClick(e){
     case "n-it-q": { const [id, k] = v.split("."); mealQty(id, k, +b.dataset.d); persist(); render(); mealItemSheet(v); break; }
     case "n-it-del": { const [id, k] = v.split("."); mealDel(id, k); persist(); closeSheet(); render(); break; }
     case "n-add": mealAddSheet(v); break;
+    case "n-new": sheetState.nf = null; foodForm(v, k); break;
+    case "nf-u": (sheetState.nf ||= {}).u = v; setPressed(b); break;
+    case "nf-grp": (sheetState.nf ||= {}).grp = v; b.parentElement.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b)); break;
+    case "nf-save": { const err = foodSave(v, k); if (err) { const e = document.getElementById("nf-err"); if (e) e.textContent = err; break; } persist(); closeSheet(); render(); toast(k ? "Aliment modifié." : "Aliment créé et ajouté."); break; }
+    case "nf-del": foodDelete(k); persist(); closeSheet(); render(); toast("Aliment supprimé."); break;
     case "n-add-go": mealAdd(v, b.dataset.k); persist(); closeSheet(); render(); toast(`Ajouté : ${FOODS[b.dataset.k].n}.`); break;
     case "n-reset": delete P().meals; delete P().swaps; persist(); render(); toast("Repas remis au modèle de départ."); break;
     case "n-swap-go": { const p = P(), base = v.split(".")[1]; (p.swaps ||= {}); if (b.dataset.k === base) delete p.swaps[v]; else p.swaps[v] = b.dataset.k; persist(); closeSheet(); render(); break; }
