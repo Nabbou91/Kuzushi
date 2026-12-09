@@ -1,101 +1,140 @@
 /* ============================== NUTRITION : TA JOURNÉE EN ASSIETTES ==============================
-   Les calories et macros du jour traduites en repas concrets, halal, à partir de ce que Nassim mange vraiment.
-   Le petit-déjeuner est fixe. Les autres repas ont des portions qui s'ajustent pour tomber sur la cible du jour.
-   Valeurs pour 100 g (poids cru pour les féculents et la viande), ou pour une unité quand u est donné. */
+   Les calories et macros du jour traduites en repas concrets, halal. Chacun part d'un modèle neutre et le modifie
+   (ajouter, retirer, remplacer un aliment, fixer une portion) : les portions « auto » s'ajustent pour tomber sur la cible du jour.
+   Valeurs pour 100 g (poids cru pour les féculents et la viande), ou pour une unité quand u est donné.
+   r : portion de départ, minimum, maximum et pas, utilisés quand l'aliment est ajouté à un repas. */
 const FOODS = {
-  levain:{n:"pain au levain", kcal:250, p:8.5, g:49, l:1.5},
-  yaourt:{n:"yaourt protéiné", u:"yaourt protéiné", us:"yaourts protéinés", kcal:80, p:15, g:4, l:.2},
-  huile:{n:"huile d'olive", kcal:900, p:0, g:0, l:100},
-  miel:{n:"miel", kcal:304, p:.3, g:82, l:0},
-  jus:{n:"jus gingembre-mangue", u:"verre de jus gingembre-mangue", us:"verres de jus gingembre-mangue", kcal:100, p:.5, g:24, l:0},
-  banane:{n:"banane", u:"banane", us:"bananes", kcal:108, p:1.3, g:25, l:.3},
-  poulet:{n:"poulet", kcal:115, p:23.5, g:0, l:1.8, cru:1},
-  dinde:{n:"escalope de dinde", kcal:110, p:24, g:0, l:1.5, cru:1},
-  boeuf:{n:"bœuf haché 5 %", kcal:125, p:21, g:0, l:5, cru:1},
-  thon:{n:"thon au naturel", kcal:116, p:26, g:0, l:1},
-  pates:{n:"pâtes", kcal:355, p:12.5, g:71, l:1.5, cru:1},
-  semoule:{n:"semoule", kcal:360, p:12, g:72, l:1.5, cru:1},
-  riz:{n:"riz", kcal:350, p:7, g:78, l:.6, cru:1},
-  pdt:{n:"pommes de terre, en frites à l'air fryer", buy:"pommes de terre", kcal:80, p:2, g:17, l:.1, cru:1},
-  patate:{n:"patate douce, en frites à l'air fryer", buy:"patates douces", kcal:86, p:1.6, g:20, l:.1, cru:1},
-  oeuf:{n:"œuf", u:"œuf", us:"œufs", kcal:85, p:7.5, g:.4, l:6},
-  dattes:{n:"dattes", u:"datte", us:"dattes", kcal:22, p:.2, g:5.3, l:0},
-  cacahuete:{n:"beurre de cacahuète", kcal:600, p:25, g:15, l:50},
-  amandes:{n:"amandes", kcal:600, p:21, g:9, l:50},
-  fromage:{n:"emmental râpé", kcal:380, p:28, g:0, l:30},
-  lait:{n:"lait entier", kcal:65, p:3.3, g:4.8, l:3.6, ml:1}
+  flocons:{n:"flocons d'avoine", kcal:370, p:13, g:60, l:7, r:[60, 40, 120, 10]},
+  levain:{n:"pain au levain", kcal:250, p:8.5, g:49, l:1.5, r:[100, 50, 200, 25]},
+  painc:{n:"pain complet", kcal:240, p:9, g:44, l:2.5, r:[80, 40, 200, 20]},
+  pates:{n:"pâtes", kcal:355, p:12.5, g:71, l:1.5, cru:1, r:[90, 60, 170, 10]},
+  semoule:{n:"semoule", kcal:360, p:12, g:72, l:1.5, cru:1, r:[90, 60, 170, 10]},
+  riz:{n:"riz", kcal:350, p:7, g:78, l:.6, cru:1, r:[90, 60, 170, 10]},
+  lentilles:{n:"lentilles", kcal:330, p:24, g:50, l:1.5, cru:1, r:[70, 50, 140, 10]},
+  pdt:{n:"pommes de terre", buy:"pommes de terre", kcal:80, p:2, g:17, l:.1, cru:1, r:[250, 200, 500, 50]},
+  patate:{n:"patate douce", buy:"patates douces", kcal:86, p:1.6, g:20, l:.1, cru:1, r:[250, 200, 500, 50]},
+  poulet:{n:"poulet", kcal:115, p:23.5, g:0, l:1.8, cru:1, r:[140, 100, 220, 20]},
+  dinde:{n:"escalope de dinde", kcal:110, p:24, g:0, l:1.5, cru:1, r:[140, 100, 220, 20]},
+  boeuf:{n:"bœuf haché 5 %", kcal:125, p:21, g:0, l:5, cru:1, r:[125, 100, 250, 25]},
+  saumon:{n:"saumon", kcal:200, p:20, g:0, l:13, cru:1, r:[120, 100, 200, 20]},
+  thon:{n:"thon au naturel", kcal:116, p:26, g:0, l:1, r:[112, 0, 224, 112]},
+  oeuf:{n:"œuf", u:"œuf", us:"œufs", kcal:85, p:7.5, g:.4, l:6, r:[3, 2, 6, 1]},
+  yaourt:{n:"yaourt protéiné", u:"yaourt protéiné", us:"yaourts protéinés", kcal:80, p:15, g:4, l:.2, r:[1, 1, 2, 1]},
+  fblanc:{n:"fromage blanc 0 %", kcal:50, p:8, g:4, l:.2, r:[200, 100, 400, 50]},
+  fromage:{n:"emmental râpé", kcal:380, p:28, g:0, l:30, r:[20, 0, 40, 10]},
+  lait:{n:"lait entier", kcal:65, p:3.3, g:4.8, l:3.6, ml:1, r:[250, 0, 500, 50]},
+  banane:{n:"banane", u:"banane", us:"bananes", kcal:108, p:1.3, g:25, l:.3, r:[1, 0, 2, 1]},
+  pomme:{n:"pomme", u:"pomme", us:"pommes", kcal:80, p:.4, g:19, l:.3, r:[1, 0, 2, 1]},
+  dattes:{n:"dattes", u:"datte", us:"dattes", kcal:22, p:.2, g:5.3, l:0, r:[4, 0, 10, 1]},
+  miel:{n:"miel", kcal:304, p:.3, g:82, l:0, r:[10, 0, 30, 5]},
+  jus:{n:"jus de fruits", u:"verre de jus de fruits", us:"verres de jus de fruits", kcal:100, p:.5, g:24, l:0, r:[1, 0, 2, 1]},
+  huile:{n:"huile d'olive", kcal:900, p:0, g:0, l:100, r:[10, 5, 25, 5]},
+  cacahuete:{n:"beurre de cacahuète", kcal:600, p:25, g:15, l:50, r:[15, 0, 45, 15]},
+  amandes:{n:"amandes", kcal:600, p:21, g:9, l:50, r:[20, 0, 45, 15]}
 };
-/* Ce qui peut s'échanger, à apport équivalent (glucides pour les féculents, protéines pour la viande) */
-const SWAPS = {feculent:["pates", "semoule", "riz", "pdt", "patate"], viande:["poulet", "dinde", "boeuf", "thon"], gras:["cacahuete", "amandes"]};
+/* Ce qui peut s'échanger, à apport équivalent (glucides pour les féculents et les fruits, protéines pour la viande et les laitages) */
+const SWAPS = {feculent:["flocons", "levain", "painc", "pates", "semoule", "riz", "lentilles", "pdt", "patate"], viande:["poulet", "dinde", "boeuf", "saumon", "thon", "oeuf"],
+  laitage:["yaourt", "fblanc"], fruit:["banane", "pomme", "dattes", "jus"], gras:["cacahuete", "amandes", "huile"]};
+const FGROUPS = [["feculent", "Féculents"], ["viande", "Protéines"], ["laitage", "Laitages"], ["fruit", "Fruits et sucre"], ["gras", "Gras"]];
 const groupOf = k => Object.keys(SWAPS).find(g => SWAPS[g].includes(k));
-/* Le modèle de journée. lo/hi/st : portion min, max et pas (grammes ou unités). Les portions fixes n'ont pas de pas. */
+const fStep = k => FOODS[k].r?.[3] || 10;
+/* Le modèle neutre. [aliment, portion de départ, min, max, pas] : sans pas, la portion est fixe. */
 const MEALS = [
-  {id:"pdj", n:"Petit-déjeuner", h:"Toujours le même", it:[["levain", 100], ["yaourt", 1], ["huile", 20], ["miel", 8], ["jus", 1], ["banane", 1]]},
-  {id:"dej", n:"Déjeuner", h:"Le repas avec viande", it:[["pates", 90, 60, 170, 10], ["poulet", 140], ["huile", 5, 5, 20, 5]]},
+  {id:"pdj", n:"Petit-déjeuner", h:"", it:[["flocons", 60, 40, 120, 10], ["lait", 250], ["banane", 1], ["cacahuete", 15, 15, 30, 15]]},
+  {id:"dej", n:"Déjeuner", h:"", it:[["riz", 90, 60, 170, 10], ["poulet", 140, 140, 200, 20], ["huile", 5, 5, 20, 5]]},
   /* Avant le cours : des glucides et un peu de protéines, pas de gras (il ralentit la digestion). Le gras va aux autres repas. */
   {id:"col", n:"Collation", h:"", it:[["dattes", 4, 0, 10, 1], ["banane", 0, 0, 1, 1], ["yaourt", 1, 1, 2, 1]]},
-  {id:"din", n:"Dîner", h:"Sans viande : œufs", it:[["pdt", 250, 200, 450, 50], ["oeuf", 3, 3, 5, 1], ["fromage", 0, 0, 30, 15], ["thon", 0, 0, 112, 112], ["huile", 5, 5, 20, 5], ["amandes", 0, 0, 30, 15]]}
+  {id:"din", n:"Dîner", h:"", it:[["pdt", 250, 200, 450, 50], ["oeuf", 3, 3, 5, 1], ["fromage", 0, 0, 30, 10], ["huile", 5, 5, 20, 5], ["amandes", 0, 0, 30, 15]]}
 ];
+const mealItems = id => (P().meals || {})[id] || MEALS.find(m => m.id === id).it;
 const NSHAKE = [["lait", 300], ["banane", 1], ["cacahuete", 30, 30, 50, 10], ["miel", 15]];
 const fmac = (k, q) => { const f = FOODS[k], m = f.u ? q : q / 100; return {kcal:f.kcal * m, p:f.p * m, g:f.g * m, l:f.l * m}; };
 const addM = (a, b) => ({kcal:a.kcal + b.kcal, p:a.p + b.p, g:a.g + b.g, l:a.l + b.l});
 const Z = () => ({kcal:0, p:0, g:0, l:0});
+/* Ce qu'apporte surtout un aliment : protéines, gras ou glucides (sert à savoir quelle portion monter) */
+const fRole = k => { const f = FOODS[k]; return f.p * 4 / f.kcal >= .28 ? "p" : f.l * 9 / f.kcal >= .6 ? "l" : "g"; };
 /* Échange : même apport principal, arrondi au pas de l'aliment choisi */
 function swapQty(from, to, q){
-  if (from === to) return q; const g = groupOf(from), key = g === "viande" ? "p" : g === "gras" ? "kcal" : "g";
+  if (from === to) return q; const key = fRole(from) === "p" ? "p" : fRole(from) === "l" ? "kcal" : "g";
   const v = fmac(from, q)[key], per = fmac(to, FOODS[to].u ? 1 : 100)[key]; if (!per) return q;
-  const raw = FOODS[to].u ? v / per : v / per * 100, st = to === "thon" ? 112 : to === "pdt" || to === "patate" ? 50 : 10;
+  const raw = FOODS[to].u ? v / per : v / per * 100, st = fStep(to);
   return Math.max(st, Math.round(raw / st) * st);
 }
-/* Construit la journée : portions minimales, puis protéines, puis lipides et glucides jusqu'à la cible */
+/* Construit la journée : portions de départ, puis protéines, puis lipides et glucides jusqu'à la cible */
 /* Les grosses journées ne tiennent pas dans 4 repas sans trop de volume : on ajoute alors le shake du soir. */
 const SHAKE_MEAL = {id:"shk", n:"Shake du soir", h:"Les grosses journées, après le cours ou avant de dormir", it:NSHAKE};
 function mealPlan(dow){ const a = mealPlanWith(dow, false); return a.T.k >= 3300 || a.T.k - a.tot.kcal > 100 ? mealPlanWith(dow, true) : a; }
 function mealPlanWith(dow, shake){
-  const T = macros(dow), sw = P().swaps || {}, M = (shake ? [...MEALS, SHAKE_MEAL] : MEALS).map(m => ({...m, it:m.it.map(([k, q, lo, hi, st]) => {
-    const s = sw[m.id + "." + k], to = s && groupOf(s) === groupOf(k) ? s : k, conv = x => x == null ? x : swapQty(k, to, x);
-    const st2 = st && to !== k ? (to === "thon" ? 112 : to === "pdt" || to === "patate" ? 50 : st) : st;
-    return {base:k, k:to, q:conv(q), lo:conv(lo), hi:conv(hi), st:st2};
+  const T = macros(dow), sw = P().swaps || {}, base = MEALS.map(m => ({...m, it:mealItems(m.id)}));
+  const M = (shake ? [...base, SHAKE_MEAL] : base).map(m => ({...m, it:m.it.filter(([k]) => FOODS[k]).map(([k, q, lo, hi, st]) => {
+    const s = sw[m.id + "." + k], to = s && FOODS[s] && groupOf(s) === groupOf(k) ? s : k, conv = x => x == null ? x : x === 0 ? 0 : swapQty(k, to, x);
+    return {base:k, k:to, q:conv(q), lo:conv(lo), hi:conv(hi), st:st && to !== k ? fStep(to) : st};
   })}));
   const tot = () => M.reduce((a, m) => m.it.reduce((b, i) => addM(b, fmac(i.k, i.q)), a), Z());
   const lev = f => M.flatMap(m => m.it.filter(i => i.st && f(i)));
-  const bump = L => { for (const i of L) if (i.q + i.st <= i.hi) { i.q += i.st; return true; } return false; };
-  /* protéines : œufs, yaourt, fromage, thon, dans cet ordre */
-  const P_ = ["oeuf", "yaourt", "fromage", "thon"];
-  for (let n = 0; n < 12 && tot().p < T.pr - 15; n++) if (!bump(lev(i => P_.includes(i.k)).sort((a, b) => P_.indexOf(a.k) - P_.indexOf(b.k)))) break;
+  const fill = i => (i.q - i.lo) / (i.hi - i.lo || 1);
+  /* protéines : la portion la moins remplie d'abord */
+  const Pr = lev(i => fRole(i.k) === "p");
+  for (let n = 0; n < 24 && tot().p < T.pr - 15; n++) { const i = Pr.filter(i => i.q + i.st <= i.hi).sort((a, b) => fill(a) - fill(b))[0]; if (!i) break; i.q += i.st; }
   /* puis lipides et glucides, à tour de rôle selon ce qui manque le plus, jusqu'aux calories */
-  const F = lev(i => ["huile", "cacahuete", "amandes"].includes(i.k)), G = lev(i => ["feculent"].includes(groupOf(i.k)) || i.k === "dattes" || i.k === "banane");
-  for (let n = 0; n < 80; n++) {
+  const F = lev(i => fRole(i.k) === "l"), G = lev(i => fRole(i.k) === "g");
+  for (let n = 0; n < 120; n++) {
     const t = tot(); if (t.kcal >= T.k - 40) break;
     /* On fait monter la portion la moins remplie par rapport à son maximum : tout grossit un peu plutôt qu'un seul plat énorme.
        Le gras (huile, oléagineux) passe légèrement avant : moins de volume dans l'assiette pour les mêmes calories. */
-    const fill = i => (i.q - i.lo) / (i.hi - i.lo || 1) + (F.includes(i) ? -.05 : 0);
-    const i = [...F, ...G].filter(i => i.q + i.st <= i.hi).sort((a, b) => fill(a) - fill(b))[0]; if (!i) break; i.q += i.st;
+    const f2 = i => fill(i) + (F.includes(i) ? -.05 : 0);
+    const i = [...F, ...G].filter(i => i.q + i.st <= i.hi).sort((a, b) => f2(a) - f2(b))[0]; if (!i) break; i.q += i.st;
   }
   const t = tot(), comb = typeof daySess === "function" && daySess(dow).some(s => s.type === "combat");
-  M.find(m => m.id === "col").h = comb ? "Vers 17 h, 2 h avant le cours" : "Dans l'après-midi";
+  const col = M.find(m => m.id === "col"); if (col) col.h = comb ? `Vers ${hmTxt(colAt())}, 2 h avant le cours` : "Dans l'après-midi";
   return {T, M:M.map(m => ({...m, it:m.it.filter(i => i.q > 0), tot:m.it.reduce((a, i) => addM(a, fmac(i.k, i.q)), Z())})), tot:t, comb};
+}
+/* ---------- Modifier ses repas ---------- */
+function mealsEdit(id){ const p = P(); p.meals ||= {}; if (!p.meals[id]) p.meals[id] = mealItems(id).map(x => [...x]); return p.meals[id]; }
+function mealAdd(id, k){ const L = mealsEdit(id); if (L.some(x => x[0] === k)) return; const [d, , hi, st] = FOODS[k].r; L.push([k, d, d, Math.max(d, hi), st]); }
+function mealDel(id, k){ const L = mealsEdit(id), j = L.findIndex(x => x[0] === k); if (j >= 0) L.splice(j, 1); if (P().swaps) delete P().swaps[id + "." + k]; }
+/* Fixe : une portion qui ne bouge plus. Auto : elle part de là et monte jusqu'au maximum de l'aliment si la journée en a besoin. */
+function mealMode(id, k, fixed){ const L = mealsEdit(id), x = L.find(x => x[0] === k); if (!x) return; const [, , hi, st] = FOODS[k].r, q = Math.max(x[1], fixed ? st : 0) || st;
+  L[L.indexOf(x)] = fixed ? [k, q] : [k, q, q, Math.max(q, hi), st]; }
+function mealQty(id, k, d){ const L = mealsEdit(id), x = L.find(x => x[0] === k); if (!x) return; const st = fStep(k), q = Math.max(st, x[1] + d * st);
+  x[1] = q; if (x.length > 2) { x[2] = q; x[3] = Math.max(q, x[3]); } }
+function mealItemSheet(key){
+  const [id, k] = key.split("."), x = mealItems(id).find(x => x[0] === k); if (!x) return closeSheet();
+  const f = FOODS[k], fixed = x.length <= 2, m = MEALS.find(m => m.id === id), u = f.u ? "" : f.ml ? " ml" : " g";
+  openSheet(`<h2>${esc(f.n[0].toUpperCase() + f.n.slice(1))}</h2><p class="small">${esc(m.n)}</p>
+    <div class="field" style="margin-top:12px"><label>Portion</label>${seg("n-it-mode", fixed ? "f" : "a", [["a","Auto"],["f","Fixe"]], `data-k="${key}"`)}
+      <p class="small" style="margin-top:6px">${fixed ? "Toujours la même quantité, quelle que soit la journée." : `Part de la quantité ci-dessous et monte jusqu'à ${f.r[2]}${u} si la journée demande plus.`}</p></div>
+    <div class="stepper" style="margin-top:6px"><button class="btn sec" data-act="n-it-q" data-v="${key}" data-d="-1" aria-label="Moins">−</button><b>${esc(f.u ? qtyTxt(k, x[1]) : x[1] + u)}</b><button class="btn sec" data-act="n-it-q" data-v="${key}" data-d="1" aria-label="Plus">+</button></div>
+    <button class="btn block line" style="margin-top:16px" data-act="n-it-del" data-v="${key}">Retirer de ce repas</button>`);
+}
+function mealAddSheet(id){
+  const m = MEALS.find(m => m.id === id), has = new Set(mealItems(id).map(x => x[0]));
+  openSheet(`<h2>Ajouter au ${esc(m.n.toLowerCase())}</h2><p class="small">La portion s'ajuste toute seule à ta journée. Tu pourras la fixer ensuite.</p>
+    ${FGROUPS.map(([g, n]) => `<div class="eyebrow" style="margin:14px 0 6px">${n}</div><div class="chips">${SWAPS[g].filter(k => !has.has(k)).map(k => `<button class="chip" data-act="n-add-go" data-v="${id}" data-k="${k}">${esc(FOODS[k].n)}</button>`).join("") || `<span class="small">Déjà tout dans ce repas.</span>`}</div>`).join("")}`);
 }
 const de = n => /^[aeéèêiouyhœ]/i.test(n) ? "d'" + n : "de " + n;
 const qtyTxt = (k, q) => { const f = FOODS[k]; return f.u ? `${q} ${q > 1 ? f.us : f.u}` : f.ml ? `${q} ml ${de(f.n)}` : `${q} g ${de(f.n)}${f.cru ? " (cru)" : ""}`; };
 const qtyShort = (k, q) => { const f = FOODS[k]; return f.u ? `${q}` : `${q}${f.ml ? " ml" : " g"}`; };
 
 function mealsCard(){
-  const now = new Date().getDay(), dow = state.ndow ?? now, D = mealPlan(dow), r = x => Math.round(x);
+  const now = new Date().getDay(), dow = state.ndow ?? now, D = mealPlan(dow), r = x => Math.round(x), ed = !!state.mEdit;
   const ok = Math.abs(D.tot.kcal - D.T.k) <= 120;
-  return `<section class="sec"><div class="h2row"><h2>Ta journée en assiettes</h2><button class="linkbtn" data-act="n-courses">Courses</button></div>
+  return `<section class="sec"><div class="h2row"><h2>Ta journée en assiettes</h2><span class="row" style="gap:14px">${ed ? "" : `<button class="linkbtn" data-act="n-courses">Courses</button>`}<button class="linkbtn" data-act="n-edit">${ed ? "Terminé" : "Modifier"}</button></span></div>
     <div class="ndays" role="group" aria-label="Jour">${ORDER.map(d => `<button data-act="n-dow" data-v="${d}" aria-pressed="${d === dow}"${d === now ? ' class="td"' : ""}>${DAYN[d].slice(0, 3)}</button>`).join("")}</div>
-    <div class="card meals">${D.M.map(m => `<div class="meal"><div class="meal-h"><div><b>${m.n}</b>${m.h ? `<small>${esc(m.h)}</small>` : ""}</div><span>${n0(m.tot.kcal)} kcal · ${r(m.tot.p)} g prot.</span></div>
-      <ul>${m.it.map(i => { const g = groupOf(i.k), canSw = m.id !== "pdj" && g; return `<li><span class="q">${esc(qtyShort(i.k, i.q))}</span><span class="f">${esc(FOODS[i.k].u ? (i.q > 1 ? FOODS[i.k].us : FOODS[i.k].u) : FOODS[i.k].n)}${FOODS[i.k].cru ? '<small> cru</small>' : ""}</span>${canSw ? `<button class="sw" data-act="n-swap" data-v="${m.id}.${i.base}" aria-label="Changer ${esc(FOODS[i.k].n)}">${I.swap}</button>` : ""}</li>`; }).join("")}</ul>
-      ${m.id === "col" && !D.M.some(z => z.id === "shk") ? `<p class="small nshake">Pas faim ? Garde au moins les dattes et la banane : ce sont elles qui comptent avant le cours. Pas de gras ici, il reste sur l'estomac en sparring.</p>` : ""}</div>`).join("")}
+    <div class="card meals">${D.M.filter(m => ed || m.it.length).map(m => `<div class="meal"><div class="meal-h"><div><b>${m.n}</b>${m.h ? `<small>${esc(m.h)}</small>` : ""}</div><span>${n0(m.tot.kcal)} kcal · ${r(m.tot.p)} g prot.</span></div>
+      <ul>${m.it.map(i => { const nm = esc(FOODS[i.k].u ? (i.q > 1 ? FOODS[i.k].us : FOODS[i.k].u) : FOODS[i.k].n) + (FOODS[i.k].cru ? '<small> cru</small>' : "");
+        if (ed && m.id !== "shk") return `<li><button class="meal-ed" data-act="n-it" data-v="${m.id}.${i.base}"><span class="q">${esc(qtyShort(i.k, i.q))}</span><span class="f">${nm}</span><small class="md">${i.st ? "auto" : "fixe"}</small>${I.chev}</button></li>`;
+        return `<li><span class="q">${esc(qtyShort(i.k, i.q))}</span><span class="f">${nm}</span>${groupOf(i.k) ? `<button class="sw" data-act="n-swap" data-v="${m.id}.${i.base}" aria-label="Changer ${esc(FOODS[i.k].n)}">${I.swap}</button>` : ""}</li>`; }).join("")}</ul>
+      ${ed && m.id !== "shk" ? `<button class="linkbtn meal-add" data-act="n-add" data-v="${m.id}">${I.add} Ajouter un aliment</button>` : ""}
+      ${m.id === "col" && D.comb && !ed && !D.M.some(z => z.id === "shk") ? `<p class="small nshake">Pas faim ? Garde au moins les fruits : ce sont les glucides qui comptent avant le cours. Pas de gras ici, il reste sur l'estomac en sparring.</p>` : ""}</div>`).join("")}
       <div class="meal-t"><span>Total</span><b>${n0(D.tot.kcal)} kcal</b><span>${r(D.tot.p)} g prot. · ${r(D.tot.g)} g gluc. · ${r(D.tot.l)} g lip.</span></div>
       ${ok ? "" : `<p class="small" style="margin:8px 0 0;color:var(--warn-ink)">Écart de ${n0(D.tot.kcal - D.T.k)} kcal avec ta cible : les portions sont au maximum. Ajoute le shake ou un fruit sec.</p>`}
-      <p class="small" style="margin:8px 0 0">Légumes à volonté en plus, ils ne comptent presque pas. Touche ⇄ pour changer un aliment, les portions se recalculent.</p>
+      <p class="small" style="margin:8px 0 0">${ed ? `Touche un aliment pour fixer sa portion ou le retirer. Les portions « auto » se répartissent ce qu'il faut pour tomber sur ta cible.${P().meals ? ` <button class="linkbtn" data-act="n-reset">Revenir au modèle de départ</button>` : ""}` : "Légumes à volonté en plus, ils ne comptent presque pas. Touche ⇄ pour changer un aliment, les portions se recalculent. « Modifier » pour composer tes propres repas."}</p>
     </div></section>`;
 }
 function foodSwapSheet(key){
-  const [mid, base] = key.split("."), cur = (P().swaps || {})[key] || base, g = groupOf(base);
-  openSheet(`<h2>Remplacer</h2><p class="small">Même apport, la portion est recalculée.</p><div class="list" style="margin-top:12px">${SWAPS[g].map(k => `<button class="li" data-act="n-swap-go" data-v="${key}" data-k="${k}"><span class="ic" style="--k:${k === cur ? "var(--cardio)" : "var(--s3)"}">${k === cur ? I.check : I.swap}</span><span><b>${esc(FOODS[k].n[0].toUpperCase() + FOODS[k].n.slice(1))}</b><span>${esc(qtyTxt(k, swapQty(base, k, 100)))} pour 100 g de ${esc(FOODS[base].n)}</span></span><span></span></button>`).join("")}</div>`);
+  const [mid, base] = key.split("."), cur = (P().swaps || {})[key] || base, g = groupOf(base), b0 = FOODS[base].u ? 1 : 100;
+  openSheet(`<h2>Remplacer</h2><p class="small">Même apport, la portion est recalculée.</p><div class="list" style="margin-top:12px">${SWAPS[g].map(k => `<button class="li" data-act="n-swap-go" data-v="${key}" data-k="${k}"><span class="ic" style="--k:${k === cur ? "var(--cardio)" : "var(--s3)"}">${k === cur ? I.check : I.swap}</span><span><b>${esc(FOODS[k].n[0].toUpperCase() + FOODS[k].n.slice(1))}</b><span>${esc(qtyTxt(k, swapQty(base, k, b0)))} pour ${esc(qtyTxt(base, b0).replace(" (cru)", ""))}</span></span><span></span></button>`).join("")}</div>`);
 }
 /* Liste de courses : la semaine entière, en unités d'achat */
 function coursesText(){

@@ -1,7 +1,7 @@
 /* ============================== JOUR DE COMPÉTITION ==============================
    Un écran pour le jour J : le plan de jeu en 3 lignes, puis, entre les combats, un minuteur qui dit quoi faire
-   minute par minute (respirer, boire, manger, rester chaud, se réveiller). Nassim récupère mal entre les combats :
-   c'est le cœur de l'écran. Après la compét, un bilan en 3 questions qui peut devenir le thème du mois suivant. */
+   minute par minute (respirer, boire, manger, rester chaud, se réveiller). C'est la récupération entre les combats qui
+   coûte le plus : c'est le cœur de l'écran. Après la compét, un bilan en 3 questions. */
 const JJ_STEPS = [
   [0, "Marche et souffle", "Ne t'assois pas tout de suite. Marche, mains sur la tête ou sur les hanches, et suis la respiration : expiration plus longue que l'inspiration."],
   [2, "Bois", "Quelques gorgées, 200 à 300 ml au total : eau avec une pincée de sel et un peu de sucre, ou boisson de l'effort. Pas une bouteille d'un coup."],

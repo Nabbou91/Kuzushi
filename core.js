@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.30.1";
+const VERSION = "2.31.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -103,7 +103,7 @@ const PDEF = {name:"", sex:"h", age:null, height:null, startW:null, startD:null,
   kcalManual:null, protManual:null, kcalAdj:0, hrmax:null, blockStart:null, reprise:false, coachNotes:"", weights:{}, comp:null,
   level:"inter", equip:"complete", ai:"claude", likes:"", dislikes:"", belt:"blanche", beltDate:null, matBefore:0, compClass:null, compGi:true, compCheck:null};
 const emptyWeek = () => ({0:[],1:[],2:[],3:[],4:[],5:[],6:[]});
-function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null}, meta:{created:today()}}; }
+function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null}, meta:{created:today(), gen2612:true}}; }
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
   if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, meta:o.meta || {}};
@@ -146,6 +146,15 @@ function upgrade(db){
       if (c && /^cou-/.test(c.k) && a && !a.ss && !c.ss && !(x.ex[n - 3]?.ss)) { a.ss = c.ss = "cou-" + x.id; }
       if (x.id === "volume") x.ex.forEach(e => { if ((e.k === "shrugs" || e.k === "leg-curl-assis") && e.s === 4) e.s = 3; }); });
     db.meta.prog2612 = true; }
+  /* Déc. 2026, l'app devient partageable : les réglages qui étaient écrits pour un seul utilisateur (ses repas, ses muscles prioritaires)
+     passent dans son profil, une fois, pour qu'il ne perde rien. Les nouveaux profils partent du modèle neutre. */
+  if (!db.meta.gen2612) { const p = db.prof || {};
+    if (db.meta.onboarded) {
+      if (!p.meals) p.meals = {pdj:[["levain", 100], ["yaourt", 1], ["huile", 20], ["miel", 8], ["jus", 1], ["banane", 1]], dej:[["pates", 90, 60, 170, 10], ["poulet", 140], ["huile", 5, 5, 20, 5]],
+        col:[["dattes", 4, 0, 10, 1], ["banane", 0, 0, 1, 1], ["yaourt", 1, 1, 2, 1]], din:[["pdt", 250, 200, 450, 50], ["oeuf", 3, 3, 5, 1], ["fromage", 0, 0, 30, 15], ["thon", 0, 0, 112, 112], ["huile", 5, 5, 20, 5], ["amandes", 0, 0, 30, 15]]};
+      if (!p.musPrio) p.musPrio = ["cuisses", "arriere", "dos", "epaules", "cou", "bras"];
+    }
+    db.meta.gen2612 = true; }
   if (!db.meta.dayOrder) { for (const d in db.week) db.week[d] = sortDay(db.week[d] || [], db.sessions); db.meta.dayOrder = true; }
   return db;
 }
@@ -242,8 +251,15 @@ function kcalFor(dow){
   return Math.round(Math.max(bmr() * 1.1, k.base + k.sport + k.goal + k.adj) / 50) * 50;
 }
 function protFor(){ const p = P(); if (num(p.protManual)) return num(p.protManual); return Math.round(curW() * ({masse:2, seche:2.2, maintien:1.8, perf:1.8}[p.goal] || 2) / 5) * 5; }
-/* Lipides à 35 % (27 % avant la 2.22) : à calories égales, beaucoup moins de volume dans l'assiette, et Nassim aime le gras.
+/* Lipides à 35 % (27 % avant la 2.22) : à calories égales, beaucoup moins de volume dans l'assiette.
    Les glucides restent largement au-dessus de 5 g par kg, ce qu'il faut pour le tapis. */
+/* Horaires des cours (réglés à la configuration, modifiables dans le profil). La collation tombe 2 h avant. */
+const CLS_START = [["18:00","18 h"],["18:30","18 h 30"],["19:00","19 h"],["19:30","19 h 30"],["20:00","20 h"]];
+const CLS_END = [["20:30","20 h 30"],["21:00","21 h"],["21:30","21 h 30"],["22:00","22 h"],["22:30","22 h 30"]];
+const clsStart = () => P().classStart || "19:00", clsEnd = () => P().nClassEnd || "21:30";
+const hmShift = (hm, min) => { const [h, m] = hm.split(":").map(Number), t = ((h * 60 + m + min) % 1440 + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+const hmTxt = hm => { const [h, m] = hm.split(":").map(Number); return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`; };
+const colAt = () => hmShift(clsStart(), -120);
 function macros(dow){ const k = kcalFor(dow), pr = protFor(), fat = Math.round(Math.max(curW() * .8, k * .35 / 9) / 5) * 5; return {k, pr, fat, carb:Math.max(0, Math.round((k - pr*4 - fat*9) / 4 / 5) * 5)}; }
 
 /* ============================== POIDS ============================== */

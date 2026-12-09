@@ -1,5 +1,5 @@
 /* ============================== MES VIDÉOS ==============================
-   Fiches écrites à partir des sous-titres des vidéos que Nassim regarde. Chaque fiche est un résumé en français,
+   Fiches écrites à partir des sous-titres des vidéos de grappling choisies. Chaque fiche est un résumé en français,
    avec un lien qui ouvre la vidéo à la seconde où le geste est montré. t = seconde de début dans la vidéo. */
 const VIDEOS = [
   {id:"olivarez-outside", n:"Art of Outside Passing", a:"Dorian Olivarez", src:"bilibili", bv:"BV17GyWztEkx", dur:4007, lang:"sous-titres chinois",
@@ -110,7 +110,7 @@ function renderVideos(){
   view().innerHTML = backTo("seances", "Séances") + H("Mes vidéos", "Les vidéos que tu étudies, en fiches. Chaque détail ouvre la vidéo au bon moment.") + `
     ${VT() ? vtCard(today()) || `<div class="card vt"><span class="eyebrow">À tester au prochain cours</span><p class="vt-t">${esc(vidOf(VT().v)?.ch[VT().c]?.test || "")}</p></div>` : ""}
     <div class="list" style="margin-top:12px">${VIDEOS.map(v => `<button class="li" data-act="go" data-tab="seances" data-sub="video:${v.id}"><span class="ic" style="--k:var(--tapis)">${I.play}</span><span><b>${esc(v.n)}</b><span>${esc(v.a)} · ${Math.round(v.dur / 60)} min · ${v.ch.length} fiches</span></span><span></span></button>`).join("")}</div>
-    <p class="small" style="margin-top:12px">Pour ajouter une vidéo : envoie le lien à Claude depuis ton ordinateur, Chrome ouvert. Il lit les sous-titres et écrit les fiches.</p>`;
+    <p class="small" style="margin-top:12px">Les nouvelles fiches arrivent avec les mises à jour de l'app.</p>`;
 }
 function renderVideo(id, open){
   const v = vidOf(id); if (!v) { state.sub = "videos"; return renderVideos(); }
@@ -130,7 +130,7 @@ function renderVideo(id, open){
 }
 
 /* ---------- La vidéo sur le téléphone ----------
-   Nassim choisit une fois le fichier (depuis Fichiers) : il est gardé dans le stockage de l'app (IndexedDB), sur ce
+   On choisit une fois le fichier (depuis Fichiers) : il est gardé dans le stockage de l'app (IndexedDB), sur ce
    téléphone seulement, jamais sur GitHub. Toucher un détail lance la vidéo dans l'app, à la bonne seconde. */
 const VDB = {
   open(){ return this.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open("kuzushi-videos", 1); r.onupgradeneeded = () => r.result.createObjectStore("v"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
@@ -148,7 +148,7 @@ function vLocalCard(v){
   const inf = vInfo[v.id];
   return `<div class="card vloc">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ce téléphone</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
       <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo du téléphone</button>`
-    : `<b>Regarder dans l'app</b><small>Télécharge la vidéo sur ton PC, mets-la sur ton iPhone (Fichiers ou iCloud Drive), puis choisis-la ici une fois. Elle reste sur ce téléphone.</small>
+    : `<b>Regarder dans l'app</b><small>Mets le fichier de la vidéo dans Fichiers (depuis ton ordinateur, ou par AirDrop depuis un partenaire qui l'a déjà), puis choisis-le ici une fois. Il reste sur ce téléphone.</small>
       <label class="btn sm block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`}</div>`;
 }
 async function vSave(id, file){

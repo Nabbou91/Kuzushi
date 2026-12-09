@@ -49,5 +49,32 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.evaluate(() => { const e = P().eat; e[addDays(today(), -1)] = -1; e[addDays(today(), -2)] = -1; for (let i = 0; i <= 13; i++) P().weights[addDays(today(), -i)] = 71; persist(); });
   const props = await p.evaluate(() => bilanProps().map(x => x.id)); console.log('bilan', props.join(' '));
   if (!props.includes('plan') || props.includes('kcal')) fail('bilan : il faut tenir le plan avant d\'ajouter des calories');
+  // modèle neutre (nouvel utilisateur) : la cible est tenue tous les jours, sans le petit-déjeuner de personne
+  const neutre = await p.evaluate(() => { delete P().meals; delete P().swaps; persist(); return ORDER.map(d => { const D = mealPlan(d); return {d, t:D.T.k, k:Math.round(D.tot.kcal), pr:D.T.pr, p:Math.round(D.tot.p)}; }); });
+  console.log('modèle neutre', neutre.map(x => `${x.d}:${x.k}/${x.t} ${x.p}p`).join(' | '));
+  neutre.forEach(x => { if (Math.abs(x.k - x.t) > 120) fail(`neutre jour ${x.d} : ${x.k} kcal pour ${x.t}`); if (x.p < x.pr - 10) fail(`neutre jour ${x.d} : protéines ${x.p} pour ${x.pr}`); });
+  // éditeur : ajouter une pomme au petit-déjeuner, la fixer à 2, la retirer, revenir au modèle
+  await p.evaluate(() => { closeSheet(); go("nutrition", null); }); await p.waitForTimeout(300);
+  await p.click('[data-act="n-edit"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="n-add"][data-v="pdj"]'); await p.waitForSelector('[data-act="n-add-go"][data-k="pomme"]'); await p.waitForTimeout(700); await shot({path:OUT + '5-ajouter.png'});
+  await p.click('[data-act="n-add-go"][data-k="pomme"]'); await p.waitForTimeout(200);
+  if (!await p.evaluate(() => P().meals.pdj.some(x => x[0] === 'pomme'))) fail('ajout de la pomme');
+  await shot({path:OUT + '6-edition.png'}, '.meals');
+  await p.click('[data-act="n-it"][data-v="pdj.pomme"]'); await p.waitForSelector('[data-act="n-it-mode"][data-v="f"]');
+  await p.click('[data-act="n-it-mode"][data-v="f"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="n-it-q"][data-d="1"]'); await p.waitForTimeout(700); await shot({path:OUT + '7-portion.png'});
+  const pom = await p.evaluate(() => { const x = P().meals.pdj.find(x => x[0] === 'pomme'); const D = mealPlan(new Date().getDay()); return {x, q:D.M[0].it.find(i => i.k === 'pomme')?.q}; });
+  console.log('pomme', JSON.stringify(pom)); if (pom.x.length !== 2 || pom.x[1] !== 2 || pom.q !== 2) fail('portion fixe');
+  await p.click('[data-act="n-it-del"]'); await p.waitForTimeout(150);
+  if (await p.evaluate(() => P().meals.pdj.some(x => x[0] === 'pomme'))) fail('retrait');
+  await p.click('[data-act="n-reset"]'); await p.waitForTimeout(150); if (await p.evaluate(() => !!P().meals)) fail('retour au modèle');
+  await ov('édition');
+  // muscles prioritaires et horaires des cours, dans le profil
+  await p.evaluate(() => go("profil", "moi")); await p.waitForTimeout(300);
+  const cou0 = await p.evaluate(() => musPrio().includes('cou')); if (!cou0) fail('priorités reprises du profil existant');
+  await p.click('[data-act="mus-prio"][data-v="cou"]'); await p.click('[data-act="pf-classStart"][data-v="18:30"]'); await p.waitForTimeout(150);
+  const pr = await p.evaluate(() => ({mp:P().musPrio, cou:musWeek().find(m => m.k === 'cou'), col:colAt()})); console.log('profil', JSON.stringify(pr));
+  if (pr.mp.includes('cou') || pr.cou.lo !== 3 || pr.col !== '16:30') fail('priorités ou horaires');
+  await ov('profil');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

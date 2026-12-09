@@ -163,8 +163,14 @@ function ygNotify(){
 
 /* ---------- Séries par muscle et par semaine ----------
    Séries « fractionnaires » : 1 pour le muscle qui travaille le plus, ½ ou ¼ pour ceux qui aident (Pelland 2024).
-   Cibles hebdomadaires pour la prise de muscle, plus hautes sur tes priorités (cuisses, arrière des cuisses, dos, épaules, cou, bras). */
-const MUSC = [["cuisses","Cuisses",12,20,1],["arriere","Ischios et fessiers",10,16,1],["dos","Dos",12,20,1],["epaules","Épaules",8,14,1],["cou","Trapèzes et cou",6,12,1],["bras","Bras et avant-bras",8,14,1],["adduct","Adducteurs",4,8,0],["pecs","Pectoraux",4,10,0],["gainage","Gainage",3,8,0]];
+   Cibles hebdomadaires pour la prise de muscle : hautes sur les muscles que tu as mis en priorité (profil), d'entretien sur les autres.
+   [clé, nom, cible prioritaire min et max, cible d'entretien min et max] */
+const MUSC = [["cuisses","Cuisses",12,20,6,10],["arriere","Ischios et fessiers",10,16,5,8],["dos","Dos",12,20,6,10],["epaules","Épaules",8,14,4,8],["cou","Trapèzes et cou",6,12,3,6],["bras","Bras et avant-bras",8,14,4,8],["adduct","Adducteurs",6,10,4,8],["pecs","Pectoraux",10,16,4,10],["gainage","Gainage",6,10,3,8]];
+const MUS_DEF = ["cuisses", "arriere", "dos", "epaules", "pecs", "bras"];
+const musPrio = () => P().musPrio || MUS_DEF;
+function musPrioField(){ const on = musPrio();
+  return `<div class="field"><label>Muscles prioritaires</label><div class="chips">${MUSC.map(([k, n]) => `<button class="chip" data-act="mus-prio" data-v="${k}" aria-pressed="${on.includes(k)}">${esc(n)}</button>`).join("")}</div>
+    <p class="small" style="margin-top:4px">Plus de séries visées sur ceux-là, un volume d'entretien sur les autres. Yagura s'en sert pour proposer une série de plus.</p></div>`; }
 const MPAT = {explo:{cuisses:.5, arriere:.5, cou:.5}, jambes:{cuisses:1, arriere:.25}, post:{arriere:1, dos:.25}, pousse:{pecs:1, epaules:.5, bras:.25}, tire:{dos:1, bras:.5, cou:.25}, bras:{bras:1}, epaules:{epaules:1}, tronc:{gainage:1}, combat:{bras:1}, portes:{bras:.5, cou:.5, gainage:.5}};
 /* Exercices qui ne suivent pas leur famille */
 const MEX = {"push-press":{epaules:1, cuisses:.5, bras:.25}, "fente-bulgare":{cuisses:1, arriere:.5, adduct:.25}, "fentes-marchees":{cuisses:1, arriere:.5}, "squat-high-bar":{cuisses:1, arriere:.5, adduct:.25}, "front-squat":{cuisses:1, arriere:.25}, "adducteurs":{adduct:1}, "mollets-debout":{}, "leg-extension":{cuisses:1},
@@ -177,7 +183,8 @@ function musWeek(mon = mondayOf(today())){
   ORDER.forEach(d => daySess(d).filter(s => s.type === "salle").forEach(s => s.ex.forEach(ex => Object.entries(exMus(ex)).forEach(([m, w]) => add(plan, m, w * ex.s)))));
   allLogs().filter(l => l.date >= mon && l.date <= end && l.sets).forEach(l => { const x = S(l.kind); Object.keys(l.sets).forEach(k => { const ex = x?.ex.find(e => e.k === k) || l.swap && Object.values(l.swap).find(e => e.k === k) || {k, g:catEx(k)?.g}; const n = doneSets(l, {k}).length; if (n) Object.entries(exMus(ex)).forEach(([m, w]) => add(done, m, w * n)); }); });
   const r1 = v => Math.round((v || 0) * 2) / 2;
-  return MUSC.map(([k, n, lo, hi, prio]) => ({k, n, lo, hi, prio:!!prio, plan:r1(plan[k]), done:r1(done[k])}));
+  const pr = musPrio();
+  return MUSC.map(([k, n, lP, hP, lS, hS]) => { const prio = pr.includes(k); return {k, n, lo:prio ? lP : lS, hi:prio ? hP : hS, prio, plan:r1(plan[k]), done:r1(done[k])}; });
 }
 /* Feu vert : une série de plus sur l'exercice qui sert le plus le muscle prioritaire le plus en dessous de sa cible. */
 function ygPlusPick(sid){
@@ -292,7 +299,7 @@ function renderYagura(){
       <section><div class="yg-h2row"><h2>Séries par muscle</h2><span class="yg-leg"><i class="yg-legt"></i>ta cible</span></div>
         <div class="yg-panel">${musWeek().map(m => { const top = Math.max(m.hi * 1.3, m.plan, m.done, 1), pc = v => Math.min(100, v / top * 100), st = m.plan < m.lo ? ["Sous la cible", "var(--yg-allege)"] : m.plan > m.hi ? ["Au-dessus", "var(--yg-tiens)"] : ["Dans la cible", "var(--yg-pousse)"];
           return `<div class="yg-g"><div class="yg-gh"><span>${esc(m.n)}${m.prio ? "" : ` <small class="yg-sec">entretien</small>`}</span><b style="color:${st[1]}">${st[0]}</b></div><div class="yg-bar yg-mb"><i style="left:${pc(m.lo)}%;width:${pc(m.hi) - pc(m.lo)}%"></i><u style="width:${pc(m.plan)}%"></u><b style="left:${pc(m.done)}%;background:${st[1]}"></b></div><span class="yg-gw">${String(m.done).replace(".", ",")} faites sur ${String(m.plan).replace(".", ",")} prévues cette semaine · cible ${m.lo} à ${m.hi}</span></div>`; }).join("")}</div>
-        <p class="yg-note">Une série compte pour 1 sur le muscle qui travaille le plus, ½ ou ¼ sur ceux qui aident. La barre claire montre ce qui est prévu, le point ce qui est fait. Quand tout est au vert, Yagura ajoute une série là où un muscle prioritaire est sous sa cible.</p>
+        <p class="yg-note">Une série compte pour 1 sur le muscle qui travaille le plus, ½ ou ¼ sur ceux qui aident. La barre claire montre ce qui est prévu, le point ce qui est fait. Quand tout est au vert, Yagura ajoute une série là où un muscle prioritaire est sous sa cible. <button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Choisir mes priorités</button></p>
       </section>
       <section><h2>Les curseurs</h2>
         <div class="yg-panel">${K.map(k => `<button class="yg-k" ${k.fixed ? `data-act="tab" data-tab="nutrition"` : `data-act="yg-lock" data-v="${k.k}"`}><span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></span><strong>${esc(k.v)}</strong><em data-o="${k.o}">${k.o}</em></button>`).join("")}</div>

@@ -331,13 +331,14 @@ function importData(file){
 /* ============================== CONFIGURATION INITIALE ============================== */
 function startOnb(){
   const p = P(), w = weightStats();
-  state.onb = {step:0, d:{name:p.name || "", sex:p.sex || "h", age:p.age ?? "", height:p.height ?? "", w:w.last ?? p.startW ?? "", activity:p.activity || "assis", goal:p.goal || "masse", rate:num(p.rate) || .5, goalW:p.goalW ?? "",
+  state.onb = {step:0, d:{classStart:p.classStart || "19:00", nClassEnd:p.nClassEnd || "21:00", name:p.name || "", sex:p.sex || "h", age:p.age ?? "", height:p.height ?? "", w:w.last ?? p.startW ?? "", activity:p.activity || "assis", goal:p.goal || "masse", rate:num(p.rate) || .5, goalW:p.goalW ?? "",
     disc:[], week:emptyWeek(), level:p.level || "inter", equip:p.equip || "complete", likes:p.likes || "", dislikes:p.dislikes || "", ai:p.ai || "claude"}};
   render(); toTop();
 }
 function finishOnb(withAI){
   const d = state.onb.d, p = P(), nSalle = Object.values(d.week).flat().filter(x => x === "salle").length;
   Object.assign(p, {name:String(d.name || "").trim(), sex:d.sex, age:num(d.age), height:num(d.height), goal:d.goal, rate:num(d.rate) || .5, goalW:num(d.goalW), activity:d.activity, level:d.level, equip:d.equip, likes:d.likes, dislikes:d.dislikes, ai:d.ai, blockStart:mondayOf(today()), reprise:false, kcalAdj:0});
+  if (d.disc.length) { p.classStart = d.classStart || "19:00"; p.nClassEnd = d.nClassEnd || "21:00"; }
   const w = num(d.w); if (w) { if (!p.startW || DB.meta.onboarded) { p.startW = w; p.startD = today(); } p.weights = {...(p.weights || {}), [today()]: w}; }
   DB.sessions = {}; DB.order = []; DB.week = emptyWeek();
   const avoid = tokens(d.dislikes), salle = genSalle(Math.max(1, nSalle), d.equip, d.level, avoid);
@@ -391,7 +392,7 @@ function onClick(e){
   if (!sw) document.querySelectorAll(".sw.open").forEach(o => o.classList.remove("open"));
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
-  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } persist(); render(); if ((f === "remind" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
+  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } persist(); render(); if ((f === "remind" || f === "classStart" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
@@ -455,6 +456,15 @@ function onClick(e){
     /* nutrition */
     case "n-dow": state.ndow = +v === new Date().getDay() ? undefined : +v; render(); break;
     case "n-swap": foodSwapSheet(v); break;
+    case "mus-prio": { const p = P(), L = [...(p.musPrio || MUS_DEF)], j = L.indexOf(v); if (j >= 0) L.splice(j, 1); else L.push(v); p.musPrio = L; persist(); render(); break; }
+    case "n-edit": state.mEdit = !state.mEdit; render(); break;
+    case "n-it": mealItemSheet(v); break;
+    case "n-it-mode": { const [id, k] = b.dataset.k.split("."); mealMode(id, k, v === "f"); persist(); render(); mealItemSheet(b.dataset.k); break; }
+    case "n-it-q": { const [id, k] = v.split("."); mealQty(id, k, +b.dataset.d); persist(); render(); mealItemSheet(v); break; }
+    case "n-it-del": { const [id, k] = v.split("."); mealDel(id, k); persist(); closeSheet(); render(); break; }
+    case "n-add": mealAddSheet(v); break;
+    case "n-add-go": mealAdd(v, b.dataset.k); persist(); closeSheet(); render(); toast(`Ajouté : ${FOODS[b.dataset.k].n}.`); break;
+    case "n-reset": delete P().meals; delete P().swaps; persist(); render(); toast("Repas remis au modèle de départ."); break;
     case "n-swap-go": { const p = P(), base = v.split(".")[1]; (p.swaps ||= {}); if (b.dataset.k === base) delete p.swaps[v]; else p.swaps[v] = b.dataset.k; persist(); closeSheet(); render(); break; }
     case "n-courses": coursesSheet(); break;
     case "n-courses-copy": try { navigator.clipboard.writeText(sheetState.courses).then(() => toast("Liste copiée : colle-la dans Notes.")).catch(() => toast("Copie impossible.")); } catch { toast("Copie impossible."); } break;
