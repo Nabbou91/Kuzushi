@@ -1,6 +1,6 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.28.1";
+const VERSION = "2.28.2";
 const CACHE = "kuzushi-" + VERSION;
 const ASSETS = [
   "./", "index.html", "styles.css", "catalog.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "screens.js", "app.js", "native.js", "manifest.webmanifest",
