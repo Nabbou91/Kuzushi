@@ -195,8 +195,8 @@ textarea{height:auto;min-height:104px;padding:12px 14px;line-height:1.45;resize:
 .plates{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--ink2);margin-top:6px}
 .plates span{display:inline-flex;align-items:center;gap:5px}
 .why{font-size:13px;color:var(--ink2);margin-top:8px;line-height:1.45}
-.warm{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.warm span{font:600 14px var(--d);padding:5px 10px;border-radius:999px;background:var(--s2);color:var(--ink2);font-variant-numeric:tabular-nums}
+
+
 details.tech{margin-top:10px}
 details.tech summary{list-style:none;display:flex;align-items:center;gap:6px;height:36px;font-size:14px;font-weight:600;color:var(--c-t);cursor:pointer}
 details.tech summary::-webkit-details-marker{display:none}
@@ -804,3 +804,12 @@ body[data-yg="1"] #aura{display:none}
 .qrow.off .qn b{color:var(--ink2);text-decoration:line-through}
 .qv label:has(input.need){box-shadow:inset 0 0 0 1.5px var(--warn)}
 .qv span{white-space:nowrap;font-size:12px}
+
+/* Dernière fois et montée en charge */
+.last{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:var(--s2)}
+.last span{font-size:13px;color:var(--ink2);flex:0 0 auto}.last b{font:600 15px var(--t);text-align:right;min-width:0}.last i{font-style:normal;color:var(--ink2);margin:0 2px;font-weight:400}.last .ls{white-space:nowrap;display:inline-block;margin-left:8px}.last small{font-weight:400;color:var(--ink2)}
+.wu{margin-top:12px}.wu .k{display:block;margin-bottom:6px}
+.wu-l{display:flex;flex-wrap:wrap;gap:6px}
+.wu-s{display:flex;align-items:baseline;gap:4px;padding:8px 11px;border-radius:10px;border:0;background:var(--s2);color:var(--ink);font:inherit;cursor:pointer}
+.wu-s b{font:600 15px var(--t)}.wu-s small{font-size:13px;color:var(--ink2)}
+.wu-s[aria-pressed="true"]{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink3)}.wu-s[aria-pressed="true"] b{text-decoration:line-through;color:var(--ink3)}

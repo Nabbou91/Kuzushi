@@ -190,7 +190,7 @@ function exCard(ex, i, c, ss){
   const setsHtml = arr.map((s, j) => s && s.done ? `<button class="ds" data-act="edit-set" data-i="${i}" data-j="${j}" aria-label="Modifier la série ${j+1}"><span class="sn">S${j+1}</span><b>${nl ? "" : fk(num(s.kg)) + " × "}${esc(s.r)}<small> ${nl || ex.t === "carry" ? u : ""}</small></b><span class="r">${s.rir != null ? (ex.t === "carry" ? ["au bout","5 m de marge","10 m de marge","20 m+ de marge"][s.rir] : "réserve " + (s.rir >= 4 ? "4+" : s.rir)) : ""}</span></button>` : "").join("");
   const rirs = ex.t === "carry" ? [[0,"Au bout"],[1,"5 m"],[2,"10 m"],[3,"20 m+"]] : [[0,"0"],[1,"1"],[2,"2"],[3,"3"],[4,"4+"]];
   const tgt = v => v >= ex.rir[0] && v <= ex.rir[1];
-  const showWarm = ex.bar && ex.t !== "carry" && sug.kg >= 40 && !dn.length;
+  const W_ = !dn.length && !es.skip ? warmSets(ex, dft.kg ?? sug.kg, warmFirst(exsToday(cs(), c), i)) : [], wk = j => `${wday()}:${state.sel}:${ex.k}:${j}`;
   const editor = (!es.done || editing) ? `<div class="editor">
       <div class="lab"><span>${editing ? `Modifier la série ${state.edit.i + 1}` : `Série <b>${dn.length + 1}</b> sur ${es.n}`}</span>${editing ? `<button class="back" style="height:28px;font-size:14px" data-act="edit-cancel">Annuler</button>` : `<span>${rangeTxt(ex)} ${u} visé${u === "reps" ? "es" : "s"}</span>`}</div>
       <div class="two">
@@ -205,10 +205,11 @@ function exCard(ex, i, c, ss){
   const tips = (ex.tips || []).length ? `<ul class="tips" style="margin-top:6px">${ex.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
   const pn = painFor(ex), painHtml = pn ? `<div class="${pn.level >= 6 ? "alert" : "note"}" style="margin:0 0 10px"><b>Douleur ${esc(pn.zone.toLowerCase())} (${pn.level}/10).</b> ${pn.level >= 6 ? "Remplace cet exercice aujourd'hui." : "Charge allégée, arrête si ça monte."}${pn.level >= 6 ? ` <button class="linkbtn" data-act="swap" data-i="${i}">Remplacer</button>` : ""}</div>` : "";
   return `<article class="ex ${cls}${ss ? " ss" : ""}" id="ex${i}">${head}<div class="exb">${painHtml}
+    ${lastLine(sug.last, ex)}
     ${nl ? `<div class="load"><span class="k">Objectif</span><div class="big">${esc(sug.reps ?? rangeTxt(ex))}<small>${u}</small></div><p class="why">${esc(sug.why)}</p></div>` :
     `<div class="load"><span class="k">${dn.length ? "Prochaine série" : "Charge du jour"}</span><div class="big">${dft.kg != null ? fk(dft.kg) : "?"}<small>${unitOf(ex)}</small></div>
       ${ex.bar && dft.kg != null ? barbell(dft.kg) : ""}
-      ${showWarm ? `<div class="warm">${warm(sug.kg).map(w => `<span>${w}</span>`).join("")}</div><p class="small" style="margin-top:6px">Échauffement avant la 1re série.</p>` : ""}
+      ${W_.length ? `<div class="wu"><span class="k">${W_.length > 1 ? "Montée en charge" : "Série de rappel"}</span><div class="wu-l">${W_.map((w, j) => `<button class="wu-s" data-act="wu" data-v="${wk(j)}" aria-pressed="${!!state.wu?.[wk(j)]}"><b>${esc(w.t)}</b><small>× ${w.r}</small></button>`).join("")}</div></div>` : ""}
       <p class="why">${esc(sug.why)}</p></div>`}
     ${es.skip ? `<div class="note" style="margin-top:10px"><b>${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""} sur ${es.plan}.` : "Sauté aujourd'hui."}</b> La séance peut se terminer sans lui, et la prochaine fois tu repars de ta dernière vraie séance. <button class="linkbtn" data-act="unskip-ex" data-i="${i}">Reprendre</button></div>` : ""}
     ${!dn.length && !es.skip ? `<button class="linkbtn" style="margin-top:10px" data-act="swap" data-i="${i}">${ex.from ? "Changer encore ou revenir à l'exercice prévu" : "Machine prise ? Remplacer cet exercice"}</button>` : ""}
@@ -733,7 +734,27 @@ function barbell(kg){
   return `<svg class="barbell" viewBox="0 0 360 92" role="img" aria-label="${esc(lab)}"><rect x="6" y="${cy-3}" width="348" height="6" rx="3" fill="var(--chrome)"/><rect x="${x1-7}" y="${cy-7}" width="7" height="14" rx="2" fill="var(--chrome)"/><rect x="${x2}" y="${cy-7}" width="7" height="14" rx="2" fill="var(--chrome)"/><rect x="112" y="${cy-11}" width="5" height="22" rx="1.5" fill="var(--chrome)"/><rect x="243" y="${cy-11}" width="5" height="22" rx="1.5" fill="var(--chrome)"/>${parts}</svg>
   <div class="plates">${pl.length ? `<span>Par côté</span>` + collapse(pl).map(([w, c, n]) => `<span><i class="dot" style="--k:${c}"></i>${n > 1 ? n + " × " : ""}${fk(w)}</span>`).join("") : "<span>Barre seule, 20 kg</span>"}</div>`;
 }
-const warm = kg => [[.5,5],[.7,3],[.85,2]].map(([p, r]) => `${r} × ${fk(rnd(kg*p, 2.5))}`);
+/* Montée en charge : complète sur le premier gros mouvement d'un groupe musculaire, une série de rappel ensuite.
+   Barre seule d'abord, puis des paliers qui raccourcissent en reps à mesure que la charge monte. */
+const WARM_G = ["explo", "jambes", "post", "pousse", "tire"];
+function warmSets(ex, kg, first){
+  if (kg == null || noLoad(ex) || ex.t === "carry" || !WARM_G.includes(catEx(ex.k)?.g || ex.g)) return [];
+  const st = ex.load === "hal" ? 2 : ex.step || 2.5, ex3 = ex.t === "explo", R = r => ex3 ? Math.min(r, 3) : r;
+  if (ex.load === "lest") return first ? [{t:"Poids du corps", r:R(5)}, ...(kg >= 10 ? [{t:"+" + fk(rnd(kg * .5, st)) + " kg", r:R(3)}] : [])] : kg >= 10 ? [{t:"+" + fk(rnd(kg * .5, st)) + " kg", r:R(3)}] : [];
+  if (kg < (ex.load === "hal" ? 14 : 30)) return [];
+  if (!first) return [{t:fk(rnd(kg * .7, st)) + " kg", r:R(3)}];
+  const steps = kg >= 100 ? [[.4, 5], [.6, 3], [.75, 2], [.87, 1]] : kg >= 60 ? [[.5, 5], [.7, 3], [.85, 1]] : [[.5, 5], [.75, 2]];
+  const out = ex.bar && kg >= 40 ? [{t:"Barre seule", r:R(8), kg:20}] : [];
+  steps.forEach(([p, r]) => { const w = rnd(kg * p, st); if (w > (out[out.length - 1]?.kg ?? 0) + st / 2 && w < kg && (!ex.bar || w > 20)) out.push({t:fk(w) + " kg", r:R(r), kg:w}); });
+  return out;
+}
+/* Premier exercice de son groupe dans la séance du jour ? */
+const warmFirst = (L, i) => { const g = x => catEx(x.k)?.g || x.g; return !L.slice(0, i).some(e => g(e) === g(L[i]) && !noLoad(e)); };
+function lastLine(h, ex){
+  if (!h) return ""; const d = pd(h.date), days = Math.round((pd(wday()) - d) / 864e5), nl = noLoad(ex);
+  const when = days === 7 ? `${DAYN[d.getDay()]} dernier` : days < 7 ? DAYN[d.getDay()] : fmtDate(h.date, {weekday:"short", day:"numeric", month:"short"});
+  return `<div class="last"><span>${esc(when)}</span><b>${h.sets.map(x => nl ? esc(x.r) : `${fk(num(x.kg))}<i>×</i>${esc(x.r ?? "–")}`).map(t => `<span class="ls">${t}</span>`).join(" ")}${nl ? ` <small>${repsLabel(ex)}</small>` : ""}</b></div>`;
+}
 
 /* ============================== BILAN DU MATIN, DOULEURS, CHARGE ============================== */
 function checkinCard(){

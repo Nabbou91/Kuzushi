@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.20.0";
+const VERSION = "2.21.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -313,9 +313,9 @@ function suggestBase(ex, c){
     const rs = h.sets.map(x => num(x.r) || 0), rirs = h.sets.map(x => x.rir).filter(x => x != null), minR = rirs.length ? Math.min(...rirs) : null;
     const full = h.sets.length >= ex.s, top = full && rs.every(r => r >= ex.r[1]) && (minR == null || minR >= ex.rir[0]);
     reps = clamp((rs[0] || ex.r[0]) + repStep(ex), ex.r[0], ex.r[1]);
-    why = `${fmtDate(h.date, {day:"numeric", month:"short"})} : ${rs.join(", ")} ${u}. ` + (top ? "Haut de la fourchette partout : ajoute du lest ou passe à une variante plus dure." : `Vise ${reps} ${u} à la première série.`);
+    why = (top ? "Haut de la fourchette partout : ajoute du lest ou passe à une variante plus dure." : `Vise ${reps} ${u} à la première série.`);
     if (m.deload) why += " Semaine de décharge : moitié des séries.";
-    return {kg:null, reps, why};
+    return {kg:null, reps, why, last:h};
   }
   if (!h) {
     if (ex.start != null) { kg = ex.start; why = "Charge de départ proposée. Si tu as progressé, ajuste avec + et −."; }
@@ -331,10 +331,9 @@ function suggestBase(ex, c){
     else if (ex.t === "explo") { reps = ex.r[1]; if (full && okR && minR != null) { kg = last + ex.step; why = `Toutes les séries rapides avec ${lo} reps en réserve : +${fk(ex.step)} kg.`; } else { kg = last; why = minR == null ? "Même charge : note ta réserve à chaque série pour progresser." : `Même charge : il faut ${lo} reps en réserve partout avant de monter.`; } }
     else if (full && rs.every(r => r >= ex.r[1]) && okR) { kg = last + ex.step; why = `Haut de la fourchette partout : +${fk(ex.step)} kg, repars à ${ex.r[0]} ${u}.`; reps = ex.r[0]; }
     else { kg = last; why = `Même charge : ajoute une rep là où tu n'es pas à ${ex.r[1]}.`; }
-    why = `${fmtDate(h.date, {day:"numeric", month:"short"})} : ${h.sets.map(x => fk(num(x.kg)) + " × " + (x.r || "–")).join(", ")}${minR != null ? ` (réserve min. ${minR})` : ""}. ${why}`;
   }
   if (m.f !== 1 && kg != null) { const b = kg; kg = rnd(kg * m.f, ex.step); why += m.deload ? ` Semaine de décharge : ${fk(b)} → ${fk(kg)} kg.` : ` Mode fatigué : ${fk(b)} → ${fk(kg)} kg.`; }
-  return {kg, reps, why};
+  return {kg, reps, why:why.trim(), last:h};
 }
 function live(ex, c, sug){
   const arr = doneSets(c, ex), n = setsToday(ex, c), u = repsLabel(ex);
