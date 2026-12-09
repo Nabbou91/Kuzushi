@@ -3,7 +3,7 @@
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-G';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
-const KEY = 'AIzaSyTEST' + 'x'.repeat(29);
+const KEY = 'AQ.Ab8TEST' + 'x'.repeat(20) + '-' + 'y'.repeat(20) + '_z';
 const COURSE = {n:"Passage en leg drag", a:"Coach Test", dur:600, lang:"anglais", d:"Le leg drag de base.", ch:[
   {t:0, n:"Contrôle du pantalon", pos:"Debout face à la garde", idee:"Tenir la jambe.", det:[{texte:"Saisis le bas de la jambe", seconde:20}], doute:[{texte:"Pied sur la hanche ?", seconde:40}]},
   {t:120, n:"Le drag", pos:"Debout", idee:"Tirer la jambe en travers.", det:[{texte:"Tire la jambe de l'autre côté", seconde:130}]},
@@ -50,7 +50,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   await p.fill('#g-key', 'pas une clé'); await p.click('[data-act="g-key-save"]'); if (await p.evaluate(() => gemKey())) fail('clé invalide acceptée');
   await p.fill('#g-key', KEY); await p.click('[data-act="g-key-save"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => gemKey()) !== KEY) fail('clé non enregistrée');
-  if (await p.evaluate(() => JSON.stringify(DB).includes('AIza'))) fail('clé présente dans les données sauvegardées');
+  if (await p.evaluate(k => JSON.stringify(DB).includes(k), KEY)) fail('clé présente dans les données sauvegardées');
   await shot({path:OUT + '1-cle.png'});
   // lien invalide, puis lien valable
   await p.evaluate(() => go("seances", "videos")); await p.click('[data-act="c-add"]'); await p.waitForSelector('#g-url');

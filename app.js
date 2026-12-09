@@ -463,7 +463,7 @@ function onClick(e){
     case "g-retry": gState.err = null; gRun(); render(); break;
     case "g-skip": { const J = gJob(); if (J) { J.skip = true; gSave(J); } toast("Les fiches seront publiées sans vérification de près."); break; }
     case "g-abort": gSave(null); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
-    case "g-key-save": { const k = ($("#g-key")?.value || "").trim(); if (!/^[\w-]{30,60}$/.test(k)) { toast("Cette clé ne ressemble pas à une clé Gemini (elle commence en général par AIza)."); break; } gemSetKey(k); render(); toast("Clé enregistrée sur ce téléphone."); if (gJob()) gRun(); break; }
+    case "g-key-save": { const k = ($("#g-key")?.value || "").trim(); if (!/^(AQ\.|AIza)[\w.-]{25,200}$/.test(k)) { toast("Cette clé ne ressemble pas à une clé Gemini : elle commence par AQ. (ou AIza pour les anciennes)."); break; } gemSetKey(k); render(); toast("Clé enregistrée sur ce téléphone."); if (gJob()) gRun(); break; }
     case "g-key-del": gemSetKey(""); render(); toast("Clé retirée."); break;
     case "c-paste": coursePasteSheet(); break;
     case "c-paste-go": { const err = courseOpen($("#c-txt")?.value || ""); if (err) { const e = $("#c-err"); if (e) e.textContent = err; } break; }
