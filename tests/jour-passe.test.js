@@ -22,6 +22,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // séance de salle du lundi
   await p.click('.list [data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
   if (!await p.locator('.daynote').count()) fail('bandeau séance');
+  if (!await p.locator('.quick').count()) fail('jour passé : saisie après coup attendue par défaut');
+  await p.click('[data-act="q-mode"][data-v="0"]'); await p.waitForTimeout(200); await p.click('#ex0 .exh').catch(() => {}); await p.waitForTimeout(150);
+  if (!await p.locator('#ex0 [data-act="log"][data-v="3"]').count()) await p.click('#ex0 .exh');
   await p.click('#ex0 [data-act="log"][data-v="3"]'); await p.waitForTimeout(200);
   await p.screenshot({path:OUT + '2-salle.png'}); await ov('salle');
   // tapis du lundi

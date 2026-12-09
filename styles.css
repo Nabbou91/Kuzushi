@@ -801,3 +801,17 @@ body[data-yg="1"] #aura{display:none}
 .principe{margin:0;padding:18px 18px 18px 20px;border-left:3px solid #b8352a;background:var(--s1);border-radius:0 var(--r-card) var(--r-card) 0}
 .principe figcaption{font:600 12px var(--t);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px}
 .principe blockquote{margin:0;font:400 17px/1.45 var(--mincho,serif);color:var(--ink);text-wrap:pretty}.principe blockquote b{font-weight:700}
+
+/* Saisie après coup */
+.quick{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+.qrow{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.qh{display:flex;align-items:center;gap:12px}
+.qn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.qn b{font-size:16px;font-weight:600}.qn small{font-size:13px;color:var(--ink2)}.qn em{font-style:normal;font-weight:600;color:var(--warn)}
+.qst{display:flex;align-items:center;gap:4px;flex:0 0 auto}.qst b{min-width:28px;text-align:center;font:700 20px var(--t)}
+.qst button{width:40px;height:40px;border-radius:12px;border:0;background:var(--s2);color:var(--ink);display:grid;place-items:center;cursor:pointer}.qst button svg{width:18px;height:18px}.qst button:disabled{opacity:.35}
+.qv{display:flex;align-items:center;gap:8px}.qv i{font-style:normal;color:var(--ink2)}
+.qv label{display:flex;align-items:baseline;gap:4px;background:var(--s2);border-radius:12px;padding:8px 12px;flex:1;min-width:0}
+.qv input{width:100%;min-width:0;border:0;background:none;font:600 18px var(--t);color:var(--ink);padding:0;outline:none}.qv span{font-size:13px;color:var(--ink2)}
+.qrow.off .qn b{color:var(--ink2);text-decoration:line-through}
+.qv label:has(input.need){box-shadow:inset 0 0 0 1.5px var(--warn)}
+.qv span{white-space:nowrap;font-size:12px}

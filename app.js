@@ -268,6 +268,20 @@ function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh
   document.documentElement.style.setProperty("--vgap", (g > 0 && g < 140 ? g : 0) + "px"); }
 fitGap(); addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
 const exByIndex = i => exsToday(cs(), cur())[+i];
+function quickSave(){
+  document.activeElement?.blur?.();
+  const x = cs(), c = cur(), L = exsToday(x, c), R = state.qd?.rows; if (!R || R.length !== L.length) { render(); return; }
+  const bad = L.find((ex, i) => R[i].n && ((!noLoad(ex) && R[i].kg == null) || R[i].r == null)); if (bad) { toast(`${bad.n} : indique ${noLoad(bad) ? "les " + repsLabel(bad) : "la charge et les reps"}.`); return; }
+  c.sets ||= {}; c.skip ||= {};
+  L.forEach((ex, i) => { const r = R[i], kg = noLoad(ex) ? null : r.kg, arr = (c.sets[ex.k] || []).filter(z => z && z.done);
+    arr.forEach(z => { if (z.q) { z.kg = kg; z.r = r.r; } });
+    const out = arr.slice(0, r.n); while (out.length < r.n) out.push({kg, r:r.r, rir:ex.rir ? ex.rir[0] : 2, done:true, q:true});
+    if (out.length) c.sets[ex.k] = out; else delete c.sets[ex.k];
+    if (r.n < r.plan) c.skip[ex.k] = true; else delete c.skip[ex.k]; });
+  putLog(c); const sk = L.filter((ex, i) => !R[i].n).length, part = L.filter((ex, i) => R[i].n && R[i].n < R[i].plan).length;
+  state.quick = false; state.qd = null; state.draft = {}; state.open = null; render();
+  toast(`Séance enregistrée${sk ? ` · ${sk} sauté${sk > 1 ? "s" : ""}` : ""}${part ? ` · ${part} incomplet${part > 1 ? "s" : ""}` : ""}.`);
+}
 function logSet(i, v){
   const x = cs(), ex = exByIndex(i), c = cur(), key = state.sel + ":" + ex.k, d = state.draft[key] || {};
   const kg = noLoad(ex) ? null : num(d.kg), r = num(d.r);
@@ -364,7 +378,7 @@ function swipeMove(e){ if (!swp.el) return; const t = e.touches[0], dx = t.clien
 function swipeEnd(){ if (!swp.el) return; const el = swp.el; el.classList.remove("drag"); el.querySelector(":scope > .li").style.transform = ""; if (swp.on) { el.classList.toggle("open", swp.dx < -48); swp.block = Date.now(); } swp.el = null; }
 
 /* ============================== ACTIONS ============================== */
-function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; } state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); toTop(); enterFx(false); if (x.type === "salle") keepAwake(); }
+function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; state.quick = undefined; state.qd = null; } state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); toTop(); enterFx(false); if (x.type === "salle") keepAwake(); }
 function setPressed(b){ b.parentElement.querySelectorAll("[aria-pressed]").forEach(z => z.setAttribute("aria-pressed", String(z === b))); }
 function onClick(e){
   const it = e.target.closest("#intro"); if (it) { it.classList.add("out"); setTimeout(() => it.remove(), 450); return; }
@@ -417,6 +431,9 @@ function onClick(e){
       if (f === "kg") { const art = document.getElementById("ex" + b.dataset.i); if (ex.bar && !art?.querySelector(".barbell")) { render(); break; } const big = art?.querySelector(".load .big"); if (big) big.firstChild.nodeValue = fk(d.kg); const bb = art?.querySelector(".barbell"); if (bb && ex.bar) { const wrap = document.createElement("div"); wrap.innerHTML = barbell(d.kg); bb.nextElementSibling?.remove(); bb.replaceWith(...wrap.childNodes); } }
       break; }
     case "log": logSet(b.dataset.i, +v); break;
+    case "q-mode": state.quick = v === "1"; state.qd = null; state.open = null; render(); break;
+    case "q-n": { const r = state.qd?.rows?.[+b.dataset.i]; if (!r) break; r.n = clamp(r.n + +b.dataset.d, 0, r.plan + 3); render(); break; }
+    case "q-save": quickSave(); break;
     case "edit-set": { const ex = exByIndex(b.dataset.i); state.edit = {k:ex.k, i:+b.dataset.j}; delete state.draft[state.sel + ":" + ex.k]; render(); break; }
     case "edit-cancel": { const ex = exsToday(cs(), cur()).find(z => z.k === state.edit?.k); state.edit = null; if (ex) delete state.draft[state.sel + ":" + ex.k]; render(); break; }
     case "del-set": { const ex = exByIndex(b.dataset.i), c = cur(); (c.sets[ex.k] || []).splice(state.edit.i, 1); state.edit = null; delete state.draft[state.sel + ":" + ex.k]; putLog(c); render(); toast("Série supprimée."); break; }
@@ -500,7 +517,7 @@ function onClick(e){
     case "import": $("#importIn")?.click(); break;
     case "import-go": if (pendingImport) { const m = pendingImport.meta || {}; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; render(); toast("Sauvegarde restaurée."); } break;
     case "day-pick": state.dayPick = !state.dayPick; render(); break;
-    case "day-set": state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
+    case "day-set": state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.quick = undefined; state.qd = null; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
     case "yg-why": state.ygWhy = !state.ygWhy; render(); break;
     case "bil-ok": case "bil-no": { const B = bilanWeek(), p = bilanProps(B).find(z => z.id === v), Y = YG(); if (!p) break; const rec = (Y.bilans ||= {})[B.mon] ||= {}; (rec.acc ||= {})[v] = a === "bil-ok";
       if (a === "bil-ok") bilanApply(p); ygLog(`Bilan du dimanche : ${a === "bil-ok" ? "accepté" : "refusé"} « ${p.t} ».`); ygState.memo = null; persist(); render(); toast(a === "bil-ok" ? "Appliqué pour la semaine prochaine." : "Noté : rien ne change."); break; }
@@ -593,6 +610,7 @@ function onClick(e){
 }
 function onInput(e){
   const t = e.target;
+  if (t.dataset?.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); t.classList.toggle("need", num(t.value) == null); return; }
   if (t.closest && t.closest(".stepper")) t.style.setProperty("--len", lenOf(t.value));
   if (t.id === "pick-q" && state.pick) { state.pick.q = t.value; drawPick(); }
   if (t.dataset.ob && state.onb) state.onb.d[t.dataset.ob] = t.value;
@@ -602,6 +620,7 @@ function onChange(e){
   if (t.id === "progSel") { state.progEx = t.value; render(); return; }
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
+  if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.draft) { const ex = exByIndex(t.dataset.i), d = state.draft[state.sel + ":" + ex.k]; if (d) { d[t.dataset.draft] = num(t.value); if (t.dataset.draft === "kg") render(); } return; }
   if (t.dataset.mf && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
   if (t.dataset.x === "m-step" && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.f] = num(t.value); putLog(d); return; }

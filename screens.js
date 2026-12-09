@@ -236,6 +236,27 @@ function exCard(ex, i, c, ss){
     ${!es.done ? `<button class="skipbtn" data-act="skip-ex" data-i="${i}">${dn.length ? `Arrêter ici (${dn.length} série${dn.length > 1 ? "s" : ""} sur ${es.n})` : "Sauter cet exercice"}</button>` : ""}
   </div></article>`;
 }
+/* Saisie après coup : le nombre de séries vraiment faites par exercice (0 = sauté), charges et reps préremplies. */
+const anyDone = c => Object.values(c.sets || {}).some(a => (a || []).some(z => z && z.done));
+const quickOn = c => state.quick ?? (pastDay() && !anyDone(c));
+function quickRows(x, c){
+  const key = wday() + ":" + x.id + ":" + (c.express ? 1 : 0) + ":" + (c.forme || "");
+  if (state.qd?.key !== key) state.qd = {key, rows:exsToday(x, c).map(ex => { const es = exState(ex, c), dn = doneSets(c, ex), last = dn[dn.length - 1], sug = suggest(ex, c), plan = es.skip ? es.plan : es.n;
+    return {k:ex.k, plan, n:es.skip ? dn.length : dn.length || plan, kg:noLoad(ex) ? null : last ? num(last.kg) : sug.kg ?? null, r:last ? num(last.r) : num(sug.reps) ?? (ex.r ? ex.r[1] : null)}; })};
+  return state.qd.rows;
+}
+function quickList(x, c){
+  const L = exsToday(x, c), R = quickRows(x, c), plural = n => n > 1 ? "s" : "";
+  return `<section class="card quick">
+    <p class="small" style="margin:0">Mets le nombre de séries vraiment faites, <b>0 si tu as sauté l'exercice</b>. Charges et reps sont préremplies avec ce qui était prévu : corrige si besoin.</p>
+    ${L.map((ex, i) => { const r = R[i], nl = noLoad(ex), u = repsLabel(ex); return `<div class="qrow${r.n ? "" : " off"}">
+      <div class="qh"><div class="qn"><b>${esc(ex.n)}</b><small>${r.n ? (r.n < r.plan ? `<em>${r.n} série${plural(r.n)} sur ${r.plan}</em>` : `${r.n} série${plural(r.n)}`) : "<em>Sauté</em>"} · prévu ${r.plan} × ${esc(rangeTxt(ex))}</small></div>
+        <div class="qst"><button data-act="q-n" data-i="${i}" data-d="-1" aria-label="Une série de moins" ${r.n ? "" : "disabled"}>${I.minus}</button><b>${r.n}</b><button data-act="q-n" data-i="${i}" data-d="1" aria-label="Une série de plus">${I.add}</button></div></div>
+      ${r.n ? `<div class="qv">${nl ? "" : `<label><input data-q="kg" data-i="${i}" inputmode="decimal" value="${fin(r.kg)}" placeholder="?" class="${r.kg == null ? "need" : ""}" aria-label="Charge, ${esc(ex.n)}"><span>${unitOf(ex)}</span></label><i>×</i>`}<label><input data-q="r" data-i="${i}" inputmode="numeric" value="${r.r ?? ""}" placeholder="?" aria-label="${u}, ${esc(ex.n)}"><span>${u}</span></label></div>` : ""}
+    </div>`; }).join("")}
+    <button class="btn block" style="margin-top:6px" data-act="q-save">${I.check}Enregistrer la séance</button>
+  </section>`;
+}
 function renderSalle(x){
   const c = cur(), m = modifiers(c), gd = dowsOf(x.id), combatSameDay = gd.some(d => daySess(d).some(s => s.type === "combat"));
   if (!x.ex.length) { view().innerHTML = backTo("seances", "Séances") + H(esc(x.name)) + `<div class="card"><p style="margin:0">Cette séance est vide.</p><div class="row mt"><button class="btn sm" data-act="edit-mode">${I.pencil}Ajouter des exercices</button></div></div>`; return; }
@@ -246,15 +267,16 @@ function renderSalle(x){
   ${sib.length > 1 && sib.length <= 4 ? `<div class="seg" role="group" aria-label="Séance">${sib.map(s => `<button data-act="open" data-k="${s.id}" aria-pressed="${s.id === x.id}">${esc(s.name)}</button>`).join("")}</div>` : ""}
   <header class="top" style="padding-top:12px"><div><div class="eyebrow">${gd.length ? gd.map(d => DAYN[d]).join(", ") : "Séance"} · ${dn} série${dn > 1 ? "s" : ""} sur ${tot}</div><h1>${esc(x.name)}</h1></div><div class="row" style="flex-wrap:nowrap"><button class="ibtn" data-act="edit-mode" aria-label="Modifier la séance">${I.pencil}</button><button class="ibtn" data-act="coach" aria-label="Demander à ${aiName()}">${I.claude}</button></div></header>
   <div class="progress" aria-hidden="true">${all.map(e => `<span><i style="width:${(Math.min(e.d, e.n) / e.n * 100).toFixed(0)}%"></i></span>`).join("")}</div>
-  <div class="seg" style="margin-top:14px" role="group" aria-label="Durée">${[[0,"Séance complète"],[1,"Express 30 min"]].map(([v, l]) => `<button data-act="express" data-v="${v}" aria-pressed="${!!c.express === !!v}">${l}</button>`).join("")}</div>
+  <div class="seg" style="margin-top:14px" role="group" aria-label="Façon de noter">${[[0,"En direct"],[1,"Après coup"]].map(([v, l]) => `<button data-act="q-mode" data-v="${v}" aria-pressed="${quickOn(c) === !!v}">${l}</button>`).join("")}</div>
+  <div class="seg" style="margin-top:8px" role="group" aria-label="Durée">${[[0,"Séance complète"],[1,"Express 30 min"]].map(([v, l]) => `<button data-act="express" data-v="${v}" aria-pressed="${!!c.express === !!v}">${l}</button>`).join("")}</div>
   ${c.express ? `<p class="small">Express : les 3 premiers exercices de la séance, 3 séries maximum, 2 min de repos maximum.</p>` : ""}
   <div class="seg" style="margin-top:8px" role="group" aria-label="Forme du jour">${[["fatigue","Fatigué"],["normal","Normal"],["forme","En forme"]].map(([k, l]) => `<button data-act="forme" data-k="${k}" aria-pressed="${(c.forme || "normal") === k}">${l}</button>`).join("")}</div>
   ${P().reprise && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
   ${m.recup ? `<div class="alert yg-al"><b>Yagura · récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Yagura · affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> Moitié des séries, charges −10 %.</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Yagura · affûtage" : "Yagura · allégé") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
   <p class="small" style="margin-top:12px">${combatSameDay ? "Tapis le même jour : jamais l'échec, et 2-3 reps en réserve sur les gros mouvements." : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve."}</p>
-  <div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>
-  ${finished ? finishCard(c, x) : ""}
-  ${!finished ? `<div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>` : ""}
+  ${quickOn(c) ? quickList(x, c) : `<div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>`}
+  ${finished && !quickOn(c) ? finishCard(c, x) : ""}
+  ${!finished && !quickOn(c) ? `<div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>` : ""}
   <p class="small" style="margin-top:20px;text-align:center">Séance du ${esc(fmtDate(c.date, {weekday:"long", day:"numeric", month:"long"}))} · <button class="linkbtn" data-act="clear-sess">Effacer</button></p>`;
 }
 function finishCard(c, x){
