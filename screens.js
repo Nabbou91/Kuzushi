@@ -127,6 +127,7 @@ function renderJour(){
   <button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
+  ${past ? "" : eatCard()}
   ${past ? "" : blockNote() + compLine()}${!past && backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${!past && testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
   <section class="sec"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="linkbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
     ${list.length ? (state.reorder ? orderList(dow) : `<div class="list">${list.map(s => sessRow(s)).join("")}</div>`) : `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`}
@@ -431,10 +432,13 @@ function renderNutrition(){
   const p = P(), dow = new Date().getDay(), m = macros(dow), k = kcalParts(dow), st = weightStats(), manual = num(p.kcalManual);
   setAccent("var(--cardio)");
   const canAdj = st.adj && DB.meta.adjWeek !== mondayOf(today()) && !manual;
+  const ew = eatWeek();
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${GOALS[p.goal]}${p.goal === "masse" || p.goal === "seche" ? " · " + f1(num(p.rate) || .5).replace(",0", "") + " kg par semaine" : ""}</div><h1>Nutrition</h1></div></header>
   <div class="today"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>Aujourd'hui</span><b>${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b>${m.pr}<small> g</small></b></div></div>
     <div class="kpis"><div class="kpi"><span>Glucides</span><b>${m.carb}<small> g</small></b></div><div class="kpi"><span>Lipides</span><b>${m.fat}<small> g</small></b></div></div></div>
+  ${eatCard()}
+  ${mealsCard()}
   <section class="sec"><h2>Le calcul</h2><div class="card">
     ${manual ? `<p style="margin:0">Tu as fixé ${n0(manual)} kcal à la main. Kuzushi ajoute ou retire un peu selon les séances du jour.</p>` : `<div class="kv">${[["Ton corps au repos", n0(bmr()) + " kcal"], ["Ta journée (" + ACTN[p.activity].toLowerCase() + ")", "+" + n0(k.base - bmr()) + " kcal"], ["Tes séances (" + (k.day ? n0(k.day) + " kcal aujourd'hui, lissées" : "repos, part de la semaine") + ")", "+" + n0(k.sport) + " kcal"], ["Ton objectif", (k.goal >= 0 ? "+" : "−") + n0(Math.abs(k.goal)) + " kcal"], ...(k.adj ? [["Ajusté selon ta balance", (k.adj > 0 ? "+" : "−") + n0(Math.abs(k.adj)) + " kcal"]] : []), ["Total", n0(m.k) + " kcal"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
     <p class="small">Corps au repos : formule de Mifflin-St Jeor (poids, taille, âge, sexe). Séances : leur durée et leur intensité. Les jours chargés comptent pour moitié, l'autre moitié est répartie sur la semaine pour lisser.</p>`}
@@ -446,8 +450,9 @@ function renderNutrition(){
     <div class="tiles"><div class="tile"><span>Moy. 7 jours</span><b>${st.a1 != null ? f1(st.a1) : "–"}</b></div><div class="tile"><span>Sem. passée</span><b>${st.a0 != null ? f1(st.a0) : "–"}</b></div><div class="tile"><span>Objectif</span><b>${p.goalW ? f1(num(p.goalW)) : "–"}</b></div></div>
     ${weightChart(chartW())}
     <p class="small" style="${st.tone ? "color:var(--warn-ink)" : ""}">${esc(st.msg)}</p>
-    ${canAdj ? `<button class="btn sm block" style="margin-top:10px" data-act="kcal-adj" data-v="${st.adj}">${st.adj > 0 ? "Ajouter" : "Enlever"} ${Math.abs(st.adj)} kcal par jour</button>` : ""}
+    ${canAdj && ew.less >= 3 ? `<p class="small" style="margin-top:8px"><b>Avant de toucher aux calories :</b> tu as mangé moins que prévu ${ew.less} jours sur ${ew.n} cette semaine. Tiens le plan une semaine, puis on regarde la courbe.</p>` : canAdj ? `<button class="btn sm block" style="margin-top:10px" data-act="kcal-adj" data-v="${st.adj}">${st.adj > 0 ? "Ajouter" : "Enlever"} ${Math.abs(st.adj)} kcal par jour</button>` : ""}
   </div></section>
+  ${measCard()}
   <section class="sec"><h2>Réglages</h2><div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div class="field"><label>Objectif</label>${seg("pf-goal", p.goal, Object.entries(GOALS).map(([k, v]) => [k, v.replace("Prise de masse", "Masse").replace("Performance", "Perf")]))}</div>
     ${p.goal === "masse" || p.goal === "seche" ? `<div class="field"><label>Rythme</label>${seg("pf-rate", num(p.rate) || .5, [[.25,"0,25 kg/sem."],[.5,"0,5 kg/sem."],[.75,"0,75 kg/sem."]])}<p class="small">${p.goal === "masse" ? "0,25 à 0,5 kg par semaine limite la prise de gras." : "Au-delà de 0,75 kg par semaine, tu risques de perdre du muscle et de la force au tapis."}</p></div>` : ""}

@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.21.0";
+const VERSION = "2.22.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -242,7 +242,9 @@ function kcalFor(dow){
   return Math.round(Math.max(bmr() * 1.1, k.base + k.sport + k.goal + k.adj) / 50) * 50;
 }
 function protFor(){ const p = P(); if (num(p.protManual)) return num(p.protManual); return Math.round(curW() * ({masse:2, seche:2.2, maintien:1.8, perf:1.8}[p.goal] || 2) / 5) * 5; }
-function macros(dow){ const k = kcalFor(dow), pr = protFor(), fat = Math.round(Math.max(curW() * .8, k * .27 / 9) / 5) * 5; return {k, pr, fat, carb:Math.max(0, Math.round((k - pr*4 - fat*9) / 4 / 5) * 5)}; }
+/* Lipides à 35 % (27 % avant la 2.22) : à calories égales, beaucoup moins de volume dans l'assiette, et Nassim aime le gras.
+   Les glucides restent largement au-dessus de 5 g par kg, ce qu'il faut pour le tapis. */
+function macros(dow){ const k = kcalFor(dow), pr = protFor(), fat = Math.round(Math.max(curW() * .8, k * .35 / 9) / 5) * 5; return {k, pr, fat, carb:Math.max(0, Math.round((k - pr*4 - fat*9) / 4 / 5) * 5)}; }
 
 /* ============================== POIDS ============================== */
 function weights(){ return Object.entries(P().weights || {}).map(([d, v]) => [d, num(v)]).filter(x => x[1]).sort((a, b) => a[0] < b[0] ? -1 : 1); }

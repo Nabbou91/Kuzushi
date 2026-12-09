@@ -431,6 +431,17 @@ function onClick(e){
       if (f === "kg") { const art = document.getElementById("ex" + b.dataset.i); if (ex.bar && !art?.querySelector(".barbell")) { render(); break; } const big = art?.querySelector(".load .big"); if (big) big.firstChild.nodeValue = fk(d.kg); const bb = art?.querySelector(".barbell"); if (bb && ex.bar) { const wrap = document.createElement("div"); wrap.innerHTML = barbell(d.kg); bb.nextElementSibling?.remove(); bb.replaceWith(...wrap.childNodes); } }
       break; }
     case "log": logSet(b.dataset.i, +v); break;
+    /* nutrition */
+    case "n-dow": state.ndow = +v === new Date().getDay() ? undefined : +v; render(); break;
+    case "n-swap": foodSwapSheet(v); break;
+    case "n-swap-go": { const p = P(), base = v.split(".")[1]; (p.swaps ||= {}); if (b.dataset.k === base) delete p.swaps[v]; else p.swaps[v] = b.dataset.k; persist(); closeSheet(); render(); break; }
+    case "n-courses": coursesSheet(); break;
+    case "n-courses-copy": try { navigator.clipboard.writeText(sheetState.courses).then(() => toast("Liste copiée : colle-la dans Notes.")).catch(() => toast("Copie impossible.")); } catch { toast("Copie impossible."); } break;
+    case "n-eat": { (P().eat ||= {})[today()] = +v; persist(); render(); toast(+v < 0 ? "Noté. Si ça se répète, essaie le shake à la collation." : "Noté."); break; }
+    case "n-meas-edit": state.measEdit = true; state.measD = {}; render(); break;
+    case "n-meas-save": { const d = state.measD || {}, v2 = Object.fromEntries(MEAS.map(([k]) => [k, num(d[k])]).filter(([, x]) => x != null && x > 10 && x < 200));
+      if (!Object.keys(v2).length) { toast("Indique au moins une mesure en cm."); break; }
+      (P().meas ||= {})[today()] = {...(P().meas[today()] || {}), ...v2}; state.measEdit = false; state.measD = null; persist(); render(); toast("Mensurations enregistrées."); break; }
     case "wu": { (state.wu ||= {})[v] = !state.wu[v]; b.setAttribute("aria-pressed", String(state.wu[v])); break; }
     case "q-mode": state.quick = v === "1"; state.qd = null; state.open = null; render(); break;
     case "q-n": { const r = state.qd?.rows?.[+b.dataset.i]; if (!r) break; r.n = clamp(r.n + +b.dataset.d, 0, r.plan + 3); render(); break; }
@@ -611,6 +622,7 @@ function onClick(e){
 }
 function onInput(e){
   const t = e.target;
+  if (t.dataset?.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
   if (t.dataset?.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); t.classList.toggle("need", num(t.value) == null); return; }
   if (t.closest && t.closest(".stepper")) t.style.setProperty("--len", lenOf(t.value));
   if (t.id === "pick-q" && state.pick) { state.pick.q = t.value; drawPick(); }
@@ -622,6 +634,7 @@ function onChange(e){
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
+  if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
   if (t.dataset.draft) { const ex = exByIndex(t.dataset.i), d = state.draft[state.sel + ":" + ex.k]; if (d) { d[t.dataset.draft] = num(t.value); if (t.dataset.draft === "kg") render(); } return; }
   if (t.dataset.mf && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
   if (t.dataset.x === "m-step" && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.f] = num(t.value); putLog(d); return; }

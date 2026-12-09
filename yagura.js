@@ -365,7 +365,9 @@ function bilanProps(B = bilanWeek()){
     let best = null; ORDER.forEach(d => daySess(d).filter(s => s.type === "salle").forEach(s => s.ex.forEach(e => { const w = exMus(e)[m.k] || 0; if (w >= 1 && (!best || e.s < best.e.s)) best = {s, e}; })));
     if (best) P_.push({id:"mus-" + m.k, t:`+1 série sur ${best.e.n} (${best.s.name})`, why:`${m.n} : ${String(m.done).replace(".", ",")} séries faites, sous ta cible de ${m.lo} à ${m.hi}.`, act:{type:"sets", sid:best.s.id, k:best.e.k, d:1}}); });
   if (B.ready != null && !B.N.calib && B.ready <= B.N.ready - .5 && blockWeek(addDays(B.mon, 7)) !== 7) P_.push({id:"light", t:"Semaine prochaine plus légère : une série de moins partout à la salle", why:`Forme moyenne ${f1(B.ready)} sur 5, sous ta normale (${f1(B.N.ready)}). Tu gardes tes charges.`, act:{type:"light"}});
-  if (B.ws.adj && (DB.meta.adjWeek !== mondayOf(today()) || done.kcal != null)) P_.push({id:"kcal", t:`${B.ws.adj > 0 ? "+" : "−"}${Math.abs(B.ws.adj)} kcal par jour`, why:B.ws.msg, act:{type:"kcal", v:B.ws.adj}});
+  const ew = typeof eatWeek === "function" ? eatWeek() : {less:0, n:0};
+  if (B.ws.adj && ew.less >= 3) P_.push({id:"plan", t:"Tiens ta journée en assiettes cette semaine", why:`Tu as mangé moins que prévu ${ew.less} jours sur ${ew.n}. Avant d'ajouter des calories, mange ce qui est prévu une semaine entière. La collation de 17 h et le shake aident.`, act:{type:"none"}});
+  else if (B.ws.adj && (DB.meta.adjWeek !== mondayOf(today()) || done.kcal != null)) P_.push({id:"kcal", t:`${B.ws.adj > 0 ? "+" : "−"}${Math.abs(B.ws.adj)} kcal par jour`, why:B.ws.msg, act:{type:"kcal", v:B.ws.adj}});
   if (B.sleep != null && B.sleep < 7) P_.push({id:"sleep", t:"Vise 8 h de sommeil chaque nuit", why:`${hh(B.sleep)} en moyenne cette semaine. C'est ce qui récupère le plus, avant tout réglage d'entraînement.`, act:{type:"none"}});
   return P_.map(p => ({...p, st:done[p.id]}));
 }
@@ -397,6 +399,8 @@ function renderBilan(){
       ${line("Sommeil moyen", B.sleep != null ? hh(B.sleep) : "–")}
       ${line("Poids", B.ws.d == null ? "–" : Math.abs(B.ws.d) < .05 ? "stable" : `${B.ws.d >= 0 ? "+" : "−"}${f1(Math.abs(B.ws.d))} kg`, B.ws.d != null ? "sur la semaine, en moyenne" : "pèse-toi le matin")}
       ${line("Douleurs", B.pains.length ? esc(B.pains.join(" · ")) : "aucune")}
+      ${typeof eatWeek === "function" && eatWeek().n ? line("Repas", `${eatWeek().n - eatWeek().less - eatWeek().more} jours comme prévu`, `${eatWeek().less} en dessous · ${eatWeek().more} au-dessus`) : ""}
+      ${typeof measDue === "function" && measDue() ? line("Mensurations", "à prendre", "une fois par mois, dans Nutrition") : ""}
     </div></section>
     <section><h2>Tes progrès</h2><div class="yg-panel">
       ${line("Records", B.rec.length ? esc(B.rec.slice(0, 4).join(", ")) : "aucun cette semaine")}
