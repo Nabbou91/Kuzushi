@@ -118,6 +118,7 @@ function installCard(){
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
   if (state.sub === "bilan") return renderBilan();
+  if (state.sub === "revision") return renderRevision();
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent(colOf(list.find(s => s.type !== "mobilite")));
   const pct = clamp(w / 12, 0, 1), R = 24, C = 2 * Math.PI * R;
@@ -133,6 +134,7 @@ function renderJour(){
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
   ${past ? "" : eatCard()}
   ${past ? "" : blockNote() + compLine()}${!past && backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${!past && testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
+  ${!past && typeof revCard === "function" && revCard() ? `<section class="sec">${revCard()}</section>` : ""}
   ${vtCard(wday()) ? `<section class="sec">${vtCard(wday())}</section>` : ""}
   <section class="sec"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="linkbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
     ${list.length ? (state.reorder ? orderList(dow) : `<div class="list">${list.map(s => sessRow(s)).join("")}</div>`) : `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`}

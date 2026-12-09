@@ -942,3 +942,12 @@ body.studying .peek{display:none}
 .vc-img{width:64px;height:40px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--s2)}
 .vc-fav{color:var(--warn);display:grid}.vc-fav svg{width:16px;height:16px;fill:currentColor}
 .vk-sum{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 0;font-size:14px;color:var(--ink2)}.vk-sum b{color:var(--k);font:700 16px var(--t)}
+/* ---------- Révision du jour (2.34) ---------- */
+.rv-card b{display:block;font-size:16px;margin-top:2px}.rv-card small{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
+.rv-dots{display:flex;gap:5px;margin:2px 0 12px}.rv-dots i{flex:1;height:4px;border-radius:2px;background:var(--s3)}
+.rv-dots i.on{background:var(--ink2)}.rv-dots i.d0{background:var(--warn)}.rv-dots i.d1{background:var(--cardio)}.rv-dots i.d2{background:var(--tapis)}
+.rv-q{display:flex;flex-direction:column;gap:12px;margin-top:12px}.rv-qt{margin:0;font:600 19px/1.35 var(--t);text-wrap:balance}
+.rv-ans{padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.rv-a li span{display:block;padding:10px 12px;border-radius:12px;background:var(--s2);font-size:15px;line-height:1.4}
+.rv-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rv-g .btn{flex-direction:column;height:auto;min-height:58px;padding:8px 6px;gap:2px}.rv-g b{font-size:15px}.rv-g small{font-size:12px;font-weight:500;opacity:.8}

@@ -108,6 +108,7 @@ function vtCard(d = wday()){
 }
 function renderVideos(){
   view().innerHTML = backTo("seances", "Séances") + H("Mes vidéos", "Les vidéos que tu étudies, en fiches. Chaque détail ouvre la vidéo au bon moment.") + `
+    ${typeof revCard === "function" ? revCard() : ""}
     ${VT() ? vtCard(today()) || `<div class="card vt"><span class="eyebrow">À tester au prochain cours</span><p class="vt-t">${esc(vidOf(VT().v)?.ch[VT().c]?.test || "")}</p></div>` : ""}
     <div class="list" style="margin-top:12px">${VIDEOS.map(v => `<button class="li" data-act="go" data-tab="seances" data-sub="video:${v.id}"><span class="ic" style="--k:var(--tapis)">${I.play}</span><span><b>${esc(v.n)}</b><span>${esc(v.a)} · ${Math.round(v.dur / 60)} min · ${v.ch.length} fiches</span></span><span></span></button>`).join("")}</div>
     <p class="small" style="margin-top:12px">Les nouvelles fiches arrivent avec les mises à jour de l'app.</p>`;

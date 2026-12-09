@@ -20,6 +20,12 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   // le fichier, choisi une fois depuis la liste des fiches
   await p.evaluate(() => go("seances", "video:clip")); await p.waitForTimeout(300);
   await p.locator('input[data-vfile="clip"]').setInputFiles(__dirname + '/clip-test.webm'); await p.waitForTimeout(1200);
+  // images automatiques : une par fiche, tirée de la vidéo, jamais vide
+  await p.waitForTimeout(2500);
+  const A = await p.evaluate(async () => { const out = []; for (const k of ["clip/entree", "clip/passage", "clip/finition"]) { const b = await VDB.get(k, "cap"); out.push(b ? b.size : 0); } return out; });
+  console.log('images auto', JSON.stringify(A)); if (A.some(x => x < 1500)) fail('images automatiques');
+  if (await p.locator('.vrow img.vc-img').count() !== 3) fail('vignettes dans la liste');
+  await shot({path:OUT + '4-vignettes.png'}, '.vch');
   await p.evaluate(() => { (P().vseg ||= {})["clip/passage"] = [10, 13]; persist(); });
   await p.click('#vc1'); await p.waitForTimeout(1000); await ov('fiche');
   if (!await p.locator('#vstudy video').count()) fail('pas de lecteur au-dessus de la fiche');
@@ -46,8 +52,10 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.click('.vc-d [data-act="fk-at"] >> nth=1'); await p.waitForTimeout(400);
   const D = await p.evaluate(() => ({t:VS.vd.currentTime, sub:state.sub})); if (D.t < 9.9 || D.t > 11 || D.sub !== 'fiche:clip:1') fail('détail ' + JSON.stringify(D));
   // image de la fiche
+  const before = await p.evaluate(async () => (await VDB.get('clip/passage', 'cap'))?.size);
   await p.click('[data-act="vs-cap"]'); await p.waitForTimeout(800);
-  if (!await p.locator('img.fk-cap').count()) fail('image de la fiche');
+  const after = await p.evaluate(async () => (await VDB.get('clip/passage', 'cap'))?.size);
+  if (!after || after === before) fail('image prise à la main');
   // statut, maîtrise, note, favori
   await p.click('[data-act="fk-know"][data-v="2"]'); await p.click('[data-act="fk-prac"][data-v="1"]'); await p.click('[data-act="fk-st"][data-v="retravailler"]'); await p.click('[data-act="fk-fav"]');
   await p.fill('[data-vnote]', 'Garder les hanches basses'); await p.locator('[data-vnote]').blur(); await p.waitForTimeout(300);

@@ -446,6 +446,7 @@ function onClick(e){
     /* vidéos */
     case "v-at": vAt(k, +v); break;
     case "fk-at": fkAt(k, +v); break;
+    case "rv-show": case "rv-grade": revAct(a, v); break;
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;
     case "fk-know": vkSet(k, {know:+v}); render(); break;

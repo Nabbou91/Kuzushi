@@ -24,6 +24,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 | `catalog.js` | Catalogue intégré : exercices, étirements, disciplines, cardio, gabarits de programme |
 | `core.js` | Données, migration, moteur de charge, calories, demandes à l'IA |
 | `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
+| `revision.js` | Révision du jour : répétition espacée sur les fiches |
 | `etude.js` | Étude d'une fiche : extrait en boucle, statut, maîtrise, note, favori, image |
 | `screens.js` | Les écrans |
 | `app.js` | Actions, minuteurs, Apple Watch, démarrage |
@@ -39,6 +40,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.34.0 — Images automatiques et révision du jour (phase 4).** Chaque fiche reçoit une image tirée de la vidéo du téléphone, au premier geste décrit ; une image vide est refusée et retentée. Révision du jour sur l'écran Aujourd'hui : les fiches étudiées reviennent le lendemain, une question tirée de la fiche, réponse révélée, Difficile (1 j), Moyen (×1,5), Facile (×2,5), 90 j au plus, 3 j au plus pour une fiche à retravailler. Mémorisation affichée sur la fiche. Série comptée en semaines. Données : `prof.vk[...].sr`, `prof.revDays`.
 - **2.33.0 — Bibliothèque de grappling, phase 1.** Chaque fiche s'étudie avec son extrait de vidéo au-dessus (début → début de la fiche suivante, réglable), en boucle ou non, vidéo entière, vitesse 0,5× et 0,75×, fiche précédente et suivante. Par fiche : statut (à apprendre, en cours, à retravailler, maîtrisé), connaissance et pratique déclarées, note, favori, image prise depuis la vidéo. Données dans `prof.vk` (clé `vidéo/nom-de-la-fiche`), extraits réglés dans `prof.vseg`, images dans IndexedDB (`kuzushi-videos`, magasin `cap`). Rien d'existant n'est modifié ni effacé.
 
 ## Licences

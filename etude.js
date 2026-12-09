@@ -30,9 +30,9 @@ function renderFiche(id, i){
     ${has ? "" : vLocalCard(v)}
     <div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
       <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>
-      <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${x.mem ? esc(x.mem) : "Pas encore révisée. La révision du jour s'en chargera."}</p></div>
+      <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${typeof memText === "function" && memText(k) ? esc(memText(k)) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
       <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]], `data-k="${esc(k)}"`)}</div></div>
-    ${cap ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
+    ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
     ${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "")}
     ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
     ${sec(c.steps ? "Étapes" : "Étapes et détails", `<ul class="vc-d">${(c.steps || c.det).map(([tx, t]) => `<li><button data-act="fk-at" data-k="${v.id}" data-v="${t}"><span>${esc(tx)}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>`)}
@@ -126,15 +126,45 @@ function fkAt(id, t){ if (VS.vd && VS.vid === id) { if (t < VS.s || t > VS.e) VS
    Prise sur le téléphone, depuis la vidéo de l'utilisateur, au moment qu'il choisit. Gardée sur ce téléphone seulement. */
 const capUrl = {}, capTried = {};
 async function capLoad(v){
-  if (capTried[v.id]) return; capTried[v.id] = true; let n = 0;
+  if (capTried[v.id]) return capAutoRun(v); capTried[v.id] = true; let n = 0;
   for (let i = 0; i < v.ch.length; i++) { const k = fkey(v, i); try { const b = await VDB.get(k, "cap"); if (b) { capUrl[k] = URL.createObjectURL(b); n++; } } catch {} }
   if (n && (state.sub || "").includes(v.id)) render();
+  capAutoRun(v);
+}
+/* Une image par fiche, tirée automatiquement de la vidéo du téléphone : au premier détail de la fiche (le geste montré),
+   sinon 3 s après son début. Lecteur caché et muet : iOS ne décode une image qu'après un premier « play ».
+   Une image noire ou unie (vidéo pas encore décodée) est refusée et retentée à la prochaine ouverture. */
+const capBusy = {}, capRan = {};
+const once = (el, ev, ms = 5000) => new Promise(ok => { const t = setTimeout(() => ok(false), ms); el.addEventListener(ev, () => { clearTimeout(t); ok(true); }, {once:true}); });
+function capBlank(cv){ const g = document.createElement("canvas"); g.width = 16; g.height = 9; const x = g.getContext("2d"); x.drawImage(cv, 0, 0, 16, 9);
+  const d = x.getImageData(0, 0, 16, 9).data, L = []; for (let i = 0; i < d.length; i += 4) L.push(.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]);
+  const m = L.reduce((a, b) => a + b, 0) / L.length, sd = Math.sqrt(L.reduce((a, b) => a + (b - m) ** 2, 0) / L.length); return sd < 6; }
+function capDraw(vd){ const w = Math.min(640, vd.videoWidth), h = Math.round(w * vd.videoHeight / vd.videoWidth), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  cv.getContext("2d").drawImage(vd, 0, 0, w, h); return capBlank(cv) ? null : new Promise(ok => cv.toBlob(ok, "image/jpeg", .82)); }
+async function capAutoRun(v){
+  if (capBusy[v.id] || capRan[v.id]) return; const todo = v.ch.map((c, i) => i).filter(i => !capUrl[fkey(v, i)]); if (!todo.length) return;
+  const blob = await vBlob(v.id); if (!blob) return; capBusy[v.id] = capRan[v.id] = true;
+  const vd = document.createElement("video"); vd.muted = true; vd.playsInline = true; vd.setAttribute("playsinline", ""); vd.setAttribute("muted", ""); vd.preload = "auto";
+  vd.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";
+  vd.src = (vPlayer.urls ||= {})[v.id] ||= URL.createObjectURL(blob); document.body.appendChild(vd); let n = 0;
+  try {
+    if (vd.readyState < 1) await once(vd, "loadedmetadata");
+    try { await vd.play(); } catch {} vd.pause();
+    for (const i of todo) {
+      const c = v.ch[i], t = Math.min((vd.duration || v.dur) - .5, c.det?.[0]?.[1] ?? c.t + 3);
+      vd.currentTime = Math.max(0, t); await once(vd, "seeked", 6000);
+      await new Promise(ok => vd.requestVideoFrameCallback ? (vd.requestVideoFrameCallback(() => ok()), setTimeout(ok, 400)) : setTimeout(ok, 250));
+      const b = await capDraw(vd); if (!b) continue;
+      const k = fkey(v, i); await VDB.put(k, b, "cap"); capUrl[k] = URL.createObjectURL(b); n++;
+    }
+  } catch {}
+  vd.remove(); capBusy[v.id] = false;
+  if (n && (state.sub || "").includes(v.id) && !document.getElementById("scrim")) render();
 }
 async function capTake(){
   const vd = VS.vd, k = VS.key; if (!vd || !k || !vd.videoWidth) return toast("Lance l'extrait d'abord.");
-  const w = Math.min(640, vd.videoWidth), h = Math.round(w * vd.videoHeight / vd.videoWidth), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  try { cv.getContext("2d").drawImage(vd, 0, 0, w, h); const b = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .82)); if (!b) throw 0;
-    await VDB.put(k, b, "cap"); if (capUrl[k]) URL.revokeObjectURL(capUrl[k]); capUrl[k] = URL.createObjectURL(b); render(); toast("Image gardée pour cette fiche."); }
+  try { const b = await capDraw(vd); if (!b) return toast("Image vide : laisse la vidéo avancer une seconde, puis réessaie.");
+    await VDB.put(k, b, "cap"); if (capUrl[k]) URL.revokeObjectURL(capUrl[k]); capUrl[k] = URL.createObjectURL(b); render(); toast("Image gardée : elle illustre la fiche dans la liste et en révision."); }
   catch { toast("Impossible de prendre l'image ici."); }
 }
 
