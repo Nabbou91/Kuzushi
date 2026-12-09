@@ -265,7 +265,11 @@ function nRest(sec){ const L = CP("LocalNotifications"); if (!L) return; nAsk();
 /* iOS (app installée) : la fenêtre que voit la page s'arrête une soixantaine de points avant le bas de l'écran.
    On mesure l'écart et on prolonge le fond et le défilement jusqu'en bas, pour éviter la bande unie sous la barre. */
 function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width), g = sa ? Math.round(sh - innerHeight) : 0;
-  document.documentElement.style.setProperty("--vgap", (g > 0 && g < 140 ? g : 0) + "px"); }
+  const gap = g > 0 && g < 140 ? g : 0; document.documentElement.style.setProperty("--vgap", gap + "px");
+  /* iOS (bug WebKit 301994) laisse une bande sous la page dans l'app de l'écran d'accueil : on ne peut pas y dessiner,
+     seulement la colorer. La barre d'onglets se pose alors tout en bas, de la même couleur que la bande : elles ne font qu'une. */
+  document.body?.classList.toggle("gapfix", gap > 0); if (gap > 0) dockColor(); }
+function dockColor(){ try { document.documentElement.style.backgroundColor = getComputedStyle(document.body).getPropertyValue("--dock").trim() || ""; } catch {} }
 fitGap(); addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
 const exByIndex = i => exsToday(cs(), cur())[+i];
 function quickSave(){

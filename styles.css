@@ -631,9 +631,11 @@ body.bg-on .runner{background:var(--pop);-webkit-backdrop-filter:blur(34px) satu
 .daynote{display:flex;flex-direction:column;gap:10px;align-items:flex-start;border-left:3px solid var(--acc-t)}
 
 /* Vitrine : de la place pour la scène en haut des onglets, et le mode contemplation */
-body.bg-on .screen>header.top:first-child{position:relative;padding-bottom:max(28px,calc(var(--vit-o,0vh) - 70px))}
-body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-bottom:max(96px,calc(var(--vit-j,0vh) - 100px))}
-.peek{position:absolute;right:0;bottom:12px;width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* (2.28) plus de grand vide en haut : l'œil reste dans l'en-tête pour regarder la scène en grand */
+body.bg-on .screen>header.top:first-child{position:relative;padding-right:52px}
+body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-right:0}
+body.bg-on[data-tab="jour"] .peek{right:74px}
+.peek{position:absolute;right:0;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body.bg-light .peek{background:rgba(255,255,255,.55);color:#1c1c1e}
 .peek svg{width:20px;height:20px}
 body.peeking :is(.screen,#view,.tabbar,#timer,#toast){opacity:0;pointer-events:none;transition:opacity .45s var(--ease)}
@@ -881,3 +883,13 @@ body[data-yg="1"] #aura{display:none}
 .vp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#eee;font-size:15px}
 .vp-x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;font-size:22px;cursor:pointer}.vp-x svg{width:18px;height:18px}
 .vp-bar{display:flex;gap:6px;padding:10px 12px}.vp-bar button{flex:1;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font:600 14px var(--t);cursor:pointer;white-space:nowrap}
+
+/* Bande du bas de l'app de l'écran d'accueil (iOS) : barre d'onglets posée tout en bas, même couleur que la bande */
+:root{--dock:#f6f6f9}
+@media (prefers-color-scheme:dark){:root{--dock:#12131a}}
+body.bg-on{--dock:#0f1118}body.bg-on.bg-light{--dock:#f3f3f7}
+body.gapfix .tabbar{left:0;right:0;bottom:0;max-width:none;margin:0;border-radius:0;border:0;border-top:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:none;background:var(--dock);padding:4px max(8px,env(safe-area-inset-right,0px)) 2px max(8px,env(safe-area-inset-left,0px))}
+body.gapfix .timer{bottom:calc(var(--tab-h) + 22px)}
+/* (2.28) En-têtes compacts partout : plus de vide au-dessus des cartes */
+.screen>header.top:first-child,body[data-tab="jour"] .screen>header.top:first-child,body.bg-on .screen>header.top:first-child,body.bg-on[data-tab="jour"] .screen>header.top:first-child{padding-bottom:14px}
+.peek{top:auto;bottom:16px;transform:none}
