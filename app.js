@@ -266,12 +266,9 @@ function nRest(sec){ const L = CP("LocalNotifications"); if (!L) return; nAsk();
    On mesure l'écart et on prolonge le fond et le défilement jusqu'en bas, pour éviter la bande unie sous la barre. */
 function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width), g = sa ? Math.round(sh - innerHeight) : 0;
   const gap = g > 0 && g < 140 ? g : 0; document.documentElement.style.setProperty("--vgap", gap + "px");
-  /* iOS (bug WebKit 301994) laisse une bande sous la page dans l'app de l'écran d'accueil : on ne peut pas y dessiner,
-     seulement la colorer. La barre d'onglets se pose alors tout en bas, de la même couleur que la bande : elles ne font qu'une. */
-  document.body?.classList.toggle("gapfix", gap > 0); if (gap > 0) dockColor();
-  /* App de l'écran d'accueil (pas l'app AltStore) : barre d'état « black-translucent », texte toujours blanc */
-  document.body?.classList.toggle("webclip", sa && !NATIVE); }
-function dockColor(){ try { document.documentElement.style.backgroundColor = getComputedStyle(document.body).getPropertyValue("--dock").trim() || ""; } catch {} }
+  /* iOS (bug WebKit 301994) laisse une bande de 59 points sous la page dans l'app de l'écran d'accueil. Seul le fond de la
+     page (html) s'y dessine : bg.js y prolonge la scène, la barre d'onglets reste flottante au-dessus. */
+  document.body?.classList.toggle("band", gap > 0); document.body?.classList.toggle("webclip", sa && !NATIVE); if (typeof bgBand === "function") bgBand(); }
 fitGap(); addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
 const exByIndex = i => exsToday(cs(), cur())[+i];
 function quickSave(){

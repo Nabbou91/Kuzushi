@@ -590,7 +590,7 @@ function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}
 const BGX = {s:null, scene:null, fx:null, img:null, raf:0, last:0, t:0, slow:1, run:false};
 function bgMount(){
   const p = bgPrefs(), host = document.getElementById("aura"); if (!host) return;
-  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector("canvas.bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = ""; if (document.body.classList.contains("gapfix") && typeof dockColor === "function") dockColor();
+  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector("canvas.bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";
   if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) { BGX.scene = null; return; }
   const cv = document.createElement("canvas"); cv.className = "bgc"; host.prepend(cv);
   const band = p.id !== "image", fit = () => { const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = document.getElementById("aura")?.clientHeight || innerHeight; cv.width = W * d; cv.height = H * d; const s = stage(cv, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); return s; };
@@ -606,7 +606,7 @@ function imgTone(im){ try { const c = document.createElement("canvas"); c.width 
 function applyTone(){
   const p = bgPrefs(), sc = BGX.scene, dyn = sc?.dyn ? sc.dyn() : null, tone = dyn?.tone || sc?.tone || BGX.tone || "dark", top = dyn?.top || sc?.top || (tone === "light" ? "#e9e5df" : "#14161c");
   document.body.classList.toggle("bg-dark", tone === "dark"); document.body.classList.toggle("bg-light", tone !== "dark");
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top)); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top; if (document.body.classList.contains("gapfix") && typeof dockColor === "function") dockColor();
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top)); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top;
   document.body.style.setProperty("--glass", ({leger:.42, moyen:.6, fort:.78})[p.veil || "moyen"]);
   const vit = ({grande:[46, 30], moyenne:[32, 18], aucune:[0, 0]})[p.vit || "grande"] || [46, 30]; document.body.style.setProperty("--vit-j", vit[0] + "vh"); document.body.style.setProperty("--vit-o", vit[1] + "vh");
 }
@@ -619,8 +619,17 @@ function bgFrame(t, dt){
 }
 /* iOS (app installée) laisse une bande en bas de l'écran où la page ne peut pas dessiner : seule la couleur de fond de la page y apparaît.
    On lui donne la couleur du bas de la scène, mesurée sur le dessin, pour qu'elle se fonde dedans. */
+/* Bande iOS : le bas de la scène, retourné comme un reflet, peint dans le fond de la page (seul calque qui s'y dessine) */
+function bgBand(){
+  const el = document.documentElement, on = document.body?.classList.contains("band"), cv = document.querySelector("#aura canvas.bgc");
+  if (!on) { el.style.backgroundImage = ""; return; }
+  const g = parseFloat(getComputedStyle(el).getPropertyValue("--vgap")) || 59;
+  if (!cv || !cv.width || !document.body.classList.contains("bg-on")) { el.style.backgroundImage = ""; el.style.backgroundColor = ""; return; }
+  try { const h = Math.max(2, Math.round(cv.height * g / innerHeight)), w = Math.min(cv.width, 240), t = document.createElement("canvas"); t.width = w; t.height = h;
+    const x = t.getContext("2d"); x.translate(0, h); x.scale(1, -1); x.drawImage(cv, 0, cv.height - h, cv.width, h, 0, 0, w, h);
+    el.style.backgroundImage = `url(${t.toDataURL("image/jpeg", .75)})`; el.style.backgroundRepeat = "no-repeat"; el.style.backgroundSize = `100% ${g + 2}px`; el.style.backgroundPosition = `0 ${innerHeight - 1}px`; } catch {}
+}
 function bgFoot(){
-  if (document.body.classList.contains("gapfix")) { if (typeof dockColor === "function") dockColor(); return; }
   try { const cv = document.querySelector("#aura canvas.bgc"); if (!cv || !cv.width) return; const x = cv.getContext("2d"), h = Math.max(1, Math.round(cv.height * .02)), d = x.getImageData(0, cv.height - h, cv.width, h).data;
     let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
     if (n) document.documentElement.style.backgroundColor = `rgb(${r / n | 0},${g / n | 0},${b / n | 0})`; } catch {}
@@ -631,7 +640,7 @@ function bgLoop(now){
   const el = now - BGX.last; if (el < 32) return; const dt = Math.min(.08, el / 1000) * BGX.slow; BGX.last = now; BGX.t += dt;
   if (calmBg()) { if (!BGX.drawnStill) { bgFrame(12, 0); BGX.drawnStill = true; } return; }
   bgFrame(BGX.t, dt);
-  if (now - (BGX.footAt || 0) > 4000) { BGX.footAt = now; bgFoot(); }
+  if (now - (BGX.footAt || 0) > 4000) { BGX.footAt = now; bgFoot(); bgBand(); }
   if (BGX.scene?.dyn && now - (BGX.toneAt || 0) > 60000) { BGX.toneAt = now; applyTone(); }
 }
 const calmBg = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
