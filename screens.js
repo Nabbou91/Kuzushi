@@ -635,7 +635,7 @@ function renderProfil(){
         <li>Choisis l'heure (par exemple 7 h 30), <b>Quotidien</b>, puis <b>Exécuter immédiatement</b>.</li>
         <li>Ajoute l'action <b>Afficher la notification</b> avec ton texte, par exemple « Pesée et bilan du matin dans Kuzushi ».</li>
         <li>Recommence pour le soir : « Étirements, 12 min ». Et le jour de la sauvegarde, une fois par mois.</li></ol></div>
-      <section class="sec"><h2>Idées de rappels</h2><div class="card"><div class="kv">${[["7 h 30","Pesée et bilan du matin"],["2 h avant le tapis","Repas, et relire tes notes de cours"],["21 h 30","Souplesse du soir"],["1er du mois","Sauvegarde et tests athlète"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+      <section class="sec"><h2>Idées de rappels</h2><div class="card"><div class="kv">${[["7 h 30","Pesée et bilan du matin"],["17 h, jours de cours","Collation et point à tester ce soir"],["Fin du cours + 15 min","Noter le cours, réussi ou tenté"],["22 h 30","Mangé comme prévu ?"],["Dimanche 17 h","Bilan de la semaine"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
   }
   else if (s === "corps") {
     const all = (DB.pains || []).slice().sort((a, b) => a.start < b.start ? 1 : -1);
