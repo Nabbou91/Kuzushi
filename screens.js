@@ -15,8 +15,11 @@ function themeColor(c){
   const hex = h => { h = res(h).replace("#", ""); if (h.length === 3) h = h.replace(/./g, x => x + x); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
   try { const a = hex(c), b = hex("var(--bg)"), k = matchMedia("(prefers-color-scheme: dark)").matches ? .2 : .16; if (a.some(isNaN) || b.some(isNaN)) return;
     const mix = a.map((x, i) => Math.round(x * k + b[i] * (1 - k))), col = "#" + mix.map(x => x.toString(16).padStart(2, "0")).join("");
-    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", col)); } catch {}
+    setTop(col); } catch {}
 }
+/* Barre d'état opaque (app de l'écran d'accueil) : iOS la peint avec la couleur theme-color. Le haut de la page reçoit un
+   fondu de cette même couleur, pour que barre et page ne fassent qu'un. */
+function setTop(col){ document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", col)); document.documentElement.style.setProperty("--topc", col); }
 const icOf = s => I[TYPES[s.type].ic];
 function frTypo(root){
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;

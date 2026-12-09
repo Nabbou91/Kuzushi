@@ -606,7 +606,7 @@ function imgTone(im){ try { const c = document.createElement("canvas"); c.width 
 function applyTone(){
   const p = bgPrefs(), sc = BGX.scene, dyn = sc?.dyn ? sc.dyn() : null, tone = dyn?.tone || sc?.tone || BGX.tone || "dark", top = dyn?.top || sc?.top || (tone === "light" ? "#e9e5df" : "#14161c");
   document.body.classList.toggle("bg-dark", tone === "dark"); document.body.classList.toggle("bg-light", tone !== "dark");
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top)); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top;
+  (typeof setTop === "function" ? setTop(top) : document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top))); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top;
   document.body.style.setProperty("--glass", ({leger:.42, moyen:.6, fort:.78})[p.veil || "moyen"]);
   const vit = ({grande:[46, 30], moyenne:[32, 18], aucune:[0, 0]})[p.vit || "grande"] || [46, 30]; document.body.style.setProperty("--vit-j", vit[0] + "vh"); document.body.style.setProperty("--vit-o", vit[1] + "vh");
 }
@@ -629,6 +629,12 @@ function bgBand(){
     const x = t.getContext("2d"); x.translate(0, h); x.scale(1, -1); x.drawImage(cv, 0, cv.height - h, cv.width, h, 0, 0, w, h);
     el.style.backgroundImage = `url(${t.toDataURL("image/jpeg", .75)})`; el.style.backgroundRepeat = "no-repeat"; el.style.backgroundSize = `100% ${g + 2}px`; el.style.backgroundPosition = `0 ${innerHeight - 1}px`; } catch {}
 }
+/* La couleur réelle du haut de la scène, pour la barre d'état */
+function bgTop(){
+  try { const cv = document.querySelector("#aura canvas.bgc"); if (!cv || !cv.width || typeof setTop !== "function") return; const x = cv.getContext("2d"), h = Math.max(1, Math.round(cv.height * .015)), d = x.getImageData(0, 0, cv.width, h).data;
+    let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    if (n) setTop("#" + [r, g, b].map(v => Math.round(v / n).toString(16).padStart(2, "0")).join("")); } catch {}
+}
 function bgFoot(){
   try { const cv = document.querySelector("#aura canvas.bgc"); if (!cv || !cv.width) return; const x = cv.getContext("2d"), h = Math.max(1, Math.round(cv.height * .02)), d = x.getImageData(0, cv.height - h, cv.width, h).data;
     let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
@@ -640,7 +646,7 @@ function bgLoop(now){
   const el = now - BGX.last; if (el < 32) return; const dt = Math.min(.08, el / 1000) * BGX.slow; BGX.last = now; BGX.t += dt;
   if (calmBg()) { if (!BGX.drawnStill) { bgFrame(12, 0); BGX.drawnStill = true; } return; }
   bgFrame(BGX.t, dt);
-  if (now - (BGX.footAt || 0) > 4000) { BGX.footAt = now; bgFoot(); bgBand(); }
+  if (now - (BGX.footAt || 0) > 4000) { BGX.footAt = now; bgFoot(); bgBand(); bgTop(); }
   if (BGX.scene?.dyn && now - (BGX.toneAt || 0) > 60000) { BGX.toneAt = now; applyTone(); }
 }
 const calmBg = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

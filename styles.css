@@ -890,3 +890,6 @@ body[data-yg="1"] #aura{display:none}
 /* (2.28.2) Barre flottante plus basse : juste au-dessus de la barre d'accueil d'iOS, comme les apps d'Apple */
 .tabbar{bottom:max(8px,calc(var(--safe-b) - 12px))}
 .timer{bottom:calc(var(--tab-h) + max(8px,calc(var(--safe-b) - 12px)) + 16px)}
+/* App de l'écran d'accueil : barre d'état opaque peinte par iOS avec theme-color (--topc). Un fondu de la même couleur
+   en haut de la page fait le raccord : pas de ligne entre la barre et la page, même quand le fond n'est pas uni. */
+body.sbar::after{content:"";position:fixed;left:0;right:0;top:0;height:42px;z-index:25;pointer-events:none;background:linear-gradient(var(--topc,var(--bg)) 0,color-mix(in srgb,var(--topc,var(--bg)) 70%,transparent) 30%,transparent)}
