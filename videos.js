@@ -1,0 +1,129 @@
+/* ============================== MES VIDÉOS ==============================
+   Fiches écrites à partir des sous-titres des vidéos que Nassim regarde. Chaque fiche est un résumé en français,
+   avec un lien qui ouvre la vidéo à la seconde où le geste est montré. t = seconde de début dans la vidéo. */
+const VIDEOS = [
+  {id:"olivarez-outside", n:"Art of Outside Passing", a:"Dorian Olivarez", src:"bilibili", bv:"BV17GyWztEkx", dur:4007, lang:"sous-titres chinois",
+   d:"Passer la garde par l'extérieur, sans entrer dans les jambes : mettre l'adversaire sur le dos, passer sa jambe du bas, battre ses cadres, et le jeu en headquarters contre ceux qui veulent se relever.",
+   ch:[
+    {t:0, n:"Posture et distance", pos:"Debout face à un assis",
+     idee:"Tu approches comme un lutteur, et la distance dépend de ce qu'il veut faire.",
+     det:[["Position de lutte : pieds décalés, sous toi, pour entrer, sortir et prendre l'angle facilement", 12], ["Mains devant toi : elles bloquent son chemin s'il veut se relever ou réduire la distance", 25], ["Tête basse : tête haute et mains basses, au premier contact tu ne peux plus reculer les hanches", 35], ["Il veut se relever : rapproche-toi et contrôle les chevilles", 59], ["Il aime la garde : reste loin et tourne autour, sans donner de contact", 66]],
+     err:["Tête haute, mains basses", "Passer pendant qu'il est assis : assis, il te suit facilement"],
+     test:"Mains devant, tête basse, pieds décalés avant le premier contact"},
+    {t:125, n:"Le mettre sur le dos", pos:"Debout face à un assis",
+     idee:"Sur le dos, il ne peut plus te suivre ni gagner de distance : c'est la première chose à obtenir.",
+     det:[["Une cheville et pousse l'épaule, pas les deux chevilles : il se cale sur ses mains et ne tombe pas", 138], ["Tourne du côté de la jambe que tu tiens : il ne peut pas l'accrocher à ta jambe", 168], ["Variante : poignet et cheville, pouces vers le bas, et tu tournes. S'il garde la position, va chercher le dos ; s'il tombe sur le dos, passe", 204], ["Pas de poignet : cheville et nuque, tête basse, et tu tournes", 297]],
+     err:["Pousser tout droit : il te fait de la garde dans tes jambes", "Tourner vers sa jambe libre"],
+     test:"Une cheville et l'épaule, et tourne du côté de la jambe tenue"},
+    {t:330, n:"S'il se penche en avant", pos:"Debout face à un assis penché",
+     idee:"Tête en avant, il est dur à renverser : menace la guillotine, sa réaction t'ouvre le passage.",
+     det:[["Nuque, puis front headlock serré, tête tenue comme un ballon de rugby", 330], ["Il se rejette en arrière pour sortir la tête : il est sur le dos, passe par l'extérieur", 361], ["Il pousse pour sortir : son coude décolle, glisse ton bras dessous (underhook)", 361], ["Le genou du côté de l'underhook traverse son corps (knee cut), poitrine contre poitrine", 393]],
+     err:["Vouloir le pousser en arrière alors que son poids est devant"],
+     test:"Contre un assis penché : nuque, front headlock, et attends sa réaction"},
+    {t:458, n:"Passer sa jambe du bas", pos:"Il est sur le dos",
+     idee:"Sa jambe du bas est ce qui t'accroche. Deux outils pour la dépasser : le pas croisé et le knee cut.",
+     det:[["Une prise sur ta jambe ? Baisse les hanches et casse-la tout de suite", 489], ["Pas croisé : prends l'angle, enjambe avec ta jambe intérieure la jambe la plus proche de son centre, puis pivote", 489], ["Pas croisé avec la jambe extérieure : il te faut un pas de plus, trop lent", 522], ["Knee cut : glisse ton tibia sur son genou, pose le genou, pivote dessus", 583], ["Ou marche sur sa cheville une fois l'angle pris : sa jambe est tendue et près du sol", 616]],
+     err:["Rester pile en face et pousser", "Laisser une prise sur ta jambe"],
+     test:"Prends l'angle et passe sa jambe du bas en pas croisé"},
+    {t:713, n:"S'il te suit : le leg drag", pos:"Il pivote pour rester face à toi",
+     idee:"S'il te suit, utilise ton pas croisé pour le retourner, puis tire sa jambe en travers.",
+     det:[["Pas croisé, puis retourne-le complètement de l'autre côté", 746], ["Sa jambe en travers de ton ventre, la jambe du bas plaquée", 779], ["Ton pied derrière ses fesses : ton poids sur sa jambe du bas", 814], ["Son genou sous ton aisselle, ta tête collée à son ventre, main au trapèze", 847], ["S'il se met de face : hanche puis genou, et passe en toréando", 886]],
+     err:["Tête haute pendant le passage : un adversaire souple remet la jambe", "Le laisser face à toi : le leg drag ne passe plus"],
+     test:"Leg drag : genou sous l'aisselle, tête collée à son ventre"},
+    {t:917, n:"Le stack pass", pos:"Il lève les jambes",
+     idee:"Ses jambes en l'air sont une prise offerte : chevilles, pousse vers sa tête, et écrase.",
+     det:[["Attrape les chevilles pendant qu'elles sont en l'air et pousse vers l'avant", 917], ["Ton genou derrière son dos : il ne peut plus reposer le dos au sol", 948], ["Mains jointes autour de lui, ta poitrine contre le bas de son dos", 1047], ["Ta tête dans l'espace entre ses côtes et sa cuisse, puis descends", 982], ["S'il roule pour sortir : le d'arce est là", 1079]],
+     err:["Passer le bras sans écraser", "Poitrine contre ses fesses au lieu du bas du dos"],
+     test:"Quand il lève les jambes : chevilles, genou dans son dos, tête dans l'espace"},
+    {t:1140, n:"Du toréando au nord-sud", pos:"Toréando bloqué par son genou",
+     idee:"Si son genou t'empêche d'aller vers les hanches, va vers la tête.",
+     det:[["Plante ton coude dans l'espace entre sa hanche et sa jambe : sa jambe du bas ne suit plus", 1171], ["Nuque inversée ou arrière du bras, et tourne vers la tête", 1204], ["Sans la prise, il pivote et s'échappe pendant que tu tournes", 1236], ["En nord-sud, hanches basses : sinon il inverse et passe sous toi", 1236]],
+     err:["Hanches hautes en nord-sud"],
+     test:"Toréando bloqué : coude dans l'espace hanche-jambe, tourne vers la tête"},
+    {t:1307, n:"Le passage à deux mains", pos:"Il est sur le dos",
+     idee:"Sans toréando : une main empêche sa jambe du haut de te suivre, l'autre tient le haut du corps.",
+     det:[["Prends l'angle, dépasse sa jambe du bas (pas croisé ou jambe collée à ses fesses)", 1307], ["Main de sa jambe du haut plantée entre sa hanche et sa jambe", 1340], ["L'autre main : nuque inversée ou triceps", 1407], ["Tête sur sa poitrine pendant que tu tournes", 1374]],
+     err:["Tourner tête haute : sa jambe du haut revient (garde, lasso)"],
+     test:"Main plantée hanche-jambe et tête sur sa poitrine en tournant"},
+    {t:1439, n:"Battre ses cadres en nord-sud", pos:"Nord-sud, il pousse",
+     idee:"Gagne l'intérieur avec tes coudes, nage pour enlever ses bras, puis poitrine contre poitrine.",
+     det:[["Coudes à l'intérieur de ses jambes : il ne peut plus remettre le pied ni se tourner", 1503], ["Tu peux rester là et le fatiguer : chaque effort lui coûte", 1536], ["Nage avec un ou deux bras pour enlever ses cadres, puis colle la poitrine", 1568], ["Cadre serré sur tes hanches : tourne les hanches, ça plie son poignet, et descends", 1633], ["T-back : genoux de chaque côté de sa tête, serre-les, il ne peut plus pousser", 1695]],
+     err:["Rester à l'extérieur de ses jambes"],
+     test:"En nord-sud : coudes à l'intérieur, puis nage pour passer les bras"},
+    {t:1820, n:"Contre l'inversion", pos:"Il inverse en gardant ses jambes devant",
+     idee:"Bloque sa jambe avec ton genou, tiens les hanches, change de genou : il reste coincé à l'envers.",
+     det:[["Bloque d'abord sa jambe au creux du genou avec ton genou", 1852], ["Prends les hanches, puis change de genou : il ne peut pas se remettre", 1887], ["Sa jambe en travers de tes hanches, enlace le haut du genou, puis passe le bras sous la hanche", 1921], ["Ou tourne vers son dos en le tenant sur l'épaule (stack) : tête dans l'espace cuisse-hanche", 2086]],
+     err:["Aller directement au contrôle sans bloquer la jambe d'abord"],
+     test:"Il inverse : genou sur sa jambe, hanches, change de genou"},
+    {t:2277, n:"Reverse body lock", pos:"Il inverse",
+     idee:"Écrase ses deux jambes, poids sur ses talons, et pousse en diagonale avec la tête.",
+     det:[["Tiens les deux chevilles, tes genoux sur l'extérieur de ses jambes, poids sur ses talons", 2277], ["Main libre sous son bras, derrière l'aisselle : elle choisit la direction", 2310], ["Tête en diagonale dans son ventre ; la main de la cheville passe à l'intérieur de sa jambe", 2373], ["Coude écarté : sinon il glisse la jambe pour un triangle ou un armbar", 2436], ["Il cède : recule le pied, sors, et serre le body lock", 2403], ["Simple et efficace : jette ses jambes de côté et plonge poitrine contre poitrine", 2662]],
+     err:["Poids qui quitte ses talons : il pivote et te refait face", "Coude collé, bras à l'extérieur de sa jambe"],
+     test:"Il inverse : jette ses jambes et plonge poitrine contre poitrine"},
+    {t:2758, n:"Headquarters", pos:"Contre quelqu'un qui veut se relever",
+     idee:"S'il veut se relever, oublie l'extérieur : entre en headquarters et pèse sur lui.",
+     det:[["Contrôle la jambe, avance, mets ton poids sur lui", 2791], ["Poids vers ses pieds, pas trop en avant : sinon il te pousse de côté et attaque tes jambes", 2917], ["Assis sur sa jambe du bas, centré", 2948], ["Il attrape ta cheville : ça ouvre l'underhook. Main au sol, coupe, genou par-dessus son bras", 2822], ["Poing contre ta tête, l'autre main devant son visage, mains jointes, fais-le regarder ailleurs, dégage la jambe", 2854]],
+     err:["Poids trop en avant en headquarters"],
+     test:"Contre un qui veut se relever : headquarters, poids vers ses pieds"},
+    {t:3013, n:"Smash pass", pos:"Headquarters",
+     idee:"Serre ses jambes ensemble, poids dessus, et monte son corps comme une échelle.",
+     det:[["Change l'angle pour peser sur un côté et rapprocher ses jambes", 3044], ["Ta jambe repart derrière son genou", 3044], ["L'échelle : genou remplace la main, puis hanche, puis épaule, chaque fois sans laisser d'espace", 3074], ["Bras collé : tu l'enlaces avec ; bras écarté : underhook", 3108], ["Bon contre quelqu'un qui veut se relever", 3142]],
+     err:["Laisser de l'espace entre deux prises"],
+     test:"Smash pass : ses genoux ensemble, puis monte genou, hanche, épaule"},
+    {t:3239, n:"Hip switch et la logique du headquarters", pos:"Headquarters",
+     idee:"Ses genoux te disent quoi faire : serrés, hip switch ; ouverts, knee cut ; raides, leg pin.",
+     det:[["Il serre ta jambe pour bloquer le knee cut : c'est le moment du hip switch", 3239], ["Main au sol, tibia contre l'extérieur de sa jambe, ouvre les hanches et tourne", 3272], ["Dégage la jambe, plaque ses jambes, tourne vers la tête", 3302], ["S'il pivote face à toi, tu as déjà passé la jambe du bas : toréando ou nord-sud", 3332], ["Jambes ouvertes contre le hip switch : reviens au knee cut", 3457]],
+     err:["Forcer le même passage alors que ses genoux ont changé"],
+     test:"En headquarters : il serre ta jambe, fais le hip switch"},
+    {t:3397, n:"Leg pin", pos:"Headquarters, jambes raides",
+     idee:"Quand ses jambes ne bougent pas, c'est toi qui tournes autour.",
+     det:[["Main libre devant sa jambe, poids sur son ventre ; l'autre main plaque sa jambe au sol", 3487], ["Pouce vers sa tête sur son genou : il ne peut pas arracher ta main", 3582], ["Tourne, ton genou passe derrière sa jambe, recule et ouvre les hanches", 3520], ["Change de genou et coince son genou sous ton aisselle", 3615], ["S'il se tourne vers toi : hanche, genou, et toréando ou nord-sud", 3677]],
+     err:["Pouce vers ses pieds : il repousse ta main facilement"],
+     test:"Leg pin : pouce vers sa tête, poids sur son ventre"},
+    {t:3776, n:"Weave pass", pos:"Headquarters ou demi-garde",
+     idee:"Le bras passe sous sa jambe du haut, tu pèses, puis tu lui prends le bras pour qu'il ne sauve pas sa tête.",
+     det:[["Bras sous son mollet, derrière le genou, jusqu'au devant de la cuisse", 3807], ["Ta jambe extérieure par-dessus, poids sur sa jambe, et repousse-la", 3839], ["Prends son poignet, puis le pli du coude, colle son coude à ton genou", 3871], ["Nuque inversée, tête sur sa poitrine, tout ton poids sur son épaule", 3965], ["Ne lâche jamais le poids en tournant : il te soulève et attaque tes jambes", 3901]],
+     err:["Tourner vers la tête sans tenir le bras : il esquive avec la tête"],
+     test:"Weave : bras sous sa jambe, puis son coude collé à ton genou"}
+   ]}
+];
+const vidOf = id => VIDEOS.find(v => v.id === id);
+const vidUrl = (v, t) => v.src === "bilibili" ? `https://www.bilibili.com/video/${v.bv}/${t ? `?t=${Math.max(0, t - 2)}` : ""}` : v.url;
+/* À tester au prochain cours : un point choisi dans une fiche, et réussi / tenté / pas eu l'occasion après le cours */
+const VT = () => P().vtest || null;
+const vtRes = () => P().vres || {};
+function vtStats(vid, ci){ const R = Object.values(vtRes()).filter(r => r.v === vid && r.c === ci); return {ok:R.filter(r => r.r === "ok").length, tr:R.filter(r => r.r === "try").length, no:R.filter(r => r.r === "no").length}; }
+function goalFor(d = today()){
+  const T = VT(); if (!T || !daySess(pd(d).getDay()).some(s => s.type === "combat")) return null;
+  const r = vtRes()[d], v = vidOf(r?.v || T.v), c = v?.ch[r ? r.c : T.c]; if (!c) return null;
+  return {t:c.test, r:r?.r || null, v:v.id, c:r ? r.c : T.c};
+}
+function goalResult(d, r){ const g = goalFor(d); if (!g || !["ok", "try", "no"].includes(r)) return; (P().vres ||= {})[d] = {v:g.v, c:g.c, r}; persist(); }
+function vtCard(d = wday()){
+  const g = goalFor(d); if (!g) return "";
+  const v = vidOf(g.v), c = v.ch[g.c];
+  return `<div class="card vt"><div class="vt-h"><span class="eyebrow">${d === today() ? "À tester ce soir" : "À tester au cours"}</span><button class="linkbtn" data-act="go" data-tab="seances" data-sub="video:${v.id}:${g.c}">${esc(c.n)}</button></div>
+    <p class="vt-t">${esc(c.test)}</p>
+    <div class="seg vt-r" role="group" aria-label="Résultat">${[["ok", "Réussi"], ["try", "Tenté"], ["no", "Pas eu l'occasion"]].map(([k, l]) => `<button data-act="vt-res" data-d="${d}" data-v="${k}" aria-pressed="${g.r === k}">${l}</button>`).join("")}</div></div>`;
+}
+function renderVideos(){
+  view().innerHTML = backTo("seances", "Séances") + H("Mes vidéos", "Les vidéos que tu étudies, en fiches. Chaque détail ouvre la vidéo au bon moment.") + `
+    ${VT() ? vtCard(today()) || `<div class="card vt"><span class="eyebrow">À tester au prochain cours</span><p class="vt-t">${esc(vidOf(VT().v)?.ch[VT().c]?.test || "")}</p></div>` : ""}
+    <div class="list" style="margin-top:12px">${VIDEOS.map(v => `<button class="li" data-act="go" data-tab="seances" data-sub="video:${v.id}"><span class="ic" style="--k:var(--tapis)">${I.play}</span><span><b>${esc(v.n)}</b><span>${esc(v.a)} · ${Math.round(v.dur / 60)} min · ${v.ch.length} fiches</span></span><span></span></button>`).join("")}</div>
+    <p class="small" style="margin-top:12px">Pour ajouter une vidéo : envoie le lien à Claude depuis ton ordinateur, Chrome ouvert. Il lit les sous-titres et écrit les fiches.</p>`;
+}
+function renderVideo(id, open){
+  const v = vidOf(id); if (!v) { state.sub = "videos"; return renderVideos(); }
+  const T = VT(), oc = open != null ? +open : state.vOpen ?? null;
+  view().innerHTML = backTo("seances", "Mes vidéos", "videos") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min</div><h1>${esc(v.n)}</h1></div></header>
+    <p class="small" style="margin-top:-6px">${esc(v.d)}</p>
+    <a class="btn sm sec block" href="${vidUrl(v)}" target="_blank" rel="noopener" style="margin-top:6px">${I.play}Ouvrir la vidéo</a>
+    <div class="vch">${v.ch.map((c, i) => { const isT = T && T.v === v.id && T.c === i, st = vtStats(v.id, i), on = oc === i;
+      return `<article class="card vc${on ? " on" : ""}" id="vc${i}"><button class="vc-h" data-act="vc-open" data-v="${i}" aria-expanded="${on}"><span class="vc-n">${i + 1}</span><span><b>${esc(c.n)}</b><small>${esc(c.pos)} · ${mmss(c.t)}${st.ok + st.tr ? ` · réussi ${st.ok} sur ${st.ok + st.tr}` : ""}${isT ? " · à tester" : ""}</small></span>${I.chev}</button>
+      ${on ? `<div class="vc-b"><p class="vc-i">${esc(c.idee)}</p>
+        <ul class="vc-d">${c.det.map(([x, t]) => `<li><a href="${vidUrl(v, t)}" target="_blank" rel="noopener"><span>${esc(x)}</span><i>${mmss(t)}</i></a></li>`).join("")}</ul>
+        ${c.err?.length ? `<div class="vc-e"><span class="eyebrow">À éviter</span>${c.err.map(e => `<p>${esc(e)}</p>`).join("")}</div>` : ""}
+        <div class="vc-tst"><span class="eyebrow">À tenter en sparring</span><p>${esc(c.test)}</p>
+        <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></div></div>` : ""}</article>`; }).join("")}</div>
+    <p class="small">Fiches écrites à partir des sous-titres (${esc(v.lang)}). Touche un détail pour revoir le passage dans la vidéo.</p>`;
+}

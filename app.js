@@ -439,6 +439,11 @@ function onClick(e){
     case "cb-save": { const s = jjState(), F = s?.f || [], g = id => (document.getElementById(id)?.value || "").trim(), work = g("cbq-t");
       (P().compHist ||= []).push({date:today(), res:sheetState.cb.res, won:g("cbq-w"), lost:g("cbq-l"), work, fights:s?.n || 0, w:F.filter(f => f?.r === "w").length, l:F.filter(f => f?.r === "l").length}); persist(); closeSheet(); render();
       toast("Bilan enregistré."); break; }
+    /* vidéos */
+    case "vc-open": { const i = +v; state.vOpen = state.vOpen === i ? null : i; if (state.sub?.split(":").length > 2) state.sub = state.sub.split(":").slice(0, 2).join(":"); render(); if (state.vOpen != null) document.getElementById("vc" + i)?.scrollIntoView({block:"start", behavior:"smooth"}); break; }
+    case "vt-set": { const T = P().vtest, i = +k; if (T && T.v === v && T.c === i) delete P().vtest; else P().vtest = {v, c:i, since:today()}; persist(); render(); toast(P().vtest ? (goalFor(today()) ? "Ce soir au sparring : " + goalFor(today()).t + "." : "Ça s'affichera avant ton prochain cours.") : "Retiré."); if (typeof nRemind === "function") nRemind(); break; }
+    case "vt-res": { const d = b.dataset.d, mat = daySess(pd(d).getDay()).filter(s => s.type === "combat"); goalResult(d, v);
+      const auto = !mat.some(s => getLog(d, s.id)); if (auto) matHabit(d, mat.map(s => s.id)); render(); toast(auto ? "Noté, et le cours est enregistré comme d'habitude." : "Noté."); if (typeof nRemind === "function") nRemind(); break; }
     /* nutrition */
     case "n-dow": state.ndow = +v === new Date().getDay() ? undefined : +v; render(); break;
     case "n-swap": foodSwapSheet(v); break;

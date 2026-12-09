@@ -129,6 +129,7 @@ function renderJour(){
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
   ${past ? "" : eatCard()}
   ${past ? "" : blockNote() + compLine()}${!past && backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${!past && testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
+  ${vtCard(wday()) ? `<section class="sec">${vtCard(wday())}</section>` : ""}
   <section class="sec"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="linkbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
     ${list.length ? (state.reorder ? orderList(dow) : `<div class="list">${list.map(s => sessRow(s)).join("")}</div>`) : `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`}
     ${state.reorder ? `<p class="small" style="margin-top:8px">L'ordre vaut pour tous les ${DAYN[dow].toLowerCase()}s. Il se règle aussi dans Séances → Ma semaine.</p>` : main ? `<button class="btn block" style="margin-top:12px" data-act="open" data-k="${main.id}">${I.play}${verb(main)} ${esc(main.name)}</button>` : ""}
@@ -146,13 +147,15 @@ function renderSeances(){
   const s = state.sub;
   if (s === "semaine") return renderSemaine();
   if (s === "techniques") return renderTechs();
+  if (s === "videos") return renderVideos();
+  if (s && s.startsWith("video:")) { const [, id, ch] = s.split(":"); return renderVideo(id, ch); }
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--salle)");
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""} · glisse vers la gauche pour supprimer</div><h1>Séances</h1></div><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
   ${pastBanner()}${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
-    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
+    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="videos">${I.play}Mes vidéos</button><button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
     ${k === "mobilite" ? `<div class="chips" style="margin-top:10px">${Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join())).map(([rk, R]) => `<button class="chip" data-act="routine-add" data-k="${rk}">${I.add}${esc(R.name)}</button>`).join("")}</div>` : ""}</section>`; }).join("")}`;
 }
 /* L'ordre d'une journée, avec des flèches pour le changer. */
@@ -825,6 +828,7 @@ function beforeClass(x){
   const notes = lastNotes(x), rv = toReview().filter(t => t.disc === "both" || t.disc === x.disc).slice(0, 4), warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name));
   return `<div class="card" style="margin-top:12px"><h3 class="h3">Avant ce cours</h3>
     ${warm ? `<button class="btn sm block" style="margin-top:10px" data-act="run" data-k="${warm.id}">${I.play}${esc(warm.name)} · ${phasesDur(mobPhases(warm))} min</button>` : ""}
+    ${vtCard(wday()) ? `<div class="bc-sec">${vtCard(wday())}</div>` : ""}
     ${rv.length ? `<div class="bc-sec"><span class="eyebrow">À revoir</span>${rv.map(t => `<button class="bc-t" data-act="tech-edit" data-k="${t.id}"><i style="--k:${STATC[t.status]}"></i><b>${esc(t.n)}</b><span>${esc(t.pos)}</span></button>`).join("")}</div>` : ""}
     ${notes.length ? `<div class="bc-sec"><span class="eyebrow">Tes dernières notes</span>${notes.map(l => `<div class="bc-n"><span class="small" style="margin:0">${esc(fmtDate(l.date))} · ${esc(S(l.kind).name)}</span>${l.notes ? `<p>${esc(l.notes)}</p>` : ""}${l.techs?.length ? `<p class="small" style="margin-top:2px">${esc(l.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}</div>`).join("")}</div>` : `<p class="small">Tes notes des cours précédents s'afficheront ici, pour les relire avant de monter sur le tapis.</p>`}
     <div class="bc-sec">${goalCard(true)}</div></div>`;
