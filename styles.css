@@ -904,3 +904,7 @@ body.gapfix .tabbar button{height:44px;gap:2px;border-radius:14px}
 body.gapfix .tabbar svg{width:22px;height:22px}
 body.gapfix .tabbar button span,body.gapfix .tabbar button{font-size:10px}
 body.gapfix .timer{bottom:calc(46px + 16px)}
+/* (2.29) App de l'écran d'accueil en « black-translucent » : la page occupe tout l'écran (ce qui supprime la bande du bas),
+   mais l'heure et la batterie restent blanches. Sur fond clair, on assombrit juste la zone de la barre d'état. */
+@media (prefers-color-scheme:light){body.webclip:not(.bg-dark)::before{background:linear-gradient(rgba(28,28,36,.62),rgba(28,28,36,.5))}}
+:root[data-theme="light"] body.webclip:not(.bg-dark)::before{background:linear-gradient(rgba(28,28,36,.62),rgba(28,28,36,.5))}
