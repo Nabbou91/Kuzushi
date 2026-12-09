@@ -516,7 +516,7 @@ const MENU = [
   ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],
   ["regles","Comment ça marche","Réserve, progression, bloc, douleurs",I.rules,"var(--cardio)"],
   ["fond","Fond d'écran","Scènes animées ou ta propre image",I.image,"var(--souple)"],
-  ["rappels","Rappels","Pesée, bilan du matin, étirements",I.watch,"var(--salle)"],
+  ["rappels","Rappels","Bilan du matin, collation, cours, repas",I.watch,"var(--salle)"],
   ["donnees","Sauvegarde","Exporter ou restaurer tes données",I.save,"var(--souple)"],
   ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
 ];
@@ -621,6 +621,7 @@ function renderProfil(){
       <section class="sec"><h2>Place pour le fond</h2><div class="card"><div class="field"><label>En haut des onglets</label>${seg("bg-vit", bp.vit || "grande", [["grande","Grande"],["moyenne","Moyenne"],["aucune","Aucune"]])}</div><p class="small">Les cartes commencent plus bas : la scène se voit en entier au-dessus, et défile sous les cartes quand tu descends. Le bouton en forme d'œil, en haut de chaque onglet, cache l'app pour contempler le fond ; touche l'écran pour revenir.</p></div></section>`;
     requestAnimationFrame(() => view().querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} }));
   }
+  else if (s === "rappels" && NATIVE) { view().innerHTML = B + H("Rappels", "Peu de notifications, au bon moment. Chacune se coupe ici.") + nNotifCard(); }
   else if (s === "rappels") {
     view().innerHTML = B + H("Rappels", "Une app web ne peut pas envoyer de notification toute seule. L'app Raccourcis de l'iPhone peut le faire à sa place, gratuitement.") + `
       <div class="card"><ol class="steps">

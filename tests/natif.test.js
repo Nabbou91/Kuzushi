@@ -18,7 +18,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
     const P = (n, impl) => new Proxy({}, {get:(t, k) => (...a) => { window.__c.push(n + '.' + k); return Promise.resolve(impl[k] ? impl[k](...a) : {}); }});
     window.Capacitor = {isNativePlatform: () => true, Plugins: {
       Haptics: P('Hap', {}), StatusBar: P('SB', {setStyle: a => window.__c.push('SB ' + a.style)}), KeepAwake: P('KA', {}), Share: P('Share', {}),
-      LocalNotifications: P('LN', {checkPermissions: () => ({display:'granted'}), schedule: a => { window.__sched = a.notifications; }}),
+      LocalNotifications: P('LN', {checkPermissions: () => ({display:'granted'}), schedule: a => { window.__sched = (window.__sched || []).concat(a.notifications); }, addListener: (n, fn) => { window.__ln = fn; return {remove(){}}; }}),
       Filesystem: P('FS', {writeFile: a => { files[a.path] = a.data.length; return {uri:'file:///' + a.path}; }, readdir: () => ({files: Object.keys(files).filter(f => f.startsWith('Kuzushi/')).map(f => ({name: f.slice(8)}))}), deleteFile: a => { delete files[a.path]; }}),
       Health: P('HK', {isAvailable: () => ({available:true}), readSamples: a => ({samples: samples[a.dataType] || []}), saveSample: a => { window.__saved = a; }})
     }}; window.__files = files;`);
@@ -36,8 +36,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (st.w !== 70.6) fail('pesée non importée');
   if (!st.tr || st.tr.hrv7 !== 48) fail('tendance VFC');
   // rappel du bilan : 7 h 30 ; aujourd'hui sauté si le bilan est fait
-  await p.click('[data-act="pf-remind"][data-v="07:30"]'); await p.waitForTimeout(200);
-  const sc = await p.evaluate(() => (window.__sched || []).map(n => n.id + '@' + new Date(n.schedule.at).toISOString())); console.log('rappels', sc.length, sc[0]);
+  await p.evaluate(() => { window.__sched = []; go("profil", "rappels"); }); await p.waitForTimeout(200);
+  await p.click('[data-act="pf-remind"][data-v="07:30"]'); await p.waitForTimeout(300);
+  const sc = await p.evaluate(() => (window.__sched || []).filter(n => n.id < 110).map(n => n.id + '@' + new Date(n.schedule.at).toISOString())); console.log('rappels', sc.length, sc[0]);
   if (sc.length < 6) fail('rappels non programmés');
   // bilan du matin prérempli : on complète, Yagura voit la montre
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(200);

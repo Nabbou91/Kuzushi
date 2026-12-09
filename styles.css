@@ -835,3 +835,4 @@ body[data-yg="1"] #aura{display:none}
 .eat{margin-top:10px}.eat b{font-size:16px}
 .tile .dlt{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
 .eat .seg button{white-space:nowrap}
+.nset{display:flex;flex-direction:column;gap:20px}.nset .field{margin:0}.nset .seg button{white-space:nowrap}

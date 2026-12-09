@@ -40,15 +40,83 @@ async function nExport(){
 
 /* ---------- Rappel du bilan du matin ---------- */
 const REMIND_IDS = [101, 102, 103, 104, 105, 106, 107];
-async function nRemind(){
+async function nRemindAM(){
   const L = NATIVE && CP("LocalNotifications"); if (!L) return;
   try { await L.cancel({notifications:REMIND_IDS.map(id => ({id}))}); } catch {}
   const t = P().remind; if (!t) return;
   const [h, m] = t.split(":").map(Number), out = [];
   for (let i = 0; i < 7; i++) { const d = addDays(today(), i), at = pd(d); at.setHours(h, m, 0, 0);
     if (at <= new Date() || (i === 0 && ckDone(checkin()))) continue;
-    out.push({id:REMIND_IDS[i], title:"Bilan du matin", body:"15 secondes : sommeil, forme, stress. Yagura règle ta journée avec.", schedule:{at, allowWhileIdle:true}}); }
+    out.push({id:REMIND_IDS[i], title:"Bilan du matin", body:"Sommeil et forme : 2 taps. Yagura règle ta journée avec.", schedule:{at, allowWhileIdle:true}, extra:{go:"jour"}}); }
   if (out.length) L.schedule({notifications:out}).catch(() => {});
+}
+/* Tous les rappels sont replanifiés ensemble : au réveil de l'app, après le bilan du matin, après un réglage. */
+async function nRemind(){ await nRemindAM(); await nPlan(); }
+
+/* ---------- Notifications au bon moment, avec des boutons ----------
+   Collation à 17 h les jours de cours, « Cours fait ? » après le cours, « Mangé comme prévu ? » le soir, bilan du dimanche.
+   Un bouton enregistre sans ouvrir l'app : iOS garde la réponse et Kuzushi l'écrit au prochain réveil. */
+const NIDS = {col:111, mat:121, eat:131, bil:141};
+const NDEF = {nCol:1, nMat:1, nEat:1, nBil:1, nClassEnd:"21:30", nEatAt:"22:30"};
+const nOpt = k => P()[k] ?? NDEF[k];
+const atOf = (d, hm, plus = 0) => { const [h, m] = String(hm).split(":").map(Number), x = pd(d); x.setHours(h, m + plus, 0, 0); return x; };
+async function nTypes(){
+  const L = NATIVE && CP("LocalNotifications"); if (!L || nTypes.done) return; nTypes.done = true;
+  const note = {id:"note", title:"Ajouter une note", input:true, inputButtonTitle:"Enregistrer", inputPlaceholder:"Ce qui a marché, ce qui a coincé"};
+  try {
+    await L.registerActionTypes({types:[
+      {id:"kz-mat", actions:[{id:"habit", title:"Comme d'hab"}, {id:"skip", title:"Pas allé", destructive:true}, note]},
+      {id:"kz-goal", actions:[{id:"g-ok", title:"Objectif réussi"}, {id:"g-try", title:"Tenté, pas réussi"}, {id:"g-no", title:"Pas eu l'occasion"}, {id:"skip", title:"Pas allé", destructive:true}, note]},
+      {id:"kz-eat", actions:[{id:"less", title:"Moins"}, {id:"ok", title:"Comme prévu"}, {id:"more", title:"Plus"}]}
+    ]});
+    await L.addListener("localNotificationActionPerformed", a => { try { nAction(a); } catch (e) { console.warn(e); } });
+  } catch {}
+}
+/* Le cours est noté « comme d'habitude » : durée prévue, rounds et intensité de tes dernières séances de ce cours. */
+function matHabit(date, sids){
+  sids.forEach(sid => { const s = S(sid); if (!s || getLog(date, sid)) return;
+    const prev = allLogs().filter(l => l.kind === sid && l.rpe).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 5), med = a => a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null;
+    putLog({kind:sid, date, minutes:med(prev.map(l => num(l.minutes)).filter(Boolean)) ?? s.dur ?? 90, rounds:med(prev.map(l => num(l.rounds)).filter(x => x != null)) ?? (s.mode === "technique" ? 2 : 4), rpe:med(prev.map(l => num(l.rpe))) ?? 7, auto:true}); });
+}
+function nAction(a){
+  const x = a.notification?.extra || {}, id = a.actionId;
+  if (id === "tap") { if (x.go) { state.day = null; go(x.go, x.sub || null); } return; }
+  if (x.kind === "eat") { const v = {less:-1, ok:0, more:1}[id]; if (v != null) { (P().eat ||= {})[x.date] = v; persist(); render(); } return; }
+  if (x.kind === "mat") {
+    const sids = (x.sids || []).filter(S);
+    if (id === "skip") { (P().matSkip ||= {})[x.date] = true; persist(); render(); return; }
+    matHabit(x.date, sids);
+    if (id === "note" && a.inputValue) { const l = getLog(x.date, sids[0]); if (l) { l.notes = (l.notes ? l.notes + "\n" : "") + a.inputValue.trim(); putLog(l); } }
+    if (id.startsWith("g-") && typeof goalResult === "function") goalResult(x.date, id.slice(2));
+    render();
+  }
+}
+async function nPlan(){
+  const L = NATIVE && CP("LocalNotifications"); if (!L) return; await nTypes();
+  const ids = []; Object.values(NIDS).forEach(b => { for (let i = 0; i < 7; i++) ids.push(b + i); });
+  try { await L.cancel({notifications:ids.map(id => ({id}))}); } catch {}
+  const now = new Date(), out = [], add = (n, at) => { if (at > now) out.push({...n, schedule:{at, allowWhileIdle:true}}); };
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(today(), i), dow = pd(d).getDay(), mat = daySess(dow).filter(s => s.type === "combat");
+    if (mat.length && nOpt("nCol") && typeof mealPlan === "function") { const col = mealPlan(dow).M.find(m => m.id === "col"), g = typeof goalFor === "function" ? goalFor(d) : null;
+      add({id:NIDS.col + i, title:"Collation, 2 h avant le cours", body:col.it.map(z => qtyTxt(z.k, z.q).replace(" (cru)", "")).join(", ") + "." + (g ? ` Ce soir, ton objectif : ${g.t}.` : ""), extra:{go:"nutrition"}}, atOf(d, "17:00")); }
+    if (mat.length && nOpt("nMat") && !mat.every(s => getLog(d, s.id))) { const g = typeof goalFor === "function" ? goalFor(d) : null;
+      add({id:NIDS.mat + i, title:`${mat.map(s => s.name).join(" + ")} : cours fait ?`, body:g ? `Ton objectif : ${g.t}. Réussi, tenté, ou pas eu l'occasion ?` : "« Comme d'hab » note le cours sans ouvrir l'app. Appuie longuement pour les choix.", actionTypeId:g ? "kz-goal" : "kz-mat", extra:{kind:"mat", date:d, sids:mat.map(s => s.id), go:"seances", sub:mat[0].id}}, atOf(d, nOpt("nClassEnd"), 15)); }
+    if (nOpt("nEat") && (P().eat || {})[d] == null) add({id:NIDS.eat + i, title:"Repas du jour", body:"Tu as mangé comme prévu ? Appuie longuement pour répondre.", actionTypeId:"kz-eat", extra:{kind:"eat", date:d, go:"nutrition"}}, atOf(d, nOpt("nEatAt")));
+    if (dow === 0 && nOpt("nBil") && !YG().bilans?.[mondayOf(d)]?.seen) add({id:NIDS.bil, title:"Le bilan de ta semaine est prêt", body:"Ce qui a marché, ce qui coince, et les réglages proposés pour la semaine prochaine.", extra:{go:"jour", sub:"bilan"}}, atOf(d, "17:00"));
+  }
+  if (out.length) L.schedule({notifications:out}).catch(() => {});
+}
+function nNotifCard(){
+  const p = P(), on = k => nOpt(k) ? "1" : "0", yn = [["1", "Oui"], ["0", "Non"]];
+  return `<div class="card nset">
+    <div class="field"><label>Bilan du matin</label>${seg("pf-remind", p.remind || "", [["","Non"],["07:30","7 h 30"],["08:30","8 h 30"],["09:30","9 h 30"]])}</div>
+    <div class="field"><label>Collation à 17 h, les jours de cours</label>${seg("pf-nCol", on("nCol"), yn)}</div>
+    <div class="field"><label>« Cours fait ? » après le cours</label>${seg("pf-nMat", on("nMat"), yn)}
+      <p class="small" style="margin:6px 0 4px">Fin de tes cours : la notification arrive 15 minutes après.</p>${seg("pf-nClassEnd", nOpt("nClassEnd"), [["21:00","21 h"],["21:30","21 h 30"],["22:00","22 h"],["22:30","22 h 30"]])}</div>
+    <div class="field"><label>« Mangé comme prévu ? » le soir</label>${seg("pf-nEat", on("nEat"), yn)}${nOpt("nEat") ? `<div style="margin-top:6px">${seg("pf-nEatAt", nOpt("nEatAt"), [["21:00","21 h"],["21:45","21 h 45"],["22:30","22 h 30"]])}</div>` : ""}</div>
+    <div class="field"><label>Bilan du dimanche à 17 h</label>${seg("pf-nBil", on("nBil"), yn)}</div>
+    <p class="small" style="margin:0">Pour répondre sans ouvrir l'app, appuie longuement sur la notification : les boutons apparaissent.</p></div>`;
 }
 
 /* ---------- Santé et Apple Watch ---------- */
@@ -96,7 +164,7 @@ function nProfileCard(){
   const p = P(), H = DB.health || {}, last = H.d?.[today()] || {}, hasH = !!CP("Health"), hasF = !!CP("Filesystem");
   return `<section class="sec"><h2>App iPhone</h2><div class="card">
     ${!hasH ? "" : `<div class="field"><label>Santé et Apple Watch</label>${H.on ? `<p class="small" style="margin:0 0 8px">Connecté. Kuzushi lit ton sommeil, ta pesée, ta VFC et ton pouls au repos, et enregistre tes pesées dans Santé.${last.sl ? ` Cette nuit : ${hh(last.sl)}.` : ""}</p><button class="btn sm sec" data-act="hk-sync">Mettre à jour maintenant</button>` : `<p class="small" style="margin:0 0 8px">Ta montre remplit ton bilan du matin (sommeil) et ta pesée, et aide Yagura à repérer la fatigue.</p><button class="btn sm" data-act="hk-connect">Connecter Santé</button>`}</div>`}
-    <div class="field"><label>Rappel du bilan du matin</label>${seg("pf-remind", p.remind || "", [["","Non"],["07:30","7 h 30"],["08:30","8 h 30"],["09:30","9 h 30"]])}</div>
+    <div class="field"><label>Notifications</label><button class="btn sm sec block" data-act="go" data-tab="profil" data-sub="rappels">Régler les rappels</button></div>
     ${!hasF ? "" : `<div class="field"><label>Sauvegarde automatique</label><p class="small" style="margin:0 0 8px">Chaque jour, dans Fichiers → Sur mon iPhone → Kuzushi (les 10 dernières).${DB.meta.autoBackup ? ` Dernière : ${esc(fmtDate(DB.meta.autoBackup, {weekday:"long", day:"numeric", month:"long"}))}.` : ""}</p><button class="btn sm sec" data-act="nbackup">Sauvegarder maintenant</button></div>`}
     ${hasH && hasF ? "" : `<p class="small" style="margin:0">Santé, vibrations et sauvegarde dans Fichiers arrivent avec la version 1.2 de l'app, à installer avec AltStore depuis ton PC.</p>`}
   </div></section>`;
