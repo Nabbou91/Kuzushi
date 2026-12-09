@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.18.1";
+const VERSION = "2.19.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -118,7 +118,7 @@ function migrate1(o){
   const E = (id, over) => exFromCat(id, over);
   add({id:"puissance", type:"salle", name:"Puissance", dur:70, ex:[E("hang-power-clean",{start:60}), E("squat-high-bar",{start:110, cue:catEx("squat-high-bar").cue + " Gêne au bas du ventre : arrête la série une rep avant."}), E("tractions-lestees",{hint:"8 à 10"}), E("souleve-de-terre-roumain",{hint:"8 à 10"}), E("developpe-couche-halteres",{hint:"8 à 12"}), E("curl-barre-ez",{hint:"9 à 14"}), cou()]});
   add({id:"lutteur", type:"salle", name:"Lutteur", dur:70, ex:[E("push-press",{hint:"6 à 7"}), E("zercher-carry",{start:80, cue:catEx("zercher-carry").cue + " Sans barre libre : sandbag de 30 kg sur 40 m."}), E("front-squat",{start:65}), E("hip-thrust",{hint:"9 à 12"}), E("rowing-pendlay",{start:60}), E("adducteurs",{hint:"13 à 16"}), cou()]});
-  add({id:"volume", type:"salle", name:"Volume", dur:70, ex:[E("power-clean-du-sol",{hint:"5 à 6"}), E("pendulum-squat",{hint:"9 à 11", cue:catEx("pendulum-squat").cue + " Machine prise : hack squat ou presse 4 × 10-12."}), E("fente-bulgare",{hint:"9 à 11", cue:catEx("fente-bulgare").cue + " Gêne au bas du ventre : presse 3 × 10-12."}), E("leg-curl-assis",{hint:"10 à 13"}), E("rowing-poulie-assis",{hint:"9 à 13"}), E("shrugs",{start:30}), E("curl-marteau",{hint:"10 à 13"}), cou()]});
+  add({id:"volume", type:"salle", name:"Volume", dur:70, ex:[E("power-clean-du-sol",{hint:"5 à 6"}), E("pendulum-squat",{hint:"9 à 11", cue:catEx("pendulum-squat").cue + " Machine prise : hack squat ou presse 4 × 10-12."}), E("fente-bulgare",{hint:"9 à 11", cue:catEx("fente-bulgare").cue + " Gêne au bas du ventre : presse 3 × 10-12."}), E("leg-curl-assis",{hint:"10 à 13", s:3}), E("rowing-poulie-assis",{hint:"9 à 13"}), E("shrugs",{start:30, s:3}), E("curl-marteau",{hint:"10 à 13"}), cou()]});
   add({id:"grappling", type:"combat", name:"Grappling", disc:"nogi", mode:"normal", dur:90});
   add({id:"jjb", type:"combat", name:"JJB", disc:"jjb", mode:"normal", dur:90});
   add({id:"jjbflow", type:"combat", name:"JJB en flow", disc:"jjb", mode:"flow", dur:60});
@@ -140,6 +140,12 @@ function migrate1(o){
 function upgrade(db){
   if (!db.meta.tapisWarm && db.meta.onboarded) { const id = "avant-tapis"; if (!db.sessions[id]) { db.sessions[id] = {id, type:"mobilite", name:"Avant le tapis", items:[...CATALOG.ROUTINES.tapis.items], dur:7}; db.order.push(id); } db.meta.tapisWarm = true; }
   /* Une fois : les échauffements passent avant la séance, la souplesse et la récup après. Ensuite, l'ordre choisi est gardé. */
+  /* Déc. 2026 : le cou passe en supersérie avec le dernier petit exercice ; Volume passe de 28 à 24 séries. Une seule fois. */
+  if (!db.meta.prog2612) { Object.values(db.sessions || {}).forEach(x => { if (x.type !== "salle" || !Array.isArray(x.ex) || x.ex.length < 3) return;
+      const n = x.ex.length, a = x.ex[n - 2], c = x.ex[n - 1];
+      if (c && /^cou-/.test(c.k) && a && !a.ss && !c.ss && !(x.ex[n - 3]?.ss)) { a.ss = c.ss = "cou-" + x.id; }
+      if (x.id === "volume") x.ex.forEach(e => { if ((e.k === "shrugs" || e.k === "leg-curl-assis") && e.s === 4) e.s = 3; }); });
+    db.meta.prog2612 = true; }
   if (!db.meta.dayOrder) { for (const d in db.week) db.week[d] = sortDay(db.week[d] || [], db.sessions); db.meta.dayOrder = true; }
   return db;
 }
@@ -264,8 +270,8 @@ function cur(){ const s = state.sel; return getLog(wday(), s) || {kind:s, date:w
 /* Historique d'un exercice : toutes séances confondues, pour qu'on puisse le déplacer d'une séance à l'autre. */
 const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < wday()).sort((a, b) => a.date < b.date ? 1 : -1);
 /* Mode fatigué : une série de moins, charges gardées (on baisse le volume avant l'intensité). Récupération Yagura = décharge. */
-function modifiers(c){ const w = blockWeek(c?.date || wday()), recup = !!c && c.date === today() && ygGym(c.kind) === "recup", deload = w === 7 || recup, tired = c?.forme === "fatigue"; return {deload, recup, tired, f:deload ? .9 : 1}; }
-function setsToday(ex, c){ const m = modifiers(c); return m.deload ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : ex.s; }
+function modifiers(c){ const w = blockWeek(c?.date || wday()), yg = !!c && c.date === today() ? ygGym(c.kind) : null, recup = yg === "recup", taper = yg === "taper", deload = w === 7 || recup, tired = c?.forme === "fatigue"; return {deload, recup, taper, tired, f:deload ? .9 : 1}; }
+function setsToday(ex, c){ const m = modifiers(c); return m.deload || m.taper ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : ex.s + (c && c.date === today() && typeof ygPlus === "function" && ygPlus(c.kind) === ex.k ? 1 : 0); }
 /* Exercices du jour : remplacements « juste aujourd'hui » et mode express appliqués. */
 function exsToday(x, c){ let L = x.ex.map(e => c?.swap?.[e.k] ? {...c.swap[e.k], ss:e.ss, from:e.k} : e); if (c?.express) L = L.slice(0, 3).map(e => ({...e, s:Math.min(e.s, 3), rest:Math.min(e.rest, 120), ss:null})); return L; }
 function ssGroups(L){ const out = {}; let letter = 0, i = 0; while (i < L.length) { if (L[i].ss && L[i + 1]?.ss === L[i].ss) { const g = []; let j = i; while (j < L.length && L[j].ss === L[i].ss) g.push(j++); const lt = String.fromCharCode(65 + letter++); g.forEach((k, n) => { out[k] = {lt, n:n + 1, g}; }); i = j; } else i++; } return out; }

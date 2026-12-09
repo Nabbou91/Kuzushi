@@ -761,3 +761,43 @@ body[data-yg="1"] #aura{display:none}
 /* Fenêtre raccourcie par iOS : la barre et le chrono descendent d'autant, sans passer sous le bord de la fenêtre */
 .tabbar{bottom:max(6px,calc(var(--safe-b) + 6px - var(--vgap,0px)))}
 .timer{bottom:calc(var(--tab-h) + max(6px,calc(var(--safe-b) + 6px - var(--vgap,0px))) + 16px)}
+
+.yg-mb u{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:rgba(166,180,255,.28)}
+.yg-sec{font-weight:500;color:#8f8a7c;font-size:12px}
+.yg-mb{height:10px;background:rgba(236,230,214,.05)}
+.yg-mb i{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(134,219,167,.55);z-index:1}
+.yg-mb u{background:rgba(166,180,255,.38)}
+.yg-mb b{z-index:2;top:-3px}
+.yg-leg i.yg-legt{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(134,219,167,.55)}
+
+/* Bilan du dimanche */
+.yg-bil{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;font:inherit;color:inherit}
+.yg-bil>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.yg-bil b{font-size:16px}.yg-bil small{font-size:13px;color:var(--ink2);line-height:1.35}.yg-bil>svg{width:18px;height:18px;color:var(--ink2)}
+.yg-seal.sm{width:36px;height:36px;font-size:21px;flex:0 0 auto}
+.yg-pb .yg-body{padding-top:calc(var(--safe-t) + 14px)}
+.yg-back2{align-self:flex-start;color:#f2c070!important;padding-left:0}
+.yg-title2{display:flex;align-items:center;gap:12px}.yg-title2 h1{margin:0;font:700 28px/1.1 var(--mincho);color:#f3ede0}.yg-title2 p{margin:4px 0 0;font-size:14px;color:#b9b3a3}
+.yg-kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:11px 0;border-bottom:1px solid rgba(236,230,214,.07)}.yg-kv:last-child{border-bottom:0}
+.yg-kv span{font-size:15px;color:#d6d0c0}.yg-kv b{font-size:15px;font-weight:600;text-align:right}.yg-kv small{grid-column:1/-1;font-size:12px;color:#b9b3a3;text-align:right}
+.yg-two{display:flex;gap:6px;flex:0 0 auto}.yg-btn.solid.sm{min-height:36px;padding:0 14px;font-size:14px}
+.yg-dh b{flex:1;min-width:0}.yg-tag{flex:0 0 auto;white-space:nowrap}
+.screen:has(>.yg-page){padding-bottom:0}.yg-page{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 112px + var(--vgap,0px))}
+/* Motivation : semaines tenues, jalons, principe du jour */
+.streak{margin-top:10px}
+.streak-h{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.streak-h b{display:block;font:700 30px/1 var(--t);margin-top:4px}.streak-h b small{font-size:14px;font-weight:500;color:var(--ink2);margin-left:4px}
+.streak-m{display:flex;gap:4px;align-items:flex-end;height:34px;flex:0 1 auto;min-width:0}
+.streak-m i{display:block;width:7px;border-radius:3px;height:22px;background:var(--s3)}
+.streak-m i.m-y{background:var(--tapis);height:30px}.streak-m i.m-c{background:none;box-shadow:inset 0 0 0 1.5px var(--tapis);height:30px}.streak-m i.m-x{opacity:.35;height:14px}
+.streak .small{margin-top:10px}
+.miles{display:flex;flex-direction:column;gap:16px}
+.mile{display:flex;flex-direction:column;gap:8px}.mile+.mile{padding-top:16px;border-top:1px solid var(--line)}
+.mile-h{display:flex;justify-content:space-between;align-items:baseline}.mile-h span{font-weight:600}.mile-h b{font:700 20px var(--t)}
+.mile-seals{display:flex;flex-wrap:wrap;gap:6px}
+.seal{min-width:38px;height:30px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font:600 13px var(--t);color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line)}
+.seal.on{background:#b8352a;color:#fbefe0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15),0 1px 0 rgba(255,255,255,.2) inset;font-family:var(--mincho,serif)}
+.mile-bar{height:6px;border-radius:3px;background:var(--s3);overflow:hidden}.mile-bar i{display:block;height:100%;background:var(--tapis);border-radius:3px}
+.mile small{font-size:13px;color:var(--ink2)}
+.principe{margin:0;padding:18px 18px 18px 20px;border-left:3px solid #b8352a;background:var(--s1);border-radius:0 var(--r-card) var(--r-card) 0}
+.principe figcaption{font:600 12px var(--t);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px}
+.principe blockquote{margin:0;font:400 17px/1.45 var(--mincho,serif);color:var(--ink);text-wrap:pretty}.principe blockquote b{font-weight:700}

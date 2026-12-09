@@ -127,6 +127,7 @@ function installCard(){
 }
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
+  if (state.sub === "bilan") return renderBilan();
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent(colOf(list.find(s => s.type !== "mobilite")));
   const pct = clamp(w / 12, 0, 1), R = 24, C = 2 * Math.PI * R;
@@ -147,7 +148,9 @@ function renderJour(){
     ${past ? "" : `<ul class="tips">${dayTips(dow).map(t => `<li>${esc(t)}</li>`).join("")}</ul>`}
   </section>
   <section class="sec">${weighCard()}</section>
+  ${past ? "" : `<section class="sec">${principeCard()}</section>`}
   <section class="sec"><button class="btn block line" data-act="coach">${I.claude}Demander à ${aiName()}</button></section>`;
+  if (!past) milesCheck();
 }
 
 /* ============================== SÉANCES ============================== */
@@ -247,7 +250,7 @@ function renderSalle(x){
   ${c.express ? `<p class="small">Express : les 3 premiers exercices de la séance, 3 séries maximum, 2 min de repos maximum.</p>` : ""}
   <div class="seg" style="margin-top:8px" role="group" aria-label="Forme du jour">${[["fatigue","Fatigué"],["normal","Normal"],["forme","En forme"]].map(([k, l]) => `<button data-act="forme" data-k="${k}" aria-pressed="${(c.forme || "normal") === k}">${l}</button>`).join("")}</div>
   ${P().reprise && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
-  ${m.recup ? `<div class="alert yg-al"><b>Yagura · récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="salle-${x.id}">Annuler</button></div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> Moitié des séries, charges −10 %.</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? "Yagura · allégé" : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="salle-${x.id}">Annuler</button>` : ""}</div>` : ""}
+  ${m.recup ? `<div class="alert yg-al"><b>Yagura · récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Yagura · affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> Moitié des séries, charges −10 %.</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Yagura · affûtage" : "Yagura · allégé") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
   <p class="small" style="margin-top:12px">${combatSameDay ? "Tapis le même jour : jamais l'échec, et 2-3 reps en réserve sur les gros mouvements." : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve."}</p>
   <div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>
   ${finished ? finishCard(c, x) : ""}
@@ -476,6 +479,7 @@ function renderProgres(){
   view().innerHTML = `
   <header class="top"><div><div class="eyebrow">Depuis le ${esc(fmtDate(r.mon, {weekday:"long", day:"numeric", month:"long"}))}</div><h1>Progrès</h1></div><button class="ibtn" data-act="coach-bilan" aria-label="Bilan avec ${aiName()}">${I.claude}</button></header>
   ${loadCard()}
+  ${streakCard()}
   <div class="card" style="margin-top:10px"><h3 class="h3">Ta semaine</h3>
     <div class="tiles"><div class="tile"><span>Salle</span><b>${r.gym}<small> / ${r.gymPlan}</small></b></div><div class="tile"><span>Tapis</span><b>${r.mat}<small> / ${r.matPlan}</small></b></div><div class="tile"><span>Cardio</span><b>${r.car}<small> / ${r.carPlan}</small></b></div></div>
     <div class="tiles"><div class="tile"><span>En hausse</span><b style="color:var(--green-t)">${r.up}</b></div><div class="tile"><span>Stables</span><b>${r.same}</b></div><div class="tile"><span>En baisse</span><b style="color:var(--warn)">${r.down}</b></div></div>
@@ -493,7 +497,8 @@ function renderProgres(){
     ${nl ? "" : `<p class="small">Le max estimé, c'est ce que tu soulèverais une fois, calculé à partir de ta meilleure série (charge, reps et réserve). Il sert à suivre la tendance, pas à tester.</p>`}</div></section>` : ""}
   <section class="sec"><h2>Poids</h2><div class="card">
     <div class="tiles"><div class="tile"><span>Départ</span><b>${p.startW ? f1(num(p.startW)) : "–"}</b></div><div class="tile"><span>Moy. 7 jours</span><b>${st.a1 != null ? f1(st.a1) : "–"}</b></div><div class="tile"><span>Objectif</span><b>${p.goalW ? f1(num(p.goalW)) : "–"}</b></div></div>
-    ${weightChart(W, 90)}<p class="small">${esc(st.msg)}</p></div></section>`;
+    ${weightChart(W, 90)}<p class="small">${esc(st.msg)}</p></div></section>
+  ${milesSection()}`;
 }
 
 /* ============================== PROFIL ============================== */
@@ -586,7 +591,8 @@ function renderProfil(){
         <div class="grid2">${field("pf-compClass", "Limite de ta catégorie", p.compClass ?? "", `data-pf="compClass" inputmode="decimal" placeholder="ex. 76"`, "kg")}<div class="field"><label>Pesée</label>${seg("pf-compGi", p.compGi ? 1 : 0, [[1,"En kimono"],[0,"Sans"]])}</div></div>
       </div>
       ${c ? `<section class="sec"><h2>${PHASES[c.phase][0]} · J−${c.days}</h2><div class="card"><p style="margin:0">${esc(PHASES[c.phase][1])}</p>
-        <div class="kv" style="margin-top:12px">${[["Construction","plus de 8 semaines"],["Préparation","8 à 3 semaines"],["Affûtage","3 semaines à 8 jours"],["Semaine de la compét","les 7 derniers jours"]].map(([a, b]) => `<div${PHASES[c.phase][0] === a ? ' class="on"' : ""}><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>
+        <div class="kv" style="margin-top:12px">${[["Construction","plus de 8 semaines"],["Préparation","8 à 3 semaines"],["Affûtage","3 semaines à 8 jours"],["Semaine de la compét","les 7 derniers jours"]].map(([a, b]) => `<div${PHASES[c.phase][0] === a ? ' class="on"' : ""}><span>${a}</span><b>${b}</b></div>`).join("")}</div>
+        <p class="small" style="margin:12px 0 0">Les 14 derniers jours, Yagura règle l'affûtage tout seul, séance par séance : une série de moins jusqu'à J−8, puis moitié des séries avec les mêmes charges, rounds courts au tapis, et repos les deux derniers jours. Tu peux annuler chaque réglage.</p></div></section>
       <section class="sec"><h2>Poids</h2><div class="card">${c.lim ? `<div class="tiles"><div class="tile"><span>Moy. 7 jours</span><b>${f1(c.w)}</b></div><div class="tile"><span>À viser${c.gi ? " sans kimono" : ""}</span><b>${f1(c.target)}</b></div><div class="tile"><span>Écart</span><b style="color:${c.need > 0 ? (c.pct > 1 ? "var(--warn)" : "var(--cardio-t)") : "var(--green-t)"}">${c.need > 0 ? "−" + f1(c.need) : "ok"}</b></div></div>
         <p class="small">${c.gi ? "Pesée en kimono : on compte 2 kg de kimono et 300 g de marge. " : "On garde 300 g de marge. "}${c.need <= 0 ? "Tu es dans ta catégorie : garde ton alimentation actuelle." : c.pct > 1 ? `Il faudrait perdre ${f1(c.rate)} kg par semaine, plus de 1 % de ton poids : tu perdrais force et cardio. Change de catégorie ou vise une compét plus tard.` : `${f1(c.rate)} kg par semaine pendant ${Math.max(1, Math.round(c.weeks))} semaine${c.weeks >= 1.5 ? "s" : ""} : c'est jouable sans perdre en performance.`} En JJB, la pesée a lieu juste avant le combat : pas de coupe d'eau.</p>
         ${c.need > 0 && c.pct <= 1 && P().goal !== "seche" ? `<button class="btn sm block" style="margin-top:10px" data-act="comp-nutri" data-v="${Math.min(.75, Math.max(.25, Math.round(c.rate * 4) / 4))}">Régler la nutrition : sèche à ${f1(Math.min(.75, Math.max(.25, Math.round(c.rate * 4) / 4)))} kg/sem.</button>` : ""}` : `<p class="small" style="margin:0">Indique la limite de ta catégorie pour savoir combien perdre, et à quel rythme.</p>`}</div></section>

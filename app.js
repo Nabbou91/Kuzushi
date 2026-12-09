@@ -502,6 +502,8 @@ function onClick(e){
     case "day-pick": state.dayPick = !state.dayPick; render(); break;
     case "day-set": state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
     case "yg-why": state.ygWhy = !state.ygWhy; render(); break;
+    case "bil-ok": case "bil-no": { const B = bilanWeek(), p = bilanProps(B).find(z => z.id === v), Y = YG(); if (!p) break; const rec = (Y.bilans ||= {})[B.mon] ||= {}; (rec.acc ||= {})[v] = a === "bil-ok";
+      if (a === "bil-ok") bilanApply(p); ygLog(`Bilan du dimanche : ${a === "bil-ok" ? "accepté" : "refusé"} « ${p.t} ».`); ygState.memo = null; persist(); render(); toast(a === "bil-ok" ? "Appliqué pour la semaine prochaine." : "Noté : rien ne change."); break; }
     case "yg-off": { const Y = YG(), o = (Y.off[today()] ||= {}), dd = ygDecisions().find(z => z.id === v); o[v] = !o[v]; if (v === "recup" && o[v]) Y.recup = null; ygState.memo = null;
       ygLog(`${o[v] ? "Tu as annulé" : "Tu as rétabli"} : ${dd ? dd.t.charAt(0).toLowerCase() + dd.t.slice(1) : v}.`); Y.seen[today()] = ygDecisions().filter(z => z.on).map(z => z.id).join(","); persist(); render(); toast(o[v] ? "Réglage annulé. Ton plan reprend." : "Réglage rétabli."); break; }
     case "yg-lock": { const Y = YG(), was = !!Y.lock[v], nm = ({salle:"la salle", tapis:"le mode du tapis", cardio:"le cardio", sommeil:"le sommeil visé", recup:"la récupération"})[v] || v; if (was) delete Y.lock[v]; else Y.lock[v] = true; if (v === "recup" && !was) Y.recup = null; ygState.memo = null;
