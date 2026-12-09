@@ -431,6 +431,16 @@ function onClick(e){
       if (f === "kg") { const art = document.getElementById("ex" + b.dataset.i); if (ex.bar && !art?.querySelector(".barbell")) { render(); break; } const big = art?.querySelector(".load .big"); if (big) big.firstChild.nodeValue = fk(d.kg); const bb = art?.querySelector(".barbell"); if (bb && ex.bar) { const wrap = document.createElement("div"); wrap.innerHTML = barbell(d.kg); bb.nextElementSibling?.remove(); bb.replaceWith(...wrap.childNodes); } }
       break; }
     case "log": logSet(b.dataset.i, +v); break;
+    /* jour de compétition */
+    case "jj-fight": { const s = jjState() || {date:today(), n:0, f:[]}; s.n++; s.last = Date.now(); P().jj = s; persist(); render(); if (typeof hap === "function") hap("set"); break; }
+    case "jj-res": { const s = jjState(); if (!s) break; s.f[s.n - 1] = {...(s.f[s.n - 1] || {}), r:v}; persist(); setPressed(b); break; }
+    case "jj-end": compBilanSheet(); break;
+    case "cb-res": sheetState.cb.res = v; setPressed(b); break;
+    case "cb-save": { const s = jjState(), F = s?.f || [], g = id => (document.getElementById(id)?.value || "").trim(), work = g("cbq-t");
+      (P().compHist ||= []).push({date:today(), res:sheetState.cb.res, won:g("cbq-w"), lost:g("cbq-l"), work, fights:s?.n || 0, w:F.filter(f => f?.r === "w").length, l:F.filter(f => f?.r === "l").length}); persist(); closeSheet(); render();
+      if (work) openSheet(`<h2>En faire ton prochain thème ?</h2><p class="small">« ${esc(work)} » devient l'objectif de tes prochains cours, dans un thème perso que tu peux compléter.</p><button class="btn block" style="margin-top:12px" data-act="cb-theme" data-v="${esc(work)}">Oui, commencer ce thème</button><button class="btn block line" style="margin-top:8px" data-act="close-sheet">Plus tard</button>`);
+      else toast("Bilan enregistré."); break; }
+    case "cb-theme": { themeStart("perso", {n:"Après la compét", o:[v]}); closeSheet(); go("seances", "theme"); setTimeout(themePersoSheet, 300); break; }
     /* thème du mois */
     case "th-res": { const d = b.dataset.d, mat = daySess(pd(d).getDay()).filter(s => s.type === "combat"); goalResult(d, v);
       const auto = !mat.some(s => getLog(d, s.id)); if (auto) matHabit(d, mat.map(s => s.id)); render(); toast(auto ? "Noté, et le cours est enregistré comme d'habitude." : "Noté."); if (typeof nRemind === "function") nRemind(); break; }
@@ -633,6 +643,8 @@ function onClick(e){
 }
 function onInput(e){
   const t = e.target;
+  if (t.dataset?.jjp != null) { (P().compGame ||= {})[t.dataset.jjp] = t.value; persist(); return; }
+  if (t.dataset?.jjf != null) { const s = jjState(); if (s) { s.f[+t.dataset.jjf] = {...(s.f[+t.dataset.jjf] || {}), how:t.value}; persist(); } return; }
   if (t.dataset?.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
   if (t.dataset?.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); t.classList.toggle("need", num(t.value) == null); return; }
   if (t.closest && t.closest(".stepper")) t.style.setProperty("--len", lenOf(t.value));

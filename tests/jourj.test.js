@@ -1,0 +1,38 @@
+// Jour J : carte le jour de la compét, plan de jeu, minuteur entre les combats, bilan en 3 questions, thème qui en découle
+const { chromium, devices } = require('playwright');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-J';
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, comp:"2026-12-12", compClass:76}, meta:{onboarded:true, hideInstall:true}};
+(async () => {
+  const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
+  const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
+  await ctx.clock.install({time:new Date('2026-12-12T09:00:00+01:00')});
+  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
+  await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
+  if (!await p.locator('.jj-in').count()) fail('carte du jour J absente');
+  await p.click('.jj-in'); await p.waitForTimeout(300); await ov('jourj');
+  await p.fill('#jjp-0', 'Collar tie, snap down, dos'); await p.fill('#jjp-1', 'Passer par l\'extérieur');
+  if ((await p.evaluate(() => P().compGame))[0] !== 'Collar tie, snap down, dos') fail('plan de jeu non gardé');
+  await p.screenshot({path:OUT + '0-avant.png', fullPage:true});
+  await p.click('[data-act="jj-fight"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="jj-res"][data-v="w"]'); await p.fill('[data-jjf="0"]', 'snap down puis dos');
+  await p.clock.runFor(150000); await p.waitForTimeout(300);
+  const c = await p.textContent('#jjClock'), on = await p.locator('.jj-steps li.on b').textContent(); console.log('minuteur', c, '|', on);
+  if (!/^2:3\d$/.test(c) || on !== 'Bois') fail('minuteur et étape');
+  await p.screenshot({path:OUT + '1-entre.png', fullPage:true}); await ov('entre');
+  await p.click('[data-act="jj-fight"]'); await p.waitForTimeout(200); await p.click('[data-act="jj-res"][data-v="l"]'); await p.fill('[data-jjf="1"]', 'écrasé en demi-garde');
+  const s = await p.evaluate(() => jjState()); console.log('combats', s.n, JSON.stringify(s.f)); if (s.n !== 2 || s.f[0].r !== 'w' || s.f[1].how !== 'écrasé en demi-garde') fail('suivi des combats');
+  await p.click('[data-act="jj-end"]'); await p.waitForTimeout(300);
+  if (!/snap down/.test(await p.inputValue('#cbq-w'))) fail('bilan prérempli');
+  await p.click('[data-act="cb-res"][data-v="argent"]'); await p.fill('#cbq-t', 'Sortir de la demi-garde du dessous');
+  await p.screenshot({path:OUT + '2-bilan.png'});
+  await p.click('[data-act="cb-save"]'); await p.waitForTimeout(300);
+  const h = await p.evaluate(() => P().compHist); console.log('historique', JSON.stringify(h)); if (h?.[0]?.res !== 'argent' || h[0].w !== 1 || h[0].l !== 1) fail('historique');
+  await p.click('[data-act="cb-theme"]'); await p.waitForTimeout(600);
+  const th = await p.evaluate(() => ({n:themeOf()?.n, o:themeOf()?.o})); console.log('thème', JSON.stringify(th)); if (th.o?.[0] !== 'Sortir de la demi-garde du dessous') fail('thème issu de la compét');
+  await p.evaluate(() => { closeSheet(); go("profil", "comp"); }); await p.waitForTimeout(300);
+  if (!await p.locator('.ch').count()) fail('compétitions passées');
+  await p.locator('.ch').screenshot({path:OUT + '3-histo.png'});
+  console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
+})();

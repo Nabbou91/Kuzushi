@@ -123,7 +123,7 @@ function renderJour(){
   <header class="top"><div><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div>
     <div class="ring" title="Semaine ${w} du bloc"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle cx="29" cy="29" r="${R}" fill="none" class="ringarc" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}" style="--c0:${C.toFixed(1)}"/></svg><b>S${Math.max(1, w)}</b><small>sur 12</small></div></header>
   ${state.dayPick || past ? dayStrip() : ""}${pastBanner()}
-  ${past ? "" : installCard() + checkinCard() + painsCard() + ygCard()}
+  ${past ? "" : installCard() + jjCard() + checkinCard() + painsCard() + ygCard()}
   <button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
@@ -592,6 +592,7 @@ function renderProfil(){
       <section class="sec"><h2>Ta FC max</h2><div class="card">${stepper(`data-act="p-step" data-f="hrmax"`, hrmax(), "bpm", -1, 1, "Fréquence cardiaque maximale")}
         <p class="small">Par défaut : 220 moins ton âge. Si la montre t'a déjà mesuré plus haut, mets ce chiffre : les zones seront plus justes.</p></div></section>`;
   }
+  else if (s === "jourj") renderJourJ();
   else if (s === "comp") {
     const c = compPlan(), chk = p.compCheck && p.compCheck.date === p.comp ? p.compCheck.items : {};
     view().innerHTML = B + H("Compétition", "Kuzushi adapte ta préparation semaine après semaine jusqu'au jour J.") + `
@@ -605,7 +606,9 @@ function renderProfil(){
       <section class="sec"><h2>Poids</h2><div class="card">${c.lim ? `<div class="tiles"><div class="tile"><span>Moy. 7 jours</span><b>${f1(c.w)}</b></div><div class="tile"><span>À viser${c.gi ? " sans kimono" : ""}</span><b>${f1(c.target)}</b></div><div class="tile"><span>Écart</span><b style="color:${c.need > 0 ? (c.pct > 1 ? "var(--warn)" : "var(--cardio-t)") : "var(--green-t)"}">${c.need > 0 ? "−" + f1(c.need) : "ok"}</b></div></div>
         <p class="small">${c.gi ? "Pesée en kimono : on compte 2 kg de kimono et 300 g de marge. " : "On garde 300 g de marge. "}${c.need <= 0 ? "Tu es dans ta catégorie : garde ton alimentation actuelle." : c.pct > 1 ? `Il faudrait perdre ${f1(c.rate)} kg par semaine, plus de 1 % de ton poids : tu perdrais force et cardio. Change de catégorie ou vise une compét plus tard.` : `${f1(c.rate)} kg par semaine pendant ${Math.max(1, Math.round(c.weeks))} semaine${c.weeks >= 1.5 ? "s" : ""} : c'est jouable sans perdre en performance.`} En JJB, la pesée a lieu juste avant le combat : pas de coupe d'eau.</p>
         ${c.need > 0 && c.pct <= 1 && P().goal !== "seche" ? `<button class="btn sm block" style="margin-top:10px" data-act="comp-nutri" data-v="${Math.min(.75, Math.max(.25, Math.round(c.rate * 4) / 4))}">Régler la nutrition : sèche à ${f1(Math.min(.75, Math.max(.25, Math.round(c.rate * 4) / 4)))} kg/sem.</button>` : ""}` : `<p class="small" style="margin:0">Indique la limite de ta catégorie pour savoir combien perdre, et à quel rythme.</p>`}</div></section>
-      <section class="sec"><h2>Check-list</h2><div class="list">${COMP_LIST.map((t, i) => `<button class="li" data-act="comp-chk" data-v="${i}"><span class="ic" style="--k:${chk[i] ? "var(--tapis)" : "var(--s3)"}">${chk[i] ? I.check : ""}</span><span><b style="font-weight:${chk[i] ? 500 : 600};${chk[i] ? "color:var(--ink3)" : ""}">${esc(t)}</b></span><span></span></button>`).join("")}</div></section>` : `<p class="small" style="margin-top:14px">Indique la date de ta prochaine compét pour voir ta préparation.</p>`}`;
+      <section class="sec"><h2>Check-list</h2><div class="list">${COMP_LIST.map((t, i) => `<button class="li" data-act="comp-chk" data-v="${i}"><span class="ic" style="--k:${chk[i] ? "var(--tapis)" : "var(--s3)"}">${chk[i] ? I.check : ""}</span><span><b style="font-weight:${chk[i] ? 500 : 600};${chk[i] ? "color:var(--ink3)" : ""}">${esc(t)}</b></span><span></span></button>`).join("")}</div></section>` : `<p class="small" style="margin-top:14px">Indique la date de ta prochaine compét pour voir ta préparation.</p>`}
+      <section class="sec"><button class="btn block sec" data-act="go" data-tab="profil" data-sub="jourj">${I.flame}Écran du jour J</button><p class="small">Ton plan de jeu en 3 lignes, et un minuteur qui te guide entre les combats. Tu peux le préparer dès maintenant.</p></section>
+      ${compHistCard()}`;
   }
   else if (s === "fond") {
     const bp = bgPrefs(), cats = ["Légendes", "Japon", "Nature"];
