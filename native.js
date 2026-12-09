@@ -93,11 +93,12 @@ function hkTrend(){
 /* ---------- Réglages de l'app iPhone (Profil) ---------- */
 function nProfileCard(){
   if (!NATIVE) return "";
-  const p = P(), H = DB.health || {}, last = H.d?.[today()] || {};
+  const p = P(), H = DB.health || {}, last = H.d?.[today()] || {}, hasH = !!CP("Health"), hasF = !!CP("Filesystem");
   return `<section class="sec"><h2>App iPhone</h2><div class="card">
-    <div class="field"><label>Santé et Apple Watch</label>${H.on ? `<p class="small" style="margin:0 0 8px">Connecté. Kuzushi lit ton sommeil, ta pesée, ta VFC et ton pouls au repos, et enregistre tes pesées dans Santé.${last.sl ? ` Cette nuit : ${hh(last.sl)}.` : ""}</p><button class="btn sm sec" data-act="hk-sync">Mettre à jour maintenant</button>` : `<p class="small" style="margin:0 0 8px">Ta montre remplit ton bilan du matin (sommeil) et ta pesée, et aide Yagura à repérer la fatigue.</p><button class="btn sm" data-act="hk-connect">Connecter Santé</button>`}</div>
+    ${!hasH ? "" : `<div class="field"><label>Santé et Apple Watch</label>${H.on ? `<p class="small" style="margin:0 0 8px">Connecté. Kuzushi lit ton sommeil, ta pesée, ta VFC et ton pouls au repos, et enregistre tes pesées dans Santé.${last.sl ? ` Cette nuit : ${hh(last.sl)}.` : ""}</p><button class="btn sm sec" data-act="hk-sync">Mettre à jour maintenant</button>` : `<p class="small" style="margin:0 0 8px">Ta montre remplit ton bilan du matin (sommeil) et ta pesée, et aide Yagura à repérer la fatigue.</p><button class="btn sm" data-act="hk-connect">Connecter Santé</button>`}</div>`}
     <div class="field"><label>Rappel du bilan du matin</label>${seg("pf-remind", p.remind || "", [["","Non"],["07:30","7 h 30"],["08:30","8 h 30"],["09:30","9 h 30"]])}</div>
-    <div class="field"><label>Sauvegarde automatique</label><p class="small" style="margin:0 0 8px">Chaque jour, dans Fichiers → Sur mon iPhone → Kuzushi (les 10 dernières).${DB.meta.autoBackup ? ` Dernière : ${esc(fmtDate(DB.meta.autoBackup, {weekday:"long", day:"numeric", month:"long"}))}.` : ""}</p><button class="btn sm sec" data-act="nbackup">Sauvegarder maintenant</button></div>
+    ${!hasF ? "" : `<div class="field"><label>Sauvegarde automatique</label><p class="small" style="margin:0 0 8px">Chaque jour, dans Fichiers → Sur mon iPhone → Kuzushi (les 10 dernières).${DB.meta.autoBackup ? ` Dernière : ${esc(fmtDate(DB.meta.autoBackup, {weekday:"long", day:"numeric", month:"long"}))}.` : ""}</p><button class="btn sm sec" data-act="nbackup">Sauvegarder maintenant</button></div>`}
+    ${hasH && hasF ? "" : `<p class="small" style="margin:0">Santé, vibrations et sauvegarde dans Fichiers arrivent avec la version 1.2 de l'app, à installer avec AltStore depuis ton PC.</p>`}
   </div></section>`;
 }
 
