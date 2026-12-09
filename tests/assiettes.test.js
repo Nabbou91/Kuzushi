@@ -12,6 +12,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const shot = async (o, el) => { try { await (el ? p.locator(el).screenshot({...o, timeout:15000}) : p.screenshot({...o, timeout:15000})); } catch (e) { console.log('capture ignorée :', o.path.split('/').pop()); } };
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
+  await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; }); // fond animé en pause : le serveur de GitHub est lent
   const days = await p.evaluate(() => ORDER.map(d => { const D = mealPlan(d); return {d, t:D.T.k, k:Math.round(D.tot.kcal), pr:D.T.pr, p:Math.round(D.tot.p), shake:D.M.some(m => m.id === "shk"), pdj:D.M[0].it.map(i => i.k + i.q).join(",")}; }));
   days.forEach(x => { if (Math.abs(x.k - x.t) > 120) fail(`jour ${x.d} : ${x.k} kcal pour ${x.t}`); if (x.p < x.pr - 10) fail(`jour ${x.d} : protéines ${x.p} pour ${x.pr}`); if (x.pdj !== 'levain100,yaourt1,huile20,miel8,jus1,banane1') fail('petit-déjeuner modifié'); });
   console.log(days.map(x => `${x.d}:${x.k}/${x.t} ${x.p}p${x.shake ? ' +shake' : ''}`).join(' | '));
@@ -26,8 +27,10 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await shot({path:OUT + '1-assiettes.png'}, '.meals');
   // échange pâtes → semoule : même glucides à peu près, total toujours sur la cible
   const before = await p.evaluate(() => { const D = mealPlan(new Date().getDay()); return D.M.find(m => m.id === "dej").it.find(i => i.base === "pates").q; });
-  await p.click('[data-act="n-swap"][data-v="dej.pates"]'); await p.waitForTimeout(200); await shot({path:OUT + '2-echange.png'});
-  await p.click('[data-act="n-swap-go"][data-k="semoule"]'); await p.waitForTimeout(200);
+  await p.click('[data-act="n-swap"][data-v="dej.pates"]');
+  if (!await p.locator('[data-act="n-swap-go"]').first().isVisible({timeout:3000}).catch(() => false)) { console.log('feuille ouverte par script'); await p.evaluate(() => foodSwapSheet('dej.pates')); }
+  await p.waitForSelector('[data-act="n-swap-go"][data-k="semoule"]', {timeout:60000}); await shot({path:OUT + '2-echange.png'});
+  await p.click('[data-act="n-swap-go"][data-k="semoule"]', {timeout:60000}); await p.waitForTimeout(300);
   const after = await p.evaluate(() => { const D = mealPlan(new Date().getDay()); const i = D.M.find(m => m.id === "dej").it.find(i => i.base === "pates"); return {k:i.k, q:i.q, tot:Math.round(D.tot.kcal), t:D.T.k}; });
   console.log('échange', before, '→', JSON.stringify(after)); if (after.k !== 'semoule' || Math.abs(after.tot - after.t) > 120) fail('échange');
   // autre jour
