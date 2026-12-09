@@ -405,7 +405,6 @@ function renderBilan(){
     <section><h2>Tes progrès</h2><div class="yg-panel">
       ${line("Records", B.rec.length ? esc(B.rec.slice(0, 4).join(", ")) : "aucun cette semaine")}
       ${B.drop.length ? line("En recul", esc(B.drop.slice(0, 3).join(", ")), "deux séances de suite") : ""}
-      ${(t => t ? line(t.n, esc(t.txt), "objectifs de cours") : "")(typeof themeWeekLine === "function" ? themeWeekLine(B.mon) : null)}
       ${line("Muscles sous la cible", esc(B.mus.filter(m => m.prio && m.done < m.lo).map(m => m.n).join(", ") || "aucun"))}
     </div></section>
     <section><h2>Pour la semaine prochaine</h2>

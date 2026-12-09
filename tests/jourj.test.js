@@ -1,4 +1,4 @@
-// Jour J : carte le jour de la compét, plan de jeu, minuteur entre les combats, bilan en 3 questions, thème qui en découle
+// Jour J : carte le jour de la compét, plan de jeu, minuteur entre les combats, bilan en 3 questions
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-J';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, comp:"2026-12-12", compClass:76}, meta:{onboarded:true, hideInstall:true}};
@@ -29,8 +29,6 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.screenshot({path:OUT + '2-bilan.png'});
   await p.click('[data-act="cb-save"]'); await p.waitForTimeout(300);
   const h = await p.evaluate(() => P().compHist); console.log('historique', JSON.stringify(h)); if (h?.[0]?.res !== 'argent' || h[0].w !== 1 || h[0].l !== 1) fail('historique');
-  await p.click('[data-act="cb-theme"]'); await p.waitForTimeout(600);
-  const th = await p.evaluate(() => ({n:themeOf()?.n, o:themeOf()?.o})); console.log('thème', JSON.stringify(th)); if (th.o?.[0] !== 'Sortir de la demi-garde du dessous') fail('thème issu de la compét');
   await p.evaluate(() => { closeSheet(); go("profil", "comp"); }); await p.waitForTimeout(300);
   if (!await p.locator('.ch').count()) fail('compétitions passées');
   await p.locator('.ch').screenshot({path:OUT + '3-histo.png'});

@@ -438,20 +438,7 @@ function onClick(e){
     case "cb-res": sheetState.cb.res = v; setPressed(b); break;
     case "cb-save": { const s = jjState(), F = s?.f || [], g = id => (document.getElementById(id)?.value || "").trim(), work = g("cbq-t");
       (P().compHist ||= []).push({date:today(), res:sheetState.cb.res, won:g("cbq-w"), lost:g("cbq-l"), work, fights:s?.n || 0, w:F.filter(f => f?.r === "w").length, l:F.filter(f => f?.r === "l").length}); persist(); closeSheet(); render();
-      if (work) openSheet(`<h2>En faire ton prochain thème ?</h2><p class="small">« ${esc(work)} » devient l'objectif de tes prochains cours, dans un thème perso que tu peux compléter.</p><button class="btn block" style="margin-top:12px" data-act="cb-theme" data-v="${esc(work)}">Oui, commencer ce thème</button><button class="btn block line" style="margin-top:8px" data-act="close-sheet">Plus tard</button>`);
-      else toast("Bilan enregistré."); break; }
-    case "cb-theme": { themeStart("perso", {n:"Après la compét", o:[v]}); closeSheet(); go("seances", "theme"); setTimeout(themePersoSheet, 300); break; }
-    /* thème du mois */
-    case "th-res": { const d = b.dataset.d, mat = daySess(pd(d).getDay()).filter(s => s.type === "combat"); goalResult(d, v);
-      const auto = !mat.some(s => getLog(d, s.id)); if (auto) matHabit(d, mat.map(s => s.id)); render(); toast(auto ? "Noté, et le cours est enregistré comme d'habitude." : "Noté."); if (typeof nRemind === "function") nRemind(); break; }
-    case "th-change": state.thPick = true; render(); break;
-    case "th-cancel": state.thPick = false; render(); break;
-    case "th-pick": { if (THM()?.id !== k) themeStart(k); state.thPick = false; render(); toast(goalFor(today()) ? `Ce soir au sparring : ${goalFor(today()).t}.` : `Thème : ${themeOf().n}. Ton premier objectif arrive au prochain cours.`); if (typeof nRemind === "function") nRemind(); break; }
-    case "th-perso": themePersoSheet(); break;
-    case "th-perso-save": { const n = (document.getElementById("thq-n")?.value || "").trim(), o = [0, 1, 2, 3, 4, 5].map(i => (document.getElementById("thq-" + i)?.value || "").trim()).filter(Boolean);
-      if (o.length < 2) { toast("Écris au moins deux objectifs."); break; }
-      if (THM()?.id === "perso") { Object.assign(P().theme, {n:n || "Thème perso", o}); persist(); } else themeStart("perso", {n:n || "Thème perso", o});
-      state.thPick = false; closeSheet(); render(); if (typeof nRemind === "function") nRemind(); break; }
+      toast("Bilan enregistré."); break; }
     /* nutrition */
     case "n-dow": state.ndow = +v === new Date().getDay() ? undefined : +v; render(); break;
     case "n-swap": foodSwapSheet(v); break;

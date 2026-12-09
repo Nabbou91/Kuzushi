@@ -32,10 +32,11 @@ const groupOf = k => Object.keys(SWAPS).find(g => SWAPS[g].includes(k));
 const MEALS = [
   {id:"pdj", n:"Petit-déjeuner", h:"Toujours le même", it:[["levain", 100], ["yaourt", 1], ["huile", 20], ["miel", 8], ["jus", 1], ["banane", 1]]},
   {id:"dej", n:"Déjeuner", h:"Le repas avec viande", it:[["pates", 90, 60, 170, 10], ["poulet", 140], ["huile", 5, 5, 20, 5]]},
-  {id:"col", n:"Collation", h:"", it:[["dattes", 4, 0, 10, 1], ["yaourt", 1, 1, 2, 1], ["cacahuete", 0, 0, 40, 10], ["amandes", 0, 0, 30, 15]]},
-  {id:"din", n:"Dîner", h:"Sans viande : œufs", it:[["pdt", 250, 200, 450, 50], ["oeuf", 3, 3, 5, 1], ["fromage", 0, 0, 30, 15], ["thon", 0, 0, 112, 112], ["huile", 5, 5, 20, 5]]}
+  /* Avant le cours : des glucides et un peu de protéines, pas de gras (il ralentit la digestion). Le gras va aux autres repas. */
+  {id:"col", n:"Collation", h:"", it:[["dattes", 4, 0, 10, 1], ["banane", 0, 0, 1, 1], ["yaourt", 1, 1, 2, 1]]},
+  {id:"din", n:"Dîner", h:"Sans viande : œufs", it:[["pdt", 250, 200, 450, 50], ["oeuf", 3, 3, 5, 1], ["fromage", 0, 0, 30, 15], ["thon", 0, 0, 112, 112], ["huile", 5, 5, 20, 5], ["amandes", 0, 0, 30, 15]]}
 ];
-const NSHAKE = [["lait", 300], ["banane", 1], ["cacahuete", 30], ["miel", 15]];
+const NSHAKE = [["lait", 300], ["banane", 1], ["cacahuete", 30, 30, 50, 10], ["miel", 15]];
 const fmac = (k, q) => { const f = FOODS[k], m = f.u ? q : q / 100; return {kcal:f.kcal * m, p:f.p * m, g:f.g * m, l:f.l * m}; };
 const addM = (a, b) => ({kcal:a.kcal + b.kcal, p:a.p + b.p, g:a.g + b.g, l:a.l + b.l});
 const Z = () => ({kcal:0, p:0, g:0, l:0});
@@ -63,7 +64,7 @@ function mealPlanWith(dow, shake){
   const P_ = ["oeuf", "yaourt", "fromage", "thon"];
   for (let n = 0; n < 12 && tot().p < T.pr - 15; n++) if (!bump(lev(i => P_.includes(i.k)).sort((a, b) => P_.indexOf(a.k) - P_.indexOf(b.k)))) break;
   /* puis lipides et glucides, à tour de rôle selon ce qui manque le plus, jusqu'aux calories */
-  const F = lev(i => ["huile", "cacahuete", "amandes"].includes(i.k)), G = lev(i => ["feculent"].includes(groupOf(i.k)) || i.k === "dattes");
+  const F = lev(i => ["huile", "cacahuete", "amandes"].includes(i.k)), G = lev(i => ["feculent"].includes(groupOf(i.k)) || i.k === "dattes" || i.k === "banane");
   for (let n = 0; n < 80; n++) {
     const t = tot(); if (t.kcal >= T.k - 40) break;
     /* On fait monter la portion la moins remplie par rapport à son maximum : tout grossit un peu plutôt qu'un seul plat énorme.
@@ -86,7 +87,7 @@ function mealsCard(){
     <div class="ndays" role="group" aria-label="Jour">${ORDER.map(d => `<button data-act="n-dow" data-v="${d}" aria-pressed="${d === dow}"${d === now ? ' class="td"' : ""}>${DAYN[d].slice(0, 3)}</button>`).join("")}</div>
     <div class="card meals">${D.M.map(m => `<div class="meal"><div class="meal-h"><div><b>${m.n}</b>${m.h ? `<small>${esc(m.h)}</small>` : ""}</div><span>${n0(m.tot.kcal)} kcal · ${r(m.tot.p)} g prot.</span></div>
       <ul>${m.it.map(i => { const g = groupOf(i.k), canSw = m.id !== "pdj" && g; return `<li><span class="q">${esc(qtyShort(i.k, i.q))}</span><span class="f">${esc(FOODS[i.k].u ? (i.q > 1 ? FOODS[i.k].us : FOODS[i.k].u) : FOODS[i.k].n)}${FOODS[i.k].cru ? '<small> cru</small>' : ""}</span>${canSw ? `<button class="sw" data-act="n-swap" data-v="${m.id}.${i.base}" aria-label="Changer ${esc(FOODS[i.k].n)}">${I.swap}</button>` : ""}</li>`; }).join("")}</ul>
-      ${m.id === "col" && !D.M.some(z => z.id === "shk") ? `<p class="small nshake">Pas faim ? Le shake à la place : 300 ml de lait entier, 1 banane, 30 g de beurre de cacahuète, 15 g de miel. Environ 520 kcal en 2 minutes.</p>` : ""}</div>`).join("")}
+      ${m.id === "col" && !D.M.some(z => z.id === "shk") ? `<p class="small nshake">Pas faim ? Garde au moins les dattes et la banane : ce sont elles qui comptent avant le cours. Pas de gras ici, il reste sur l'estomac en sparring.</p>` : ""}</div>`).join("")}
       <div class="meal-t"><span>Total</span><b>${n0(D.tot.kcal)} kcal</b><span>${r(D.tot.p)} g prot. · ${r(D.tot.g)} g gluc. · ${r(D.tot.l)} g lip.</span></div>
       ${ok ? "" : `<p class="small" style="margin:8px 0 0;color:var(--warn-ink)">Écart de ${n0(D.tot.kcal - D.T.k)} kcal avec ta cible : les portions sont au maximum. Ajoute le shake ou un fruit sec.</p>`}
       <p class="small" style="margin:8px 0 0">Légumes à volonté en plus, ils ne comptent presque pas. Touche ⇄ pour changer un aliment, les portions se recalculent.</p>
