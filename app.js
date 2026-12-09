@@ -431,6 +431,17 @@ function onClick(e){
       if (f === "kg") { const art = document.getElementById("ex" + b.dataset.i); if (ex.bar && !art?.querySelector(".barbell")) { render(); break; } const big = art?.querySelector(".load .big"); if (big) big.firstChild.nodeValue = fk(d.kg); const bb = art?.querySelector(".barbell"); if (bb && ex.bar) { const wrap = document.createElement("div"); wrap.innerHTML = barbell(d.kg); bb.nextElementSibling?.remove(); bb.replaceWith(...wrap.childNodes); } }
       break; }
     case "log": logSet(b.dataset.i, +v); break;
+    /* thème du mois */
+    case "th-res": { const d = b.dataset.d, mat = daySess(pd(d).getDay()).filter(s => s.type === "combat"); goalResult(d, v);
+      const auto = !mat.some(s => getLog(d, s.id)); if (auto) matHabit(d, mat.map(s => s.id)); render(); toast(auto ? "Noté, et le cours est enregistré comme d'habitude." : "Noté."); if (typeof nRemind === "function") nRemind(); break; }
+    case "th-change": state.thPick = true; render(); break;
+    case "th-cancel": state.thPick = false; render(); break;
+    case "th-pick": { if (THM()?.id !== k) themeStart(k); state.thPick = false; render(); toast(goalFor(today()) ? `Ce soir au sparring : ${goalFor(today()).t}.` : `Thème : ${themeOf().n}. Ton premier objectif arrive au prochain cours.`); if (typeof nRemind === "function") nRemind(); break; }
+    case "th-perso": themePersoSheet(); break;
+    case "th-perso-save": { const n = (document.getElementById("thq-n")?.value || "").trim(), o = [0, 1, 2, 3, 4, 5].map(i => (document.getElementById("thq-" + i)?.value || "").trim()).filter(Boolean);
+      if (o.length < 2) { toast("Écris au moins deux objectifs."); break; }
+      if (THM()?.id === "perso") { Object.assign(P().theme, {n:n || "Thème perso", o}); persist(); } else themeStart("perso", {n:n || "Thème perso", o});
+      state.thPick = false; closeSheet(); render(); if (typeof nRemind === "function") nRemind(); break; }
     /* nutrition */
     case "n-dow": state.ndow = +v === new Date().getDay() ? undefined : +v; render(); break;
     case "n-swap": foodSwapSheet(v); break;

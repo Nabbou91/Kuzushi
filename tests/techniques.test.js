@@ -18,7 +18,7 @@ const v1 = {v:1, logs:{[d(2) + '_grappling']:{kind:'grappling', date:d(2), rpe:7
   await p.screenshot({path:OUT + '2-tapis.png', fullPage:true}); await ov('tapis');
   console.log('log techs:', await p.evaluate(() => getLog(today(), "grappling").techs.map(id => techOf(id).n)), '| goal', await p.evaluate(() => goalHits(goalNow())));
   await p.click('[data-act="run"]'); await p.waitForTimeout(300); await p.screenshot({path:OUT + '3-warm.png'}); await p.click('#runner [data-act="run-close"] >> nth=0');
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="go"][data-sub="techniques"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => go("seances", "techniques")); await p.waitForTimeout(150);
   await p.screenshot({path:OUT + '4-techs.png', fullPage:true}); await ov('techs');
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(150);
   console.log('tip:', (await p.$$eval('.tips li', e => e.map(x => x.textContent))).find(t => t.includes('revoir')));
