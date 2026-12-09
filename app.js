@@ -440,6 +440,11 @@ function onClick(e){
       (P().compHist ||= []).push({date:today(), res:sheetState.cb.res, won:g("cbq-w"), lost:g("cbq-l"), work, fights:s?.n || 0, w:F.filter(f => f?.r === "w").length, l:F.filter(f => f?.r === "l").length}); persist(); closeSheet(); render();
       toast("Bilan enregistré."); break; }
     /* vidéos */
+    case "v-at": vAt(k, +v); break;
+    case "v-del": VDB.del(k).catch(() => {}).then(() => { delete vMem[k]; vInfo[k] = null; render(); toast("Vidéo retirée du téléphone."); }); break;
+    case "vp-close": { const el = document.getElementById("vplay"); el?.querySelector("video")?.pause(); el?.remove(); break; }
+    case "vp-skip": { const vd = document.querySelector("#vplay video"); if (vd) vd.currentTime = Math.max(0, vd.currentTime + +v); break; }
+    case "vp-rate": { const vd = document.querySelector("#vplay video"); if (!vd) break; vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1; b.textContent = `Vitesse ${String(vd.playbackRate).replace(".", ",")}×`; break; }
     case "vc-open": { const i = +v; state.vOpen = state.vOpen === i ? null : i; if (state.sub?.split(":").length > 2) state.sub = state.sub.split(":").slice(0, 2).join(":"); render(); if (state.vOpen != null) document.getElementById("vc" + i)?.scrollIntoView({block:"start", behavior:"smooth"}); break; }
     case "vt-set": { const T = P().vtest, i = +k; if (T && T.v === v && T.c === i) delete P().vtest; else P().vtest = {v, c:i, since:today()}; persist(); render(); toast(P().vtest ? (goalFor(today()) ? "Ce soir au sparring : " + goalFor(today()).t + "." : "Ça s'affichera avant ton prochain cours.") : "Retiré."); if (typeof nRemind === "function") nRemind(); break; }
     case "vt-res": { const d = b.dataset.d, mat = daySess(pd(d).getDay()).filter(s => s.type === "combat"); goalResult(d, v);
@@ -648,6 +653,7 @@ function onChange(e){
   if (t.id === "progSel") { state.progEx = t.value; render(); return; }
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
+  if (t.dataset.vfile) { const f = t.files?.[0], id = t.dataset.vfile; t.value = ""; if (f) vSave(id, f); return; }
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
   if (t.dataset.draft) { const ex = exByIndex(t.dataset.i), d = state.draft[state.sel + ":" + ex.k]; if (d) { d[t.dataset.draft] = num(t.value); if (t.dataset.draft === "kg") render(); } return; }

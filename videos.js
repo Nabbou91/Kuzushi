@@ -117,13 +117,61 @@ function renderVideo(id, open){
   const T = VT(), oc = open != null ? +open : state.vOpen ?? null;
   view().innerHTML = backTo("seances", "Mes vidéos", "videos") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min</div><h1>${esc(v.n)}</h1></div></header>
     <p class="small" style="margin-top:-6px">${esc(v.d)}</p>
-    <a class="btn sm sec block" href="${vidUrl(v)}" target="_blank" rel="noopener" style="margin-top:6px">${I.play}Ouvrir la vidéo</a>
+    ${vLocalCard(v)}
     <div class="vch">${v.ch.map((c, i) => { const isT = T && T.v === v.id && T.c === i, st = vtStats(v.id, i), on = oc === i;
       return `<article class="card vc${on ? " on" : ""}" id="vc${i}"><button class="vc-h" data-act="vc-open" data-v="${i}" aria-expanded="${on}"><span class="vc-n">${i + 1}</span><span><b>${esc(c.n)}</b><small>${esc(c.pos)} · ${mmss(c.t)}${st.ok + st.tr ? ` · réussi ${st.ok} sur ${st.ok + st.tr}` : ""}${isT ? " · à tester" : ""}</small></span>${I.chev}</button>
       ${on ? `<div class="vc-b"><p class="vc-i">${esc(c.idee)}</p>
-        <ul class="vc-d">${c.det.map(([x, t]) => `<li><a href="${vidUrl(v, t)}" target="_blank" rel="noopener"><span>${esc(x)}</span><i>${mmss(t)}</i></a></li>`).join("")}</ul>
+        <ul class="vc-d">${c.det.map(([x, t]) => `<li><button data-act="v-at" data-k="${v.id}" data-v="${t}"><span>${esc(x)}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>
         ${c.err?.length ? `<div class="vc-e"><span class="eyebrow">À éviter</span>${c.err.map(e => `<p>${esc(e)}</p>`).join("")}</div>` : ""}
         <div class="vc-tst"><span class="eyebrow">À tenter en sparring</span><p>${esc(c.test)}</p>
         <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></div></div>` : ""}</article>`; }).join("")}</div>
     <p class="small">Fiches écrites à partir des sous-titres (${esc(v.lang)}). Touche un détail pour revoir le passage dans la vidéo.</p>`;
+  vLocalCheck(v.id);
+}
+
+/* ---------- La vidéo sur le téléphone ----------
+   Nassim choisit une fois le fichier (depuis Fichiers) : il est gardé dans le stockage de l'app (IndexedDB), sur ce
+   téléphone seulement, jamais sur GitHub. Toucher un détail lance la vidéo dans l'app, à la bonne seconde. */
+const VDB = {
+  open(){ return this.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open("kuzushi-videos", 1); r.onupgradeneeded = () => r.result.createObjectStore("v"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
+  async run(mode, f){ const db = await this.open(); return new Promise((ok, ko) => { const tx = db.transaction("v", mode), q = f(tx.objectStore("v")); tx.oncomplete = () => ok(q?.result); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); }); },
+  get(id){ return this.run("readonly", s => s.get(id)); },
+  put(id, blob){ return this.run("readwrite", s => s.put(blob, id)); },
+  del(id){ return this.run("readwrite", s => s.delete(id)); }
+};
+const vMem = {}, vInfo = {};
+async function vBlob(id){ if (vMem[id]) return vMem[id]; try { const b = await VDB.get(id); if (b) vMem[id] = b; return b || null; } catch { return null; } }
+async function vLocalCheck(id){ const b = await vBlob(id), had = vInfo[id]; vInfo[id] = b ? {size:b.size, saved:!vMem[id]?.temp} : null;
+  if (JSON.stringify(had) !== JSON.stringify(vInfo[id]) && state.sub?.startsWith("video:" + id)) render(); }
+const mb = n => n >= 1e9 ? f1(n / 1e9) + " Go" : Math.round(n / 1e6) + " Mo";
+function vLocalCard(v){
+  const inf = vInfo[v.id];
+  return `<div class="card vloc">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ce téléphone</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
+      <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo du téléphone</button>`
+    : `<b>Regarder dans l'app</b><small>Télécharge la vidéo sur ton PC, mets-la sur ton iPhone (Fichiers ou iCloud Drive), puis choisis-la ici une fois. Elle reste sur ce téléphone.</small>
+      <label class="btn sm block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`}</div>`;
+}
+async function vSave(id, file){
+  toast("Enregistrement de la vidéo…", null, null, 60000);
+  try { await VDB.put(id, file); vMem[id] = file; toast("Vidéo enregistrée sur ce téléphone."); }
+  catch { vMem[id] = file; file.temp = true; toast("Stockage plein : la vidéo marche jusqu'à la fermeture de l'app."); }
+  await vLocalCheck(id); render();
+}
+async function vAt(id, t){
+  const v = vidOf(id), b = await vBlob(id);
+  if (!b) { openSheet(`<h2>Avance à ${mmss(t)}</h2><p class="small">Le passage commence à ${mmss(t)} dans la vidéo. Pour la lancer directement au bon moment, choisis une fois le fichier vidéo en haut de cette page.</p>
+    <a class="btn block sec" style="margin-top:12px" href="${vidUrl(v, t)}" target="_blank" rel="noopener">Ouvrir sur Bilibili</a>`); return; }
+  vPlayer(v, b, t);
+}
+function vPlayer(v, blob, t){
+  document.getElementById("vplay")?.remove();
+  const url = (vPlayer.urls ||= {})[v.id] ||= URL.createObjectURL(blob), ch = v.ch.filter(c => c.t <= t).pop();
+  const el = document.createElement("div"); el.id = "vplay"; el.className = "vplay";
+  el.innerHTML = `<div class="vp-top"><span>${esc(ch ? ch.n : v.n)}</span><button class="vp-x" data-act="vp-close" aria-label="Fermer">${I.close || "×"}</button></div>
+    <video src="${url}" controls playsinline preload="auto"></video>
+    <div class="vp-bar"><button data-act="vp-skip" data-v="-10">−10 s</button><button data-act="vp-skip" data-v="-3">−3 s</button><button data-act="vp-rate">Vitesse 1×</button><button data-act="vp-skip" data-v="10">+10 s</button></div>`;
+  document.body.appendChild(el);
+  const vd = el.querySelector("video"), go_ = () => { try { vd.currentTime = Math.max(0, t - 2); } catch {} vd.play().catch(() => {}); };
+  if (vd.readyState >= 1) go_(); else vd.addEventListener("loadedmetadata", go_, {once:true});
+  vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true});
 }
