@@ -159,7 +159,9 @@ function gSay(m){ gState.msg = m; gTick(); }
 async function gRun(){
   if (gState.busy || !gJob()) return; gState.busy = true; gState.err = null;
   try {
-    let J = gJob(); J.req ||= {}; J.t0 ||= Date.now(); if (J.req.main?.st === "err") delete J.req.main; gSave(J);
+    let J = gJob(); J.req ||= {}; J.t0 ||= Date.now(); if (J.req.main?.st === "err") delete J.req.main;
+    /* Analyse commencée avec la 2.37.1 : ses fiches sont gardées, seule la suite repart */
+    if (J.draft && !J.req.main) { J.req.main = {st:"done"}; J.rap ||= {lignes:[], vu:[]}; delete J.proc; } gSave(J);
     if (J.fid && !J.fileUri) await gVideo(gSay);
     if (!J.dur && !gJob().probed) { gSay("Mesure de la durée de la vidéo…"); const d = await gProbeDur(gJob()); gSave({...gJob(), dur:d || null, probed:true}); }
     for (;;) {
