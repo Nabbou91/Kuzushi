@@ -901,7 +901,12 @@ body.sbar::after{content:"";position:fixed;left:0;right:0;top:0;height:42px;z-in
 /* ---------- Étude d'une fiche (2.33) : extrait en boucle au-dessus, fiche dessous ---------- */
 .vstudy{position:fixed;left:0;right:0;top:0;z-index:20;background:#000;color:#eee;padding-top:var(--safe-t);box-shadow:0 10px 30px -14px rgba(0,0,0,.6)}
 .vstudy video{display:block;width:100%;aspect-ratio:16/9;max-height:38vh;background:#000;object-fit:contain}
-.vs-prog{height:3px;background:rgba(255,255,255,.14)}.vs-prog i{display:block;height:100%;background:var(--tapis);transform-origin:0 50%;transform:scaleX(0)}
+.vs-scrub{position:relative;height:30px;margin:-6px 0 -10px;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));touch-action:none;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent}
+.vs-track{position:relative;flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18);transition:height .15s}
+.vs-fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--f,0) * 100%);border-radius:2px;background:var(--tapis)}
+.vs-knob{position:absolute;top:50%;left:calc(var(--f,0) * 100%);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .15s}
+.vs-scrub.on .vs-track{height:6px}.vs-scrub.on .vs-knob{transform:scale(1.35)}
+.vs-scrub:focus-visible{outline:2px solid var(--tapis);outline-offset:-2px}
 .vs-bar{display:grid;grid-template-columns:44px 52px repeat(3,minmax(0,1fr)) 44px;gap:6px;padding:8px max(10px,env(safe-area-inset-right,0px)) 4px max(10px,env(safe-area-inset-left,0px))}
 .vs-bar button{height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:600 14px var(--t);display:grid;place-items:center;cursor:pointer;padding:0}
 .vs-bar button svg{width:18px;height:18px}.vs-bar .vs-pp{background:#fff;color:#000}
@@ -1005,3 +1010,15 @@ body.studying .peek{display:none}
 .ga-bar{position:relative}.ga-bar.live::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,#fff 45%,transparent),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:gashine 1.6s linear infinite}
 @keyframes gashine{from{background-position:-40% 0}to{background-position:140% 0}}
 @media (prefers-reduced-motion:reduce){.ga-spin,.ga-bar.live::after{animation:none}}
+/* ---------- Quiz (2.38) ---------- */
+.qz-card{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.qz-card>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.qz-card b{font-size:17px}.qz-card small{font-size:13px;color:var(--ink2)}.qz-card>svg{width:16px;height:16px;color:var(--ink3)}
+.qz-q{font-size:22px;line-height:1.25;text-wrap:balance}
+.qz-opts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.qz-o{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:500 15px/1.4 var(--t);cursor:pointer}
+.qz-o>span{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font:700 12px var(--t);color:var(--ink2)}
+.qz-o.ok{border-color:var(--tapis);background:color-mix(in srgb,var(--tapis) 14%,var(--s1))}.qz-o.ok>span{background:var(--tapis);color:#fff}
+.qz-o.no{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--s1))}.qz-o.no>span{background:var(--warn);color:#fff}
+.qz-o.off{opacity:.55}.qz-o:disabled{cursor:default}
+.qz-why{margin-top:12px;display:flex;flex-direction:column;gap:6px}.qz-why b{font-size:16px}.qz-why p{margin:0;font-size:15px;line-height:1.4}
+.qz-score{display:flex;flex-direction:column;align-items:center;gap:4px;margin:8px 0 4px;text-align:center}.qz-score b{font:800 44px var(--t);color:var(--tapis)}.qz-score span{font-size:15px;color:var(--ink2)}

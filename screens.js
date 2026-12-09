@@ -859,6 +859,7 @@ function renderEcole(){
   if (s === "analyse") return renderAnalyse();
   if (s === "techniques") return renderTechs();
   if (s === "claude") return renderClaude();
+  if (s === "quiz") return renderQuiz();
   if (s.startsWith("edit:")) { const [, id, i] = s.split(":"); return renderEdit(id, i); }
   if (s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
   if (s.startsWith("fiche:")) { const [, id, i] = s.split(":"); return renderFiche(id, i); }

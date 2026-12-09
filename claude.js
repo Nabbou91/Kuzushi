@@ -7,11 +7,12 @@ const rawOf = async id => { try { return await VDB.get(id, "raw"); } catch { ret
 const CL_RULES = `Tu es un excellent professeur de grappling. Tu reçois la source exacte d'un cours vidéo : tout ce que dit l'instructeur (texte d'origine et traduction), seconde par seconde, et ce que montrent les images. Écris les fiches de révision de ce cours, en français, pour l'app Kuzushi.
 
 Ce qui compte :
-1. Pédagogie : un découpage clair en fiches (une technique, une situation ou une idée par fiche), regroupées en chapitres ("chap"), un objectif net ("idee"), des étapes dans l'ordre où on les exécute, à l'impératif, courtes.
-2. Le cours entier : relie ce qui va ensemble, même éloigné dans la vidéo (une sortie montrée plus loin qui répond à un problème vu plus tôt va dans "next" ou "react" de la fiche concernée, avec la seconde dans "det" si c'est un geste).
-3. Fidélité absolue : chaque détail vient de la source. Pour chaque détail de "det", donne la seconde de la ligne de la source d'où il vient, et sa nature : "dit" (l'instructeur le dit), "vu" (dans les observations d'images). Si tu ajoutes une explication à toi pour faire comprendre, mets "deduit" : l'app l'affichera comme telle. N'ajoute aucun grip, détail de position, réaction ou enchaînement qui n'est pas dans la source.
-4. Ce qui est incertain dans la source va dans "doute", avec la seconde.
-5. Garde le terme anglais courant entre parenthèses. N'écris pas les rubriques vides. "test" : un point concret à tenter au prochain sparring.
+1. Pédagogie : un découpage clair en fiches (une technique, une situation ou une idée par fiche), regroupées en chapitres ("chap"), un objectif net ("idee" : ce que la technique permet et quand l'utiliser), des étapes dans l'ordre où on les exécute, à l'impératif, courtes.
+2. Fiches détaillées : une fiche doit permettre de refaire la technique sans revoir la vidéo. Reprends tous les détails de la source, un par ligne : mains, pieds, genoux, hanches, tête, direction, angle, timing, pression, sensations. Ne résume pas, ne fusionne pas deux consignes en une (souvent 8 à 20 lignes dans "det"). Range les prises dans "grip", les appuis et déplacements dans "appui", ce sur quoi l'instructeur insiste dans "ctrl", les erreurs dans "err".
+3. Le cours entier : relie ce qui va ensemble, même éloigné dans la vidéo (une sortie montrée plus loin qui répond à un problème vu plus tôt va dans "next" ou "react" de la fiche concernée, avec la seconde dans "det" si c'est un geste).
+4. Fidélité absolue : chaque détail vient de la source. Pour chaque détail de "det", donne la seconde de la ligne de la source d'où il vient, et sa nature : "dit" (l'instructeur le dit), "vu" (dans les observations d'images). Si tu ajoutes une explication à toi pour faire comprendre, mets "deduit" : l'app l'affichera comme telle. N'ajoute aucun grip, détail de position, réaction ou enchaînement qui n'est pas dans la source.
+5. Ce qui est incertain dans la source va dans "doute", avec la seconde.
+6. Garde le terme anglais courant entre parenthèses. N'écris pas les rubriques vides. "test" : un point concret à tenter au prochain sparring.
 
 Réponds avec un seul bloc JSON, exactement de cette forme :
 {"kuzushi":"cours","n":"…","a":"…","dur":0,"disc":"…","d":"…","termes":[{"terme":"…","fr":"…"}],

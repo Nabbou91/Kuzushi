@@ -31,7 +31,7 @@ const GRULES = `Règles :
 2. Chaque détail indique sa source : "dit" (l'instructeur le dit) ou "vu" (seulement visible à l'image, sans ambiguïté). Ce qui est incertain va dans "doute", jamais ailleurs, toujours avec la seconde.
 3. En français, fidèle au sens. Garde le terme anglais courant entre parenthèses : « crochet sous l'aisselle (underhook) ».
 4. Une fiche = une séquence enseignée d'un bloc (technique, situation, idée). "t" = seconde de début dans la vidéo. Fiches dans l'ordre, noms tous différents, courts. "chap" : le chapitre du cours (même nom pour les fiches d'un même chapitre).
-5. "det" : étapes et détails, chacun avec la seconde où il est dit ou montré. Phrases courtes, à l'impératif pour un geste. "grip" : prises et contrôles ; "appui" : appuis, déplacements, transferts de poids ; seulement s'ils sont dits ou clairement montrés.
+5. Fiches détaillées : une fiche doit permettre de refaire la technique sans revoir la vidéo. "det" = toutes les étapes et tous les détails donnés, dans l'ordre d'exécution, un par ligne, chacun avec sa seconde : placement des mains, des pieds, des genoux, des hanches, de la tête, direction et angle, timing, pression, ce qu'on regarde ou ce qu'on sent. Phrases courtes, à l'impératif pour un geste. Ne résume pas : un détail donné par l'instructeur = une ligne (souvent 8 à 20 lignes par fiche). "grip" : prises et contrôles ; "appui" : appuis, déplacements, transferts de poids ; "ctrl" : les points sur lesquels l'instructeur insiste ; seulement s'ils sont dits ou clairement montrés.
 6. N'écris pas les rubriques vides. "test" : un seul point concret à tenter au prochain sparring, tiré de ce que dit l'instructeur.
 Toutes les secondes comptent depuis le début de la vidéo entière.`;
 const gPrompt1 = () => `Tu regardes un cours vidéo de grappling (JJB, no-gi, lutte) pour en faire des fiches de révision dans l'app Kuzushi. Écoute l'instructeur et regarde les démonstrations.
@@ -215,7 +215,7 @@ async function gRun(){
 }
 async function gPublish(){
   const J = gJob();
-  const c = {...J.draft, id:J.fid || J.draft.id, raw:!!J.rap?.lignes?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
+  const c = {...J.draft, id:J.reid || J.fid || J.draft.id, raw:!!J.rap?.lignes?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
   if (J.rap?.lignes?.length) await VDB.put(c.id, {rap:{lignes:J.rap.lignes.sort((a, b) => a.s - b.s), vu:J.rap.vu.sort((a, b) => a.s - b.s)}, gemini:J.draft, at:today()}, "raw").catch(() => {});
   const stay = state.tab === "ecole" && state.sub === "analyse";
   gSave({...gJob(), published:true, cid:c.id, pubCh:JSON.stringify(c.ch)});
@@ -275,6 +275,16 @@ function gNew(url){
   gSave({url:`https://www.youtube.com/watch?v=${id}`, yt:id, at:Date.now()}); closeSheet(); go("ecole", "analyse"); gRun(); return null;
 }
 /* Un fichier choisi sur le téléphone : gardé ici (lecture hors ligne), envoyé à Google pour l'analyse */
+/* Refaire l'analyse d'un cours (consigne plus détaillée, ou première analyse ratée) : même cours, progression gardée */
+async function gRedo(id){
+  const v = vidOf(id); if (!v) return;
+  if (!gemKey()) return toast("Ajoute d'abord ta clé Gemini gratuite : Profil › Clé Gemini.");
+  if (gJob()) return toast("Une analyse est déjà en cours : attends qu'elle finisse ou abandonne-la.");
+  if (v.yt) gSave({url:`https://www.youtube.com/watch?v=${v.yt}`, yt:v.yt, at:Date.now(), reid:id});
+  else { const b = await vBlob(id); if (!b) return toast("Choisis d'abord le fichier vidéo de ce cours sur le téléphone : il est envoyé à Google pour l'analyse.");
+    gSave({fid:id, name:v.n, size:b.size, at:Date.now(), reid:id}); }
+  closeSheet(); go("ecole", "analyse"); gRun();
+}
 async function gNewFile(file){
   if (!gemKey()) { toast("Ajoute d'abord ta clé Gemini gratuite : Profil › Clé Gemini."); return; }
   if (gJob()) { toast("Une analyse est déjà en cours : attends qu'elle finisse ou abandonne-la."); return; }

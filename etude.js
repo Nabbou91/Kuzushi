@@ -29,7 +29,7 @@ function renderFiche(id, i){
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
     ${has ? "" : vLocalCard(v)}
     <div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
-      <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>
+      <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>
       <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${typeof memText === "function" && memText(k) ? esc(memText(k)) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
       <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]], `data-k="${esc(k)}"`)}</div></div>
     ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
@@ -72,12 +72,13 @@ async function vStudySync(){
     vsClose(); el = document.createElement("div"); el.id = "vstudy"; el.className = "vstudy" + (kind === "yt" ? " is-yt" : "");
     const media = kind === "file" ? `<video src="${(vPlayer.urls ||= {})[r.v.id] ||= URL.createObjectURL(blob)}" playsinline preload="auto"></video>` : `<div class="vs-yt"><div id="vs-ytp"></div></div>`;
     el.innerHTML = `${media}
-      <div class="vs-prog" aria-hidden="true"><i></i></div>
+      <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div>
       <div class="vs-bar"><button data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button>
         <button data-act="vs-loop" aria-pressed="true">Boucle</button><button data-act="vs-rate">1×</button><button data-act="vs-full" aria-pressed="false">Entière</button>
         ${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}</button>` : `<span></span>`}</div>
       <div class="vs-time"><span class="vs-t">0:00</span><span class="vs-seg"></span><button data-act="vs-adj">Ajuster</button></div>`;
     document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
+    vsScrubBind(el.querySelector(".vs-scrub"));
     if (kind === "file") { VS.vd = el.querySelector("video");
       VS.vd.addEventListener("click", () => vsToggle());
       VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
@@ -131,12 +132,27 @@ function vsToggle(){ const vd = VS.vd; if (!vd) return; if (vd.paused) { if (!VS
 /* La fin de l'extrait est surveillée à chaque image affichée : timeupdate ne passe que 4 fois par seconde, la boucle déborderait. */
 function vsTick(){
   const vd = VS.vd; if (!vd || !vd.isConnected) return;
-  if (!vd.paused && !VS.full && vd.currentTime >= VS.e - .04) { if (VS.loop) { vd.currentTime = VS.s; VS.loops++; } else { vd.pause(); vd.currentTime = VS.e - .05; } }
-  const el = document.getElementById("vstudy");
-  if (el) { const span = Math.max(.1, VS.e - VS.s), f = VS.full ? vd.currentTime / (vd.duration || 1) : (vd.currentTime - VS.s) / span;
-    el.querySelector(".vs-prog i").style.transform = `scaleX(${clamp(f, 0, 1)})`;
-    const tx = mmss(Math.floor(vd.currentTime)); if (el._t !== tx) { el._t = tx; el.querySelector(".vs-t").textContent = tx; } }
-  requestAnimationFrame(vsTick);
+  if (!VS.drag && !vd.paused && !VS.full && vd.currentTime >= VS.e - .04) { if (VS.loop) { vd.currentTime = VS.s; VS.loops++; } else { vd.pause(); vd.currentTime = VS.e - .05; } }
+  vsDraw(); requestAnimationFrame(vsTick);
+}
+/* La barre : l'extrait (ou la vidéo entière en mode « Entière »), avec un curseur qu'on fait glisser au doigt */
+const vsRange = () => VS.full ? [0, VS.vd?.duration || VS.e] : [VS.s, VS.e];
+function vsDraw(){
+  const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;
+  const [a, b] = vsRange(), t = VS.drag ? VS.dragT : vd.currentTime, f = clamp((t - a) / Math.max(.1, b - a), 0, 1);
+  el.style.setProperty("--f", f);
+  const tx = mmss(Math.floor(t)); if (el._t !== tx) { el._t = tx; el.querySelector(".vs-t").textContent = tx; el.querySelector(".vs-scrub")?.setAttribute("aria-valuetext", tx); }
+}
+function vsScrubBind(sc){
+  if (!sc) return; let was = false, last = 0;
+  const at = ev => { const r = sc.getBoundingClientRect(), [a, b] = vsRange(); return a + clamp((ev.clientX - r.left) / Math.max(1, r.width), 0, 1) * (b - a); };
+  const seek = t => { try { VS.vd.currentTime = t; } catch {} };
+  sc.addEventListener("pointerdown", ev => { if (!VS.vd) return; ev.preventDefault(); try { sc.setPointerCapture(ev.pointerId); } catch {}
+    VS.drag = true; sc.classList.add("on"); was = !VS.vd.paused; VS.vd.pause(); VS.dragT = at(ev); seek(VS.dragT); vsDraw(); });
+  sc.addEventListener("pointermove", ev => { if (!VS.drag) return; VS.dragT = at(ev); const now = performance.now(); if (now - last > 90) { last = now; seek(VS.dragT); } vsDraw(); });
+  const up = ev => { if (!VS.drag) return; VS.dragT = at(ev); seek(VS.dragT); VS.drag = false; sc.classList.remove("on"); if (was) VS.vd.play().catch(() => {}); vsUi(); };
+  sc.addEventListener("pointerup", up); sc.addEventListener("pointercancel", up);
+  sc.addEventListener("keydown", ev => { if (!VS.vd || !["ArrowLeft", "ArrowRight"].includes(ev.key)) return; ev.preventDefault(); const [a, b] = vsRange(); seek(clamp(VS.vd.currentTime + (ev.key === "ArrowLeft" ? -5 : 5), a, b)); });
 }
 function vsUi(){
   const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;

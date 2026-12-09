@@ -447,6 +447,14 @@ function onClick(e){
     case "v-at": vAt(k, +v); break;
     case "fk-at": fkAt(k, +v); break;
     case "c-add": courseAddSheet(); break;
+    case "qz-open": qzSheet(k || null); break;
+    case "g-redo": openSheet(`<h2>Refaire l'analyse ?</h2><p class="small">Gemini repasse la vidéo avec la consigne détaillée et remplace les fiches de ce cours. Tes notes, statuts et révisions suivent. Les corrections faites à la main sur ce cours seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="g-redo-go" data-k="${esc(k)}">Refaire l'analyse</button>`); break;
+    case "g-redo-go": gRedo(k); break;
+    case "qz-scope": state.qzScope = v; qzSheet(state.qzId); break;
+    case "qz-n": state.qzN = +v; setPressed(b); break;
+    case "qz-go": { const Z = qzStart(state.qzScope || "etudiees", state.qzId, state.qzN || 10); closeSheet(); if (!Z) { toast("Pas assez de fiches pour un quiz ici : il en faut au moins 4 avec du contenu."); break; } go("ecole", "quiz"); break; }
+    case "qz-pick": qzPick(+v); break;
+    case "qz-next": qzNext(); break;
     case "cl-open": claudeSheet(k); break;
     case "cl-copy": { const t = sheetState.dossier || ""; try { navigator.clipboard.writeText(t).then(() => toast("Dossier copié : colle-le dans Claude."), () => toast("Copie refusée par le navigateur.")); } catch { toast("Copie impossible ici."); } break; }
     case "cl-read": claudeRead($("#cl-txt")?.value || "").then(err => { if (err) { const e = $("#cl-err"); if (e) e.textContent = err; } }); break;
