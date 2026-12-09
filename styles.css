@@ -993,3 +993,15 @@ body.studying .peek{display:none}
 .ed{display:flex;flex-direction:column;gap:12px}.ed-ta{font-size:15px}
 .src-l{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.4}
 .src-l li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:start}.src-l small{display:block;color:var(--ink3);font-size:13px;margin-top:2px}.src-l b{font-weight:500}
+/* ---------- Analyse en direct (2.37.2) ---------- */
+.ga-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ga-steps li{display:flex;gap:10px;align-items:flex-start;font:600 15px/1.35 var(--t);color:var(--ink3)}
+.ga-steps li.run,.ga-steps li.done{color:var(--ink)}.ga-steps li.err{color:var(--warn-ink)}
+.ga-steps small{display:block;font:400 13px var(--t);color:var(--ink2);margin-top:1px}.ga-steps small b{font-weight:600;font-variant-numeric:tabular-nums}
+.ga-ic{width:22px;height:22px;flex:0 0 auto;display:grid;place-items:center;color:var(--tapis)}.ga-ic svg{width:18px;height:18px}.ga-steps li.err .ga-ic{color:var(--warn)}
+.ga-dot{width:8px;height:8px;border-radius:50%;background:var(--s3)}
+.ga-spin{width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--tapis) 25%,transparent);border-top-color:var(--tapis);animation:gaspin .9s linear infinite}
+@keyframes gaspin{to{transform:rotate(360deg)}}
+.ga-bar{position:relative}.ga-bar.live::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,#fff 45%,transparent),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:gashine 1.6s linear infinite}
+@keyframes gashine{from{background-position:-40% 0}to{background-position:140% 0}}
+@media (prefers-reduced-motion:reduce){.ga-spin,.ga-bar.live::after{animation:none}}

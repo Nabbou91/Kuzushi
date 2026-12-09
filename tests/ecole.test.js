@@ -21,9 +21,9 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
     if (u.includes('/upload-session/')) { M.chunks.push([+r.headers()['x-goog-upload-offset'], r.headers()['x-goog-upload-command'], r.postDataBuffer()?.length]);
       return json(/finalize/.test(r.headers()['x-goog-upload-command']) ? {file:{name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'PROCESSING', mimeType:'video/webm'}} : {}); }
     if (u.endsWith('/v1beta/files/abc')) return json({name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'ACTIVE', mimeType:'video/webm'});
-    if (r.method() === 'POST') { const v = JSON.parse(r.postData()).input[0]; M.uri = v.uri;
-      const out = !v.processing ? COURSE : v.processing.fps === 1 ? {lignes:[{s:5, dit:"钩子放在大腿下", fr:"Crochets sous les cuisses"}, {s:35, dit:"抬腿", fr:"Lève la jambe"}], vu:[{s:8, texte:"Dos rond"}]} : null;
-      if (!out) return json({error:{message:'Resource exhausted'}}, 429);
+    if (r.method() === 'POST') { const body = JSON.parse(r.postData()), v = body.input[0], txt = body.input[1].text; M.uri = v.uri;
+      if (/Voici les fiches/.test(txt)) return json({id:'v', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify({ch:COURSE.ch})}]}]});
+      const out = !/Tu transcris/.test(txt) ? COURSE : {lignes:[{s:5, dit:"钩子放在大腿下", fr:"Crochets sous les cuisses"}, {s:35, dit:"抬腿", fr:"Lève la jambe"}], vu:[{s:8, texte:"Dos rond"}]};
       return json({id:'x', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify(out)}]}]}); }
     return json({error:{message:'?'}}, 404);
   });
@@ -40,7 +40,7 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
   await p.click('[data-act="c-add"] >> nth=0'); await p.waitForSelector('input[data-gfile]', {state:'attached'}); await p.waitForTimeout(600);
   await shot({path:OUT + '0-ajouter.png'});
   await p.locator('input[data-gfile]').setInputFiles(__dirname + '/clip-test.webm');
-  await p.waitForFunction(() => !gJob() && (P().courses || []).length, null, {timeout:90000}).catch(() => fail('analyse du fichier jamais terminée'));
+  await p.waitForFunction(() => !gJob() && (P().courses || []).length, null, {timeout:90000}).catch(async () => { fail('analyse du fichier jamais terminée'); console.log('état', JSON.stringify(await p.evaluate(() => ({j:gJob(), st:gState}))).slice(0, 1200)); });
   const C = await p.evaluate(async () => { const c = P().courses[0]; return {c, vid:!!(await VDB.get(c.id)), raw:!!(await VDB.get(c.id, 'raw'))}; });
   const size = fs.statSync(__dirname + '/clip-test.webm').size;
   console.log('fichier', JSON.stringify({id:C.c.id, src:C.c.src, disc:C.c.disc, termes:C.c.termes, chunks:M.chunks, size, vid:C.vid, raw:C.raw, uri:M.uri}));

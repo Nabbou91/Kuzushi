@@ -461,7 +461,7 @@ function onClick(e){
     case "g-studio-copy": { const t = gStudioText(); try { navigator.clipboard.writeText(t).then(() => toast("Consigne copiée."), () => toast("Copie refusée : sélectionne le texte à la main.")); } catch { toast("Copie impossible ici."); } break; }
     case "g-new": { const err = gNew($("#g-url")?.value || ""); if (err) { const e = $("#g-err"); if (e) e.innerHTML = esc(err); } break; }
     case "g-retry": gState.err = null; gRun(); render(); break;
-    case "g-skip": { const J = gJob(); if (J) { J.skip = true; gSave(J); } toast("Les fiches seront publiées sans vérification de près."); break; }
+    case "g-skip": { const J = gJob(); if (J) { J.skip = true; gSave(J); } toast(J?.published ? "Vérification de près arrêtée : les fiches restent telles quelles." : "Les fiches seront publiées sans vérification de près."); if (!gState.busy) gRun(); break; }
     case "g-abort": gSave(null); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
     case "g-key-save": { const k = ($("#g-key")?.value || "").trim(); if (!/^(AQ\.|AIza)[\w.-]{25,200}$/.test(k)) { toast("Cette clé ne ressemble pas à une clé Gemini : elle commence par AQ. (ou AIza pour les anciennes)."); break; } gemSetKey(k); render(); toast("Clé enregistrée sur ce téléphone."); if (gJob()) gRun(); break; }
     case "g-key-del": gemSetKey(""); render(); toast("Clé retirée."); break;

@@ -41,11 +41,12 @@ const gPromptR = (a, b) => `Tu transcris un passage d'un cours vidéo de grappli
 "lignes" : tout ce que dit l'instructeur, phrase par phrase, dans l'ordre, sans rien résumer ni sauter : "s" la seconde (depuis le début de la vidéo entière), "dit" le texte dans la langue d'origine, "fr" sa traduction française fidèle (garde le terme anglais courant entre parenthèses).
 "vu" : ce que montrent les images et que l'instructeur ne dit pas (position des mains, des pieds, des hanches, changements de position), seulement ce qui est visible sans ambiguïté, avec la seconde.
 N'invente rien. Si un mot est inaudible, écris [inaudible].`;
-const gPrompt2 = f => `Voici la fiche que tu as écrite pour ce passage de la vidéo (le passage seul t'est montré, image par image). Revois-le attentivement.
-Corrige les secondes des détails pour qu'elles tombent sur le moment exact. Retire ce que le passage ne montre pas et que l'instructeur ne dit pas. Ce qui reste incertain passe dans "doute". N'ajoute que ce que tu vois ou entends clairement.
+const gPromptV = (a, b, F) => `Voici les fiches que tu as écrites pour le passage de ${a} s à ${b} s de la vidéo. Revois ce passage attentivement, image par image.
+Pour chaque fiche : corrige les secondes des détails pour qu'elles tombent sur le moment exact, retire ce que le passage ne montre pas et que l'instructeur ne dit pas, passe dans "doute" ce qui reste incertain. N'ajoute que ce que tu vois ou entends clairement. Garde exactement le même nom ("n") et la même seconde de début ("t") pour chaque fiche.
 ${GRULES}
-Fiche : ${JSON.stringify(f)}
-Rends la fiche corrigée, au même format, avec le même nom ("n") et la même seconde de début ("t").`;
+Fiches : ${JSON.stringify(F)}`;
+const GVERIF = {type:"object", properties:{ch:{type:"array", items:GFICHE}}, required:["ch"]};
+const gRange = (a, b) => `\n\nNe traite que le passage de ${a} s à ${b} s de la vidéo (de ${mmss(a)} à ${mmss(b)}).`;
 
 /* ---------- Appel ----------
    L'interaction tourne en arrière-plan chez Google ; on interroge jusqu'au résultat. */
@@ -58,6 +59,7 @@ async function gFetch(url, opt = {}){
   const msg = j?.error?.message || "";
   if (/ACCESS_TOKEN_TYPE_UNSUPPORTED/.test(JSON.stringify(j || ""))) throw new GemErr("Google refuse ce type de clé pour l'instant (souci connu de certaines clés AQ.). Supprime-la dans AI Studio, crée-en une nouvelle et colle-la dans Profil › Clé Gemini.", "key");
   if (r.status === 400 && /api key|API_KEY/i.test(msg) || r.status === 401 || r.status === 403) throw new GemErr("La clé Gemini est refusée. Vérifie-la dans Profil › Clé Gemini.", "key");
+  if (r.status === 400 && /processing/i.test(msg)) throw new GemErr(msg, "proc");
   if (r.status === 429) throw new GemErr("Quota gratuit du jour atteint chez Google. Réessaie demain : ce qui est fait est gardé.", "quota");
   if (r.status === 404) throw new GemErr(msg || "Modèle introuvable.", "model");
   throw new GemErr(msg ? `Google a répondu : ${msg.slice(0, 200)}` : `Erreur ${r.status} chez Google.`, "http");
@@ -118,67 +120,151 @@ async function gVideo(say){
   }
   return {type:"video", uri:J.fileUri, mime_type:J.mime || "video/mp4"};
 }
-const gPause = () => new Promise(ok => setTimeout(ok, 4000)); /* le niveau gratuit limite le nombre de demandes par minute */
-/* Une demande, reprise si l'app a été fermée pendant qu'elle tournait chez Google */
-async function gAsk(slot, input, schema, onTick){
-  let j = gJob()[slot] ? await gFetch(`${GEM_URL}/${encodeURIComponent(gJob()[slot])}`).catch(() => null) : null;
-  if (!j) { j = await gStart(input, schema); gSave({...gJob(), [slot]:j.id}); }
-  const t = await gWait(j, onTick); gSave({...gJob(), [slot]:null}); return gJson(t);
+/* ---------- Le travail ----------
+   Tout ce qui peut partir tout de suite part tout de suite, en parallèle, en arrière-plan chez Google :
+   les fiches (vidéo entière) et la source mot à mot (par tranches de 30 min). Ces demandes continuent même app fermée.
+   Quand les fiches sont là, la vérification de près part à son tour (par tranches de 10 min). L'app n'a besoin d'être
+   ouverte qu'un instant entre deux vagues : à chaque ouverture, elle relève ce qui est fini et lance la suite.
+   Découpage d'un passage : d'abord avec images serrées, puis sans, puis par simple consigne si Google refuse. */
+const RSLICE = 1800, VSLICE = 600, RONE = 2400;
+const PROC = [p => ({type:"static", ...p}), ({fps, ...p}) => ({type:"static", ...p}), ({fps, start_offset, end_offset}) => ({type:"static", start_offset:start_offset + "s", end_offset:end_offset + "s"})];
+const gState = {busy:false, msg:"", err:null, ready:{}};
+const gWaitMs = ms => new Promise(ok => setTimeout(ok, ms));
+/* Durée avant les fiches, pour lancer la source en même temps : fichier lu sur place, ou lecteur YouTube caché */
+async function gProbeDur(J){
+  if (J.fid) { const b = await vBlob(J.fid); if (!b) return null; const vd = document.createElement("video"); vd.preload = "metadata"; vd.muted = true; vd.src = URL.createObjectURL(b);
+    const d = await new Promise(ok => { vd.onloadedmetadata = () => ok(vd.duration); vd.onerror = () => ok(null); setTimeout(() => ok(null), 8000); }); URL.revokeObjectURL(vd.src); return Number.isFinite(d) && d > 0 ? Math.round(d) : null; }
+  if (J.yt) { try { const YT = await Promise.race([ytLoad(), gWaitMs(8000).then(() => null)]); if (!YT) return null; const box = document.createElement("div"); box.style.cssText = "position:fixed;left:-9999px;width:2px;height:2px"; const h = document.createElement("div"); box.appendChild(h); document.body.appendChild(box);
+    const d = await new Promise(ok => { const pl = new YT.Player(h, {videoId:J.yt, width:2, height:2, playerVars:{playsinline:1, mute:1, controls:0}, events:{onReady(){ ok(pl.getDuration()); }, onError(){ ok(null); }}}); setTimeout(() => ok(null), 10000); }); box.remove(); return d > 0 ? Math.round(d) : null; } catch { return null; } }
+  return null;
 }
-
-/* ---------- Le travail, étape par étape, repris s'il a été coupé ----------
-   1. (fichier) envoi · 2. fiches · 3. rapport brut, par tranches de 30 min · 4. vérification de près · 5. publication */
-const gState = {busy:false, msg:"", err:null};
-const RSLICE = 1800;
-async function gRun(){
-  if (gState.busy) return; if (!gJob()) return; gState.busy = true; gState.err = null;
-  const say = m => { gState.msg = m; if (state.sub === "analyse") render(); };
-  try {
-    let J = gJob();
-    if (!J.draft) {
-      const vp = await gVideo(say);
-      say("Gemini regarde la vidéo et écoute l'instructeur. Compte 1 à 5 minutes : tu peux laisser l'app ouverte en fond.");
-      const o = await gAsk("iid", [vp, {type:"text", text:gPrompt1()}], GCOURS, () => say(gState.msg));
-      const r = o && courseParse(JSON.stringify({...o, kuzushi:"cours"}));
-      if (!r || r.err) throw new GemErr("La réponse de Gemini n'a pas pu être lue" + (r?.err ? ` : ${r.err}` : "."), "parse");
-      gSave({...gJob(), draft:r.course, i:0, ri:0, rap:{lignes:[], vu:[]}});
+/* Lance une demande. Avec un passage : essaie les façons de découper que Google accepte, et retient la bonne. */
+async function gLaunch(key, text, schema, clip){
+  for (;;) {
+    let J = gJob(); const vp = await gVideo(gSay), mode = J.proc || 0;
+    const part = clip && mode < PROC.length ? {...vp, processing:PROC[mode](clip)} : vp, txt = clip && mode >= PROC.length ? text + gRange(clip.start_offset, clip.end_offset) : text;
+    try { const r = await gStart([part, {type:"text", text:txt}], schema); J = gJob(); J.req[key] = {id:r.id, st:"run", at:Date.now()}; gSave(J);
+      if (r.status && !["in_progress", "requires_continuation"].includes(r.status)) gState.ready[key] = r; /* déjà fini : pas besoin de redemander */
+      return; }
+    catch (e) {
+      if (e.code === "proc" && clip && mode < PROC.length) { gSave({...gJob(), proc:mode + 1}); continue; }
+      J = gJob(); const q = J.req[key] || {};
+      if (e.code === "quota") { J.req[key] = {st:"wait", at:Date.now() + 45000, n:(q.n || 0) + 1}; if (J.req[key].n > 6) J.req[key] = {st:"err", msg:"quota du jour atteint"}; gSave(J); return; }
+      if (e.code === "key" || e.code === "net" || e.code === "upload") throw e;
+      J.req[key] = {st:"err", msg:e.message}; gSave(J); return;
     }
-    /* Rapport brut : ce qui est dit et ce qui se voit, tranche par tranche, sans résumé */
-    J = gJob();
-    while (!J.skipR && J.ri * RSLICE < J.draft.dur) {
-      const a = J.ri * RSLICE, b = Math.min(J.draft.dur, a + RSLICE), nb = Math.ceil(J.draft.dur / RSLICE);
-      say(`Rapport mot à mot : tranche ${J.ri + 1} sur ${nb} (${mmss(a)} à ${mmss(b)}).`);
-      try { const vp = await gVideo(say);
-        const o = await gAsk("rid", [{...vp, processing:{type:"static", fps:1, start_offset:a, end_offset:b}}, {type:"text", text:gPromptR(a, b)}], GRAPPORT);
-        J = gJob(); if (o) { const ok = x => Number.isFinite(+x.s) && +x.s >= a - 2 && +x.s <= b + 2;
+  }
+}
+function gSay(m){ gState.msg = m; gTick(); }
+async function gRun(){
+  if (gState.busy || !gJob()) return; gState.busy = true; gState.err = null;
+  try {
+    let J = gJob(); J.req ||= {}; J.t0 ||= Date.now(); if (J.req.main?.st === "err") delete J.req.main; gSave(J);
+    if (J.fid && !J.fileUri) await gVideo(gSay);
+    if (!J.dur && !gJob().probed) { gSay("Mesure de la durée de la vidéo…"); const d = await gProbeDur(gJob()); gSave({...gJob(), dur:d || null, probed:true}); }
+    for (;;) {
+      J = gJob(); if (!J) return;
+      const dur = J.dur || J.draft?.dur;
+      /* 1re vague : fiches + source mot à mot */
+      if (!J.req.main) { gSay("Envoi de la demande à Gemini…"); await gLaunch("main", gPrompt1(), GCOURS); continue; }
+      if (dur && !J.rN) { const n = dur <= RONE ? 1 : Math.ceil(dur / RSLICE); gSave({...gJob(), rN:n, rap:gJob().rap || {lignes:[], vu:[]}}); continue; }
+      for (let k = 0; J.rN && k < J.rN; k++) { const q = J.req["r" + k];
+        if (!q || (q.st === "wait" && Date.now() > q.at)) { const a = J.rN === 1 ? 0 : k * RSLICE, b = J.rN === 1 ? dur : Math.min(dur, a + RSLICE); gSay(`Lancement de la source mot à mot (${k + 1} sur ${J.rN})…`);
+          await gLaunch("r" + k, gPromptR(a, b), GRAPPORT, J.rN === 1 ? null : {start_offset:a, end_offset:b}); await gWaitMs(1500); J = gJob(); } }
+      /* 2e vague : vérification de près, quand les fiches sont là */
+      if (J.draft && !J.skip && !J.vN) { const n = Math.ceil(J.draft.dur / VSLICE); gSave({...gJob(), vN:n}); continue; }
+      for (let k = 0; J.draft && !J.skip && J.vN && k < J.vN; k++) { const q = J.req["v" + k], a = k * VSLICE, b = Math.min(J.draft.dur, a + VSLICE), F = J.draft.ch.filter(c => c.t >= a && c.t < b);
+        if (!F.length) { if (!q) { J.req["v" + k] = {st:"done"}; gSave(J); } continue; }
+        if ((J.proc || 0) >= PROC.length) { if (!q) { J.req["v" + k] = {st:"err", msg:"découpage refusé par Google"}; gSave(J); } continue; }
+        if (!q || (q.st === "wait" && Date.now() > q.at)) { gSay(`Lancement de la vérification de près (${k + 1} sur ${J.vN})…`); await gLaunch("v" + k, gPromptV(a, b, F), GVERIF, {start_offset:a, end_offset:b, fps:2}); await gWaitMs(1500); J = gJob(); } }
+      /* Relève de tout ce qui tourne chez Google */
+      const run = Object.entries(J.req).filter(([, q]) => q.st === "run");
+      for (const [key, q] of run) {
+        let r = gState.ready[key]; delete gState.ready[key];
+        if (!r) try { r = await gFetch(`${GEM_URL}/${encodeURIComponent(q.id)}`); } catch (e) { if (e.code === "key") throw e;
+          /* Google ne retrouve plus la demande (ou réseau) : après 5 essais, la partie est notée comme ratée */
+          J = gJob(); const f = (J.req[key].fails || 0) + 1; J.req[key] = f >= 5 ? {st:"err", msg:e.message} : {...J.req[key], fails:f}; gSave(J); continue; }
+        J = gJob(); J.last = Date.now();
+        if (["in_progress", "requires_continuation"].includes(r?.status)) { gSave(J); continue; }
+        if (r?.status !== "completed") { J.req[key] = {st:"err", msg:"Google n'a pas pu traiter cette partie"}; gSave(J); continue; }
+        const o = gJson(gText(r));
+        if (key === "main") { const c = o && courseParse(JSON.stringify({...o, kuzushi:"cours"}));
+          if (!c || c.err) { J.req.main = {st:"err", msg:"réponse illisible"}; gSave(J); throw new GemErr("La réponse de Gemini pour les fiches n'a pas pu être lue. Réessaie.", "parse"); }
+          J.draft = {...c.course, dur:J.dur || c.course.dur}; }
+        else if (key[0] === "r" && o) { const k = +key.slice(1), a = J.rN === 1 ? -1e9 : k * RSLICE - 2, b = J.rN === 1 ? 1e9 : (k + 1) * RSLICE + 2, ok = x => Number.isFinite(+x.s) && +x.s >= a && +x.s <= b;
+          J.rap ||= {lignes:[], vu:[]};
           J.rap.lignes.push(...(o.lignes || []).filter(ok).map(x => ({s:Math.round(+x.s), dit:String(x.dit || "").slice(0, 600), fr:String(x.fr || "").slice(0, 600)})));
           J.rap.vu.push(...(o.vu || []).filter(ok).map(x => ({s:Math.round(+x.s), texte:String(x.texte || "").slice(0, 400)}))); }
-      } catch (e) { if (e.code === "quota") { J = {...gJob(), skipR:true, skip:true, note:"Quota du jour atteint : rapport incomplet, fiches de la première passe gardées."}; gSave(J); break; } if (e.code !== "fail" && e.code !== "parse") throw e; J = gJob(); }
-      J.ri++; gSave(J); if (J.ri * RSLICE < J.draft.dur) await gPause();
+        else if (key[0] === "v" && o?.ch && J.draft) { o.ch.forEach(f => { const i = J.draft.ch.findIndex(c => c.n === f.n); if (i < 0) return; const old = J.draft.ch[i];
+            const r2 = courseParse(JSON.stringify({kuzushi:"cours", n:"x", dur:J.draft.dur, ch:[{...f, t:old.t, n:old.n}]}));
+            if (r2 && !r2.err) { J.draft.ch[i] = {...r2.course.ch[0], t:old.t, n:old.n, ...(old.chap && !r2.course.ch[0].chap ? {chap:old.chap} : {})}; J.draft.checked = (J.draft.checked || 0) + 1; } }); }
+        J.req[key] = {st:"done", at:Date.now()}; gSave(J);
+      }
+      J = gJob();
+      if (J.req.main?.st === "err") throw new GemErr(`Les fiches n'ont pas pu être faites (${J.req.main.msg}). Réessaie.`, "fail");
+      const fin = k => ["done", "err"].includes(J.req[k]?.st), rKeys = ["main", ...Array.from({length:J.rN || 0}, (_, k) => "r" + k)], vKeys = J.skip ? [] : Array.from({length:J.vN || 0}, (_, k) => "v" + k);
+      /* Fiches et source prêtes : le cours est publié tout de suite, on peut réviser pendant la vérification de près */
+      if (!J.published && J.draft && J.rN && rKeys.every(fin)) { await gPublish(); continue; }
+      if (J.published && (J.skip || J.vN) && vKeys.every(fin)) return gFinish();
+      gSay(gStatus(J)); await gWaitMs(3000);
     }
-    /* Vérification de près, séquence par séquence, 3 images par seconde */
-    J = gJob();
-    while (!J.skip && J.i < J.draft.ch.length) {
-      const c = J.draft.ch[J.i], end = J.draft.ch[J.i + 1]?.t ?? J.draft.dur;
-      say(`Vérification de près : fiche ${J.i + 1} sur ${J.draft.ch.length}, « ${c.n} ».`);
-      await gPause();
-      try { const vp = await gVideo(say);
-        const o = await gAsk("vid", [{...vp, processing:{type:"static", fps:3, start_offset:Math.max(0, c.t), end_offset:Math.max(c.t + 5, end)}}, {type:"text", text:gPrompt2(c)}], GFICHE);
-        const r = o && courseParse(JSON.stringify({kuzushi:"cours", n:"x", dur:J.draft.dur, ch:[{...o, t:c.t, n:c.n}]}));
-        J = gJob(); if (r && !r.err) { J.draft.ch[J.i] = {...r.course.ch[0], t:c.t, n:c.n, ...(c.chap && !r.course.ch[0].chap ? {chap:c.chap} : {})}; J.draft.checked = (J.draft.checked || 0) + 1; }
-      } catch (e) { if (e.code === "quota") { J = {...gJob(), skip:true, note:"Vérification de près arrêtée : quota du jour atteint. Les fiches de la première passe sont gardées."}; gSave(J); break; } if (e.code !== "fail" && e.code !== "parse") throw e; J = gJob(); }
-      J.i++; gSave(J);
-    }
-    /* Publication : le cours, et à part, le rapport brut (la source, pour Claude et pour revenir au texte) */
-    J = gJob();
-    const c = {...J.draft, id:J.fid || J.draft.id, raw:!!J.rap?.lignes?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini",
-      ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
-    if (J.rap?.lignes?.length) await VDB.put(c.id, {rap:J.rap, gemini:J.draft, at:today()}, "raw").catch(() => {});
-    gSave(null); gState.busy = false; coursePublish(c);
-    toast(`${c.ch.length} fiches prêtes${J.note ? ". " + J.note : J.draft.checked ? `, ${J.draft.checked} vérifiées de près` : ""}.`, null, null, 6000);
-    return;
   } catch (e) { gState.err = e.message || "Erreur inattendue."; gState.code = e.code; }
-  gState.busy = false; if (state.sub === "analyse") render();
+  finally { gState.busy = false; gTick(); }
+}
+async function gPublish(){
+  const J = gJob();
+  const c = {...J.draft, id:J.fid || J.draft.id, raw:!!J.rap?.lignes?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
+  if (J.rap?.lignes?.length) await VDB.put(c.id, {rap:{lignes:J.rap.lignes.sort((a, b) => a.s - b.s), vu:J.rap.vu.sort((a, b) => a.s - b.s)}, gemini:J.draft, at:today()}, "raw").catch(() => {});
+  const stay = state.tab === "ecole" && state.sub === "analyse";
+  gSave({...gJob(), published:true, cid:c.id, pubCh:JSON.stringify(c.ch)});
+  vSync(); courseSave(c, VIDEOS.find(v => v.id === c.id)); if (stay) render();
+  toast(`${c.ch.length} fiches prêtes : tu peux déjà réviser. La vérification de près continue.`, "Voir", () => go("ecole", "video:" + c.id), 7000);
+}
+/* Vérification terminée : les fiches vérifiées remplacent celles de la première passe, sauf si tu les as corrigées entre-temps */
+function gFinish(){
+  const J = gJob(), v = vidOf(J.cid), errs = Object.values(J.req).filter(q => q.st === "err").length;
+  gSave(null); gState.busy = false;
+  if (v && J.draft.checked && JSON.stringify(v.ch) === J.pubCh) { const {local, over, ...base} = v; courseSave({...base, ch:J.draft.ch}, v); }
+  if (state.tab === "ecole" && state.sub === "analyse") go("ecole", v ? "video:" + v.id : null);
+  toast(J.draft.checked ? `${J.draft.checked} fiche${J.draft.checked > 1 ? "s" : ""} vérifiée${J.draft.checked > 1 ? "s" : ""} de près${errs ? `, ${errs} partie${errs > 1 ? "s" : ""} sans vérification (quota ou refus de Google)` : ""}.` : "Analyse terminée.", null, null, 6000);
+}
+/* ---------- Ce que l'écran montre, en direct ---------- */
+const gAgo = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`; };
+function gSteps(J){
+  const st = k => J.req?.[k]?.st, group = (p, n) => { const L = Array.from({length:n || 0}, (_, k) => st(p + k)); return {n:n || 0, done:L.filter(x => x === "done").length, err:L.filter(x => x === "err").length}; };
+  const R = group("r", J.rN), V = group("v", J.vN), out = [];
+  if (J.fid) out.push({n:"Envoi de la vidéo à Google", s:J.fileUri ? "done" : "run"});
+  out.push({n:"Gemini regarde la vidéo et écrit les fiches", s:st("main") === "done" ? "done" : st("main") === "err" ? "err" : J.req?.main ? "run" : "todo", since:J.req?.main?.at});
+  out.push({n:`Source mot à mot${R.n > 1 ? ` (${R.done} sur ${R.n})` : ""}`, s:!R.n ? "todo" : R.done + R.err === R.n ? (R.err === R.n ? "err" : "done") : "run", since:J.req?.r0?.at});
+  out.push({n:J.published ? "Fiches publiées : tu peux réviser" : "Publication des fiches", s:J.published ? "done" : "todo"});
+  if (!J.skip) out.push({n:`Vérification de près${V.n > 1 ? ` (${V.done} sur ${V.n})` : ""}`, s:!V.n ? "todo" : V.done + V.err === V.n ? (V.err === V.n ? "err" : "done") : "run", since:J.req?.v0?.at});
+  return out;
+}
+const gStatus = J => { const s = gSteps(J).find(x => x.s === "run"); return s ? s.n + "…" : "Préparation…"; };
+function gPct(J){ const S = gSteps(J), w = x => x.s === "done" || x.s === "err" ? 1 : x.s === "run" ? .35 : 0; return S.reduce((a, x) => a + w(x), 0) / S.length; }
+/* Toutes les secondes, sans redessiner l'écran : temps écoulé, dernière nouvelle de Google, étape en cours */
+function gTick(){
+  if (state.tab !== "ecole" || state.sub !== "analyse") return;
+  const J = gJob(), el = document.querySelector(".ga"); if (!J || !el) return;
+  if (el.dataset.sig !== JSON.stringify([gSteps(J), !!gState.err])) return render();
+  el.querySelectorAll("[data-since]").forEach(x => { x.textContent = gAgo(+x.dataset.since); });
+  const L = el.querySelector(".ga-last"); if (L) L.textContent = J.last ? `Dernière nouvelle de Google : il y a ${gAgo(J.last)}` : "En attente de la première réponse de Google";
+  el.querySelector(".ga-bar i").style.transform = `scaleX(${gState.err ? 0 : gPct(J)})`;
+}
+setInterval(gTick, 1000);
+function renderAnalyse(){
+  const J = gJob(), B = backTo("ecole", "École");
+  if (!J) { view().innerHTML = B + H("Aucune analyse en cours", "Colle un lien YouTube ou choisis une vidéo : École › Ajouter un cours."); return; }
+  if (!gState.busy && !gState.err) setTimeout(gRun, 0);
+  const S = gSteps(J), sig = JSON.stringify([S, !!gState.err]), ic = {done:I.check, err:I.close || "×", run:'<i class="ga-spin"></i>', todo:'<i class="ga-dot"></i>'};
+  view().innerHTML = B + H("Analyse du cours", J.draft ? esc(J.draft.n) : J.yt ? "Vidéo YouTube" : esc(J.name || "Fichier vidéo")) + `
+    <div class="card ga" data-sig="${esc(sig)}">${J.yt ? `<img class="ga-th" src="https://i.ytimg.com/vi/${esc(J.yt)}/hqdefault.jpg" alt="" onerror="this.remove()">` : ""}
+      <div class="ga-bar${S.some(x => x.s === "run") && !gState.err ? " live" : ""}"><i style="transform:scaleX(${gState.err ? 0 : gPct(J)})"></i></div>
+      <ol class="ga-steps">${S.map(x => `<li class="${x.s}"><span class="ga-ic">${ic[x.s]}</span><span>${esc(x.n)}${x.s === "run" && x.since ? `<small>depuis <b data-since="${x.since}">${gAgo(x.since)}</b></small>` : x.s === "err" ? `<small>n'a pas abouti</small>` : ""}</span></li>`).join("")}</ol>
+      ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p><button class="btn block" data-act="g-retry">Réessayer</button>${gState.code === "key" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="gemini">Vérifier ma clé</button>` : ""}`
+        : `<p class="small ga-last">${J.last ? `Dernière nouvelle de Google : il y a ${gAgo(J.last)}` : "En attente de la première réponse de Google"}</p>${J.published ? `<button class="btn block" data-act="go" data-tab="ecole" data-sub="video:${esc(J.cid)}">Voir les fiches</button>` : ""}${J.draft && !J.skip ? `<button class="btn block line" style="margin-top:8px" data-act="g-skip">${J.published ? "Arrêter la vérification de près" : "Garder les fiches sans vérifier de près"}</button>` : ""}`}
+      <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
+    <p class="small">Les demandes tournent chez Google, même app fermée : tu peux partir. En revenant, l'app récupère ce qui est fini : les fiches sont publiées dès qu'elles sont prêtes, la vérification de près les met à jour ensuite. Les points incertains restent marqués « à vérifier ».</p>`;
 }
 function gNew(url){
   const id = ytId(url); if (!id) return "Ce n'est pas un lien de vidéo YouTube (youtube.com/watch?v=… ou youtu.be/…). Pour Bilibili : télécharge la vidéo et choisis le fichier juste en dessous.";
@@ -197,19 +283,6 @@ async function gNewFile(file){
   gSave({fid, name:file.name.replace(/\.[^.]+$/, ""), size:file.size, at:Date.now()}); closeSheet(); go("ecole", "analyse"); gRun();
 }
 /* ---------- Écrans ---------- */
-function renderAnalyse(){
-  const J = gJob(), B = backTo("ecole", "École");
-  if (!J) { view().innerHTML = B + H("Aucune analyse en cours", "Colle un lien YouTube dans Mes vidéos › Ajouter un cours."); return; }
-  if (!gState.busy && !gState.err) gRun();
-  const n = J.draft?.ch.length || 0, nb = J.draft ? Math.ceil(J.draft.dur / RSLICE) : 1, pct = !J.draft ? .12 : .25 + .3 * Math.min(1, (J.ri || 0) / nb) + .45 * (J.i || 0) / Math.max(1, n);
-  view().innerHTML = B + H("Analyse du cours", J.draft ? esc(J.draft.n) : J.yt ? "Vidéo YouTube" : esc(J.name || "Fichier vidéo")) + `
-    <div class="card ga">${J.yt ? `<img class="ga-th" src="https://i.ytimg.com/vi/${esc(J.yt)}/hqdefault.jpg" alt="" onerror="this.remove()">` : ""}
-      <div class="ga-bar"><i style="transform:scaleX(${gState.err ? 0 : pct})"></i></div>
-      ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p><button class="btn block" data-act="g-retry">Réessayer</button>${gState.code === "key" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="gemini">Vérifier ma clé</button>` : ""}`
-        : `<p class="ga-msg">${esc(gState.msg || "Préparation…")}</p>${J.draft && !J.skip ? `<button class="btn block line" data-act="g-skip">Garder les fiches sans vérifier de près</button>` : ""}`}
-      <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
-    <p class="small">Tout se passe chez Google : tu peux fermer l'app, l'analyse reprend à la réouverture. Les points incertains resteront marqués « à vérifier » dans les fiches.</p>`;
-}
 function renderGemKey(){
   const k = gemKey();
   view().innerHTML = backTo("profil", "Profil") + H("Clé Gemini", "Pour analyser un cours à partir d'un lien YouTube. Gratuite, sans carte bancaire.") + `

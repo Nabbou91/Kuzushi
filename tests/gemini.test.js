@@ -23,15 +23,18 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
     const r = route.request(), json = (o, status = 200) => route.fulfill({status, headers:{...cors, 'content-type':'application/json'}, body:JSON.stringify(o)});
     if (r.method() === 'OPTIONS') return route.fulfill({status:204, headers:cors});
     if (r.headers()['x-goog-api-key'] !== KEY) return json({error:{message:'API key not valid'}}, 400);
-    if (r.method() === 'POST') { M.posts++; const body = JSON.parse(r.postData()); M.lastModel = body.model; const v = body.input[0];
-      if (!v.processing) { M.mainPosts = (M.mainPosts || 0) + 1; if (v.uri !== 'https://www.youtube.com/watch?v=dQw4w9WgXcQ') return json({error:{message:'bad uri'}}, 400); return json({id:'main', status:'in_progress'}); }
-      if (v.processing.fps === 1) { M.rap = (M.rap || 0) + 1; M.rapRange = [v.processing.start_offset, v.processing.end_offset]; return json({id:'rap', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify({lignes:[{s:20, dit:"Grab the pants low", fr:"Saisis le pantalon en bas"}, {s:130, dit:"Drag the leg across", fr:"Tire la jambe en travers"}, {s:9999, dit:"hors tranche", fr:"x"}], vu:[{s:40, texte:"Pied sur la hanche"}]})}]}]}); }
-      M.verif++; if (M.verif >= 2) return json({error:{message:'Resource exhausted'}}, 429);
-      return json({id:'v1', status:'in_progress'}); }
+    if (r.method() === 'POST') { M.posts++; const body = JSON.parse(r.postData()); M.lastModel = body.model; const v = body.input[0], txt = body.input[1].text;
+      if (/Tu transcris/.test(txt)) { M.rap = (M.rap || 0) + 1; M.rapProc = v.processing || null; return json({id:'rap', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify({lignes:[{s:20, dit:"Grab the pants low", fr:"Saisis le pantalon en bas"}, {s:130, dit:"Drag the leg across", fr:"Tire la jambe en travers"}], vu:[{s:40, texte:"Pied sur la hanche"}]})}]}]}); }
+      if (/Voici les fiches que tu as écrites/.test(txt)) { M.verif = (M.verif || 0) + 1;
+        /* Google refuse le découpage avec images serrées (l'erreur vue sur l'iPhone) : l'app doit réessayer sans */
+        if (v.processing?.fps) { M.procRefused = (M.procRefused || 0) + 1; return json({error:{message:"Invalid input at 'input[0].processing'."}}, 400); }
+        M.verifProc = v.processing; return json({id:'v1', status:'in_progress'}); }
+      M.mainPosts = (M.mainPosts || 0) + 1; if (v.uri !== 'https://www.youtube.com/watch?v=dQw4w9WgXcQ') return json({error:{message:'bad uri'}}, 400); return json({id:'main', status:'in_progress'}); }
     const id = r.url().split('/').pop();
     if (id === 'main') { M.mainGets++; if (M.hold || M.mainGets < 2) return json({id:'main', status:'in_progress'});
       return json({id:'main', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:'```json\n' + JSON.stringify(COURSE) + '\n```'}]}]}); }
-    if (id === 'v1') return json({id:'v1', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify({...COURSE.ch[0], det:[{texte:"Saisis le bas de la jambe, au niveau de la cheville", seconde:22}], doute:[]})}]}]});
+    if (id === 'v1' && M.holdV) return json({id:'v1', status:'in_progress'});
+    if (id === 'v1') return json({id:'v1', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify({ch:[{...COURSE.ch[0], det:[{texte:"Saisis le bas de la jambe, au niveau de la cheville", seconde:22, source:"dit"}], doute:[]}]})}]}]});
     return json({error:{message:'?'}}, 404);
   });
   await ctx.route('https://www.youtube.com/iframe_api', route => route.fulfill({status:200, contentType:'text/javascript', body:YT_MOCK}));
@@ -59,14 +62,24 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   M.hold = true;
   await p.fill('#g-url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s'); await p.click('[data-act="g-new"]'); await p.waitForTimeout(1500);
   if (await p.evaluate(() => state.sub) !== 'analyse') fail('écran d\'analyse'); await shot({path:OUT + '2-analyse.png'}); await ov('analyse');
+  const live1 = await p.evaluate(() => document.querySelector('[data-since]')?.textContent); await p.waitForTimeout(2100); const live2 = await p.evaluate(() => document.querySelector('[data-since]')?.textContent);
+  console.log('temps écoulé', live1, '→', live2); if (!live1 || live1 === live2) fail('pas de retour en direct pendant l\'analyse');
+  if (await p.locator('.ga-steps li.run').count() < 1) fail('étape en cours non affichée');
   // fermeture de l'app pendant l'analyse : reprise sans relancer une nouvelle analyse
   await p.reload(); await p.waitForTimeout(1200);
   const postsBefore = M.posts; M.hold = false;
   await p.evaluate(() => go("seances", "analyse"));
-  await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(() => fail('analyse jamais terminée'));
+  M.holdV = true;
+  await p.waitForFunction(() => gJob()?.published, null, {timeout:60000}).catch(() => fail('fiches jamais publiées avant la vérification'));
+  const early = await p.evaluate(() => ({n:(P().courses || []).length, job:!!gJob(), card:document.querySelector('.ga')?.innerText || ''}));
+  console.log('publiées avant la vérification', JSON.stringify({n:early.n, job:early.job})); if (early.n !== 1 || !early.job || !/Fiches publiées/.test(early.card)) fail('fiches pas disponibles pendant la vérification');
+  await shot({path:OUT + '4-publiees.png'});
+  M.holdV = false;
+  await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(async () => { fail('analyse jamais terminée'); console.log('état', JSON.stringify(await p.evaluate(() => ({j:gJob(), st:gState}))).slice(0, 1500)); });
   await p.waitForTimeout(500);
   if (M.mainPosts !== 1) fail('analyse relancée au lieu de reprise : ' + M.mainPosts + ' demandes principales');
-  if (M.rap !== 1 || JSON.stringify(M.rapRange) !== '[0,600]') fail('rapport mot à mot : ' + M.rap + ' ' + JSON.stringify(M.rapRange));
+  if (M.rap !== 1 || M.rapProc) fail('source mot à mot : ' + M.rap + ' ' + JSON.stringify(M.rapProc));
+  if (!M.procRefused || !M.verifProc || M.verifProc.fps || M.verifProc.start_offset !== 0 || M.verifProc.end_offset !== 600) fail('repli quand Google refuse le découpage : ' + JSON.stringify([M.procRefused, M.verifProc]));
   const RAW = await p.evaluate(async () => { const c = P().courses[0]; const r = await VDB.get(c.id, 'raw'); return r && {n:r.rap.lignes.length, vu:r.rap.vu.length, raw:c.raw}; });
   console.log('source gardée', JSON.stringify(RAW)); if (!RAW || RAW.n !== 2 || RAW.vu !== 1 || !RAW.raw) fail('source mot à mot gardée');
   const C = await p.evaluate(() => (P().courses || [])[0]);
@@ -84,6 +97,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   if (L.loops < 1 || L.t < 119.9 || L.t > 123.1) fail('boucle sur YouTube');
   await p.click('[data-act="vs-rate"]'); if (await p.evaluate(() => VS.vd.playbackRate) !== .5) fail('vitesse YouTube');
   await shot({path:OUT + '3-lecteur.png'});
+  const pd = await p.evaluate(() => gProbeDur({yt:'dQw4w9WgXcQ'})); console.log('durée mesurée', pd); if (pd !== 600) fail('durée YouTube mesurée avant les fiches');
   // partage : le lien YouTube voyage avec les fiches
   const sh = await p.evaluate(id => { const v = vidOf(id); const {local, added, ...c} = v; return courseParse(JSON.stringify({kuzushi:"cours", valide:true, ...c})).course; }, C.id);
   if (sh.yt !== 'dQw4w9WgXcQ') fail('lien YouTube perdu au partage');
