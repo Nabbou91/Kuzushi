@@ -890,7 +890,3 @@ body[data-yg="1"] #aura{display:none}
 /* (2.28.2) Barre flottante plus basse : juste au-dessus de la barre d'accueil d'iOS, comme les apps d'Apple */
 .tabbar{bottom:max(8px,calc(var(--safe-b) - 12px))}
 .timer{bottom:calc(var(--tab-h) + max(8px,calc(var(--safe-b) - 12px)) + 16px)}
-/* App de l'écran d'accueil (barre d'état « black-translucent ») : l'heure est toujours blanche ; sur fond clair, on
-   assombrit légèrement la zone de la barre d'état pour qu'elle reste lisible. */
-@media (prefers-color-scheme:light){body.webclip:not(.bg-dark)::before{background:linear-gradient(rgba(28,28,36,.5),rgba(28,28,36,.38))}}
-:root[data-theme="light"] body.webclip:not(.bg-dark)::before{background:linear-gradient(rgba(28,28,36,.5),rgba(28,28,36,.38))}

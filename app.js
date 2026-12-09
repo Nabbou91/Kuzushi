@@ -268,7 +268,7 @@ function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh
   const gap = g > 0 && g < 140 ? g : 0; document.documentElement.style.setProperty("--vgap", gap + "px");
   /* iOS (bug WebKit 301994) laisse une bande de 59 points sous la page dans l'app de l'écran d'accueil. Seul le fond de la
      page (html) s'y dessine : bg.js y prolonge la scène, la barre d'onglets reste flottante au-dessus. */
-  document.body?.classList.toggle("band", gap > 0); document.body?.classList.toggle("webclip", sa && !NATIVE); if (typeof bgBand === "function") bgBand(); }
+  document.body?.classList.toggle("band", gap > 0); if (typeof bgBand === "function") bgBand(); }
 fitGap(); addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
 const exByIndex = i => exsToday(cs(), cur())[+i];
 function quickSave(){
