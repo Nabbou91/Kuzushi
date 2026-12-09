@@ -1,0 +1,66 @@
+/* ============================== CORRIGER UNE FICHE À LA MAIN ==============================
+   Toutes les fiches se corrigent, celles livrées avec l'app comprises (une copie corrigée remplace l'original,
+   qui revient si on retire la copie). Une ligne par élément ; les détails commencent par leur temps : « 1:25 Tête basse ».
+   « (vu) » ou « (déduit) » en fin de ligne marque un détail vu à l'image ou déduit. */
+const tParse = x => { const m = String(x || "").trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/); return m ? (+(m[1] || 0)) * 3600 + +m[2] * 60 + +m[3] : /^\d+$/.test(String(x || "").trim()) ? +x : null; };
+const tFmt = s => s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : mmss(s);
+const linesOf = a => (a || []).join("\n");
+const timedOf = a => (a || []).map(([t, s, src]) => `${s != null ? tFmt(s) + " " : ""}${t}${src === "vu" ? " (vu)" : src === "deduit" ? " (déduit)" : ""}`).join("\n");
+function timedParse(txt, needTime){
+  const out = [], bad = [];
+  String(txt || "").split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+    const m = l.match(/^((?:\d+:)?\d{1,2}:\d{2})\s+(.+)$/), src = /\((vu|déduit|deduit)\)\s*$/i.exec(l);
+    let text = (m ? m[2] : l).replace(/\s*\((vu|déduit|deduit)\)\s*$/i, "").trim(), s = m ? tParse(m[1]) : null;
+    if (needTime && s == null) { bad.push(l); return; }
+    const p = [text.slice(0, 300), s]; if (src) p.push(/vu/i.test(src[1]) ? "vu" : "deduit"); out.push(p);
+  });
+  return {out, bad};
+}
+const EDF = [["ctrl", "Points de contrôle"], ["grip", "Prises et contrôles"], ["appui", "Appuis et déplacements"], ["err", "Erreurs à éviter"], ["react", "Réactions de l'adversaire"], ["next", "Enchaînements"], ["instr", "Détails de l'instructeur"]];
+function renderEdit(id, i){
+  const v = vidOf(id); if (!v) { state.sub = null; return renderVideos(); }
+  const isNew = String(i).startsWith("new"), at = isNew ? +String(i).slice(3) : +i, c = isNew ? {t:(v.ch[at]?.t ?? 0) + 30, n:"", det:[]} : v.ch[at];
+  if (!c) { state.sub = "video:" + id; return renderVideo(id); }
+  const ta = (k, l, val, ph = "", h = 90) => `<div class="field"><label for="ed-${k}">${l}</label><textarea id="ed-${k}" class="fk-note ed-ta" style="min-height:${h}px" placeholder="${esc(ph)}">${esc(val)}</textarea></div>`;
+  view().innerHTML = backTo("ecole", "Fiche", isNew ? "video:" + id : `fiche:${id}:${at}`) + H(isNew ? "Nouvelle fiche" : "Corriger la fiche", esc(v.n)) + `
+    <div class="card ed">
+      ${field("ed-n", "Nom", c.n, 'maxlength="80"')}
+      <div class="grid2">${field("ed-t", "Début", tFmt(c.t), 'inputmode="numbers-and-punctuation" placeholder="1:25"')}${field("ed-chap", "Chapitre", c.chap || "", 'maxlength="60" placeholder="Optionnel"')}</div>
+      ${field("ed-pos", "Position de départ", c.pos || "", 'maxlength="120"')}
+      ${ta("idee", "Objectif", c.idee || "", "En une phrase", 60)}
+      ${ta("det", "Étapes et détails", timedOf(c.steps || c.det), "1:25 Tête basse, mains devant\n1:40 Contrôle des chevilles (vu)", 150)}
+      <p class="small" style="margin:-4px 0 0">Une ligne par détail, son temps en premier. « (vu) » : visible à l'image ; « (déduit) » : pas dit par l'instructeur.</p>
+      ${EDF.map(([k, l]) => ta(k, l, linesOf(c[k]), "Une ligne par point", 60)).join("")}
+      ${ta("doute", "À vérifier", timedOf(c.doute), "1:50 Ce dont tu n'es pas sûr", 60)}
+      ${field("ed-test", "À tenter en sparring", c.test || "", 'maxlength="200"')}
+      <p class="small" id="ed-err" style="color:var(--warn-ink);margin:0"></p>
+      <button class="btn block" data-act="ed-save" data-k="${esc(id)}" data-v="${esc(String(i))}">Enregistrer</button>
+      ${isNew ? "" : `<button class="btn block line" data-act="ed-del" data-k="${esc(id)}" data-v="${at}">Supprimer cette fiche</button>`}</div>
+    <p class="small">Tes notes, statuts et révisions restent attachés à la fiche, même si tu changes son nom.</p>`;
+}
+/* Lit le formulaire ; renvoie une erreur, ou rien si c'est enregistré */
+function editSave(id, i){
+  const v = vidOf(id); if (!v) return "Cours introuvable.";
+  const isNew = String(i).startsWith("new"), at = isNew ? +String(i).slice(3) : +i, val = k => ($("#ed-" + k)?.value || "").trim();
+  const n = val("n").slice(0, 80), t = tParse(val("t"));
+  if (!n) return "Donne un nom à la fiche.";
+  if (t == null || t > v.dur + 5) return "Début invalide : écris-le comme 1:25 (minutes:secondes), dans la durée de la vidéo.";
+  if (v.ch.some((c, j) => c.n === n && (isNew || j !== at))) return `Une autre fiche s'appelle déjà « ${n} ».`;
+  const D = timedParse(val("det"), true); if (D.bad.length) return `Ces lignes n'ont pas de temps au début : « ${D.bad[0]} ».`;
+  const f = {t, n, det:D.out}, opt = (k, x) => { if (x && (!Array.isArray(x) || x.length)) f[k] = x; };
+  opt("chap", val("chap").slice(0, 60)); opt("pos", val("pos").slice(0, 120)); opt("idee", val("idee").slice(0, 400)); opt("test", val("test").slice(0, 200));
+  EDF.forEach(([k]) => opt(k, val(k).split("\n").map(x => x.trim()).filter(Boolean).slice(0, 15)));
+  opt("doute", timedParse(val("doute"), false).out);
+  const {local, over, ...base} = v, ch = v.ch.map(c => ({...c}));
+  if (isNew) ch.push(f); else { const {steps, ...old} = ch[at]; ch[at] = f; }
+  ch.sort((a, b) => a.t - b.t);
+  courseSave({...base, ch}, v); if (!isNew) renameKey(v, v.ch[at], f);
+  go("ecole", `fiche:${id}:${vidOf(id).ch.findIndex(c => c.n === n)}`); toast(isNew ? "Fiche ajoutée." : "Fiche corrigée."); return null;
+}
+/* Même fiche, nouveau nom : ses données suivent sans attendre la règle du « même moment de la vidéo » */
+function renameKey(v, a, b){ if (a.n === b.n) return; const ko = v.id + "/" + slug(a.n), kn = v.id + "/" + slug(b.n), K = P().vk || {}; if (K[ko] && !K[kn]) { K[kn] = K[ko]; delete K[ko]; persist(); } }
+function editDelete(id, at){
+  const v = vidOf(id); if (!v || v.ch.length < 2) return toast("Un cours garde au moins une fiche.");
+  const {local, over, ...base} = v; courseSave({...base, ch:v.ch.filter((c, j) => j !== at)}, null);
+  go("ecole", "video:" + id); toast("Fiche supprimée. Ses notes restent gardées si elle revient.");
+}

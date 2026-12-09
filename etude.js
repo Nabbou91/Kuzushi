@@ -18,14 +18,14 @@ function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e 
 
 /* ---------- Écran ---------- */
 function renderFiche(id, i){
-  const v = vidOf(id); i = +i; if (!v || !v.ch[i]) { state.sub = "videos"; return renderVideos(); }
+  const v = vidOf(id); i = +i; if (!v || !v.ch[i]) { state.sub = null; return renderVideos(); }
   if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
   const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id] || !!v.yt, T = VT(), isT = T && T.v === v.id && T.c === i;
   const pr = vtStats(v.id, i), cap = capUrl[k];
   const sec = (t, body) => body ? `<section class="fs"><h2>${t}</h2>${body}</section>` : "";
   const li = a => a?.length ? `<ul class="fs-l">${a.map(z => `<li>${esc(z)}</li>`).join("")}</ul>` : "";
-  view().innerHTML = backTo("seances", "Fiches", "video:" + v.id) + `
-    <header class="top fiche-h" style="padding-top:2px"><div><div class="eyebrow">Fiche ${i + 1} sur ${v.ch.length} · ${mmss(s)} à ${mmss(e)}</div><h1>${esc(c.n)}</h1></div>
+  view().innerHTML = backTo("ecole", esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n), "video:" + v.id) + `
+    <header class="top fiche-h" style="padding-top:2px"><div><div class="eyebrow">${c.chap ? esc(c.chap) + " · " : ""}Fiche ${i + 1} sur ${v.ch.length} · ${mmss(s)} à ${mmss(e)}</div><h1>${esc(c.n)}</h1></div>
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
     ${has ? "" : vLocalCard(v)}
     <div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
@@ -35,8 +35,10 @@ function renderFiche(id, i){
     ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
     ${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "")}
     ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
-    ${sec(c.steps ? "Étapes" : "Étapes et détails", `<ul class="vc-d">${(c.steps || c.det).map(([tx, t]) => `<li><button data-act="fk-at" data-k="${v.id}" data-v="${t}"><span>${esc(tx)}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>`)}
+    ${sec(c.steps ? "Étapes" : "Étapes et détails", `<ul class="vc-d">${(c.steps || c.det).map(([tx, t, src]) => `<li><button data-act="fk-at" data-k="${v.id}" data-v="${t}"><span>${esc(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>`)}
     ${sec("Points de contrôle", li(c.ctrl))}
+    ${sec("Prises et contrôles", li(c.grip))}
+    ${sec("Appuis et déplacements", li(c.appui))}
     ${sec("Détails de l'instructeur", li(c.instr))}
     ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "")}
     ${sec("Réactions de l'adversaire", li(c.react))}
@@ -46,9 +48,10 @@ function renderFiche(id, i){
       <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
     ${fkHist(x)}
     <section class="fs"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
-    <div class="fk-nav">${i > 0 ? `<button class="btn sec" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i - 1}">${I.back}<span>${esc(v.ch[i - 1].n)}</span></button>` : "<span></span>"}
-      ${i < v.ch.length - 1 ? `<button class="btn sec nx" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i + 1}"><span>${esc(v.ch[i + 1].n)}</span>${I.chev}</button>` : "<span></span>"}</div>
-    <p class="small">${x.h?.length ? `Statut changé le ${esc(fmtDate(x.h[x.h.length - 1][0], {day:"numeric", month:"long"}))}. ` : ""}Fiche écrite à partir des sous-titres (${esc(v.lang)}).</p>`;
+    <div class="fk-nav">${i > 0 ? `<button class="btn sec" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i - 1}">${I.back}<span>${esc(v.ch[i - 1].n)}</span></button>` : "<span></span>"}
+      ${i < v.ch.length - 1 ? `<button class="btn sec nx" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i + 1}"><span>${esc(v.ch[i + 1].n)}</span>${I.chev}</button>` : "<span></span>"}</div>
+    <div class="grid2 fk-tools"><button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:${i}">${I.pencil}Corriger</button>${v.raw ? `<button class="btn sm sec" data-act="fk-src" data-k="${v.id}" data-v="${i}">${I.info}Voir la source</button>` : `<button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Fiche après</button>`}</div>
+    <p class="small">${v.by === "claude" ? "Fiche rédigée par Claude à partir de la source de Gemini" : v.raw ? "Fiche écrite par Gemini à partir de la vidéo" : `Fiche écrite à partir des sous-titres (${esc(v.lang)})`}${v.edited ? ", corrigée à la main" : ""}.</p>`;
   vLocalCheck(v.id); capLoad(v);
 }
 
@@ -56,7 +59,7 @@ function renderFiche(id, i){
    Posé hors de la page (qui est redessinée à chaque action) : la lecture ne s'interrompt pas quand on change un statut. */
 const I_REPLAY = sv('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>');
 const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0};
-const vsRoute = () => { const m = state.tab === "seances" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
+const vsRoute = () => { const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
 function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; document.body.classList.remove("studying"); }
 async function vStudySync(){
   const r = vsRoute(); if (!r || !r.v) return vsClose();
@@ -222,7 +225,7 @@ function vkWorked(){
   const L = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)}))).filter(z => vkStatus(z.k) !== "apprendre" || vk(z.k).fav);
   if (!L.length) return "";
   return `<section class="sec"><h2>Fiches des vidéos</h2><div class="list">${L.map(({v, c, i, k}) => { const st = vkStatus(k);
-    return `<button class="li" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${VST[st][0]} · ${esc(v.n)}</span></span><span class="chev">${I.chev}</span></button>`; }).join("")}</div></section>`;
+    return `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${VST[st][0]} · ${esc(v.n)}</span></span><span class="chev">${I.chev}</span></button>`; }).join("")}</div></section>`;
 }
 
 /* Historique de la fiche : changements de statut et révisions, du plus récent au plus ancien */
@@ -236,7 +239,16 @@ function vkQuick(){
   if (typeof vSync === "function") vSync();
   const A = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));
   const fav = A.filter(z => vk(z.k).fav), rec = A.filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1).slice(0, 5);
-  const row = ({v, c, i, k}) => { const st = vkStatus(k); return `<button class="li" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${esc(v.n)} · ${VST[st][0]}</span></span><span class="chev">${I.chev}</span></button>`; };
+  const row = ({v, c, i, k}) => { const st = vkStatus(k); return `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${esc(v.n)} · ${VST[st][0]}</span></span><span class="chev">${I.chev}</span></button>`; };
   return (fav.length ? `<section class="sec"><h2>Favoris</h2><div class="list">${fav.map(row).join("")}</div></section>` : "")
     + (rec.length ? `<section class="sec"><h2>Étudiées récemment</h2><div class="list">${rec.map(row).join("")}</div></section>` : "");
+}
+
+/* La source d'une fiche : ce qui est dit (texte d'origine et français) et ce qui se voit, pendant son passage */
+async function srcSheet(id, i){
+  const v = vidOf(id), raw = await rawOf(id); if (!v || !raw?.rap) return toast("Pas de source pour ce cours.");
+  const a = v.ch[i].t, b = v.ch[i + 1]?.t ?? v.dur, L = [...raw.rap.lignes.filter(x => x.s >= a - 1 && x.s < b).map(x => [x.s, `<b>${esc(x.fr || x.dit)}</b>${x.fr && x.fr !== x.dit ? `<small>${esc(x.dit)}</small>` : ""}`]),
+    ...raw.rap.vu.filter(x => x.s >= a - 1 && x.s < b).map(x => [x.s, `<em class="src">vu</em> ${esc(x.texte)}`])].sort((p, q) => p[0] - q[0]);
+  openSheet(`<h2>La source</h2><p class="small">${esc(v.ch[i].n)} · ${mmss(a)} à ${mmss(b)}. Ce que dit l'instructeur, mot à mot, et ce que montrent les images.</p>
+    <ul class="src-l">${L.map(([s_, h]) => `<li><button class="linkbtn" data-act="fk-at" data-k="${esc(id)}" data-v="${s_}">${mmss(s_)}</button><span>${h}</span></li>`).join("") || "<li>Rien dans la source pour ce passage.</li>"}</ul>`);
 }

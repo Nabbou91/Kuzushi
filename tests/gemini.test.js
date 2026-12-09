@@ -24,7 +24,8 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
     if (r.method() === 'OPTIONS') return route.fulfill({status:204, headers:cors});
     if (r.headers()['x-goog-api-key'] !== KEY) return json({error:{message:'API key not valid'}}, 400);
     if (r.method() === 'POST') { M.posts++; const body = JSON.parse(r.postData()); M.lastModel = body.model; const v = body.input[0];
-      if (!v.processing) { if (v.uri !== 'https://www.youtube.com/watch?v=dQw4w9WgXcQ') return json({error:{message:'bad uri'}}, 400); return json({id:'main', status:'in_progress'}); }
+      if (!v.processing) { M.mainPosts = (M.mainPosts || 0) + 1; if (v.uri !== 'https://www.youtube.com/watch?v=dQw4w9WgXcQ') return json({error:{message:'bad uri'}}, 400); return json({id:'main', status:'in_progress'}); }
+      if (v.processing.fps === 1) { M.rap = (M.rap || 0) + 1; M.rapRange = [v.processing.start_offset, v.processing.end_offset]; return json({id:'rap', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify({lignes:[{s:20, dit:"Grab the pants low", fr:"Saisis le pantalon en bas"}, {s:130, dit:"Drag the leg across", fr:"Tire la jambe en travers"}, {s:9999, dit:"hors tranche", fr:"x"}], vu:[{s:40, texte:"Pied sur la hanche"}]})}]}]}); }
       M.verif++; if (M.verif >= 2) return json({error:{message:'Resource exhausted'}}, 429);
       return json({id:'v1', status:'in_progress'}); }
     const id = r.url().split('/').pop();
@@ -64,7 +65,10 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   await p.evaluate(() => go("seances", "analyse"));
   await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(() => fail('analyse jamais terminée'));
   await p.waitForTimeout(500);
-  if (M.posts - postsBefore > 2) fail('analyse relancée au lieu de reprise : ' + (M.posts - postsBefore) + ' nouvelles demandes');
+  if (M.mainPosts !== 1) fail('analyse relancée au lieu de reprise : ' + M.mainPosts + ' demandes principales');
+  if (M.rap !== 1 || JSON.stringify(M.rapRange) !== '[0,600]') fail('rapport mot à mot : ' + M.rap + ' ' + JSON.stringify(M.rapRange));
+  const RAW = await p.evaluate(async () => { const c = P().courses[0]; const r = await VDB.get(c.id, 'raw'); return r && {n:r.rap.lignes.length, vu:r.rap.vu.length, raw:c.raw}; });
+  console.log('source gardée', JSON.stringify(RAW)); if (!RAW || RAW.n !== 2 || RAW.vu !== 1 || !RAW.raw) fail('source mot à mot gardée');
   const C = await p.evaluate(() => (P().courses || [])[0]);
   console.log('cours', C && JSON.stringify({n:C.n, yt:C.yt, src:C.src, ch:C.ch.map(c => [c.n, c.det.map(d => d[1]).join('/'), (c.doute || []).length])}), 'modèle', M.lastModel, 'demandes', M.posts);
   if (!C || C.yt !== 'dQw4w9WgXcQ' || C.src !== 'youtube' || C.ch.length !== 3) fail('cours publié');

@@ -102,35 +102,47 @@ function goalResult(d, r){ const g = goalFor(d); if (!g || !["ok", "try", "no"].
 function vtCard(d = wday()){
   const g = goalFor(d); if (!g) return "";
   const v = vidOf(g.v), c = v.ch[g.c];
-  return `<div class="card vt"><div class="vt-h"><span class="eyebrow">${d === today() ? "À tester ce soir" : "À tester au cours"}</span><button class="linkbtn" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${g.c}">${esc(c.n)}</button></div>
+  return `<div class="card vt"><div class="vt-h"><span class="eyebrow">${d === today() ? "À tester ce soir" : "À tester au cours"}</span><button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${g.c}">${esc(c.n)}</button></div>
     <p class="vt-t">${esc(c.test)}</p>
     <div class="seg vt-r" role="group" aria-label="Résultat">${[["ok", "Réussi"], ["try", "Tenté"], ["no", "Pas eu l'occasion"]].map(([k, l]) => `<button data-act="vt-res" data-d="${d}" data-v="${k}" aria-pressed="${g.r === k}">${l}</button>`).join("")}</div></div>`;
 }
+/* ============================== ÉCOLE : l'accueil de l'onglet ============================== */
 function renderVideos(){
   if (typeof vSync === "function") vSync();
-  view().innerHTML = backTo("seances", "Séances") + H("Mes vidéos", "Les vidéos que tu étudies, en fiches. Chaque détail ouvre la vidéo au bon moment.") + `
+  setAccent("var(--tapis)");
+  const A = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)}))), last = A.filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1)[0];
+  const thumb = v => { const cap = v.ch.map((c, i) => capUrl[fkey(v, i)]).find(Boolean), src = cap || (v.yt ? `https://i.ytimg.com/vi/${esc(v.yt)}/mqdefault.jpg` : ""); return I.play + (src ? `<img src="${src}" alt="" onerror="this.remove()">` : ""); };
+  const prog = v => { const ks = v.ch.map((c, i) => fkey(v, i)), seen = ks.filter(k => vkStatus(k) !== "apprendre").length, m = ks.filter(k => vkStatus(k) === "maitrise").length; return {seen, m, n:ks.length}; };
+  view().innerHTML = `<header class="top"><div><div class="eyebrow">Instructionnels</div><h1>École</h1></div></header>
     ${typeof revCard === "function" ? revCard() : ""}
-    ${typeof gJob === "function" && gJob() ? `<button class="card ga-mini" data-act="go" data-tab="seances" data-sub="analyse"><span class="eyebrow">Analyse en cours</span><b>${esc(gJob().draft?.n || "Vidéo YouTube")}</b><small>Touche pour suivre</small></button>` : ""}
+    ${typeof gJob === "function" && gJob() ? `<button class="card ga-mini" data-act="go" data-tab="ecole" data-sub="analyse"><span class="eyebrow">Analyse en cours</span><b>${esc(gJob().draft?.n || "Nouveau cours")}</b><small>Touche pour suivre</small></button>` : ""}
+    ${last ? `<button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${last.v.id}:${last.i}"><span class="ec-th">${capUrl[last.k] ? `<img src="${capUrl[last.k]}" alt="">` : I.play}</span><span><span class="eyebrow">Reprendre</span><b>${esc(last.c.n)}</b><small>${esc(last.v.n)} · fiche ${last.i + 1} sur ${last.v.ch.length}</small></span>${I.chev}</button>` : ""}
     ${VT() ? vtCard(today()) || `<div class="card vt"><span class="eyebrow">À tester au prochain cours</span><p class="vt-t">${esc(vidOf(VT().v)?.ch[VT().c]?.test || "")}</p></div>` : ""}
-    <div class="list" style="margin-top:12px">${VIDEOS.map(v => `<button class="li" data-act="go" data-tab="seances" data-sub="video:${v.id}"><span class="ic" style="--k:var(--tapis)">${I.play}</span><span><b>${esc(v.n)}</b><span>${esc(v.a)} · ${Math.round(v.dur / 60)} min · ${v.ch.length} fiches</span></span><span></span></button>`).join("")}</div>
+    <section class="sec"><div class="h2row"><h2>Mes cours</h2><button class="linkbtn" data-act="c-add">Ajouter</button></div>
+    <div class="ec-list">${VIDEOS.map(v => { const g = prog(v); return `<button class="card ec-c" data-act="go" data-tab="ecole" data-sub="video:${v.id}"><span class="ec-th">${thumb(v)}</span><span class="ec-b"><b>${esc(v.n)}</b><small>${esc(v.a)} · ${Math.round(v.dur / 60)} min · ${g.n} fiches${v.disc ? " · " + esc(v.disc) : ""}</small>
+      <span class="ec-p"><i style="--p:${g.n ? g.seen / g.n : 0}"></i></span><small>${g.seen ? `${g.seen} étudiée${g.seen > 1 ? "s" : ""}${g.m ? ` · ${g.m} maîtrisée${g.m > 1 ? "s" : ""}` : ""}` : "Pas encore commencé"}</small></span></button>`; }).join("")}</div></section>
     ${typeof vkQuick === "function" ? vkQuick() : ""}
-    <button class="btn block sec" style="margin-top:12px" data-act="c-add">${I.add}Ajouter un cours</button>
-    <p class="small" style="margin-top:8px">Gratuit : la vidéo reste sur ton téléphone, les fiches arrivent en fichier, préparées avec Claude.</p>`;
+    <div class="grid2" style="margin-top:16px"><button class="btn sec" data-act="c-add">${I.add}Ajouter un cours</button><button class="btn sec" data-act="go" data-tab="ecole" data-sub="techniques">${I.rules}Mes techniques</button></div>
+    <p class="small" style="margin-top:8px">Un lien YouTube suffit ; une vidéo Bilibili ou un fichier passent aussi par Gemini. Gratuit, la vidéo reste sur ton téléphone.</p>`;
+  VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); });
 }
 function renderVideo(id){
-  const v = vidOf(id); if (!v) { state.sub = "videos"; return renderVideos(); }
+  const v = vidOf(id); if (!v) { state.sub = null; return renderVideos(); }
   const T = VT(), keys = v.ch.map((c, i) => fkey(v, i)), favs = keys.filter(k => vk(k).fav).length, f = state.vf === "fav" && favs ? "fav" : state.vf === "tr" ? "tr" : "";
   const L = v.ch.map((c, i) => ({c, i, k:keys[i]})).filter(z => !f || (f === "fav" ? vk(z.k).fav : vkStatus(z.k) === "retravailler"));
   const n = st => keys.filter(k => vkStatus(k) === st).length;
-  view().innerHTML = backTo("seances", "Mes vidéos", "videos") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min</div><h1>${esc(v.n)}</h1></div></header>
+  view().innerHTML = backTo("ecole", "École") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min${v.disc ? " · " + esc(v.disc) : ""}</div><h1>${esc(v.n)}</h1></div></header>
     <p class="small" style="margin-top:-6px">${esc(v.d)}</p>
     ${vLocalCard(v)}
     <p class="vk-sum">${Object.entries(VST).map(([sk, [l, col]]) => `<span style="--k:${col}"><b>${n(sk)}</b> ${l.toLowerCase()}</span>`).join("")}</p>
     ${favs || n("retravailler") ? `<div class="chips" style="margin-top:10px"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${n("retravailler") ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${n("retravailler")}</button>` : ""}</div>` : ""}
-    <div class="vch">${L.map(({c, i, k}) => { const x = vk(k), st = vkStatus(k), isT = T && T.v === v.id && T.c === i, cap = capUrl[k];
-      return `<button class="card vc vrow" id="vc${i}" data-act="go" data-tab="seances" data-sub="fiche:${v.id}:${i}">${cap ? `<img class="vc-img" src="${cap}" alt="">` : `<span class="vc-n">${i + 1}</span>`}<span><b>${esc(c.n)}</b><small>${esc(c.pos)} · ${mmss(c.t)}${isT ? " · à tester" : ""}</small><em style="--k:${VST[st][1]}">${VST[st][0]}${x.note ? " · note" : ""}</em></span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${I.chev}</button>`; }).join("")}</div>
+    <div class="vch">${L.map(({c, i, k}, j) => { const x = vk(k), st = vkStatus(k), isT = T && T.v === v.id && T.c === i, cap = capUrl[k], chap = c.chap && c.chap !== L[j - 1]?.c.chap ? `<h3 class="vc-chap">${esc(c.chap)}</h3>` : "";
+      return chap + `<button class="card vc vrow" id="vc${i}" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}">${cap ? `<img class="vc-img" src="${cap}" alt="">` : `<span class="vc-n">${i + 1}</span>`}<span><b>${esc(c.n)}</b><small>${esc(c.pos)} · ${mmss(c.t)}${isT ? " · à tester" : ""}</small><em style="--k:${VST[st][1]}">${VST[st][0]}${x.note ? " · note" : ""}</em></span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${I.chev}</button>`; }).join("")}</div>
     <p class="small">Fiches écrites à partir des sous-titres (${esc(v.lang)}). Touche une fiche pour l'étudier avec son extrait en boucle.</p>
-    ${v.local ? `<div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="c-share" data-k="${v.id}">${I.share}Partager les fiches</button><button class="btn sm line" data-act="c-del-ask" data-k="${v.id}">${I.trash}Retirer le cours</button></div>
+    ${v.termes?.length ? `<details class="fs vc-termes"><summary>Termes techniques · ${v.termes.length}</summary><dl>${v.termes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>` : ""}
+    ${v.raw ? `<button class="btn block sec" style="margin-top:12px" data-act="cl-open" data-k="${v.id}">${I.claude}${v.by === "claude" ? "Refaire les fiches avec Claude" : "Faire les fiches avec Claude"}</button>` : ""}
+    <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${v.ch.length - 1}">${I.add}Ajouter une fiche</button>
+    ${v.local ? `<div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="c-share" data-k="${v.id}">${I.share}Partager les fiches</button><button class="btn sm line" data-act="c-del-ask" data-k="${v.id}">${I.trash}${v.over ? "Fiches d'origine" : "Retirer le cours"}</button></div>
       <p class="small">Le partage envoie les fiches, jamais la vidéo : chaque partenaire choisit son propre fichier vidéo.</p>` : ""}`;
   vLocalCheck(v.id); capLoad(v);
 }
@@ -139,8 +151,8 @@ function renderVideo(id){
    On choisit une fois le fichier (depuis Fichiers) : il est gardé dans le stockage de l'app (IndexedDB), sur ce
    téléphone seulement, jamais sur GitHub. Toucher un détail lance la vidéo dans l'app, à la bonne seconde. */
 const VDB = {
-  /* v : les fichiers vidéo · cap : l'image choisie pour chaque fiche (ajouté en 2.33) */
-  open(){ return this.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open("kuzushi-videos", 2); r.onupgradeneeded = () => { const db = r.result; ["v", "cap"].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); }); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
+  /* v : les fichiers vidéo · cap : l'image de chaque fiche (2.33) · raw : le rapport brut de Gemini, la source d'un cours (2.37) */
+  open(){ return this.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open("kuzushi-videos", 3); r.onupgradeneeded = () => { const db = r.result; ["v", "cap", "raw"].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); }); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
   async run(mode, f, st = "v"){ const db = await this.open(); return new Promise((ok, ko) => { const tx = db.transaction(st, mode), q = f(tx.objectStore(st)); tx.oncomplete = () => ok(q?.result); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); }); },
   get(id, st){ return this.run("readonly", s => s.get(id), st); },
   put(id, blob, st){ return this.run("readwrite", s => s.put(blob, id), st); },

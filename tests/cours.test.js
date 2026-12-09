@@ -15,7 +15,7 @@ const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test
   const shot = async (o, el) => { try { await (el ? p.locator(el).screenshot({...o, timeout:15000}) : p.screenshot({...o, timeout:15000})); } catch (e) { console.log('capture ignorée'); } };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; go("seances", "videos"); }); await p.waitForTimeout(300);
-  await p.click('[data-act="c-add"]'); await p.waitForSelector('[data-act="c-paste"]'); await shot({path:OUT + '0-ajouter.png'});
+  await p.click('[data-act="c-add"] >> nth=0'); await p.click('.ca-more summary'); await p.waitForSelector('[data-act="c-paste"]'); await shot({path:OUT + '0-ajouter.png'});
   // texte illisible, puis fiche sans seconde : refusés avec une raison
   await p.click('[data-act="c-paste"]'); await p.waitForSelector('#c-txt');
   await p.fill('#c-txt', 'voici les fiches !'); await p.click('[data-act="c-paste-go"]'); await p.waitForTimeout(150);
@@ -52,7 +52,7 @@ const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test
   if (await p.evaluate(() => (P().courses || []).length)) fail('retrait du cours');
   if (await p.locator('.vch, .list').filter({hasText:'Demi-garde moderne'}).count()) fail('cours encore listé');
   require('fs').writeFileSync(__dirname + '/shots/cours-partage.json', JSON.stringify(shared));
-  await p.click('[data-act="c-add"]'); await p.waitForSelector('input[data-cfile]', {state:'attached'});
+  await p.click('[data-act="c-add"] >> nth=0'); await p.waitForSelector('input[data-cfile]', {state:'attached'});
   await p.locator('input[data-cfile]').setInputFiles(__dirname + '/shots/cours-partage.json'); await p.waitForTimeout(600);
   const R = await p.evaluate(id => ({sub:state.sub, n:(P().courses || []).length, note:vk(fkey(vidOf(id), 0)).note}), C.id);
   console.log('réimport', JSON.stringify(R)); if (R.sub !== 'video:' + C.id || R.n !== 1 || R.note !== 'ma note') fail('réimport du fichier partagé');

@@ -131,7 +131,7 @@ textarea{height:auto;min-height:104px;padding:12px 14px;line-height:1.45;resize:
 .stepper.sm input{font-size:26px}
 
 /* ---------- barre d'onglets ---------- */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(8px,env(safe-area-inset-right,0px)) calc(var(--safe-b) + 4px) max(8px,env(safe-area-inset-left,0px));background:var(--bar);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border-top:1px solid var(--line)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px max(8px,env(safe-area-inset-right,0px)) calc(var(--safe-b) + 4px) max(8px,env(safe-area-inset-left,0px));background:var(--bar);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border-top:1px solid var(--line)}
 .tabbar button{height:var(--tab-h);border:0;background:none;color:var(--ink3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 11px var(--t);letter-spacing:.01em}
 .tabbar svg{width:26px;height:26px}
 .tabbar button[aria-current=page]{color:var(--c-t)}
@@ -971,3 +971,25 @@ body.studying .peek{display:none}
 .ga-mini{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;border:0;font:inherit;color:inherit;margin-top:12px;cursor:pointer}.ga-mini b{font-size:16px}.ga-mini small{font-size:13px;color:var(--ink2)}
 .fk-hist summary{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);cursor:pointer;list-style-position:inside}
 .fk-hist ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}.fk-hist li span{display:inline-block;width:64px;color:var(--ink3);font-variant-numeric:tabular-nums}
+/* ---------- Onglet École (2.37) ---------- */
+.ec-last{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.ec-last>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ec-last b{font-size:17px}.ec-last small{font-size:13px;color:var(--ink2)}.ec-last>svg{width:16px;height:16px;color:var(--ink3)}
+.ec-th{position:relative;width:76px;height:48px;flex:0 0 auto;border-radius:10px;overflow:hidden;background:var(--s2);display:grid;place-items:center;color:var(--tapis)}.ec-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ec-th svg{width:20px;height:20px}
+.ec-list{display:flex;flex-direction:column;gap:8px}
+.ec-c{display:flex;gap:12px;align-items:flex-start;width:100%;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:12px}
+.ec-c .ec-th{width:96px;height:60px}
+.ec-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ec-b b{font-size:16px;line-height:1.25}.ec-b small{font-size:13px;color:var(--ink2)}
+.ec-p{display:block;height:4px;border-radius:2px;background:var(--s3);overflow:hidden;margin-top:4px}.ec-p i{display:block;height:100%;width:calc(var(--p) * 100%);background:var(--tapis)}
+.tabbar button span{font-size:10.5px;letter-spacing:-.01em;white-space:nowrap}
+.ca-more{margin-top:14px}.ca-more summary{font:600 14px var(--t);color:var(--ink2);cursor:pointer}
+/* ---------- Sources, chapitres, termes, correction (2.37) ---------- */
+.src{font-style:normal;font:600 11px var(--t);letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);background:var(--s2);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.src.warn{color:var(--warn-ink);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.cl-fl{border-left:3px solid var(--warn);padding-left:8px}
+.vc-chap{margin:14px 2px 2px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.vc-termes summary{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);cursor:pointer}
+.vc-termes dl{margin:10px 0 0;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:6px 12px;font-size:14px}.vc-termes dt{font-weight:600}.vc-termes dd{margin:0;color:var(--ink2)}
+.fk-tools{margin-top:20px}
+.ed{display:flex;flex-direction:column;gap:12px}.ed-ta{font-size:15px}
+.src-l{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.4}
+.src-l li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:start}.src-l small{display:block;color:var(--ink3);font-size:13px;margin-top:2px}.src-l b{font-weight:500}

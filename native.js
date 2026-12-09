@@ -104,7 +104,7 @@ async function nPlan(){
       add({id:NIDS.mat + i, title:`${mat.map(s => s.name).join(" + ")} : cours fait ?`, body:g ? `Ton objectif : ${g.t}. Réussi, tenté, ou pas eu l'occasion ?` : "« Comme d'hab » note le cours sans ouvrir l'app. Appuie longuement pour les choix.", actionTypeId:g ? "kz-goal" : "kz-mat", extra:{kind:"mat", date:d, sids:mat.map(s => s.id), go:"seances", sub:mat[0].id}}, atOf(d, nOpt("nClassEnd"), 15)); }
     if (nOpt("nEat") && (P().eat || {})[d] == null) add({id:NIDS.eat + i, title:"Repas du jour", body:"Tu as mangé comme prévu ? Appuie longuement pour répondre.", actionTypeId:"kz-eat", extra:{kind:"eat", date:d, go:"nutrition"}}, atOf(d, nOpt("nEatAt")));
     if (nOpt("nRev") && typeof revQueue === "function") { const n = Math.min(REV_MAX, revQueue(d).length);
-      if (n) add({id:NIDS.rev + i, title:"Révision du jour", body:`${n} fiche${n > 1 ? "s" : ""} à revoir, environ ${Math.max(2, Math.round(n * .8))} min.`, extra:{go:"jour", sub:"revision"}}, atOf(d, nOpt("nRev"))); }
+      if (n) add({id:NIDS.rev + i, title:"Révision du jour", body:`${n} fiche${n > 1 ? "s" : ""} à revoir, environ ${Math.max(2, Math.round(n * .8))} min.`, extra:{go:"ecole", sub:"revision"}}, atOf(d, nOpt("nRev"))); }
     if (dow === 0 && nOpt("nBil") && !YG().bilans?.[mondayOf(d)]?.seen) add({id:NIDS.bil, title:"Le bilan de ta semaine est prêt", body:"Ce qui a marché, ce qui coince, et les réglages proposés pour la semaine prochaine.", extra:{go:"jour", sub:"bilan"}}, atOf(d, "17:00"));
   }
   if (out.length) L.schedule({notifications:out}).catch(() => {});

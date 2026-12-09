@@ -10,7 +10,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="go"][data-sub="videos"]'); await p.waitForTimeout(300); await ov('liste');
+  await p.click('[data-act="tab"][data-tab="ecole"]'); await p.waitForTimeout(300); await ov('liste');
   await p.screenshot({path:OUT + '0-liste.png'});
   await p.click('[data-sub="video:olivarez-outside"]'); await p.waitForTimeout(300);
   const n = await p.locator('.vc').count(); console.log('fiches', n); if (n < 10) fail('fiches');
@@ -23,14 +23,14 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // avec le fichier : choisi une fois, gardé, lu dans l'app à la bonne seconde
   await p.locator('input[data-vfile="olivarez-outside"]').setInputFiles(__dirname + '/clip-test.webm'); await p.waitForTimeout(1200);
   if (!await p.locator('#vstudy video').count()) fail('lecteur de la fiche absent après le choix du fichier');
-  await p.evaluate(() => go("seances", "video:olivarez-outside")); await p.waitForTimeout(500);
+  await p.evaluate(() => go("ecole", "video:olivarez-outside")); await p.waitForTimeout(500);
   if (!/Vidéo sur ce téléphone/.test(await p.textContent('.vloc'))) fail('fichier non gardé');
   await p.evaluate(() => vAt('olivarez-outside', 30)); await p.waitForTimeout(1500);
   const ct = await p.evaluate(() => document.querySelector('#vplay video')?.currentTime); console.log('lecture à', ct);
   if (!(ct >= 27.5 && ct < 31)) fail('lecture à la bonne seconde');
   await p.screenshot({path:OUT + '3-lecteur.png'});
   await p.click('[data-act="vp-close"]'); await p.waitForTimeout(200);
-  await p.reload(); await p.waitForTimeout(800); await p.evaluate(() => go("seances", "video:olivarez-outside")); await p.waitForTimeout(1200);
+  await p.reload(); await p.waitForTimeout(800); await p.evaluate(() => go("ecole", "video:olivarez-outside")); await p.waitForTimeout(1200);
   if (!/Vidéo sur ce téléphone/.test(await p.textContent('.vloc'))) fail('fichier perdu après rechargement');
   await p.click('#vc3'); await p.waitForTimeout(300);
   await p.click('[data-act="vt-set"]'); await p.waitForTimeout(300);

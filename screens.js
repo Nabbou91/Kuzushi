@@ -27,14 +27,16 @@ function frTypo(root){
     const v = n.nodeValue, r = v.replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ").replace(/(\d) (kg|kcal|min|s|reps|bpm|m|g|%|h|cm|W|j)(?=[\s.,;:)!?/]|$)/g, "$1 $2").replace(/(\d) × (\d)/g, "$1 × $2");
     if (r !== v) n.nodeValue = r; }
 }
-const TABS = [["jour","Aujourd'hui","jour"],["seances","Séances","seances"],["nutrition","Nutrition","nutrition"],["progres","Progrès","progres"],["profil","Profil","profil"]];
+const TABS = [["jour","Aujourd'hui","jour"],["seances","Séances","seances"],["ecole","École","ecole"],["nutrition","Nutrition","nutrition"],["progres","Progrès","progres"],["profil","Profil","profil"]];
 function render(){
   if (state.onb) { document.body.classList.add("onb-on"); renderOnb(); frTypo(view()); return; }
   document.body.classList.remove("onb-on");
+  /* L'école a son onglet depuis la 2.37 : les anciens chemins (Séances › Mes vidéos, Aujourd'hui › révision) y mènent. */
+  if ((state.tab === "seances" && /^(videos$|video:|fiche:|import$|analyse$)/.test(state.sub || "")) || (state.tab === "jour" && state.sub === "revision")) { state.tab = "ecole"; if (state.sub === "videos") state.sub = null; }
   const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t;
   if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
   document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
-  ({jour:renderJour, seances:renderSeances, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
+  ({jour:renderJour, seances:renderSeances, ecole:renderEcole, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   /* Vitrine : sur les onglets principaux, un bouton pour contempler le fond. */
   const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child");
   if (hd && document.body.classList.contains("bg-on") && !state.sub && !state.mode && !hd.querySelector(".peek")) hd.insertAdjacentHTML("beforeend", `<button class="peek" data-act="peek" aria-label="Contempler le fond">${I.eye || ""}</button>`);
@@ -118,7 +120,6 @@ function installCard(){
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
   if (state.sub === "bilan") return renderBilan();
-  if (state.sub === "revision") return renderRevision();
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent(colOf(list.find(s => s.type !== "mobilite")));
   const pct = clamp(w / 12, 0, 1), R = 24, C = 2 * Math.PI * R;
@@ -164,7 +165,7 @@ function renderSeances(){
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""} · glisse vers la gauche pour supprimer</div><h1>Séances</h1></div><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
   ${pastBanner()}${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
-    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="go" data-tab="seances" data-sub="videos">${I.play}Mes vidéos</button><button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
+    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="tab" data-tab="ecole">${I.ecole}École</button><button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
     ${k === "mobilite" ? `<div class="chips" style="margin-top:10px">${Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join())).map(([rk, R]) => `<button class="chip" data-act="routine-add" data-k="${rk}">${I.add}${esc(R.name)}</button>`).join("")}</div>` : ""}</section>`; }).join("")}`;
 }
 /* L'ordre d'une journée, avec des flèches pour le changer. */
@@ -849,11 +850,25 @@ function beforeClass(x){
     ${notes.length ? `<div class="bc-sec"><span class="eyebrow">Tes dernières notes</span>${notes.map(l => `<div class="bc-n"><span class="small" style="margin:0">${esc(fmtDate(l.date))} · ${esc(S(l.kind).name)}</span>${l.notes ? `<p>${esc(l.notes)}</p>` : ""}${l.techs?.length ? `<p class="small" style="margin-top:2px">${esc(l.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}</div>`).join("")}</div>` : `<p class="small">Tes notes des cours précédents s'afficheront ici, pour les relire avant de monter sur le tapis.</p>`}
     <div class="bc-sec">${goalCard(true)}</div></div>`;
 }
+/* L'onglet École : accueil, cours, fiche, révision, import, analyse, techniques */
+function renderEcole(){
+  const s = state.sub;
+  if (!s || s === "videos") return renderVideos();
+  if (s === "revision") return renderRevision();
+  if (s === "import") return renderImport();
+  if (s === "analyse") return renderAnalyse();
+  if (s === "techniques") return renderTechs();
+  if (s === "claude") return renderClaude();
+  if (s.startsWith("edit:")) { const [, id, i] = s.split(":"); return renderEdit(id, i); }
+  if (s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
+  if (s.startsWith("fiche:")) { const [, id, i] = s.split(":"); return renderFiche(id, i); }
+  state.sub = null; return renderVideos();
+}
 function renderTechs(){
   const T = DB.techs || [], f = state.tf || "", L = T.filter(t => !f || t.pos === f || t.status === f);
   const byPos = CATALOG.POS.map(p => [p, L.filter(t => t.pos === p)]).filter(x => x[1].length);
   const n = k => T.filter(t => t.status === k).length;
-  view().innerHTML = backTo("seances", "Séances") + H("Mes techniques", "Range ce que tu apprends par position. Passe-les de découverte à drill, puis à réussie en sparring.") + `
+  view().innerHTML = backTo(state.tab, state.tab === "ecole" ? "École" : "Séances") + H("Mes techniques", "Range ce que tu apprends par position. Passe-les de découverte à drill, puis à réussie en sparring.") + `
   ${goalCard(false)}
   <div class="tiles" style="margin-top:10px">${Object.entries(CATALOG.STAT).map(([k, l]) => `<button class="tile tbtn" data-act="tf" data-v="${f === k ? "" : k}" aria-pressed="${f === k}"><span>${l}</span><b style="color:${STATC[k]}">${n(k)}</b></button>`).join("")}</div>
   <div class="chips" style="margin-top:12px"><button class="chip" data-act="tf" data-v="" aria-pressed="${!f}">Tout</button>${CATALOG.POS.map(p => `<button class="chip" data-act="tf" data-v="${p}" aria-pressed="${f === p}">${p}</button>`).join("")}</div>
