@@ -133,6 +133,10 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   const carnet = await p.evaluate(() => JSON.parse(localStorage.getItem('kuzushi.gemerr') || '[]').map(e => e.t)); console.log('carnet', JSON.stringify(carnet));
   if (carnet.length !== 6 || carnet.includes("Tire avec les deux mains") || !carnet.includes("Contrôle la hanche avec ta main gauche")) fail('carnet d\'erreurs');
   if (!/Contrôle la hanche avec ta main gauche/.test(await p.evaluate(() => gPromptE({tr:[]}, true)))) fail('carnet renvoyé à Gemini');
+  // cours long : extraction par passages de 30 min, chacun avec ses phrases
+  const LONG = await p.evaluate(() => { const tr = [10, 1700, 1850, 3500, 3700].map((s, i) => ({id:"L" + i, s, dit:"x", fr:"Phrase " + s, ens:true, st:"ok"})), J = {tr, dur:4007, eN:3};
+    return [0, 1, 2].map(k => { const t = gPromptE(J, true, k); return [(t.match(/Le passage va de (\d+) s à (\d+) s/) || []).slice(1).join('-'), (t.match(/Phrase \d+/g) || []).join(',')]; }); });
+  console.log('passages', JSON.stringify(LONG)); if (JSON.stringify(LONG) !== JSON.stringify([["0-1800", "Phrase 10,Phrase 1700"], ["1800-3600", "Phrase 1850,Phrase 3500"], ["3600-4007", "Phrase 3700"]])) fail('extraction par passages');
   await p.evaluate(id => go("ecole", "video:" + id), C.id); await p.waitForTimeout(400);
   const relT = await p.evaluate(() => document.querySelector('.v-rel')?.textContent || ''); console.log('fiabilité affichée', relT);
   if (!/83 % des phrases confirmées par deux écoutes/.test(relT) || !/1 détail visuel confirmé deux fois sur 3/.test(relT)) fail('fiabilité affichée');
@@ -157,5 +161,14 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   // partage : le lien YouTube voyage avec les fiches
   const sh = await p.evaluate(id => { const v = vidOf(id); const {local, added, ...c} = v; return courseParse(JSON.stringify({kuzushi:"cours", valide:true, ...c})).course; }, C.id);
   if (sh.yt !== 'dQw4w9WgXcQ') fail('lien YouTube perdu au partage');
+  // l'état de l'iPhone : double écoute faite, extraction ratée avec la 2.40.0 → reprise sur l'extraction seule, par la 2.40.1
+  const before = M.posts, seq0 = M.seq.length; M.gets.fa = 0;
+  await p.evaluate(() => { gState.err = null; const tr = [[5, "Welcome", "Bienvenue", false], [20, "Grab the pants low, near the ankle", "Saisis le pantalon en bas, près de la cheville"], [130, "Drag the leg across to the left", "Tire la jambe en travers vers la gauche"], [140, "Pull with both hands", "Tire avec les deux mains"], [200, "Keep your elbow tight", "Garde le coude collé au genou"], [310, "Hip to hip, chest heavy", "Hanche contre hanche, poitrine lourde"]]
+      .map(([s, dit, fr, e], i) => ({id:"L" + i, s, dit, fr, ens:e !== false, st:i === 4 ? "no" : "ok"}));
+    gSave({url:"https://www.youtube.com/watch?v=dQw4w9WgXcQ", yt:"dQw4w9WgXcQ", at:Date.now(), pv:3, dur:600, probed:true, tN:1, tr, trN:{ok:5, all:6}, mods:{a:"gemini-3.8-flash", lite:"gemini-3.5-flash-lite", b:"gemini-3.6-flash"},
+      req:{ta0:{st:"done"}, tb0:{st:"done"}, x0:{st:"done"}, fa:{st:"err", msg:"Google n'a pas pu traiter cette partie"}, fb:{st:"done"}}, fb:{ch:[]}}); gRun(); });
+  await p.waitForFunction(() => !gJob(), null, {timeout:90000}).catch(async () => fail('reprise de l\'analyse de l\'iPhone : ' + JSON.stringify(await p.evaluate(() => ({j:gJob()?.req, err:gState.err}))).slice(0, 800)));
+  const seq1 = M.seq.slice(seq0); console.log('reprise iPhone', seq1.join(' '), JSON.stringify(await p.evaluate(() => P().courses[0]?.rel)));
+  if (seq1.some(x => /^t|^x/.test(x)) || seq1[0] !== 'fa' || !seq1.includes('fb')) fail('la reprise doit refaire l\'extraction seule');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

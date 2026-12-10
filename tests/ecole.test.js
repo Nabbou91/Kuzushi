@@ -31,6 +31,9 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
       if (/Tu compares des notes/.test(txt)) return ok({d:ids('Notes : ').map(id => ({id, verdict:'ok'})), l:ids('Points : ').map(id => ({id, appuye:true}))});
       if (/coach de grappling exigeant/.test(txt)) return ok({pb:[]});
       /* Fiches extraites : chaque ligne cite la phrase dite (L0, L1) ; « Dos rond » est un détail vu, revérifié à l'aveugle */
+      if (/Tu fais des fiches/.test(txt) && v.type === 'video') { (M.fa ||= []).push([!!v.resolution && v.resolution, body.generation_config?.thinking_level || null]);
+        /* Google n'arrive pas au bout de la 1re extraction : l'app doit réessayer d'elle-même, autrement */
+        if (M.fa.length === 1) return json({id:'fx', status:'failed', error:{message:'Internal error encountered.'}}); }
       if (/Tu fais des fiches/.test(txt)) { const it = (texte, ids) => ({texte, ids});
         return ok({...COURSE, ch:[{t:0, n:"Crochets", chap:"Bases", idee:it("Placer les crochets.", ["L0"]), det:[{texte:"Crochets sous les cuisses", ids:["L0"], source:"dit"}, {texte:"Dos rond", ids:[], source:"vu", seconde:8}]},
           {t:30, n:"Sweep", chap:"Bases", det:[{texte:"Lève la jambe", ids:["L1"], source:"dit"}]}]}); }
@@ -63,6 +66,7 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
   console.log('fichier', JSON.stringify({id:C.c.id, src:C.c.src, disc:C.c.disc, termes:C.c.termes, chunks:M.chunks, size, vid:C.vid, raw:C.raw, uri:M.uri}));
   if (C.c.src !== 'file' || !C.vid || !C.raw || M.uri !== 'https://generativelanguage.googleapis.com/v1beta/files/abc') fail('cours depuis un fichier');
   if (M.start !== 1) fail('envoi reparti du début au lieu de reprendre : ' + M.start + ' démarrages');
+  console.log('extractions avec la vidéo', JSON.stringify(M.fa)); if (JSON.stringify(M.fa) !== JSON.stringify([['low', 'high'], ['low', null]])) fail('nouvel essai, autrement, après l\'échec de Google');
   if (M.size !== size || M.chunks.length < 2 || M.chunks.reduce((a, c) => a + c[2], 0) !== size || !/finalize/.test(M.chunks.at(-1)[1]) || M.chunks.some((c, i) => i && c[0] !== M.chunks.slice(0, i).reduce((a, d) => a + d[2], 0))) fail('envoi par morceaux');
   if (C.c.disc !== 'no-gi' || C.c.termes?.[0]?.[0] !== 'butterfly hook' || C.c.ch[0].chap !== 'Bases' || C.c.ch[0].det[1][2] !== 'vu') fail('discipline, termes, chapitres ou source des détails');
   // la fiche : chapitre, détail « vu », source consultable ; progression posée avant de refaire avec Claude
