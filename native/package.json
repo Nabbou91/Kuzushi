@@ -1,7 +1,7 @@
 {
   "name": "kuzushi-ios",
   "private": true,
-  "description": "Kuzushi en vraie app iPhone : coque Capacitor qui charge l'app en ligne, avec notifications locales (fin du repos écran verrouillé) et écran allumé pendant les séances.",
+  "description": "Kuzushi en vraie app iPhone : coque Capacitor qui charge l'app en ligne, avec notifications locales (fin du repos écran verrouillé) et écran allumé pendant les séances, son des vidéos même en mode silencieux, paysage sur la page d'une fiche.",
   "dependencies": {
     "@capacitor/cli": "8.6.3",
     "@capacitor/core": "8.6.3",
@@ -13,6 +13,7 @@
     "@capacitor/share": "8.0.3",
     "@capacitor/status-bar": "8.0.4",
     "@capacitor/splash-screen": "8.0.2",
-    "@capgo/capacitor-health": "8.14.1"
+    "@capgo/capacitor-health": "8.14.1",
+    "@capacitor/screen-orientation": "8.0.2"
   }
 }

@@ -1,4 +1,5 @@
 import UIKit
+import AVFoundation
 import Capacitor
 
 @UIApplicationMain
@@ -7,8 +8,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Le son des vidéos sort même iPhone en mode silencieux, comme dans une app vidéo.
+        // (La catégorie par défaut d'une app suit l'interrupteur silencieux ; Safari, lui, ne le fait pas pour les vidéos.)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, options: [])
         return true
+    }
+
+    // Orientation : l'app web verrouille le portrait partout sauf sur la page d'une fiche (plugin ScreenOrientation).
+    // Avec la scène (UIScene), il faut lire le contrôleur dans « window », pas dans self.window (nil).
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        guard let bridgeViewController = window?.rootViewController as? CAPBridgeViewController else {
+            return .all
+        }
+        return bridgeViewController.supportedInterfaceOrientations
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
