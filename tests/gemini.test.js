@@ -129,10 +129,25 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
     if (JSON.stringify(d.det) !== JSON.stringify([["Tire la jambe en travers vers la gauche", 130]]) || JSON.stringify(d.grip) !== JSON.stringify(["Saisis le pantalon"])) fail('fiche 2 : ligne départagée gardée');
     if (!/une seule des deux extractions/.test(why(d, "Tire avec les deux mains")) || !/aucune phrase dite/.test(why(d, "Garde le coude collé au genou")) || !/aucune phrase dite/.test(why(d, "Contrôle la hanche avec ta main gauche")) || !/inversés/.test(why(d, "Main droite sur le genou"))) fail('fiche 2 : retraits (une seule extraction, phrase démentie, ligne inventée, côté inversé)');
     if (JSON.stringify(e.det) !== JSON.stringify([["Hanche contre hanche, poitrine lourde", 310]]) || !/^relecture/.test(why(e, "Genou au sol"))) fail('fiche 3 : relecture critique');
-    if (JSON.stringify(C.rel) !== JSON.stringify({tr:[5, 6], x2:true, vu:[1, 3], det:4, ret:7, open:0})) fail('fiabilité ' + JSON.stringify(C.rel)); }
+    const {diag, ...rel0} = C.rel || {}; if (JSON.stringify(rel0) !== JSON.stringify({tr:[5, 6], x2:true, vu:[1, 3], det:4, ret:7, open:0}) || JSON.stringify(diag?.t?.[0]) !== JSON.stringify({a:6, b:6, x:2, ok:5, no:1, guard:false, cjk:[0, 0, 0]}) || diag?.e?.[0]?.[1] !== 'done') fail('fiabilité ' + JSON.stringify(C.rel)); }
   const carnet = await p.evaluate(() => JSON.parse(localStorage.getItem('kuzushi.gemerr') || '[]').map(e => e.t)); console.log('carnet', JSON.stringify(carnet));
   if (carnet.length !== 6 || carnet.includes("Tire avec les deux mains") || !carnet.includes("Contrôle la hanche avec ta main gauche")) fail('carnet d\'erreurs');
   if (!/Contrôle la hanche avec ta main gauche/.test(await p.evaluate(() => gPromptE({tr:[]}, true)))) fail('carnet renvoyé à Gemini');
+  // comparaison des deux écoutes : ce qui ne doit pas jeter de phrases justes
+  const CMP = await p.evaluate(() => { const l = (s, dit) => ({s, dit, fr:dit});
+    const A = [l(1210, "Grab the pants low near the ankle"), l(1250, "Drag the leg across to the left"), l(1300, "Pull with both hands right now"), l(1340, "Keep your elbow tight to your knee"), l(1400, "Hip to hip chest heavy"), l(1450, "Step over the leg and turn your hips")];
+    const zh = [l(1210, "抓住裤子低处靠近脚踝"), l(1250, "把腿拖过去到左边"), l(1300, "双手拉"), l(1340, "肘部贴紧膝盖"), l(1400, "髋对髋胸口压重"), l(1450, "跨过腿转髋")];
+    const rel = gLines({lignes:[{s:10, dit:"a", fr:"a"}, {s:300, dit:"b", fr:"b"}, {s:590, dit:"c", fr:"c"}]}, 1200, 1800).map(x => x.s);
+    const late = A.map(x => l(x.s + 22, x.dit)); /* l'autre modèle place les secondes 22 s plus loin */
+    const run = (B, X) => { const J = {tx:{a:{0:A}, b:{0:B}, x:{0:X}}}; const r = gSlice(J, 0).map(x => x.st).join(""); return r + (J.tst[0].guard ? "+garde" : ""); };
+    const wrong = A.map(x => l(x.s, "something completely different here"));
+    return {rel, sousTitres:run(zh, null), vide:run([], null), decale:run(late, null), cote:gCmp(l(1250, "Drag the leg across to the left"), [l(1252, "Drag the leg across to the right")]), garde:run(wrong, null)}; });
+  console.log('comparaison', JSON.stringify(CMP));
+  if (JSON.stringify(CMP.rel) !== '[1210,1500,1790]') fail('secondes comptées depuis le début du passage, recalées');
+  if (CMP.sousTitres !== 'nananananana' || CMP.vide !== 'nananananana') fail('écoute en sous-titres chinois ou vide : pas un démenti');
+  if (CMP.decale !== 'okokokokokok') fail('secondes décalées entre modèles');
+  if (CMP.cote !== false) fail('côté opposé au même instant : démenti');
+  if (CMP.garde !== 'nananananana+garde') fail('garde-fou quand presque rien ne concorde');
   // cours long : extraction par passages de 20 min, chacun avec ses phrases
   const LONG = await p.evaluate(() => { const tr = [10, 1700, 1850, 3500, 3700].map((s, i) => ({id:"L" + i, s, dit:"x", fr:"Phrase " + s, ens:true, st:"ok"})), J = {tr, dur:4007, eN:4};
     return [0, 1, 2, 3].map(k => { const t = gPromptE(J, true, k); return [(t.match(/Le passage va de (\d+) s à (\d+) s/) || []).slice(1).join('-'), (t.match(/Phrase \d+/g) || []).join(',')]; }); });
@@ -140,6 +155,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   await p.evaluate(id => go("ecole", "video:" + id), C.id); await p.waitForTimeout(400);
   const relT = await p.evaluate(() => document.querySelector('.v-rel')?.textContent || ''); console.log('fiabilité affichée', relT);
   if (!/83 % des phrases confirmées par deux écoutes/.test(relT) || !/1 détail visuel confirmé deux fois sur 3/.test(relT)) fail('fiabilité affichée');
+  await p.click('.v-diag summary'); await p.waitForTimeout(200); const dg = await p.textContent('.v-diag'); console.log('détails', dg.replace(/\s+/g, ' ').slice(0, 300)); if (!/Écoute 0:00 : 6 phrases \(autre écoute 6, départage 2\) · 5 concordent, 1 non/.test(dg) || !/Fiches dès 0:00 : faites/.test(dg)) fail('détails de l\'analyse');
   await shot({path:OUT + '6-cours.png'});
   await p.evaluate(id => go("ecole", `fiche:${id}:1`), C.id); await p.waitForTimeout(500);
   await p.click('.fk-ret summary'); await p.waitForTimeout(200); if (!/Retiré par la vérification \(4\)/.test(await p.textContent('.fk-ret'))) fail('lignes retirées en bas de la fiche');

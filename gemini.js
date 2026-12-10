@@ -59,7 +59,7 @@ Règles :
 ${vid ? `7. Tu vois aussi la vidéo : tu peux ajouter une ligne "r": "vu" pour un détail que l'instructeur montre sans le dire, avec sa seconde "s" et "ids" vide, seulement s'il est net à l'image et utile pour refaire la technique (gauche et droite du point de vue de l'attaquant). Ces lignes seront revérifiées deux fois à l'aveugle : n'en mets aucune en cas de doute.
 8. "roles" : qui est qui, décrit par la tenue. "miroir" : true si l'image est inversée par rapport à ce que dit l'instructeur.
 ` : `7. Pas de ligne "vu" : tu n'as pas la vidéo.
-`}Champs du cours : "n" titre, "a" instructeur, "lang" langue parlée, "disc" discipline (JJB gi, no-gi, lutte, judo…), "d" ce que le cours apprend en une ou deux phrases, "termes" les termes techniques employés avec leur sens en français, "ch" les fiches.${gCtx(J)}${free ? "\n\n" + GC3TXT : ""}
+`}Champs du cours : "n" titre, "a" instructeur, "lang" langue parlée par l'instructeur (celle du texte d'origine ‹ ›), "disc" discipline (JJB gi, no-gi, lutte, judo…), "d" ce que le cours apprend en une ou deux phrases, "termes" les termes techniques employés avec leur sens en français, "ch" les fiches.${gCtx(J)}${free ? "\n\n" + GC3TXT : ""}
 
 Phrases :
 ${gTrLines(J, a, b)}`; };
@@ -105,7 +105,8 @@ const gErrs = () => { try { return JSON.parse(localStorage.getItem(GERR) || "[]"
 function gErrsAdd(L){ if (!L.length) return; try { const A = JSON.parse(localStorage.getItem(GERR) || "[]"), seen = new Set(A.map(e => e.t));
   L.forEach(e => { if (!seen.has(e.t)) { A.push(e); seen.add(e.t); } }); localStorage.setItem(GERR, JSON.stringify(A.slice(-30))); } catch {} }
 const gPromptR = (a, b) => `Tu transcris ${a || b ? `un passage d'un cours vidéo de grappling, de ${a} s à ${b ? b + " s" : "la fin"}` : "un cours vidéo de grappling en entier"}, pour garder la source exacte du cours.
-"lignes" : tout ce que dit l'instructeur, phrase par phrase, dans l'ordre, sans rien résumer ni sauter : "s" la seconde (depuis le début de la vidéo entière), "dit" le texte dans la langue d'origine, "fr" sa traduction française fidèle (garde le terme anglais courant entre parenthèses), "ens" false si la phrase n'enseigne rien (introduction, publicité, anecdote, remerciements), sinon true.
+Transcris la voix (la bande son), jamais les sous-titres ni les textes incrustés à l'image, même s'il y en a.
+"lignes" : tout ce que dit l'instructeur à voix haute, phrase par phrase, dans l'ordre, sans rien résumer ni sauter : "s" la seconde (depuis le début de la vidéo entière), "dit" exactement ce qu'il dit, dans la langue où il le dit, "fr" sa traduction française fidèle (garde le terme anglais courant entre parenthèses), "ens" false si la phrase n'enseigne rien (introduction, publicité, anecdote, remerciements), sinon true.
 "vu" : ce que montrent les images et que l'instructeur ne dit pas (position des mains, des pieds, des hanches, changements de position), seulement ce qui est visible sans ambiguïté, avec la seconde.
 N'invente rien. Si un mot est inaudible, écris [inaudible].`;
 /* Vérification à l'aveugle, en trois temps :
@@ -303,22 +304,35 @@ const gDue = q => !q || (q.st === "wait" && Date.now() > q.at);
 const gFin = (J, k) => ["done", "err"].includes(J.req?.[k]?.st);
 const gOk = (J, k) => J.req?.[k]?.st === "done";
 /* ---------- Comparaison de deux transcriptions ----------
-   Mots de la langue d'origine (le chinois, le japonais, le coréen par paires de caractères). Une phrase est confirmée si 70 %
-   de ses mots se retrouvent dans l'autre transcription, à quelques secondes près, et tous ses côtés et chiffres. */
-const GCJK = /[ᄀ-ᇿ぀-ヿ㐀-鿿가-힯]/;
-const gToks = t => (String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[\p{L}\p{N}]+/gu) || [])
-  .flatMap(w => GCJK.test(w) ? (w.length < 2 ? [w] : Array.from({length:w.length - 1}, (_, i) => w.slice(i, i + 2))) : w.length >= 3 || /\d/.test(w) ? [w] : []);
-const GSIDE = new Set("left right gauche droite droit inside outside near far top bottom over under izquierda derecha esquerda direita".split(" "));
-function gAgree(l, O){ const W = gToks(l.dit); if (!W.length) return false;
-  const S = new Set(O.filter(x => x.s >= l.s - 10 && x.s <= l.s + 15).flatMap(x => gToks(x.dit)));
-  if (W.some(w => (GSIDE.has(w) || /^\d+$/.test(w)) && !S.has(w))) return false;
-  return W.filter(w => S.has(w)).length / W.length >= (W.length < 4 ? 1 : .7); }
+   Mots de la langue parlée (chinois, japonais, coréen par paires de caractères), sans les mots outils. Une phrase est confirmée
+   si 60 % de ses mots se retrouvent dans l'autre transcription autour du même moment (±30 s : les modèles ne placent pas les
+   secondes pareil). Elle est démentie si l'autre a entendu autre chose, ou le côté opposé (gauche/droite…) au même instant.
+   Une autre transcription vide, ou dans une autre langue (sous-titres lus au lieu de la voix), ne compte pas comme un démenti.
+   Garde-fou : si moins de 40 % des phrases d'une tranche concordent, c'est la comparaison qui ne marche pas pour cette tranche
+   (pas 60 % d'erreurs) ; ses phrases restent alors « non recoupées » au lieu d'être jetées. */
+const GCJK = /[\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+const GSTOPW = new Set("the and you your this that with from have are was for but not just then they them his her him its our out get got into onto going gonna wanna want like here there what when where okay yeah all can will would should could now one two very really because about some more much also les des une est que qui pour dans avec pas sur par plus tout bien comme mais vous nous ils elle".split(" "));
+const gToks = t => (String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) || [])
+  .flatMap(w => GCJK.test(w) ? (w.length < 2 ? [w] : Array.from({length:w.length - 1}, (_, i) => w.slice(i, i + 2))) : w.length >= 3 && !GSTOPW.has(w) ? [w] : []);
+const GOPP = {left:"right", right:"left", gauche:"droite", droite:"gauche", droit:"gauche", inside:"outside", outside:"inside", near:"far", far:"near", top:"bottom", bottom:"top", over:"under", under:"over", izquierda:"derecha", derecha:"izquierda", esquerda:"direita", direita:"esquerda"};
+const gCjk = t => GCJK.test(String(t || ""));
+/* true : confirmée ; false : démentie ; null : rien de comparable */
+function gCmp(l, O){
+  const W = gToks(l.dit); if (!W.length || !O?.length) return null;
+  const near = O.filter(x => Math.abs(x.s - l.s) <= 30 && gCjk(x.dit) === gCjk(l.dit)); if (!near.length) return null;
+  const S = new Set(near.flatMap(x => gToks(x.dit))), S8 = new Set(near.filter(x => Math.abs(x.s - l.s) <= 8).flatMap(x => gToks(x.dit)));
+  if (W.some(w => GOPP[w] && !S.has(w) && S8.has(GOPP[w]))) return false;
+  return W.filter(w => S.has(w)).length / W.length >= (W.length < 3 ? 1 : .6); }
 const gSl = (J, k) => J.dur ? {start_offset:k * TSLICE, end_offset:Math.min(J.dur, (k + 1) * TSLICE)} : null;
 /* Les phrases encore douteuses d'une tranche : pas (encore) confirmées par l'autre transcription */
-function gPending(J, k){ const A = J.tx.a[k], B = J.tx.b[k], base = A || B; if (!base) return []; return base.filter(l => gToks(l.dit).length && !(A && B && gAgree(l, B))); }
-/* Verdict par phrase : confirmée par une autre transcription (« ok »), démentie (« no »), ou sans autre transcription (« na ») */
-function gSlice(J, k){ const A = J.tx.a[k], B = J.tx.b[k], X = J.tx.x[k], base = A || B || [], O = [A ? B : null, X].filter(Boolean);
-  return base.map(l => { const c = O.filter(o => gAgree(l, o)).length; return {...l, st:!gToks(l.dit).length ? "no" : c ? "ok" : O.length ? "no" : "na"}; }); }
+function gPending(J, k){ const A = J.tx.a[k], B = J.tx.b[k], base = A?.length ? A : B; if (!base?.length) return []; const O = A?.length ? B : null;
+  return base.filter(l => gToks(l.dit).length && gCmp(l, O) !== true); }
+/* Verdict par phrase : confirmée par une autre transcription (« ok »), démentie (« no »), ou non recoupée (« na ») */
+function gSlice(J, k){ const A = J.tx.a[k], B = J.tx.b[k], X = J.tx.x[k], base = A?.length ? A : B || [], O = [A?.length ? B : null, X].filter(o => o?.length);
+  const L = base.map(l => { const v = O.map(o => gCmp(l, o)); return {...l, st:!gToks(l.dit).length ? "no" : v.includes(true) ? "ok" : v.includes(false) ? "no" : "na"}; });
+  const ok = L.filter(l => l.st === "ok").length, no = L.filter(l => l.st === "no" && gToks(l.dit).length).length, guard = ok + no >= 5 && ok < (ok + no) * .4;
+  (J.tst ||= {})[k] = {a:A?.length || 0, b:B?.length || 0, x:X?.length || 0, ok, no, guard, cjk:[A, B, X].map(T => T?.length ? Math.round(T.filter(x => gCjk(x.dit)).length / T.length * 100) : null)};
+  return guard ? L.map(l => l.st === "no" && gToks(l.dit).length ? {...l, st:"na"} : l) : L; }
 const gCitable = J => (J.tr || []).filter(x => x.st !== "no" && x.ens);
 const gTrLines = (J, a = 0, b = 1e9) => gCitable(J).filter(x => x.s >= a && x.s < b).map(x => `${x.id} [${x.s}] ${x.fr}${x.dit && x.dit !== x.fr ? ` ‹ ${x.dit} ›` : ""}`).join("\n").slice(0, 150000);
 /* ---------- Les fiches : extraites de ce qui est dit, contrôlées par le code ---------- */
@@ -369,7 +383,10 @@ function gAssemble(J){
 const gRoles = J => typeof J.roles === "string" ? J.roles : J.roles?.attaquant ? `attaquant = ${J.roles.attaquant}${J.roles.partenaire ? `, partenaire = ${J.roles.partenaire}` : ""}` : "";
 const gClip = (J, A) => { const dur = J.draft.dur || 1e9, a = Math.max(0, Math.min(...A.map(x => x.s)) - 6), b = Math.min(dur, Math.max(...A.map(x => x.s)) + 6); return {start_offset:a, end_offset:Math.max(b, a + 2)}; };
 /* Ce que Google renvoie pour une transcription, gardé seulement dans le passage demandé */
-const gLines = (o, a, b) => (o?.lignes || []).filter(x => Number.isFinite(+x.s) && +x.s >= a - 2 && +x.s <= b + 2).map(x => ({s:Math.round(+x.s), dit:String(x.dit || "").slice(0, 600), fr:String(x.fr || "").slice(0, 600), ...(x.ens === false ? {ens:false} : {})}));
+function gLines(o, a, b){ let L = (o?.lignes || []).filter(x => Number.isFinite(+x.s));
+  if (a > 0 && b < 1e8 && L.length) { const inR = L.filter(x => +x.s >= a - 2 && +x.s <= b + 2).length, rel = L.filter(x => +x.s >= 0 && +x.s <= b - a + 2).length;
+    if (inR < L.length * .5 && rel >= L.length * .8) L = L.map(x => ({...x, s:+x.s + a})); }
+  return L.filter(x => +x.s >= a - 2 && +x.s <= b + 2).map(x => ({s:Math.round(+x.s), dit:String(x.dit || "").slice(0, 600), fr:String(x.fr || "").slice(0, 600), ...(x.ens === false ? {ens:false} : {})})); }
 /* ---------- La boucle ---------- */
 async function gRun(){
   if (gState.busy || !gJob()) return; gState.busy = true; gState.err = null;
@@ -417,7 +434,8 @@ async function gRun(){
         if (eK.every(k => gFin(J, "fa" + k) && gFin(J, "fb" + k))) {
           if (!eK.some(k => J.fa[k])) throw new GemErr(`Les fiches n'ont pas pu être faites, même après plusieurs façons d'essayer (${J.req.fa0?.msg || "réponse illisible"}). Touche « Réessayer ».`, "fail");
           const d = gAssemble(J); if (d.err) { J.req.fa = {st:"err", msg:d.err}; gSave(J); throw new GemErr(d.err === "vide" ? "Aucune ligne de fiche n'a passé les contrôles (aucune ne reprenait ce que dit l'instructeur). Réessaie : une nouvelle extraction sera faite." : "La réponse de Gemini pour les fiches n'a pas pu être lue. Réessaie.", "parse"); }
-          const {fa, fb, ...rest} = J; gSave({...rest, draft:d.course, chk:d.chk, x2:eK.every(k => fb[k] || !fa[k])}); continue; }
+          const exd = eK.map(k => [gEsl(J, k)[0], J.req["fa" + k]?.st, J.req["fb" + k]?.st, J.fm?.["fa" + k] || 0, J.fm?.["fb" + k] || 0, String(J.req["fa" + k]?.msg || J.req["fb" + k]?.msg || "").slice(0, 200)]);
+          const {fa, fb, ...rest} = J; gSave({...rest, draft:d.course, chk:d.chk, x2:eK.every(k => fb[k] || !fa[k]), exd}); continue; }
       }
       if (J.draft && !J.published) { await gPublish(); continue; }
       /* 3. Détails visibles : vérification à l'aveugle par deux modèles, puis relecture critique */
@@ -455,7 +473,8 @@ async function gRun(){
         const o = gJson(gText(r)), k = +key.replace(/^\D+/, ""); let ok = !!o;
         if (/^t[ab]\d|^x\d/.test(key) && o && J.tx) { const sl = gSl(J, k), a = sl ? sl.start_offset : -1e9, b = sl ? sl.end_offset : 1e9;
           J.tx[key[0] === "x" ? "x" : key[1]][k] = gLines(o, a, b);
-          if (key[1] === "a") J.rvu = [...(J.rvu || []), ...(o.vu || []).filter(x => Number.isFinite(+x.s) && +x.s >= a - 2 && +x.s <= b + 2).map(x => ({s:Math.round(+x.s), texte:String(x.texte || "").slice(0, 400)}))]; }
+          if (key[1] === "a") { const sh = (o.lignes || []).length && J.tx.a[k]?.length && Math.abs((J.tx.a[k][0].s) - +o.lignes[0].s) > 5 ? a : 0;
+            J.rvu = [...(J.rvu || []), ...(o.vu || []).filter(x => Number.isFinite(+x.s)).map(x => ({s:Math.round(+x.s + sh), texte:String(x.texte || "").slice(0, 400)})).filter(x => x.s >= a - 2 && x.s <= b + 2)]; } }
         else if (/^f[ab]\d/.test(key)) { const c = gFrom3(o); ok = !!c; if (ok) J[key.slice(0, 2)][k] = c; else if (gNext(J, key, "réponse illisible")) { gSave(J); continue; }
           if (key[1] === "a" && ok && !J.roles) { J.roles = String(J.fa[k].roles || "").slice(0, 240); J.miroir = J.fa[k].miroir === true; } }
         else if (key === "q" && o?.q) o.q.forEach(x => { if (J.chk.items.some(y => y.id === x.id)) J.chk.qs[x.id] = {question:String(x.question || "").slice(0, 300)}; });
@@ -507,7 +526,7 @@ function gMirror(J){ if (J.miroir) return true; const V = Object.values(J.chk?.V
 function gFinish(){
   const J = gJob(), v = vidOf(J.cid), ch = gBuild(J, true);
   const n = a => ch.reduce((s, f) => s + (f[a]?.length || 0), 0), vu = ch.reduce((s, f) => s + f.det.filter(d => d[2] === "vu").length, 0);
-  const rel = {tr:[J.trN?.ok || 0, J.trN?.all || 0], x2:!!J.x2, vu:[vu, J.chk.items.length], det:n("det"), ret:n("retire"), open:n("doute")};
+  const rel = {tr:[J.trN?.ok || 0, J.trN?.all || 0], x2:!!J.x2, vu:[vu, J.chk.items.length], det:n("det"), ret:n("retire"), open:n("doute"), diag:{t:J.tst || {}, e:J.exd || []}};
   gErrsAdd(ch.flatMap(f => (f.retire || []).filter(r => !/pas visible|hors de la vidéo|une seule/.test(r[2])).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
   gSave(null); gState.busy = false;
   if (v) { const {local, over, chk, ...base} = v; courseSave({...base, rel, ch:JSON.stringify(v.ch) === J.pubCh ? ch : v.ch}, v); }

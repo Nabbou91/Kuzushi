@@ -1029,3 +1029,4 @@ body.studying .peek{display:none}
 .fk-ret summary{cursor:pointer;font-weight:600;color:var(--ink2);padding:4px 0}
 .fk-ret li s{opacity:.7}
 .fk-ret li small{display:block;color:var(--ink3);font-size:13px}
+.v-diag{margin:6px 0 10px}.v-diag summary{cursor:pointer;font-size:13px;color:var(--ink3)}.v-diag li{font-size:13px;color:var(--ink2)}

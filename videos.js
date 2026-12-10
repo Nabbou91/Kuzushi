@@ -110,6 +110,11 @@ function vtCard(d = wday()){
 /* « Fiabilité : … » — ce qui a été confirmé par l'analyse automatique du cours */
 function relTxt(r){ const pc = r.tr?.[1] ? Math.round(r.tr[0] / r.tr[1] * 100) : null;
   return `Fiabilité : ${pc != null ? `${pc} % des phrases confirmées par deux écoutes indépendantes` : "écoute non recoupée"} · ${r.x2 ? "chaque ligne retenue par deux extractions" : "une seule extraction"}${r.vu?.[1] ? ` · ${r.vu[0]} détail${r.vu[0] > 1 ? "s" : ""} visuel${r.vu[0] > 1 ? "s" : ""} confirmé${r.vu[0] > 1 ? "s" : ""} deux fois sur ${r.vu[1]}` : ""}${r.ret ? ` · ${r.ret} ligne${r.ret > 1 ? "s" : ""} retirée${r.ret > 1 ? "s" : ""}` : ""}${r.open ? ` · ${r.open} non confirmée${r.open > 1 ? "s" : ""}` : ""}.`; }
+/* Détails de l'analyse, tranche par tranche : de quoi comprendre un résultat étrange (une capture suffit) */
+function relDiag(d){ const T = Object.entries(d.t || {}).sort((a, b) => a[0] - b[0]), E = d.e || []; if (!T.length && !E.length) return "";
+  const pc = x => x == null ? "–" : x + " %";
+  return `<details class="v-diag"><summary>Détails de l'analyse</summary><ul class="fs-l">${T.map(([k, x]) => `<li>Écoute ${mmss(k * 600)} : ${x.a} phrases (autre écoute ${x.b}${x.x ? `, départage ${x.x}` : ""}) · ${x.ok} concordent, ${x.no} non${x.guard ? " · comparaison écartée" : ""} · caractères chinois ${x.cjk.map(pc).join(" / ")}</li>`).join("")}
+    ${E.map(([a, fa, fb, ma, mb, msg]) => `<li>Fiches dès ${mmss(a)} : ${fa === "done" ? "faites" : fa || "–"}${ma ? ` (essai ${ma + 1})` : ""}, seconde extraction ${fb === "done" ? "faite" : fb || "–"}${mb ? ` (essai ${mb + 1})` : ""}${msg && (fa !== "done" || fb !== "done") ? ` · ${esc(msg)}` : ""}</li>`).join("")}</ul></details>`; }
 function renderVideos(){
   if (typeof vSync === "function") vSync();
   setAccent("var(--tapis)");
@@ -139,16 +144,17 @@ function renderVideo(id){
     <p class="small" style="margin-top:-6px">${esc(v.d)}</p>
     ${vLocalCard(v)}
     ${v.rel && !v.chk ? `<p class="small v-rel">${esc(relTxt(v.rel))}</p>` : ""}
+    ${v.rel?.diag && !v.chk ? relDiag(v.rel.diag) : ""}
     ${v.chk ? `<div class="note">Vérification automatique en cours : chaque détail est revu à l'aveugle, ce qui n'est pas confirmé sera retiré. Le quiz attend la fin.${gJob()?.cid === v.id ? ` <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="analyse">Voir où elle en est</button>` : ""}</div>` : ""}
     <p class="vk-sum">${Object.entries(VST).map(([sk, [l, col]]) => `<span style="--k:${col}"><b>${n(sk)}</b> ${l.toLowerCase()}</span>`).join("")}</p>
     ${favs || n("retravailler") ? `<div class="chips" style="margin-top:10px"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${n("retravailler") ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${n("retravailler")}</button>` : ""}</div>` : ""}
     <div class="vch">${L.map(({c, i, k}, j) => { const x = vk(k), st = vkStatus(k), isT = T && T.v === v.id && T.c === i, cap = capUrl[k], chap = c.chap && c.chap !== L[j - 1]?.c.chap ? `<h3 class="vc-chap">${esc(c.chap)}</h3>` : "";
       return chap + `<button class="card vc vrow" id="vc${i}" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}">${cap ? `<img class="vc-img" src="${cap}" alt="">` : `<span class="vc-n">${i + 1}</span>`}<span><b>${esc(c.n)}</b><small>${c.pos ? esc(c.pos) + " · " : ""}${mmss(c.t)}${isT ? " · à tester" : ""}</small><em style="--k:${VST[st][1]}">${VST[st][0]}${x.note ? " · note" : ""}</em></span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${I.chev}</button>`; }).join("")}</div>
-    <p class="small">Fiches écrites à partir des sous-titres (${esc(v.lang)}). Touche une fiche pour l'étudier avec son extrait en boucle.</p>
+    <p class="small">${v.raw ? "Fiches tirées par Gemini de ce que dit l'instructeur" : `Fiches écrites à partir des sous-titres (${esc(v.lang)})`}. Touche une fiche pour l'étudier avec son extrait en boucle.</p>
     ${v.termes?.length ? `<details class="fs vc-termes"><summary>Termes techniques · ${v.termes.length}</summary><dl>${v.termes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>` : ""}
     <button class="btn block" style="margin-top:12px" data-act="qz-open" data-k="${v.id}">${I.check}Quiz sur ce cours</button>
     ${v.raw ? `<button class="btn block sec" style="margin-top:8px" data-act="cl-open" data-k="${v.id}">${I.claude}${v.by === "claude" ? "Refaire les fiches avec Claude" : "Faire les fiches avec Claude"}</button>` : ""}
-    ${v.yt || v.src === "file" ? `<button class="btn block line" style="margin-top:8px" data-act="g-redo" data-k="${v.id}">Refaire l'analyse, plus détaillée</button>` : ""}
+    ${v.yt || v.src === "file" ? `<button class="btn block line" style="margin-top:8px" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}
     <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${v.ch.length - 1}">${I.add}Ajouter une fiche</button>
     ${v.local ? `<div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="c-share" data-k="${v.id}">${I.share}Partager les fiches</button><button class="btn sm line" data-act="c-del-ask" data-k="${v.id}">${I.trash}${v.over ? "Fiches d'origine" : "Retirer le cours"}</button></div>
       <p class="small">Le partage envoie les fiches, jamais la vidéo : chaque partenaire choisit son propre fichier vidéo.</p>` : ""}`;
