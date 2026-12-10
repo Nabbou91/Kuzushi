@@ -45,6 +45,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.47.3 — Repos ajustés aux études.** Explosifs à 2-3 reps : 2 min (la vitesse revient vite sur des séries courtes) ; face pull, élévations, oiseau et rotations : 1 min 30 (au-delà d'1 min, petit gain de muscle) ; cou : 1 min. Lourd 3 min, polyarticulaire 2 min, isolation 1 min 30 inchangés.
 - **2.47.2 — Repos refaits sur une règle.** Lourd et explosif 3 min, composé 2 min, isolation 1 min 30, petits muscles 1 min, cou 45 s ; à un bras ou une jambe, le repos compte après les deux côtés. Les repos jamais modifiés à la main suivent la règle.
 - **2.47.0 — Audit du programme et des séries par muscle.** Yagura compte des séries effectives (1 pour le muscle visé, 0,5 en second, 0 pour les explosifs) sur dix muscles : ischios et fessiers séparés (le squat ne fait pas grossir les ischios), biceps et triceps séparés. Nouvelles cibles, priorités reprises automatiquement. Programme audité proposé (Séances et Yagura) : presse profonde à la place du pendulum, landmine press pour les épaules, une seule séance de puissance, chaque muscle dans sa cible.
 - **2.46.0 — Programme revu avec les études.** Dos ~12 séries (rowing poitrine appuyée, nouveau au catalogue), cuisses ~9-10, une seule poussée lourde, pas de shrugs, séance de force à 3 séries, extension triceps à la place des dips. Qui avait appliqué la 2.45 se voit proposer cette version (Séances et Yagura), annulable 30 jours.

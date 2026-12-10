@@ -5,14 +5,17 @@
                r = fourchette de reps, rir = reps gardées en réserve, rest = repos en secondes, step = palier de charge */
 const CATALOG = (() => {
 const G = {explo:"Explosif", jambes:"Jambes", post:"Chaîne postérieure", pousse:"Poussée", tire:"Tirage", bras:"Bras", epaules:"Épaules et trapèzes", tronc:"Gainage", combat:"Cou et grip", portes:"Portés"};
-/* Repos (2.47.2), une seule règle : lourd (8 reps ou moins à la barre) et explosif 3 min, composé 2 min, isolation 1 min 30,
-   petits muscles et rotations 1 min, cou 45 s. Sur un exercice à un bras ou une jambe, le repos se compte après les deux côtés. */
+/* Repos (2.47.3), d'après les études : le repos sert à refaire les reps visées à la série suivante.
+   Lourd (8 reps ou moins à la barre) 3 min (Schoenfeld 2016, Grgic 2018) ; polyarticulaire de 8 à 12 reps 2 min ;
+   isolation 1 min 30 (au-delà d'1 min, petit gain ; au-delà d'1 min 30, plus de différence nette : Singer 2024) ;
+   explosif à 2-3 reps 2 min (peu de reps par série, la vitesse revient vite : Jukic et Tufano 2022) ; cou 1 min.
+   À un bras ou une jambe, le repos se compte après les deux côtés. C'est un minimum : si les reps ne reviennent pas, prends plus. */
 const X = (g, n, o) => ({g, n, t:"hyp", load:"kg", step:2.5, s:3, r:[8,12], rir:[1,2], rest:90, ...o});
 const EX = [
- X("explo","Hang power clean",{t:"explo",bar:1,s:4,r:[3,3],rir:[3,4],rest:180,eq:"barre",cue:"Barre au-dessus des genoux. Hanches explosives : la barre frôle le haut des cuisses, puis seulement les bras tirent. Coudes vite devant. Si la barre ralentit, arrête l'exercice."}),
- X("explo","Power clean du sol",{t:"explo",bar:1,s:5,r:[2,2],rir:[3,3],rest:180,eq:"barre",cue:"Barre au milieu des pieds, dos plat. Décolle en poussant le sol, explose aux genoux, réception en quart de squat."}),
- X("explo","Hang power snatch",{t:"explo",bar:1,s:4,r:[3,3],rir:[3,4],rest:180,eq:"barre",cue:"Prise large, barre au-dessus des genoux. Extension complète des hanches, la barre monte près du corps, réception bras tendus en quart de squat."}),
- X("explo","Push press",{t:"explo",bar:1,s:4,r:[3,3],rir:[3,4],rest:180,eq:"barre",cue:"Barre sur l'avant des épaules. Petite flexion, jambes d'un coup, barre au-dessus de la tête, sans cambrer."}),
+ X("explo","Hang power clean",{t:"explo",bar:1,s:4,r:[3,3],rir:[3,4],rest:120,eq:"barre",cue:"Barre au-dessus des genoux. Hanches explosives : la barre frôle le haut des cuisses, puis seulement les bras tirent. Coudes vite devant. Si la barre ralentit, arrête l'exercice."}),
+ X("explo","Power clean du sol",{t:"explo",bar:1,s:5,r:[2,2],rir:[3,3],rest:120,eq:"barre",cue:"Barre au milieu des pieds, dos plat. Décolle en poussant le sol, explose aux genoux, réception en quart de squat."}),
+ X("explo","Hang power snatch",{t:"explo",bar:1,s:4,r:[3,3],rir:[3,4],rest:120,eq:"barre",cue:"Prise large, barre au-dessus des genoux. Extension complète des hanches, la barre monte près du corps, réception bras tendus en quart de squat."}),
+ X("explo","Push press",{t:"explo",bar:1,s:4,r:[3,3],rir:[3,4],rest:120,eq:"barre",cue:"Barre sur l'avant des épaules. Petite flexion, jambes d'un coup, barre au-dessus de la tête, sans cambrer."}),
  X("explo","Jump squat haltères",{t:"explo",load:"hal",step:2,s:4,r:[4,4],rir:[3,4],rest:120,eq:"halteres",cue:"Haltères légers le long du corps. Descente rapide en quart de squat, saut le plus haut possible, réception souple et silencieuse."}),
  X("explo","Trap bar jump",{t:"explo",step:5,s:4,r:[4,4],rir:[3,4],rest:120,eq:"barre",cue:"Charge légère (20 à 30 % du soulevé de terre). Saute le plus haut possible, réception amortie, reset entre chaque rep."}),
  X("explo","Kettlebell swing",{t:"explo",step:4,s:4,r:[10,10],rir:[3,4],rest:120,eq:"kettlebell",cue:"Charnière de hanche, pas un squat. Les fessiers propulsent la cloche à hauteur de poitrine, les bras ne lèvent rien."}),
@@ -57,7 +60,7 @@ const EX = [
  X("tire","Tirage vertical",{step:5,r:[8,12],rest:120,eq:"poulie",cue:"Poitrine sortie, tire la barre vers le haut des pecs avec les coudes, sans balancer."}),
  X("tire","Rowing inversé",{load:"aucune",r:[8,15],rest:120,eq:"pdc",cue:"Sous une barre basse, corps droit, poitrine vers la barre. Plus les pieds sont loin, plus c'est dur."}),
  X("tire","Montée de corde",{load:"aucune",s:4,r:[1,3],rir:[1,2],rest:120,eq:"autre",cue:"Bras seulement ou avec les jambes. Excellent pour le grip des sports de préhension."}),
- X("tire","Face pull",{step:2.5,r:[12,15],rest:60,eq:"poulie",cue:"Corde à hauteur du visage, tire vers les yeux en écartant les mains, coudes hauts. Protège les épaules."}),
+ X("tire","Face pull",{step:2.5,r:[12,15],rest:90,eq:"poulie",cue:"Corde à hauteur du visage, tire vers les yeux en écartant les mains, coudes hauts. Protège les épaules."}),
  X("bras","Curl barre EZ",{r:[8,12],rest:90,eq:"barre",cue:"Coudes fixes, sans balancer, descente en 2 s."}),
  X("bras","Curl marteau",{load:"hal",step:2,r:[10,12],rest:90,eq:"halteres",cue:"Pouces vers le haut, coudes collés, sans balancer."}),
  X("bras","Curl haltères",{load:"hal",step:2,r:[8,12],rest:90,eq:"halteres",cue:"Supination en montant, coudes fixes, descente lente."}),
@@ -65,15 +68,15 @@ const EX = [
  X("bras","Extension triceps poulie",{step:2.5,r:[10,15],rest:90,eq:"poulie",cue:"Coudes collés au corps, extension complète, retour lent."}),
  X("bras","Barre au front",{r:[8,12],rest:90,eq:"barre",cue:"Allongé, barre EZ vers le front, coudes fixes et pointés vers le plafond."}),
  X("epaules","Shrugs",{load:"hal",step:2,s:4,r:[10,12],rest:90,eq:"halteres",cue:"Haltères et sangles. Épaules droit vers les oreilles, léger recul en haut, 1 s de pause, descente en 3 s jusqu'à l'étirement."}),
- X("epaules","Élévations latérales",{load:"hal",step:1,r:[12,15],rest:60,eq:"halteres",cue:"Coudes légèrement fléchis, monte jusqu'à hauteur d'épaule, sans élan."}),
- X("epaules","Oiseau",{load:"hal",step:1,r:[12,15],rest:60,eq:"halteres",cue:"Buste penché, bras qui s'ouvrent sur les côtés, omoplates serrées en haut."}),
- X("epaules","Rotation externe poulie",{step:1,r:[12,15],rir:[2,3],rest:60,eq:"poulie",cue:"Coude collé au corps à 90°, tourne l'avant-bras vers l'extérieur. Léger, pour la santé de l'épaule."}),
+ X("epaules","Élévations latérales",{load:"hal",step:1,r:[12,15],rest:90,eq:"halteres",cue:"Coudes légèrement fléchis, monte jusqu'à hauteur d'épaule, sans élan."}),
+ X("epaules","Oiseau",{load:"hal",step:1,r:[12,15],rest:90,eq:"halteres",cue:"Buste penché, bras qui s'ouvrent sur les côtés, omoplates serrées en haut."}),
+ X("epaules","Rotation externe poulie",{step:1,r:[12,15],rir:[2,3],rest:90,eq:"poulie",cue:"Coude collé au corps à 90°, tourne l'avant-bras vers l'extérieur. Léger, pour la santé de l'épaule."}),
  X("tronc","Gainage",{load:"aucune",u:"s",r:[30,60],rest:60,eq:"pdc",cue:"Sur les avant-bras, corps droit, fessiers et abdos serrés. Arrête dès que le bassin descend."}),
  X("tronc","Roue abdominale",{load:"aucune",r:[6,12],rest:75,eq:"autre",cue:"À genoux, roule vers l'avant sans creuser le dos, reviens en contractant les abdos."}),
  X("tronc","Relevés de jambes suspendu",{load:"aucune",r:[8,12],rest:75,eq:"pdc",cue:"Suspendu à la barre, monte les genoux ou les pieds en enroulant le bassin, sans balancer."}),
  X("tronc","Pallof press",{step:2.5,r:[10,12],rest:60,eq:"poulie",cue:"De profil à la poulie, pousse les mains devant toi sans laisser le buste tourner. Reps par côté."}),
  X("tronc","Crunch à la poulie",{step:5,r:[10,15],rest:60,eq:"poulie",cue:"À genoux, enroule le dos en rapprochant les coudes des cuisses. Les hanches ne bougent pas."}),
- X("combat","Cou à l'élastique",{load:"aucune",s:2,r:[15,20],rir:[2,3],rest:45,eq:"elastique",cue:"Dans chaque direction : flexion (bande sur le front), extension (bande derrière la tête), inclinaison à gauche et à droite. 2 s aller, 1 s tenue, 2 s retour. Stop si douleur vive, mal de tête ou fourmillements."}),
+ X("combat","Cou à l'élastique",{load:"aucune",s:2,r:[15,20],rir:[2,3],rest:60,eq:"elastique",cue:"Dans chaque direction : flexion (bande sur le front), extension (bande derrière la tête), inclinaison à gauche et à droite. 2 s aller, 1 s tenue, 2 s retour. Stop si douleur vive, mal de tête ou fourmillements."}),
  X("combat","Flexion de nuque au disque",{step:1.25,s:2,r:[15,20],rir:[2,3],rest:60,eq:"autre",cue:"Allongé sur un banc, tête dans le vide, disque sur le front avec une serviette. Mouvements lents et complets."}),
  X("combat","Suspension à la barre",{load:"aucune",u:"s",s:3,r:[30,60],rir:[1,2],rest:90,eq:"pdc",cue:"Bras tendus, épaules engagées. Pour le grip : serre fort tout le long."}),
  X("combat","Suspension à la serviette",{load:"aucune",u:"s",s:3,r:[20,40],rir:[1,2],rest:90,eq:"autre",cue:"Deux serviettes ou un kimono sur la barre. Le grip du JJB et du judo."}),

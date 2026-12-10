@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.47.2";
+const VERSION = "2.47.3";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -166,6 +166,9 @@ function upgrade(db){
   /* 2.47.2 : repos refaits sur une règle (lourd et explosif 3 min, composé 2 min, isolation 1 min 30) ; un repos laissé à l'ancienne valeur du catalogue suit la nouvelle, un repos réglé à la main reste */
   if (!db.meta.repos2612) { const OLD = {"hang-power-clean":150, "power-clean-du-sol":150, "hang-power-snatch":150, "push-press":150, "kettlebell-swing":90, "box-jump":90, "lancer-de-medecine-ball":90, "squat-goblet":90, "pendulum-squat":150, "hack-squat":150, "fente-bulgare":90, "fentes-marchees":90, "step-up":90, "leg-extension":75, "mollets-debout":60, "souleve-de-terre-roumain":150, "extension-lombaire":75, "developpe-couche":150, "developpe-couche-halteres":150, "developpe-militaire":150, "landmine-press":90, "pompes":75, "tractions-lestees":150, "rowing-pendlay":120, "rowing-haltere":90, "tirage-vertical":90, "rowing-inverse":90, "curl-inverse":75, "extension-triceps-poulie":75};
     Object.values(db.sessions || {}).forEach(x => (x.ex || []).forEach(e => { if (OLD[e.k] != null && e.rest === OLD[e.k]) { const c = catEx(e.k); if (c) e.rest = c.rest; } })); db.meta.repos2612 = true; }
+  /* 2.47.3 : explosifs à 2 min, petits muscles à 1 min 30, cou à 1 min (même principe : seuls les repos jamais réglés à la main bougent) */
+  if (!db.meta.repos2612b) { const OLD = {"hang-power-clean":[150, 180], "power-clean-du-sol":[150, 180], "hang-power-snatch":[150, 180], "push-press":[150, 180], "face-pull":[60], "elevations-laterales":[60], "oiseau":[60], "rotation-externe-poulie":[60], "cou-a-l-elastique":[45]};
+    Object.values(db.sessions || {}).forEach(x => (x.ex || []).forEach(e => { if (OLD[e.k]?.includes(e.rest)) { const c = catEx(e.k); if (c) e.rest = c.rest; } })); db.meta.repos2612b = true; }
   /* 2.47.1 : consigne du landmine press précisée (poussée stricte) dans les séances qui gardent l'ancienne */
   if (!db.meta.landmine2612) { Object.values(db.sessions || {}).forEach(x => (x.ex || []).forEach(e => { if (e.k === "landmine-press" && /^Un bras, barre calée/.test(e.cue || "")) e.cue = catEx("landmine-press").cue; })); db.meta.landmine2612 = true; }
   if (!db.meta.doute2612) { (db.prof?.courses || []).forEach(c => (c.ch || []).forEach(dmerge)); db.meta.doute2612 = true; }
