@@ -361,7 +361,7 @@ function gAssemble(J){
         if (s == null || s < Math.max(0, ea - 5) || s > Math.min(eb + 5, dur ? dur + 2 : 1e9)) retire.push([tx, s, "seconde hors de la vidéo"]); else { doute.push([tx, s, "vu"]); items.push({fi, s, texte:tx}); } return; }
       const c = gCite(d, T); if (!c) { retire.push([tx, null, "ne reprend aucune phrase dite"]); return; }
       if (fbI && !c.ids.some(id => fbI.has(id))) { retire.push([tx, c.s, "retenue par une seule des deux extractions"]); return; }
-      (c.na ? doute : det).push([tx, c.s]); });
+      det.push([tx, c.s]); }); /* phrase « non recoupée » (pas de seconde écoute comparable) : gardée, la ligne Fiabilité le dit */
     const g = {t:Number.isFinite(+f.t) ? Math.max(0, Math.round(+f.t)) : 0, n:String(f.n || "").trim().slice(0, 80) || "Fiche", ...(f.chap ? {chap:String(f.chap).slice(0, 60)} : {})};
     GLS.forEach(fl => { const A = gArr(f[fl]).filter(it => { const tx = String(it?.texte || "").trim(); if (!tx) return false; if (gCite(it, T)) return true; retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); return false; }).map(it => String(it.texte).trim());
       if (A.length) g[fl] = A; });
@@ -596,7 +596,7 @@ async function ghApi(path, {raw = false, ok404 = false, ...opt} = {}){
   if (r.status === 404 && ok404) return null;
   if (r.status === 401) throw new GemErr("GitHub refuse la clé : elle est fausse ou expirée. Profil › Claude pour les fiches.", "ghkey");
   if (r.status === 403 || r.status === 404) throw new GemErr(`GitHub refuse l'accès au dépôt ${c.repo} : vérifie son nom, et les droits de la clé (Contents en lecture et écriture, Actions en lecture).`, "ghkey");
-  if (!r.ok) throw new GemErr(`GitHub a répondu ${r.status}.`, "ghnet");
+  if (!r.ok) { const m = (await r.json().catch(() => null))?.message; throw new GemErr(`GitHub a répondu ${r.status}${m ? " : " + String(m).slice(0, 160) : ""}.`, "ghnet"); }
   return raw ? r.text() : r.json().catch(() => null);
 }
 /* Ce que reçoit Claude : les phrases citables, les notes « vu » de Gemini, le carnet d'erreurs, le lexique */
@@ -604,10 +604,25 @@ const gDemande = (J, jid) => ({kuzushi:"demande", v:1, id:jid, titre:J.meta?.tit
   lignes:gCitable(J).map(({id, s, dit, fr, st}) => ({id, s, dit, fr, ...(st === "na" ? {non_recoupee:true} : {})})), vu:(J.rvu || []).map(x => ({s:x.s, texte:x.texte})), carnet:gErrs(), lexique:GLEX});
 function gNoCl(J, why){ J = {...gJob()}; J.noCl = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
 /* Une étape : envoyer la demande, ou regarder si les fiches sont arrivées (toutes les 15 s), ou si l'action a échoué */
+const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);
+/* Une demande déjà déposée pour ce cours depuis le début de cette analyse ? (d'après les messages de dépôt) */
+async function gClFind(J){
+  const C = await ghApi("commits?path=demandes&per_page=30", {ok404:true}).catch(e => { if (e.code === "ghkey") throw e; return null; });
+  const hit = (Array.isArray(C) ? C : []).map(c => [/^demande (k\w+) : (.*)$/.exec(String(c.commit?.message || "").split("\n")[0]), Date.parse(c.commit?.committer?.date || c.commit?.author?.date || 0)])
+    .find(([m, d]) => m && m[2].trim() === gClTitle(J).trim() && d >= (J.t0 || 0) - 120000);
+  return hit ? hit[0][1] : null; }
 async function gClaudeStep(){
   let J = gJob(); const q = J.req.cl, wait = window.GHPOLL || 15000;
-  if (!q) { const jid = "k" + Date.now().toString(36);
-    await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${(J.meta?.title || J.name || "cours").slice(0, 80)}`, content:ghB64(JSON.stringify(gDemande(J, jid)))})});
+  /* Envoi de la demande. GitHub peut l'enregistrer tout en répondant une erreur (409, coupure) : le numéro est gardé avant
+     l'envoi, et on regarde si elle est arrivée avant de la renvoyer. Une demande déjà déposée pour ce cours est reprise. */
+  if (!q || q.st === "send") {
+    let jid = q?.jid || await gClFind(J);
+    if (jid && await ghApi(`contents/demandes/${jid}.json`, {ok404:true}).catch(e => { if (e.code === "ghkey") throw e; return null; })) { J = gJob(); J.req.cl = {st:"run", at:Date.now(), jid}; gSave(J); return; }
+    jid ||= "k" + Date.now().toString(36); J = gJob(); J.req.cl = {st:"send", at:Date.now(), jid}; gSave(J);
+    const put = () => ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(gDemande(J, jid)))})});
+    try { await put(); }
+    catch (e) { if (e.code === "ghkey") throw e; await gWaitMs(window.GHPOLL ? 50 : 4000);
+      if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true}).catch(() => null)) { try { await put(); } catch (e2) { if (e2.code === "ghkey" || !await ghApi(`contents/demandes/${jid}.json`, {ok404:true}).catch(() => null)) throw e2; } } }
     J = gJob(); J.req.cl = {st:"run", at:Date.now(), jid}; gSave(J); return; }
   if (Date.now() - (q.polled || 0) < wait) return;
   J.req.cl = {...q, polled:Date.now()}; gSave(J);

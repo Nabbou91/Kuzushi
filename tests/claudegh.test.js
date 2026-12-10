@@ -42,7 +42,11 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
     if (path === '') return json({full_name:REPO, private:true});
     if (path === '/contents/CLAUDE.md' || path === '/contents/.github/workflows/fiches.yml') return json({name:'x'});
     let m = path.match(/^\/contents\/demandes\/(\w+)\.json$/);
-    if (m && r.method() === 'PUT') { const b = JSON.parse(r.postData()); M.demandes[m[1]] = {message:b.message, body:JSON.parse(Buffer.from(b.content, 'base64').toString('utf8'))}; M.jid = m[1]; return json({content:{path}}, 201); }
+    if (m && r.method() === 'PUT') { const b = JSON.parse(r.postData()); M.puts = (M.puts || 0) + 1; M.demandes[m[1]] = {message:b.message, date:new Date().toISOString(), body:JSON.parse(Buffer.from(b.content, 'base64').toString('utf8'))}; M.jid = m[1];
+      /* GitHub enregistre la demande mais répond 409 (ce qu'a vu l'iPhone) */
+      if (M.put409) { M.put409 = false; return json({message:'is at 1234 but expected 5678'}, 409); } return json({content:{path}}, 201); }
+    if (m) return M.demandes[m[1]] ? json({name:m[1] + '.json'}) : json({message:'Not Found'}, 404);
+    if (path.startsWith('/commits')) return json(Object.values(M.demandes).map(d => ({commit:{message:d.message, committer:{date:d.date}}})).reverse());
     m = path.match(/^\/contents\/resultats\/(\w+)\.json$/);
     if (m) { M.resGets++; if (!/raw/.test(r.headers()['accept'] || '')) M.notRaw = 1; if (M.resGets < 3 || M.mode === 'fail') return json({message:'Not Found'}, 404);
       return route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:JSON.stringify(RESULT)}); }
@@ -67,7 +71,8 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   const st = await p.textContent('.cl-st'); console.log('réglage', st); if (!/Prêt : Claude fera tes prochaines fiches/.test(st)) fail('dépôt vérifié');
   if (await p.evaluate(k => JSON.stringify(DB).includes(k), GH)) fail('clé GitHub dans les données sauvegardées');
   await shot({path:OUT + '1-reglage.png'}); await ov('réglage');
-  // analyse d'un lien YouTube : Claude fait les fiches
+  // analyse d'un lien YouTube : Claude fait les fiches (et GitHub répond 409 à l'envoi, tout en gardant la demande)
+  M.put409 = true;
   await p.evaluate(() => gNew("https://youtu.be/dQw4w9WgXcQ"));
   await p.waitForFunction(() => gJob()?.req?.cl?.st === 'run', null, {timeout:30000}).catch(() => fail('demande jamais envoyée à GitHub'));
   await p.waitForTimeout(400); const card = await p.textContent('.ga-steps'); await shot({path:OUT + '2-claude.png'});
@@ -77,6 +82,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   if (D.kuzushi !== 'demande' || D.titre !== 'Leg Drag Basics' || D.lignes?.length !== 4 || D.lignes[1].id !== 'L1' || !/Saisis le pantalon/.test(D.lignes[1].fr) || D.vu?.[0]?.s !== 40 || !/underhook/.test(D.lexique || '') || !/^demande k\w+ : Leg Drag Basics/.test(M.demandes[M.jid]?.message || '')) fail('demande déposée dans le dépôt');
   if (M.notRaw) fail('les fiches doivent être lues en brut (gros fichiers)');
   if (M.seq.some(x => /^f/.test(x))) fail('Gemini ne doit pas faire les fiches quand Claude les fait : ' + M.seq.join(' '));
+  if (M.puts !== 1 || Object.keys(M.demandes).length !== 1) fail('après le 409, la demande déjà enregistrée doit être reprise, pas renvoyée : ' + M.puts + ' envois');
   const C = await p.evaluate(() => P().courses[0]); console.log('cours', JSON.stringify({by:C?.by, rel:C?.rel && {...C.rel, diag:undefined}, ch:C?.ch.map(c => ({n:c.n, det:c.det, idee:c.idee, retire:c.retire}))}));
   if (!C || C.by !== 'claude' || C.rel?.by !== 'claude' || C.ch.length !== 3 || C.chk) fail('cours publié par Claude');
   else { if (JSON.stringify(C.ch[0].det) !== JSON.stringify([["Saisis le pantalon en bas, près de la cheville", 20], ["Pied sur la hanche", 40, "vu"]])) fail('fiche 1 : ligne citée + détail vu confirmé à l\'aveugle');
@@ -86,6 +92,13 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   await p.evaluate(id => go("ecole", "fiche:" + id + ":0"), C.id); await p.waitForTimeout(400);
   if (!/Fiche rédigée par Claude/.test(await p.evaluate(() => document.body.innerText))) fail('fiche signée Claude');
   await shot({path:OUT + '3-fiche.png'});
+  // l'état de l'iPhone : la demande est arrivée chez GitHub, mais l'app n'a pas gardé son numéro → elle la retrouve, sans renvoyer
+  M.demandes.kabc123 = {message:'demande kabc123 : Art of outside passing_by the guy who got the DQ_（Dorian）_720P', date:new Date().toISOString(), body:{}}; const puts0 = M.puts; M.resGets = 3;
+  await p.evaluate(() => { const tr = [[20, "Grab the pants low, near the ankle", "Saisis le pantalon en bas, près de la cheville"], [130, "Drag the leg across to the left", "Tire la jambe en travers vers la gauche"], [310, "Hip to hip, chest heavy", "Hanche contre hanche, poitrine lourde"]].map(([s, dit, fr], i) => ({id:"L" + (i + 1), s, dit, fr, ens:true, st:"ok"}));
+    gSave({url:"https://www.youtube.com/watch?v=dQw4w9WgXcQ", yt:"dQw4w9WgXcQ", pv:3, at:Date.now() - 600000, t0:Date.now() - 600000, dur:600, probed:true, meta:{title:"Art of outside passing_by the guy who got the DQ_（Dorian）_720P"}, tN:1, tr, trN:{ok:3, all:3}, rvu:[{s:40, texte:"Pied sur la hanche"}], req:{ta0:{st:"done"}, tb0:{st:"done"}}}); gState.err = null; gRun(); });
+  await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(async () => fail('reprise de la demande déjà envoyée : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err}))).slice(0, 600)));
+  console.log('reprise', JSON.stringify({puts:M.puts - puts0, by:await p.evaluate(() => P().courses.find(c => /Dorian|Leg drag/.test(c.n))?.by)}));
+  if (M.puts !== puts0) fail('la demande déjà chez GitHub a été renvoyée');
   // une action GitHub qui échoue : Gemini prend le relais tout seul
   M.mode = 'fail'; M.resGets = 0; M.seq = [];
   await p.evaluate(id => gRedo(id), C.id);
