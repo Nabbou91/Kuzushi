@@ -422,6 +422,12 @@ async function gRun(){
       }
       /* 2. Les fiches, extraites deux fois */
       if (J.tr && !J.draft) {
+        if (clOn() && !J.noCl && gCitable(J).length) {
+          if (J.byCl) { const d = gAssemble(J); if (d.err) { gNoCl(J, d.err === "vide" ? "aucune de ses lignes n'a passé les contrôles" : "réponse illisible"); continue; }
+            const {fa, fb, ...rest} = J; gSave({...rest, draft:d.course, chk:d.chk, x2:false, exd:[[0, "claude", "", 0, 0, ""]]}); continue; }
+          await gClaudeStep(); J = gJob(); if (J.byCl || J.noCl) continue;
+          gSay("Claude fait les fiches…"); await gWaitMs(3000); continue;
+        }
         if (!gCitable(J).length && !J.req.fa) throw new GemErr("Aucune phrase d'enseignement n'a pu être confirmée dans cette vidéo (son inaudible, ou pas un cours ?). Rien n'a été publié.", "fail");
         if (!J.eN) { gSave({...J, eN:J.dur > ERONE ? Math.ceil(J.dur / ESLICE) : 1, fa:{}, fb:{}, fm:{}}); continue; }
         for (let k = 0; k < J.eN; k++) {
@@ -494,7 +500,7 @@ async function gRun(){
 }
 async function gPublish(){
   const J = gJob();
-  const c = {...J.draft, id:J.reid || J.fid || J.draft.id, chk:1, raw:!!J.tr?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
+  const c = {...J.draft, id:J.reid || J.fid || J.draft.id, chk:1, ...(J.byCl ? {by:"claude"} : {}), raw:!!J.tr?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
   if (J.tr?.length) await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, ...x}) => x), vu:(J.rvu || []).sort((a, b) => a.s - b.s)}, gemini:J.draft, at:today()}, "raw").catch(() => {});
   const stay = state.tab === "ecole" && state.sub === "analyse";
   gSave({...gJob(), published:true, cid:c.id, pubCh:JSON.stringify(c.ch)});
@@ -526,7 +532,7 @@ function gMirror(J){ if (J.miroir) return true; const V = Object.values(J.chk?.V
 function gFinish(){
   const J = gJob(), v = vidOf(J.cid), ch = gBuild(J, true);
   const n = a => ch.reduce((s, f) => s + (f[a]?.length || 0), 0), vu = ch.reduce((s, f) => s + f.det.filter(d => d[2] === "vu").length, 0);
-  const rel = {tr:[J.trN?.ok || 0, J.trN?.all || 0], x2:!!J.x2, vu:[vu, J.chk.items.length], det:n("det"), ret:n("retire"), open:n("doute"), diag:{t:J.tst || {}, e:J.exd || []}};
+  const rel = {tr:[J.trN?.ok || 0, J.trN?.all || 0], x2:!!J.x2, vu:[vu, J.chk.items.length], det:n("det"), ret:n("retire"), open:n("doute"), by:J.byCl ? "claude" : "gemini", ...(J.clErr ? {clErr:J.clErr} : {}), diag:{t:J.tst || {}, e:J.exd || []}};
   gErrsAdd(ch.flatMap(f => (f.retire || []).filter(r => !/pas visible|hors de la vidéo|une seule/.test(r[2])).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
   gSave(null); gState.busy = false;
   if (v) { const {local, over, chk, ...base} = v; courseSave({...base, rel, ch:JSON.stringify(v.ch) === J.pubCh ? ch : v.ch}, v); }
@@ -550,7 +556,12 @@ function gSteps(J){
   if (!J.tr && ears.s !== "todo") { const d = group(tK).done; ears.n += ` (${d} sur ${tK.length})`; }
   out.push(ears);
   if (xK.length || J.tr && J.trN && J.trN.ok < J.trN.all) out.push(J.tr ? {n:"Départage des phrases douteuses", s:"done"} : step("Départage des phrases douteuses", xK, true));
-  if (J.draft) out.push({n:"Fiches tirées de ce qui est dit, deux fois", s:"done"});
+  const q = J.req?.cl;
+  if (q || clOn() && !J.noCl && !J.draft) out.push({n:J.byCl || J.draft && !J.noCl ? "Claude a fait les fiches (ton abonnement)" : J.noCl ? "Claude n'a pas pu faire les fiches" : "Claude fait les fiches (ton abonnement)",
+    s:J.byCl || J.draft && !J.noCl ? "done" : J.noCl ? "err" : q ? "run" : "todo", since:q?.st === "run" ? q.at : null, why:J.noCl ? J.clErr : null, note:q?.st === "run" ? (q.run === "in_progress" ? "Claude est au travail sur GitHub" : q.run === "queued" ? "en file d'attente chez GitHub" : "demande envoyée à GitHub") : null});
+  if (J.byCl) {}
+  else if (J.draft) out.push({n:"Fiches tirées de ce qui est dit, deux fois", s:"done"});
+  else if (clOn() && !J.noCl) {}
   else { const eK = R(J.eN), fa = keys("fa", eK), x = step("Fiches tirées de ce qui est dit, deux fois", [...fa, ...keys("fb", eK)], !!J.eN && fa.some(k => J.req?.[k]), false);
     if (fa.length && fa.every(k => st(k) === "err")) x.s = "err"; else if (x.s === "done" && fa.some(k => st(k) === "err")) x.s = "run";
     if (x.s === "run" && J.eN > 1) x.n += ` (${eK.filter(k => st("fa" + k) === "done").length} sur ${J.eN})`;
@@ -566,6 +577,74 @@ function gSteps(J){
     out.push(step("Relecture critique", ["c"], !!J.req?.c));
   }
   return out;
+}
+/* ============================== CLAUDE FAIT LES FICHES (ton abonnement, via GitHub) ==============================
+   L'app dépose ce que dit l'instructeur dans un dépôt GitHub privé (demandes/<id>.json). Une action GitHub y lance Claude Code
+   avec l'abonnement Claude (jeton « claude setup-token » gardé dans les secrets du dépôt) : il écrit les fiches en citant les
+   phrases dites, se relit, passe le contrôle « verifie.js », et dépose resultats/<id>.json, que l'app récupère et recontrôle.
+   Aucune API payante. La clé GitHub (limitée à ce dépôt) reste sur ce téléphone, hors des sauvegardes et des partages.
+   Si Claude n'y arrive pas, Gemini fait les fiches, sans rien demander. */
+const CLK = "kuzushi.ghclaude";
+const clCfg = () => { try { return JSON.parse(localStorage.getItem(CLK) || "null") || {}; } catch { return {}; } };
+const clSet = c => { try { c ? localStorage.setItem(CLK, JSON.stringify(c)) : localStorage.removeItem(CLK); } catch {} };
+const clOn = () => { const c = clCfg(); return !!(c.repo && c.token); };
+const ghB64 = t => { const b = new TextEncoder().encode(t); let r = ""; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
+async function ghApi(path, {raw = false, ok404 = false, ...opt} = {}){
+  const c = clCfg(); let r;
+  try { r = await tfetch(`https://api.github.com/repos/${c.repo}${path ? "/" + path : ""}`, {...opt, cache:"no-store", headers:{Authorization:`Bearer ${c.token}`, Accept:raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", ...(opt.body ? {"Content-Type":"application/json"} : {})}}, 30000); }
+  catch { throw new GemErr("GitHub ne répond pas (connexion ?).", "ghnet"); }
+  if (r.status === 404 && ok404) return null;
+  if (r.status === 401) throw new GemErr("GitHub refuse la clé : elle est fausse ou expirée. Profil › Claude pour les fiches.", "ghkey");
+  if (r.status === 403 || r.status === 404) throw new GemErr(`GitHub refuse l'accès au dépôt ${c.repo} : vérifie son nom, et les droits de la clé (Contents en lecture et écriture, Actions en lecture).`, "ghkey");
+  if (!r.ok) throw new GemErr(`GitHub a répondu ${r.status}.`, "ghnet");
+  return raw ? r.text() : r.json().catch(() => null);
+}
+/* Ce que reçoit Claude : les phrases citables, les notes « vu » de Gemini, le carnet d'erreurs, le lexique */
+const gDemande = (J, jid) => ({kuzushi:"demande", v:1, id:jid, titre:J.meta?.title || J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : "fichier vidéo", duree:J.dur || null,
+  lignes:gCitable(J).map(({id, s, dit, fr, st}) => ({id, s, dit, fr, ...(st === "na" ? {non_recoupee:true} : {})})), vu:(J.rvu || []).map(x => ({s:x.s, texte:x.texte})), carnet:gErrs(), lexique:GLEX});
+function gNoCl(J, why){ J = {...gJob()}; J.noCl = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
+/* Une étape : envoyer la demande, ou regarder si les fiches sont arrivées (toutes les 15 s), ou si l'action a échoué */
+async function gClaudeStep(){
+  let J = gJob(); const q = J.req.cl, wait = window.GHPOLL || 15000;
+  if (!q) { const jid = "k" + Date.now().toString(36);
+    await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${(J.meta?.title || J.name || "cours").slice(0, 80)}`, content:ghB64(JSON.stringify(gDemande(J, jid)))})});
+    J = gJob(); J.req.cl = {st:"run", at:Date.now(), jid}; gSave(J); return; }
+  if (Date.now() - (q.polled || 0) < wait) return;
+  J.req.cl = {...q, polled:Date.now()}; gSave(J);
+  let t = null; try { t = await ghApi(`contents/resultats/${q.jid}.json`, {raw:true, ok404:true}); } catch (e) { if (e.code === "ghkey") throw e; return; }
+  if (t != null) { const o = gJson(t), c = o && !o.erreur && gFrom3(o);
+    if (!c) return gNoCl(J, o?.erreur || "réponse de Claude illisible");
+    J = gJob(); J.fa = {0:c}; J.fb = {}; J.eN = 1; J.byCl = 1; J.req.cl = {...J.req.cl, st:"done", at:Date.now()}; gSave(J); return; }
+  /* Pas encore là : l'action tourne-t-elle, a-t-elle échoué ? (toutes les 2 min) */
+  if (Date.now() - (q.runChk || q.at) > 4 * wait) {
+    let runs = null; try { runs = await ghApi("actions/runs?per_page=20"); } catch (e) { if (e.code === "ghkey") throw e; }
+    const run = (runs?.workflow_runs || []).find(r => String(r.head_commit?.message || "").includes(q.jid) || String(r.display_title || "").includes(q.jid));
+    J = gJob(); J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
+    if (run?.status === "completed" && run.conclusion !== "success" && Date.now() - Date.parse(run.updated_at || 0) > 60000) return gNoCl(J, `l'action GitHub a échoué (${run.conclusion})`);
+  }
+  if (Date.now() - q.at > 90 * 60e3) return gNoCl(gJob(), "pas de réponse de Claude en 1 h 30");
+}
+const clState = {msg:""};
+async function clCfgSave(){
+  const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Le dépôt s'écrit compte/nom, par exemple Nabbou91/kuzushi-fiches.");
+  if (!/^(github_pat_|ghp_)\w{20,}$/.test(token)) return toast("Cette clé ne ressemble pas à une clé GitHub : elle commence par github_pat_.");
+  clSet({repo, token}); clState.msg = "Vérification…"; render();
+  try { const R = await ghApi(""), kit = await ghApi("contents/CLAUDE.md", {ok404:true}), wf = await ghApi("contents/.github/workflows/fiches.yml", {ok404:true});
+    clState.msg = !R?.private ? "Attention : ce dépôt est public. Rends-le privé (Settings › General › Danger Zone) : les transcriptions de cours ne doivent pas être publiques."
+      : !kit || !wf ? "Clé et dépôt reconnus, mais le dépôt n'est pas encore équipé (CLAUDE.md et l'action Fiches)."
+      : "Prêt : Claude fera tes prochaines fiches. Pense au secret CLAUDE_CODE_OAUTH_TOKEN dans le dépôt (l'app ne peut pas le voir)."; }
+  catch (e) { clState.msg = e.message; }
+  render();
+}
+function renderClaudeCfg(){
+  const c = clCfg();
+  view().innerHTML = backTo("profil", "Profil") + H("Claude pour les fiches", "Ton abonnement Claude écrit les fiches, sans API payante, grâce à un dépôt GitHub privé.") + `
+    <div class="card"><div class="field"><label for="cl-repo">Dépôt privé</label><input class="input" id="cl-repo" value="${esc(c.repo || "Nabbou91/kuzushi-fiches")}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field" style="margin-top:10px"><label for="cl-tok">Clé GitHub, limitée à ce dépôt</label><input class="input" id="cl-tok" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <button class="btn block" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
+      ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
+    <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, Gemini fait les fiches seul.</p>`;
 }
 /* « 160 Mo sur 430 Mo · encore 3 min », calculé sur la vitesse réelle de cet envoi */
 function upTxt(u){ const sent = u.off - (u.off0 || 0), secs = (Date.now() - u.t0) / 1000, rate = secs > 3 && sent > 0 ? sent / secs : 0, left = rate ? (u.size - u.off) / rate : null;
@@ -591,8 +670,8 @@ function renderAnalyse(){
   view().innerHTML = B + H("Analyse du cours", J.draft ? esc(J.draft.n) : J.yt ? "Vidéo YouTube" : esc(J.name || "Fichier vidéo")) + `
     <div class="card ga" data-sig="${esc(sig)}">${J.yt ? `<img class="ga-th" src="https://i.ytimg.com/vi/${esc(J.yt)}/hqdefault.jpg" alt="" onerror="this.remove()">` : ""}
       <div class="ga-bar${S.some(x => x.s === "run") && !gState.err ? " live" : ""}"><i style="transform:scaleX(${gState.err ? 0 : gPct(J)})"></i></div>
-      <ol class="ga-steps">${S.map(x => `<li class="${x.s}"><span class="ga-ic">${ic[x.s]}</span><span>${esc(x.n)}${x.up ? `<small>${upTxt(x.up)}</small><span class="ga-up"><i style="width:${(x.up.off / x.up.size * 100).toFixed(1)}%"></i></span>` : x.s === "run" && x.since ? `<small>depuis <b data-since="${x.since}">${gAgo(x.since)}</b>${x.day ? ` · quota du jour atteint chez Google, reprise vers ${gHour(x.day)}` : ""}</small>` : x.day ? `<small>quota du jour atteint chez Google, reprise vers ${gHour(x.day)}</small>` : x.s === "err" ? `<small>n'a pas abouti</small>` : ""}</span></li>`).join("")}</ol>
-      ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p><button class="btn block" data-act="g-retry">Réessayer</button>${gState.code === "key" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="gemini">Vérifier ma clé</button>` : ""}`
+      <ol class="ga-steps">${S.map(x => `<li class="${x.s}"><span class="ga-ic">${ic[x.s]}</span><span>${esc(x.n)}${x.up ? `<small>${upTxt(x.up)}</small><span class="ga-up"><i style="width:${(x.up.off / x.up.size * 100).toFixed(1)}%"></i></span>` : x.s === "run" && x.since ? `<small>${x.note ? esc(x.note) + " · " : ""}depuis <b data-since="${x.since}">${gAgo(x.since)}</b>${x.day ? ` · quota du jour atteint chez Google, reprise vers ${gHour(x.day)}` : ""}</small>` : x.day ? `<small>quota du jour atteint chez Google, reprise vers ${gHour(x.day)}</small>` : x.s === "err" ? `<small>${x.why ? esc(x.why) + " : Gemini prend le relais" : "n'a pas abouti"}</small>` : ""}</span></li>`).join("")}</ol>
+      ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p><button class="btn block" data-act="g-retry">Réessayer</button>${gState.code === "key" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="gemini">Vérifier ma clé</button>` : ""}${/^gh/.test(gState.code || "") ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="fiches-claude">Vérifier la clé GitHub</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button>` : ""}`
         : `<p class="small ga-last">${J.fid && !J.fileUri ? "Garde l'app ouverte pendant l'envoi : l'iPhone met en pause un envoi en arrière-plan. S'il est coupé, il reprend où il s'était arrêté." : J.last ? `Dernière nouvelle de Google : il y a ${gAgo(J.last)}` : "En attente de la première réponse de Google"}</p>${J.published ? `<button class="btn block" data-act="go" data-tab="ecole" data-sub="video:${esc(J.cid)}">Voir les fiches</button>` : ""}${J.draft && !J.skip ? `<button class="btn block line" style="margin-top:8px" data-act="g-skip">${J.published ? "Arrêter la vérification" : "Garder les fiches sans les vérifier"}</button>` : ""}`}
       <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
     <p class="small">Les demandes tournent chez Google, même app fermée : tu peux partir. En revenant, l'app récupère ce qui est fini et lance la suite. La parole de l'instructeur fait foi : chaque ligne de fiche reprend une phrase qu'il dit, entendue pareil par deux écoutes indépendantes et retenue par deux extractions. Un détail seulement visible n'est gardé que si deux vérifications à l'aveugle le confirment. Ce qui ne passe pas est retiré (en bas de la fiche, si tu es curieux). Si le quota gratuit du jour est atteint, la suite repart après 9 h, à la prochaine ouverture de l'app.</p>`;
