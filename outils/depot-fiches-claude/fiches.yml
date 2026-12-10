@@ -1,0 +1,62 @@
+# Une demande arrive de l'app (demandes/<id>.json) → Claude Code fait les fiches avec l'abonnement Claude de Nassim
+# (secret CLAUDE_CODE_OAUTH_TOKEN, créé par « claude setup-token ») → resultats/<id>.json, que l'app récupère.
+name: Fiches
+on:
+  push:
+    branches: [main]
+    paths: ["demandes/**"]
+  workflow_dispatch:
+concurrency:
+  group: fiches
+  cancel-in-progress: false
+jobs:
+  fiches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Demandes en attente
+        id: todo
+        run: |
+          ids=""
+          for f in demandes/*.json; do
+            [ -e "$f" ] || continue
+            id=$(basename "$f" .json)
+            [ -e "resultats/$id.json" ] || ids="$ids $id"
+          done
+          echo "ids=$(echo $ids)" >> "$GITHUB_OUTPUT"
+          echo "À faire :$ids"
+      - name: Claude fait les fiches
+        if: steps.todo.outputs.ids != ''
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: "Fais les fiches de ces demandes en suivant CLAUDE.md à la lettre, une par une : ${{ steps.todo.outputs.ids }}"
+          claude_args: |
+            --model sonnet
+            --max-turns 80
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node verifie.js:*)"
+      - name: Contrôle final, et échec signalé à l'app
+        if: always() && steps.todo.outputs.ids != ''
+        run: |
+          for id in ${{ steps.todo.outputs.ids }}; do
+            if [ ! -s "resultats/$id.json" ]; then
+              echo '{"erreur":"Claude n a pas produit de fiches. Voir le journal de l action Fiches sur GitHub."}' > "resultats/$id.json"
+            else
+              node verifie.js "$id" || echo "Des lignes seront retirées par l'app."
+            fi
+          done
+      - name: Envoi des fiches
+        if: always() && steps.todo.outputs.ids != ''
+        run: |
+          git config user.name "Kuzushi fiches"
+          git config user.email "kuzushi-fiches@users.noreply.github.com"
+          git add resultats
+          git commit -m "fiches ${{ steps.todo.outputs.ids }}" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
