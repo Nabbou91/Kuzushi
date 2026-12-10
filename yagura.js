@@ -193,6 +193,53 @@ function ygPlusPick(sid){
   for (const m of under) { const ex = s.ex.find(e => (exMus(e)[m.k] || 0) >= 1 && !noLoad(e)) || s.ex.find(e => (exMus(e)[m.k] || 0) >= 1); if (ex) return {ex, m}; }
   return null;
 }
+/* ---------- Programme rééquilibré (2.45) ----------
+   Trois séances de salle dont les séries par muscle sortent des cibles (ou de plus de 6 exercices) : Yagura propose le
+   programme à trois séances du catalogue, posé sur les mêmes jours. La séance la plus tôt dans la semaine devient « Volume »,
+   la suivante « Lutteur » (haut du corps, léger), la dernière « Force » (la plus lourde, avant le repos). Charges et
+   historique suivent l'exercice ; l'ancien programme est gardé pour revenir en arrière. */
+function progDay(s){ const d = dowsOf(s.id); return d.length ? Math.min(...d.map(x => ORDER.indexOf(x))) : 9; }
+function progPlan(){
+  const p = P(), L = sessions("salle").slice().sort((a, b) => progDay(a) - progDay(b) || DB.order.indexOf(a.id) - DB.order.indexOf(b.id));
+  if (L.length !== 3) return null;
+  const N = genSalle(3, p.equip || "complete", p.level || "inter", tokens(p.dislikes));
+  return L.map((s, i) => { const old = Object.fromEntries(s.ex.map(e => [e.k, e]));
+    return {s, name:N[i].name, ex:N[i].ex.map(e => old[e.k] ? {...old[e.k], s:e.s, r:[...e.r], rir:[...e.rir], ss:null} : e)}; });
+}
+/* Séries par muscle avec un plan donné, sans rien enregistrer */
+function progMus(plan){ const keep = plan.map(x => [x.s.ex, x.s.name]); plan.forEach(x => { x.s.ex = x.ex; }); try { return musWeek(); } finally { plan.forEach((x, i) => { x.s.ex = keep[i][0]; }); } }
+function progOffer(){
+  const p = P(); if (p.prog245 || (p.equip && p.equip !== "complete")) return null;
+  const L = sessions("salle"); if (L.length !== 3) return null;
+  const off = musWeek().filter(m => m.plan < m.lo || m.plan > m.hi);
+  if (!off.length && L.every(s => s.ex.length <= 6)) return null;
+  const plan = progPlan(); if (!plan || plan.every(x => x.ex.map(e => e.k).join() === x.s.ex.map(e => e.k).join())) return null;
+  return {off, plan};
+}
+function progCard(){ const o = progOffer(); if (!o) return "";
+  return `<button class="card ec-last" data-act="prog-see"><span class="ec-th">${I.salle}</span><span><span class="eyebrow">Yagura</span><b>Programme rééquilibré pour le grappling</b><small>${o.off.length ? `${o.off.length} muscle${o.off.length > 1 ? "s" : ""} hors de sa cible aujourd'hui` : "Séances trop longues"} · 3 séances de 5 ou 6 exercices</small></span>${I.chev}</button>`; }
+function progSheet(){
+  const o = progOffer(); if (!o) return;
+  const A = musWeek(), B = progMus(o.plan), fr = v => String(v).replace(".", ","), tag = m => m.plan < m.lo ? "sous" : m.plan > m.hi ? "au-dessus" : "ok";
+  openSheet(`<h2>Programme rééquilibré</h2>
+    <p class="small">Pensé pour 3 séances de salle autour de tes entraînements de tapis : la séance lourde juste avant le repos, le haut du corps léger le jour où tu luttes aussi. Chaque muscle tombe dans sa cible, sans séance qui dépasse 6 exercices. Mêmes jours qu'aujourd'hui ; tes charges suivent l'exercice.</p>
+    ${o.plan.map(x => `<div class="card" style="margin-top:10px"><b>${esc(dowsOf(x.s.id).map(d => DAYN[d]).join(", ") || "Non placée")} · ${esc(x.name)}</b>${x.s.name !== x.name ? `<span class="small" style="display:block">remplace « ${esc(x.s.name)} »</span>` : ""}
+      <ul class="fs-l" style="margin-top:8px">${x.ex.map(e => `<li>${esc(e.n)} · ${e.s} × ${esc(rangeTxt(e))}${e.u === "s" ? " s" : ""}</li>`).join("")}</ul></div>`).join("")}
+    <div class="card" style="margin-top:10px"><b>Séries par semaine</b><div class="kv" style="margin-top:8px">${A.map((m, i) => `<div><span>${esc(m.n)}</span><b>${fr(m.plan)} → ${fr(B[i].plan)} <small style="font-weight:500;color:${tag(B[i]) === "ok" ? "var(--green-t)" : "var(--warn)"}">${tag(B[i]) === "ok" ? "dans la cible" : tag(B[i])}</small></b></div>`).join("")}</div></div>
+    <button class="btn block" style="margin-top:14px" data-act="prog-apply">Appliquer le programme</button>
+    <button class="linkbtn" style="display:block;margin:14px auto 0" data-act="prog-no">Ne plus proposer</button>`);
+}
+function progApply(){
+  const o = progOffer(); if (!o) return; const p = P();
+  p.progBak = {at:today(), s:o.plan.map(x => ({id:x.s.id, name:x.s.name, dur:x.s.dur, ex:JSON.parse(JSON.stringify(x.s.ex))}))};
+  o.plan.forEach(x => { x.s.name = x.name; x.s.ex = x.ex; x.s.dur = 60; });
+  p.prog245 = "on"; persist(); closeSheet(); render();
+  toast("Programme appliqué.", "Annuler", progUndo, 9000);
+}
+function progUndo(){ const p = P(), b = p.progBak; if (!b) return;
+  b.s.forEach(o => { const s = S(o.id); if (s) Object.assign(s, {name:o.name, dur:o.dur, ex:o.ex}); });
+  delete p.progBak; p.prog245 = "undone"; persist(); render(); toast("Ancien programme remis.");
+}
 function ygPlus(sid){ if (wday() !== today()) return null; const d = ygDecisions().find(z => z.type === "plus" && z.sid === sid && z.on); return d ? d.exk : null; }
 
 /* ---------- Les cinq jauges ---------- */
@@ -300,6 +347,7 @@ function renderYagura(){
         <div class="yg-panel">${musWeek().map(m => { const top = Math.max(m.hi * 1.3, m.plan, m.done, 1), pc = v => Math.min(100, v / top * 100), st = m.plan < m.lo ? ["Sous la cible", "var(--yg-allege)"] : m.plan > m.hi ? ["Au-dessus", "var(--yg-tiens)"] : ["Dans la cible", "var(--yg-pousse)"];
           return `<div class="yg-g"><div class="yg-gh"><span>${esc(m.n)}${m.prio ? "" : ` <small class="yg-sec">entretien</small>`}</span><b style="color:${st[1]}">${st[0]}</b></div><div class="yg-bar yg-mb"><i style="left:${pc(m.lo)}%;width:${pc(m.hi) - pc(m.lo)}%"></i><u style="width:${pc(m.plan)}%"></u><b style="left:${pc(m.done)}%;background:${st[1]}"></b></div><span class="yg-gw">${String(m.done).replace(".", ",")} faites sur ${String(m.plan).replace(".", ",")} prévues cette semaine · cible ${m.lo} à ${m.hi}</span></div>`; }).join("")}</div>
         <p class="yg-note">Une série compte pour 1 sur le muscle qui travaille le plus, ½ ou ¼ sur ceux qui aident. La barre claire montre ce qui est prévu, le point ce qui est fait. Quand tout est au vert, Yagura ajoute une série là où un muscle prioritaire est sous sa cible. <button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Choisir mes priorités</button></p>
+        ${progOffer() ? `<button class="yg-btn solid" data-act="prog-see">Voir le programme rééquilibré</button>` : P().progBak && dayDiff(today(), P().progBak.at) <= 30 ? `<p class="yg-note">Programme rééquilibré le ${esc(fmtDate(P().progBak.at, {day:"numeric", month:"long"}))}. <button class="linkbtn" data-act="prog-undo">Revenir à l'ancien</button></p>` : ""}
       </section>
       <section><h2>Les curseurs</h2>
         <div class="yg-panel">${K.map(k => `<button class="yg-k" ${k.fixed ? `data-act="tab" data-tab="nutrition"` : `data-act="yg-lock" data-v="${k.k}"`}><span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></span><strong>${esc(k.v)}</strong><em data-o="${k.o}">${k.o}</em></button>`).join("")}</div>

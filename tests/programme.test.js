@@ -1,0 +1,55 @@
+// Programme rééquilibré (2.45) : Yagura le propose quand les séries par muscle sortent des cibles, on l'applique sur les mêmes jours,
+// la séance lourde avant le repos, tout tombe dans les cibles, l'historique suit, et on peut revenir à l'ancien.
+const { chromium, devices } = require('playwright'); const fs = require('fs');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-P';
+const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8'), v1 = eval('(' + src.slice(src.indexOf('const v1 = ') + 11, src.indexOf(';\nconst PROG')) + ')');
+(async () => {
+  const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
+  const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris', reducedMotion:'reduce' });
+  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(700);
+  await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; });
+  const ov = async n => { if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement ' + n); };
+  // la semaine type : salle mardi, jeudi, samedi ; tapis lundi, mercredi, jeudi, vendredi
+  await p.evaluate(() => { const g = DB.order.find(id => S(id).type === "combat"); DB.week = {0:[], 1:[g], 2:["puissance"], 3:[g], 4:[g, "lutteur"], 5:[g], 6:["volume"]}; persist(); go('seances'); });
+  await p.waitForTimeout(300);
+  const before = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan]), logs:allLogs().length, hist:exLogs({k:"squat-high-bar"}).length, ex:sessions("salle").map(s => s.ex.length)}));
+  console.log('avant', JSON.stringify(before));
+  if (!await p.locator('[data-act="prog-see"]').count()) fail('pas de proposition dans Séances');
+  await p.screenshot({path:OUT + '0-seances.png'}); await ov('séances');
+  await p.click('[data-act="prog-see"]'); await p.waitForTimeout(300);
+  const sh = await p.textContent('.sheet'); await p.screenshot({path:OUT + '1-feuille.png'});
+  if (!/Mardi · Volume/.test(sh) || !/Jeudi · Lutteur/.test(sh) || !/Samedi · Force/.test(sh)) fail('séances mal posées sur les jours : ' + sh.slice(0, 300));
+  await p.click('[data-act="prog-apply"]'); await p.waitForTimeout(300);
+  const after = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan, m.lo, m.hi]), logs:allLogs().length, hist:exLogs({k:"squat-high-bar"}).length,
+    s:sessions("salle").map(s => [s.id, s.name, dowsOf(s.id).join(), s.ex.map(e => e.k + ":" + e.s).join(" ")]), card:!!document.querySelector('[data-act="prog-see"]'), bak:!!P().progBak}));
+  console.log('après', JSON.stringify(after));
+  const out = after.mus.filter(([, v, lo, hi]) => v < lo || v > hi); if (out.length) fail('muscles hors cible après : ' + JSON.stringify(out));
+  if (after.s.some(x => x[3].split(" ").length > 6)) fail('plus de 6 exercices');
+  const by = Object.fromEntries(after.s.map(x => [x[0], x]));
+  if (by.puissance[1] !== "Volume" || by.lutteur[1] !== "Lutteur" || by.volume[1] !== "Force" || !/squat-high-bar/.test(by.volume[3]) || !/push-press/.test(by.lutteur[3])) fail('contenu des séances');
+  if (after.logs !== before.logs || after.hist !== before.hist || !after.hist) fail('historique perdu');
+  if (after.card || !after.bak) fail('proposition encore là ou ancien programme non gardé');
+  // la charge du squat suit son historique dans sa nouvelle séance
+  const sug = await p.evaluate(() => { const x = S("volume"), ex = x.ex.find(e => e.k === "squat-high-bar"); return suggest(ex, {date:today(), sets:{}}).kg; });
+  console.log('squat proposé', sug); if (!sug) fail('pas de charge proposée pour le squat');
+  // Yagura : revenir à l'ancien
+  await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(400); await ov('yagura');
+  if (!await p.locator('[data-act="prog-undo"]').count()) fail('pas de retour possible dans Yagura');
+  await p.click('[data-act="prog-undo"]'); await p.waitForTimeout(300);
+  const back = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan]), names:sessions("salle").map(s => s.name).join(","), ex:sessions("salle").map(s => s.ex.length)}));
+  console.log('annulé', JSON.stringify(back));
+  if (JSON.stringify(back.mus) !== JSON.stringify(before.mus) || back.names !== "Puissance,Lutteur,Volume" || JSON.stringify(back.ex) !== JSON.stringify(before.ex)) fail('retour à l\'ancien programme');
+  if (await p.locator('[data-act="prog-see"]').count()) fail('reproposé après annulation');
+  // « Ne plus proposer »
+  await p.evaluate(() => { delete P().prog245; persist(); go('seances'); }); await p.waitForTimeout(300);
+  await p.click('[data-act="prog-see"]'); await p.waitForTimeout(200); await p.click('[data-act="prog-no"]'); await p.waitForTimeout(200);
+  if (await p.locator('[data-act="prog-see"]').count()) fail('ne plus proposer');
+  // un nouveau venu (3 séances générées) : dans les cibles d'emblée, 6 exercices au plus, rien à proposer
+  const gen = await p.evaluate(() => { const L = genSalle(3, "complete", "inter"); sessions("salle").forEach((s, i) => { s.ex = L[i].ex; }); delete P().prog245;
+    return {mus:musWeek().filter(m => m.plan < m.lo || m.plan > m.hi).map(m => m.k), n:L.map(s => s.ex.length), offer:!!progOffer()}; });
+  console.log('généré', JSON.stringify(gen)); if (gen.mus.length || gen.n.some(n => n > 6) || gen.offer) fail('programme généré hors cible');
+  console.log(errs.length ? errs.join('\n') : 'OK');
+  await b.close(); process.exitCode = errs.length ? 1 : 0;
+})();

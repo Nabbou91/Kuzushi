@@ -164,15 +164,26 @@ const SLOT = {
  arms:    {complete:["curl-barre-ez","curl-marteau"], basique:["curl-marteau","curl-halteres"], maison:["curl-marteau"]},
  core:    {complete:["roue-abdominale","pallof-press","releves-de-jambes-suspendu"], basique:["roue-abdominale","gainage"], maison:["gainage"]},
  grip:    {complete:["suspension-a-la-serviette","pinch-grip-disques"], basique:["suspension-a-la-barre"], maison:["suspension-a-la-barre"]},
- neck:    {complete:["cou-a-l-elastique"], basique:["cou-a-l-elastique"], maison:["cou-a-l-elastique"]}
+ neck:    {complete:["cou-a-l-elastique"], basique:["cou-a-l-elastique"], maison:["cou-a-l-elastique"]},
+ /* (2.45) emplacements du programme à trois séances */
+ explo2:  {complete:["push-press","kettlebell-swing"], basique:["kettlebell-swing","jump-squat-halteres"], maison:["box-jump","jump-squat-halteres"]},
+ explo3:  {complete:["power-clean-du-sol","hang-power-clean"], basique:["kettlebell-swing","jump-squat-halteres"], maison:["jump-squat-halteres","box-jump"]},
+ lunge:   {complete:["fente-bulgare","step-up"], basique:["fente-bulgare","step-up"], maison:["fente-bulgare","step-up"]},
+ vpull2:  {complete:["tirage-vertical","tractions"], basique:["tirage-vertical","tractions"], maison:["tractions","rowing-inverse"]},
+ hpull2:  {complete:["rowing-poulie-assis","rowing-haltere"], basique:["rowing-haltere"], maison:["rowing-haltere","rowing-inverse"]},
+ rear:    {complete:["face-pull","oiseau"], basique:["oiseau"], maison:["oiseau"]},
+ arms2:   {complete:["curl-marteau","curl-barre-ez"], basique:["curl-marteau","curl-halteres"], maison:["curl-marteau"]}
 };
 const TEMPLATES = {
  1:[{name:"Full body", slots:["explo","squat","vpull","hinge","hpush","carry","neck"]}],
  2:[{name:"Force", slots:["explo","squat","vpull","hpush","hinge2","neck"]},
     {name:"Athlète", slots:["explo","hinge","hpull","vpush","adduct","carry","neck"]}],
- 3:[{name:"Puissance", slots:["explo","squat","vpull","hinge","hpush","arms","neck"]},
-    {name:"Lutteur", slots:["explo","carry","squat2","hinge2","hpull","adduct","neck"]},
-    {name:"Volume", slots:["explo","squat2","vpull","vpush","traps","core","grip","neck"]}],
+ /* (2.45) Trois séances autour de quatre entraînements de tapis : séries par muscle dans les cibles de Yagura, 5 ou 6 exercices.
+    Dans l'ordre de la semaine : volume en machines, puis haut du corps léger (souvent un jour de tapis), puis la séance lourde avant le repos.
+    « emplacement:n » fixe le nombre de séries. */
+ 3:[{name:"Volume", slots:["squat2:3","lunge","hinge2:3","hpull2:4","hpush"]},
+    {name:"Lutteur", slots:["explo2","vpull2:4","rear","arms2","adduct","neck"]},
+    {name:"Force", slots:["explo3:4","squat","hinge","vpull","neck"]}],
  4:[{name:"Bas · force", slots:["explo","squat","hinge2","adduct","core","neck"]},
     {name:"Haut · force", slots:["vpull","hpush","hpull","vpush","grip"]},
     {name:"Bas · puissance", slots:["explo","hinge","squat2","carry","neck"]},

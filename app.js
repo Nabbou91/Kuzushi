@@ -477,6 +477,10 @@ function onClick(e){
     case "v-at": vAt(k, +v); break;
     case "fk-at": fkAt(k, +v); break;
     case "c-add": courseAddSheet(); break;
+    case "prog-see": progSheet(); break;
+    case "prog-apply": progApply(); break;
+    case "prog-undo": progUndo(); break;
+    case "prog-no": P().prog245 = "no"; persist(); closeSheet(); render(); toast("Yagura ne le proposera plus."); break;
     case "qz-open": qzSheet(k || null); break;
     case "g-redo": openSheet(`<h2>Refaire l'analyse ?</h2><p class="small">Gemini repasse la vidéo avec la consigne détaillée et remplace les fiches de ce cours. Tes notes, statuts et révisions suivent. Les corrections faites à la main sur ce cours seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="g-redo-go" data-k="${esc(k)}">Refaire l'analyse</button>`); break;
     case "g-redo-go": gRedo(k); break;

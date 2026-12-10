@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.44.1";
+const VERSION = "2.45.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -388,7 +388,7 @@ const bestOf = (d, ex) => { const v = ((d.sets || {})[ex.k] || []).filter(x => x
 function genSalle(n, equip = "complete", level = "inter", avoid = []){
   const T = CATALOG.TEMPLATES[clamp(n, 1, 4)] || [], used = new Set();
   return T.map(t => {
-    const ex = t.slots.map(sl => { const opts = ((CATALOG.SLOT[sl] || {})[equip] || []).filter(o => !avoid.some(t => o.includes(t))); const id = sl === "neck" ? opts[0] : opts.find(o => !used.has(o)); if (!id) return null; if (sl !== "neck") used.add(id); return exFromCat(id); }).filter(Boolean)
+    const ex = t.slots.map(slot => { const [sl, ns] = slot.split(":"), opts = ((CATALOG.SLOT[sl] || {})[equip] || []).filter(o => !avoid.some(t => o.includes(t))); const id = sl === "neck" ? opts[0] : opts.find(o => !used.has(o)); if (!id) return null; if (sl !== "neck") used.add(id); return exFromCat(id, ns ? {s:+ns} : {}); }).filter(Boolean)
       .map(e => level === "debutant" ? {...e, s:Math.max(2, e.s - (e.s >= 4 ? 1 : 0)), rir:[Math.min(4, e.rir[0] + 1), Math.min(5, e.rir[1] + 1)], t:e.t} : e);
     if (level === "debutant") ex.forEach((e, i) => { if (e.t === "explo" && /clean|snatch/.test(e.k)) ex[i] = exFromCat(equip === "maison" ? "jump-squat-halteres" : "kettlebell-swing"); });
     return {id:uid("salle"), type:"salle", name:t.name, dur:60 + (ex.length > 6 ? 10 : 0), ex};
