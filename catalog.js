@@ -173,6 +173,8 @@ const SLOT = {
  vpull2:  {complete:["tirage-vertical","tractions"], basique:["tirage-vertical","tractions"], maison:["tractions","rowing-inverse"]},
  hpull2:  {complete:["rowing-poitrine-appuyee","rowing-poulie-assis","rowing-haltere"], basique:["rowing-haltere"], maison:["rowing-haltere","rowing-inverse"]},
  tri:     {complete:["extension-triceps-poulie","barre-au-front"], basique:["extension-triceps-poulie"], maison:["pompes"]},
+ press:   {complete:["presse-a-cuisses","hack-squat","pendulum-squat"], basique:["fente-bulgare","step-up"], maison:["fente-bulgare","step-up"]},
+ vpush2:  {complete:["landmine-press","developpe-epaules-halteres"], basique:["landmine-press","developpe-epaules-halteres"], maison:["pompes"]},
  rear:    {complete:["face-pull","oiseau"], basique:["oiseau"], maison:["oiseau"]},
  arms2:   {complete:["curl-marteau","curl-barre-ez"], basique:["curl-marteau","curl-halteres"], maison:["curl-marteau"]}
 };
@@ -183,10 +185,11 @@ const TEMPLATES = {
  /* (2.45) Trois séances autour de quatre entraînements de tapis : séries par muscle dans les cibles de Yagura, 5 ou 6 exercices.
     Dans l'ordre de la semaine : volume en machines, puis haut du corps léger (souvent un jour de tapis), puis la séance lourde avant le repos.
     « emplacement:n » fixe le nombre de séries, « emplacement:n:a-b » aussi les répétitions.
-    (2.46) Version revue avec la littérature : dos ~12 séries, cuisses ~9-10, une seule poussée lourde, pas de shrugs, force à 3 séries. */
- 3:[{name:"Volume", slots:["squat2:3","lunge:3","hinge2:3","hpull2:4","hpush:4:8-10","neck"]},
-    {name:"Lutteur", slots:["explo2:3","vpull2:3","rear:3","arms2:3","adduct:3"]},
-    {name:"Force", slots:["explo3:3","squat:3:5-6","hinge:3","vpull:4","tri:2","neck"]}],
+    (2.47) Audit complet, séries effectives (explosifs non comptés) : chaque muscle dans sa cible, presse profonde plutôt qu'un
+    pendulum à amplitude réduite, landmine press pour les épaules, une seule séance de puissance. */
+ 3:[{name:"Volume", slots:["press:4:8-12","lunge:3","hinge2:4","hpull2:4","neck"]},
+    {name:"Lutteur", slots:["vpush2:4","vpull2:4","hpush:3:8-10","rear:3","arms2:3","adduct:3"]},
+    {name:"Force", slots:["explo3:3","squat:3:5-6","hinge:3","vpull:4","tri:3","neck"]}],
  4:[{name:"Bas · force", slots:["explo","squat","hinge2","adduct","core","neck"]},
     {name:"Haut · force", slots:["vpull","hpush","hpull","vpush","grip"]},
     {name:"Bas · puissance", slots:["explo","hinge","squat2","carry","neck"]},

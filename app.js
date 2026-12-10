@@ -533,7 +533,7 @@ function onClick(e){
     /* nutrition */
     case "n-dow": state.ndow = +v === new Date().getDay() ? undefined : +v; render(); break;
     case "n-swap": foodSwapSheet(v); break;
-    case "mus-prio": { const p = P(), L = [...(p.musPrio || MUS_DEF)], j = L.indexOf(v); if (j >= 0) L.splice(j, 1); else L.push(v); p.musPrio = L; persist(); render(); break; }
+    case "mus-prio": { const p = P(), L = [...musPrio()], j = L.indexOf(v); if (j >= 0) L.splice(j, 1); else L.push(v); p.musPrio = L; persist(); render(); break; }
     case "n-edit": state.mEdit = !state.mEdit; render(); break;
     case "n-it": mealItemSheet(v); break;
     case "n-it-mode": { const [id, k] = b.dataset.k.split("."); mealMode(id, k, v === "f"); persist(); render(); mealItemSheet(b.dataset.k); break; }

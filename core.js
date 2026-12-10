@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.46.0";
+const VERSION = "2.47.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -160,7 +160,7 @@ function upgrade(db){
     if (db.meta.onboarded) {
       if (!p.meals) p.meals = {pdj:[["levain", 100], ["yaourt", 1], ["huile", 20], ["miel", 8], ["jus", 1], ["banane", 1]], dej:[["pates", 90, 60, 170, 10], ["poulet", 140], ["huile", 5, 5, 20, 5]],
         col:[["dattes", 4, 0, 10, 1], ["banane", 0, 0, 1, 1], ["yaourt", 1, 1, 2, 1]], din:[["pdt", 250, 200, 450, 50], ["oeuf", 3, 3, 5, 1], ["fromage", 0, 0, 30, 15], ["thon", 0, 0, 112, 112], ["huile", 5, 5, 20, 5], ["amandes", 0, 0, 30, 15]]};
-      if (!p.musPrio) p.musPrio = ["cuisses", "arriere", "dos", "epaules", "cou", "bras"];
+      if (!p.musPrio) p.musPrio = ["cuisses", "ischios", "fessiers", "dos", "epaules", "cou", "biceps", "triceps"];
     }
     db.meta.gen2612 = true; }
   if (!db.meta.doute2612) { (db.prof?.courses || []).forEach(c => (c.ch || []).forEach(dmerge)); db.meta.doute2612 = true; }

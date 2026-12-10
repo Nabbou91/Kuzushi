@@ -165,18 +165,32 @@ function ygNotify(){
    Séries « fractionnaires » : 1 pour le muscle qui travaille le plus, ½ ou ¼ pour ceux qui aident (Pelland 2024).
    Cibles hebdomadaires pour la prise de muscle : hautes sur les muscles que tu as mis en priorité (profil), d'entretien sur les autres.
    [clé, nom, cible prioritaire min et max, cible d'entretien min et max]. Pas de gainage : ni suivi ni priorité (2.44.1). */
-const MUSC = [["cuisses","Cuisses",12,20,6,10],["arriere","Ischios et fessiers",10,16,5,8],["dos","Dos",12,20,6,10],["epaules","Épaules",8,14,4,8],["cou","Trapèzes et cou",6,12,3,6],["bras","Bras et avant-bras",8,14,4,8],["adduct","Adducteurs",6,10,4,8],["pecs","Pectoraux",10,16,4,10]];
-const MUS_DEF = ["cuisses", "arriere", "dos", "epaules", "pecs", "bras"];
-const musPrio = () => P().musPrio || MUS_DEF;
+const MUSC = [["cuisses","Quadriceps",10,16,4,8],["ischios","Ischio-jambiers",7,12,3,6],["fessiers","Fessiers",6,12,3,6],["dos","Dos",12,18,6,10],["epaules","Épaules",8,12,4,8],
+  ["cou","Trapèzes et cou",4,10,2,6],["biceps","Biceps et avant-bras",6,10,3,6],["triceps","Triceps",6,10,3,6],["adduct","Adducteurs",6,10,3,6],["pecs","Pectoraux",8,14,3,6]];
+const MUS_DEF = ["cuisses", "ischios", "fessiers", "dos", "epaules", "biceps"];
+/* Anciennes clés (avant 2.47) : « arriere » couvrait ischios et fessiers, « bras » biceps et triceps */
+const musNorm = L => [...new Set((L || MUS_DEF).flatMap(k => k === "arriere" ? ["ischios", "fessiers"] : k === "bras" ? ["biceps", "triceps"] : [k]))].filter(k => MUSC.some(m => m[0] === k));
+const musPrio = () => musNorm(P().musPrio);
 function musPrioField(){ const on = musPrio();
   return `<div class="field"><label>Muscles prioritaires</label><div class="chips">${MUSC.map(([k, n]) => `<button class="chip" data-act="mus-prio" data-v="${k}" aria-pressed="${on.includes(k)}">${esc(n)}</button>`).join("")}</div>
     <p class="small" style="margin-top:4px">Plus de séries visées sur ceux-là, un volume d'entretien sur les autres. Yagura s'en sert pour proposer une série de plus.</p></div>`; }
-const MPAT = {explo:{cuisses:.5, arriere:.5, cou:.5}, jambes:{cuisses:1, arriere:.25}, post:{arriere:1, dos:.25}, pousse:{pecs:1, epaules:.5, bras:.25}, tire:{dos:1, bras:.5, cou:.25}, bras:{bras:1}, epaules:{epaules:1}, tronc:{gainage:1}, combat:{bras:1}, portes:{bras:.5, cou:.5, gainage:.5}};
+/* Séries « effectives » par muscle (2.47), comme dans les méta-analyses récentes (Pelland et coll.) : 1 pour le muscle visé,
+   0,5 pour un muscle qui travaille nettement en second. Les exercices explosifs (2 à 5 reps loin de l'échec) servent la
+   puissance, pas la prise de muscle : ils ne comptent pas. Le squat fait grossir fessiers et adducteurs, pas les ischios
+   (Kubo 2019) ; les ischios viennent du leg curl et des charnières de hanche. Cibles : bornes basses dans la zone où chaque
+   série rapporte encore bien (5 à 18 séries), bornes hautes réduites par les entraînements de tapis ; entretien vers un
+   tiers à la moitié du volume de progression, 3 au moins. */
+const MPAT = {explo:{}, jambes:{cuisses:1, fessiers:.5}, post:{ischios:1, fessiers:.5}, pousse:{pecs:1, triceps:.5, epaules:.5}, tire:{dos:1, biceps:.5},
+  bras:{biceps:1}, epaules:{epaules:1}, tronc:{}, combat:{biceps:.5}, portes:{biceps:.5, cou:.5}};
 /* Exercices qui ne suivent pas leur famille */
-const MEX = {"push-press":{epaules:1, cuisses:.5, bras:.25}, "fente-bulgare":{cuisses:1, arriere:.5, adduct:.25}, "fentes-marchees":{cuisses:1, arriere:.5}, "squat-high-bar":{cuisses:1, arriere:.5, adduct:.25}, "front-squat":{cuisses:1, arriere:.25}, "adducteurs":{adduct:1}, "mollets-debout":{}, "leg-extension":{cuisses:1},
-  "developpe-militaire":{epaules:1, bras:.25}, "developpe-epaules-halteres":{epaules:1, bras:.25}, "landmine-press":{epaules:1, pecs:.25, bras:.25}, "shrugs":{cou:1}, "face-pull":{epaules:1, dos:.25}, "oiseau":{epaules:1}, "rotation-externe-poulie":{epaules:.5},
-  "cou-a-l-elastique":{cou:1}, "flexion-de-nuque-au-disque":{cou:1}, "zercher-carry":{cuisses:.25, gainage:.5, bras:.5, cou:.25}, "sandbag-a-l-epaule":{cuisses:.5, arriere:.5, gainage:.5, cou:.25},
-  "kettlebell-swing":{arriere:1}, "box-jump":{cuisses:.5}, "lancer-de-medecine-ball":{gainage:.5}, "extension-triceps-poulie":{bras:1}, "rowing-poitrine-appuyee":{dos:1, bras:.5, epaules:.25}, "barre-au-front":{bras:1}, "montee-de-corde":{dos:1, bras:1}, "souleve-de-terre":{arriere:1, dos:.5, cuisses:.25}, "souleve-de-terre-trap-bar":{arriere:1, cuisses:.5, dos:.25}};
+const MEX = {"kettlebell-swing":{fessiers:.5, ischios:.5},
+  "squat-high-bar":{cuisses:1, fessiers:1, adduct:.5}, "front-squat":{cuisses:1, fessiers:.5, adduct:.5}, "squat-goblet":{cuisses:1, fessiers:.5, adduct:.5},
+  "fente-bulgare":{cuisses:1, fessiers:1, adduct:.5}, "fentes-marchees":{cuisses:1, fessiers:1, adduct:.5}, "leg-extension":{cuisses:1}, "adducteurs":{adduct:1}, "mollets-debout":{},
+  "souleve-de-terre":{ischios:.5, fessiers:1, dos:.5}, "souleve-de-terre-trap-bar":{cuisses:.5, fessiers:1, ischios:.5}, "hip-thrust":{fessiers:1}, "leg-curl-assis":{ischios:1}, "leg-curl-allonge":{ischios:1}, "nordic-curl":{ischios:1}, "extension-lombaire":{fessiers:.5, ischios:.5},
+  "dips-lestes":{pecs:1, triceps:1}, "developpe-militaire":{epaules:1, triceps:.5}, "developpe-epaules-halteres":{epaules:1, triceps:.5}, "landmine-press":{epaules:1, pecs:.5, triceps:.5},
+  "montee-de-corde":{dos:1, biceps:1}, "face-pull":{epaules:1, cou:.5}, "oiseau":{epaules:1}, "rotation-externe-poulie":{epaules:.5}, "shrugs":{cou:1},
+  "extension-triceps-poulie":{triceps:1}, "barre-au-front":{triceps:1},
+  "cou-a-l-elastique":{cou:1}, "flexion-de-nuque-au-disque":{cou:1}, "sandbag-carry":{cou:.5}, "sandbag-a-l-epaule":{}};
 const exMus = ex => MEX[ex.k] || MPAT[catEx(ex.k)?.g || ex.g] || {};
 function musWeek(mon = mondayOf(today())){
   const end = addDays(mon, 6), plan = {}, done = {}, add = (o, m, v) => o[m] = (o[m] || 0) + v;
@@ -209,7 +223,7 @@ function progPlan(){
 /* Séries par muscle avec un plan donné, sans rien enregistrer */
 function progMus(plan){ const keep = plan.map(x => [x.s.ex, x.s.name]); plan.forEach(x => { x.s.ex = x.ex; }); try { return musWeek(); } finally { plan.forEach((x, i) => { x.s.ex = keep[i][0]; }); } }
 /* Version du programme proposé : quand elle change, qui avait appliqué l'ancienne se voit proposer la nouvelle. */
-const PROG_V = 2;
+const PROG_V = 3;
 function progOffer(){
   const p = P(); if (p.prog245 === "no" || (p.prog245 && p.progV === PROG_V) || (p.equip && p.equip !== "complete")) return null;
   const L = sessions("salle"); if (L.length !== 3) return null;
@@ -219,7 +233,7 @@ function progOffer(){
   return {off, plan, upd};
 }
 function progCard(){ const o = progOffer(); if (!o) return "";
-  return `<button class="card ec-last" data-act="prog-see"><span class="ec-th">${I.salle}</span><span><span class="eyebrow">Yagura</span><b>${o.upd ? "Programme revu avec les études" : "Programme rééquilibré pour le grappling"}</b><small>${o.upd ? "Plus de dos, rowing appuyé, séance de force allégée" : o.off.length ? `${o.off.length} muscle${o.off.length > 1 ? "s" : ""} hors de sa cible aujourd'hui` : "Séances trop longues"} · 3 séances de 5 ou 6 exercices</small></span>${I.chev}</button>`; }
+  return `<button class="card ec-last" data-act="prog-see"><span class="ec-th">${I.salle}</span><span><span class="eyebrow">Yagura</span><b>${o.upd ? "Programme revu après audit" : "Programme rééquilibré pour le grappling"}</b><small>${o.upd ? "Audit complet : chaque muscle dans sa cible, presse profonde, landmine press" : o.off.length ? `${o.off.length} muscle${o.off.length > 1 ? "s" : ""} hors de sa cible aujourd'hui` : "Séances trop longues"} · 3 séances de 5 ou 6 exercices</small></span>${I.chev}</button>`; }
 function progSheet(){
   const o = progOffer(); if (!o) return;
   const A = musWeek(), B = progMus(o.plan), fr = v => String(v).replace(".", ","), tag = m => m.plan < m.lo ? "sous" : m.plan > m.hi ? "au-dessus" : "ok";

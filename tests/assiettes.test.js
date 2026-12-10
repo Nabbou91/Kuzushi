@@ -95,7 +95,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const cou0 = await p.evaluate(() => musPrio().includes('cou')); if (!cou0) fail('priorités reprises du profil existant');
   await p.click('[data-act="mus-prio"][data-v="cou"]'); await p.click('[data-act="pf-classStart"][data-v="18:30"]'); await p.waitForTimeout(150);
   const pr = await p.evaluate(() => ({mp:P().musPrio, cou:musWeek().find(m => m.k === 'cou'), col:colAt()})); console.log('profil', JSON.stringify(pr));
-  if (pr.mp.includes('cou') || pr.cou.lo !== 3 || pr.col !== '16:30') fail('priorités ou horaires');
+  if (pr.mp.includes('cou') || pr.cou.lo !== 2 || pr.col !== '16:30') fail('priorités ou horaires');
   await ov('profil');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();
