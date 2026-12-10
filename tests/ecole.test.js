@@ -22,8 +22,14 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
     if (u.includes('/upload-session/')) { M.chunks.push([+r.headers()['x-goog-upload-offset'], r.headers()['x-goog-upload-command'], r.postDataBuffer()?.length]);
       return json(/finalize/.test(r.headers()['x-goog-upload-command']) ? {file:{name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'PROCESSING', mimeType:'video/webm'}} : {}); }
     if (u.endsWith('/v1beta/files/abc')) return json({name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'ACTIVE', mimeType:'video/webm'});
-    if (r.method() === 'POST') { const body = JSON.parse(r.postData()), v = body.input[0], txt = body.input[1].text; M.uri = v.uri;
-      if (/Voici les fiches/.test(txt)) return json({id:'v', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify({ch:COURSE.ch})}]}]});
+    if (r.method() === 'POST') { const body = JSON.parse(r.postData()), v = body.input[0], txt = body.input.find(x => x.type === 'text').text; if (v.type === 'video') M.uri = v.uri;
+      /* Vérification à l'aveugle : tout est confirmé, les fiches restent telles quelles */
+      const ids = m => { const i = txt.indexOf(m); if (i < 0) return []; const t = txt.slice(i + m.length), e = t.indexOf('\nPoints : '); return JSON.parse(e < 0 ? t : t.slice(0, e)).map(x => x.id); };
+      const ok = o => json({id:'x', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify(o)}]}]});
+      if (/questions de contrôle/.test(txt)) { M.verif = (M.verif || 0) + 1; return ok({q:ids('Notes : ').map(id => ({id, question:'Que se passe-t-il ?', cle:false}))}); }
+      if (/Tu regardes un passage/.test(txt)) return ok({r:ids('Questions : ').map(id => ({id, reponse:'Conforme', visible:true}))});
+      if (/Tu compares des notes/.test(txt)) return ok({d:ids('Notes : ').map(id => ({id, verdict:'ok'})), l:ids('Points : ').map(id => ({id, appuye:true}))});
+      if (/coach de grappling exigeant/.test(txt)) return ok({pb:[]});
       const out = !/Tu transcris/.test(txt) ? COURSE : {lignes:[{s:5, dit:"钩子放在大腿下", fr:"Crochets sous les cuisses"}, {s:35, dit:"抬腿", fr:"Lève la jambe"}], vu:[{s:8, texte:"Dos rond"}]};
       return json({id:'x', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify(out)}]}]}); }
     return json({error:{message:'?'}}, 404);

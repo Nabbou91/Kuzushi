@@ -8,7 +8,7 @@ const close_ = (a, b) => { a = norm(a); b = norm(b); return !a || !b || a === b 
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function qzPool(scope, id){
   const A = allFiches();
-  return A.filter(z => scope === "tout" ? true : scope === "cours" ? z.v.id === id : scope === "fav" ? vk(z.k).fav : scope === "retravailler" ? vkStatus(z.k) === "retravailler" : (vkStatus(z.k) !== "apprendre" || vk(z.k).seen));
+  return A.filter(z => !z.v.chk).filter(z => scope === "tout" ? true : scope === "cours" ? z.v.id === id : scope === "fav" ? vk(z.k).fav : scope === "retravailler" ? vkStatus(z.k) === "retravailler" : (vkStatus(z.k) !== "apprendre" || vk(z.k).seen));
 }
 /* Trois mauvaises réponses : d'abord le même cours, puis les autres ; aucune proche de la bonne ni d'un texte de la fiche elle-même */
 function qzWrong(right, from, own){

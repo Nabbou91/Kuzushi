@@ -52,7 +52,7 @@ function editSave(id, i){
   EDF.forEach(([k]) => opt(k, val(k).split("\n").map(x => x.trim()).filter(Boolean).slice(0, 15)));
   opt("doute", timedParse(val("doute"), false).out);
   const {local, over, ...base} = v, ch = v.ch.map(c => ({...c}));
-  if (isNew) ch.push(f); else { const {steps, ...old} = ch[at]; ch[at] = f; }
+  if (isNew) ch.push(f); else { const {steps, ...old} = ch[at]; ch[at] = old.retire ? {...f, retire:old.retire} : f; }
   ch.sort((a, b) => a.t - b.t);
   courseSave({...base, ch}, v); if (!isNew) renameKey(v, v.ch[at], f);
   go("ecole", `fiche:${id}:${vidOf(id).ch.findIndex(c => c.n === n)}`); toast(isNew ? "Fiche ajoutée." : "Fiche corrigée."); return null;

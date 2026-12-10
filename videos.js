@@ -135,6 +135,7 @@ function renderVideo(id){
   view().innerHTML = backTo("ecole", "École") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min${v.disc ? " · " + esc(v.disc) : ""}</div><h1>${esc(v.n)}</h1></div></header>
     <p class="small" style="margin-top:-6px">${esc(v.d)}</p>
     ${vLocalCard(v)}
+    ${v.chk ? `<div class="note">Vérification automatique en cours : chaque détail est revu à l'aveugle, ce qui n'est pas confirmé sera retiré. Le quiz attend la fin.${gJob()?.cid === v.id ? ` <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="analyse">Voir où elle en est</button>` : ""}</div>` : ""}
     <p class="vk-sum">${Object.entries(VST).map(([sk, [l, col]]) => `<span style="--k:${col}"><b>${n(sk)}</b> ${l.toLowerCase()}</span>`).join("")}</p>
     ${favs || n("retravailler") ? `<div class="chips" style="margin-top:10px"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${n("retravailler") ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${n("retravailler")}</button>` : ""}</div>` : ""}
     <div class="vch">${L.map(({c, i, k}, j) => { const x = vk(k), st = vkStatus(k), isT = T && T.v === v.id && T.c === i, cap = capUrl[k], chap = c.chap && c.chap !== L[j - 1]?.c.chap ? `<h3 class="vc-chap">${esc(c.chap)}</h3>` : "";
