@@ -42,7 +42,7 @@ const EX = [
  X("pousse","Développé incliné haltères",{load:"hal",step:2,r:[8,10],rest:120,eq:"halteres",cue:"Banc à 30°. Descente contrôlée jusqu'à l'étirement, coudes sous les poignets."}),
  X("pousse","Développé militaire",{bar:1,step:2.5,r:[5,8],rir:[2,3],rest:150,eq:"barre",cue:"Debout, fessiers serrés, barre devant le visage puis au-dessus de la tête, sans cambrer."}),
  X("pousse","Développé épaules haltères",{load:"hal",step:2,r:[8,10],rest:120,eq:"halteres",cue:"Assis ou debout, poignets au-dessus des coudes, sans cambrer."}),
- X("pousse","Landmine press",{step:2.5,r:[8,10],rest:90,eq:"barre",cue:"Un bras, barre calée dans un coin. Pousse en avant et vers le haut, gainage serré. Doux pour les épaules."}),
+ X("pousse","Landmine press",{step:2.5,r:[8,10],rest:90,eq:"barre",cue:"Un bras, reps par bras, barre calée dans un coin. Poussée stricte : debout pieds décalés ou un genou au sol, sans élan des jambes ni rotation du buste, c'est l'épaule qui travaille. Descente en 2 s jusqu'à l'épaule. Doux pour les épaules."}),
  X("pousse","Dips lestés",{load:"lest",step:2.5,r:[6,10],rest:120,eq:"pdc",cue:"Buste un peu penché, descends jusqu'à l'épaule au niveau du coude. La charge est le lest ajouté : 0 = poids du corps."}),
  X("pousse","Pompes",{load:"aucune",r:[10,20],rest:75,eq:"pdc",cue:"Corps gainé de la tête aux talons, poitrine qui frôle le sol, coudes à 45°."}),
  X("tire","Tractions lestées",{load:"lest",s:4,r:[6,8],rest:150,eq:"pdc",cue:"Bras tendus en bas, sans élan, descente en 2 s. La charge est le lest ajouté : 0 = poids du corps."}),

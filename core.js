@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.47.0";
+const VERSION = "2.47.1";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -163,6 +163,8 @@ function upgrade(db){
       if (!p.musPrio) p.musPrio = ["cuisses", "ischios", "fessiers", "dos", "epaules", "cou", "biceps", "triceps"];
     }
     db.meta.gen2612 = true; }
+  /* 2.47.1 : consigne du landmine press précisée (poussée stricte) dans les séances qui gardent l'ancienne */
+  if (!db.meta.landmine2612) { Object.values(db.sessions || {}).forEach(x => (x.ex || []).forEach(e => { if (e.k === "landmine-press" && /^Un bras, barre calée/.test(e.cue || "")) e.cue = catEx("landmine-press").cue; })); db.meta.landmine2612 = true; }
   if (!db.meta.doute2612) { (db.prof?.courses || []).forEach(c => (c.ch || []).forEach(dmerge)); db.meta.doute2612 = true; }
   if (!db.meta.dayOrder) { for (const d in db.week) db.week[d] = sortDay(db.week[d] || [], db.sessions); db.meta.dayOrder = true; }
   return db;
