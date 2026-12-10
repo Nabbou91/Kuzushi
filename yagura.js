@@ -164,8 +164,8 @@ function ygNotify(){
 /* ---------- Séries par muscle et par semaine ----------
    Séries « fractionnaires » : 1 pour le muscle qui travaille le plus, ½ ou ¼ pour ceux qui aident (Pelland 2024).
    Cibles hebdomadaires pour la prise de muscle : hautes sur les muscles que tu as mis en priorité (profil), d'entretien sur les autres.
-   [clé, nom, cible prioritaire min et max, cible d'entretien min et max] */
-const MUSC = [["cuisses","Cuisses",12,20,6,10],["arriere","Ischios et fessiers",10,16,5,8],["dos","Dos",12,20,6,10],["epaules","Épaules",8,14,4,8],["cou","Trapèzes et cou",6,12,3,6],["bras","Bras et avant-bras",8,14,4,8],["adduct","Adducteurs",6,10,4,8],["pecs","Pectoraux",10,16,4,10],["gainage","Gainage",6,10,3,8]];
+   [clé, nom, cible prioritaire min et max, cible d'entretien min et max]. Pas de gainage : ni suivi ni priorité (2.44.1). */
+const MUSC = [["cuisses","Cuisses",12,20,6,10],["arriere","Ischios et fessiers",10,16,5,8],["dos","Dos",12,20,6,10],["epaules","Épaules",8,14,4,8],["cou","Trapèzes et cou",6,12,3,6],["bras","Bras et avant-bras",8,14,4,8],["adduct","Adducteurs",6,10,4,8],["pecs","Pectoraux",10,16,4,10]];
 const MUS_DEF = ["cuisses", "arriere", "dos", "epaules", "pecs", "bras"];
 const musPrio = () => P().musPrio || MUS_DEF;
 function musPrioField(){ const on = musPrio();

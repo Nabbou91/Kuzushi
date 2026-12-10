@@ -101,6 +101,12 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(300); await ov(p, 'école');
   const ec = await p.evaluate(() => ({add:Math.round(document.querySelector('.h2row [data-act="c-add"]').getBoundingClientRect().height), tech:!!document.querySelector('.li[data-sub="techniques"]')}));
   if (ec.add < 40 || !ec.tech) fail('école ' + JSON.stringify(ec));
+  // Yagura › Séries par muscle et Profil › Muscles prioritaires : plus de gainage
+  await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(400);
+  const yg = await p.evaluate(() => ({n:document.querySelectorAll('.yg-mb').length, g:[...document.querySelectorAll('.yg-gh span')].some(x => /Gainage/.test(x.textContent))}));
+  await p.evaluate(() => go('profil', 'moi')); await p.waitForTimeout(300);
+  const gp = await p.evaluate(() => !!document.querySelector('[data-act="mus-prio"][data-v="gainage"]'));
+  console.log('séries par muscle', JSON.stringify(yg), 'priorité gainage', gp); if (yg.n !== 8 || yg.g || gp) fail('gainage encore là');
   // Safari (pas installée) : le bord gauche appartient au navigateur, l'app ne fait rien
   const q = await mk(false);
   await q.evaluate(() => go('profil', 'moi')); await q.waitForTimeout(300);
