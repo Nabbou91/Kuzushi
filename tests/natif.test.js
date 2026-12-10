@@ -1,4 +1,4 @@
-// App iPhone simulée : Santé (sommeil, pesée, VFC), sauvegarde dans Fichiers, rappels, vibrations, barre d'état
+// App iPhone simulée (avant la 1.3) : Santé (sommeil, pesée, VFC), sauvegarde dans Fichiers, rappels, vibrations, barre d'état, mise à jour signalée
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-12-07", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -29,6 +29,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // réglages iPhone dans Profil, connexion à Santé
   await p.click('[data-act="tab"][data-tab="profil"]'); await p.waitForTimeout(200);
   if (!await p.locator('[data-act="hk-connect"]').count()) fail('section App iPhone absente');
+  // app iPhone d'avant la 1.3 (sans plugin d'orientation) : elle le dit et explique la mise à jour
+  if (!/Mise à jour à faire/.test(await p.textContent('.screen'))) fail('mise à jour de l\'app iPhone non signalée');
+  await p.click('[data-act="n-update"]'); await p.waitForSelector('.sheet');
+  if (!await p.locator('.sheet a[href="https://github.com/Nabbou91/Kuzushi/releases/tag/ios"]').count() || !/AltStore/.test(await p.textContent('.sheet'))) fail('marche à suivre pour la mise à jour');
+  await p.evaluate(() => closeSheet()); await p.waitForTimeout(200);
   await p.click('[data-act="hk-connect"]'); await p.waitForTimeout(500);
   const st = await p.evaluate(() => ({ck:checkin(), w:P().weights['2026-12-09'], h:DB.health.d['2026-12-09'], tr:hkTrend()}));
   console.log('santé', JSON.stringify(st));

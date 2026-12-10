@@ -483,7 +483,8 @@ function onClick(e){
     case "fk-know": vkSet(k, {know:+v}); render(); break;
     case "fk-prac": vkSet(k, {prac:+v}); render(); break;
     case "vf": state.vf = v || null; render(); break;
-    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": case "vs-side": vsAct(a, v); break;
+    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": case "vs-side": case "vs-rot": vsAct(a, v); break;
+    case "n-update": nUpdateSheet(); break;
     case "vs-adj": segSheet(); break;
     case "seg-adj": segAdj(+v, +b.dataset.d); break;
     case "seg-reset": { const r = vsRoute(); if (r) { delete (P().vseg || {})[fkey(r.v, r.i)]; persist(); VS.key = null; closeSheet(); render(); } break; }
