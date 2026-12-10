@@ -14,6 +14,16 @@ function vSync(){
   for (let i = VIDEOS.length - 1; i >= 0; i--) if (VIDEOS[i].local) { const o = orig[VIDEOS[i].id]; if (o) VIDEOS[i] = o; else VIDEOS.splice(i, 1); }
   myCourses().forEach(c => { const i = VIDEOS.findIndex(v => v.id === c.id), x = {...c, local:true};
     if (i >= 0) { if (!VIDEOS[i].local) orig[c.id] = VIDEOS[i]; x.over = !!orig[c.id]; VIDEOS[i] = x; } else VIDEOS.push(x); });
+  vSnap();
+}
+/* Cours livrés avec l'app : quand une mise à jour en change les fiches (meilleures fiches pour tout le monde), la progression
+   de chacun suit le moment de la vidéo, comme quand on refait un cours. Une photo des fiches est gardée pour comparer. */
+function vSnap(){
+  const p = typeof P === "function" && P(); if (!p) return; const S = p.vsnap ||= {}; let ch = false;
+  VIDEOS.forEach(v => { if (v.local) return; const now = v.ch.map(c => [c.n, c.t]), old = S[v.id];
+    if (old && JSON.stringify(old) !== JSON.stringify(now)) ficheMigrate({id:v.id, ch:old.map(([n, t]) => ({n, t}))}, v);
+    if (!old || JSON.stringify(old) !== JSON.stringify(now)) { S[v.id] = now; ch = true; } });
+  if (ch) persist();
 }
 /* Écrit un cours (nouveau, corrigé, ou refait par Claude) en gardant la progression de l'utilisateur :
    notes, statuts, révisions et résultats « à tester » suivent le moment de la vidéo, même si la fiche change de nom. */
@@ -55,7 +65,7 @@ function courseParse(txt){
 function courseAddSheet(){
   const ok = typeof gemKey === "function" && gemKey(), cl = typeof clOn === "function" && clOn();
   openSheet(`<h2>Ajouter un cours</h2>
-    <div class="field" style="margin-top:10px"><label for="g-url">Lien d'une vidéo YouTube</label><input class="input" id="g-url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" autocapitalize="off"></div>
+    <div class="field" style="margin-top:10px"><label for="g-url">Lien d'une vidéo YouTube</label><div class="ga-url"><input class="input" id="g-url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" autocapitalize="off"><button class="btn sm sec" data-act="g-paste">Coller</button></div></div>
     <p class="small" id="g-err" style="color:var(--warn-ink);margin:6px 0 0"></p>
     <button class="btn block" style="margin-top:8px" data-act="g-new">Analyser et créer les fiches</button>
     <p class="small" style="margin-top:6px">Gemini écoute la vidéo, ${cl ? "Claude écrit les fiches avec ton abonnement" : "puis écrit les fiches"} : tout se fait seul, gratuitement${ok ? "" : ` (il faut une fois ta <button class="linkbtn" data-act="go" data-tab="profil" data-sub="gemini">clé Gemini</button>)`}. Tu peux en ajouter plusieurs : elles passent l'une après l'autre.</p>
@@ -94,9 +104,13 @@ function coursePublish(c){
   go("ecole", "video:" + c.id); toast(`${c.ch.length} fiche${c.ch.length > 1 ? "s" : ""} publiée${c.ch.length > 1 ? "s" : ""}. Choisis la vidéo sur ce téléphone pour les extraits.`);
 }
 /* Partage aux partenaires : les fiches seules, déjà validées. La vidéo ne part jamais avec. */
-function courseShare(id){
-  const v = vidOf(id); if (!v) return; const {local, added, over, edited, raw, ...c} = v, name = `kuzushi-cours-${v.id}.json`;
-  const blob = new Blob([JSON.stringify({kuzushi:"cours", v:1, valide:true, ...c}, null, 1)], {type:"application/json"});
+async function courseShare(id){
+  const v = vidOf(id); if (!v) return; const {local, added, over, edited, raw, chk, ...c} = v, name = `kuzushi-cours-${v.id}.json`;
+  if (c.rel) { const {diag, ...r} = c.rel; c.rel = r; }
+  const txt = JSON.stringify({kuzushi:"cours", v:1, valide:true, ...c}, null, 1), blob = new Blob([txt], {type:"application/json"});
+  /* App iPhone : feuille de partage d'iOS (Messages, WhatsApp, AirDrop…) */
+  const F = typeof NATIVE !== "undefined" && NATIVE && CP("Filesystem"), Sh = F && CP("Share");
+  if (Sh) { try { const r = await F.writeFile({path:name, data:txt, directory:"CACHE", encoding:"utf8"}); await Sh.share({title:v.n, files:[r.uri]}); return; } catch {} }
   try { const file = new File([blob], name, {type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file], title:v.n}).catch(() => {}); return; } } catch {}
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }

@@ -1041,3 +1041,5 @@ body.studying .peek{display:none}
 .fk-ret li s{opacity:.7}
 .fk-ret li small{display:block;color:var(--ink3);font-size:13px}
 .v-diag{margin:6px 0 10px}.v-diag summary{cursor:pointer;font-size:13px;color:var(--ink3)}.v-diag li{font-size:13px;color:var(--ink2)}
+.ga-url{display:flex;gap:8px;align-items:center}.ga-url .input{flex:1;min-width:0}.ga-url .btn{flex:none}
+.ga-q .li{display:flex;align-items:center;gap:12px}.ga-q .li>span:nth-child(2){flex:1;min-width:0}.ga-qth{width:56px;height:42px;object-fit:cover;border-radius:8px;flex:none}

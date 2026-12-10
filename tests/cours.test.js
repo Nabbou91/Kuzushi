@@ -62,5 +62,10 @@ const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test
   await p.locator('input[data-cfile]').setInputFiles(__dirname + '/shots/cours-partage.json'); await p.waitForTimeout(600);
   const R = await p.evaluate(id => ({sub:state.sub, n:(P().courses || []).length, note:vk(fkey(vidOf(id), 0)).note}), C.id);
   console.log('réimport', JSON.stringify(R)); if (R.sub !== 'video:' + C.id || R.n !== 1 || R.note !== 'ma note') fail('réimport du fichier partagé');
+  // un cours livré avec l'app change de fiches à une mise à jour : la progression suit le moment de la vidéo
+  const UP = await p.evaluate(() => { const v = VIDEOS.find(x => x.id === 'olivarez-outside'), f = v.ch[2], oldN = 'Ancien nom de fiche';
+    P().vsnap['olivarez-outside'] = v.ch.map((c, i) => [i === 2 ? oldN : c.n, c.t]); vkSet('olivarez-outside/' + slug(oldN), {note:'progression gardée', st:'retravailler'});
+    vSnap(); return {note:vk(fkey(v, 2)).note, st:vk(fkey(v, 2)).st, gone:!P().vk['olivarez-outside/' + slug(oldN)], snap:P().vsnap['olivarez-outside'][2][0] === f.n}; });
+  console.log('mise à jour d\'un cours livré', JSON.stringify(UP)); if (UP.note !== 'progression gardée' || !UP.gone || !UP.snap) fail('progression perdue quand un cours livré change');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

@@ -63,7 +63,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   // réglage : entrée dans le profil, clé refusée si mal formée, puis dépôt vérifié
   if (!await p.locator('[data-sub="fiches-claude"]').count()) fail('entrée « Claude pour les fiches » absente du profil');
   await p.evaluate(() => go("profil", "fiches-claude")); await p.waitForTimeout(300);
-  if (await p.inputValue('#cl-repo') !== REPO) fail('dépôt proposé');
+  if (await p.inputValue('#cl-repo') !== '') fail('dépôt vide par défaut (les potes ont le leur)'); await p.fill('#cl-repo', REPO);
   await p.fill('#cl-tok', 'pas une clé'); await p.click('[data-act="cl-cfg-save"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => clOn())) fail('clé mal formée acceptée');
   await p.fill('#cl-tok', GH); await p.click('[data-act="cl-cfg-save"]');
@@ -113,5 +113,16 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   await shot({path:OUT + '4-cle-refusee.png'});
   await p.click('[data-act="g-nocl"]');
   await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(() => fail('fiches par Gemini après « cette fois »'));
+  // file d'attente : deux liens ajoutés d'affilée, le second attend son tour puis part tout seul
+  await p.evaluate(() => clSet({repo:"Nabbou91/kuzushi-fiches", token:"github_pat_" + "A1b2".repeat(10)}));
+  const n0 = await p.evaluate(() => (P().courses || []).length);
+  const q1 = await p.evaluate(() => [gNew("https://youtu.be/AAAAAAAAAAA"), gNew("https://youtu.be/BBBBBBBBBBB"), gNew("https://youtu.be/BBBBBBBBBBB")]);
+  await p.evaluate(() => go("ecole", "analyse")); await p.waitForTimeout(600);
+  const Q = await p.evaluate(() => ({cur:gJob()?.yt, q:gQueue().map(x => x.yt), ui:document.querySelector('.ga-q')?.innerText || ''}));
+  console.log('file', JSON.stringify({q1, ...Q})); if (Q.cur !== 'AAAAAAAAAAA' || JSON.stringify(Q.q) !== '["BBBBBBBBBBB"]' || !/juste après/.test(Q.ui) || !/déjà en cours d'analyse ou dans la file/.test(q1[2] || '')) fail('file d\'attente : ajout');
+  await shot({path:OUT + '5-file.png'});
+  await p.waitForFunction(() => !gJob() && !gQueue().length, null, {timeout:90000}).catch(async () => fail('file d\'attente jamais vidée : ' + JSON.stringify(await p.evaluate(() => ({j:gJob()?.yt, q:gQueue(), err:gState.err})))));
+  const QC = await p.evaluate(() => P().courses.filter(c => /^(AAAAAAAAAAA|BBBBBBBBBBB)$/.test(c.yt)).map(c => [c.id, c.yt]));
+  console.log('cours de la file', JSON.stringify(QC)); if (QC.length !== 2 || QC[0][0] === QC[1][0]) fail('file d\'attente : deux cours distincts');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

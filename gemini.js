@@ -434,6 +434,8 @@ async function gRun(){
           }
         }
         const blind = !C.items.length || gFin(J, "q") && C.vS.every(k => gFin(J, "j" + k));
+        /* Claude s'est déjà relu (et passé « verifie.js ») : pas de seconde relecture par Gemini, qui pourrait retirer des lignes justes */
+        if (blind && J.byCl && !J.req.c) { J.req.c = {st:"done", at:Date.now()}; gSave(J); continue; }
         if (blind && gDue(J.req.c)) { gSay("Relecture critique…"); await gLaunch("c", gPromptC(gBuild(J, false).map(f => ({n:f.n, pos:f.pos, det:f.det.map(d => d[0]), grip:f.grip, appui:f.appui, next:f.next})), roles), GC, {video:false, think:"high"}); continue; }
       }
       /* Relève de tout ce qui tourne chez Google ; dès qu'une partie est finie, l'étape suivante part sans attendre */
@@ -473,7 +475,9 @@ async function gRun(){
 }
 async function gPublish(){
   const J = gJob();
-  const c = {...J.draft, id:J.reid || J.fid || J.draft.id, chk:1, ...(J.byCl ? {by:"claude"} : {}), raw:!!J.tr?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
+  /* Deux vidéos YouTube différentes au même titre ne s'écrasent pas */
+  let id = J.reid || J.fid || J.draft.id; if (!J.reid && J.yt) { const ex = vidOf(id); if (ex && ex.yt !== J.yt) id = id + "-" + J.yt.toLowerCase(); }
+  const c = {...J.draft, id, chk:1, ...(J.byCl ? {by:"claude"} : {}), raw:!!J.tr?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
   if (J.tr?.length) await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, ...x}) => x), vu:(J.rvu || []).sort((a, b) => a.s - b.s)}, gemini:J.draft, at:today()}, "raw").catch(() => {});
   const stay = state.tab === "ecole" && state.sub === "analyse";
   gSave({...gJob(), published:true, cid:c.id, pubCh:JSON.stringify(c.ch)});
@@ -511,9 +515,10 @@ function gFinish(){
   if (v) { const {local, over, chk, ...base} = v; courseSave({...base, rel, ch:JSON.stringify(v.ch) === J.pubCh ? ch : v.ch}, v); }
   if (state.tab === "ecole" && state.sub === "analyse") go("ecole", v ? "video:" + v.id : null);
   toast(`Vérification terminée : ${rel.det} ligne${rel.det > 1 ? "s" : ""} confirmée${rel.det > 1 ? "s" : ""}, ${rel.ret} retirée${rel.ret > 1 ? "s" : ""}${rel.open ? `, ${rel.open} non confirmée${rel.open > 1 ? "s" : ""}` : ""}.`, null, null, 7000);
+  gQueueNext();
 }
 /* L'analyse abandonnée : le cours déjà publié n'est plus marqué « vérification en cours » */
-function gAbort(){ const J = gJob(), v = J?.cid && vidOf(J.cid); if (v?.chk) { const {local, over, chk, ...base} = v; courseSave(base); } gSave(null); }
+function gAbort(){ const J = gJob(), v = J?.cid && vidOf(J.cid); if (v?.chk) { const {local, over, chk, ...base} = v; courseSave(base); } gSave(null); gQueueNext(); }
 /* ---------- Ce que l'écran montre, en direct ---------- */
 const gAgo = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`; };
 const gHour = t => new Date(t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
@@ -547,7 +552,7 @@ function gSteps(J){
       out.push(step("Vérification à l'aveugle, par deux modèles", [...keys("v", C?.vS), ...keys("w", C?.vS)], gFin(J, "q"), false));
       out.push(step("Comparaison des réponses", keys("j", C?.vS), !!C && C.vS.some(k => J.req?.["j" + k])));
     }
-    out.push(step("Relecture critique", ["c"], !!J.req?.c));
+    out.push(J.byCl ? {n:"Relecture : faite par Claude", s:J.published ? "done" : "todo"} : step("Relecture critique", ["c"], !!J.req?.c));
   }
   return out;
 }
@@ -628,7 +633,7 @@ async function clCfgSave(){
 function renderClaudeCfg(){
   const c = clCfg();
   view().innerHTML = backTo("profil", "Profil") + H("Claude pour les fiches", "Ton abonnement Claude écrit les fiches, sans API payante, grâce à un dépôt GitHub privé.") + `
-    <div class="card"><div class="field"><label for="cl-repo">Dépôt privé</label><input class="input" id="cl-repo" value="${esc(c.repo || "Nabbou91/kuzushi-fiches")}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="card"><div class="field"><label for="cl-repo">Dépôt privé</label><input class="input" id="cl-repo" value="${esc(c.repo || "")}" placeholder="ton-compte/kuzushi-fiches" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="field" style="margin-top:10px"><label for="cl-tok">Clé GitHub, limitée à ce dépôt</label><input class="input" id="cl-tok" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <button class="btn block" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
@@ -662,38 +667,64 @@ function renderAnalyse(){
       ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p><button class="btn block" data-act="g-retry">Réessayer</button>${gState.code === "key" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="gemini">Vérifier ma clé</button>` : ""}${/^gh/.test(gState.code || "") ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="fiches-claude">Vérifier la clé GitHub</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button>` : ""}`
         : `<p class="small ga-last">${J.fid && !J.fileUri ? "Garde l'app ouverte pendant l'envoi : l'iPhone met en pause un envoi en arrière-plan. S'il est coupé, il reprend où il s'était arrêté." : J.last ? `Dernière nouvelle de Google : il y a ${gAgo(J.last)}` : "En attente de la première réponse de Google"}</p>${J.published ? `<button class="btn block" data-act="go" data-tab="ecole" data-sub="video:${esc(J.cid)}">Voir les fiches</button>` : ""}${J.draft && !J.skip ? `<button class="btn block line" style="margin-top:8px" data-act="g-skip">${J.published ? "Arrêter la vérification" : "Garder les fiches sans les vérifier"}</button>` : ""}`}
       <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
+    ${gQueue().length ? `<section class="sec"><h2>À suivre</h2><div class="list ga-q">${gQueue().map((x, i) => `<div class="li">${x.yt ? `<img class="ga-qth" src="https://i.ytimg.com/vi/${esc(x.yt)}/default.jpg" alt="" onerror="this.remove()">` : `<span class="ic">${I.play}</span>`}<span><b>${esc(gQLabel(x))}</b><span>${i === 0 ? "juste après" : `dans ${i + 1}`}</span></span><button class="linkbtn" data-act="g-q-del" data-v="${i}" aria-label="Retirer de la file">Retirer</button></div>`).join("")}</div></section>` : ""}
     <p class="small">Les demandes tournent chez Google, même app fermée : tu peux partir. En revenant, l'app récupère ce qui est fini et lance la suite. La parole de l'instructeur fait foi : chaque ligne de fiche reprend une phrase qu'il dit, entendue pareil par deux écoutes indépendantes et retenue par deux extractions. Un détail seulement visible n'est gardé que si deux vérifications à l'aveugle le confirment. Ce qui ne passe pas est retiré (en bas de la fiche, si tu es curieux). Si le quota gratuit du jour est atteint, la suite repart après 9 h, à la prochaine ouverture de l'app.</p>`;
 }
+/* ---------- File d'attente ----------
+   Plusieurs vidéos à analyser : elles passent l'une après l'autre, toutes seules (attente du quota du jour comprise).
+   Une vidéo choisie sur le téléphone est gardée tout de suite (lecture hors ligne) ; elle part chez Google à son tour. */
+const GQK = "kuzushi.gemq";
+const gQueue = () => { try { return JSON.parse(localStorage.getItem(GQK) || "[]"); } catch { return []; } };
+const gQSet = q => { try { q.length ? localStorage.setItem(GQK, JSON.stringify(q)) : localStorage.removeItem(GQK); } catch {} };
+const gSame = (a, b) => !!a && !!b && (a.reid && a.reid === b.reid || a.yt && a.yt === b.yt && !a.reid && !b.reid || a.fid && a.fid === b.fid);
+/* Lance l'analyse tout de suite si rien ne tourne, sinon la met dans la file. Renvoie un message, ou rien. */
+function gAdd(job){
+  const J = gJob();
+  if (gSame(J, job) || gQueue().some(x => gSame(x, job))) return "Cette vidéo est déjà en cours d'analyse ou dans la file.";
+  closeSheet();
+  if (!J) { gSave(job); go("ecole", "analyse"); gRun(); return null; }
+  const q = [...gQueue(), job]; gQSet(q); render();
+  toast(`Ajoutée à la file : ${q.length === 1 ? "elle passera juste après l'analyse en cours" : `${q.length} vidéos attendent leur tour`}.`, "Voir", () => go("ecole", "analyse"), 6000);
+  return null;
+}
+/* L'analyse en cours est finie (ou abandonnée) : la suivante part toute seule */
+function gQueueNext(){ if (gJob()) return; const q = gQueue(), n = q.shift(); gQSet(q); if (!n) return; gSave({...n, at:Date.now()}); setTimeout(() => { if (state.tab === "ecole" && !state.sub) render(); gRun(); }, 400); }
+const gQLabel = x => x.reid ? (vidOf(x.reid)?.n || "Cours à refaire") : x.yt ? "Vidéo YouTube" : x.name || "Fichier vidéo";
 function gNew(url){
   const id = ytId(url); if (!id) return "Ce n'est pas un lien de vidéo YouTube (youtube.com/watch?v=… ou youtu.be/…). Pour Bilibili : télécharge la vidéo et choisis le fichier juste en dessous.";
   if (!gemKey()) return "Ajoute d'abord ta clé Gemini gratuite (une fois) : Profil › Clé Gemini.";
-  if (gJob()) return "Une analyse est déjà en cours : attends qu'elle finisse ou abandonne-la (onglet École).";
-  gSave({url:`https://www.youtube.com/watch?v=${id}`, yt:id, at:Date.now()}); closeSheet(); go("ecole", "analyse"); gRun(); return null;
+  return gAdd({url:`https://www.youtube.com/watch?v=${id}`, yt:id, at:Date.now()});
 }
-/* Un fichier choisi sur le téléphone : gardé ici (lecture hors ligne), envoyé à Google pour l'analyse */
-/* Refaire l'analyse d'un cours (consigne plus détaillée, ou première analyse ratée) : même cours, progression gardée */
+/* Refaire l'analyse d'un cours (première analyse ratée, nouvelle méthode) : même cours, progression gardée */
 async function gRedo(id){
   const v = vidOf(id); if (!v) return;
   if (!gemKey()) return toast("Ajoute d'abord ta clé Gemini gratuite : Profil › Clé Gemini.");
-  if (gJob()) return toast("Une analyse est déjà en cours : attends qu'elle finisse ou abandonne-la.");
-  if (v.yt) gSave({url:`https://www.youtube.com/watch?v=${v.yt}`, yt:v.yt, at:Date.now(), reid:id});
+  let job;
+  if (v.yt) job = {url:`https://www.youtube.com/watch?v=${v.yt}`, yt:v.yt, at:Date.now(), reid:id};
   else { const b = await vBlob(id); if (!b) return toast("Choisis d'abord le fichier vidéo de ce cours sur le téléphone : il est envoyé à Google pour l'analyse.");
-    gSave({fid:id, name:v.n, size:b.size, at:Date.now(), reid:id}); }
-  closeSheet(); go("ecole", "analyse"); gRun();
+    job = {fid:id, name:v.n, size:b.size, at:Date.now(), reid:id}; }
+  const e = gAdd(job); if (e) toast(e);
 }
+/* Un fichier choisi sur le téléphone : gardé ici (lecture hors ligne), envoyé à Google pour l'analyse */
 async function gNewFile(file){
   if (!gemKey()) { toast("Ajoute d'abord ta clé Gemini gratuite : Profil › Clé Gemini."); return; }
-  if (gJob()) { toast("Une analyse est déjà en cours : attends qu'elle finisse ou abandonne-la."); return; }
   if (file.size > 2e9) { toast("Fichier trop lourd pour Google (2 Go au plus). Exporte-le en 720p."); return; }
   const fid = "c" + Date.now().toString(36);
   toast("Enregistrement de la vidéo sur le téléphone…", null, null, 60000);
   try { await VDB.put(fid, file); } catch { toast("Plus de place sur le téléphone pour garder cette vidéo."); return; }
-  gSave({fid, name:file.name.replace(/\.[^.]+$/, ""), size:file.size, at:Date.now()}); closeSheet(); go("ecole", "analyse"); gRun();
+  const e = gAdd({fid, name:file.name.replace(/\.[^.]+$/, ""), size:file.size, at:Date.now()}); if (e) toast(e);
+}
+/* Coller le lien copié (dans YouTube : Partager › Copier le lien) et lancer l'analyse */
+async function gPaste(){
+  let t = ""; try { t = await navigator.clipboard.readText(); } catch {}
+  const f = $("#g-url"), e = $("#g-err"); if (f && t) f.value = t.trim();
+  if (!t) { if (e) e.textContent = "Rien à coller : copie d'abord le lien de la vidéo (dans YouTube : Partager › Copier le lien)."; return; }
+  const err = gNew(t.trim()); if (err && e) e.textContent = err;
 }
 /* ---------- Écrans ---------- */
 function renderGemKey(){
   const k = gemKey();
-  view().innerHTML = backTo("profil", "Profil") + H("Clé Gemini", "Pour analyser un cours à partir d'un lien YouTube. Gratuite, sans carte bancaire.") + `
+  view().innerHTML = backTo("profil", "Profil") + H("Clé Gemini", "Pour analyser tes cours : lien YouTube ou fichier vidéo. Gratuite, sans carte bancaire.") + `
     <div class="card"><ol class="ca-steps" style="margin-top:0"><li><b>Ouvre Google AI Studio</b><span>aistudio.google.com/apikey, avec ton compte Google.</span></li>
       <li><b>Crée une clé</b><span>« Create API key », puis copie-la.</span></li><li><b>Colle-la ici</b><span>Elle reste sur ce téléphone : jamais dans les sauvegardes ni les partages.</span></li></ol>
       <a class="btn block sec" style="margin-top:12px" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Ouvrir Google AI Studio</a>
@@ -702,4 +733,4 @@ function renderGemKey(){
     <p class="small">Gratuit jusqu'à 8 h de vidéo YouTube par jour, vidéos publiques seulement. Au niveau gratuit, Google peut se servir des demandes pour améliorer ses produits : ici, un lien public et la consigne.</p>`;
 }
 /* À la réouverture de l'app : une analyse coupée reprend toute seule. */
-addEventListener("load", () => setTimeout(() => { if (gJob() && gemKey()) gRun(); }, 1500));
+addEventListener("load", () => setTimeout(() => { if (!gemKey()) return; if (gJob()) gRun(); else gQueueNext(); }, 1500));

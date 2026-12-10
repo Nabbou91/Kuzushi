@@ -524,8 +524,8 @@ function renderProgres(){
 const MENU = [
   ["moi","Mon profil","Âge, taille, poids, bloc, compét",I.user,"var(--salle)"],
   ["ia","Claude ou ChatGPT","Ton assistant pour les conseils et les programmes",I.claude,"var(--jjb)"],
-  ["gemini","Clé Gemini","Pour créer des fiches à partir d'un lien YouTube",I.play,"var(--tapis)"],
-  ["fiches-claude","Claude pour les fiches","Ton abonnement Claude écrit les fiches",I.claude || I.play,"var(--tapis)"],
+  ["gemini","Clé Gemini","Pour analyser tes cours, YouTube ou fichier vidéo",I.play,"var(--tapis)"],
+  ["fiches-claude","Claude pour les fiches","Ton abonnement Claude écrit les fiches (facultatif)",I.claude,"var(--tapis)"],
   ["montre","Apple Watch","Le raccourci qui envoie tes données",I.watch,"var(--red)"],
   ["comp","Compétition","Date, catégorie, préparation, check-list",I.flame,"var(--red)"],
   ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],

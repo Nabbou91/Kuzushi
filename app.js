@@ -466,6 +466,8 @@ function onClick(e){
     case "g-key-save": { const k = ($("#g-key")?.value || "").trim(); if (!/^(AQ\.|AIza)[\w.-]{25,200}$/.test(k)) { toast("Cette clé ne ressemble pas à une clé Gemini : elle commence par AQ. (ou AIza pour les anciennes)."); break; } gemSetKey(k); render(); toast("Clé enregistrée sur ce téléphone."); if (gJob()) gRun(); break; }
     case "cl-cfg-save": clCfgSave(); break;
     case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : Gemini fera les fiches seul."); break;
+    case "g-paste": gPaste(); break;
+    case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }
     case "g-nocl": { const J = gJob(); if (J) { J.noCl = 1; J.clErr = "fait par Gemini à ta demande"; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-key-del": gemSetKey(""); render(); toast("Clé retirée."); break;
     case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }
