@@ -107,6 +107,9 @@ function vtCard(d = wday()){
     <div class="seg vt-r" role="group" aria-label="Résultat">${[["ok", "Réussi"], ["try", "Tenté"], ["no", "Pas eu l'occasion"]].map(([k, l]) => `<button data-act="vt-res" data-d="${d}" data-v="${k}" aria-pressed="${g.r === k}">${l}</button>`).join("")}</div></div>`;
 }
 /* ============================== ÉCOLE : l'accueil de l'onglet ============================== */
+/* « Fiabilité : … » — ce qui a été confirmé par l'analyse automatique du cours */
+function relTxt(r){ const pc = r.tr?.[1] ? Math.round(r.tr[0] / r.tr[1] * 100) : null;
+  return `Fiabilité : ${pc != null ? `${pc} % des phrases confirmées par deux écoutes indépendantes` : "écoute non recoupée"} · ${r.x2 ? "chaque ligne retenue par deux extractions" : "une seule extraction"}${r.vu?.[1] ? ` · ${r.vu[0]} détail${r.vu[0] > 1 ? "s" : ""} visuel${r.vu[0] > 1 ? "s" : ""} confirmé${r.vu[0] > 1 ? "s" : ""} deux fois sur ${r.vu[1]}` : ""}${r.ret ? ` · ${r.ret} ligne${r.ret > 1 ? "s" : ""} retirée${r.ret > 1 ? "s" : ""}` : ""}${r.open ? ` · ${r.open} non confirmée${r.open > 1 ? "s" : ""}` : ""}.`; }
 function renderVideos(){
   if (typeof vSync === "function") vSync();
   setAccent("var(--tapis)");
@@ -115,7 +118,7 @@ function renderVideos(){
   const prog = v => { const ks = v.ch.map((c, i) => fkey(v, i)), seen = ks.filter(k => vkStatus(k) !== "apprendre").length, m = ks.filter(k => vkStatus(k) === "maitrise").length; return {seen, m, n:ks.length}; };
   view().innerHTML = `<header class="top"><div><div class="eyebrow">Instructionnels</div><h1>École</h1></div></header>
     ${typeof revCard === "function" ? revCard() : ""}
-    ${typeof gJob === "function" && gJob() ? `<button class="card ga-mini" data-act="go" data-tab="ecole" data-sub="analyse"><span class="eyebrow">${gJob().published ? "Vérification de près en cours" : "Analyse en cours"}</span><b>${esc(gJob().draft?.n || "Nouveau cours")}</b><small>${gJob().published ? "Les fiches sont déjà là. Touche pour suivre" : "Touche pour suivre"}</small></button>` : ""}
+    ${typeof gJob === "function" && gJob() ? `<button class="card ga-mini" data-act="go" data-tab="ecole" data-sub="analyse"><span class="eyebrow">${gJob().published ? "Vérification en cours" : "Analyse en cours"}</span><b>${esc(gJob().draft?.n || "Nouveau cours")}</b><small>${gJob().published ? "Les fiches sont déjà là. Touche pour suivre" : "Touche pour suivre"}</small></button>` : ""}
     ${last ? `<button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${last.v.id}:${last.i}"><span class="ec-th">${capUrl[last.k] ? `<img src="${capUrl[last.k]}" alt="">` : I.play}</span><span><span class="eyebrow">Reprendre</span><b>${esc(last.c.n)}</b><small>${esc(last.v.n)} · fiche ${last.i + 1} sur ${last.v.ch.length}</small></span>${I.chev}</button>` : ""}
     <button class="card qz-card" data-act="qz-open"><span class="ec-th">${I.check}</span><span><span class="eyebrow">Quiz</span><b>Valider tes fiches</b><small>Questions à choix, quand tu veux</small></span>${I.chev}</button>
     ${VT() ? vtCard(today()) || `<div class="card vt"><span class="eyebrow">À tester au prochain cours</span><p class="vt-t">${esc(vidOf(VT().v)?.ch[VT().c]?.test || "")}</p></div>` : ""}
@@ -135,11 +138,12 @@ function renderVideo(id){
   view().innerHTML = backTo("ecole", "École") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min${v.disc ? " · " + esc(v.disc) : ""}</div><h1>${esc(v.n)}</h1></div></header>
     <p class="small" style="margin-top:-6px">${esc(v.d)}</p>
     ${vLocalCard(v)}
+    ${v.rel && !v.chk ? `<p class="small v-rel">${esc(relTxt(v.rel))}</p>` : ""}
     ${v.chk ? `<div class="note">Vérification automatique en cours : chaque détail est revu à l'aveugle, ce qui n'est pas confirmé sera retiré. Le quiz attend la fin.${gJob()?.cid === v.id ? ` <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="analyse">Voir où elle en est</button>` : ""}</div>` : ""}
     <p class="vk-sum">${Object.entries(VST).map(([sk, [l, col]]) => `<span style="--k:${col}"><b>${n(sk)}</b> ${l.toLowerCase()}</span>`).join("")}</p>
     ${favs || n("retravailler") ? `<div class="chips" style="margin-top:10px"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${n("retravailler") ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${n("retravailler")}</button>` : ""}</div>` : ""}
     <div class="vch">${L.map(({c, i, k}, j) => { const x = vk(k), st = vkStatus(k), isT = T && T.v === v.id && T.c === i, cap = capUrl[k], chap = c.chap && c.chap !== L[j - 1]?.c.chap ? `<h3 class="vc-chap">${esc(c.chap)}</h3>` : "";
-      return chap + `<button class="card vc vrow" id="vc${i}" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}">${cap ? `<img class="vc-img" src="${cap}" alt="">` : `<span class="vc-n">${i + 1}</span>`}<span><b>${esc(c.n)}</b><small>${esc(c.pos)} · ${mmss(c.t)}${isT ? " · à tester" : ""}</small><em style="--k:${VST[st][1]}">${VST[st][0]}${x.note ? " · note" : ""}</em></span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${I.chev}</button>`; }).join("")}</div>
+      return chap + `<button class="card vc vrow" id="vc${i}" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}">${cap ? `<img class="vc-img" src="${cap}" alt="">` : `<span class="vc-n">${i + 1}</span>`}<span><b>${esc(c.n)}</b><small>${c.pos ? esc(c.pos) + " · " : ""}${mmss(c.t)}${isT ? " · à tester" : ""}</small><em style="--k:${VST[st][1]}">${VST[st][0]}${x.note ? " · note" : ""}</em></span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${I.chev}</button>`; }).join("")}</div>
     <p class="small">Fiches écrites à partir des sous-titres (${esc(v.lang)}). Touche une fiche pour l'étudier avec son extrait en boucle.</p>
     ${v.termes?.length ? `<details class="fs vc-termes"><summary>Termes techniques · ${v.termes.length}</summary><dl>${v.termes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>` : ""}
     <button class="btn block" style="margin-top:12px" data-act="qz-open" data-k="${v.id}">${I.check}Quiz sur ce cours</button>

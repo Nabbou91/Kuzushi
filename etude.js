@@ -43,7 +43,7 @@ function renderFiche(id, i){
     ${sec("Détails de l'instructeur", li(c.instr))}
     ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "")}
     ${sec("Réactions de l'adversaire", li(c.react))}
-    ${sec("À vérifier", c.doute?.length ? `<ul class="fs-l fs-dt">${c.doute.map(([tx, t]) => `<li>${esc(tx)}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul><p class="small">${v.raw ? "Pas encore vérifié (quota ou refus de Google). Ces lignes ne servent pas au quiz." : "Claude n'en était pas sûr. Regarde le passage et garde ce que tu reconnais."}</p>` : "")}
+    ${sec("À vérifier", c.doute?.length ? `<ul class="fs-l fs-dt">${c.doute.map(([tx, t]) => `<li>${esc(tx)}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul><p class="small">${v.raw ? "Pas confirmé : entendu par une seule écoute, ou vérification pas encore faite. Ces lignes ne servent pas au quiz." : "Claude n'en était pas sûr. Regarde le passage et garde ce que tu reconnais."}</p>` : "")}
     ${sec("Enchaînements", li(c.next))}
     ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
       <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
@@ -265,7 +265,7 @@ function vkQuick(){
 /* La source d'une fiche : ce qui est dit (texte d'origine et français) et ce qui se voit, pendant son passage */
 async function srcSheet(id, i){
   const v = vidOf(id), raw = await rawOf(id); if (!v || !raw?.rap) return toast("Pas de source pour ce cours.");
-  const a = v.ch[i].t, b = v.ch[i + 1]?.t ?? v.dur, L = [...raw.rap.lignes.filter(x => x.s >= a - 1 && x.s < b).map(x => [x.s, `<b>${esc(x.fr || x.dit)}</b>${x.fr && x.fr !== x.dit ? `<small>${esc(x.dit)}</small>` : ""}`]),
+  const a = v.ch[i].t, b = v.ch[i + 1]?.t ?? v.dur, L = [...raw.rap.lignes.filter(x => x.s >= a - 1 && x.s < b).map(x => [x.s, `<b>${esc(x.fr || x.dit)}</b>${x.st === "no" ? ` <em class="src warn">entendu autrement à la réécoute</em>` : x.st === "na" ? ` <em class="src">non recoupé</em>` : ""}${x.fr && x.fr !== x.dit ? `<small>${esc(x.dit)}</small>` : ""}`]),
     ...raw.rap.vu.filter(x => x.s >= a - 1 && x.s < b).map(x => [x.s, `<em class="src">vu</em> ${esc(x.texte)}`])].sort((p, q) => p[0] - q[0]);
   openSheet(`<h2>La source</h2><p class="small">${esc(v.ch[i].n)} · ${mmss(a)} à ${mmss(b)}. Ce que dit l'instructeur, mot à mot, et ce que montrent les images.</p>
     <ul class="src-l">${L.map(([s_, h]) => `<li><button class="linkbtn" data-act="fk-at" data-k="${esc(id)}" data-v="${s_}">${mmss(s_)}</button><span>${h}</span></li>`).join("") || "<li>Rien dans la source pour ce passage.</li>"}</ul>`);

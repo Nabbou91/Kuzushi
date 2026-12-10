@@ -44,7 +44,7 @@ function courseParse(txt){
   const n = str(o.n, 120); if (!n) return {err:"Le cours n'a pas de titre (champ \"n\")."};
   const ch = (Array.isArray(o.ch) ? o.ch : []).map(c => ({t:sec(c.t), n:str(c.n, 80), pos:str(c.pos, 120), idee:str(c.idee, 400),
     det:pairs(c.det).filter(z => z[1] != null), ctrl:list(c.ctrl), grip:list(c.grip), appui:list(c.appui), err:list(c.err), react:list(c.react), next:list(c.next), instr:list(c.instr), test:str(c.test, 200), doute:pairs(c.doute), chap:str(c.chap, 60),
-    retire:(Array.isArray(c.retire) ? c.retire : []).filter(Array.isArray).map(z => [str(z[0]), sec(z[1]), str(z[2], 160)]).filter(z => z[0]).slice(0, 40)}))
+    retire:(Array.isArray(c.retire) ? c.retire : []).filter(Array.isArray).map(z => [str(z[0]), z[1] == null ? null : sec(z[1]), str(z[2], 160)]).filter(z => z[0]).slice(0, 40)}))
     .filter(c => c.n && c.t != null).sort((a, b) => a.t - b.t);
   if (!ch.length) return {err:"Aucune fiche valable : chaque fiche demande au moins un nom (\"n\") et une seconde de début (\"t\")."};
   const dup = ch.find((c, i) => ch.findIndex(d => d.n === c.n) !== i); if (dup) return {err:`Deux fiches portent le même nom : « ${dup.n} ».`};

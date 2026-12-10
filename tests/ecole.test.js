@@ -30,6 +30,10 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
       if (/Tu regardes un passage/.test(txt)) return ok({r:ids('Questions : ').map(id => ({id, reponse:'Conforme', visible:true}))});
       if (/Tu compares des notes/.test(txt)) return ok({d:ids('Notes : ').map(id => ({id, verdict:'ok'})), l:ids('Points : ').map(id => ({id, appuye:true}))});
       if (/coach de grappling exigeant/.test(txt)) return ok({pb:[]});
+      /* Fiches extraites : chaque ligne cite la phrase dite (L0, L1) ; « Dos rond » est un détail vu, revérifié à l'aveugle */
+      if (/Tu fais des fiches/.test(txt)) { const it = (texte, ids) => ({texte, ids});
+        return ok({...COURSE, ch:[{t:0, n:"Crochets", chap:"Bases", idee:it("Placer les crochets.", ["L0"]), det:[{texte:"Crochets sous les cuisses", ids:["L0"], source:"dit"}, {texte:"Dos rond", ids:[], source:"vu", seconde:8}]},
+          {t:30, n:"Sweep", chap:"Bases", det:[{texte:"Lève la jambe", ids:["L1"], source:"dit"}]}]}); }
       const out = !/Tu transcris/.test(txt) ? COURSE : {lignes:[{s:5, dit:"钩子放在大腿下", fr:"Crochets sous les cuisses"}, {s:35, dit:"抬腿", fr:"Lève la jambe"}], vu:[{s:8, texte:"Dos rond"}]};
       return json({id:'x', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify(out)}]}]}); }
     return json({error:{message:'?'}}, 404);
