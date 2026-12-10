@@ -31,12 +31,15 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
       if (/Tu compares des notes/.test(txt)) return ok({d:ids('Notes : ').map(id => ({id, verdict:'ok'})), l:ids('Points : ').map(id => ({id, appuye:true}))});
       if (/coach de grappling exigeant/.test(txt)) return ok({pb:[]});
       /* Fiches extraites : chaque ligne cite la phrase dite (L0, L1) ; « Dos rond » est un détail vu, revérifié à l'aveugle */
-      if (/Tu fais des fiches/.test(txt) && v.type === 'video') { (M.fa ||= []).push([!!v.resolution && v.resolution, body.generation_config?.thinking_level || null]);
-        /* Google n'arrive pas au bout de la 1re extraction : l'app doit réessayer d'elle-même, autrement */
-        if (M.fa.length === 1) return json({id:'fx', status:'failed', error:{message:'Internal error encountered.'}}); }
+      if (/Tu fais des fiches/.test(txt)) { const kind = v.type === 'video' ? 'video' : 'texte', free = !body.response_format;
+        (M.ex ||= []).push([body.model, kind, v.resolution || null, body.generation_config?.thinking_level || null, free ? 'libre' : 'format']);
+        /* Google échoue (« failed », sans raison) sur toutes les extractions de la 1re série qui ont un format imposé */
+        if (!free && M.ex.filter(x => x[4] === 'format').length <= 4 && body.model === 'gemini-3.8-flash') return json({id:'fx' + M.ex.length, status:'failed', usage:{total_tokens:12}}); }
       if (/Tu fais des fiches/.test(txt)) { const it = (texte, ids) => ({texte, ids});
-        return ok({...COURSE, ch:[{t:0, n:"Crochets", chap:"Bases", idee:it("Placer les crochets.", ["L0"]), det:[{texte:"Crochets sous les cuisses", ids:["L0"], source:"dit"}, {texte:"Dos rond", ids:[], source:"vu", seconde:8}]},
-          {t:30, n:"Sweep", chap:"Bases", det:[{texte:"Lève la jambe", ids:["L1"], source:"dit"}]}]}); }
+        const fiches = {...COURSE, ch:[{t:0, n:"Crochets", chap:"Bases", idee:it("Placer les crochets.", ["L0"]), det:[{texte:"Crochets sous les cuisses", ids:["L0"], source:"dit"}, {texte:"Dos rond", ids:[], source:"vu", seconde:8}]},
+          {t:30, n:"Sweep", chap:"Bases", det:[{texte:"Lève la jambe", ids:["L1"], source:"dit"}]}]};
+        /* sans format imposé, Gemini entoure parfois le JSON de texte : l'app doit le retrouver */
+        return body.response_format ? ok(fiches) : json({id:'x', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:'Voici les fiches :\n```json\n' + JSON.stringify(fiches) + '\n```\nBonne révision.'}]}]}); }
       const out = !/Tu transcris/.test(txt) ? COURSE : {lignes:[{s:5, dit:"钩子放在大腿下", fr:"Crochets sous les cuisses"}, {s:35, dit:"抬腿", fr:"Lève la jambe"}], vu:[{s:8, texte:"Dos rond"}]};
       return json({id:'x', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify(out)}]}]}); }
     return json({error:{message:'?'}}, 404);
@@ -66,7 +69,7 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
   console.log('fichier', JSON.stringify({id:C.c.id, src:C.c.src, disc:C.c.disc, termes:C.c.termes, chunks:M.chunks, size, vid:C.vid, raw:C.raw, uri:M.uri}));
   if (C.c.src !== 'file' || !C.vid || !C.raw || M.uri !== 'https://generativelanguage.googleapis.com/v1beta/files/abc') fail('cours depuis un fichier');
   if (M.start !== 1) fail('envoi reparti du début au lieu de reprendre : ' + M.start + ' démarrages');
-  console.log('extractions avec la vidéo', JSON.stringify(M.fa)); if (JSON.stringify(M.fa) !== JSON.stringify([['low', 'high'], ['low', null]])) fail('nouvel essai, autrement, après l\'échec de Google');
+  console.log('extractions', JSON.stringify(M.ex)); if (!M.ex.some(x => x[4] === 'libre') || JSON.stringify(M.ex.filter(x => x[0] === 'gemini-3.8-flash').map(x => x.slice(1))) !== JSON.stringify([['video', 'low', 'high', 'format'], ['video', 'low', null, 'format'], ['texte', null, 'high', 'format'], ['texte', null, null, 'libre']])) fail('nouveaux essais, autrement, jusqu\'au format libre');
   if (M.size !== size || M.chunks.length < 2 || M.chunks.reduce((a, c) => a + c[2], 0) !== size || !/finalize/.test(M.chunks.at(-1)[1]) || M.chunks.some((c, i) => i && c[0] !== M.chunks.slice(0, i).reduce((a, d) => a + d[2], 0))) fail('envoi par morceaux');
   if (C.c.disc !== 'no-gi' || C.c.termes?.[0]?.[0] !== 'butterfly hook' || C.c.ch[0].chap !== 'Bases' || C.c.ch[0].det[1][2] !== 'vu') fail('discipline, termes, chapitres ou source des détails');
   // la fiche : chapitre, détail « vu », source consultable ; progression posée avant de refaire avec Claude

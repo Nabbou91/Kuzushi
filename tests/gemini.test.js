@@ -10,12 +10,12 @@ const TA = [L(5, "Welcome to this course, thanks for watching", "Bienvenue dans 
   L(130, "Drag the leg across to the left", "Tire la jambe en travers vers la gauche"), L(140, "Pull with both hands", "Tire avec les deux mains"), L(200, "Keep your elbow tight to your knee", "Garde le coude collé au genou"), L(310, "Hip to hip, chest heavy", "Hanche contre hanche, poitrine lourde")];
 const TB = [L(5, "Welcome to this course thanks for watching", "Bienvenue"), L(21, "Grab the pants low near the ankle", "Saisis le pantalon"), L(131, "Drag the leg across to the right", "Tire vers la droite"), L(141, "Pull with both hands", "Tire"), L(201, "Keep your head up", "Tête haute"), L(311, "Hip to hip chest heavy", "Hanche")];
 const TX = [L(130, "Drag the leg across to the left", "Tire la jambe vers la gauche"), L(200, "Keep your eyes forward", "Regarde devant")];
-const D = (texte, ids, source = "dit", seconde) => ({texte, ids, source, ...(seconde != null ? {seconde} : {})});
-const FA = {n:"Passage en leg drag", a:"Coach Test", dur:600, lang:"anglais", d:"Le leg drag de base.", roles:{attaquant:"short noir", partenaire:"rashguard blanc"}, ch:[
-  {t:0, n:"Contrôle du pantalon", idee:{texte:"Tenir le pantalon", ids:["L1"]}, pos:{texte:"Debout face à la garde", ids:[]}, det:[D("Saisis le pantalon tout en bas, près de la cheville", ["L1"]), D("Pied sur la hanche", [], "vu", 40), D("Bienvenue dans le cours", ["L0"])]},
-  {t:120, n:"Le drag", grip:[{texte:"Saisis le pantalon", ids:["L1"]}], det:[D("Tire la jambe en travers vers la gauche", ["L2"]), D("Tire avec les deux mains", ["L3"]), D("Garde le coude collé au genou", ["L4"]), D("Contrôle la hanche avec ta main gauche", ["L2"]), D("Main droite sur le genou", [], "vu", 135)]},
-  {t:300, n:"Stabiliser", det:[D("Hanche contre hanche, poitrine lourde", ["L5"]), D("Genou au sol", [], "vu", 330)]}]};
-const FB = {n:"x", a:"x", ch:[{t:0, n:"Tout", det:[D("a", ["L1"]), D("b", ["L2"]), D("c", ["L5"])]}]};
+const E = (texte, ids) => ({r:"etape", texte, ids}), V = (texte, s) => ({r:"vu", texte, ids:"", s});
+const FA = {n:"Passage en leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag de base.", roles:"attaquant : short noir, partenaire : rashguard blanc", ch:[
+  {t:0, n:"Contrôle du pantalon", l:[{r:"idee", texte:"Tenir le pantalon", ids:"L1"}, {r:"pos", texte:"Debout face à la garde", ids:""}, E("Saisis le pantalon tout en bas, près de la cheville", "L1"), V("Pied sur la hanche", 40), E("Bienvenue dans le cours", "L0")]},
+  {t:120, n:"Le drag", l:[{r:"grip", texte:"Saisis le pantalon", ids:"L1"}, E("Tire la jambe en travers vers la gauche", "L2"), E("Tire avec les deux mains", "L3"), E("Garde le coude collé au genou", "L4"), E("Contrôle la hanche avec ta main gauche", "L2"), V("Main droite sur le genou", 135)]},
+  {t:300, n:"Stabiliser", l:[E("Hanche contre hanche, poitrine lourde", "L5"), V("Genou au sol", 330)]}]};
+const FB = {n:"x", a:"x", ch:[{t:0, n:"Tout", l:[E("a", "L1"), E("b", "L2"), E("c", "L5 L5")]}]};
 const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; this.t = o.playerVars.start || 0; this.st = -1; this.r = 1; const d = document.createElement('div'); d.className = 'yt-fake'; host.replaceWith(d);
   setInterval(() => { if (this.st === 1) this.t += .1 * this.r; }, 100); setTimeout(() => o.events.onReady(), 200); }
   getCurrentTime(){ return this.t; } seekTo(t){ this.t = t; } playVideo(){ this.st = 1; this.o.events.onStateChange({data:1}); } pauseVideo(){ this.st = 2; this.o.events.onStateChange({data:2}); }
@@ -133,10 +133,10 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   const carnet = await p.evaluate(() => JSON.parse(localStorage.getItem('kuzushi.gemerr') || '[]').map(e => e.t)); console.log('carnet', JSON.stringify(carnet));
   if (carnet.length !== 6 || carnet.includes("Tire avec les deux mains") || !carnet.includes("Contrôle la hanche avec ta main gauche")) fail('carnet d\'erreurs');
   if (!/Contrôle la hanche avec ta main gauche/.test(await p.evaluate(() => gPromptE({tr:[]}, true)))) fail('carnet renvoyé à Gemini');
-  // cours long : extraction par passages de 30 min, chacun avec ses phrases
-  const LONG = await p.evaluate(() => { const tr = [10, 1700, 1850, 3500, 3700].map((s, i) => ({id:"L" + i, s, dit:"x", fr:"Phrase " + s, ens:true, st:"ok"})), J = {tr, dur:4007, eN:3};
-    return [0, 1, 2].map(k => { const t = gPromptE(J, true, k); return [(t.match(/Le passage va de (\d+) s à (\d+) s/) || []).slice(1).join('-'), (t.match(/Phrase \d+/g) || []).join(',')]; }); });
-  console.log('passages', JSON.stringify(LONG)); if (JSON.stringify(LONG) !== JSON.stringify([["0-1800", "Phrase 10,Phrase 1700"], ["1800-3600", "Phrase 1850,Phrase 3500"], ["3600-4007", "Phrase 3700"]])) fail('extraction par passages');
+  // cours long : extraction par passages de 20 min, chacun avec ses phrases
+  const LONG = await p.evaluate(() => { const tr = [10, 1700, 1850, 3500, 3700].map((s, i) => ({id:"L" + i, s, dit:"x", fr:"Phrase " + s, ens:true, st:"ok"})), J = {tr, dur:4007, eN:4};
+    return [0, 1, 2, 3].map(k => { const t = gPromptE(J, true, k); return [(t.match(/Le passage va de (\d+) s à (\d+) s/) || []).slice(1).join('-'), (t.match(/Phrase \d+/g) || []).join(',')]; }); });
+  console.log('passages', JSON.stringify(LONG)); if (JSON.stringify(LONG) !== JSON.stringify([["0-1200", "Phrase 10"], ["1200-2400", "Phrase 1700,Phrase 1850"], ["2400-3600", "Phrase 3500"], ["3600-4007", "Phrase 3700"]])) fail('extraction par passages');
   await p.evaluate(id => go("ecole", "video:" + id), C.id); await p.waitForTimeout(400);
   const relT = await p.evaluate(() => document.querySelector('.v-rel')?.textContent || ''); console.log('fiabilité affichée', relT);
   if (!/83 % des phrases confirmées par deux écoutes/.test(relT) || !/1 détail visuel confirmé deux fois sur 3/.test(relT)) fail('fiabilité affichée');

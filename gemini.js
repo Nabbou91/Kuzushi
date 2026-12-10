@@ -24,28 +24,42 @@ const GFICHE = {type:"object", properties:{t:{type:"integer"}, n:{type:"string"}
 const GCOURS = {type:"object", properties:{n:{type:"string"}, a:{type:"string"}, dur:{type:"integer"}, lang:{type:"string"}, disc:{type:"string"}, d:{type:"string"},
   termes:{type:"array", items:{type:"object", properties:{terme:{type:"string"}, fr:{type:"string"}}, required:["terme", "fr"]}},
   roles:{type:"object", properties:{attaquant:{type:"string"}, partenaire:{type:"string"}}}, miroir:{type:"boolean"}, ch:{type:"array", items:GFICHE}}, required:["n", "a", "dur", "ch"]};
-/* Fiches extraites : chaque ligne cite les phrases dites (identifiants « L12 ») d'où elle vient */
-const GIT = {type:"object", properties:{texte:{type:"string"}, ids:{type:"array", items:{type:"string"}}}, required:["texte", "ids"]}, GITS = {type:"array", items:GIT};
-const GF3 = {type:"object", properties:{t:{type:"integer"}, n:{type:"string"}, chap:{type:"string"}, pos:GIT, idee:GIT, test:GIT,
-  det:{type:"array", items:{type:"object", properties:{texte:{type:"string"}, ids:{type:"array", items:{type:"string"}}, source:{type:"string", enum:["dit", "vu"]}, seconde:{type:"integer"}}, required:["texte", "ids", "source"]}},
-  ctrl:GITS, grip:GITS, appui:GITS, err:GITS, react:GITS, next:GITS, instr:GITS}, required:["t", "n", "det"]};
-const GC3 = {type:"object", properties:{n:{type:"string"}, a:{type:"string"}, dur:{type:"integer"}, lang:{type:"string"}, disc:{type:"string"}, d:{type:"string"},
+/* Fiches extraites : chaque ligne cite les phrases dites (identifiants « L12 ») d'où elle vient.
+   Format volontairement plat (une liste de lignes par fiche, rubrique en étiquette, identifiants en simple texte) :
+   un format de réponse trop imbriqué peut faire échouer Google. */
+const GRUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "test"];
+const GC3 = {type:"object", properties:{n:{type:"string"}, a:{type:"string"}, lang:{type:"string"}, disc:{type:"string"}, d:{type:"string"}, roles:{type:"string"}, miroir:{type:"boolean"},
   termes:{type:"array", items:{type:"object", properties:{terme:{type:"string"}, fr:{type:"string"}}, required:["terme", "fr"]}},
-  roles:{type:"object", properties:{attaquant:{type:"string"}, partenaire:{type:"string"}}}, miroir:{type:"boolean"}, ch:{type:"array", items:GF3}}, required:["n", "a", "ch"]};
-const gPromptE = (J, vid, k = 0) => { const [a, b] = gEsl(J, k), part = (J.eN || 1) > 1;
+  ch:{type:"array", items:{type:"object", properties:{t:{type:"integer"}, n:{type:"string"}, chap:{type:"string"},
+    l:{type:"array", items:{type:"object", properties:{r:{type:"string", enum:GRUB}, texte:{type:"string"}, ids:{type:"string"}, s:{type:"integer"}}, required:["r", "texte"]}}}, required:["t", "n", "l"]}}}, required:["n", "ch"]};
+const GC3TXT = `Réponds uniquement avec un objet JSON, sans rien autour, de cette forme :
+{"n":"titre","a":"instructeur","lang":"anglais","disc":"no-gi","d":"…","roles":"attaquant : …, partenaire : …","miroir":false,"termes":[{"terme":"knee cut","fr":"passage en coupe du genou"}],
+ "ch":[{"t":125,"n":"nom de la fiche","chap":"…","l":[{"r":"etape","texte":"…","ids":"L12 L13"},{"r":"vu","texte":"…","ids":"","s":131},{"r":"err","texte":"…","ids":"L15"}]}]}`;
+/* Lignes plates → fiches à rubriques (étapes et détails « det », listes, objectif…) */
+function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; const ids = x => String(Array.isArray(x) ? x.join(" ") : x || "").match(/L\d+/g) || [];
+  const roles = typeof o.roles === "string" ? o.roles : o.roles && typeof o.roles === "object" ? [o.roles.attaquant && "attaquant : " + o.roles.attaquant, o.roles.partenaire && "partenaire : " + o.roles.partenaire].filter(Boolean).join(", ") : "";
+  /* Tolère aussi des fiches à rubriques (det, grip…), si Gemini répond ainsi sans format imposé */
+  const it_ = x => typeof x === "string" ? {texte:x, ids:[]} : {texte:x?.texte, ids:ids(x?.ids)};
+  return {...o, roles, ch:o.ch.map(f => { const g = {t:f.t, n:f.n, chap:f.chap, det:gArr(f.det).map(d => ({...it_(d), source:d?.source === "vu" ? "vu" : "dit", ...(d?.source === "vu" ? {seconde:d.seconde ?? d.s} : {})}))};
+    GLS.forEach(r => { if (Array.isArray(f[r])) g[r] = f[r].map(it_); }); GL1.forEach(r => { if (f[r]) g[r] = it_(f[r]); });
+    gArr(f.l || f.lignes).forEach(x => { const r = String(x?.r || "etape"), it = {texte:x?.texte, ids:ids(x?.ids)};
+      if (r === "vu") g.det.push({...it, source:"vu", seconde:x.s ?? x.seconde}); else if (r === "etape" || !GRUB.includes(r)) g.det.push({...it, source:"dit"});
+      else if (["idee", "pos", "test"].includes(r)) { if (!g[r]) g[r] = it; } else (g[r] ||= []).push(it); });
+    return g; })}; }
+const gPromptE = (J, vid, k = 0, free = false) => { const [a, b] = gEsl(J, k), part = (J.eN || 1) > 1;
   return `Tu fais des fiches de révision à partir d'un cours vidéo de grappling (JJB, no-gi, lutte) pour l'app Kuzushi. ${vid ? `Tu as ${part ? "un passage de la vidéo" : "la vidéo"} et, plus bas, tout ce que dit l'instructeur${part ? " pendant ce passage" : ""}.` : `Tu as, plus bas, tout ce que dit l'instructeur${part ? " pendant un passage du cours" : ""}.`}${part ? ` Le passage va de ${a} s à ${b} s (${mmss(a)} à ${mmss(b)}) ; toutes les secondes comptent depuis le début de la vidéo entière.` : ""}
 La parole de l'instructeur fait foi. Chaque phrase a un identifiant : « L12 [125] traduction ‹ texte d'origine › » (125 = seconde dans la vidéo).
 Règles :
-1. Chaque ligne de fiche (étapes et détails, objectif, position de départ, points de contrôle, prises, appuis, erreurs, réactions, enchaînements, détails de l'instructeur, test) reprend une ou plusieurs de ces phrases et cite leurs identifiants dans "ids". Reformule au plus court en gardant leurs mots (à l'impératif pour un geste), sans rien ajouter : aucun détail, aucune explication, aucune connaissance de JJB absente des phrases citées.
+1. Chaque ligne de fiche reprend une ou plusieurs de ces phrases et cite leurs identifiants dans "ids", séparés par des espaces (« L12 L13 »). Reformule au plus court en gardant leurs mots (à l'impératif pour un geste), sans rien ajouter : aucun détail, aucune explication, aucune connaissance de JJB absente des phrases citées.
 2. Seulement l'enseignement : pas l'introduction, la publicité, les anecdotes, les remerciements ni les généralités.
-3. Sois exhaustif : chaque phrase d'enseignement se retrouve dans une fiche, une idée par ligne, dans l'ordre d'exécution. "det" = les étapes et les détails ; "grip" les prises et contrôles ; "appui" les appuis et déplacements ; "ctrl" ce sur quoi il insiste ; "err" les erreurs ; "react" les réactions de l'adversaire ; "next" les enchaînements ; "instr" ses autres conseils ; "test" un point à tenter au sparring.
-4. Une fiche = une séquence enseignée d'un bloc (technique, situation, idée). "t" = seconde de début. Noms courts, tous différents. "chap" : le chapitre du cours.
+3. Sois exhaustif : chaque phrase d'enseignement se retrouve dans une fiche, une idée par ligne, dans l'ordre d'exécution. Rubrique de chaque ligne ("r") : "etape" les étapes et les détails ; "grip" les prises et contrôles ; "appui" les appuis et déplacements ; "ctrl" ce sur quoi il insiste ; "err" les erreurs ; "react" les réactions de l'adversaire ; "next" les enchaînements ; "instr" ses autres conseils ; "idee" l'objectif (une ligne) ; "pos" la position de départ (une ligne) ; "test" un point à tenter au sparring (une ligne).
+4. Une fiche = une séquence enseignée d'un bloc (technique, situation, idée). "t" = seconde de début. Noms courts, tous différents. "chap" : le chapitre du cours. "l" : ses lignes.
 5. Gauche et droite : exactement comme les dit l'instructeur.
 6. En français, garde le terme anglais courant entre parenthèses. Vocabulaire : ${GLEX}.
-${vid ? `7. Tu vois aussi la vidéo : tu peux ajouter dans "det" un détail que l'instructeur montre sans le dire, avec "source": "vu", sa "seconde" et "ids": [], seulement s'il est net à l'image et utile pour refaire la technique (gauche et droite du point de vue de l'attaquant). Ces lignes seront revérifiées deux fois à l'aveugle : n'en mets aucune en cas de doute. Toutes les autres lignes ont "source": "dit".
+${vid ? `7. Tu vois aussi la vidéo : tu peux ajouter une ligne "r": "vu" pour un détail que l'instructeur montre sans le dire, avec sa seconde "s" et "ids" vide, seulement s'il est net à l'image et utile pour refaire la technique (gauche et droite du point de vue de l'attaquant). Ces lignes seront revérifiées deux fois à l'aveugle : n'en mets aucune en cas de doute.
 8. "roles" : qui est qui, décrit par la tenue. "miroir" : true si l'image est inversée par rapport à ce que dit l'instructeur.
-` : `7. Toutes les lignes ont "source": "dit".
-`}Champs du cours : "n" titre, "a" instructeur, "dur" durée en secondes, "lang" langue parlée, "disc" discipline (JJB gi, no-gi, lutte, judo…), "d" ce que le cours apprend en une ou deux phrases, "termes" les termes techniques employés avec leur sens en français, "ch" les fiches.${gCtx(J)}
+` : `7. Pas de ligne "vu" : tu n'as pas la vidéo.
+`}Champs du cours : "n" titre, "a" instructeur, "lang" langue parlée, "disc" discipline (JJB gi, no-gi, lutte, judo…), "d" ce que le cours apprend en une ou deux phrases, "termes" les termes techniques employés avec leur sens en français, "ch" les fiches.${gCtx(J)}${free ? "\n\n" + GC3TXT : ""}
 
 Phrases :
 ${gTrLines(J, a, b)}`; };
@@ -156,7 +170,7 @@ function gModels(fam, J){ const a = J.mods?.a || J.model || GEM_MODELS[0];
 async function gStart(input, schema, fam = "a", think = null){
   const job = gJob() || {}; let last;
   for (const model of [fam === "a" ? job.mods?.a || job.model : job.mods?.[fam], ...gModels(fam, job)].filter((m, i, a) => m && a.indexOf(m) === i)) {
-    try { const j = await gFetch(GEM_URL, {method:"POST", body:JSON.stringify({model, input, background:true, store:true, response_format:{type:"text", mime_type:"application/json", schema}, ...(think ? {generation_config:{thinking_level:think}} : {})})});
+    try { const j = await gFetch(GEM_URL, {method:"POST", body:JSON.stringify({model, input, background:true, store:true, ...(schema ? {response_format:{type:"text", mime_type:"application/json", schema}} : {}), ...(think ? {generation_config:{thinking_level:think}} : {})})});
       const K = gJob(); gSave({...K, mods:{...(K.mods || {}), [fam]:model}}); return j; }
     catch (e) { last = e; if (e.code !== "model") throw e; }
   }
@@ -172,7 +186,8 @@ async function gWait(j, onTick){
   if (!j || j.status !== "completed") throw new GemErr(j?.status === "failed" ? "Google n'a pas pu analyser cette vidéo (privée, trop longue, ou refusée)." : "Analyse interrompue chez Google.", "fail");
   return gText(j);
 }
-const gJson = t => { try { return JSON.parse(String(t).replace(/^```(json)?\s*|\s*```\s*$/g, "")); } catch { return null; } };
+const gJson = t => { const x = String(t || "").replace(/^```(json)?\s*|\s*```\s*$/g, ""); try { return JSON.parse(x); } catch {}
+  const a = x.indexOf("{"), b = x.lastIndexOf("}"); if (a < 0 || b <= a) return null; try { return JSON.parse(x.slice(a, b + 1)); } catch { return null; } };
 
 /* ---------- Fichier vidéo (Bilibili, téléphone) ----------
    Envoyé à Google par morceaux de 8 Mo (protocole « resumable »), gardé 48 h chez Google, puis effacé par eux.
@@ -277,8 +292,9 @@ async function gLaunch(key, text, schema, o = {}){
 }
 /* Les fiches : si Google n'y arrive pas, on change de façon de faire (sans réflexion poussée, puis sur le texte seul),
    sans rien demander. Renvoie true si un nouvel essai est prévu. */
-const ESLICE = 1800, ERONE = 2400;
-const GEM_EX = {fa:[{video:true, res:"low", think:"high"}, {video:true, res:"low"}, {video:false, think:"high"}, {video:false}], fb:[{video:false, fam:"b", think:"high"}, {video:false, fam:"b"}, {video:false, fam:"a"}]};
+const ESLICE = 1200, ERONE = 1500;
+const GEM_EX = {fa:[{video:true, res:"low", think:"high"}, {video:true, res:"low"}, {video:false, think:"high"}, {video:false, free:true}, {video:false, fam:"b", free:true}],
+  fb:[{video:false, fam:"b", think:"high"}, {video:false, fam:"b"}, {video:false, fam:"b", free:true}, {video:false, fam:"a", free:true}]};
 const gEsl = (J, k) => (J.eN || 1) > 1 ? [k * ESLICE, Math.min(J.dur, (k + 1) * ESLICE)] : [0, 1e9];
 function gNext(J, key, why){ const m = /^(f[ab])\d+$/.exec(key); if (!m || !J.fm) return false; const n = (J.fm[key] || 0) + 1; if (n >= GEM_EX[m[1]].length) return false;
   J.fm[key] = n; J.req[key] = {st:"wait", at:Date.now() + 2000, why}; return true; }
@@ -350,7 +366,7 @@ function gAssemble(J){
   const sl = s => Math.min(Math.floor(s / VSLICE), Math.floor(Math.max(0, course.dur - 1) / VSLICE));
   return {course, chk:{items:its.map(x => ({...x, k:sl(x.s)})), vS:[...new Set(its.map(x => sl(x.s)))].sort((a, b) => a - b), qs:{}, ans:{}, V:{}, dropped}};
 }
-const gRoles = J => J.roles?.attaquant ? `attaquant = ${J.roles.attaquant}${J.roles.partenaire ? `, partenaire = ${J.roles.partenaire}` : ""}` : "";
+const gRoles = J => typeof J.roles === "string" ? J.roles : J.roles?.attaquant ? `attaquant = ${J.roles.attaquant}${J.roles.partenaire ? `, partenaire = ${J.roles.partenaire}` : ""}` : "";
 const gClip = (J, A) => { const dur = J.draft.dur || 1e9, a = Math.max(0, Math.min(...A.map(x => x.s)) - 6), b = Math.min(dur, Math.max(...A.map(x => x.s)) + 6); return {start_offset:a, end_offset:Math.max(b, a + 2)}; };
 /* Ce que Google renvoie pour une transcription, gardé seulement dans le passage demandé */
 const gLines = (o, a, b) => (o?.lignes || []).filter(x => Number.isFinite(+x.s) && +x.s >= a - 2 && +x.s <= b + 2).map(x => ({s:Math.round(+x.s), dit:String(x.dit || "").slice(0, 600), fr:String(x.fr || "").slice(0, 600), ...(x.ens === false ? {ens:false} : {})}));
@@ -395,7 +411,7 @@ async function gRun(){
           if (!gCitable(J).some(x => x.s >= gEsl(J, k)[0] && x.s < gEsl(J, k)[1])) { for (const w of ["fa", "fb"]) if (!J.req[w + k]) { J.req[w + k] = {st:"done"}; gSave(J); } continue; }
           for (const w of ["fa", "fb"]) if (gDue(J.req[w + k])) { const m = GEM_EX[w][J.fm[w + k] || 0], [a, b] = gEsl(J, k);
             gSay(w === "fa" ? `Fiches tirées de ce qui est dit (${k + 1} sur ${J.eN})…` : `Seconde extraction, par un autre modèle (${k + 1} sur ${J.eN})…`);
-            await gLaunch(w + k, gPromptE(J, m.video, k), GC3, {...m, ...(m.video && J.eN > 1 ? {clip:{start_offset:a, end_offset:b}} : {})}); await gWaitMs(1200); J = gJob(); }
+            await gLaunch(w + k, gPromptE(J, m.video, k, m.free), m.free ? null : GC3, {...m, ...(m.video && J.eN > 1 ? {clip:{start_offset:a, end_offset:b}} : {})}); await gWaitMs(1200); J = gJob(); }
         }
         const eK = Array.from({length:J.eN}, (_, k) => k);
         if (eK.every(k => gFin(J, "fa" + k) && gFin(J, "fb" + k))) {
@@ -433,14 +449,15 @@ async function gRun(){
         J = gJob(); J.last = Date.now();
         if (gLive(r?.status)) { gSave(J); continue; }
         moved = true;
-        if (r?.status !== "completed") { const why = `Google : ${r?.status || "sans réponse"}${r?.error?.message ? " — " + String(r.error.message).slice(0, 160) : ""}`;
+        if (r?.status !== "completed") { const info = r ? JSON.stringify(Object.fromEntries(Object.entries(r).filter(([k]) => !/^(id|steps|outputs?|input|model|status|created|updated|response_format|role)$/.test(k)))) : "";
+          const why = `Google : ${r?.status || "sans réponse"}${r?.error?.message ? " — " + String(r.error.message).slice(0, 200) : info && info !== "{}" ? " — " + info.slice(0, 300) : ""}`;
           if (!gNext(J, key, why)) J.req[key] = {st:"err", msg:why}; gSave(J); continue; }
         const o = gJson(gText(r)), k = +key.replace(/^\D+/, ""); let ok = !!o;
         if (/^t[ab]\d|^x\d/.test(key) && o && J.tx) { const sl = gSl(J, k), a = sl ? sl.start_offset : -1e9, b = sl ? sl.end_offset : 1e9;
           J.tx[key[0] === "x" ? "x" : key[1]][k] = gLines(o, a, b);
           if (key[1] === "a") J.rvu = [...(J.rvu || []), ...(o.vu || []).filter(x => Number.isFinite(+x.s) && +x.s >= a - 2 && +x.s <= b + 2).map(x => ({s:Math.round(+x.s), texte:String(x.texte || "").slice(0, 400)}))]; }
-        else if (/^f[ab]\d/.test(key)) { ok = !!(o && Array.isArray(o.ch)); if (ok) J[key.slice(0, 2)][k] = o; else if (gNext(J, key, "réponse illisible")) { gSave(J); continue; }
-          if (key[1] === "a" && ok && !J.roles) { J.roles = o.roles && typeof o.roles === "object" ? {attaquant:String(o.roles.attaquant || "").slice(0, 120), partenaire:String(o.roles.partenaire || "").slice(0, 120)} : null; J.miroir = o.miroir === true; } }
+        else if (/^f[ab]\d/.test(key)) { const c = gFrom3(o); ok = !!c; if (ok) J[key.slice(0, 2)][k] = c; else if (gNext(J, key, "réponse illisible")) { gSave(J); continue; }
+          if (key[1] === "a" && ok && !J.roles) { J.roles = String(J.fa[k].roles || "").slice(0, 240); J.miroir = J.fa[k].miroir === true; } }
         else if (key === "q" && o?.q) o.q.forEach(x => { if (J.chk.items.some(y => y.id === x.id)) J.chk.qs[x.id] = {question:String(x.question || "").slice(0, 300)}; });
         else if (/^[vw]\d/.test(key) && o?.r) { const p = key[0] === "v" ? 0 : 1;
           o.r.forEach(x => { if (!J.chk.items.some(y => y.id === x.id && y.k === k)) return; (J.chk.ans[x.id] ||= [null, null])[p] = x.visible === false ? "(pas visible à ce moment)" : String(x.reponse || "").slice(0, 600); }); }
