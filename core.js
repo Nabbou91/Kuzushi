@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.47.3";
+const VERSION = "2.48.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -110,7 +110,7 @@ const emptyWeek = () => ({0:[],1:[],2:[],3:[],4:[],5:[],6:[]});
 function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null}, meta:{created:today(), gen2612:true}}; }
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
-  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, meta:o.meta || {}};
+  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, exNotes:o.exNotes && typeof o.exNotes === "object" && !Array.isArray(o.exNotes) ? o.exNotes : {}, meta:o.meta || {}};
   if (o.logs && o.prof) return migrate1(o);
   return fresh();
 }

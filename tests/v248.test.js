@@ -1,0 +1,80 @@
+// 2.48 — Aujourd'hui (séance d'abord, cartes masquables), Bilan (séances manquées), carte d'exercice (saisie d'abord, note),
+// fin de séance, Profil en groupes, Yagura (silhouette, sections repliables), onglets qui gardent leur écran, ouverture sur la séance
+const { chromium, devices } = require('playwright'); const fs = require('fs');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-V48';
+const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8'), v1 = eval('(' + src.slice(src.indexOf('const v1 = ') + 11, src.indexOf(';\nconst PROG')) + ')');
+(async () => {
+  const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
+  const mk = async (data, extra = '') => { const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
+    await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(data))}); } ${extra}`);
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(900); await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; }); return [ctx, p]; };
+  const shot = async (p, n) => { try { await p.screenshot({path:OUT + n + '.png', timeout:15000}); } catch { console.log('capture ignorée'); } };
+  let [ctx, p] = await mk(v1);
+  // Aujourd'hui : « Au programme » juste après le bilan du matin, avant Yagura et les calories
+  const ord = await p.evaluate(() => { const v = document.getElementById('view'), y = e => e ? e.getBoundingClientRect().top + document.getElementById('scroller').scrollTop : 1e9;
+    return {prog:y([...v.querySelectorAll('h2')].find(h => h.textContent === 'Au programme')), yg:y(v.querySelector('.yg-card, [data-sub="yagura"]')), kcal:y(v.querySelector('.today')), ck:y(v.querySelector('.ck-q, .checkin, [data-act="ck"]'))}; });
+  console.log('ordre', JSON.stringify(ord));
+  if (!(ord.prog < ord.yg && ord.prog < ord.kcal && ord.ck < ord.prog)) fail('séance pas en haut ' + JSON.stringify(ord));
+  // masquer les calories et Yagura
+  await p.click('[data-act="jour-cards"]'); await p.waitForTimeout(200); await shot(p, '1-cartes');
+  await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('[data-act="jour-card"][data-v="yagura"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(200);
+  const hid = await p.evaluate(() => ({kcal:!!document.querySelector('#view .today'), yg:/Ouvrir la tour/.test(document.getElementById('view').textContent), saved:P().jourHide}));
+  if (hid.kcal || hid.yg || hid.saved.length !== 2) fail('cartes masquées ' + JSON.stringify(hid));
+  await p.click('[data-act="jour-cards"]'); await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(150);
+  if (!await p.$('#view .today')) fail('carte remise');
+  // Bilan : 0 séance de salle sur 2 → pas de « semaine dans le plan »
+  await p.evaluate(() => go('jour', 'bilan')); await p.waitForTimeout(200);
+  const bt = await p.textContent('#view');
+  if (/ta semaine était dans le plan/.test(bt) || !/Même programme, et toutes les séances/.test(bt)) fail('bilan séances manquées');
+  if (await p.$(".yg-dec [data-act=\"bil-ok\"][data-v=\"assid\"]")) fail('proposition d\'information avec des boutons Oui/Non');
+  // carte d'exercice : la saisie avant le dessin de la barre, la note d'exercice gardée
+  await p.evaluate(() => openSession('puissance')); await p.waitForTimeout(300);
+  const lay = await p.evaluate(() => { const e = document.getElementById('ex0'), y = s => e.querySelector(s)?.getBoundingClientRect().top ?? -1; return {ed:y('.editor'), bar:y('.load.lite svg, .load.lite .bb, .load.lite'), note:y('.exnote')}; });
+  if (!(lay.note < lay.ed && lay.ed < lay.bar)) fail('ordre de la carte d\'exercice ' + JSON.stringify(lay));
+  await p.click('#ex0 [data-act="ex-note"]'); await p.fill('#exnote-t', 'Prise : pouces sur les marques'); await p.click('[data-act="ex-note-save"]'); await p.waitForTimeout(200);
+  await p.reload(); await p.waitForTimeout(800); await p.evaluate(() => openSession('puissance')); await p.waitForTimeout(300);
+  if (!/pouces sur les marques/.test(await p.textContent('#ex0 .exnote'))) fail('note d\'exercice perdue');
+  await shot(p, '2-exercice');
+  // fin de séance : records nommés et une phrase
+  await p.evaluate(() => { const x = S('puissance'), d = getLog(wday(), 'puissance') || {kind:'puissance', date:wday(), sets:{}}; d.sets ||= {};
+    exsToday(x, d).forEach(ex => { d.sets[ex.k] = Array.from({length:exState(ex, d).n}, () => ({kg:ex.k === 'squat-high-bar' ? 120 : 30, r:8, rir:2, done:true, t:Date.now()})); }); putLog(d); render(); });
+  await p.waitForTimeout(300);
+  const fin = await p.evaluate(() => { const f = document.querySelector('.finish'); return f ? {txt:f.textContent, recs:f.querySelectorAll('.recs div').length} : null; });
+  if (!fin || !/Squat high bar/.test(fin.txt) || !fin.recs || !/櫓/.test(fin.txt)) fail('fin de séance ' + JSON.stringify(fin && {r:fin.recs}));
+  await p.evaluate(() => document.querySelector('.finish').scrollIntoView({block:'start'})); await shot(p, '3-fin');
+  // Profil en trois groupes, aucune entrée perdue
+  await p.click('.tabbar [data-tab="profil"]'); await p.waitForTimeout(200);
+  const pg = await p.evaluate(() => ({g:[...document.querySelectorAll('.pgrp')].map(h => h.textContent), n:document.querySelectorAll('#view .li[data-sub]').length}));
+  if (pg.g.length !== 3 || pg.n < 13) fail('profil en groupes ' + JSON.stringify(pg));
+  // onglets : Séances garde sa séance ouverte ; retoucher l'onglet ramène à l'accueil
+  await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(200);
+  if (await p.evaluate(() => state.sub) !== 'puissance') fail('Séances n\'a pas gardé la séance ouverte : ' + await p.evaluate(() => state.sub));
+  await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(200);
+  if (await p.evaluate(() => state.sub) !== null) fail('retoucher l\'onglet ne ramène pas à l\'accueil');
+  await p.click('.tabbar [data-tab="nutrition"]'); await p.evaluate(() => { document.getElementById('scroller').scrollTop = 900; }); await p.waitForTimeout(100);
+  await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(150); await p.click('.tabbar [data-tab="nutrition"]'); await p.waitForTimeout(250);
+  const ny = await p.evaluate(() => document.getElementById('scroller').scrollTop);
+  if (Math.abs(ny - 900) > 30) fail('Nutrition n\'a pas gardé sa position : ' + ny);
+  // Yagura : silhouette face et dos, détail et réglages repliés
+  await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(300);
+  const yg = await p.evaluate(() => ({fig:!!document.querySelector('svg.yg-fig'), zones:document.querySelectorAll('svg.yg-fig [data-m]').length, det:document.querySelectorAll('details.yg-more').length, open:document.querySelectorAll('details.yg-more[open]').length, h:document.getElementById('scroller').scrollHeight}));
+  console.log('yagura', JSON.stringify(yg));
+  if (!yg.fig || yg.zones < 12 || yg.det < 3 || yg.open) fail('Yagura ' + JSON.stringify(yg));
+  // École : recherche dans les fiches, les notes et les techniques
+  const se = await p.evaluate(() => { const z = allFiches()[3]; vkSet(z.k, {note:'mon coach dit : pense au xylophone'}); DB.techs.push({id:'t-x', n:'Kimura depuis la garde', pos:'Garde fermée', note:'', status:'decouverte'});
+    return {genou:ecSearch('genou').length, note:ecSearch('xylophone').map(r => r.s), tech:ecSearch('kimura').map(r => r.tech), none:ecSearch('zzzz').length, one:ecSearch('g').length}; });
+  console.log('recherche', JSON.stringify(se));
+  if (se.genou < 3 || se.note.length !== 1 || !/^Ta note/.test(se.note[0]) || se.tech[0] !== 't-x' || se.none || se.one) fail('recherche ' + JSON.stringify(se));
+  await p.evaluate(() => go('ecole')); await p.click('[data-act="ec-search"]'); await p.fill('#ec-q', 'leg drag'); await p.waitForTimeout(200);
+  if (!await p.$('#ec-r .li')) fail('résultats de recherche absents'); await shot(p, '4-recherche');
+  await ctx.close();
+  // ouverture sur la séance du jour (réglage), sauf s'il n'y a rien
+  [ctx, p] = await mk(v1);
+  await p.evaluate(() => { P().launch = 'seance'; persist(); }); await p.reload(); await p.waitForTimeout(900);
+  const st = await p.evaluate(() => ({tab:state.tab, sub:state.sub, today:daySess(new Date().getDay()).map(s => s.id)}));
+  console.log('ouverture', JSON.stringify(st));
+  if (st.today.length && (st.tab !== 'seances' || !st.today.includes(st.sub))) fail('ouverture sur la séance ' + JSON.stringify(st));
+  await ctx.close();
+  console.log(errs.length ? errs.join('\n') : 'v2.48 OK'); await b.close(); if (errs.length) process.exit(1);
+})();

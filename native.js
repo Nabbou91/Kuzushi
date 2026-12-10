@@ -166,7 +166,7 @@ function nProfileCard(){
   if (!NATIVE) return "";
   const p = P(), H = DB.health || {}, last = H.d?.[today()] || {}, hasH = !!CP("Health"), hasF = !!CP("Filesystem");
   return `<section class="sec"><h2>App iPhone</h2><div class="card">
-    ${nShellOld() ? `<div class="note" style="margin:0 0 12px"><b>Mise à jour à faire.</b> Le son des vidéos en mode silencieux et le paysage demandent la version 1.3 de l'app.<button class="btn sm block" style="margin-top:10px" data-act="n-update">Comment faire</button></div>` : `<p class="small" style="margin:0 0 10px">Son en mode silencieux et paysage : prêts.</p>`}
+    ${nShellOld() ? `<div class="note" style="margin:0 0 12px"><b>Mise à jour à faire.</b> Le son des vidéos en mode silencieux demande la version 1.3 de l'app. En attendant, le bouton « Paysage » d'une fiche fait pivoter l'écran d'étude.<button class="btn sm block" style="margin-top:10px" data-act="n-update">Comment faire</button></div>` : `<p class="small" style="margin:0 0 10px">Son en mode silencieux et paysage : prêts.</p>`}
     ${!hasH ? "" : `<div class="field"><label>Santé et Apple Watch</label>${H.on ? `<p class="small" style="margin:0 0 8px">Connecté. Kuzushi lit ton sommeil, ta pesée, ta VFC et ton pouls au repos, et enregistre tes pesées dans Santé.${last.sl ? ` Cette nuit : ${hh(last.sl)}.` : ""}</p><button class="btn sm sec" data-act="hk-sync">Mettre à jour maintenant</button>` : `<p class="small" style="margin:0 0 8px">Ta montre remplit ton bilan du matin (sommeil) et ta pesée, et aide Yagura à repérer la fatigue.</p><button class="btn sm" data-act="hk-connect">Connecter Santé</button>`}</div>`}
     <div class="field"><label>Notifications</label><button class="btn sm sec block" data-act="go" data-tab="profil" data-sub="rappels">Régler les rappels</button></div>
     ${!hasF ? "" : `<div class="field"><label>Sauvegarde automatique</label><p class="small" style="margin:0 0 8px">Chaque jour, dans Fichiers → Sur mon iPhone → Kuzushi (les 10 dernières).${DB.meta.autoBackup ? ` Dernière : ${esc(fmtDate(DB.meta.autoBackup, {weekday:"long", day:"numeric", month:"long"}))}.` : ""}</p><button class="btn sm sec" data-act="nbackup">Sauvegarder maintenant</button></div>`}
@@ -179,7 +179,10 @@ function nProfileCard(){
    et le bouton « Paysage » y force le paysage même si la rotation est verrouillée (comme le plein écran de YouTube).
    Il faut l'app 1.3 (plugin d'orientation) ; sans elle, l'app le dit et explique comment la mettre à jour. */
 function nOrient(){
-  const O = NATIVE && CP("ScreenOrientation"), b = document.body; b.classList.toggle("can-rotate", !!O); if (!O) return;
+  const O = NATIVE && CP("ScreenOrientation"), b = document.body; b.classList.toggle("can-rotate", !!O);
+  /* Sans le plugin (app iPhone plus ancienne, ou Safari) : paysage dessiné par l'app. L'écran d'étude pivote d'un quart de tour,
+     on tourne le téléphone vers la gauche. Rien ne change si l'iPhone est déjà tenu en paysage. */
+  if (!O) { const st = b.classList.contains("studying"); b.classList.add("can-fake"); b.classList.toggle("vs-fake", st && typeof VS === "object" && !!VS.land); b.classList.toggle("vs-land", b.classList.contains("vs-fake")); return; }
   const st = b.classList.contains("studying"), want = st && typeof VS === "object" && VS.land ? "landscape" : st ? "any" : "portrait";
   b.classList.toggle("vs-land", want === "landscape");
   if (nOrient.cur === want) return; nOrient.cur = want;
@@ -191,7 +194,7 @@ function nOrient(){
 const IPA_URL = "https://github.com/Nabbou91/Kuzushi/releases/tag/ios";
 const nShellOld = () => NATIVE && !CP("ScreenOrientation");
 function nUpdateSheet(){
-  openSheet(`<h2>Mettre à jour l'app iPhone</h2><p class="small">Le son des vidéos en mode silencieux et le paysage viennent avec la version 1.3 de l'app. C'est une mise à jour : tes données restent.</p>
+  openSheet(`<h2>Mettre à jour l'app iPhone</h2><p class="small">Le son des vidéos en mode silencieux et la vraie rotation de l'iPhone viennent avec la version 1.3 de l'app. C'est une mise à jour : tes données restent.</p>
     <ol class="ca-steps"><li><b>Télécharge Kuzushi.ipa</b><span>Sur l'iPhone, ouvre la page ci-dessous et touche « Kuzushi.ipa » (ou « Kuzushi-sans-sante.ipa » si c'est celui que tu avais installé).</span></li>
       <li><b>Installe-le avec AltStore</b><span>Fichiers › Téléchargements : touche le fichier, puis Partager › AltStore. Avec AltStore « classique », garde ton ordinateur allumé avec AltServer, sur le même wifi. (Depuis l'ordinateur : AltServer › Sideload .ipa.)</span></li>
       <li><b>Rouvre Kuzushi</b><span>Profil › App iPhone indique alors « Son en mode silencieux et paysage : prêts ».</span></li></ol>

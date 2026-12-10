@@ -47,6 +47,15 @@ function render(){
   if (typeof nAfter === "function") nAfter();
 }
 function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); toTop(); enterFx(tabChange); }
+/* Barre d'onglets : chaque onglet garde l'écran et la position où on l'a laissé. Retoucher l'onglet ouvert ramène à son accueil. */
+const TAB_KEEP = /^(yagura|bilan|semaine|techniques|video:|fiche:|[a-z0-9_-]+$)/;
+function goTab(tab){
+  if (tab === state.tab) { if (state.sub) go(tab); else scroller().scrollTo?.({top:0, behavior:calm() ? "auto" : "smooth"}); return; }
+  const L = (state.lastSub ||= {}); L[state.tab] = state.sub && TAB_KEEP.test(state.sub) && !["quiz", "revision", "import", "analyse"].includes(state.sub) ? state.sub : null;
+  const sub = L[tab] && (tab !== "seances" || S(L[tab]) || /^semaine$/.test(L[tab])) ? L[tab] : null;
+  go(tab, sub);
+  const y = state.scroll[tab + (sub || "")]; if (y) requestAnimationFrame(() => { scroller().scrollTop = y; });
+}
 /* ============================== ANIMATIONS ==============================
    Discrètes : entrée des écrans, chiffres qui montent, courbes qui se tracent. Rien ne bouge si l'iPhone demande de réduire les animations. */
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -117,6 +126,13 @@ function dayStrip(){
 function installCard(){
   return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Kuzushi sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
+/* Cartes d'Aujourd'hui que l'on peut masquer (le bilan du matin et la séance restent toujours) */
+const JOUR_CARDS = [["yagura","Yagura","Ce que la tour a réglé aujourd'hui"],["kcal","Calories du jour","Et la question du soir sur les repas"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Nutrition"],["claude","Demander à l'assistant","Aussi dans chaque séance"]];
+const jh = k => (P().jourHide || []).includes(k);
+function jourCardsSheet(){
+  openSheet(`<h2>Cartes d'Aujourd'hui</h2><p class="small">Le bilan du matin et ta séance du jour restent toujours affichés.</p>
+    <div class="list" style="margin-top:12px">${JOUR_CARDS.map(([k, t, d]) => `<button class="li noic" data-act="jour-card" data-v="${k}" aria-pressed="${!jh(k)}"><span><b>${t}</b><span>${d}</span></span><span class="tgl${jh(k) ? "" : " on"}" aria-hidden="true"></span></button>`).join("")}</div>`);
+}
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
   if (state.sub === "bilan") return renderBilan();
@@ -129,20 +145,22 @@ function renderJour(){
   <header class="top"><div><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div>
     <div class="ring" title="Semaine ${w} du bloc"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle cx="29" cy="29" r="${R}" fill="none" class="ringarc" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}" style="--c0:${C.toFixed(1)}"/></svg><b>S${Math.max(1, w)}</b><small>sur 12</small></div></header>
   ${state.dayPick || past ? dayStrip() : ""}${pastBanner()}
-  ${past ? "" : installCard() + jjCard() + checkinCard() + painsCard() + ygCard()}
-  <button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
-    <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
-    <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>
-  ${past ? "" : eatCard()}
-  ${past ? "" : blockNote() + compLine()}${!past && backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${!past && testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
-  ${!past && typeof revCard === "function" && revCard() ? `<section class="sec">${revCard()}</section>` : ""}
-  ${vtCard(wday()) ? `<section class="sec">${vtCard(wday())}</section>` : ""}
+  ${past ? "" : installCard() + jjCard() + checkinCard() + painsCard()}
   <section class="sec"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="linkbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
     ${list.length ? (state.reorder ? orderList(dow) : `<div class="list">${list.map(s => sessRow(s)).join("")}</div>`) : `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`}
     ${state.reorder ? `<p class="small" style="margin-top:8px">L'ordre vaut pour tous les ${DAYN[dow].toLowerCase()}s. Il se règle aussi dans Séances → Ma semaine.</p>` : main ? `<button class="btn block" style="margin-top:12px" data-act="open" data-k="${main.id}">${I.play}${verb(main)} ${esc(main.name)}</button>` : ""}
   </section>
-  <section class="sec">${weighCard()}</section>
-  <section class="sec"><button class="btn block line" data-act="coach">${I.claude}Demander à ${aiName()}</button></section>`;
+  ${past || jh("yagura") ? "" : ygCard()}
+  ${jh("kcal") ? "" : `<button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
+    <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
+    <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>`}
+  ${past || jh("kcal") ? "" : eatCard()}
+  ${past ? "" : blockNote() + compLine()}${!past && backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : ""}${!past && testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""}
+  ${!past && !jh("revision") && typeof revCard === "function" && revCard() ? `<section class="sec">${revCard()}</section>` : ""}
+  ${!jh("video") && vtCard(wday()) ? `<section class="sec">${vtCard(wday())}</section>` : ""}
+  ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
+  ${jh("claude") ? "" : `<section class="sec"><button class="btn block line" data-act="coach">${I.claude}Demander à ${aiName()}</button></section>`}
+  ${past ? "" : `<p class="small" style="text-align:center;margin-top:18px"><button class="linkbtn" data-act="jour-cards">Choisir les cartes de cette page</button></p>`}`;
 }
 
 /* ============================== SÉANCES ============================== */
@@ -219,21 +237,33 @@ function exCard(ex, i, c, ss){
     </div>` : "";
   const tips = (ex.tips || []).length ? `<ul class="tips" style="margin-top:6px">${ex.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
   const pn = painFor(ex), painHtml = pn ? `<div class="${pn.level >= 6 ? "alert" : "note"}" style="margin:0 0 10px"><b>Douleur ${esc(pn.zone.toLowerCase())} (${pn.level}/10).</b> ${pn.level >= 6 ? "Remplace cet exercice aujourd'hui." : "Charge allégée, arrête si ça monte."}${pn.level >= 6 ? ` <button class="linkbtn" data-act="swap" data-i="${i}">Remplacer</button>` : ""}</div>` : "";
+  /* 2.48 : la saisie d'abord. Au-dessus : la note perso, la dernière fois et, avant la 1re série, la montée en charge.
+     Dessous : comment charger la barre et pourquoi cette charge. */
+  const note = exNote(ex.k), noteHtml = `<button class="exnote${note ? "" : " empty"}" data-act="ex-note" data-k="${ex.k}">${I.pencil}<span>${note ? esc(note) : "Ajouter une note (réglage, prise…)"}</span></button>`;
+  const wuHtml = W_.length ? `<div class="wu"><span class="k">${W_.length > 1 ? "Montée en charge" : "Série de rappel"}</span><div class="wu-l">${W_.map((w, j) => `<button class="wu-s" data-act="wu" data-v="${wk(j)}" aria-pressed="${!!state.wu?.[wk(j)]}"><b>${esc(w.t)}</b><small>× ${w.r}</small></button>`).join("")}</div></div>` : "";
+  const info = nl ? `<p class="why">${esc(sug.why)}</p>` : `${ex.bar && dft.kg != null && !es.done ? barbell(dft.kg) : ""}<p class="why">${esc(sug.why)}</p>`;
   return `<article class="ex ${cls}${ss ? " ss" : ""}" id="ex${i}">${head}<div class="exb">${painHtml}
+    ${noteHtml}
     ${lastLine(sug.last, ex)}
-    ${nl ? `<div class="load"><span class="k">Objectif</span><div class="big">${esc(sug.reps ?? rangeTxt(ex))}<small>${u}</small></div><p class="why">${esc(sug.why)}</p></div>` :
-    `<div class="load"><span class="k">${dn.length ? "Prochaine série" : "Charge du jour"}</span><div class="big">${dft.kg != null ? fk(dft.kg) : "?"}<small>${unitOf(ex)}</small></div>
-      ${ex.bar && dft.kg != null ? barbell(dft.kg) : ""}
-      ${W_.length ? `<div class="wu"><span class="k">${W_.length > 1 ? "Montée en charge" : "Série de rappel"}</span><div class="wu-l">${W_.map((w, j) => `<button class="wu-s" data-act="wu" data-v="${wk(j)}" aria-pressed="${!!state.wu?.[wk(j)]}"><b>${esc(w.t)}</b><small>× ${w.r}</small></button>`).join("")}</div></div>` : ""}
-      <p class="why">${esc(sug.why)}</p></div>`}
     ${es.skip ? `<div class="note" style="margin-top:10px"><b>${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""} sur ${es.plan}.` : "Sauté aujourd'hui."}</b> La séance peut se terminer sans lui, et la prochaine fois tu repars de ta dernière vraie séance. <button class="linkbtn" data-act="unskip-ex" data-i="${i}">Reprendre</button></div>` : ""}
-    ${!dn.length && !es.skip ? `<button class="linkbtn" style="margin-top:10px" data-act="swap" data-i="${i}">${ex.from ? "Changer encore ou revenir à l'exercice prévu" : "Machine prise ? Remplacer cet exercice"}</button>` : ""}
-    <details class="tech"><summary>${I.chev}Technique et conseils</summary><p>${esc(ex.cue || "Pas encore de consignes pour cet exercice.")}</p>${tips}<button class="btn sm sec" style="margin-top:10px" data-act="ai-ex" data-i="${i}">${I.claude}Conseils de ${aiName()}</button></details>
+    ${wuHtml}
     ${setsHtml ? `<div class="done-sets">${setsHtml}</div>` : ""}
     ${editor}
     ${es.skip ? "" : `<div class="live${lv.w ? " warn" : ""}">${lv.w ? I.warn : I.bolt}<span>${esc(lv.t)}</span></div>`}
+    <div class="load lite">${info}</div>
+    ${!dn.length && !es.skip ? `<button class="linkbtn" style="margin-top:10px" data-act="swap" data-i="${i}">${ex.from ? "Changer encore ou revenir à l'exercice prévu" : "Machine prise ? Remplacer cet exercice"}</button>` : ""}
+    <details class="tech"><summary>${I.chev}Technique et conseils</summary><p>${esc(ex.cue || "Pas encore de consignes pour cet exercice.")}</p>${tips}<button class="btn sm sec" style="margin-top:10px" data-act="ai-ex" data-i="${i}">${I.claude}Conseils de ${aiName()}</button></details>
     ${!es.done ? `<button class="skipbtn" data-act="skip-ex" data-i="${i}">${dn.length ? `Arrêter ici (${dn.length} série${dn.length > 1 ? "s" : ""} sur ${es.n})` : "Sauter cet exercice"}</button>` : ""}
   </div></article>`;
+}
+/* Note perso d'un exercice : gardée d'une séance à l'autre (réglage de machine, largeur de prise…) */
+const exNote = k => (DB.exNotes || {})[k] || "";
+function exNoteSheet(k){
+  const ex = catEx(k) || {n:k};
+  openSheet(`<h2>Note : ${esc(ex.n)}</h2><p class="small">Elle s'affiche à chaque séance sur cet exercice.</p>
+    <div class="field" style="margin-top:12px"><textarea id="exnote-t" rows="3" maxlength="200" placeholder="Ex. : siège cran 4, prise large">${esc(exNote(k))}</textarea></div>
+    <div class="grid2" style="margin-top:12px">${exNote(k) ? `<button class="btn sec" data-act="ex-note-del" data-k="${k}">Effacer</button>` : `<button class="btn sec" data-act="close-sheet">Annuler</button>`}<button class="btn" data-act="ex-note-save" data-k="${k}">Enregistrer</button></div>`);
+  setTimeout(() => document.getElementById("exnote-t")?.focus(), 50);
 }
 /* Saisie après coup : le nombre de séries vraiment faites par exercice (0 = sauté), charges et reps préremplies. */
 const anyDone = c => Object.values(c.sets || {}).some(a => (a || []).some(z => z && z.done));
@@ -279,13 +309,17 @@ function renderSalle(x){
   <p class="small" style="margin-top:20px;text-align:center">Séance du ${esc(fmtDate(c.date, {weekday:"long", day:"numeric", month:"long"}))} · <button class="linkbtn" data-act="clear-sess">Effacer</button></p>`;
 }
 function finishCard(c, x){
-  const times = []; let vol = 0, recs = 0;
-  exsToday(x, c).forEach(ex => { doneSets(c, ex).forEach(s => { if (s.t) times.push(s.t); if (ex.t !== "carry" && !noLoad(ex)) vol += (num(s.kg) || 0) * (num(s.r) || 0); }); const b = bestOf(c, ex); const prev = Math.max(0, ...exLogs(ex).map(d => bestOf(d, ex))); if (b && prev && b > prev * 1.005) recs++; });
+  const times = [], recs = [], ton = log => exsToday(x, log).reduce((a, ex) => a + (ex.t === "carry" || noLoad(ex) ? 0 : doneSets(log, ex).reduce((t, s) => t + (num(s.kg) || 0) * (num(s.r) || 0), 0)), 0);
+  exsToday(x, c).forEach(ex => { doneSets(c, ex).forEach(s => { if (s.t) times.push(s.t); }); const b = bestOf(c, ex); const prev = Math.max(0, ...exLogs(ex).filter(d => d.date < c.date).map(d => bestOf(d, ex))); if (b && prev && b > prev * 1.005) recs.push({n:ex.n, d:Math.round((b / prev - 1) * 100)}); });
+  const vol = ton(c), last = allLogs().filter(l => l.kind === x.id && l.date < c.date && l.sets).sort((a, b) => a.date < b.date ? 1 : -1)[0], pv = last ? ton(last) : 0;
+  const dv = pv ? Math.round((vol / pv - 1) * 100) : null;
   const dur = times.length > 1 ? Math.round((Math.max(...times) - Math.min(...times)) / 6e4) + 3 : null;
   const mob = sessions("mobilite")[0];
-  return `<div class="finish"><h2 class="h2" style="margin:0">Séance terminée</h2><p class="sub">Bien joué. Voilà ce que tu as fait.</p>
-    <div class="tiles"><div class="tile"><span>Durée</span><b>${dur ?? "–"}<small> min</small></b></div><div class="tile"><span>Tonnage</span><b>${(vol/1000).toLocaleString("fr-FR", {maximumFractionDigits:1})}<small> t</small></b></div><div class="tile"><span>Records</span><b>${recs}</b></div></div>
-    <p class="small">Records : exercices où ton max estimé dépasse ta meilleure séance précédente.</p>
+  const say = recs.length ? `Record sur ${recs.slice(0, 2).map(r => r.n).join(" et ")}${recs.length > 2 ? ` et ${recs.length - 2} autre${recs.length > 3 ? "s" : ""}` : ""}. La prochaine séance part de là.` : dv != null && dv >= 0 ? "Pas de record, mais autant de travail ou plus que la dernière fois : c'est ce qui fait progresser." : "Pas de record aujourd'hui. Une séance seule ne dit rien : c'est la tendance sur plusieurs semaines qui compte.";
+  return `<div class="finish"><h2 class="h2" style="margin:0">Séance terminée</h2>
+    <div class="tiles"><div class="tile"><span>Durée</span><b>${dur ?? "–"}<small> min</small></b></div><div class="tile"><span>Tonnage</span><b>${(vol/1000).toLocaleString("fr-FR", {maximumFractionDigits:1})}<small> t</small></b>${dv != null ? `<small class="dlt ${dv >= 0 ? "up" : "dn"}">${dv >= 0 ? "+" : "−"}${Math.abs(dv)} % vs dernière</small>` : ""}</div><div class="tile"><span>Records</span><b>${recs.length}</b></div></div>
+    ${recs.length ? `<div class="recs">${recs.map(r => `<div><span>${esc(r.n)}</span><b>+${r.d} %</b></div>`).join("")}</div>` : ""}
+    <p class="yg-say"><span aria-hidden="true">櫓</span>${esc(say)}</p>
     <div class="field" style="margin-top:14px"><label>Séance ressentie</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(c.rpe) === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div></div>
     <div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>
     ${mob ? `<button class="btn sm sec block" style="margin-top:10px" data-act="open" data-k="${mob.id}">${I.stretch}${esc(mob.name)}</button>` : ""}`;
@@ -536,14 +570,19 @@ const MENU = [
   ["donnees","Sauvegarde","Exporter ou restaurer tes données",I.save,"var(--souple)"],
   ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
 ];
+const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, d, ic, col]) => `<button class="li" data-act="go" data-tab="profil" data-sub="${k}"><span class="ic" style="--k:${col}">${ic}</span><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("");
 function renderProfil(){
   setAccent(P().belt && P().belt !== "blanche" ? BELTS[P().belt][1] : "var(--salle)");
   const s = state.sub, p = P();
   if (!s) {
     view().innerHTML = `<header class="top"><div><div class="eyebrow">Kuzushi ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div><span style="width:44px;height:44px;display:block">${MARK}</span></header>
-    <div class="list">${MENU.map(([k, t, d, ic, col]) => `<button class="li" data-act="go" data-tab="profil" data-sub="${k}"><span class="ic" style="--k:${col}">${ic}</span><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>
-    <div class="list" style="margin-top:12px"><button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
-      <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button></div>
+    <h2 class="pgrp">Toi et ton entraînement</h2>
+    <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
+      <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("comp", "corps")}</div>
+    <h2 class="pgrp">Assistants et montre</h2>
+    <div class="list">${PM("ia", "gemini", "fiches-claude", "montre")}</div>
+    <h2 class="pgrp">L'app</h2>
+    <div class="list">${PM("rappels", "fond", "regles", "donnees", "installer")}</div>
     ${typeof nProfileCard === "function" ? nProfileCard() : ""}
     <button class="btn block line" style="margin-top:18px" data-act="onb-restart">Refaire la configuration</button>
     <p class="small" style="text-align:center;margin-top:14px">Tes données restent sur ce téléphone. Pense à faire une sauvegarde de temps en temps.</p>`;
@@ -564,6 +603,7 @@ function renderProfil(){
         <div class="field"><label>et finissent vers</label>${seg("pf-nClassEnd", clsEnd(), CLS_END)}<p class="small" style="margin-top:4px">Sert à placer ta collation (2 h avant) et les rappels d'après le cours.</p></div>
         ${typeof musPrioField === "function" ? musPrioField() : ""}
         ${field("pf-blockStart", "Début du bloc (lundi de la semaine 1)", p.blockStart || "", `type="date" data-pf="blockStart"`)}
+        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", p.launch === "seance" ? "seance" : "jour", [["jour","Aujourd'hui"],["seance","Ma séance du jour"]])}<p class="small" style="margin-top:4px">« Ma séance du jour » : l'app s'ouvre directement sur ta prochaine séance de la journée. Avec un raccourci « Ouvrir Kuzushi » (bouton Action, Siri ou écran d'accueil), tu arrives sur ta séance en un geste.</p></div>
         <div class="field"><label>Sons</label>${seg("pf-sound", p.sound === false ? 0 : 1, [[1,"Activés"],[0,"Coupés"]])}<p class="small" style="margin-top:4px">Koto, bol de temple, claquoirs de bois et clochettes de verre. Ils se mélangent à ta musique et respectent le mode silencieux.</p>${p.sound === false ? "" : `<div class="chips" style="margin-top:10px">${[["set","Série"],["done","Exercice fini"],["bell","Fin du repos"],["finish","Séance finie"],["soft","Étape"],["chime","Check-in"]].map(([k, l]) => `<button class="chip" data-act="sfx-try" data-v="${k}">${I.play || ""}${l}</button>`).join("")}</div>`}</div>
         ${p.sound === false || NATIVE ? "" : `<div class="field"><label>Sonner écran verrouillé</label>${seg("pf-lockBell", p.lockBell ? 1 : 0, [[1,"Oui"],[0,"Non"]])}<p class="small" style="margin-top:4px">La fin du repos sonne même téléphone en veille ou dans une autre app. Contrepartie imposée par iOS : pendant chaque repos, la musique d'une autre app se met en pause, et ne reprend pas toute seule. Laisse « Non » si tu t'entraînes en musique.</p></div>`}
         <div class="field"><label>Ceinture</label><div class="chips">${Object.entries(BELTS).map(([k, [n, col]]) => `<button class="chip belt" data-act="pf-belt" data-v="${k}" aria-pressed="${p.belt === k}"><i class="bdot" style="--k:${col}"></i>${n}</button>`).join("")}</div></div>

@@ -28,7 +28,7 @@ function renderFiche(id, i){
     <header class="top fiche-h" style="padding-top:2px"><div><div class="eyebrow">${c.chap ? esc(c.chap) + " · " : ""}Fiche ${i + 1} sur ${v.ch.length} · ${mmss(s)} à ${mmss(e)}</div><h1>${esc(c.n)}</h1></div>
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
     ${has ? "" : vLocalCard(v, true)}
-    ${v.chk ? `<div class="note fk-chk">Vérification automatique en cours : des détails peuvent encore être retirés. Le quiz attend la fin.</div>` : ""}
+    ${v.chk ? `<div class="note fk-chk">Vérification automatique en cours : des détails peuvent encore être retirés. Les exercices attendent la fin.</div>` : ""}
     ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
     ${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "")}
     ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
@@ -59,7 +59,12 @@ function renderFiche(id, i){
 /* ---------- Lecteur de l'extrait ----------
    Posé hors de la page (qui est redessinée à chaque action) : la lecture ne s'interrompt pas quand on change un statut. */
 const I_REPLAY = sv('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>');
-const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0, land:false};
+const I_MIR = sv('<path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7 4 17h5zM15 7l5 10h-5z"/>');
+const I_PIP = sv('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/>');
+const I_FPREV = sv('<path d="M15 6l-6 6 6 6"/>'), I_FNEXT = sv('<path d="M9 6l6 6-6 6"/>');
+const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0, land:false, mir:false};
+/* Petite fenêtre (image dans l'image) : seulement pour une vidéo du téléphone ; YouTube l'interdit dans un lecteur intégré */
+const vsPipOk = vd => !!vd && vd.tagName === "VIDEO" && (typeof vd.webkitSupportsPresentationMode === "function" ? vd.webkitSupportsPresentationMode("picture-in-picture") : !!document.pictureInPictureEnabled);
 const vsRoute = () => { const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
 function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.land = false; document.body.classList.remove("studying", "vs-solo"); if (typeof nOrient === "function") nOrient(); }
 async function vStudySync(){
@@ -72,23 +77,25 @@ async function vStudySync(){
   if (!el || VS.vid !== r.v.id || VS.kind !== kind) {
     vsClose(); el = document.createElement("div"); el.id = "vstudy"; el.className = "vstudy" + (kind === "yt" ? " is-yt" : "");
     const media = kind === "file" ? `<video src="${(vPlayer.urls ||= {})[r.v.id] ||= URL.createObjectURL(blob)}" playsinline preload="auto"></video>` : `<div class="vs-yt"><div id="vs-ytp"></div></div>`;
-    el.innerHTML = `${media}
+    el.innerHTML = `<div class="vs-media">${media}<div class="vs-tap" aria-hidden="true"><span class="vs-bub l">− 5 s</span><span class="vs-bub r">+ 5 s</span></div>
+        <button class="vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
       <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div>
       <div class="vs-bar"><button data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button>
         <button data-act="vs-loop" aria-pressed="true">Boucle</button><button data-act="vs-rate">1×</button><button data-act="vs-full" aria-pressed="false">Entière</button>
         ${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}</button>` : `<span></span>`}<button class="vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">Fiche</button></div>
-      <div class="vs-time"><span class="vs-t">0:00</span><span class="vs-seg"></span><button class="vs-rot" data-act="vs-rot">Paysage</button><button data-act="vs-adj">Ajuster</button></div>`;
+      <div class="vs-time"><span class="vs-t">0:00</span><span class="vs-seg"></span><button class="vs-ic" data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}</button>${kind === "file" ? `<button class="vs-ic vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}</button>` : ""}<button class="vs-rot" data-act="vs-rot">Paysage</button><button data-act="vs-adj">Ajuster</button></div>`;
     document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
-    vsScrubBind(el.querySelector(".vs-scrub"));
+    vsScrubBind(el.querySelector(".vs-scrub")); vsTapBind(el.querySelector(".vs-tap"));
     if (kind === "file") { VS.vd = el.querySelector("video");
-      VS.vd.addEventListener("click", () => vsToggle());
       VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
     else VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v.yt);
     VS.vd.addEventListener("play", vsUi); VS.vd.addEventListener("pause", vsUi);
     /* Le son sort même iPhone en mode silencieux (lecture vidéo) : réglage du navigateur quand il existe ; l'app iPhone le fait en natif */
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
     /* App iPhone trop ancienne : pas de son en mode silencieux ni de paysage, on le dit une fois */
-    if (typeof nShellOld === "function" && nShellOld() && !vStudySync.warned) { vStudySync.warned = true; setTimeout(() => toast("Son en mode silencieux et paysage : il faut la nouvelle version de l'app iPhone.", "Comment", nUpdateSheet, 9000), 600); }
+    if (typeof nShellOld === "function" && nShellOld() && !vStudySync.warned) { vStudySync.warned = true; setTimeout(() => toast("Son en mode silencieux : il faut la nouvelle version de l'app iPhone. Le bouton « Paysage » marche déjà.", "Comment", nUpdateSheet, 9000), 600); }
+    if (!vsPipOk(VS.vd)) el.querySelector(".vs-pip")?.remove();
+    el.classList.toggle("mir", VS.mir);
     requestAnimationFrame(vsTick);
   }
   document.body.classList.add("studying"); document.body.classList.toggle("vs-solo", vsSolo());
@@ -162,8 +169,25 @@ function vsScrubBind(sc){
 }
 /* En paysage : la fiche à côté de la vidéo, ou la vidéo seule (choix gardé sur ce téléphone) */
 const vsSolo = () => { try { return localStorage.getItem("kuzushi.vssolo") === "1"; } catch { return false; } };
+/* Sur la vidéo : un toucher = lecture ou pause ; deux touchers à gauche ou à droite = 5 s en arrière ou en avant (comme YouTube) */
+function vsTapBind(tp){
+  if (!tp) return; let last = 0, side = 0, tm = null;
+  tp.addEventListener("pointerup", ev => { if (!VS.vd || ev.pointerType === "mouse" && ev.button) return;
+    const r = tp.getBoundingClientRect(), sd = (ev.clientX - r.left) < r.width / 2 ? -1 : 1, now = performance.now();
+    if (now - last < 300 && sd === side) { clearTimeout(tm); tm = null; last = 0; vsJump(sd * 5, sd); return; }
+    last = now; side = sd; clearTimeout(tm); tm = setTimeout(() => { tm = null; vsToggle(); }, 280); });
+}
+function vsJump(d, sd){
+  const vd = VS.vd; if (!vd) return; const [a, b] = vsRange();
+  try { vd.currentTime = clamp(vd.currentTime + d, a, Math.max(a, b - .05)); } catch {}
+  const el = document.getElementById("vstudy"), bub = el?.querySelector(`.vs-bub.${sd < 0 ? "l" : "r"}`);
+  if (bub) { bub.classList.remove("on"); void bub.offsetWidth; bub.classList.add("on"); }
+  vsDraw();
+}
 function vsUi(){
   const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;
+  el.classList.toggle("paused", !!vd.paused); el.classList.toggle("mir", VS.mir);
+  el.querySelector('[data-act="vs-mir"]')?.setAttribute("aria-pressed", VS.mir);
   const pp = el.querySelector(".vs-pp"); pp.innerHTML = vd.paused ? I.play : I.pause; pp.setAttribute("aria-label", vd.paused ? "Lecture" : "Pause");
   el.querySelector('[data-act="vs-loop"]').setAttribute("aria-pressed", VS.loop);
   el.querySelector('[data-act="vs-full"]').setAttribute("aria-pressed", VS.full);
@@ -180,6 +204,9 @@ function vsAct(a, v){
   else if (a === "vs-full") { VS.full = !VS.full; if (!VS.full && (vd.currentTime < VS.s || vd.currentTime > VS.e)) vsSeek(VS.s, !vd.paused); }
   else if (a === "vs-rate") vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1;
   else if (a === "vs-cap") capTake();
+  else if (a === "vs-mir") VS.mir = !VS.mir;
+  else if (a === "vs-fr") { vd.pause(); const [x, y] = vsRange(); try { vd.currentTime = clamp(vd.currentTime + (+v || 1) / 30, x, y); } catch {} vsDraw(); }
+  else if (a === "vs-pip") { try { if (typeof vd.webkitSetPresentationMode === "function") vd.webkitSetPresentationMode(vd.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture"); else if (document.pictureInPictureElement) document.exitPictureInPicture(); else vd.requestPictureInPicture().catch(() => toast("La petite fenêtre n'est pas possible ici.")); } catch { toast("La petite fenêtre n'est pas possible ici."); } }
   else if (a === "vs-rot") { VS.land = !VS.land; if (typeof nOrient === "function") nOrient(); }
   else if (a === "vs-side") { const solo = !vsSolo(); try { localStorage.setItem("kuzushi.vssolo", solo ? "1" : ""); } catch {} document.body.classList.toggle("vs-solo", solo); }
   else return false;

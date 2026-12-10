@@ -57,7 +57,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const calls = await p.evaluate(() => window.__c); console.log('vibrations', calls.filter(c => c.startsWith('Hap')).length, '| barre', calls.filter(c => c.startsWith('SB ')).join(','));
   if (!calls.some(c => c.startsWith('Hap'))) fail('pas de vibration');
   // export par la feuille de partage
-  await p.click('[data-act="tab"][data-tab="profil"]'); await p.click('[data-act="go"][data-sub="donnees"]'); await p.click('[data-act="export"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="donnees"]'); await p.click('[data-act="export"]'); await p.waitForTimeout(300);
   if (!(await p.evaluate(() => window.__c.includes('Share.share')))) fail('export sans partage');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

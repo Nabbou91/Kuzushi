@@ -38,7 +38,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('.yg-dec [data-act="yg-off"][data-v="tapis-grappling"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => !!ygMat("grappling"))) fail('annulation tapis sans effet');
   // verrouiller la salle
-  await p.click('.yg-k[data-v="salle"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelectorAll('details.yg-more').forEach(d => d.open = true)); await p.click('.yg-k[data-v="salle"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => ygGym("puissance"))) fail('verrou salle sans effet');
   const log = await p.evaluate(() => YG().log.map(l => l.t)); console.log('journal', log.length, '|', log[0]);
   if (log.length < 3) fail('journal incomplet');

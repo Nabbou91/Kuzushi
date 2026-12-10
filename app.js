@@ -440,7 +440,7 @@ function onClick(e){
   if (a === "peek") { peek(true); return; }
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
   switch (a) {
-    case "tab": go(b.dataset.tab); break;
+    case "tab": if (b.closest(".tabbar")) goTab(b.dataset.tab); else go(b.dataset.tab); break;
     case "go": go(b.dataset.tab, b.dataset.sub || null); break;
     case "open": openSession(k); break;
     case "edit-mode": state.mode = "edit"; state.edit = null; render(); toTop(); break;
@@ -486,7 +486,12 @@ function onClick(e){
     case "g-redo-go": gRedo(k); break;
     case "qz-scope": state.qzScope = v; qzSheet(state.qzId); break;
     case "qz-n": state.qzN = +v; setPressed(b); break;
-    case "qz-go": { const Z = qzStart(state.qzScope || "etudiees", state.qzId, state.qzN || 10); closeSheet(); if (!Z) { toast("Pas assez de fiches pour un quiz ici : il en faut au moins 4 avec du contenu."); break; } go("ecole", "quiz"); break; }
+    case "qz-go": { const sc = state.qzScope || "etudiees", id = state.qzId; closeSheet(); qzVids(sc, id).then(V => { const Z = qzStart(sc, id, state.qzN || 10, V); if (!Z) { toast("Pas assez de fiches pour s'entraîner ici : il en faut au moins 4 avec du contenu."); return; } QZV.el = null; go("ecole", "quiz"); }); break; }
+    case "ec-search": ecSearchSheet(); break;
+    case "qz-ord": qzOrd(+v); break;
+    case "qz-ord-reset": if (state.qz) { state.qz.ord = []; render(); } break;
+    case "qz-ord-check": qzOrdCheck(); break;
+    case "qz-clip": { const q = state.qz?.items[state.qz.at]; if (q) qzPlay(v === "rev" ? q.rev : q.clip); break; }
     case "qz-pick": qzPick(+v); break;
     case "qz-next": qzNext(); break;
     case "fk-src": srcSheet(k, +v); break;
@@ -517,7 +522,7 @@ function onClick(e){
     case "fk-know": vkSet(k, {know:+v}); render(); break;
     case "fk-prac": vkSet(k, {prac:+v}); render(); break;
     case "vf": state.vf = v || null; render(); break;
-    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": case "vs-side": case "vs-rot": vsAct(a, v); break;
+    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": case "vs-side": case "vs-rot": case "vs-mir": case "vs-fr": case "vs-pip": vsAct(a, v); break;
     case "n-update": nUpdateSheet(); break;
     case "vs-adj": segSheet(); break;
     case "seg-adj": segAdj(+v, +b.dataset.d); break;
@@ -632,6 +637,10 @@ function onClick(e){
     case "coach-go": { const q = ($("#coachq")?.value || "").trim(); if (!q) { toast("Écris ta question."); break; } aiSend(promptCoach(q, sheetState.coachExtra || "")); setTimeout(closeSheet, 300); break; }
     case "coach-preset": { const t = $("#coachq"); if (t) { t.value = v; t.focus(); } break; }
     case "close-sheet": closeSheet(); break;
+    case "jour-cards": jourCardsSheet(); break;
+    case "ex-note": exNoteSheet(k); break;
+    case "ex-note-save": case "ex-note-del": { const t = a === "ex-note-del" ? "" : ($("#exnote-t")?.value || "").trim().slice(0, 200); DB.exNotes ||= {}; if (t) DB.exNotes[k] = t; else delete DB.exNotes[k]; persist(); closeSheet(); render(); toast(t ? "Note enregistrée." : "Note effacée."); break; }
+    case "jour-card": { const H = new Set(P().jourHide || []); H.has(v) ? H.delete(v) : H.add(v); P().jourHide = [...H]; persist(); b.setAttribute("aria-pressed", !H.has(v)); b.querySelector(".tgl")?.classList.toggle("on", !H.has(v)); render(); break; }
     /* poids, nutrition, profil */
     case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); break; }
     case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (wd === today() && typeof hkSaveWeight === "function") hkSaveWeight(Math.round(w * 10) / 10); if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
@@ -833,7 +842,10 @@ if (DB.meta.migratedFrom === 1 && !DB.meta.migratedSaved) { DB.meta.migratedSave
 if (!DB.meta.onboarded) startOnb();
 else {
   const started = daySess(new Date().getDay()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s));
-  if (started) { state.sel = started.id; state.tab = "seances"; state.sub = started.id; }
+  /* Ouvrir sur la séance du jour : réglage « À l'ouverture » (ou lien …/#seance) ; la mobilité seulement s'il n'y a rien d'autre */
+  const L_ = daySess(new Date().getDay()).filter(s => !sessDone(s)), next = started || (P().launch === "seance" || /^#seance$/.test(location.hash) ? L_.find(s => s.type !== "mobilite") || L_[0] : null);
+  if (/^#seance$/.test(location.hash)) history.replaceState(null, "", location.pathname);
+  if (next) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
   render(); setTimeout(() => enterFx(false), $("#intro") ? 1150 : 0);
   if (incoming) importShareSheet(incoming);
 }

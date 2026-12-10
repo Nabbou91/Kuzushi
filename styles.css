@@ -915,13 +915,14 @@ body.studying .peek{display:none}
 .vs-bar .vs-side{display:none}
 /* « Paysage » : seulement dans l'app iPhone qui sait tourner (1.3) ; en paysage forcé, il devient « Portrait » */
 .vs-time .vs-rot{display:none}
-body.can-rotate .vs-time .vs-rot{display:inline-block}
+body.can-rotate .vs-time .vs-rot,body.can-fake .vs-time .vs-rot{display:inline-block}
 @media (orientation:landscape) and (max-height:560px){
   body.studying{--vs-w:60vw}
   body.studying.vs-solo{--vs-w:100vw}
   body.studying .vstudy{right:auto;bottom:0;width:var(--vs-w);padding:max(6px,env(safe-area-inset-top,0px)) 0 max(4px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px);display:flex;flex-direction:column;box-shadow:none}
   body.studying.vs-solo .vstudy{padding-right:env(safe-area-inset-right,0px)}
-  body.studying .vstudy video,body.studying .vs-yt{flex:1 1 0;min-height:0;height:0;max-height:none;aspect-ratio:auto;width:100%}
+  body.studying .vs-media{flex:1 1 0;min-height:0;height:0}
+  body.studying .vs-media video,body.studying .vs-media .vs-yt{height:100%;max-height:none;aspect-ratio:auto;width:100%}
   body.studying .vs-scrub{margin:-2px 0 -8px}
   body.studying .vs-bar{grid-template-columns:38px 46px repeat(3,minmax(0,1fr)) 38px 58px;gap:5px;padding-top:6px}
   body.studying .vs-bar button{height:34px;border-radius:10px;font-size:13px}
@@ -931,6 +932,28 @@ body.can-rotate .vs-time .vs-rot{display:inline-block}
   body.studying.vs-solo .screen{display:none}
   body.studying .tabbar{display:none}
   body.can-rotate:not(.vs-land) .vs-time .vs-rot{display:none}
+  body.can-fake .vs-time .vs-rot{display:none}
+}
+
+/* 2.48 — paysage dessiné par l'app (sans le plugin d'orientation) : tout l'écran d'étude pivote d'un quart de tour */
+@media (orientation:portrait){
+  body.vs-fake.studying{position:fixed;top:0;left:0;width:100vh;height:100vw;min-height:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);overflow:hidden;--safe-t:0px}
+  body.vs-fake.studying::before,body.vs-fake.studying.sbar::after{display:none}
+  body.vs-fake.studying #scroller,body.vs-fake.studying #aura{inset:0}
+  body.vs-fake.studying{--vs-w:60vh}
+  body.vs-fake.studying.vs-solo{--vs-w:100vh}
+  body.vs-fake.studying .vstudy{right:auto;bottom:0;width:var(--vs-w);padding:6px 0 4px env(safe-area-inset-top,0px);display:flex;flex-direction:column;box-shadow:none}
+  body.vs-fake.studying.vs-solo .vstudy{padding-right:env(safe-area-inset-bottom,0px)}
+  body.vs-fake.studying .vs-media{flex:1 1 0;min-height:0;height:0}
+  body.vs-fake.studying .vs-media video,body.vs-fake.studying .vs-media .vs-yt{height:100%;max-height:none;aspect-ratio:auto;width:100%}
+  body.vs-fake.studying .vs-scrub{margin:-2px 0 -8px}
+  body.vs-fake.studying .vs-bar{grid-template-columns:38px 46px repeat(3,minmax(0,1fr)) 38px 58px;gap:5px;padding-top:6px}
+  body.vs-fake.studying .vs-bar button{height:34px;border-radius:10px;font-size:13px}
+  body.vs-fake.studying .vs-bar .vs-side{display:grid}
+  body.vs-fake.studying .vs-time{padding-bottom:0}
+  body.vs-fake.studying .screen{margin-left:var(--vs-w);max-width:none;padding-top:8px;padding-bottom:28px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-bottom,0px))}
+  body.vs-fake.studying.vs-solo .screen{display:none}
+  body.vs-fake.studying .tabbar{display:none}
 }
 .fiche-h{align-items:flex-start}
 .fav{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:0;background:var(--s2);color:var(--ink3);display:grid;place-items:center;cursor:pointer}
@@ -1133,3 +1156,86 @@ details.tech summary{height:44px}
 .fk-st .chip{justify-content:center}
 .fk-me>h2{margin-bottom:10px}
 .fk-me .fk-st{margin-top:0}
+
+/* 2.48 — interrupteur des cartes masquables */
+.tgl{flex:none;width:46px;height:28px;border-radius:14px;background:var(--s3);position:relative;transition:background .2s}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tgl.on{background:var(--c,var(--salle))}
+.tgl.on::after{transform:translateX(18px)}
+@media (prefers-reduced-motion:reduce){.tgl,.tgl::after{transition:none}}
+/* 2.48 — carte d'exercice ouverte : saisie d'abord, infos de charge dessous, note perso */
+.wu{margin:0 0 4px}.wu .k{font-size:12px;font-weight:600;color:var(--ink3)}
+.load.lite{background:none;padding:2px 2px 0;margin-top:6px}
+.load.lite .why{margin-top:6px}
+.exnote{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:500 14px/1.35 var(--t);padding:2px 2px 10px;cursor:pointer;min-height:32px}
+.exnote svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--ink3)}
+.exnote.empty{color:var(--ink3);font-weight:400;font-size:13px}
+/* 2.48 — fin de séance : records nommés, comparaison, une phrase de Yagura */
+.tile .dlt{display:block;font-size:11.5px;font-weight:600;margin-top:2px;color:var(--ink3)}
+.tile .dlt.up{color:var(--green)}
+.recs{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.recs div{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:12px;background:var(--s2);font-size:14px}
+.recs b{color:var(--green);font-variant-numeric:tabular-nums}
+.yg-say{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;line-height:1.45;color:var(--ink)}
+.yg-say span{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#b3261e;color:#fff;font-size:15px}
+.finish .tile{justify-content:flex-start}
+.finish .tile .dlt{margin-top:0}
+/* 2.48 — Profil en groupes */
+.pgrp{font:600 13px var(--t);color:var(--ink3);margin:22px 4px 8px}
+.pgrp:first-of-type{margin-top:6px}
+/* 2.48 — Yagura : silhouette des muscles, sections repliables */
+.yg-page{--yg-bodyz:#353d56}
+.yg-bodyp{padding:14px 10px 10px}
+svg.yg-fig{display:block;width:100%;max-width:340px;margin:0 auto;height:auto}
+.yg-bb{fill:#252c3f}
+.yg-bz path,.yg-bz ellipse{stroke:#121726;stroke-width:1.2;stroke-linejoin:round}
+svg.yg-fig text{fill:var(--ink2);font:500 10px var(--t)}
+.yg-bl{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:8px 0 0;font-size:12.5px;color:var(--ink2)}
+.yg-bl span{display:flex;align-items:center;gap:6px}
+.yg-bl i{width:10px;height:10px;border-radius:3px;display:block}
+.yg-bl .z0{background:var(--yg-bodyz)}.yg-bl .z1{background:var(--yg-tiens);opacity:.7}.yg-bl .z2{background:var(--yg-pousse)}
+.yg-more{margin-top:12px}
+.yg-more>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font:600 15px var(--t);color:var(--ink)}
+.yg-more>summary::-webkit-details-marker{display:none}
+.yg-more>summary svg{width:16px;height:16px;transition:transform .2s;color:var(--ink2)}
+.yg-more[open]>summary svg{transform:rotate(90deg)}
+.yg-sec2{border-top:1px solid var(--line);padding-top:4px}
+
+/* 2.48 — lecteur : miroir, deux touchers pour ±5 s, image par image à l'arrêt, petite fenêtre */
+.vs-media{position:relative}
+.vstudy.mir video,.vstudy.mir .vs-yt iframe{transform:scaleX(-1)}
+.vs-tap{position:absolute;inset:0;z-index:2;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.vs-bub{position:absolute;top:50%;transform:translateY(-50%);padding:6px 12px;border-radius:20px;background:rgba(0,0,0,.55);color:#fff;font:600 14px var(--t);opacity:0;pointer-events:none}
+.vs-bub.l{left:12%}.vs-bub.r{right:12%}
+.vs-bub.on{animation:vsbub .6s ease-out}
+@keyframes vsbub{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.vs-fr{position:absolute;top:50%;z-index:3;width:44px;height:44px;margin-top:-22px;border:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
+.vs-fr svg{width:20px;height:20px}
+.vs-fr.p{left:8px}.vs-fr.n{right:8px}
+.vstudy.paused .vs-fr{display:grid}
+.vs-time .vs-ic{text-decoration:none;width:34px;height:30px;display:grid;place-items:center;border-radius:9px;padding:0;margin:-4px 0}
+.vs-time .vs-ic svg{width:18px;height:18px}
+.vs-time .vs-ic[aria-pressed=true]{background:color-mix(in srgb,var(--tapis) 70%,#000)}
+@media (prefers-reduced-motion:reduce){.vs-bub.on{animation:none}}
+/* 2.48 — S'entraîner : sous-titre, petit lecteur, étapes à remettre dans l'ordre ; révision : les 7 jours */
+.qz-sub{margin:6px 0 0;font-size:14px;color:var(--ink2)}
+.qz-vid{margin:12px 0 4px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.qz-media{width:100%;border-radius:14px;overflow:hidden;background:#000}
+.qz-media video,.qz-media .vs-yt{display:block;width:100%;aspect-ratio:16/9;max-height:34vh;background:#000;object-fit:contain}
+.qz-ord{display:flex;flex-direction:column;gap:8px}
+.qz-oi{display:flex;align-items:flex-start;gap:12px;text-align:left;width:100%;min-height:52px;padding:12px 14px;border:0;border-radius:14px;background:var(--s1);color:var(--ink);font:500 15px/1.35 var(--t);cursor:pointer}
+.qz-oi .tx{flex:1;min-width:0;padding-top:2px}
+.qz-oi .nb{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font:700 13px var(--t);color:var(--ink2)}
+.qz-oi.on .nb{background:var(--tapis);color:#fff}
+.qz-oi:disabled{cursor:default;opacity:1}
+.qz-oi.ok{box-shadow:inset 0 0 0 2px var(--green)}.qz-oi.ok .nb{background:var(--green)}
+.qz-oi.no{box-shadow:inset 0 0 0 2px var(--warn)}.qz-oi.no .nb{background:var(--warn)}
+.qz-oi small{display:block;margin-top:4px;font-size:12.5px;color:var(--warn)}
+.rv-wk{display:flex;gap:5px;margin-top:8px}
+.rv-wk i{width:20px;height:20px;border-radius:6px;background:var(--s2);display:grid;place-items:center;font-style:normal}
+.rv-wk i b{font:600 10px var(--t);color:var(--ink3)}
+.rv-wk i.on{background:var(--tapis)}.rv-wk i.on b{color:#fff}
+.rv-wk i.td{box-shadow:inset 0 0 0 1.5px var(--tapis)}
+.rv-wk i.fut{opacity:.5}
+.top .ibtn{flex:none}
+.li.noic{grid-template-columns:minmax(0,1fr) auto}

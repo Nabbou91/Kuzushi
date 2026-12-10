@@ -39,7 +39,7 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
   await p.click('[data-act="tab"][data-tab="profil"]'); await shot(p, 'A9-profil');
   await p.click('[data-act="go"][data-tab="profil"][data-sub="ia"]'); await shot(p, 'A10-ia');
   await p.click('[data-act="go"][data-tab="seances"][data-sub="semaine"]').catch(() => {});
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="go"][data-tab="seances"][data-sub="semaine"]'); await shot(p, 'A11-semaine');
+  await p.evaluate(() => go("seances")); await p.click('[data-act="go"][data-tab="seances"][data-sub="semaine"]'); await shot(p, 'A11-semaine');
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="grappling"]'); await shot(p, 'A12-grappling');
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="cardio"]'); await shot(p, 'A13-cardio');
   await p.click('[data-act="run"]'); await p.waitForTimeout(300); await shot(p, 'A14-runner', false); await p.click('#runner [data-act="run-close"] >> nth=0');

@@ -271,10 +271,10 @@ function ygGauges(){
   const mon = mondayOf(today()), m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0; let done = 0, plan = 0;
   for (let i = 0; i <= dayDiff(today(), mon); i++) { const d = addDays(mon, i); done += tot(m[d]); if (d < today()) plan += daySess(pd2(d)).reduce((a, s) => a + (num(s.dur) || 60) * RPE_DEF(s), 0); }
   const x3 = plan > 0 ? clampG(60 * done / plan) : null, rep = P().reprise && blockWeek() <= 2;
-  out.push({n:"Stimulus", x:x3, lo:45, hi:75, v:x3 == null ? "Semaine qui commence" : x3 < 45 ? "En dessous" : x3 > 75 ? "Au-dessus" : "Dans le plan", c:"var(--yg-tiens)", why:x3 == null ? "Le compte démarre après ta première séance de la semaine." : `${n0(done)} UA faites sur ${n0(plan)} prévues à ce jour${rep ? " · reprise : c'est voulu" : ""}`});
+  out.push({n:"Travail de la semaine", x:x3, lo:45, hi:75, v:x3 == null ? "Semaine qui commence" : x3 < 45 ? "En dessous" : x3 > 75 ? "Au-dessus" : "Dans le plan", c:"var(--yg-tiens)", why:x3 == null ? "Le compte démarre après ta première séance de la semaine." : `Charge faite : ${n0(done)} sur ${n0(plan)} prévue à ce jour${rep ? " · reprise : c'est voulu" : ""}`});
   const t = p.goal === "masse" ? num(p.rate) || .5 : p.goal === "seche" ? -(num(p.rate) || .5) : 0;
   const x4 = ws.d != null ? clampG(55 + (ws.d - t) * 60) : null;
-  out.push({n:"Carburant", x:x4, lo:40, hi:70, v:x4 == null ? "Pesées à faire" : x4 < 40 ? "Un peu court" : x4 > 70 ? "Trop rapide" : "Bon", c:x4 != null && (x4 < 40 || x4 > 70) ? "var(--yg-allege)" : "var(--yg-pousse)", why:ws.d == null ? "Pèse-toi le matin : la tendance apparaît en 2 semaines." : `${ws.d >= 0 ? "+" : "−"}${f1(Math.abs(ws.d))} kg par semaine pour ${t >= 0 ? "+" : "−"}${f1(Math.abs(t))} visé`});
+  out.push({n:"Poids", x:x4, lo:40, hi:70, v:x4 == null ? "Pesées à faire" : x4 < 40 ? "Un peu court" : x4 > 70 ? "Trop rapide" : "Bon", c:x4 != null && (x4 < 40 || x4 > 70) ? "var(--yg-allege)" : "var(--yg-pousse)", why:ws.d == null ? "Pèse-toi le matin : la tendance apparaît en 2 semaines." : `${ws.d >= 0 ? "+" : "−"}${f1(Math.abs(ws.d))} kg par semaine pour ${t >= 0 ? "+" : "−"}${f1(Math.abs(t))} visé`});
   const pl = activePains().map(painLevel), mx = pl.length ? Math.max(...pl) : 0;
   out.push({n:"Corps", x:clampG(mx * 10 + 2), lo:0, hi:20, v:!pl.length ? "Rien à signaler" : `${pl.length} douleur${pl.length > 1 ? "s" : ""}`, c:mx >= 3 ? "var(--yg-allege)" : "var(--yg-pousse)", why:!pl.length ? "Aucune douleur notée." : activePains().map(p => `${ZONES[p.zone]?.n || ""} ${painLevel(p)}/10`).join(" · ")});
   return out;
@@ -355,29 +355,74 @@ function renderYagura(){
         ${D.length ? D.map(d => `<div class="yg-dec${d.on ? "" : " off"}"><div class="yg-dh"><b>${esc(d.t)}</b>${d.locked ? `<span class="yg-tag">Verrouillé</span>` : `<button class="yg-btn" data-act="yg-off" data-v="${d.id}">${d.off ? "Rétablir" : "Annuler"}</button>`}</div><p>${esc(d.why)}</p></div>`).join("")
           : `<div class="yg-dec"><p>${st.etat ? (st.etat === "pousse" ? "Rien à alléger. Feu vert pour pousser." : "Rien à changer aujourd'hui.") : "Rien tant que ton bilan du matin n'est pas fait."}</p></div>`}
       </section>
-      <section><div class="yg-h2row"><h2>Les cinq jauges</h2><span class="yg-leg"><i></i>ta normale</span></div>
+      <section><div class="yg-h2row"><h2>Comment tu vas</h2><span class="yg-leg"><i></i>ta normale</span></div>
         <div class="yg-panel">${G.map(g => `<div class="yg-g"><div class="yg-gh"><span>${g.n}</span><b style="color:${g.c}">${esc(g.v)}</b></div><div class="yg-bar"><i style="left:${g.lo}%;width:${g.hi - g.lo}%"></i>${g.x != null ? `<b style="left:${g.x}%;background:${g.c}"></b>` : ""}</div><span class="yg-gw">${esc(g.why)}</span></div>`).join("")}</div>
         ${N.calib ? `<p class="yg-note">Yagura apprend ta normale : encore ${Math.max(1, 5 - N.n)} bilan${5 - N.n > 1 ? "s" : ""} du matin, et elle comparera tes chiffres aux tiens plutôt qu'à une moyenne.</p>` : ""}
       </section>
-      <section><div class="yg-h2row"><h2>Séries par muscle</h2><span class="yg-leg"><i class="yg-legt"></i>ta cible</span></div>
+      <section><h2>Tes muscles cette semaine</h2>
+        <div class="yg-panel yg-bodyp">${ygBody(musWeek())}<p class="yg-bl"><span><i class="z0"></i>pas encore</span><span><i class="z1"></i>en cours</span><span><i class="z2"></i>cible atteinte</span></p></div>
+        ${progOffer() ? `<button class="yg-btn solid" data-act="prog-see">Voir le programme rééquilibré</button>` : P().progBak && dayDiff(today(), P().progBak.at) <= 30 ? `<p class="yg-note">Programme rééquilibré le ${esc(fmtDate(P().progBak.at, {day:"numeric", month:"long"}))}. <button class="linkbtn" data-act="prog-undo">Revenir à l'ancien</button></p>` : ""}
+        <details class="yg-more"><summary>${I.chev}Le détail, muscle par muscle</summary><div class="yg-h2row" style="margin-top:10px"><span></span><span class="yg-leg"><i class="yg-legt"></i>ta cible</span></div>
         <div class="yg-panel">${musWeek().map(m => { const top = Math.max(m.hi * 1.3, m.plan, m.done, 1), pc = v => Math.min(100, v / top * 100), st = m.plan < m.lo ? ["Sous la cible", "var(--yg-allege)"] : m.plan > m.hi ? ["Au-dessus", "var(--yg-tiens)"] : ["Dans la cible", "var(--yg-pousse)"];
           return `<div class="yg-g"><div class="yg-gh"><span>${esc(m.n)}${m.prio ? "" : ` <small class="yg-sec">entretien</small>`}</span><b style="color:${st[1]}">${st[0]}</b></div><div class="yg-bar yg-mb"><i style="left:${pc(m.lo)}%;width:${pc(m.hi) - pc(m.lo)}%"></i><u style="width:${pc(m.plan)}%"></u><b style="left:${pc(m.done)}%;background:${st[1]}"></b></div><span class="yg-gw">${String(m.done).replace(".", ",")} faites sur ${String(m.plan).replace(".", ",")} prévues cette semaine · cible ${m.lo} à ${m.hi}</span></div>`; }).join("")}</div>
-        <p class="yg-note">Une série compte pour 1 sur le muscle qui travaille le plus, ½ ou ¼ sur ceux qui aident. La barre claire montre ce qui est prévu, le point ce qui est fait. Quand tout est au vert, Yagura ajoute une série là où un muscle prioritaire est sous sa cible. <button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Choisir mes priorités</button></p>
-        ${progOffer() ? `<button class="yg-btn solid" data-act="prog-see">Voir le programme rééquilibré</button>` : P().progBak && dayDiff(today(), P().progBak.at) <= 30 ? `<p class="yg-note">Programme rééquilibré le ${esc(fmtDate(P().progBak.at, {day:"numeric", month:"long"}))}. <button class="linkbtn" data-act="prog-undo">Revenir à l'ancien</button></p>` : ""}
-      </section>
-      <section><h2>Les curseurs</h2>
-        <div class="yg-panel">${K.map(k => `<button class="yg-k" ${k.fixed ? `data-act="tab" data-tab="nutrition"` : `data-act="yg-lock" data-v="${k.k}"`}><span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></span><strong>${esc(k.v)}</strong><em data-o="${k.o}">${k.o}</em></button>`).join("")}</div>
-        <p class="yg-note">Touche un curseur pour le verrouiller : Yagura n'y touchera plus. Touche-le encore pour le lui rendre.</p>
+        <p class="yg-note">Une série compte pour 1 sur le muscle qui travaille le plus, ½ sur ceux qui aident ; les exercices explosifs ne comptent pas. La barre claire montre ce qui est prévu, le point ce qui est fait. Quand tout est au vert, Yagura ajoute une série là où un muscle prioritaire est sous sa cible. <button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Choisir mes priorités</button></p>
+        </details>
       </section>
       <section><h2>Cohabitation</h2>
         ${C.map(c => `<div class="yg-conf"><p>${I.warn}<span>${esc(c.t)}</span></p>${c.act ? `<button class="yg-btn solid" data-act="${c.act}"${c.k ? ` data-k="${c.k}"` : ""}${c.tab ? ` data-tab="${c.tab}" data-sub="${c.sub}"` : ""}>${esc(c.l)}</button>` : ""}</div>`).join("")}
         <ul class="yg-ok">${ok.map(t => `<li>${I.check}<span>${esc(t)}</span></li>`).join("")}</ul>
       </section>
       <button class="yg-btn solid" style="align-self:stretch" data-act="go" data-tab="jour" data-sub="bilan">Bilan de la semaine</button>
-      <section><h2>Journal de la tour</h2>
+      <details class="yg-more yg-sec2"><summary>${I.chev}Ce que Yagura règle, et le verrouiller</summary>
+        <div class="yg-panel">${K.map(k => `<button class="yg-k" ${k.fixed ? `data-act="tab" data-tab="nutrition"` : `data-act="yg-lock" data-v="${k.k}"`}><span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></span><strong>${esc(k.v)}</strong><em data-o="${k.o}">${k.o}</em></button>`).join("")}</div>
+        <p class="yg-note">Touche un curseur pour le verrouiller : Yagura n'y touchera plus. Touche-le encore pour le lui rendre.</p>
+      </details>
+      <details class="yg-more yg-sec2"><summary>${I.chev}Journal de la tour</summary>
         ${Y.log.length ? `<ol class="yg-log">${Y.log.slice(0, 14).map(l => `<li><span>${esc(fmtDate(l.d, {weekday:"short", day:"numeric", month:"short"}))} · ${esc(l.at)}</span><p>${esc(l.t)}</p></li>`).join("")}</ol>` : `<p class="yg-note">Chaque réglage de Yagura s'écrira ici, avec sa raison.</p>`}
-      </section>
+      </details>
     </div></div>`;
+}
+
+/* Silhouette face et dos : chaque zone prend la couleur de son muscle (fait cette semaine / cible) */
+const YG_BODY = {
+  base:[
+    // tête, cou, mains, bas des jambes, tronc (commun aux deux vues)
+    '<ellipse cx="60" cy="17" rx="11.5" ry="14"/>',
+    '<path d="M52 30h16l1 10H51z"/>',
+    '<path d="M47 76h26l1 34q-14 8-28 0z"/>',
+    '<path d="M44 110q16 9 32 0l3 18q-19 8-38 0z"/>',
+    '<ellipse cx="17" cy="150" rx="5" ry="7"/><ellipse cx="103" cy="150" rx="5" ry="7"/>',
+    '<path d="M41 206q6 3 13 0l-1 44q-5 4-11 0z"/><path d="M66 206q7 3 13 0l-2 44q-5 4-11 0z"/>',
+    '<path d="M42 251h11l1 6H39zM67 251h11l2 6H66z"/>'
+  ],
+  front:{
+    cou:['<path d="M51 34q9 6 18 0l4 8H47z"/>'],
+    epaules:['<path d="M47 42q-12 0-18 8q-3 6-1 13l11-4q2-10 8-17z"/>','<path d="M73 42q12 0 18 8q3 6 1 13l-11-4q-2-10-8-17z"/>'],
+    pecs:['<path d="M59 44H48q-7 7-9 16q2 12 9 14q7 2 11-2z"/>','<path d="M61 44h11q7 7 9 16q-2 12-9 14q-7 2-11-2z"/>'],
+    biceps:['<path d="M28 65l11-4q1 14-3 26l-10 2q-1-12 2-24z"/>','<path d="M92 65l-11-4q-1 14 3 26l10 2q1-12-2-24z"/>','<path d="M26 91l10-2q0 22-11 52l-7-2q1-26 8-48z"/>','<path d="M94 91l-10-2q0 22 11 52l7-2q-1-26-8-48z"/>'],
+    cuisses:['<path d="M42 129q8 4 15 4q-1 6-3 12q-1 14 0 27q0 18-1 33h-12q-5-30 1-76z"/>','<path d="M78 129q-8 4-15 4q1 6 3 12q1 14 0 27q0 18 1 33h12q5-30-1-76z"/>'],
+    adduct:['<path d="M57 133q3 1 3 1v38q-2.5-1-6-1q-1-13 0-26q2-6 3-12z"/>','<path d="M63 133q-3 1-3 1v38q2.5-1 6-1q1-13 0-26q-2-6-3-12z"/>']
+  },
+  back:{
+    cou:['<path d="M52 33h16l10 10q-6 8-18 22q-12-14-18-22z"/>'],
+    epaules:['<path d="M42 43q-9 1-13 7q-3 6-1 13l11-4q0-9 3-16z"/>','<path d="M78 43q9 1 13 7q3 6 1 13l-11-4q0-9-3-16z"/>'],
+    dos:['<path d="M42 45q8 9 18 22v12H48q-6-14-8-20q0-8 2-14z"/>','<path d="M78 45q-8 9-18 22v12h12q6-14 8-20q0-8-2-14z"/>'],
+    triceps:['<path d="M28 65l11-4q1 14-3 26l-10 2q-1-12 2-24z"/>','<path d="M92 65l-11-4q-1 14 3 26l10 2q1-12-2-24z"/>'],
+    fessiers:['<path d="M59 113q-9 0-16 3l-1 12q2 8 9 9q6 0 8-5z"/>','<path d="M61 113q9 0 16 3l1 12q-2 8-9 9q-6 0-8-5z"/>'],
+    ischios:['<path d="M42 132q4 6 10 6q5 0 7-3q0 40-5 70h-12q-5-35 0-73z"/>','<path d="M78 132q-4 6-10 6q-5 0-7-3q0 40 5 70h12q5-35 0-73z"/>']
+  },
+  backBase:['<path d="M26 91l10-2q0 22-11 52l-7-2q1-26 8-48z"/><path d="M94 91l-10-2q0 22 11 52l7-2q-1-26-8-48z"/>','<path d="M48 79h24l2 31q-14 7-28 0z"/>']
+};
+function ygBodyFill(m){
+  if (!m || m.done <= 0) return {f:"var(--yg-bodyz)", o:1};
+  if (m.done >= m.lo) return {f:"var(--yg-pousse)", o:1};
+  return {f:"var(--yg-tiens)", o:+(.35 + .65 * m.done / m.lo).toFixed(2)};
+}
+function ygBody(mus){
+  const M = Object.fromEntries(mus.map(m => [m.k, m])), base = YG_BODY.base.join("");
+  const zones = side => Object.entries(YG_BODY[side]).map(([k, ps]) => { const c = ygBodyFill(M[k]); return `<g fill="${c.f}" fill-opacity="${c.o}" data-m="${k}">${ps.join("")}</g>`; }).join("");
+  const fig = (side, x) => `<g transform="translate(${x} 0)"><g class="yg-bb">${base}${side === "back" ? YG_BODY.backBase.join("") : ""}</g><g class="yg-bz">${zones(side)}</g></g>`;
+  return `<svg class="yg-fig" viewBox="0 0 260 274" role="img" aria-label="Muscles travaillés cette semaine, de face et de dos">${fig("front", 8)}${fig("back", 132)}<text x="68" y="272" text-anchor="middle">Face</text><text x="192" y="272" text-anchor="middle">Dos</text></svg>`;
 }
 
 /* La tour, en vignette (image fixe) et en tête de son écran (animée). */
@@ -432,6 +477,8 @@ function bilanWeek(mon = bilanMon()){
 function bilanProps(B = bilanWeek()){
   const P_ = [], Y = YG(), done = (Y.bilans || {})[B.mon]?.acc || {};
   const attended = B.plan.salle[1] ? B.plan.salle[0] / B.plan.salle[1] : 1;
+  /* Trop de séances de salle manquées : les muscles sous la cible viennent de là, pas du programme. On ne touche à rien. */
+  if (B.plan.salle[1] && attended < .67) P_.push({id:"assid", t:"Même programme, et toutes les séances", why:`${B.plan.salle[0]} séance${B.plan.salle[0] > 1 ? "s" : ""} de salle sur ${B.plan.salle[1]} prévue${B.plan.salle[1] > 1 ? "s" : ""}. Les muscles sous la cible le sont surtout à cause des séances manquées : avant d'ajouter des séries, fais celles qui sont prévues.`, act:{type:"none"}});
   B.mus.filter(m => m.prio && m.done < m.lo && m.plan < m.lo && attended >= .67).slice(0, 2).forEach(m => {
     let best = null; ORDER.forEach(d => daySess(d).filter(s => s.type === "salle").forEach(s => s.ex.forEach(e => { const w = exMus(e)[m.k] || 0; if (w >= 1 && (!best || e.s < best.e.s)) best = {s, e}; })));
     if (best) P_.push({id:"mus-" + m.k, t:`+1 série sur ${best.e.n} (${best.s.name})`, why:`${m.n} : ${String(m.done).replace(".", ",")} séries faites, sous ta cible de ${m.lo} à ${m.hi}.`, act:{type:"sets", sid:best.s.id, k:best.e.k, d:1}}); });
@@ -479,8 +526,8 @@ function renderBilan(){
       ${line("Muscles sous la cible", esc(B.mus.filter(m => m.prio && m.done < m.lo).map(m => m.n).join(", ") || "aucun"))}
     </div></section>
     <section><h2>Pour la semaine prochaine</h2>
-      ${Pp.length ? Pp.map(p => `<div class="yg-dec${p.st === false ? " off" : ""}"><div class="yg-dh"><b>${esc(p.t)}</b>${p.st == null ? `<span class="yg-two"><button class="yg-btn" data-act="bil-no" data-v="${p.id}">Non</button><button class="yg-btn solid sm" data-act="bil-ok" data-v="${p.id}">Oui</button></span>` : `<span class="yg-tag">${p.st ? "Appliqué" : "Refusé"}</span>`}</div><p>${esc(p.why)}</p></div>`).join("")
-        : `<div class="yg-dec"><p>Rien à changer : ta semaine était dans le plan. Continue.</p></div>`}
+      ${Pp.length ? Pp.map(p => `<div class="yg-dec${p.st === false ? " off" : ""}"><div class="yg-dh"><b>${esc(p.t)}</b>${p.id === "assid" ? "" : p.st == null ? `<span class="yg-two"><button class="yg-btn" data-act="bil-no" data-v="${p.id}">Non</button><button class="yg-btn solid sm" data-act="bil-ok" data-v="${p.id}">Oui</button></span>` : `<span class="yg-tag">${p.st ? "Appliqué" : "Refusé"}</span>`}</div><p>${esc(p.why)}</p></div>`).join("")
+        : `<div class="yg-dec"><p>Rien à régler pour la semaine prochaine. Continue.</p></div>`}
     </section>
     <p class="yg-note" style="text-align:center">Tes réponses s'écrivent dans le journal de la tour.</p>
   </div></div>`;

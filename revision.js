@@ -41,6 +41,9 @@ function revWeeks(){ const D = P().revDays || {}; let n = 0, m = mondayOf(today(
   const has = mon => Object.keys(D).some(d => d >= mon && d <= addDays(mon, 6));
   if (!has(m)) m = addDays(m, -7); while (has(m)) { n++; m = addDays(m, -7); } return n; }
 
+/* Les 7 jours de la semaine : un point plein les jours de révision (un jour sans ne casse rien) */
+function revStrip(){ const D = P().revDays || {}, m = mondayOf(today());
+  return `<span class="rv-wk" aria-label="Jours de révision cette semaine">${Array.from({length:7}, (_, i) => { const d = addDays(m, i); return `<i class="${D[d] ? "on" : ""}${d === today() ? " td" : ""}${d > today() ? " fut" : ""}"><b>${"LMMJVSD"[i]}</b></i>`; }).join("")}</span>`; }
 /* ---------- Carte sur Aujourd'hui ---------- */
 function revCard(){
   const Q = revQueue(), done = (P().revDays || {})[today()] || 0;
@@ -48,7 +51,7 @@ function revCard(){
   const n = Math.min(REV_MAX, Q.length), wk = revWeeks();
   return `<div class="card rv-card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><span class="eyebrow">Révision du jour</span>
     <b>${n ? `${n} fiche${n > 1 ? "s" : ""} à revoir · ${Math.max(2, Math.round(n * .8))} min` : `Fait : ${done} fiche${done > 1 ? "s" : ""} revue${done > 1 ? "s" : ""}`}</b>
-    <small>${wk ? `${wk} semaine${wk > 1 ? "s" : ""} de suite avec des révisions` : "Les fiches étudiées reviennent ici le lendemain"}</small></div>
+    <small>${wk ? `${wk} semaine${wk > 1 ? "s" : ""} de suite avec des révisions` : "Les fiches étudiées reviennent ici le lendemain"}</small>${revStrip()}</div>
     ${n ? `<button class="btn sm" data-act="go" data-tab="ecole" data-sub="revision">${state.rev?.i ? "Reprendre" : "Commencer"}</button>` : ""}</div></div>`;
 }
 
