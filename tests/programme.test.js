@@ -28,7 +28,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8'), v1 = eval(
   const out = after.mus.filter(([, v, lo, hi]) => v < lo || v > hi); if (out.length) fail('muscles hors cible après : ' + JSON.stringify(out));
   if (after.s.some(x => x[3].split(" ").length > 6)) fail('plus de 6 exercices');
   const by = Object.fromEntries(after.s.map(x => [x[0], x]));
-  if (by.puissance[1] !== "Volume" || by.lutteur[1] !== "Lutteur" || by.volume[1] !== "Force" || !/squat-high-bar/.test(by.volume[3]) || !/push-press/.test(by.lutteur[3])) fail('contenu des séances');
+  if (by.puissance[1] !== "Volume" || by.lutteur[1] !== "Lutteur" || by.volume[1] !== "Force" || !/squat-high-bar:3/.test(by.volume[3]) || !/push-press:3/.test(by.lutteur[3]) || !/rowing-poitrine-appuyee:4/.test(by.puissance[3])) fail('contenu des séances');
   if (after.logs !== before.logs || after.hist !== before.hist || !after.hist) fail('historique perdu');
   if (after.card || !after.bak) fail('proposition encore là ou ancien programme non gardé');
   // la charge du squat suit son historique dans sa nouvelle séance
@@ -46,6 +46,17 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8'), v1 = eval(
   await p.evaluate(() => { delete P().prog245; persist(); go('seances'); }); await p.waitForTimeout(300);
   await p.click('[data-act="prog-see"]'); await p.waitForTimeout(200); await p.click('[data-act="prog-no"]'); await p.waitForTimeout(200);
   if (await p.locator('[data-act="prog-see"]').count()) fail('ne plus proposer');
+  // qui avait appliqué la version 1 (2.45) se voit proposer la version revue, et l'applique
+  const v2 = await p.evaluate(async () => {
+    const V1 = {puissance:"pendulum-squat:3 fente-bulgare:3 leg-curl-assis:3 rowing-poulie-assis:4 developpe-couche-halteres:4", lutteur:"push-press:4 tirage-vertical:4 face-pull:3 curl-marteau:3 adducteurs:3 cou-a-l-elastique:2", volume:"power-clean-du-sol:4 squat-high-bar:4 souleve-de-terre-roumain:3 tractions-lestees:4 cou-a-l-elastique:2"};
+    Object.entries(V1).forEach(([id, l]) => { S(id).ex = l.split(" ").map(x => { const [k, n] = x.split(":"); return exFromCat(k, {s:+n}); }); });
+    Object.assign(P(), {prog245:"on"}); delete P().progV; persist(); go('seances');
+    const card = document.querySelector('[data-act="prog-see"]')?.textContent || "";
+    progApply(); const after = sessions("salle").map(s => s.ex.map(e => e.k + ":" + e.s).join(" ")).join(" | ");
+    return {card, after, again:!!progOffer(), out:musWeek().filter(m => m.plan < m.lo || m.plan > m.hi).map(m => m.k)};
+  });
+  console.log('version revue', JSON.stringify(v2));
+  if (!/revu/.test(v2.card) || !/rowing-poitrine-appuyee:4/.test(v2.after) || !/squat-high-bar:3/.test(v2.after) || v2.again || v2.out.length) fail('passage à la version revue');
   // un nouveau venu (3 séances générées) : dans les cibles d'emblée, 6 exercices au plus, rien à proposer
   const gen = await p.evaluate(() => { const L = genSalle(3, "complete", "inter"); sessions("salle").forEach((s, i) => { s.ex = L[i].ex; }); delete P().prog245;
     return {mus:musWeek().filter(m => m.plan < m.lo || m.plan > m.hi).map(m => m.k), n:L.map(s => s.ex.length), offer:!!progOffer()}; });

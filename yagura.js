@@ -176,7 +176,7 @@ const MPAT = {explo:{cuisses:.5, arriere:.5, cou:.5}, jambes:{cuisses:1, arriere
 const MEX = {"push-press":{epaules:1, cuisses:.5, bras:.25}, "fente-bulgare":{cuisses:1, arriere:.5, adduct:.25}, "fentes-marchees":{cuisses:1, arriere:.5}, "squat-high-bar":{cuisses:1, arriere:.5, adduct:.25}, "front-squat":{cuisses:1, arriere:.25}, "adducteurs":{adduct:1}, "mollets-debout":{}, "leg-extension":{cuisses:1},
   "developpe-militaire":{epaules:1, bras:.25}, "developpe-epaules-halteres":{epaules:1, bras:.25}, "landmine-press":{epaules:1, pecs:.25, bras:.25}, "shrugs":{cou:1}, "face-pull":{epaules:1, dos:.25}, "oiseau":{epaules:1}, "rotation-externe-poulie":{epaules:.5},
   "cou-a-l-elastique":{cou:1}, "flexion-de-nuque-au-disque":{cou:1}, "zercher-carry":{cuisses:.25, gainage:.5, bras:.5, cou:.25}, "sandbag-a-l-epaule":{cuisses:.5, arriere:.5, gainage:.5, cou:.25},
-  "kettlebell-swing":{arriere:1}, "box-jump":{cuisses:.5}, "lancer-de-medecine-ball":{gainage:.5}, "extension-triceps-poulie":{bras:1}, "barre-au-front":{bras:1}, "montee-de-corde":{dos:1, bras:1}, "souleve-de-terre":{arriere:1, dos:.5, cuisses:.25}, "souleve-de-terre-trap-bar":{arriere:1, cuisses:.5, dos:.25}};
+  "kettlebell-swing":{arriere:1}, "box-jump":{cuisses:.5}, "lancer-de-medecine-ball":{gainage:.5}, "extension-triceps-poulie":{bras:1}, "rowing-poitrine-appuyee":{dos:1, bras:.5, epaules:.25}, "barre-au-front":{bras:1}, "montee-de-corde":{dos:1, bras:1}, "souleve-de-terre":{arriere:1, dos:.5, cuisses:.25}, "souleve-de-terre-trap-bar":{arriere:1, cuisses:.5, dos:.25}};
 const exMus = ex => MEX[ex.k] || MPAT[catEx(ex.k)?.g || ex.g] || {};
 function musWeek(mon = mondayOf(today())){
   const end = addDays(mon, 6), plan = {}, done = {}, add = (o, m, v) => o[m] = (o[m] || 0) + v;
@@ -208,16 +208,18 @@ function progPlan(){
 }
 /* Séries par muscle avec un plan donné, sans rien enregistrer */
 function progMus(plan){ const keep = plan.map(x => [x.s.ex, x.s.name]); plan.forEach(x => { x.s.ex = x.ex; }); try { return musWeek(); } finally { plan.forEach((x, i) => { x.s.ex = keep[i][0]; }); } }
+/* Version du programme proposé : quand elle change, qui avait appliqué l'ancienne se voit proposer la nouvelle. */
+const PROG_V = 2;
 function progOffer(){
-  const p = P(); if (p.prog245 || (p.equip && p.equip !== "complete")) return null;
+  const p = P(); if (p.prog245 === "no" || (p.prog245 && p.progV === PROG_V) || (p.equip && p.equip !== "complete")) return null;
   const L = sessions("salle"); if (L.length !== 3) return null;
-  const off = musWeek().filter(m => m.plan < m.lo || m.plan > m.hi);
-  if (!off.length && L.every(s => s.ex.length <= 6)) return null;
+  const off = musWeek().filter(m => m.plan < m.lo || m.plan > m.hi), upd = p.prog245 === "on";
+  if (!upd && !off.length && L.every(s => s.ex.length <= 6)) return null;
   const plan = progPlan(); if (!plan || plan.every(x => x.ex.map(e => e.k).join() === x.s.ex.map(e => e.k).join())) return null;
-  return {off, plan};
+  return {off, plan, upd};
 }
 function progCard(){ const o = progOffer(); if (!o) return "";
-  return `<button class="card ec-last" data-act="prog-see"><span class="ec-th">${I.salle}</span><span><span class="eyebrow">Yagura</span><b>Programme rééquilibré pour le grappling</b><small>${o.off.length ? `${o.off.length} muscle${o.off.length > 1 ? "s" : ""} hors de sa cible aujourd'hui` : "Séances trop longues"} · 3 séances de 5 ou 6 exercices</small></span>${I.chev}</button>`; }
+  return `<button class="card ec-last" data-act="prog-see"><span class="ec-th">${I.salle}</span><span><span class="eyebrow">Yagura</span><b>${o.upd ? "Programme revu avec les études" : "Programme rééquilibré pour le grappling"}</b><small>${o.upd ? "Plus de dos, rowing appuyé, séance de force allégée" : o.off.length ? `${o.off.length} muscle${o.off.length > 1 ? "s" : ""} hors de sa cible aujourd'hui` : "Séances trop longues"} · 3 séances de 5 ou 6 exercices</small></span>${I.chev}</button>`; }
 function progSheet(){
   const o = progOffer(); if (!o) return;
   const A = musWeek(), B = progMus(o.plan), fr = v => String(v).replace(".", ","), tag = m => m.plan < m.lo ? "sous" : m.plan > m.hi ? "au-dessus" : "ok";
@@ -233,12 +235,12 @@ function progApply(){
   const o = progOffer(); if (!o) return; const p = P();
   p.progBak = {at:today(), s:o.plan.map(x => ({id:x.s.id, name:x.s.name, dur:x.s.dur, ex:JSON.parse(JSON.stringify(x.s.ex))}))};
   o.plan.forEach(x => { x.s.name = x.name; x.s.ex = x.ex; x.s.dur = 60; });
-  p.prog245 = "on"; persist(); closeSheet(); render();
+  p.prog245 = "on"; p.progV = PROG_V; persist(); closeSheet(); render();
   toast("Programme appliqué.", "Annuler", progUndo, 9000);
 }
 function progUndo(){ const p = P(), b = p.progBak; if (!b) return;
   b.s.forEach(o => { const s = S(o.id); if (s) Object.assign(s, {name:o.name, dur:o.dur, ex:o.ex}); });
-  delete p.progBak; p.prog245 = "undone"; persist(); render(); toast("Ancien programme remis.");
+  delete p.progBak; p.prog245 = "undone"; p.progV = PROG_V; persist(); render(); toast("Ancien programme remis.");
 }
 function ygPlus(sid){ if (wday() !== today()) return null; const d = ygDecisions().find(z => z.type === "plus" && z.sid === sid && z.on); return d ? d.exk : null; }
 

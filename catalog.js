@@ -51,6 +51,7 @@ const EX = [
  X("tire","Rowing barre",{bar:1,r:[8,10],rest:120,eq:"barre",cue:"Buste penché à 45°, dos plat, barre vers le nombril, omoplates serrées."}),
  X("tire","Rowing haltère",{load:"hal",step:2,r:[8,12],rest:90,eq:"halteres",cue:"Une main et un genou sur le banc. Tire le coude vers la hanche, sans tourner le buste."}),
  X("tire","Rowing poulie assis",{step:5,r:[8,12],rest:120,eq:"poulie",cue:"Buste droit, poignée vers le bas du ventre, omoplates serrées 1 s."}),
+ X("tire","Rowing poitrine appuyée",{step:2.5,r:[8,12],rest:120,eq:"machine",cue:"Poitrine collée au support (machine, T-bar ou haltères sur banc incliné) : le bas du dos ne travaille pas, il garde ses forces pour le tapis. Coudes vers les hanches, omoplates serrées 1 s en haut."}),
  X("tire","Tirage vertical",{step:5,r:[8,12],rest:90,eq:"poulie",cue:"Poitrine sortie, tire la barre vers le haut des pecs avec les coudes, sans balancer."}),
  X("tire","Rowing inversé",{load:"aucune",r:[8,15],rest:90,eq:"pdc",cue:"Sous une barre basse, corps droit, poitrine vers la barre. Plus les pieds sont loin, plus c'est dur."}),
  X("tire","Montée de corde",{load:"aucune",s:4,r:[1,3],rir:[1,2],rest:120,eq:"autre",cue:"Bras seulement ou avec les jambes. Excellent pour le grip des sports de préhension."}),
@@ -170,7 +171,8 @@ const SLOT = {
  explo3:  {complete:["power-clean-du-sol","hang-power-clean"], basique:["kettlebell-swing","jump-squat-halteres"], maison:["jump-squat-halteres","box-jump"]},
  lunge:   {complete:["fente-bulgare","step-up"], basique:["fente-bulgare","step-up"], maison:["fente-bulgare","step-up"]},
  vpull2:  {complete:["tirage-vertical","tractions"], basique:["tirage-vertical","tractions"], maison:["tractions","rowing-inverse"]},
- hpull2:  {complete:["rowing-poulie-assis","rowing-haltere"], basique:["rowing-haltere"], maison:["rowing-haltere","rowing-inverse"]},
+ hpull2:  {complete:["rowing-poitrine-appuyee","rowing-poulie-assis","rowing-haltere"], basique:["rowing-haltere"], maison:["rowing-haltere","rowing-inverse"]},
+ tri:     {complete:["extension-triceps-poulie","barre-au-front"], basique:["extension-triceps-poulie"], maison:["pompes"]},
  rear:    {complete:["face-pull","oiseau"], basique:["oiseau"], maison:["oiseau"]},
  arms2:   {complete:["curl-marteau","curl-barre-ez"], basique:["curl-marteau","curl-halteres"], maison:["curl-marteau"]}
 };
@@ -180,10 +182,11 @@ const TEMPLATES = {
     {name:"Athlète", slots:["explo","hinge","hpull","vpush","adduct","carry","neck"]}],
  /* (2.45) Trois séances autour de quatre entraînements de tapis : séries par muscle dans les cibles de Yagura, 5 ou 6 exercices.
     Dans l'ordre de la semaine : volume en machines, puis haut du corps léger (souvent un jour de tapis), puis la séance lourde avant le repos.
-    « emplacement:n » fixe le nombre de séries. */
- 3:[{name:"Volume", slots:["squat2:3","lunge","hinge2:3","hpull2:4","hpush"]},
-    {name:"Lutteur", slots:["explo2","vpull2:4","rear","arms2","adduct","neck"]},
-    {name:"Force", slots:["explo3:4","squat","hinge","vpull","neck"]}],
+    « emplacement:n » fixe le nombre de séries, « emplacement:n:a-b » aussi les répétitions.
+    (2.46) Version revue avec la littérature : dos ~12 séries, cuisses ~9-10, une seule poussée lourde, pas de shrugs, force à 3 séries. */
+ 3:[{name:"Volume", slots:["squat2:3","lunge:3","hinge2:3","hpull2:4","hpush:4:8-10","neck"]},
+    {name:"Lutteur", slots:["explo2:3","vpull2:3","rear:3","arms2:3","adduct:3"]},
+    {name:"Force", slots:["explo3:3","squat:3:5-6","hinge:3","vpull:4","tri:2","neck"]}],
  4:[{name:"Bas · force", slots:["explo","squat","hinge2","adduct","core","neck"]},
     {name:"Haut · force", slots:["vpull","hpush","hpull","vpush","grip"]},
     {name:"Bas · puissance", slots:["explo","hinge","squat2","carry","neck"]},
