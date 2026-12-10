@@ -47,7 +47,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (sc.length < 6) fail('rappels non programmés');
   // bilan du matin prérempli : on complète, Yagura voit la montre
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(200);
-  const lab = await p.textContent('.ck-sl .ck-l small'); console.log('bilan :', lab); if (!/montre/.test(lab)) fail('mention montre');
+  const lab = await p.textContent('.ck-q .ck-l small'); console.log('bilan :', lab); if (!/montre/.test(lab)) fail('mention montre');
   for (const [f, v] of [['forme', 3]]) await p.click(`[data-act="ck"][data-f="${f}"][data-v="${v}"]`);
   await p.waitForTimeout(300);
   const yg = await p.evaluate(() => ygState().sig.A.map(a => a.k)); console.log('Yagura fond', yg.join(',')); if (!yg.includes('montre')) fail('signal montre absent');

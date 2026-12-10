@@ -27,12 +27,8 @@ function renderFiche(id, i){
   view().innerHTML = backTo("ecole", esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n), "video:" + v.id) + `
     <header class="top fiche-h" style="padding-top:2px"><div><div class="eyebrow">${c.chap ? esc(c.chap) + " · " : ""}Fiche ${i + 1} sur ${v.ch.length} · ${mmss(s)} à ${mmss(e)}</div><h1>${esc(c.n)}</h1></div>
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
-    ${has ? "" : vLocalCard(v)}
+    ${has ? "" : vLocalCard(v, true)}
     ${v.chk ? `<div class="note fk-chk">Vérification automatique en cours : des détails peuvent encore être retirés. Le quiz attend la fin.</div>` : ""}
-    <div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
-      <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>
-      <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${typeof memText === "function" && memText(k) ? esc(memText(k)) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
-      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]], `data-k="${esc(k)}"`)}</div></div>
     ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
     ${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "")}
     ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
@@ -46,9 +42,13 @@ function renderFiche(id, i){
     ${sec("Enchaînements", li(c.next))}
     ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
       <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
+    <section class="fs fk-me"><h2>Où tu en es</h2><div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
+      <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>
+      <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${typeof memText === "function" && memText(k) ? esc(memText(k)) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
+      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]], `data-k="${esc(k)}"`)}</div></div></section>
+    <section class="fs"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
     ${c.retire?.length ? `<details class="fs fk-ret"><summary>Retiré par la vérification (${c.retire.length})</summary><ul class="fs-l">${c.retire.map(([tx, t, r]) => `<li><s>${esc(tx)}</s>${r ? ` <small>${esc(r)}</small>` : ""}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul></details>` : ""}
     ${fkHist(x)}
-    <section class="fs"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
     <div class="fk-nav">${i > 0 ? `<button class="btn sec" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i - 1}">${I.back}<span>${esc(v.ch[i - 1].n)}</span></button>` : "<span></span>"}
       ${i < v.ch.length - 1 ? `<button class="btn sec nx" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i + 1}"><span>${esc(v.ch[i + 1].n)}</span>${I.chev}</button>` : "<span></span>"}</div>
     <div class="grid2 fk-tools"><button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:${i}">${I.pencil}Corriger</button>${v.raw ? `<button class="btn sm sec" data-act="fk-src" data-k="${v.id}" data-v="${i}">${I.info}Voir la source</button>` : `<button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Fiche après</button>`}</div>
@@ -262,7 +262,7 @@ function fkHist(x){
   if (!L.length) return "";
   return `<details class="fs fk-hist"><summary>Historique · ${L.length}</summary><ul>${L.slice(0, 20).map(([d, t]) => `<li><span>${esc(fmtDate(d, {day:"numeric", month:"short"}))}</span>${esc(t)}</li>`).join("")}</ul></details>`;
 }
-/* Dans Mes vidéos : les favoris de tous les cours, et les fiches étudiées récemment */
+/* Dans l'École : les favoris de tous les cours, et les fiches étudiées récemment */
 function vkQuick(){
   if (typeof vSync === "function") vSync();
   const A = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));

@@ -1,0 +1,111 @@
+// Ergonomie (2.44) : cibles de 44 px, retour au toucher, feuille tirée vers le bas, retour par le bord gauche (app installée),
+// sommeil entièrement visible, ligne d'aliment touchable, fiche : contenu d'abord, puis « Où tu en es »
+const { chromium, devices } = require('playwright');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-G';
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
+(async () => {
+  const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
+  const mk = async standalone => {
+    const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris', reducedMotion:'reduce' });
+    await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
+    if (standalone) await ctx.addInitScript(`Object.defineProperty(navigator, 'standalone', {get:() => true});`);
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
+    await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; });
+    return p;
+  };
+  /* Un doigt qui glisse d'un point à un autre, en touches réelles (touchstart, touchmove, touchend) */
+  const drag = (p, x0, y0, x1, y1, steps = 8, ms = 12) => p.evaluate(async ([x0, y0, x1, y1, steps, ms]) => {
+    const el = document.elementFromPoint(x0, y0), T = (x, y) => new Touch({identifier:7, target:el, clientX:x, clientY:y});
+    el.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, touches:[T(x0, y0)], changedTouches:[T(x0, y0)]}));
+    for (let i = 1; i <= steps; i++) { const x = x0 + (x1 - x0) * i / steps, y = y0 + (y1 - y0) * i / steps; await new Promise(r => setTimeout(r, ms)); el.dispatchEvent(new TouchEvent('touchmove', {bubbles:true, touches:[T(x, y)], changedTouches:[T(x, y)]})); }
+    el.dispatchEvent(new TouchEvent('touchend', {bubbles:true, touches:[], changedTouches:[T(x1, y1)]}));
+  }, [x0, y0, x1, y1, steps, ms]);
+  const ov = async (p, n) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) fail('débordement ' + n); };
+
+  const p = await mk(true);
+  // Aujourd'hui : les neuf durées de sommeil sont visibles dans la carte, 44 px, sur la même grille que la forme
+  const ck = await p.evaluate(() => { const card = document.querySelector('.ck-grid').closest('.card').getBoundingClientRect();
+    const S = [...document.querySelectorAll('[data-f="sleepH"]')].map(b => b.getBoundingClientRect()), F = [...document.querySelectorAll('[data-f="forme"]')].map(b => b.getBoundingClientRect());
+    return {n:S.length, inside:S.every(r => r.left >= card.left && r.right <= card.right + .5), h:Math.min(...S.map(r => r.height), ...F.map(r => r.height)), col:Math.abs(S[0].left - F[0].left) < 1 && Math.abs(S[4].right - F[4].right) < 1}; });
+  console.log('sommeil', JSON.stringify(ck)); if (ck.n !== 9 || !ck.inside || ck.h < 44 || !ck.col) fail('sommeil : tout visible, 44 px, aligné sur la forme');
+  await p.locator('.ck-grid').first().screenshot({path:OUT + '0-matin.png'});
+  // cibles : contrôles segmentés, puces et boutons ronds de l'écran Profil › Mon profil
+  await p.evaluate(() => go('profil', 'moi')); await p.waitForTimeout(300); await ov(p, 'mon profil');
+  const sz = await p.evaluate(() => ({seg:Math.min(...[...document.querySelectorAll('.seg button')].map(b => b.getBoundingClientRect().height)), chip:Math.min(...[...document.querySelectorAll('.chip:not(.static)')].map(b => b.getBoundingClientRect().height)),
+    t:[...document.querySelectorAll('[data-act="pf-classStart"],[data-act="pf-nClassEnd"]')].map(b => Math.round(b.getBoundingClientRect().height))}));
+  console.log('tailles', JSON.stringify(sz)); if (sz.seg < 44 || sz.chip < 40) fail('cibles trop petites');
+  if (sz.t.some(h => h > 46)) fail('heure coupée sur deux lignes');
+  // retour au toucher : allumé après un instant, éteint dès que le doigt glisse (défilement)
+  await p.evaluate(() => go('profil')); await p.waitForTimeout(300);
+  const pr = await p.evaluate(async () => { const el = document.querySelector('.li'), r = el.getBoundingClientRect(), T = (x, y) => new Touch({identifier:3, target:el, clientX:x, clientY:y});
+    el.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, touches:[T(r.left + 40, r.top + 20)], changedTouches:[T(r.left + 40, r.top + 20)]}));
+    const a = el.classList.contains('prs'); await new Promise(o => setTimeout(o, 120)); const on = el.classList.contains('prs'), bg = getComputedStyle(el).backgroundImage;
+    el.dispatchEvent(new TouchEvent('touchmove', {bubbles:true, touches:[T(r.left + 40, r.top + 45)], changedTouches:[T(r.left + 40, r.top + 45)]}));
+    const off = !el.classList.contains('prs'); el.dispatchEvent(new TouchEvent('touchend', {bubbles:true, touches:[], changedTouches:[T(r.left + 40, r.top + 45)]}));
+    return {a, on, bg:bg !== 'none', off}; });
+  console.log('appui', JSON.stringify(pr)); if (pr.a || !pr.on || !pr.bg || !pr.off) fail('retour au toucher');
+  // retour par le bord gauche (app installée) : Profil › Mon profil → Profil ; un petit geste ne fait rien
+  await p.evaluate(() => go('profil', 'moi')); await p.waitForTimeout(300);
+  await drag(p, 6, 420, 50, 424); await p.waitForTimeout(400);
+  if (await p.evaluate(() => state.sub) !== 'moi') fail('petit geste : retour inattendu');
+  await drag(p, 6, 420, 230, 426); await p.waitForTimeout(500);
+  const back = await p.evaluate(() => ({sub:state.sub, tf:document.getElementById('view').style.transform}));
+  console.log('bord gauche', JSON.stringify(back)); if (back.sub !== null || back.tf) fail('retour par le bord gauche');
+  // le bord gauche part d'une ligne qu'on peut glisser pour supprimer (douleurs) : le retour passe quand même, rien n'est supprimé
+  await p.evaluate(() => { (DB.pains ||= []).push({id:"pain-t", zone:"genou", side:"gauche", start:today(), end:null, lv:{[today()]:3}}); persist(); go('profil', 'corps'); }); await p.waitForTimeout(400);
+  const rowY = await p.evaluate(() => { const r = document.querySelector('.sw .li').getBoundingClientRect(); return r.top + r.height / 2; });
+  if (!await p.evaluate(y => !!document.elementFromPoint(20, y).closest('.sw'), rowY)) fail('la ligne ne touche pas le bord');
+  await drag(p, 20, rowY, 240, rowY + 4); await p.waitForTimeout(500);
+  const pn = await p.evaluate(() => ({sub:state.sub, n:DB.pains.length}));
+  console.log('bord gauche sur une ligne', JSON.stringify(pn)); if (pn.sub !== null || pn.n !== 1) fail('retour depuis une ligne glissable');
+  // une fiche : retour au cours ; glisser au milieu de l'écran ne revient pas en arrière
+  await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:2')); await p.waitForTimeout(400);
+  await drag(p, 200, 420, 380, 426); await p.waitForTimeout(400);
+  if (await p.evaluate(() => state.sub) !== 'fiche:olivarez-outside:2') fail('glisser hors du bord : retour inattendu');
+  // fiche : le contenu d'abord, puis « Où tu en es » et la note ; la vidéo absente tient sur une ligne
+  const fk = await p.evaluate(() => { const H = [...document.querySelectorAll('.fs > h2')].map(h => h.textContent); const mini = document.querySelector('.vloc-mini'); return {H, mini:mini ? Math.round(mini.getBoundingClientRect().height) : 0, file:!!document.querySelector('.vloc-mini input[data-vfile]')}; });
+  console.log('fiche', JSON.stringify(fk));
+  if (fk.H[0] !== 'Objectif' || fk.H.indexOf('Où tu en es') < fk.H.indexOf('Étapes et détails') || fk.H.indexOf('Ma note') !== fk.H.indexOf('Où tu en es') + 1) fail('ordre de la fiche');
+  if (!fk.mini || fk.mini > 110 || !fk.file) fail('carte vidéo compacte');
+  await drag(p, 6, 420, 230, 426); await p.waitForTimeout(500);
+  if (await p.evaluate(() => state.sub) !== 'video:olivarez-outside') fail('retour de la fiche au cours');
+  // feuille : tirée vers le bas, elle se ferme ; un petit geste la laisse
+  await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(400);
+  let g = await p.locator('.sheet .grab').boundingBox();
+  await drag(p, 195, g.y + 30, 195, g.y + 60); await p.waitForTimeout(400);
+  if (!await p.locator('#scrim').count()) fail('petit geste : feuille fermée');
+  if (await p.evaluate(() => document.querySelector('.sheet').style.transform)) fail('feuille pas revenue en place');
+  g = await p.locator('.sheet .grab').boundingBox();
+  await drag(p, 195, g.y + 30, 195, g.y + 260); await p.waitForTimeout(500);
+  if (await p.locator('#scrim').count()) fail('feuille tirée vers le bas : pas fermée');
+  // feuille défilée : glisser vers le bas fait défiler, ne ferme pas
+  await p.evaluate(() => openSheet('<h2>Longue</h2>' + '<p>ligne</p>'.repeat(80))); await p.waitForTimeout(300);
+  await p.evaluate(() => { document.querySelector('.sheet').scrollTop = 300; });
+  await drag(p, 195, 500, 195, 760); await p.waitForTimeout(400);
+  if (!await p.locator('#scrim').count()) fail('feuille défilée fermée par erreur');
+  await p.evaluate(() => closeSheet());
+  // Nutrition : la ligne entière d'un aliment ouvre l'échange
+  await p.evaluate(() => go('nutrition')); await p.waitForTimeout(400); await ov(p, 'nutrition');
+  const row = p.locator('.meal-sw').first(), rb = await row.boundingBox();
+  console.log('ligne aliment', Math.round(rb.width), 'x', Math.round(rb.height)); if (rb.width < 300 || rb.height < 40) fail('ligne d\'aliment');
+  await p.mouse.click(rb.x + 60, rb.y + rb.height / 2); await p.waitForTimeout(300);
+  if (!await p.locator('[data-act="n-swap-go"]').count()) fail('échange par la ligne');
+  await p.evaluate(() => closeSheet());
+  // Séance : les réglages tiennent sur deux rangées
+  await p.evaluate(() => go('seances', 'puissance')); await p.waitForTimeout(400); await ov(p, 'séance');
+  const rows = await p.evaluate(() => new Set([...document.querySelectorAll('[data-act="q-mode"],[data-act="express"],[data-act="forme"]')].map(b => Math.round(b.getBoundingClientRect().top))).size);
+  console.log('rangées de réglages', rows); if (rows !== 2) fail('réglages de séance');
+  await p.screenshot({path:OUT + '1-seance.png'});
+  // École : « Ajouter » est un vrai bouton, « Mes techniques » une ligne
+  await p.evaluate(() => go('ecole')); await p.waitForTimeout(300); await ov(p, 'école');
+  const ec = await p.evaluate(() => ({add:Math.round(document.querySelector('.h2row [data-act="c-add"]').getBoundingClientRect().height), tech:!!document.querySelector('.li[data-sub="techniques"]')}));
+  if (ec.add < 40 || !ec.tech) fail('école ' + JSON.stringify(ec));
+  // Safari (pas installée) : le bord gauche appartient au navigateur, l'app ne fait rien
+  const q = await mk(false);
+  await q.evaluate(() => go('profil', 'moi')); await q.waitForTimeout(300);
+  await drag(q, 6, 420, 230, 426); await q.waitForTimeout(500);
+  if (await q.evaluate(() => state.sub) !== 'moi') fail('Safari : geste du navigateur intercepté');
+  console.log(errs.length ? errs.join('\n') : 'OK');
+  await b.close(); process.exitCode = errs.length ? 1 : 0;
+})();

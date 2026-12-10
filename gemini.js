@@ -657,7 +657,7 @@ function gTick(){
 setInterval(gTick, 1000);
 function renderAnalyse(){
   const J = gJob(), B = backTo("ecole", "École");
-  if (!J) { view().innerHTML = B + H("Aucune analyse en cours", "Colle un lien YouTube ou choisis une vidéo : École › Ajouter un cours."); return; }
+  if (!J) { view().innerHTML = B + H("Aucune analyse en cours", "Ajoute un cours : un lien YouTube suffit, ou une vidéo de ton téléphone.") + `<button class="btn block" style="margin-top:8px" data-act="c-add">${I.add}Ajouter un cours</button>`; return; }
   if (!gState.busy && !gState.err) setTimeout(gRun, 0);
   const S = gSteps(J), sig = JSON.stringify([S, !!gState.err]), ic = {done:I.check, err:I.close || "×", run:'<i class="ga-spin"></i>', todo:'<i class="ga-dot"></i>'};
   view().innerHTML = B + H("Analyse du cours", J.draft ? esc(J.draft.n) : J.yt ? "Vidéo YouTube" : esc(J.name || "Fichier vidéo")) + `

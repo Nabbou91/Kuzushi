@@ -59,10 +59,10 @@ function renderRevision(){
   if (R.i >= R.keys.length) {
     const Q = revQueue(addDays(today(), 1)), nx = allFiches().map(z => srDue(z.k)).filter(d => d && d > today()).sort()[0];
     const c = g => R.res.filter(x => x === g).length;
-    view().innerHTML = B + H(R.keys.length ? "Révision terminée" : "Rien à revoir", R.keys.length ? `${R.keys.length} fiche${R.keys.length > 1 ? "s" : ""} revue${R.keys.length > 1 ? "s" : ""} : ${c(2)} facile${c(2) > 1 ? "s" : ""}, ${c(1)} moyenne${c(1) > 1 ? "s" : ""}, ${c(0)} difficile${c(0) > 1 ? "s" : ""}.` : "Étudie une fiche dans Mes vidéos : elle reviendra ici le lendemain.") + `
+    view().innerHTML = B + H(R.keys.length ? "Révision terminée" : "Rien à revoir", R.keys.length ? `${R.keys.length} fiche${R.keys.length > 1 ? "s" : ""} revue${R.keys.length > 1 ? "s" : ""} : ${c(2)} facile${c(2) > 1 ? "s" : ""}, ${c(1)} moyenne${c(1) > 1 ? "s" : ""}, ${c(0)} difficile${c(0) > 1 ? "s" : ""}.` : "Étudie une fiche d'un de tes cours : elle reviendra ici le lendemain.") + `
       <div class="card"><div class="kv"><div><span>Demain</span><b>${Q.length} fiche${Q.length > 1 ? "s" : ""}</b></div><div><span>Prochaine révision</span><b>${nx ? esc(fmtDate(nx, {weekday:"long", day:"numeric", month:"long"})) : "aucune prévue"}</b></div><div><span>Semaines de suite</span><b>${revWeeks()}</b></div></div></div>
       ${c(0) ? `<p class="small" style="margin-top:12px">Les fiches difficiles reviennent demain. Revois leur extrait en boucle d'ici là.</p>` : ""}
-      <button class="btn block" style="margin-top:14px" data-act="tab" data-tab="ecole">École</button>`;
+      <button class="btn block" style="margin-top:14px" data-act="tab" data-tab="ecole">Retour à l'École</button>`;
     return;
   }
   const z = allFiches().find(f => f.k === R.keys[R.i]); if (!z) { R.i++; return renderRevision(); }

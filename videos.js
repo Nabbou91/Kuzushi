@@ -127,12 +127,12 @@ function renderVideos(){
     ${last ? `<button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${last.v.id}:${last.i}"><span class="ec-th">${capUrl[last.k] ? `<img src="${capUrl[last.k]}" alt="">` : I.play}</span><span><span class="eyebrow">Reprendre</span><b>${esc(last.c.n)}</b><small>${esc(last.v.n)} · fiche ${last.i + 1} sur ${last.v.ch.length}</small></span>${I.chev}</button>` : ""}
     <button class="card qz-card" data-act="qz-open"><span class="ec-th">${I.check}</span><span><span class="eyebrow">Quiz</span><b>Valider tes fiches</b><small>Questions à choix, quand tu veux</small></span>${I.chev}</button>
     ${VT() ? vtCard(today()) || `<div class="card vt"><span class="eyebrow">À tester au prochain cours</span><p class="vt-t">${esc(vidOf(VT().v)?.ch[VT().c]?.test || "")}</p></div>` : ""}
-    <section class="sec"><div class="h2row"><h2>Mes cours</h2><button class="linkbtn" data-act="c-add">Ajouter</button></div>
+    <section class="sec"><div class="h2row"><h2>Mes cours</h2><button class="btn sm sec" data-act="c-add">${I.add}Ajouter</button></div>
     <div class="ec-list">${VIDEOS.map(v => { const g = prog(v); return `<button class="card ec-c" data-act="go" data-tab="ecole" data-sub="video:${v.id}"><span class="ec-th">${thumb(v)}</span><span class="ec-b"><b>${esc(v.n)}</b><small>${esc(v.a)} · ${Math.round(v.dur / 60)} min · ${g.n} fiches${v.disc ? " · " + esc(v.disc) : ""}</small>
       <span class="ec-p"><i style="--p:${g.n ? g.seen / g.n : 0}"></i></span><small>${g.seen ? `${g.seen} étudiée${g.seen > 1 ? "s" : ""}${g.m ? ` · ${g.m} maîtrisée${g.m > 1 ? "s" : ""}` : ""}` : "Pas encore commencé"}</small></span></button>`; }).join("")}</div></section>
+    ${VIDEOS.some(v => v.local) ? "" : `<p class="small" style="margin-top:10px">Un lien YouTube suffit pour ajouter un cours : Gemini en tire les fiches, gratuitement. Une vidéo Bilibili ou un fichier passent aussi.</p>`}
     ${typeof vkQuick === "function" ? vkQuick() : ""}
-    <div class="grid2" style="margin-top:16px"><button class="btn sec" data-act="c-add">${I.add}Ajouter un cours</button><button class="btn sec" data-act="go" data-tab="ecole" data-sub="techniques">${I.rules}Mes techniques</button></div>
-    <p class="small" style="margin-top:8px">Un lien YouTube suffit ; une vidéo Bilibili ou un fichier passent aussi par Gemini. Gratuit, la vidéo reste sur ton téléphone.</p>`;
+    <section class="sec"><div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="techniques"><span class="ic" style="--k:var(--tapis)">${I.rules}</span><span><b>Mes techniques</b><span>Ce que tu apprends au cours, rangé par position</span></span><span class="chev">${I.chev}</span></button></div></section>`;
   VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); });
 }
 function renderVideo(id){
@@ -176,12 +176,13 @@ async function vBlob(id){ if (vMem[id]) return vMem[id]; try { const b = await V
 async function vLocalCheck(id){ const b = await vBlob(id), had = vInfo[id]; vInfo[id] = b ? {size:b.size, saved:!vMem[id]?.temp} : null;
   if (JSON.stringify(had) !== JSON.stringify(vInfo[id]) && (state.sub || "").includes(":" + id)) render(); }
 const mb = n => n >= 1e9 ? f1(n / 1e9) + " Go" : Math.round(n / 1e6) + " Mo";
-function vLocalCard(v){
-  const inf = vInfo[v.id];
-  return `<div class="card vloc">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ce téléphone</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
+function vLocalCard(v, mini){
+  const inf = vInfo[v.id]; mini = mini && !inf && !v.yt;
+  return `<div class="card vloc${mini ? " vloc-mini" : ""}">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ce téléphone</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
       <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo du téléphone</button>`
     : v.yt ? `<b>Lecture depuis YouTube</b><small>Les extraits se lisent dans l'app, avec une connexion. Pour regarder hors ligne : si le fichier de cette vidéo est sur ton téléphone, choisis-le ici, il prendra le relais.</small>
       <label class="btn sm sec block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`
+    : mini ? `<div><b>Vidéo absente du téléphone</b><small>Choisis-la une fois pour voir l'extrait ici.</small></div><label class="btn sm sec">${I.add}Choisir<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`
     : `<b>Regarder dans l'app</b><small>Mets le fichier de la vidéo dans Fichiers (depuis ton ordinateur, ou par AirDrop depuis un partenaire qui l'a déjà), puis choisis-le ici une fois. Il reste sur ce téléphone.</small>
       <label class="btn sm block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`}</div>`;
 }

@@ -195,17 +195,17 @@ const qtyShort = (k, q) => { const f = FOODS[k]; return f.px ? `${q} ×` : f.u ?
 function mealsCard(){
   const now = new Date().getDay(), dow = state.ndow ?? now, D = mealPlan(dow), r = x => Math.round(x), ed = !!state.mEdit;
   const ok = Math.abs(D.tot.kcal - D.T.k) <= 120;
-  return `<section class="sec"><div class="h2row"><h2>Ta journée en assiettes</h2><span class="row" style="gap:14px">${ed ? "" : `<button class="linkbtn" data-act="n-courses">Courses</button>`}<button class="linkbtn" data-act="n-edit">${ed ? "Terminé" : "Modifier"}</button></span></div>
+  return `<section class="sec"><div class="h2row"><h2>Ta journée en assiettes</h2>${ed ? `<button class="btn sm" data-act="n-edit">Terminé</button>` : `<span class="h2acts"><button class="ibtn" data-act="n-courses" aria-label="Liste de courses">${I.cart}</button><button class="ibtn" data-act="n-edit" aria-label="Modifier les repas">${I.pencil}</button></span>`}</div>
     <div class="ndays" role="group" aria-label="Jour">${ORDER.map(d => `<button data-act="n-dow" data-v="${d}" aria-pressed="${d === dow}"${d === now ? ' class="td"' : ""}>${DAYN[d].slice(0, 3)}</button>`).join("")}</div>
     <div class="card meals">${D.M.filter(m => ed || m.it.length).map(m => `<div class="meal"><div class="meal-h"><div><b>${m.n}</b>${m.h ? `<small>${esc(m.h)}</small>` : ""}</div><span>${n0(m.tot.kcal)} kcal · ${r(m.tot.p)} g prot.</span></div>
       <ul>${m.it.map(i => { const nm = esc(FOODS[i.k].u ? (i.q > 1 ? FOODS[i.k].us : FOODS[i.k].u) : FOODS[i.k].n) + (FOODS[i.k].cru ? '<small> cru</small>' : "");
         if (ed && m.id !== "shk") return `<li><button class="meal-ed" data-act="n-it" data-v="${m.id}.${i.base}"><span class="q">${esc(qtyShort(i.k, i.q))}</span><span class="f">${nm}</span><small class="md">${i.st ? "auto" : "fixe"}</small>${I.chev}</button></li>`;
-        return `<li><span class="q">${esc(qtyShort(i.k, i.q))}</span><span class="f">${nm}</span>${groupOf(i.k) ? `<button class="sw" data-act="n-swap" data-v="${m.id}.${i.base}" aria-label="Changer ${esc(FOODS[i.k].n)}">${I.swap}</button>` : ""}</li>`; }).join("")}</ul>
+        return groupOf(i.k) ? `<li><button class="meal-sw" data-act="n-swap" data-v="${m.id}.${i.base}" aria-label="Changer ${esc(FOODS[i.k].n)}"><span class="q">${esc(qtyShort(i.k, i.q))}</span><span class="f">${nm}</span><i class="msw">${I.swap}</i></button></li>` : `<li><span class="q">${esc(qtyShort(i.k, i.q))}</span><span class="f">${nm}</span></li>`; }).join("")}</ul>
       ${ed && m.id !== "shk" ? `<button class="linkbtn meal-add" data-act="n-add" data-v="${m.id}">${I.add} Ajouter un aliment</button>` : ""}
       ${m.id === "col" && D.comb && !ed && !D.M.some(z => z.id === "shk") ? `<p class="small nshake">Pas faim ? Garde au moins les fruits : ce sont les glucides qui comptent avant le cours. Pas de gras ici, il reste sur l'estomac en sparring.</p>` : ""}</div>`).join("")}
       <div class="meal-t"><span>Total</span><b>${n0(D.tot.kcal)} kcal</b><span>${r(D.tot.p)} g prot. · ${r(D.tot.g)} g gluc. · ${r(D.tot.l)} g lip.</span></div>
       ${ok ? "" : `<p class="small" style="margin:8px 0 0;color:var(--warn-ink)">Écart de ${n0(D.tot.kcal - D.T.k)} kcal avec ta cible : les portions sont au maximum. Ajoute le shake ou un fruit sec.</p>`}
-      <p class="small" style="margin:8px 0 0">${ed ? `Touche un aliment pour fixer sa portion ou le retirer. Les portions « auto » se répartissent ce qu'il faut pour tomber sur ta cible.${P().meals ? ` <button class="linkbtn" data-act="n-reset">Revenir au modèle de départ</button>` : ""}` : "Légumes à volonté en plus, ils ne comptent presque pas. Touche ⇄ pour changer un aliment, les portions se recalculent. « Modifier » pour composer tes propres repas."}</p>
+      <p class="small" style="margin:8px 0 0">${ed ? `Touche un aliment pour fixer sa portion ou le retirer. Les portions « auto » se répartissent ce qu'il faut pour tomber sur ta cible.${P().meals ? ` <button class="linkbtn" data-act="n-reset">Revenir au modèle de départ</button>` : ""}` : "Légumes à volonté en plus, ils ne comptent presque pas. Touche un aliment pour le changer, les portions se recalculent ; le crayon, en haut, pour composer tes propres repas."}</p>
     </div></section>`;
 }
 function foodSwapSheet(key){
@@ -250,9 +250,9 @@ function measCard(){
   const L = measList(), last = L[L.length - 1], prev = L[L.length - 2], ed = state.measEdit || !L.length;
   return `<section class="sec"><div class="h2row"><h2>Mensurations</h2>${last && !ed ? `<button class="linkbtn" data-act="n-meas-edit">${measDue() ? "Prendre ce mois-ci" : "Modifier"}</button>` : ""}</div><div class="card">
     ${ed ? `<p class="small" style="margin-top:0">Une fois par mois, le matin, avec un mètre de couturière. Avec le poids, ça dit si tu prends du muscle (bras et cuisses montent) ou surtout du gras (la taille monte vite).</p>
-      <div class="grid3">${MEAS.map(([k, n, h]) => field("m-" + k, n, last && dayDiff(today(), last[0]) < 28 ? fin(last[1][k]) : "", `data-meas="${k}" inputmode="decimal" placeholder="${last ? fin(last[1][k]) : "cm"}"`, "cm")).join("")}</div>
+      <div class="grid3" style="margin-top:12px">${MEAS.map(([k, n, h]) => field("m-" + k, n, last && dayDiff(today(), last[0]) < 28 ? fin(last[1][k]) : "", `data-meas="${k}" inputmode="decimal" placeholder="${last ? fin(last[1][k]) : "–"}"`, "cm")).join("")}</div>
       <p class="small">${MEAS.map(([, n, h]) => `${n} : ${h}`).join(" · ")}.</p>
-      <button class="btn block sm" data-act="n-meas-save">Enregistrer</button>`
+      <button class="btn block sm" style="margin-top:12px" data-act="n-meas-save">Enregistrer</button>`
     : `<div class="tiles">${MEAS.map(([k, n]) => { const v = num(last[1][k]), p = prev ? num(prev[1][k]) : null, dv = v != null && p != null ? v - p : null; return `<div class="tile"><span>${n}</span><b>${v != null ? f1(v) : "–"}<small> cm</small></b>${dv != null ? `<small class="dlt">${dv >= 0 ? "+" : "−"}${f1(Math.abs(dv))}</small>` : ""}</div>`; }).join("")}</div>
       <p class="small">Le ${esc(fmtDate(last[0], {day:"numeric", month:"long"}))}${prev ? `, comparé au ${esc(fmtDate(prev[0], {day:"numeric", month:"long"}))}` : ""}.${measDue() ? " C'est le moment de les reprendre." : ""}</p>`}
   </div></section>`;

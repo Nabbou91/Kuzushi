@@ -368,12 +368,8 @@ body.onb-on .tabbar{display:none}
 .top .ibtn{background:var(--s1)}
 
 /* ---------- bilan du matin, douleurs ---------- */
-.ck-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:12px}
 .ck-l{font-weight:600;font-size:15px}
 .ck-l small{display:block;font-weight:500;font-size:12px;color:var(--ink3);min-height:1.2em}
-.ck-btns{display:flex;gap:5px}
-.ck-btns button{width:40px;height:40px;border-radius:12px;border:0;background:var(--s2);color:var(--ink);font:600 16px var(--t);font-variant-numeric:tabular-nums}
-.ck-btns button[aria-pressed=true]{background:var(--c);color:var(--on)}
 .ck-sum{margin-bottom:0}
 .ck-score{display:block;font:var(--nw) 30px/1.1 var(--d);letter-spacing:-.03em}
 .ck-score small{font-size:15px;color:var(--ink3);font-weight:500}
@@ -724,11 +720,6 @@ body[data-yg="1"] #aura{display:none}
 .yg-log{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid rgba(236,230,214,.14);display:flex;flex-direction:column;gap:14px}
 .yg-log li{position:relative}.yg-log li::before{content:"";position:absolute;left:-19px;top:5px;width:9px;height:9px;border-radius:50%;background:#5a5f75}.yg-log li:first-child::before{background:#f2a64e}
 .yg-log span{font:600 12px var(--t);color:#b9b3a3;text-transform:uppercase;letter-spacing:.03em}.yg-log p{margin:2px 0 0;font-size:15px;line-height:1.4}
-.ck-sl{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-.ck-hrs{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
-.ck-hrs::-webkit-scrollbar{display:none}
-.ck-hrs button{flex:0 0 auto;min-width:44px;height:40px;padding:0 8px;border-radius:12px;border:0;background:var(--s2);color:var(--ink);font:600 15px var(--t);font-variant-numeric:tabular-nums}
-.ck-hrs button[aria-pressed=true]{background:var(--c);color:var(--on)}
 
 /* Ordre des séances d'une journée */
 .h2row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -832,7 +823,6 @@ body[data-yg="1"] #aura{display:none}
 .meal-add{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0 74px}.meal-add svg{width:14px;height:14px}
 .chip.mine::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c,var(--acc));margin-left:7px;vertical-align:middle}
 .stepper>b{text-align:center;font:600 17px var(--t);font-variant-numeric:tabular-nums}
-.meal .sw{width:32px;height:32px;border:0;border-radius:9px;background:var(--s2);color:var(--ink2);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}.meal .sw svg{width:16px;height:16px}
 .nshake{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--s2)}
 .meal-t{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding-top:12px;align-items:baseline}
 .meal-t b{text-align:right;font:700 18px var(--t)}.meal-t span:last-child{grid-column:1/-1;font-size:13px;color:var(--ink2);text-align:right}
@@ -1047,3 +1037,99 @@ body.can-rotate .vs-time .vs-rot{display:inline-block}
 .v-diag{margin:6px 0 10px}.v-diag summary{cursor:pointer;font-size:13px;color:var(--ink3)}.v-diag li{font-size:13px;color:var(--ink2)}
 .ga-url{display:flex;gap:8px;align-items:center}.ga-url .input{flex:1;min-width:0}.ga-url .btn{flex:none}
 .ga-q .li{display:flex;align-items:center;gap:12px}.ga-q .li>span:nth-child(2){flex:1;min-width:0}.ga-qth{width:56px;height:42px;object-fit:cover;border-radius:8px;flex:none}
+
+/* ============================== ERGONOMIE (2.44) ==============================
+   Tout ce qui se touche offre au moins 44 px (recommandation d'Apple). Ce qui doit rester discret (liens, petites flèches)
+   garde sa taille, avec une zone de toucher élargie tout autour. Chaque bouton s'éclaire quand on appuie (classe .prs,
+   posée par app.js après un court instant, pour ne rien allumer pendant un défilement). */
+:root{--press:rgba(60,60,67,.13)}
+@media (prefers-color-scheme:dark){:root{--press:rgba(235,235,245,.09)}}
+body.bg-on.bg-light{--press:rgba(60,60,67,.13)}
+body.bg-on.bg-dark{--press:rgba(235,235,245,.1)}
+.ibtn{flex:none}
+/* contrôles segmentés : 44 px, libellés sur deux lignes si besoin, jamais coupés au milieu d'un mot */
+.seg button{height:auto;min-height:44px;padding:4px;line-height:1.15;text-wrap:balance;-webkit-hyphens:none;hyphens:none}
+.seg:has(>button:nth-child(5)) button{font-size:14px;padding:4px 2px}
+.vt-r button{white-space:normal}
+.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg2 .seg button{font-size:14px;padding:4px 2px;letter-spacing:-.01em}
+.rirs button small{font-size:11px}
+.meta span{font-size:12px}
+/* puces, jours, petites listes */
+.chip{min-height:40px}
+.chips{gap:8px}
+.chip.static{min-height:28px}
+.pill,.wk .pill{min-height:40px}
+.wu-s{min-height:40px;align-items:center}
+.ndays button{height:40px}
+.qst button{width:44px;height:44px}
+.qv label{min-height:44px;align-items:center}
+.toast button{height:40px}
+details.tech summary{height:44px}
+.yg-btn,.yg-btn.solid.sm{min-height:40px}
+.vp-x,.peek{width:44px;height:44px}
+.skipbtn{min-height:44px}
+.courses label{min-height:44px}
+.sslink{padding:11px 14px}
+.meal li .meal-ed{min-height:40px}
+.ordl .ibtn{width:44px;height:44px}
+.vs-bar button{height:44px}
+.timer .ibtn,.fav{flex:none}
+/* zone de toucher élargie, sans rien déplacer */
+.linkbtn,.daybtn,.ibtn.sm,.ordl.sm .ibtn,.vs-time button,.back{position:relative}
+.linkbtn::after,.daybtn::after,.vs-time button::after{content:"";position:absolute;inset:-12px -6px}
+.vs-time button::after{inset:-12px -4px}
+.ibtn.sm::after,.ordl.sm .ibtn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+/* retour au toucher */
+.prs:not(.btn):not(.linkbtn):not(.back):not(.tlink):not(.daybtn):not(.skipbtn):not([aria-pressed=true]){background-image:linear-gradient(var(--press),var(--press))}
+.btn.sec.prs,.btn.line.prs{background-image:linear-gradient(var(--press),var(--press));transform:scale(.98)}
+.btn:not(.sec):not(.line).prs{transform:scale(.97);filter:brightness(.92)}
+.tlink{border:0;background:none;padding:0;color:var(--c-t);font:600 15px var(--t);position:relative;cursor:pointer;white-space:nowrap}.tlink::after{content:"";position:absolute;inset:-12px -8px}
+.editor .lab .tlink{font-size:14px}
+:is(.linkbtn,.back,.tlink,.daybtn,.skipbtn,.vs-time button,.yg-back,.yg-back2).prs{opacity:.5}
+.vs-bar button.prs,.vp-bar button.prs{background-color:rgba(255,255,255,.24)}
+.vs-bar .vs-pp.prs{background-color:#d8d8d8}
+
+/* Ce matin : sommeil et forme sur la même grille, tout visible, 44 px */
+.ck-q{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.ck-q .ck-l{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:15px}
+.ck-q .ck-l small{font-size:13px;text-align:right;min-height:0}
+.ck-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ck-grid button{height:44px;border-radius:12px;border:0;background:var(--s2);color:var(--ink);font:600 16px var(--t);font-variant-numeric:tabular-nums}
+.ck-grid button[aria-pressed=true]{background:var(--c);color:var(--on)}
+.ck-pain{display:inline-block;margin-top:16px}
+/* feuilles : tirées vers le bas pour fermer, sans rebond du contenu */
+.sheet{overscroll-behavior-y:none}
+/* lignes de liste : le titre en couleur de texte, le sous-titre en gris (le gris du sous-titre s'appliquait aussi au titre) */
+.li b{color:var(--ink)}
+/* stepper : toucher la valeur (pas seulement le chiffre) ouvre le clavier */
+.stepper .val{padding:9px 0;margin:-9px 0;cursor:text}
+.load .wu-s{background:var(--s1)}
+@media (prefers-color-scheme:dark){.load .wu-s{background:var(--s2)}}
+/* clair : les boutons − et + se détachent du fond du stepper */
+@media (prefers-color-scheme:light){.stepper button{background:var(--s1);box-shadow:0 1px 2px rgba(28,28,30,.08)}}
+
+/* Icône posée dans une phrase (« touche un bouton ✦ ») */
+.ic-inl{display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin:0 1px;border-radius:50%;background:var(--s2);color:var(--ink);vertical-align:-.45em}
+.ic-inl svg{width:.95em;height:.95em}
+
+/* Assiettes : la ligne entière se touche pour changer l'aliment */
+.meal li{min-height:40px}
+.meal-sw{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:10px}
+.meal-sw .msw{margin-left:auto;width:34px;height:34px;border-radius:9px;background:var(--s2);color:var(--ink2);display:grid;place-items:center;flex:0 0 auto}
+.meal-sw .msw svg{width:16px;height:16px}
+.h2row .ibtn{background:var(--s1)}
+.h2acts{display:flex;gap:8px;flex:none;align-self:center}
+
+/* École : statuts d'un cours en quatre colonnes */
+.vk-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 0;font-size:13px;line-height:1.25}
+.vk-sum span{display:flex;flex-direction:column;gap:2px}
+.vk-sum b{font:700 20px/1.1 var(--t)}
+/* Fiche : la vidéo absente tient sur une ligne ; statut et maîtrise après le contenu */
+.vloc-mini{display:flex;align-items:center;gap:12px}
+.vloc-mini>div{flex:1;min-width:0}
+.vloc-mini .btn{flex:none}
+.fk-st .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fk-st .chip{justify-content:center}
+.fk-me>h2{margin-bottom:10px}
+.fk-me .fk-st{margin-top:0}

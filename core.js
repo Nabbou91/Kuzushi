@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.43.1";
+const VERSION = "2.44.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -55,7 +55,10 @@ Object.assign(I, {
   down: sv('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   search: sv('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   image: sv('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>'),
-  swap: sv('<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>')
+  swap: sv('<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>'),
+  bell: sv('<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.6 2H4.9z"/><path d="M10 20.5a2.1 2.1 0 0 0 4 0"/>'),
+  fiche: sv('<path d="M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h4"/>'),
+  cart: sv('<path d="M3.5 4.5h2.2l2 10a1.5 1.5 0 0 0 1.5 1.2h7.7a1.5 1.5 0 0 0 1.4-1.1l1.7-6.4H6.4"/><circle cx="9.6" cy="19.6" r="1.3"/><circle cx="16.6" cy="19.6" r="1.3"/>')
 });
 
 /* ============================== OUTILS ============================== */
@@ -260,8 +263,8 @@ function protFor(){ const p = P(); if (num(p.protManual)) return num(p.protManua
 /* Lipides à 35 % (27 % avant la 2.22) : à calories égales, beaucoup moins de volume dans l'assiette.
    Les glucides restent largement au-dessus de 5 g par kg, ce qu'il faut pour le tapis. */
 /* Horaires des cours (réglés à la configuration, modifiables dans le profil). La collation tombe 2 h avant. */
-const CLS_START = [["18:00","18 h"],["18:30","18 h 30"],["19:00","19 h"],["19:30","19 h 30"],["20:00","20 h"]];
-const CLS_END = [["20:30","20 h 30"],["21:00","21 h"],["21:30","21 h 30"],["22:00","22 h"],["22:30","22 h 30"]];
+const CLS_START = [["18:00","18 h"],["18:30","18 h 30"],["19:00","19 h"],["19:30","19 h 30"],["20:00","20 h"]];
+const CLS_END = [["20:30","20 h 30"],["21:00","21 h"],["21:30","21 h 30"],["22:00","22 h"],["22:30","22 h 30"]];
 const clsStart = () => P().classStart || "19:00", clsEnd = () => P().nClassEnd || "21:30";
 const hmShift = (hm, min) => { const [h, m] = hm.split(":").map(Number), t = ((h * 60 + m + min) % 1440 + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
 const hmTxt = hm => { const [h, m] = hm.split(":").map(Number); return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`; };
