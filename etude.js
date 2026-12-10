@@ -43,7 +43,6 @@ function renderFiche(id, i){
     ${sec("Détails de l'instructeur", li(c.instr))}
     ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "")}
     ${sec("Réactions de l'adversaire", li(c.react))}
-    ${sec("À vérifier", c.doute?.length ? `<ul class="fs-l fs-dt">${c.doute.map(([tx, t]) => `<li>${esc(tx)}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul><p class="small">${v.raw ? "Pas confirmé : entendu par une seule écoute, ou vérification pas encore faite. Ces lignes ne servent pas au quiz." : "Claude n'en était pas sûr. Regarde le passage et garde ce que tu reconnais."}</p>` : "")}
     ${sec("Enchaînements", li(c.next))}
     ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
       <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
@@ -62,7 +61,7 @@ function renderFiche(id, i){
 const I_REPLAY = sv('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>');
 const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0};
 const vsRoute = () => { const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
-function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; document.body.classList.remove("studying"); }
+function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; document.body.classList.remove("studying", "vs-solo"); if (typeof nOrient === "function") nOrient(); }
 async function vStudySync(){
   const r = vsRoute(); if (!r || !r.v) return vsClose();
   const blob = await vBlob(r.v.id), r2 = vsRoute(); if (!r2 || r2.v !== r.v || r2.i !== r.i) return;
@@ -77,7 +76,7 @@ async function vStudySync(){
       <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div>
       <div class="vs-bar"><button data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button>
         <button data-act="vs-loop" aria-pressed="true">Boucle</button><button data-act="vs-rate">1×</button><button data-act="vs-full" aria-pressed="false">Entière</button>
-        ${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}</button>` : `<span></span>`}</div>
+        ${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}</button>` : `<span></span>`}<button class="vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">Fiche</button></div>
       <div class="vs-time"><span class="vs-t">0:00</span><span class="vs-seg"></span><button data-act="vs-adj">Ajuster</button></div>`;
     document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
     vsScrubBind(el.querySelector(".vs-scrub"));
@@ -86,9 +85,12 @@ async function vStudySync(){
       VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
     else VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v.yt);
     VS.vd.addEventListener("play", vsUi); VS.vd.addEventListener("pause", vsUi);
+    /* Le son sort même iPhone en mode silencieux (lecture vidéo) : réglage du navigateur quand il existe ; l'app iPhone le fait en natif */
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
     requestAnimationFrame(vsTick);
   }
-  document.body.classList.add("studying");
+  document.body.classList.add("studying"); document.body.classList.toggle("vs-solo", vsSolo());
+  if (typeof nOrient === "function") nOrient();
   const k = fkey(r.v, r.i);
   if (VS.key !== k) { const [s, e] = vsBounds(r.v, r.i); Object.assign(VS, {key:k, s, e, loops:0}); vsSeek(s, true); }
   vsUi(); vsPad();
@@ -156,11 +158,14 @@ function vsScrubBind(sc){
   sc.addEventListener("pointerup", up); sc.addEventListener("pointercancel", up);
   sc.addEventListener("keydown", ev => { if (!VS.vd || !["ArrowLeft", "ArrowRight"].includes(ev.key)) return; ev.preventDefault(); const [a, b] = vsRange(); seek(clamp(VS.vd.currentTime + (ev.key === "ArrowLeft" ? -5 : 5), a, b)); });
 }
+/* En paysage : la fiche à côté de la vidéo, ou la vidéo seule (choix gardé sur ce téléphone) */
+const vsSolo = () => { try { return localStorage.getItem("kuzushi.vssolo") === "1"; } catch { return false; } };
 function vsUi(){
   const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;
   const pp = el.querySelector(".vs-pp"); pp.innerHTML = vd.paused ? I.play : I.pause; pp.setAttribute("aria-label", vd.paused ? "Lecture" : "Pause");
   el.querySelector('[data-act="vs-loop"]').setAttribute("aria-pressed", VS.loop);
   el.querySelector('[data-act="vs-full"]').setAttribute("aria-pressed", VS.full);
+  el.querySelector('[data-act="vs-side"]')?.setAttribute("aria-pressed", !vsSolo());
   el.querySelector('[data-act="vs-rate"]').textContent = String(vd.playbackRate).replace(".", ",") + "×";
   el.querySelector(".vs-seg").textContent = VS.full ? "vidéo entière" : `extrait ${mmss(VS.s)} à ${mmss(VS.e)}`;
 }
@@ -172,6 +177,7 @@ function vsAct(a, v){
   else if (a === "vs-full") { VS.full = !VS.full; if (!VS.full && (vd.currentTime < VS.s || vd.currentTime > VS.e)) vsSeek(VS.s, !vd.paused); }
   else if (a === "vs-rate") vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1;
   else if (a === "vs-cap") capTake();
+  else if (a === "vs-side") { const solo = !vsSolo(); try { localStorage.setItem("kuzushi.vssolo", solo ? "1" : ""); } catch {} document.body.classList.toggle("vs-solo", solo); }
   else return false;
   vsUi(); return true;
 }
@@ -262,6 +268,8 @@ function vkQuick(){
     + (rec.length ? `<section class="sec"><h2>Étudiées récemment</h2><div class="list">${rec.map(row).join("")}</div></section>` : "");
 }
 
+/* Le rapport brut d'un cours (ce que dit l'instructeur, ce que montrent les images), gardé sur ce téléphone */
+const rawOf = async id => { try { return await VDB.get(id, "raw"); } catch { return null; } };
 /* La source d'une fiche : ce qui est dit (texte d'origine et français) et ce qui se voit, pendant son passage */
 async function srcSheet(id, i){
   const v = vidOf(id), raw = await rawOf(id); if (!v || !raw?.rap) return toast("Pas de source pour ce cours.");

@@ -1,5 +1,5 @@
-// Onglet École : fichier vidéo envoyé à Gemini (simulé) par morceaux, source gardée, fiches refaites par Claude avec détails sans source
-// signalés et progression qui suit, correction d'une fiche livrée avec l'app puis retour à l'original, source d'une fiche
+// Onglet École : fichier vidéo envoyé à Gemini (simulé) par morceaux, source gardée, nouveaux essais quand Google échoue,
+// correction d'une fiche livrée avec l'app puis retour à l'original, source d'une fiche
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-S';
@@ -72,26 +72,14 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
   console.log('extractions', JSON.stringify(M.ex)); if (!M.ex.some(x => x[4] === 'libre') || JSON.stringify(M.ex.filter(x => x[0] === 'gemini-3.8-flash').map(x => x.slice(1))) !== JSON.stringify([['video', 'low', 'high', 'format'], ['video', 'low', null, 'format'], ['texte', null, 'high', 'format'], ['texte', null, null, 'libre']])) fail('nouveaux essais, autrement, jusqu\'au format libre');
   if (M.size !== size || M.chunks.length < 2 || M.chunks.reduce((a, c) => a + c[2], 0) !== size || !/finalize/.test(M.chunks.at(-1)[1]) || M.chunks.some((c, i) => i && c[0] !== M.chunks.slice(0, i).reduce((a, d) => a + d[2], 0))) fail('envoi par morceaux');
   if (C.c.disc !== 'no-gi' || C.c.termes?.[0]?.[0] !== 'butterfly hook' || C.c.ch[0].chap !== 'Bases' || C.c.ch[0].det[1][2] !== 'vu') fail('discipline, termes, chapitres ou source des détails');
-  // la fiche : chapitre, détail « vu », source consultable ; progression posée avant de refaire avec Claude
+  // la fiche : chapitre, détail « vu », source consultable
   await p.evaluate(id => { go("ecole", `fiche:${id}:0`); vkSet(fkey(vidOf(id), 0), {note:'ma note', st:'retravailler'}); render(); }, C.c.id); await p.waitForTimeout(500);
   if (!/vu à l'image/.test(await p.textContent('.vc-d'))) fail('détail vu à l\'image non marqué');
   await p.click('[data-act="fk-src"]'); await p.waitForSelector('.src-l'); const src = await p.textContent('.src-l');
   if (!/Crochets sous les cuisses/.test(src) || !/Dos rond/.test(src)) fail('source de la fiche'); await p.waitForTimeout(600); await shot({path:OUT + '1-source.png'}); await p.evaluate(() => closeSheet());
-  // Claude : dossier copié, réponse comparée, détail sans source signalé, progression qui suit le moment de la vidéo
+  // plus de « Faire les fiches avec Claude » à la main : Claude les fait seul (dépôt privé) ; « Refaire l'analyse » reste
   await p.evaluate(id => go("ecole", "video:" + id), C.c.id); await p.waitForTimeout(300);
-  await p.click('[data-act="cl-open"]'); await p.waitForSelector('[data-act="cl-copy"]'); await p.click('[data-act="cl-copy"]'); await p.waitForTimeout(300);
-  const dossier = await p.evaluate(() => navigator.clipboard.readText());
-  if (!/Fidélité absolue/.test(dossier) || !/\[0:05\] \(dit\) 钩子放在大腿下/.test(dossier) || !/\(vu\) Dos rond/.test(dossier)) fail('dossier pour Claude');
-  const CLAUDE = {kuzushi:"cours", n:"La garde papillon", a:"Coach B", dur:60, ch:[
-    {t:0, n:"Placer ses crochets", chap:"Les bases", idee:"Être prêt à renverser.", det:[["Crochets sous les cuisses", 5, "dit"], ["Dos rond", 8, "vu"], ["Le poids sur les fesses", 20, "dit"], ["Pour rester mobile", 6, "deduit"]]},
-    {t:30, n:"Le sweep", chap:"Les bases", det:[["Lève la jambe", 35, "dit"]]}]};
-  await p.fill('#cl-txt', '```json\n' + JSON.stringify(CLAUDE) + '\n```'); await p.click('[data-act="cl-read"]'); await p.waitForTimeout(500); await ov('comparer');
-  const flags = await p.evaluate(() => state.clc?.flags); console.log('signalés', JSON.stringify(flags));
-  if (JSON.stringify(flags) !== JSON.stringify([[null, null, "source", "deduit"], [null]])) fail('détails sans source');
-  await shot({path:OUT + '2-comparer.png'});
-  await p.click('[data-act="cl-apply"]'); await p.waitForTimeout(400);
-  const A = await p.evaluate(id => { const v = vidOf(id); return {n:v.n, by:v.by, f0:v.ch[0], k:vk(fkey(v, 0))}; }, C.c.id); console.log('après Claude', JSON.stringify(A));
-  if (A.by !== 'claude' || A.f0.det.length !== 2 || A.f0.doute?.length !== 2 || A.k.note !== 'ma note' || A.k.st !== 'retravailler') fail('remplacement par la version de Claude');
+  if (await p.locator('[data-act="cl-open"]').count() || !await p.locator('[data-act="g-redo"]').count()) fail('boutons de la page du cours');
   // correction à la main d'une fiche livrée avec l'app, puis retour à l'original
   await p.evaluate(() => { vkSet(fkey(vidOf('olivarez-outside'), 2), {note:'note olivarez'}); go("ecole", "fiche:olivarez-outside:2"); }); await p.waitForTimeout(300);
   await p.click('[data-sub="edit:olivarez-outside:2"]'); await p.waitForSelector('#ed-n'); await p.waitForTimeout(600); await shot({path:OUT + '3-corriger.png'}); await ov('corriger');

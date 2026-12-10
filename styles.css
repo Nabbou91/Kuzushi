@@ -921,6 +921,23 @@ body.studying .peek{display:none}
   .vstudy video{max-height:none}
   body.studying .screen{padding-top:calc(var(--safe-t) + 10px);margin-left:56vw;max-width:none}
 }
+/* Paysage sur téléphone : la vidéo à gauche, la fiche à droite qui défile ; bouton « Fiche » pour ne garder que la vidéo */
+.vs-bar .vs-side{display:none}
+@media (orientation:landscape) and (max-height:560px){
+  body.studying{--vs-w:60vw}
+  body.studying.vs-solo{--vs-w:100vw}
+  body.studying .vstudy{right:auto;bottom:0;width:var(--vs-w);padding:max(6px,env(safe-area-inset-top,0px)) 0 max(4px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px);display:flex;flex-direction:column;box-shadow:none}
+  body.studying.vs-solo .vstudy{padding-right:env(safe-area-inset-right,0px)}
+  body.studying .vstudy video,body.studying .vs-yt{flex:1 1 0;min-height:0;height:0;max-height:none;aspect-ratio:auto;width:100%}
+  body.studying .vs-scrub{margin:-2px 0 -8px}
+  body.studying .vs-bar{grid-template-columns:38px 46px repeat(3,minmax(0,1fr)) 38px 58px;gap:5px;padding-top:6px}
+  body.studying .vs-bar button{height:34px;border-radius:10px;font-size:13px}
+  body.studying .vs-bar .vs-side{display:grid}
+  body.studying .vs-time{padding-bottom:0}
+  body.studying .screen{margin-left:var(--vs-w);max-width:none;padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);padding-left:16px}
+  body.studying.vs-solo .screen{display:none}
+  body.studying .tabbar{display:none}
+}
 .fiche-h{align-items:flex-start}
 .fav{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:0;background:var(--s2);color:var(--ink3);display:grid;place-items:center;cursor:pointer}
 .fav svg{width:20px;height:20px}.fav[aria-pressed=true]{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
@@ -962,10 +979,6 @@ body.studying .peek{display:none}
 .ci-h{display:flex;align-items:center;gap:12px}.ci-h>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ci-h b{font-size:16px}.ci-h small{font-size:13px;color:var(--ink2)}
 .ci-i{margin:0;font:600 15px/1.4 var(--t)}
 .ci-d{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}.ci-d i{font-style:normal;font:600 12px var(--t);color:var(--tapis);margin-right:8px}
-.ci-dt{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;border:1px dashed color-mix(in srgb,var(--warn) 60%,transparent);font-size:14px;line-height:1.4}
-.ci-dt em{display:block;font-style:normal;font:600 12px var(--t);color:var(--warn-ink);margin-bottom:2px}
-.ci-dt.ok{border-style:solid;border-color:var(--tapis)}.ci-dt.no{opacity:.5}
-.fs-dt li{color:var(--ink2)}
 /* ---------- Lien YouTube → cours (2.36) ---------- */
 .vs-yt{position:relative;width:100%;aspect-ratio:16/9;max-height:38vh;background:#000}.vs-yt iframe,.vs-yt>div{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media (min-width:820px){.vs-yt{max-height:none}}
@@ -986,11 +999,9 @@ body.studying .peek{display:none}
 .ec-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ec-b b{font-size:16px;line-height:1.25}.ec-b small{font-size:13px;color:var(--ink2)}
 .ec-p{display:block;height:4px;border-radius:2px;background:var(--s3);overflow:hidden;margin-top:4px}.ec-p i{display:block;height:100%;width:calc(var(--p) * 100%);background:var(--tapis)}
 .tabbar button span{font-size:10.5px;letter-spacing:-.01em;white-space:nowrap}
-.ca-more{margin-top:14px}.ca-more summary{font:600 14px var(--t);color:var(--ink2);cursor:pointer}
 /* ---------- Sources, chapitres, termes, correction (2.37) ---------- */
 .src{font-style:normal;font:600 11px var(--t);letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);background:var(--s2);border-radius:6px;padding:1px 6px;white-space:nowrap}
 .src.warn{color:var(--warn-ink);background:color-mix(in srgb,var(--warn) 14%,transparent)}
-.cl-fl{border-left:3px solid var(--warn);padding-left:8px}
 .vc-chap{margin:14px 2px 2px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
 .vc-termes summary{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);cursor:pointer}
 .vc-termes dl{margin:10px 0 0;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:6px 12px;font-size:14px}.vc-termes dt{font-weight:600}.vc-termes dd{margin:0;color:var(--ink2)}

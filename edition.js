@@ -31,7 +31,6 @@ function renderEdit(id, i){
       ${ta("det", "Étapes et détails", timedOf(c.steps || c.det), "1:25 Tête basse, mains devant\n1:40 Contrôle des chevilles (vu)", 150)}
       <p class="small" style="margin:-4px 0 0">Une ligne par détail, son temps en premier. « (vu) » : visible à l'image ; « (déduit) » : pas dit par l'instructeur.</p>
       ${EDF.map(([k, l]) => ta(k, l, linesOf(c[k]), "Une ligne par point", 60)).join("")}
-      ${ta("doute", "À vérifier", timedOf(c.doute), "1:50 Ce dont tu n'es pas sûr", 60)}
       ${field("ed-test", "À tenter en sparring", c.test || "", 'maxlength="200"')}
       <p class="small" id="ed-err" style="color:var(--warn-ink);margin:0"></p>
       <button class="btn block" data-act="ed-save" data-k="${esc(id)}" data-v="${esc(String(i))}">Enregistrer</button>
@@ -50,7 +49,6 @@ function editSave(id, i){
   const f = {t, n, det:D.out}, opt = (k, x) => { if (x && (!Array.isArray(x) || x.length)) f[k] = x; };
   opt("chap", val("chap").slice(0, 60)); opt("pos", val("pos").slice(0, 120)); opt("idee", val("idee").slice(0, 400)); opt("test", val("test").slice(0, 200));
   EDF.forEach(([k]) => opt(k, val(k).split("\n").map(x => x.trim()).filter(Boolean).slice(0, 15)));
-  opt("doute", timedParse(val("doute"), false).out);
   const {local, over, ...base} = v, ch = v.ch.map(c => ({...c}));
   if (isNew) ch.push(f); else { const {steps, ...old} = ch[at]; ch[at] = old.retire ? {...f, retire:old.retire} : f; }
   ch.sort((a, b) => a.t - b.t);

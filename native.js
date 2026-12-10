@@ -173,8 +173,14 @@ function nProfileCard(){
   </div></section>`;
 }
 
+/* ---------- Orientation ----------
+   Portrait partout, sauf sur la page d'une fiche avec sa vidéo : tourner l'iPhone y met la vidéo et la fiche côte à côte.
+   (Il faut l'app 1.x avec le plugin d'orientation ; sans lui, rien ne change.) */
+function nOrient(){ const O = NATIVE && CP("ScreenOrientation"); if (!O) return; const want = document.body.classList.contains("studying") ? "any" : "portrait";
+  if (nOrient.cur === want) return; nOrient.cur = want; (want === "any" ? O.unlock() : O.lock({orientation:"portrait"})).catch(() => { nOrient.cur = null; }); }
+
 /* ---------- Cycle de vie ---------- */
-function nAfter(){ if (!NATIVE) return; nStatus(); }
+function nAfter(){ if (!NATIVE) return; nStatus(); nOrient(); }
 function nWake(){ if (!NATIVE) return; nBackup(); nRemind(); hkSync(); }
 if (NATIVE) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) nWake(); });

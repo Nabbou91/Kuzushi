@@ -1,4 +1,4 @@
-// Ajouter un cours : fichier de fiches refusé s'il est mal formé, validation fiche par fiche et point par point, publication, partage, retrait
+// Ajouter un cours : fichier de fiches refusé s'il est mal formé, validation fiche par fiche, points incertains rangés dans la fiche, publication, partage, retrait
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-C';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -15,31 +15,37 @@ const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test
   const shot = async (o, el) => { try { await (el ? p.locator(el).screenshot({...o, timeout:15000}) : p.screenshot({...o, timeout:15000})); } catch (e) { console.log('capture ignorée'); } };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; go("seances", "videos"); }); await p.waitForTimeout(300);
-  await p.click('[data-act="c-add"] >> nth=0'); await p.click('.ca-more summary'); await p.waitForSelector('[data-act="c-paste"]'); await shot({path:OUT + '0-ajouter.png'});
-  // texte illisible, puis fiche sans seconde : refusés avec une raison
-  await p.click('[data-act="c-paste"]'); await p.waitForSelector('#c-txt');
-  await p.fill('#c-txt', 'voici les fiches !'); await p.click('[data-act="c-paste-go"]'); await p.waitForTimeout(150);
-  if (!/JSON invalide/.test(await p.textContent('#c-err'))) fail('texte illisible accepté');
-  await p.fill('#c-txt', JSON.stringify({kuzushi:"cours", n:"X", ch:[{n:"Sans seconde", det:[]}]})); await p.click('[data-act="c-paste-go"]'); await p.waitForTimeout(150);
-  if (!/Aucune fiche valable/.test(await p.textContent('#c-err'))) fail('fiche sans seconde acceptée');
-  // le bloc de code tel que Claude le rend
-  await p.fill('#c-txt', '```json\n' + JSON.stringify(COURS) + '\n```'); await p.click('[data-act="c-paste-go"]'); await p.waitForTimeout(400); await ov('validation');
+  const fs = require('fs'), F = n => __dirname + '/shots/cours-' + n + '.json';
+  await p.click('[data-act="c-add"] >> nth=0'); await p.waitForSelector('input[data-cfile]', {state:'attached'}); await shot({path:OUT + '0-ajouter.png'});
+  const sheet = await p.textContent('.sheet'); if (/AI Studio|Coller le texte|Kit pour l'ordinateur/.test(sheet)) fail('anciennes façons encore proposées');
+  // fichier illisible, puis fiche sans seconde : refusés avec une raison
+  const imp = async (name, body) => { fs.writeFileSync(F(name), body); await p.locator('input[data-cfile]').setInputFiles(F(name)); await p.waitForTimeout(400); };
+  await imp('illisible', 'voici les fiches !'); if (!/JSON invalide/.test(await p.evaluate(() => document.body.innerText))) fail('fichier illisible accepté');
+  await p.evaluate(() => { closeSheet(); go("seances", "videos"); }); await p.click('[data-act="c-add"] >> nth=0'); await p.waitForSelector('input[data-cfile]', {state:'attached'});
+  await imp('sans-seconde', JSON.stringify({kuzushi:"cours", n:"X", ch:[{n:"Sans seconde", det:[]}]})); if (!/Aucune fiche valable/.test(await p.evaluate(() => document.body.innerText))) fail('fiche sans seconde acceptée');
+  // un fichier de fiches non validé : écran de validation ; les anciens points « à vérifier » sont rangés dans la fiche
+  await p.evaluate(() => { closeSheet(); go("seances", "videos"); }); await p.click('[data-act="c-add"] >> nth=0'); await p.waitForSelector('input[data-cfile]', {state:'attached'});
+  await imp('a-valider', '```json\n' + JSON.stringify(COURS) + '\n```'); await ov('validation');
   if (await p.evaluate(() => state.sub) !== 'import') fail('écran de validation');
-  if (!/3 points à vérifier/.test(await p.textContent('.screen'))) fail('points à vérifier annoncés');
+  if (/vérifier/i.test(await p.textContent('.screen'))) fail('« à vérifier » encore affiché');
   await shot({path:OUT + '1-validation.png'});
-  // écarter la fiche en trop ; confirmer un point, en écarter un, en laisser un en suspens
-  await p.click('[data-act="ci-keep"][data-v="2"]'); await p.click('[data-act="ci-dz"][data-v="0:0:1"]'); await p.click('[data-act="ci-dz"][data-v="0:1:0"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="ci-keep"][data-v="2"]'); await p.waitForTimeout(150);
   await p.fill('#c-n', 'Demi-garde moderne (test)');
   if (!/Publier 2 fiches/.test(await p.textContent('[data-act="c-pub"]'))) fail('compte des fiches gardées');
   await p.click('[data-act="c-pub"]'); await p.waitForTimeout(400);
-  const C = await p.evaluate(() => P().courses[0]); console.log('cours', JSON.stringify({n:C.n, ch:C.ch.map(c => [c.n, c.det.length, c.doute?.length || 0])}));
-  if (C.n !== 'Demi-garde moderne (test)' || C.ch.length !== 2 || C.ch[0].det.length !== 3 || C.ch[0].det[2][1] !== 41 || C.ch[0].doute || C.ch[1].doute?.length !== 1) fail('publication');
+  const C = await p.evaluate(() => P().courses[0]); console.log('cours', JSON.stringify({n:C.n, ch:C.ch.map(c => [c.n, c.det.map(d => d[1]).join('/'), c.doute ? 'doute' : ''])}));
+  if (C.n !== 'Demi-garde moderne (test)' || C.ch.length !== 2 || C.ch[0].det.map(d => d[1]).join('/') !== '14/30/41/55' || C.ch[1].det.map(d => d[1]).join('/') !== '125/160' || C.ch.some(c => c.doute)) fail('publication : points incertains rangés dans les étapes');
   if (!/video:/.test(await p.evaluate(() => state.sub))) fail('page du cours après publication');
   await shot({path:OUT + '2-cours.png'}); await ov('cours');
-  // la fiche montre son point en suspens ; la révision connaît le cours
+  // la fiche n'a plus de section « à vérifier » ; la révision connaît le cours
   await p.evaluate(id => go("seances", `fiche:${id}:1`), C.id); await p.waitForTimeout(300);
-  if (!await p.locator('.fs h2:text("À vérifier")').count()) fail('point à vérifier dans la fiche');
+  if (await p.locator('.fs h2:text("À vérifier")').count()) fail('section « À vérifier » encore là');
+  if (!/Nom incertain : dogfight/.test(await p.textContent('.vc-d'))) fail('point incertain absent des étapes');
   if (!await p.evaluate(id => allFiches().some(z => z.v.id === id), C.id)) fail('cours absent de la révision');
+  // migration : un cours déjà gardé avec des points « à vérifier » les retrouve dans ses étapes, une fois
+  const MG = await p.evaluate(() => { const db = {meta:{}, prof:{courses:[{id:"m", ch:[{t:0, n:"A", det:[["a", 5]], doute:[["b", 2], ["c sans seconde", null]]}]}]}, sessions:{}, week:{}};
+    upgrade(db); const f = db.prof.courses[0].ch[0]; return {det:f.det.map(d => d[0]).join(','), instr:(f.instr || []).join(','), doute:!!f.doute, flag:db.meta.doute2612}; });
+  if (MG.det !== 'b,a' || MG.instr !== 'c sans seconde' || MG.doute || !MG.flag) fail('migration des points à vérifier ' + JSON.stringify(MG));
   await p.evaluate(id => vkSet(fkey(vidOf(id), 0), {note:'ma note', fav:true}), C.id);
   // partage : les fiches seules, déjà validées
   await p.evaluate(id => go("seances", "video:" + id), C.id); await p.waitForTimeout(300);

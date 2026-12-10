@@ -4,7 +4,6 @@
    2. Dans une conversation Claude, avec la consigne du kit, ces fichiers deviennent un fichier de fiches.
    3. Ici : import, validation fiche par fiche (les points incertains sont marqués et décidés un par un), publication.
    Un cours publié se partage aux partenaires en fichier (sans la vidéo) ; chez eux, il s'importe tel quel. */
-const KIT_URL = "https://github.com/Nabbou91/Kuzushi/tree/main/outils/analyse-cours";
 const myCourses = () => P().courses || [];
 /* Les cours ajoutés rejoignent ceux livrés avec l'app. Un cours livré que l'utilisateur a corrigé est remplacé par sa copie ;
    retirer la copie fait revenir l'original. Reconstruit seulement quand la liste change (elle est remplacée à chaque
@@ -49,60 +48,46 @@ function courseParse(txt){
   if (!ch.length) return {err:"Aucune fiche valable : chaque fiche demande au moins un nom (\"n\") et une seconde de début (\"t\")."};
   const dup = ch.find((c, i) => ch.findIndex(d => d.n === c.n) !== i); if (dup) return {err:`Deux fiches portent le même nom : « ${dup.n} ».`};
   const dur = sec(o.dur) || ch[ch.length - 1].t + 60;
-  ch.forEach(c => { ["ctrl", "grip", "appui", "err", "react", "next", "instr", "doute", "retire"].forEach(f => { if (!c[f].length) delete c[f]; }); ["test", "chap", "pos", "idee"].forEach(f => { if (!c[f]) delete c[f]; }); });
+  ch.forEach(c => { dmerge(c); ["ctrl", "grip", "appui", "err", "react", "next", "instr", "retire"].forEach(f => { if (!c[f]?.length) delete c[f]; }); ["test", "chap", "pos", "idee"].forEach(f => { if (!c[f]) delete c[f]; }); });
   const termes = (Array.isArray(o.termes) ? o.termes : []).map(z => Array.isArray(z) ? [str(z[0], 60), str(z[1], 120)] : z && typeof z === "object" ? [str(z.terme, 60), str(z.fr, 120)] : null).filter(z => z && z[0] && z[1]).slice(0, 60);
   return {course:{id:str(o.id, 60) ? slug(o.id) : slug(n + "-" + str(o.a, 40)), n, a:str(o.a, 80) || "Inconnu", dur, lang:str(o.lang, 60) || "transcription", d:str(o.d, 500), ...(str(o.disc, 30) ? {disc:str(o.disc, 30)} : {}), ...(termes.length ? {termes} : {}), ...(o.raw === true ? {raw:true} : {}), src:/^[\w-]{11}$/.test(o.yt || "") ? "youtube" : "file", ...(/^[\w-]{11}$/.test(o.yt || "") ? {yt:o.yt, url:`https://www.youtube.com/watch?v=${o.yt}`} : {}), ...(/^BV\w{10}$/.test(o.bv || "") ? {bv:o.bv, src:"bilibili"} : {}), ch, valide:!!o.valide}};
 }
 function courseAddSheet(){
+  const ok = typeof gemKey === "function" && gemKey(), cl = typeof clOn === "function" && clOn();
   openSheet(`<h2>Ajouter un cours</h2>
     <div class="field" style="margin-top:10px"><label for="g-url">Lien d'une vidéo YouTube</label><input class="input" id="g-url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" autocapitalize="off"></div>
     <p class="small" id="g-err" style="color:var(--warn-ink);margin:6px 0 0"></p>
     <button class="btn block" style="margin-top:8px" data-act="g-new">Analyser et créer les fiches</button>
-    <p class="small" style="margin-top:6px">Gemini regarde la vidéo et écrit les fiches. Gratuit avec ta clé${typeof gemKey === "function" && gemKey() ? "" : ` (à créer une fois : <button class="linkbtn" data-act="go" data-tab="profil" data-sub="gemini">Clé Gemini</button>)`}. Vidéos publiques seulement.</p>
-    <h3 class="ca-or">Vidéo Bilibili ou fichier</h3><p class="small">Télécharge la vidéo, puis choisis-la : elle reste sur ton téléphone (lecture hors ligne) et part chez Google pour l'analyse, en morceaux, de préférence en wifi.</p>
+    <p class="small" style="margin-top:6px">Gemini écoute la vidéo, ${cl ? "Claude écrit les fiches avec ton abonnement" : "puis écrit les fiches"} : tout se fait seul, gratuitement${ok ? "" : ` (il faut une fois ta <button class="linkbtn" data-act="go" data-tab="profil" data-sub="gemini">clé Gemini</button>)`}. Tu peux en ajouter plusieurs : elles passent l'une après l'autre.</p>
+    <h3 class="ca-or">Vidéo Bilibili ou fichier</h3><p class="small">Télécharge la vidéo, puis choisis-la : elle reste sur ton téléphone (lecture hors ligne) et part chez Google pour l'analyse, de préférence en wifi.</p>
     <label class="btn block sec" style="margin-top:8px">${I.upload}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" data-gfile="1" hidden></label>
-    <details class="ca-more"><summary>Autres façons</summary>
-      <button class="btn block line" style="margin-top:10px" data-act="g-studio">Préparer pour Google AI Studio</button>
-      <label class="btn block line" style="margin-top:8px">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>
-      <button class="btn block line" style="margin-top:8px" data-act="c-paste">Coller le texte (AI Studio, Claude)</button>
-      <a class="btn block line" style="margin-top:8px" href="${KIT_URL}" target="_blank" rel="noopener">Kit pour l'ordinateur (transcription locale)</a></details>`);
-}
-function coursePasteSheet(){
-  openSheet(`<h2>Coller les fiches</h2><p class="small">Copie la réponse (le bloc JSON) d'AI Studio ou de Claude et colle-la ici.</p>
-    <textarea id="c-txt" class="fk-note" style="min-height:180px" placeholder='{"kuzushi": "cours", ...}'></textarea><p class="small" id="c-err" style="color:var(--warn-ink)"></p>
-    <button class="btn block" data-act="c-paste-go">Lire les fiches</button>`);
+    <h3 class="ca-or">Fiches partagées par un pote</h3>
+    <label class="btn block line" style="margin-top:8px">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>`);
 }
 /* Après lecture : un cours déjà validé (partagé par un partenaire) s'ajoute tel quel ; sinon, écran de validation. */
 function courseOpen(txt){
   const r = courseParse(txt); if (r.err) return r.err;
   const c = r.course;
   if (c.valide) { coursePublish(c); return null; }
-  state.cimp = {c, keep:c.ch.map(() => true), dz:c.ch.map(f => (f.doute || []).map(() => null))};
+  state.cimp = {c, keep:c.ch.map(() => true)};
   closeSheet(); go("ecole", "import"); return null;
 }
 function renderImport(){
   const S_ = state.cimp; if (!S_) { state.sub = null; return renderVideos(); }
-  const c = S_.c, nd = S_.dz.flat().filter(x => x === null).length, nk = S_.keep.filter(Boolean).length, exists = VIDEOS.some(v => v.id === c.id);
+  const c = S_.c, nk = S_.keep.filter(Boolean).length, exists = VIDEOS.some(v => v.id === c.id);
   view().innerHTML = backTo("ecole", "École") + H("Valider le cours", `${esc(c.n)} · ${esc(c.a)} · ${c.ch.length} fiches proposées. Rien n'est enregistré avant « Publier ».`) + `
     ${exists ? `<div class="note">Un cours du même nom existe déjà : publier le remplace. Tes statuts, notes et révisions restent, fiche par fiche, tant que le nom de la fiche ne change pas.</div>` : ""}
     <div class="card"><div class="field"><label for="c-n">Titre</label><input class="input" id="c-n" value="${esc(c.n)}" maxlength="120"></div></div>
-    ${nd ? `<p class="small" style="margin-top:12px"><b>${nd} point${nd > 1 ? "s" : ""} à vérifier.</b> Claude n'en était pas sûr. Confirme ce que tu reconnais dans la vidéo, écarte le reste. Ce que tu laisses en suspens reste affiché « à vérifier » dans la fiche.</p>` : ""}
     <div class="vch">${c.ch.map((f, i) => `<article class="card ci${S_.keep[i] ? "" : " off"}"><div class="ci-h"><span class="vc-n">${i + 1}</span><span><b>${esc(f.n)}</b><small>${esc(f.pos || "")} · ${mmss(f.t)}</small></span>
         <button class="chip" data-act="ci-keep" data-v="${i}" aria-pressed="${S_.keep[i]}">${S_.keep[i] ? "Gardée" : "Écartée"}</button></div>
-      ${S_.keep[i] ? `${f.idee ? `<p class="ci-i">${esc(f.idee)}</p>` : ""}<ul class="ci-d">${f.det.map(([t, s]) => `<li><i>${mmss(s)}</i>${esc(t)}</li>`).join("")}</ul>
-        ${(f.doute || []).map(([t, s], j) => { const d = S_.dz[i][j]; return `<div class="ci-dt${d === true ? " ok" : d === false ? " no" : ""}"><span><em>À vérifier${s != null ? " · " + mmss(s) : ""}</em>${esc(t)}</span>
-          <div class="seg">${[["1", "Confirmé"], ["0", "Écarté"]].map(([k, l]) => `<button data-act="ci-dz" data-v="${i}:${j}:${k}" aria-pressed="${d === (k === "1")}">${l}</button>`).join("")}</div></div>`; }).join("")}` : ""}</article>`).join("")}</div>
+      ${S_.keep[i] ? `${f.idee ? `<p class="ci-i">${esc(f.idee)}</p>` : ""}<ul class="ci-d">${f.det.map(([t, s]) => `<li><i>${mmss(s)}</i>${esc(t)}</li>`).join("")}</ul>` : ""}</article>`).join("")}</div>
     <button class="btn block" data-act="c-pub" ${nk ? "" : "disabled"}>Publier ${nk} fiche${nk > 1 ? "s" : ""}</button>
     <button class="btn block line" style="margin-top:8px" data-act="c-cancel">Abandonner</button>`;
 }
-/* Publication : fiches gardées ; points confirmés versés dans les détails (à leur seconde), points en suspens gardés « à vérifier ». */
+/* Publication : les fiches gardées */
 function courseFromImport(){
   const S_ = state.cimp, c = S_.c, n = ($("#c-n")?.value || c.n).trim().slice(0, 120) || c.n;
-  const ch = c.ch.map((f, i) => { if (!S_.keep[i]) return null; const g = {...f}, D = f.doute || [], ok = [], open = [];
-    D.forEach((z, j) => { if (S_.dz[i][j] === true) ok.push(z); else if (S_.dz[i][j] === null) open.push(z); });
-    g.det = [...f.det, ...ok.filter(z => z[1] != null)].sort((a, b) => a[1] - b[1]); const instr = ok.filter(z => z[1] == null).map(z => z[0]); if (instr.length) g.instr = [...(g.instr || []), ...instr];
-    if (open.length) g.doute = open; else delete g.doute; return g; }).filter(Boolean);
-  return {...c, n, ch};
+  return {...c, n, ch:c.ch.filter((f, i) => S_.keep[i])};
 }
 function coursePublish(c){
   vSync(); const prev = VIDEOS.find(v => v.id === c.id); courseSave(c, prev); state.cimp = null;

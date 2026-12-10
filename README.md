@@ -24,10 +24,9 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 | `catalog.js` | Catalogue intégré : exercices, étirements, disciplines, cardio, gabarits de programme |
 | `core.js` | Données, migration, moteur de charge, calories, demandes à l'IA |
 | `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
-| `cours.js` | Ajouter un cours : import du fichier de fiches, validation, partage aux partenaires |
-| `outils/analyse-cours/` | Kit gratuit pour l'ordinateur : transcription, planches d'images horodatées, consigne pour Claude |
-| `gemini.js` | Lien YouTube → cours : analyse par Gemini (clé gratuite de l'utilisateur), vérification de près, reprise |
-| `claude.js` | Faire les fiches avec Claude à partir de la source de Gemini : dossier copié, comparaison, détails sans source signalés |
+| `cours.js` | Ajouter un cours, import d'un fichier de fiches partagé, partage aux potes |
+| `gemini.js` | Lien YouTube ou fichier → cours : Gemini écoute (deux fois), Claude écrit les fiches avec l'abonnement via le dépôt privé (sinon Gemini), contrôles, vérification à l'aveugle, reprise, file d'attente |
+| `outils/depot-fiches-claude/` | Copie du dépôt privé `kuzushi-fiches` : consigne de Claude, contrôle `verifie.js`, action GitHub |
 | `edition.js` | Corriger une fiche à la main, y compris celles livrées avec l'app |
 | `quiz.js` | Quiz à choix sur les fiches, quand on veut : fiche réussie validée, fiche ratée renvoyée en révision |
 | `revision.js` | Révision du jour : répétition espacée sur les fiches |
@@ -46,6 +45,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.42.0 — Paysage, son en silencieux, ménage.** Page d'une fiche en paysage : la vidéo à gauche sur toute la hauteur, la fiche à droite qui défile, sans barre d'onglets ; bouton « Fiche » pour ne garder que la vidéo (choix gardé). App iPhone (nouvelle version via AltStore) : le son des vidéos sort même en mode silencieux, et l'app ne tourne en paysage que sur la page d'une fiche. Plus de section « À vérifier » : les points incertains rejoignent les étapes de la fiche (y compris dans les cours déjà gardés). Retirés : « Faire les fiches avec Claude » à la main (Claude les fait seul), le secours Google AI Studio, coller le texte, le kit pour l'ordinateur, la page de test de l'écran.
 - **2.41.1 — Envoi à GitHub fiabilisé.** GitHub peut enregistrer la demande tout en répondant une erreur (409) : l'app garde le numéro avant l'envoi, regarde si la demande est arrivée avant de la renvoyer, et reprend une demande déjà déposée pour ce cours. Une phrase « non recoupée » (seconde écoute pas comparable) va dans la fiche au lieu de « à vérifier » ; la ligne Fiabilité le dit. Le message d'erreur de GitHub est affiché en entier.
 - **2.41.0 — Claude fait les fiches, avec ton abonnement.** Nouveau réglage Profil › Claude pour les fiches (dépôt GitHub privé + clé limitée à ce dépôt, gardée sur le téléphone). Gemini transcrit toujours la voix (double écoute) ; l'app dépose la transcription dans le dépôt ; une action GitHub y lance Claude Code avec l'abonnement Claude (jeton `claude setup-token` dans les secrets du dépôt) : il écrit les fiches en citant les phrases dites, se relit, passe `verifie.js`, et l'app récupère et recontrôle chaque ligne. Les détails visuels restent revérifiés à l'aveugle par Gemini. Si l'action échoue ou ne répond pas, Gemini fait les fiches tout seul ; clé GitHub refusée : message clair et choix « avec Gemini cette fois ». Aucune API payante.
 - **2.40.3 — Comparaison des deux écoutes réparée.** Elle jetait presque tout (6 % de phrases confirmées sur un cours Bilibili) : une écoute vide, ou faite sur les sous-titres chinois incrustés au lieu de la voix, ou des secondes placées autrement par l'autre modèle, comptaient comme des démentis. Désormais : consigne « la voix, jamais les sous-titres », secondes recalées quand un modèle compte depuis le début du passage, comparaison sur ±30 s sans les mots outils, démenti seulement si l'autre a entendu autre chose ou le côté opposé, et garde-fou quand une tranche ne concorde presque pas (phrases gardées « non recoupées » au lieu d'être jetées). « Détails de l'analyse » sur la page du cours, tranche par tranche.

@@ -455,18 +455,10 @@ function onClick(e){
     case "qz-go": { const Z = qzStart(state.qzScope || "etudiees", state.qzId, state.qzN || 10); closeSheet(); if (!Z) { toast("Pas assez de fiches pour un quiz ici : il en faut au moins 4 avec du contenu."); break; } go("ecole", "quiz"); break; }
     case "qz-pick": qzPick(+v); break;
     case "qz-next": qzNext(); break;
-    case "cl-open": claudeSheet(k); break;
-    case "cl-copy": { const t = sheetState.dossier || ""; try { navigator.clipboard.writeText(t).then(() => toast("Dossier copié : colle-le dans Claude."), () => toast("Copie refusée par le navigateur.")); } catch { toast("Copie impossible ici."); } break; }
-    case "cl-read": claudeRead($("#cl-txt")?.value || "").then(err => { if (err) { const e = $("#cl-err"); if (e) e.textContent = err; } }); break;
-    case "cl-view": state.clc.view = v; render(); break;
-    case "cl-apply": claudeApply(); break;
-    case "cl-cancel": { const id = state.clc?.id; state.clc = null; go("ecole", id ? "video:" + id : null); break; }
     case "fk-src": srcSheet(k, +v); break;
     case "ed-save": { const err = editSave(k, v); if (err) { const e = $("#ed-err"); if (e) e.textContent = err; } break; }
     case "ed-del": openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="ed-del-go" data-k="${esc(k)}" data-v="${esc(v)}">Supprimer</button>`); break;
     case "ed-del-go": closeSheet(); editDelete(k, +v); break;
-    case "g-studio": gStudioSheet(); break;
-    case "g-studio-copy": { const t = gStudioText(); try { navigator.clipboard.writeText(t).then(() => toast("Consigne copiée."), () => toast("Copie refusée : sélectionne le texte à la main.")); } catch { toast("Copie impossible ici."); } break; }
     case "g-new": { const err = gNew($("#g-url")?.value || ""); if (err) { const e = $("#g-err"); if (e) e.innerHTML = esc(err); } break; }
     case "g-retry": gState.err = null; gRun(); render(); break;
     case "g-skip": { const J = gJob(); if (J) { J.skip = true; gSave(J); } toast(J?.published ? "Vérification de près arrêtée : les fiches restent telles quelles." : "Les fiches seront publiées sans vérification de près."); if (!gState.busy) gRun(); break; }
@@ -476,10 +468,7 @@ function onClick(e){
     case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : Gemini fera les fiches seul."); break;
     case "g-nocl": { const J = gJob(); if (J) { J.noCl = 1; J.clErr = "fait par Gemini à ta demande"; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-key-del": gemSetKey(""); render(); toast("Clé retirée."); break;
-    case "c-paste": coursePasteSheet(); break;
-    case "c-paste-go": { const err = courseOpen($("#c-txt")?.value || ""); if (err) { const e = $("#c-err"); if (e) e.textContent = err; } break; }
     case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }
-    case "ci-dz": { const [i, j, d] = v.split(":"); const cur = state.cimp.dz[+i][+j], nv = d === "1"; state.cimp.dz[+i][+j] = cur === nv ? null : nv; render(); break; }
     case "c-pub": coursePublish(courseFromImport()); break;
     case "c-cancel": state.cimp = null; go("ecole", null); break;
     case "c-share": courseShare(k); break;
@@ -492,7 +481,7 @@ function onClick(e){
     case "fk-know": vkSet(k, {know:+v}); render(); break;
     case "fk-prac": vkSet(k, {prac:+v}); render(); break;
     case "vf": state.vf = v || null; render(); break;
-    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": vsAct(a, v); break;
+    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": case "vs-side": vsAct(a, v); break;
     case "vs-adj": segSheet(); break;
     case "seg-adj": segAdj(+v, +b.dataset.d); break;
     case "seg-reset": { const r = vsRoute(); if (r) { delete (P().vseg || {})[fkey(r.v, r.i)]; persist(); VS.key = null; closeSheet(); render(); } break; }
@@ -724,7 +713,7 @@ function onChange(e){
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }
   if (t.dataset.gfile) { const f = t.files?.[0]; t.value = ""; if (f) gNewFile(f); return; }
-  if (t.dataset.cfile) { const f = t.files?.[0]; t.value = ""; if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Redemande à Claude le fichier de fiches en suivant la consigne du kit, puis réessaie.</p>`); }); return; }
+  if (t.dataset.cfile) { const f = t.files?.[0]; t.value = ""; if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Il faut le fichier envoyé par « Partager les fiches » depuis la page d\'un cours dans Kuzushi.</p>`); }); return; }
   if (t.dataset.vfile) { const f = t.files?.[0], id = t.dataset.vfile; t.value = ""; if (f) vSave(id, f); return; }
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }

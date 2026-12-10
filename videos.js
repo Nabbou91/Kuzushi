@@ -153,7 +153,6 @@ function renderVideo(id){
     <p class="small">${v.raw ? "Fiches tirées par Gemini de ce que dit l'instructeur" : `Fiches écrites à partir des sous-titres (${esc(v.lang)})`}. Touche une fiche pour l'étudier avec son extrait en boucle.</p>
     ${v.termes?.length ? `<details class="fs vc-termes"><summary>Termes techniques · ${v.termes.length}</summary><dl>${v.termes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>` : ""}
     <button class="btn block" style="margin-top:12px" data-act="qz-open" data-k="${v.id}">${I.check}Quiz sur ce cours</button>
-    ${v.raw ? `<button class="btn block sec" style="margin-top:8px" data-act="cl-open" data-k="${v.id}">${I.claude}${v.by === "claude" ? "Refaire les fiches avec Claude" : "Faire les fiches avec Claude"}</button>` : ""}
     ${v.yt || v.src === "file" ? `<button class="btn block line" style="margin-top:8px" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}
     <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${v.ch.length - 1}">${I.add}Ajouter une fiche</button>
     ${v.local ? `<div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="c-share" data-k="${v.id}">${I.share}Partager les fiches</button><button class="btn sm line" data-act="c-del-ask" data-k="${v.id}">${I.trash}${v.over ? "Fiches d'origine" : "Retirer le cours"}</button></div>

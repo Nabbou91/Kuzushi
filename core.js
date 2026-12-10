@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.41.1";
+const VERSION = "2.42.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -137,6 +137,10 @@ function migrate1(o){
   db.meta = {...(o.meta || {}), onboarded:true, migratedFrom:1, created:p.startD || "2026-11-09"};
   return db;
 }
+/* Plus de « à vérifier » (déc. 2026) : un point incertain rejoint les étapes à sa seconde, ou les détails de l'instructeur s'il n'a pas de seconde. */
+function dmerge(f){ if (!f || !Array.isArray(f.doute)) return f; const D = f.doute.filter(z => Array.isArray(z) && z[0]);
+  const T = D.filter(z => Number.isFinite(z[1])), N = D.filter(z => !Number.isFinite(z[1])).map(z => z[0]);
+  f.det = [...(f.det || []), ...T].sort((a, b) => a[1] - b[1]); if (N.length) f.instr = [...(f.instr || []), ...N]; delete f.doute; return f; }
 /* Ajouts de versions : une seule fois par appareil. */
 function upgrade(db){
   if (!db.meta.tapisWarm && db.meta.onboarded) { const id = "avant-tapis"; if (!db.sessions[id]) { db.sessions[id] = {id, type:"mobilite", name:"Avant le tapis", items:[...CATALOG.ROUTINES.tapis.items], dur:7}; db.order.push(id); } db.meta.tapisWarm = true; }
@@ -156,6 +160,7 @@ function upgrade(db){
       if (!p.musPrio) p.musPrio = ["cuisses", "arriere", "dos", "epaules", "cou", "bras"];
     }
     db.meta.gen2612 = true; }
+  if (!db.meta.doute2612) { (db.prof?.courses || []).forEach(c => (c.ch || []).forEach(dmerge)); db.meta.doute2612 = true; }
   if (!db.meta.dayOrder) { for (const d in db.week) db.week[d] = sortDay(db.week[d] || [], db.sessions); db.meta.dayOrder = true; }
   return db;
 }

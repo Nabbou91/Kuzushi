@@ -16,14 +16,6 @@ const gSave = j => { try { j ? localStorage.setItem(GJOB, JSON.stringify(j)) : l
 /* youtube.com/watch?v=…, youtu.be/…, /shorts/…, /live/…, m.youtube.com */
 function ytId(u){ const m = String(u || "").trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; }
 
-/* Ce que Gemini doit rendre : des objets plutôt que des paires, que le lecteur de fiches sait aussi lire. */
-const GPOINT = {type:"object", properties:{texte:{type:"string"}, seconde:{type:"integer"}, source:{type:"string", enum:["dit", "vu"]}}, required:["texte", "seconde"]};
-const GLIST = {type:"array", items:{type:"string"}};
-const GFICHE = {type:"object", properties:{t:{type:"integer"}, n:{type:"string"}, chap:{type:"string"}, pos:{type:"string"}, idee:{type:"string"}, det:{type:"array", items:GPOINT},
-  ctrl:GLIST, grip:GLIST, appui:GLIST, err:GLIST, react:GLIST, next:GLIST, instr:GLIST, test:{type:"string"}, doute:{type:"array", items:GPOINT}}, required:["t", "n", "det"]};
-const GCOURS = {type:"object", properties:{n:{type:"string"}, a:{type:"string"}, dur:{type:"integer"}, lang:{type:"string"}, disc:{type:"string"}, d:{type:"string"},
-  termes:{type:"array", items:{type:"object", properties:{terme:{type:"string"}, fr:{type:"string"}}, required:["terme", "fr"]}},
-  roles:{type:"object", properties:{attaquant:{type:"string"}, partenaire:{type:"string"}}}, miroir:{type:"boolean"}, ch:{type:"array", items:GFICHE}}, required:["n", "a", "dur", "ch"]};
 /* Fiches extraites : chaque ligne cite les phrases dites (identifiants « L12 ») d'où elle vient.
    Format volontairement plat (une liste de lignes par fiche, rubrique en étiquette, identifiants en simple texte) :
    un format de réponse trop imbriqué peut faire échouer Google. */
@@ -76,29 +68,10 @@ const GLEX = ["crochet sous l'aisselle (underhook)", "bras par-dessus (overhook)
   "ashi garami", "ashi extérieur (outside ashi)", "selle (saddle / inside sankaku / 411)", "50/50", "clé de talon intérieure (inside heel hook)", "clé de talon extérieure (outside heel hook)", "clé de genou (kneebar)", "clé d'orteils (toe hold)", "clé de cheville droite (straight ankle lock)",
   "kimura", "americana", "clé de bras (armbar)", "triangle", "triangle de bras (arm triangle)", "d'arce", "anaconda", "guillotine", "étranglement arrière (rear naked choke)",
   "prise gable (gable grip)", "prise en S (S-grip)", "prise figure 4 (figure four / kimura grip)"].join(", ");
-const GRULES = `Règles :
-1. Ne rien inventer. Une fiche ne contient que ce que l'instructeur dit, ou ce que les images montrent sans ambiguïté. Aucun détail biomécanique, grip, réaction ou enchaînement absent du cours.
-2. Chaque détail indique sa source : "dit" (l'instructeur le dit) ou "vu" (seulement visible à l'image, sans ambiguïté). Ce qui est incertain va dans "doute", jamais ailleurs, toujours avec la seconde.
-3. En français, fidèle au sens. Garde le terme anglais courant entre parenthèses : « crochet sous l'aisselle (underhook) ».
-4. Une fiche = une séquence enseignée d'un bloc (technique, situation, idée). "t" = seconde de début dans la vidéo. Fiches dans l'ordre, noms tous différents, courts. "chap" : le chapitre du cours (même nom pour les fiches d'un même chapitre).
-5. Fiches détaillées : une fiche doit permettre de refaire la technique sans revoir la vidéo. "det" = toutes les étapes et tous les détails donnés, dans l'ordre d'exécution, un par ligne, chacun avec sa seconde : placement des mains, des pieds, des genoux, des hanches, de la tête, direction et angle, timing, pression, ce qu'on regarde ou ce qu'on sent. Phrases courtes, à l'impératif pour un geste. Ne résume pas : un détail donné par l'instructeur = une ligne (souvent 8 à 20 lignes par fiche). "grip" : prises et contrôles ; "appui" : appuis, déplacements, transferts de poids ; "ctrl" : les points sur lesquels l'instructeur insiste ; seulement s'ils sont dits ou clairement montrés.
-6. N'écris pas les rubriques vides. "test" : un seul point concret à tenter au prochain sparring, tiré de ce que dit l'instructeur.
-7. Gauche et droite : toujours du point de vue de celui qui fait la technique (l'attaquant), jamais de la caméra. Les côtés viennent d'abord de ce que dit l'instructeur. Si l'image paraît inversée par rapport à ce qu'il dit (vidéo retournée en miroir), suis la parole et mets "miroir": true. Si le côté n'est ni dit ni certain à l'image, n'écris pas de côté.
-8. "roles" : qui est qui, décrit par la tenue dès le début ("attaquant" : celui qui fait la technique, "partenaire" : l'autre). Ensuite, nomme-les toujours ainsi.
-9. Une ligne absente vaut mieux qu'une ligne devinée. Chaque ligne "vu" doit se voir clairement à sa seconde ; chaque ligne "dit" doit être dite par l'instructeur près de sa seconde. Dans le doute, mets-la dans "doute" ou ne l'écris pas.
-Vocabulaire à employer (terme français, terme anglais entre parenthèses) : ${GLEX}.
-Toutes les secondes comptent depuis le début de la vidéo entière.`;
-const gPrompt1 = (J = null) => `Tu regardes un cours vidéo de grappling (JJB, no-gi, lutte) pour en faire des fiches de révision dans l'app Kuzushi. Écoute l'instructeur et regarde les démonstrations.
-${GRULES}
-Champs du cours : "n" titre, "a" instructeur, "dur" durée en secondes, "lang" langue parlée, "disc" discipline (JJB gi, no-gi, lutte, judo…), "d" ce que le cours apprend en une ou deux phrases, "termes" les termes techniques employés avec leur sens en français, "ch" les fiches.
-"roles" qui est qui, "miroir" true seulement si l'image est inversée par rapport à ce que dit l'instructeur.${gCtx(J)}${gTrans(J)}`;
 /* Contexte : titre de la vidéo (pour le vocabulaire seulement) et erreurs relevées par les vérifications précédentes */
 function gCtx(J){ const m = J?.meta, E = gErrs();
   return (m?.title ? `\nTitre de la vidéo : « ${m.title} »${m.author ? `, chaîne : ${m.author}` : ""}. Sers-t'en seulement pour reconnaître le cours et son vocabulaire : une fiche ne contient que ce que montre et dit cette vidéo.` : "")
     + (E.length ? `\nErreurs relevées par la vérification dans tes analyses précédentes, à ne pas refaire :\n${E.map(e => "- " + e).join("\n")}` : ""); }
-/* Ce que dit l'instructeur, transcrit avant : les fiches s'appuient dessus */
-function gTrans(J){ const L = (J?.rap?.lignes || []).slice().sort((a, b) => a.s - b.s); if (!L.length) return "";
-  return `\n\nCe que dit l'instructeur (transcription faite avant, « [seconde] traduction ») : appuie-toi dessus pour les lignes "dit" et leurs secondes.\n${L.map(x => `[${x.s}] ${x.fr}`).join("\n").slice(0, 120000)}`; }
 /* Carnet d'erreurs : ce que la vérification a retiré, renvoyé à Gemini aux analyses suivantes (30 au plus, gardé sur ce téléphone) */
 const GERR = "kuzushi.gemerr";
 const gErrs = () => { try { return JSON.parse(localStorage.getItem(GERR) || "[]").slice(-15).map(e => `« ${e.t} » : ${e.r}`); } catch { return []; } };
@@ -203,9 +176,9 @@ async function gUpload(blob, name, say){
   let J = gJob(), up = J.up && J.up.size === blob.size && Date.now() - J.up.at0 < 5 * 86400e3 ? J.up : null;
   if (!up) {
     let r; try { r = await tfetch(GUP, {method:"POST", headers:{"x-goog-api-key":gemKey(), "X-Goog-Upload-Protocol":"resumable", "X-Goog-Upload-Command":"start", "X-Goog-Upload-Header-Content-Length":String(blob.size), "X-Goog-Upload-Header-Content-Type":mime, "Content-Type":"application/json"}, body:JSON.stringify({file:{display_name:name.slice(0, 120)}})}, 30000); }
-    catch { throw new GemErr("Google ne répond pas pour l'envoi du fichier (connexion, ou envoi bloqué depuis ce navigateur). Réessaie ; si ça recommence, utilise « Préparer pour Google AI Studio ».", "upload"); }
+    catch { throw new GemErr("Google ne répond pas pour l'envoi du fichier (connexion, ou envoi bloqué depuis ce navigateur). Réessaie, de préférence en wifi.", "upload"); }
     if (!r.ok) { const m = (await r.json().catch(() => null))?.error?.message || ""; if (r.status === 401 || r.status === 403 || /api key/i.test(m)) throw new GemErr("La clé Gemini est refusée. Vérifie-la dans Profil › Clé Gemini.", "key"); throw new GemErr(`Google refuse le fichier${m ? " : " + m.slice(0, 160) : ` (erreur ${r.status})`}.`, "upload"); }
-    const url = r.headers.get("x-goog-upload-url"); if (!url) throw new GemErr("Google n'a pas donné d'adresse d'envoi (bloqué par le navigateur). Utilise « Préparer pour Google AI Studio ».", "upload");
+    const url = r.headers.get("x-goog-upload-url"); if (!url) throw new GemErr("Google n'a pas donné d'adresse d'envoi (bloqué par le navigateur). Réessaie dans un moment.", "upload");
     up = {url, off:0, size:blob.size, at0:Date.now(), t0:Date.now()}; gSave({...gJob(), up});
   }
   up = {...up, t0:Date.now(), off0:up.off}; gSave({...gJob(), up});
@@ -355,10 +328,10 @@ function gAssemble(J){
   let dropped = 0;
   const ch = K.flatMap(k => gArr(J.fa[k].ch).map(f => ({...f, _k:k}))).map((f, fi) => {
     const [ea, eb] = gEsl(J, f._k), fbI = fbIds[f._k];
-    const det = [], doute = [], retire = [], seen = new Set(), dup = t => { const k = gWords(t).join(" ") || t; if (seen.has(k)) return true; seen.add(k); return false; };
+    const det = [], retire = [], seen = new Set(), dup = t => { const k = gWords(t).join(" ") || t; if (seen.has(k)) return true; seen.add(k); return false; };
     gArr(f.det).forEach(d => { const tx = String(d?.texte || "").trim().slice(0, 300); if (!tx || dup(tx)) return;
       if (d.source === "vu") { const s = Number.isFinite(+d.seconde) ? Math.round(+d.seconde) : null;
-        if (s == null || s < Math.max(0, ea - 5) || s > Math.min(eb + 5, dur ? dur + 2 : 1e9)) retire.push([tx, s, "seconde hors de la vidéo"]); else { doute.push([tx, s, "vu"]); items.push({fi, s, texte:tx}); } return; }
+        if (s == null || s < Math.max(0, ea - 5) || s > Math.min(eb + 5, dur ? dur + 2 : 1e9)) retire.push([tx, s, "seconde hors de la vidéo"]); else { det.push([tx, s, "vu"]); items.push({fi, s, texte:tx}); } return; }
       const c = gCite(d, T); if (!c) { retire.push([tx, null, "ne reprend aucune phrase dite"]); return; }
       if (fbI && !c.ids.some(id => fbI.has(id))) { retire.push([tx, c.s, "retenue par une seule des deux extractions"]); return; }
       det.push([tx, c.s]); }); /* phrase « non recoupée » (pas de seconde écoute comparable) : gardée, la ligne Fiabilité le dit */
@@ -366,10 +339,10 @@ function gAssemble(J){
     GLS.forEach(fl => { const A = gArr(f[fl]).filter(it => { const tx = String(it?.texte || "").trim(); if (!tx) return false; if (gCite(it, T)) return true; retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); return false; }).map(it => String(it.texte).trim());
       if (A.length) g[fl] = A; });
     GL1.forEach(fl => { const it = f[fl], tx = String(it?.texte || "").trim(); if (!tx) return; if (gCite(it, T)) g[fl] = tx; else retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); });
-    if (!det.length && !doute.length) { dropped++; return null; } /* rien d'enseigné qui tienne : la fiche ne sert à rien */
-    const first = Math.min(...[...det, ...doute].map(d => d[1]).filter(Number.isFinite)); if (Number.isFinite(first) && first < g.t) g.t = Math.max(0, first - 2);
+    if (!det.length) { dropped++; return null; } /* rien d'enseigné qui tienne : la fiche ne sert à rien */
+    det.sort((a, b) => a[1] - b[1]); const first = Math.min(...det.map(d => d[1]).filter(Number.isFinite)); if (Number.isFinite(first) && first < g.t) g.t = Math.max(0, first - 2);
     while (names.has(g.n)) g.n += " (suite)"; names.add(g.n);
-    return {...g, det, ...(doute.length ? {doute} : {}), ...(retire.length ? {retire} : {}), _fi:fi};
+    return {...g, det, ...(retire.length ? {retire} : {}), _fi:fi};
   }).filter(Boolean);
   if (!ch.length) return {err:"vide"};
   const r = courseParse(JSON.stringify({kuzushi:"cours", n:String(fa.n || J.meta?.title || "Cours"), a:fa.a, dur:dur || undefined, lang:fa.lang, disc:fa.disc, d:fa.d, termes, ch:ch.map(({_fi, ...c}) => c)}));
@@ -514,15 +487,15 @@ function gBuild(J, withCrit){
   const crit = withCrit && C.crit && C.crit.length <= Math.max(3, nDet * .15) ? C.crit : [];
   const why = v => v.v === "cote" ? "gauche et droite inversés à l'image" : v.v === "invisible" ? "pas visible à ce moment" : v.r || "démenti en revoyant le passage";
   return J.draft.ch.map((f, fi) => {
-    const g = {...f, det:[...f.det]}, doute = [...(f.doute || [])], retire = [...(f.retire || [])];
-    C.items.filter(x => x.fi === fi).forEach(x => { const v = C.V[x.id]; if (!v) return; const i = doute.findIndex(d => d[0] === x.texte && d[1] === x.s); if (i < 0) return; doute.splice(i, 1);
-      if (v.v === "ok" || v.v === "cote" && mir) g.det.push([x.texte, x.s, "vu"]); else retire.push([x.texte, x.s, why(v)]); });
+    /* Les détails visibles sont déjà dans les étapes : démentis, ils en sortent ; confirmés ou pas encore vérifiés, ils restent */
+    const g = {...f, det:[...f.det]}, retire = [...(f.retire || [])];
+    C.items.filter(x => x.fi === fi).forEach(x => { const v = C.V[x.id]; if (!v || v.v === "ok" || v.v === "cote" && mir) return;
+      const i = g.det.findIndex(d => d[0] === x.texte && d[1] === x.s && d[2] === "vu"); if (i < 0) return; g.det.splice(i, 1); retire.push([x.texte, x.s, why(v)]); });
     const cut = t => crit.find(c => c.fiche === f.n && c.texte.trim() === String(t).trim());
     g.det = g.det.filter(d => { const c = cut(d[0]); if (c) retire.push([d[0], d[1], "relecture : " + c.raison]); return !c; });
     GLS.forEach(fl => { if (!g[fl]) return; g[fl] = g[fl].filter(t => { const c = cut(t); if (c) retire.push([t, null, "relecture : " + c.raison]); return !c; }); if (!g[fl].length) delete g[fl]; });
     GL1.forEach(fl => { const c = g[fl] && cut(g[fl]); if (c) { retire.push([g[fl], null, "relecture : " + c.raison]); delete g[fl]; } });
     g.det.sort((a, b) => a[1] - b[1]);
-    if (doute.length) g.doute = doute; else delete g.doute;
     if (retire.length) g.retire = retire.slice(0, 40); else delete g.retire;
     return g;
   });
@@ -531,7 +504,7 @@ function gBuild(J, withCrit){
 function gMirror(J){ if (J.miroir) return true; const V = Object.values(J.chk?.V || {}), co = V.filter(v => v.v === "cote").length, fa = V.filter(v => v.v === "faux").length; return co >= 3 && co >= 2 * fa; }
 function gFinish(){
   const J = gJob(), v = vidOf(J.cid), ch = gBuild(J, true);
-  const n = a => ch.reduce((s, f) => s + (f[a]?.length || 0), 0), vu = ch.reduce((s, f) => s + f.det.filter(d => d[2] === "vu").length, 0);
+  const n = a => ch.reduce((s, f) => s + (f[a]?.length || 0), 0), mir = gMirror(J), vu = J.chk.items.filter(x => { const v = J.chk.V[x.id]; return v && (v.v === "ok" || v.v === "cote" && mir) && ch[x.fi]?.det.some(d => d[0] === x.texte && d[1] === x.s); }).length;
   const rel = {tr:[J.trN?.ok || 0, J.trN?.all || 0], x2:!!J.x2, vu:[vu, J.chk.items.length], det:n("det"), ret:n("retire"), open:n("doute"), by:J.byCl ? "claude" : "gemini", ...(J.clErr ? {clErr:J.clErr} : {}), diag:{t:J.tst || {}, e:J.exd || []}};
   gErrsAdd(ch.flatMap(f => (f.retire || []).filter(r => !/pas visible|hors de la vidéo|une seule/.test(r[2])).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
   gSave(null); gState.busy = false;
@@ -730,19 +703,3 @@ function renderGemKey(){
 }
 /* À la réouverture de l'app : une analyse coupée reprend toute seule. */
 addEventListener("load", () => setTimeout(() => { if (gJob() && gemKey()) gRun(); }, 1500));
-
-/* Secours sans envoi depuis le téléphone : la consigne à coller dans Google AI Studio (site gratuit), avec la vidéo. */
-function gStudioText(){
-  return `${gPrompt1()}
-
-Réponds avec un seul bloc JSON, exactement de cette forme (les rubriques vides sont omises) :
-{"kuzushi":"cours","n":"…","a":"…","dur":3600,"lang":"…","disc":"…","d":"…","termes":[{"terme":"…","fr":"…"}],
- "ch":[{"t":0,"n":"…","chap":"…","pos":"…","idee":"…","det":[{"texte":"…","seconde":12,"source":"dit"}],"ctrl":["…"],"grip":["…"],"appui":["…"],"err":["…"],"react":["…"],"next":["…"],"instr":["…"],"test":"…","doute":[{"texte":"…","seconde":40}]}]}`;
-}
-function gStudioSheet(){
-  openSheet(`<h2>Avec Google AI Studio</h2><p class="small">Si l'envoi depuis le téléphone ne passe pas. Gratuit, sur ton ordinateur.</p>
-    <ol class="ca-steps"><li><b>Copie la consigne</b><span>Bouton ci-dessous.</span></li><li><b>Ouvre AI Studio</b><span>aistudio.google.com, nouveau chat : ajoute la vidéo, colle la consigne, envoie.</span></li>
-      <li><b>Recopie la réponse ici</b><span>École › Ajouter un cours › Coller le texte. Puis choisis la vidéo sur le téléphone.</span></li></ol>
-    <button class="btn block" style="margin-top:12px" data-act="g-studio-copy">Copier la consigne</button>
-    <a class="btn block sec" style="margin-top:8px" href="https://aistudio.google.com/" target="_blank" rel="noopener">Ouvrir Google AI Studio</a>`);
-}
