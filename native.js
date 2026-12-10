@@ -182,9 +182,10 @@ function nOrient(){
   const O = NATIVE && CP("ScreenOrientation"), b = document.body; b.classList.toggle("can-rotate", !!O);
   /* Sans le plugin (app iPhone plus ancienne, ou Safari) : paysage dessiné par l'app. L'écran d'étude pivote d'un quart de tour,
      on tourne le téléphone vers la gauche. Rien ne change si l'iPhone est déjà tenu en paysage. */
-  if (!O) { const st = b.classList.contains("studying"); b.classList.add("can-fake"); b.classList.toggle("vs-fake", st && typeof VS === "object" && !!VS.land); b.classList.toggle("vs-land", b.classList.contains("vs-fake")); return; }
-  const st = b.classList.contains("studying"), want = st && typeof VS === "object" && VS.land ? "landscape" : st ? "any" : "portrait";
+  if (!O) { const st = b.classList.contains("studying"); b.classList.add("can-fake"); b.classList.toggle("vs-fake", st && typeof VS === "object" && !!VS.land); b.classList.toggle("rot-l", b.classList.contains("vs-fake") && VS.landDir < 0); b.classList.toggle("vs-land", b.classList.contains("vs-fake")); if (typeof vsWide === "function") vsWide(); return; }
+  const st = b.classList.contains("studying"), want = st && typeof VS === "object" && VS.land ? "landscape" : st && VS.forceP ? "portrait" : st ? "any" : "portrait";
   b.classList.toggle("vs-land", want === "landscape");
+  if (typeof vsWide === "function") setTimeout(vsWide, 350);
   if (nOrient.cur === want) return; nOrient.cur = want;
   (want === "any" ? O.unlock() : O.lock({orientation:want})).catch(() => { nOrient.cur = null; });
 }

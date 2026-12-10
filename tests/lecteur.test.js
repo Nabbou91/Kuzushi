@@ -42,17 +42,23 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.mouse.click(box.x + box.width * .2, box.y + box.height / 2); await p.waitForTimeout(80); await p.mouse.click(box.x + box.width * .2, box.y + box.height / 2); await p.waitForTimeout(350);
   const t4 = await p.evaluate(() => VS.vd.currentTime);
   if (Math.abs(t4 - 12) > .6) fail('deux touchers à gauche : ' + t4);
-  // un toucher : lecture / pause
-  const pa = await p.evaluate(() => VS.vd.paused); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(500);
-  if (await p.evaluate(() => VS.vd.paused) === pa) fail('un toucher ne bascule pas lecture/pause');
-  await p.evaluate(() => VS.vd.pause());
+  // comme YouTube : en lecture, un toucher montre les commandes, elles se cachent seules ; le gros bouton lance ou arrête
+  await p.evaluate(() => { vsHideUi(); }); await p.click('[data-act="vs-play"]', {force:true}).catch(() => {}); await p.evaluate(() => VS.vd.play()); await p.waitForTimeout(200); await p.evaluate(() => vsHideUi());
+  await p.mouse.click(box.x + box.width / 2, box.y + box.height / 3); await p.waitForTimeout(450);
+  if (!await p.evaluate(() => document.getElementById('vstudy').classList.contains('ui'))) fail('un toucher ne montre pas les commandes');
+  if (await p.evaluate(() => VS.vd.paused)) fail('un toucher a mis en pause');
+  await p.waitForTimeout(3300);
+  if (await p.evaluate(() => document.getElementById('vstudy').classList.contains('ui'))) fail('les commandes ne se cachent pas en lecture');
+  await p.mouse.click(box.x + box.width / 2, box.y + box.height / 3); await p.waitForTimeout(450); await p.click('[data-act="vs-play"]'); await p.waitForTimeout(200);
+  if (!await p.evaluate(() => VS.vd.paused)) fail('le bouton lecture ne met pas en pause');
+  if (!await p.evaluate(() => document.getElementById('vstudy').classList.contains('ui'))) fail('commandes cachées à l\'arrêt');
   await shot({path:OUT + '1-portrait.png'});
   // paysage dessiné : l'écran pivote, vidéo à gauche, fiche à droite, plus de barre d'onglets
   await p.click('[data-act="vs-rot"]'); await p.waitForTimeout(300);
-  const F = await p.evaluate(() => { const r = document.getElementById('vstudy').getBoundingClientRect(), s = document.querySelector('.screen'); return {fake:document.body.classList.contains('vs-fake'), tf:getComputedStyle(document.body).transform, w:Math.round(r.width), h:Math.round(r.height), lab:document.querySelector('.vs-rot').textContent, tab:getComputedStyle(document.querySelector('.tabbar')).display, ml:getComputedStyle(s).marginLeft}; });
+  const F = await p.evaluate(() => { const r = document.getElementById('vstudy').getBoundingClientRect(), s = document.querySelector('.screen'); return {fake:document.body.classList.contains('vs-fake'), tf:getComputedStyle(document.body).transform, w:Math.round(r.width), h:Math.round(r.height), lab:document.querySelector('.vs-rot').getAttribute('aria-label'), wide:document.body.classList.contains('vs-wide'), tab:getComputedStyle(document.querySelector('.tabbar')).display, ml:getComputedStyle(s).marginLeft}; });
   console.log('paysage dessiné', JSON.stringify(F));
-  if (!F.fake || !/matrix\(0, 1, -1, 0/.test(F.tf) || F.lab !== 'Portrait' || F.tab !== 'none') fail('paysage dessiné ' + JSON.stringify(F));
-  if (Math.abs(parseFloat(F.ml) - 844 * .6) > 2) fail('fiche à droite de la vidéo ' + F.ml);
+  if (!F.fake || !/matrix\(0, 1, -1, 0/.test(F.tf) || F.lab !== 'Quitter le plein écran' || !F.wide || F.tab !== 'none') fail('paysage dessiné ' + JSON.stringify(F));
+  if (Math.abs(parseFloat(F.ml) - 844 * .62) > 2) fail('fiche à droite de la vidéo ' + F.ml);
   await shot({path:OUT + '2-paysage.png'});
   // la fiche défile dans le paysage dessiné
   const sc = await p.evaluate(() => { const s = document.getElementById('scroller'); s.scrollTop = 200; return s.scrollTop; });
@@ -65,6 +71,20 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   // retour portrait, puis quitter la fiche : tout redevient normal
   await p.click('[data-act="vs-rot"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => document.body.classList.contains('vs-fake'))) fail('retour portrait');
+  // pencher le téléphone : le capteur fait le paysage dans le bon sens, et redresser revient au portrait
+  const tilt = async (x, y) => { for (let k = 0; k < 8; k++) { await p.evaluate(([x, y]) => dispatchEvent(new DeviceMotionEvent('devicemotion', {accelerationIncludingGravity:{x, y, z:0}})), [x, y]); await p.waitForTimeout(80); } };
+  await p.evaluate(() => vsMotionOn());
+  await tilt(0, -9.8); await tilt(-9.8, 0);
+  const T1 = await p.evaluate(() => ({fake:document.body.classList.contains('vs-fake'), l:document.body.classList.contains('rot-l'), tf:getComputedStyle(document.body).transform}));
+  await tilt(9.8, 0);
+  const T2 = await p.evaluate(() => ({fake:document.body.classList.contains('vs-fake'), l:document.body.classList.contains('rot-l'), tf:getComputedStyle(document.body).transform}));
+  await shot({path:OUT + '3-penche-droite.png'});
+  await tilt(0, -9.8);
+  const T3 = await p.evaluate(() => document.body.classList.contains('vs-fake'));
+  console.log('pencher', JSON.stringify({T1, T2, T3}));
+  if (!T1.fake || T1.l || !/matrix\(0, 1, -1, 0/.test(T1.tf)) fail('penché à gauche ' + JSON.stringify(T1));
+  if (!T2.fake || !T2.l || !/matrix\(0, -1, 1, 0/.test(T2.tf)) fail('penché à droite ' + JSON.stringify(T2));
+  if (T3) fail('redressé : toujours en paysage');
   await p.click('[data-act="vs-rot"]'); await p.waitForTimeout(200);
   await p.evaluate(() => go("ecole", null)); await p.waitForTimeout(400);
   const G = await p.evaluate(() => ({fake:document.body.classList.contains('vs-fake'), tf:getComputedStyle(document.body).transform}));

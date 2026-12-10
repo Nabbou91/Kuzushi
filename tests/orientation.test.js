@@ -22,21 +22,28 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.evaluate(() => go("seances", "video:clip")); await p.waitForTimeout(300);
   await p.locator('input[data-vfile="clip"]').setInputFiles(__dirname + '/clip-test.webm'); await p.waitForTimeout(1500);
   await p.evaluate(() => go("ecole", "fiche:clip:1")); await p.waitForTimeout(1200);
-  const A = await p.evaluate(() => ({cls:document.body.className, rot:getComputedStyle(document.querySelector('.vs-rot')).display, label:document.querySelector('.vs-rot').textContent}));
+  const A = await p.evaluate(() => ({cls:document.body.className, rot:getComputedStyle(document.querySelector('.vs-rot')).display, label:document.querySelector('.vs-rot').getAttribute('aria-label')}));
   console.log('fiche', JSON.stringify(A), await last());
-  if (await last() !== 'unlock' || !/can-rotate/.test(A.cls) || A.rot === 'none' || A.label !== 'Paysage') fail('rotation libre et bouton « Paysage » sur la fiche');
+  if (await last() !== 'unlock' || !/can-rotate/.test(A.cls) || A.rot === 'none' || A.label !== 'Plein écran') fail('rotation libre et bouton plein écran sur la fiche');
   await shot({path:OUT + '1-portrait.png'});
   await p.click('[data-act="vs-rot"]'); await p.waitForTimeout(200);
-  if (await last() !== 'lock landscape' || !await p.evaluate(() => document.body.classList.contains('vs-land'))) fail('« Paysage » force le paysage : ' + await last());
+  if (await last() !== 'lock landscape' || !await p.evaluate(() => document.body.classList.contains('vs-land'))) fail('plein écran force le paysage : ' + await last());
   await p.setViewportSize({width:844, height:390}); await p.waitForTimeout(500);
-  const B = await p.evaluate(() => ({rot:getComputedStyle(document.querySelector('.vs-rot')).display, label:document.querySelector('.vs-rot').textContent, vw:Math.round(document.getElementById('vstudy').getBoundingClientRect().width)}));
-  console.log('paysage forcé', JSON.stringify(B)); if (B.rot === 'none' || B.label !== 'Portrait' || B.vw < 480) fail('en paysage forcé : bouton « Portrait » et vidéo à gauche');
+  const B = await p.evaluate(() => ({rot:getComputedStyle(document.querySelector('.vs-rot')).display, label:document.querySelector('.vs-rot').getAttribute('aria-label'), vw:Math.round(document.getElementById('vstudy').getBoundingClientRect().width)}));
+  console.log('paysage forcé', JSON.stringify(B)); if (B.rot === 'none' || B.label !== 'Quitter le plein écran' || B.vw < 480) fail('en paysage forcé : bouton « Quitter le plein écran » et vidéo à gauche');
   await shot({path:OUT + '2-paysage.png'});
   await p.click('[data-act="vs-rot"]'); await p.waitForTimeout(200);
-  if (await last() !== 'unlock') fail('« Portrait » rend la main à l\'iPhone : ' + await last());
-  // paysage tenu à la main (rotation libre) : pas de bouton, la vidéo et la fiche côte à côte
-  if (await p.evaluate(() => getComputedStyle(document.querySelector('.vs-rot')).display) !== 'none') fail('bouton caché en paysage libre');
-  await p.setViewportSize({width:390, height:844}); await p.waitForTimeout(300);
+  // quitter le plein écran téléphone tenu en paysage : portrait remis, comme YouTube ; redresser le téléphone rend la rotation libre
+  if (await last() !== 'lock portrait') fail('quitter le plein écran : ' + await last());
+  await p.evaluate(() => { vsMotionOn(); const m = (x, y) => dispatchEvent(new DeviceMotionEvent('devicemotion', {accelerationIncludingGravity:{x, y, z:0}})); });
+  await p.setViewportSize({width:390, height:844}); await p.waitForTimeout(200);
+  for (let k = 0; k < 8; k++) { await p.evaluate(() => dispatchEvent(new DeviceMotionEvent('devicemotion', {accelerationIncludingGravity:{x:0, y:-9.8, z:0}}))); await p.waitForTimeout(80); }
+  if (await last() !== 'unlock') fail('téléphone redressé : rotation rendue ' + await last());
+  // téléphone penché, rotation verrouillée (l'écran reste en portrait) : le capteur force le paysage
+  for (let k = 0; k < 8; k++) { await p.evaluate(() => dispatchEvent(new DeviceMotionEvent('devicemotion', {accelerationIncludingGravity:{x:-9.8, y:0, z:0}}))); await p.waitForTimeout(80); }
+  if (await last() !== 'lock landscape') fail('pencher le téléphone : ' + await last());
+  for (let k = 0; k < 8; k++) { await p.evaluate(() => dispatchEvent(new DeviceMotionEvent('devicemotion', {accelerationIncludingGravity:{x:0, y:-9.8, z:0}}))); await p.waitForTimeout(80); }
+  if (await last() !== 'unlock') fail('redresser après avoir penché : ' + await last());
   await p.evaluate(() => go("ecole", "video:clip")); await p.waitForTimeout(500);
   if (await last() !== 'lock portrait') fail('retour au portrait en quittant la fiche : ' + await last());
   await p.evaluate(() => go("profil", null)); await p.waitForTimeout(300);

@@ -8,7 +8,7 @@ const close_ = (a, b) => { a = norm(a); b = norm(b); return !a || !b || a === b 
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function qzPool(scope, id){
   const A = allFiches();
-  return A.filter(z => !z.v.chk).filter(z => scope === "tout" ? true : scope === "cours" ? z.v.id === id : scope === "fav" ? vk(z.k).fav : scope === "retravailler" ? vkStatus(z.k) === "retravailler" : (vkStatus(z.k) !== "apprendre" || vk(z.k).seen));
+  return A.filter(z => !z.v.chk).filter(z => scope === "tout" ? true : scope === "cours" ? z.v.id === id : scope === "fav" ? vk(z.k).fav : scope === "retravailler" ? vkStatus(z.k) === "retravailler" : vkStatus(z.k) !== "apprendre");
 }
 /* Trois mauvaises réponses : d'abord le même cours, puis les autres ; aucune proche de la bonne ni d'un texte de la fiche elle-même */
 function qzWrong(right, from, own){
@@ -79,8 +79,12 @@ function renderQuiz(){
       <div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-open" data-k="${esc(Z.id || "")}">Recommencer</button><button class="btn sec" data-act="tab" data-tab="ecole">École</button></div>`;
     return;
   }
+  qzStepView(Z, B, "");
+}
+/* Un exercice à l'écran : entraînement ou révision du jour */
+function qzStepView(Z, B, pre){
   const q = Z.items[Z.at], done = Z.pick != null, okNow = Z.res[Z.at];
-  const head = `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${QZ_LAB[q.type] || "Exercice"} · ${Z.at + 1} sur ${Z.items.length}</div><h1 class="qz-q">${esc(q.q)}</h1>${q.sub ? `<p class="qz-sub">${esc(q.sub)}</p>` : ""}</div></header>
+  const head = `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${pre}${QZ_LAB[q.type] || "Exercice"} · ${Z.at + 1} sur ${Z.items.length}</div><h1 class="qz-q">${esc(q.q)}</h1>${q.sub ? `<p class="qz-sub">${esc(q.sub)}</p>` : ""}</div></header>
     <div class="rv-dots">${Z.items.map((_, j) => `<i class="${j < Z.at ? (Z.res[j] ? "d2" : "d0") : j === Z.at ? "on" : ""}"></i>`).join("")}</div>`;
   const media = q.clip ? `<div class="qz-vid"><div class="qz-media" id="qz-media"></div><button class="btn sm sec" data-act="qz-clip" data-v="${done ? "rev" : "clip"}">${I.play}${done ? "Voir la suite en vidéo" : "Revoir l'extrait"}</button></div>` : "";
   let body;
@@ -121,17 +125,19 @@ function qzMark(ok, j){
   const Z = state.qz, q = Z.items[Z.at]; Z.pick = j; Z.res[Z.at] = ok;
   /* Chaque réponse est notée sur la fiche, tout de suite : un entraînement interrompu compte quand même */
   const x = vk(q.k); vkSet(q.k, {qz:[...(x.qz || []), [today(), ok ? 1 : 0]].slice(-30)});
+  /* Révision du jour : la réponse fait la note de la répétition espacée (réussi : l'intervalle s'allonge ; raté : demain) */
+  if (Z.rev && typeof revGrade === "function") revGrade(q.k, ok ? 2 : 0);
   if (ok && typeof SFX === "object") try { SFX.chime ? SFX.chime() : SFX.set?.(); } catch {}
   render();
 }
 function qzNext(){
   const Z = state.qz; if (!Z) return; Z.at++; Z.pick = null; Z.ord = [];
-  if (Z.at >= Z.items.length) {
+  if (Z.at >= Z.items.length && !Z.rev) {
     const by = {}; Z.items.forEach((q, j) => { (by[q.k] ||= []).push(Z.res[j]); });
     Object.entries(by).forEach(([k, R]) => { const x = vk(k);
       if (R.every(Boolean)) { if ((x.know || 0) < 2) vkSet(k, {know:2}); }
       else if (x.sr) vkSet(k, {sr:{...x.sr, due:addDays(today(), 1)}});
-      else vkSet(k, {seen:today()}); });
+      else vkSet(k, {sr:{due:addDays(today(), 1), iv:1, n:0, last:today(), g:0}}); });
   }
   render(); toTop();
 }

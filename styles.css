@@ -888,73 +888,78 @@ body[data-yg="1"] #aura{display:none}
 /* App de l'écran d'accueil : barre d'état opaque peinte par iOS avec theme-color (--topc). Un fondu de la même couleur
    en haut de la page fait le raccord : pas de ligne entre la barre et la page, même quand le fond n'est pas uni. */
 body.sbar::after{content:"";position:fixed;left:0;right:0;top:0;height:42px;z-index:25;pointer-events:none;background:linear-gradient(var(--topc,var(--bg)) 0,color-mix(in srgb,var(--topc,var(--bg)) 70%,transparent) 30%,transparent)}
-/* ---------- Étude d'une fiche (2.33) : extrait en boucle au-dessus, fiche dessous ---------- */
-.vstudy{position:fixed;left:0;right:0;top:0;z-index:20;background:#000;color:#eee;padding-top:var(--safe-t);box-shadow:0 10px 30px -14px rgba(0,0,0,.6)}
-.vstudy video{display:block;width:100%;aspect-ratio:16/9;max-height:38vh;background:#000;object-fit:contain}
-.vs-scrub{position:relative;height:30px;margin:-6px 0 -10px;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));touch-action:none;cursor:pointer;display:flex;align-items:center;-webkit-tap-highlight-color:transparent}
-.vs-track{position:relative;flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18);transition:height .15s}
-.vs-fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--f,0) * 100%);border-radius:2px;background:var(--tapis)}
-.vs-knob{position:absolute;top:50%;left:calc(var(--f,0) * 100%);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .15s}
-.vs-scrub.on .vs-track{height:6px}.vs-scrub.on .vs-knob{transform:scale(1.35)}
+/* ---------- Lecteur d'étude (2.49, façon YouTube) : commandes sur la vidéo, réglages dessous, plein écran en paysage ---------- */
+.vstudy{position:fixed;left:0;right:0;top:0;z-index:20;background:#000;color:#fff;padding-top:var(--safe-t);box-shadow:0 10px 30px -14px rgba(0,0,0,.6)}
+body{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+.vs-media{position:relative;background:#000;overflow:hidden}
+.vstudy video{display:block;width:100%;aspect-ratio:16/9;max-height:42vh;background:#000;object-fit:contain}
+.vstudy .vs-yt{max-height:42vh}
+.vstudy.mir video,.vstudy.mir .vs-yt iframe{transform:scaleX(-1)}
+.vs-tap{position:absolute;inset:0;z-index:2;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.vs-bub{position:absolute;top:50%;transform:translateY(-50%);padding:7px 14px;border-radius:20px;background:rgba(0,0,0,.55);color:#fff;font:600 14px var(--t);opacity:0;pointer-events:none}
+.vs-bub.l{left:10%}.vs-bub.r{right:10%}
+.vs-bub.on{animation:vsbub .6s ease-out}
+@keyframes vsbub{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.vs-ov{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(rgba(0,0,0,.5),transparent 30%,transparent 60%,rgba(0,0,0,.65))}
+.vstudy.ui .vs-ov{opacity:1}
+.vs-o{pointer-events:none;border:0;background:rgba(0,0,0,.42);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.vstudy.ui .vs-o{pointer-events:auto}
+.vs-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:10px max(12px,var(--sr)) 0 max(12px,var(--sl))}
+.vs-seg{flex:1;min-width:0;font:600 12.5px var(--t);color:rgba(255,255,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.vs-side{display:none;height:34px;padding:0 13px;border-radius:17px;grid-auto-flow:column;gap:6px;font:600 13px var(--t)}
+.vs-side svg{width:16px;height:16px}.vs-side[aria-pressed=true]{background:#fff;color:#000}
+.vs-mid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:28px}
+.vs-pp{width:62px;height:62px;border-radius:50%}.vs-pp svg{width:30px;height:30px}
+.vs-rs,.vs-ghost{width:46px;height:46px;border-radius:50%}.vs-rs svg{width:22px;height:22px}.vs-ghost{background:none}
+.vs-fr{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;display:none}.vs-fr svg{width:22px;height:22px}
+.vs-fr.p{left:max(10px,var(--sl))}.vs-fr.n{right:max(10px,var(--sr))}
+.vstudy.paused .vs-fr{display:grid}
+.vs-bot{position:absolute;left:0;right:0;bottom:12px;display:flex;align-items:center;justify-content:space-between;padding:0 max(6px,var(--sr)) 0 max(12px,var(--sl))}
+.vs-tm{font:600 12.5px var(--t);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.vs-dur{color:rgba(255,255,255,.72)}
+.vs-rot{width:44px;height:40px;border-radius:10px;background:none}.vs-rot svg{width:22px;height:22px;stroke-width:2.2}
+.vs-scrub{position:absolute;left:0;right:0;bottom:0;height:22px;z-index:4;display:flex;align-items:flex-end;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vs-track{position:relative;flex:1;height:3px;background:rgba(255,255,255,.28);transition:height .15s}
+.vs-fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--f,0) * 100%);background:var(--tapis)}
+.vs-knob{position:absolute;top:50%;left:calc(var(--f,0) * 100%);width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--tapis);box-shadow:0 1px 5px rgba(0,0,0,.5);opacity:0;transition:opacity .2s,transform .15s}
+.vstudy.ui .vs-knob,.vs-scrub.on .vs-knob{opacity:1}
+.vs-scrub.on .vs-track{height:5px}.vs-scrub.on .vs-knob{transform:scale(1.3)}
 .vs-scrub:focus-visible{outline:2px solid var(--tapis);outline-offset:-2px}
-.vs-bar{display:grid;grid-template-columns:44px 52px repeat(3,minmax(0,1fr)) 44px;gap:6px;padding:8px max(10px,env(safe-area-inset-right,0px)) 4px max(10px,env(safe-area-inset-left,0px))}
-.vs-bar button{height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:600 14px var(--t);display:grid;place-items:center;cursor:pointer;padding:0}
-.vs-bar button svg{width:18px;height:18px}.vs-bar .vs-pp{background:#fff;color:#000}
-.vs-bar button[aria-pressed=true]{background:color-mix(in srgb,var(--tapis) 70%,#000);color:#fff}
-.vs-time{display:flex;align-items:center;gap:10px;padding:2px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));font:600 12px var(--t);color:#bbb;font-variant-numeric:tabular-nums}
-.vs-time .vs-seg{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
-.vs-time button{border:0;background:none;color:#fff;font:600 13px var(--t);text-decoration:underline;padding:4px 0;cursor:pointer}
+.vs-acts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px max(12px,var(--sr)) 10px max(12px,var(--sl))}
+.vs-acts::-webkit-scrollbar{display:none}
+.vs-acts button{flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;border:0;background:rgba(255,255,255,.13);color:#fff;font:600 13.5px var(--t);cursor:pointer;white-space:nowrap}
+.vs-acts button svg{width:17px;height:17px}
+.vs-acts button[aria-pressed=true]{background:#fff;color:#000}
 body.studying .screen{padding-top:calc(var(--vs-h,0px) + 10px)}
 body.studying .peek{display:none}
 @media (min-width:820px){
-  .vstudy{right:auto;width:56vw;bottom:0;display:flex;flex-direction:column;justify-content:center}
-  .vstudy video{max-height:none}
-  body.studying .screen{padding-top:calc(var(--safe-t) + 10px);margin-left:56vw;max-width:none}
+  body.studying:not(.vs-wide) .vstudy{right:auto;width:56vw;bottom:0;display:flex;flex-direction:column;justify-content:center}
+  body.studying:not(.vs-wide) .vstudy video,body.studying:not(.vs-wide) .vstudy .vs-yt{max-height:none}
+  body.studying:not(.vs-wide) .screen{padding-top:calc(var(--safe-t) + 10px);margin-left:56vw;max-width:none}
 }
-/* Paysage sur téléphone : la vidéo à gauche, la fiche à droite qui défile ; bouton « Fiche » pour ne garder que la vidéo */
-.vs-bar .vs-side{display:none}
-/* « Paysage » : seulement dans l'app iPhone qui sait tourner (1.3) ; en paysage forcé, il devient « Portrait » */
-.vs-time .vs-rot{display:none}
-body.can-rotate .vs-time .vs-rot,body.can-fake .vs-time .vs-rot{display:inline-block}
-@media (orientation:landscape) and (max-height:560px){
-  body.studying{--vs-w:60vw}
-  body.studying.vs-solo{--vs-w:100vw}
-  body.studying .vstudy{right:auto;bottom:0;width:var(--vs-w);padding:max(6px,env(safe-area-inset-top,0px)) 0 max(4px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px);display:flex;flex-direction:column;box-shadow:none}
-  body.studying.vs-solo .vstudy{padding-right:env(safe-area-inset-right,0px)}
-  body.studying .vs-media{flex:1 1 0;min-height:0;height:0}
-  body.studying .vs-media video,body.studying .vs-media .vs-yt{height:100%;max-height:none;aspect-ratio:auto;width:100%}
-  body.studying .vs-scrub{margin:-2px 0 -8px}
-  body.studying .vs-bar{grid-template-columns:38px 46px repeat(3,minmax(0,1fr)) 38px 58px;gap:5px;padding-top:6px}
-  body.studying .vs-bar button{height:34px;border-radius:10px;font-size:13px}
-  body.studying .vs-bar .vs-side{display:grid}
-  body.studying .vs-time{padding-bottom:0}
-  body.studying .screen{margin-left:var(--vs-w);max-width:none;padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);padding-left:16px}
-  body.studying.vs-solo .screen{display:none}
-  body.studying .tabbar{display:none}
-  body.can-rotate:not(.vs-land) .vs-time .vs-rot{display:none}
-  body.can-fake .vs-time .vs-rot{display:none}
-}
-
-/* 2.48 — paysage dessiné par l'app (sans le plugin d'orientation) : tout l'écran d'étude pivote d'un quart de tour */
+/* Grand format (téléphone en paysage, ou paysage dessiné) : la vidéo prend tout l'écran, commandes par-dessus ;
+   la fiche en panneau à droite, masquable avec « Fiche » */
+body.vs-wide.studying{--W:100vw;--vs-w:calc(var(--W) * .62)}
+body.vs-wide.studying.vs-solo{--vs-w:var(--W)}
+body.vs-wide .vstudy{right:auto;bottom:0;width:var(--vs-w);padding:0;display:flex;flex-direction:column;box-shadow:none}
+body.vs-wide .vs-media{flex:1 1 0;min-height:0}
+body.vs-wide .vs-media video,body.vs-wide .vs-media .vs-yt{height:100%;max-height:none;aspect-ratio:auto;width:100%}
+body.vs-wide .vs-side{display:grid}
+body.vs-wide .vs-acts{position:absolute;left:0;right:0;bottom:52px;z-index:5;padding-top:0;padding-bottom:0;opacity:0;pointer-events:none;transition:opacity .2s}
+body.vs-wide .vstudy.ui .vs-acts{opacity:1;pointer-events:auto}
+body.vs-wide .vs-acts button{height:32px;padding:0 12px;font-size:13px;background:rgba(0,0,0,.55)}
+body.vs-wide .vs-acts button[aria-pressed=true]{background:#fff}
+body.vs-wide .screen{margin-left:var(--vs-w);max-width:none;padding:12px max(16px,var(--sr)) 28px 16px}
+body.vs-wide.vs-solo .screen{display:none}
+body.vs-wide .tabbar{display:none}
+body.vs-wide::before,body.vs-wide.sbar::after{display:none}
+/* Paysage dessiné par l'app (sans le plugin d'orientation) : tout l'écran d'étude pivote d'un quart de tour, dans le sens où on a tourné le téléphone */
 @media (orientation:portrait){
-  body.vs-fake.studying{position:fixed;top:0;left:0;width:100vh;height:100vw;min-height:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);overflow:hidden;--safe-t:0px}
-  body.vs-fake.studying::before,body.vs-fake.studying.sbar::after{display:none}
+  body.vs-fake.studying{position:fixed;top:0;left:0;width:100vh;height:100vw;min-height:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);overflow:hidden;--safe-t:0px;--W:100vh;--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
+  body.vs-fake.rot-l.studying{transform:translateY(100vh) rotate(-90deg);--sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-top,0px)}
   body.vs-fake.studying #scroller,body.vs-fake.studying #aura{inset:0}
-  body.vs-fake.studying{--vs-w:60vh}
-  body.vs-fake.studying.vs-solo{--vs-w:100vh}
-  body.vs-fake.studying .vstudy{right:auto;bottom:0;width:var(--vs-w);padding:6px 0 4px env(safe-area-inset-top,0px);display:flex;flex-direction:column;box-shadow:none}
-  body.vs-fake.studying.vs-solo .vstudy{padding-right:env(safe-area-inset-bottom,0px)}
-  body.vs-fake.studying .vs-media{flex:1 1 0;min-height:0;height:0}
-  body.vs-fake.studying .vs-media video,body.vs-fake.studying .vs-media .vs-yt{height:100%;max-height:none;aspect-ratio:auto;width:100%}
-  body.vs-fake.studying .vs-scrub{margin:-2px 0 -8px}
-  body.vs-fake.studying .vs-bar{grid-template-columns:38px 46px repeat(3,minmax(0,1fr)) 38px 58px;gap:5px;padding-top:6px}
-  body.vs-fake.studying .vs-bar button{height:34px;border-radius:10px;font-size:13px}
-  body.vs-fake.studying .vs-bar .vs-side{display:grid}
-  body.vs-fake.studying .vs-time{padding-bottom:0}
-  body.vs-fake.studying .screen{margin-left:var(--vs-w);max-width:none;padding-top:8px;padding-bottom:28px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-bottom,0px))}
-  body.vs-fake.studying.vs-solo .screen{display:none}
-  body.vs-fake.studying .tabbar{display:none}
 }
+@media (prefers-reduced-motion:reduce){.vs-bub.on{animation:none}.vs-ov,.vs-knob,.vs-acts{transition:none}}
 .fiche-h{align-items:flex-start}
 .fav{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:0;background:var(--s2);color:var(--ink3);display:grid;place-items:center;cursor:pointer}
 .fav svg{width:20px;height:20px}.fav[aria-pressed=true]{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
@@ -1096,12 +1101,10 @@ details.tech summary{height:44px}
 .sslink{padding:11px 14px}
 .meal li .meal-ed{min-height:40px}
 .ordl .ibtn{width:44px;height:44px}
-.vs-bar button{height:44px}
 .timer .ibtn,.fav{flex:none}
 /* zone de toucher élargie, sans rien déplacer */
-.linkbtn,.daybtn,.ibtn.sm,.ordl.sm .ibtn,.vs-time button,.back{position:relative}
-.linkbtn::after,.daybtn::after,.vs-time button::after{content:"";position:absolute;inset:-12px -6px}
-.vs-time button::after{inset:-12px -4px}
+.linkbtn,.daybtn,.ibtn.sm,.ordl.sm .ibtn,.back{position:relative}
+.linkbtn::after,.daybtn::after{content:"";position:absolute;inset:-12px -6px}
 .ibtn.sm::after,.ordl.sm .ibtn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 /* retour au toucher */
 .prs:not(.btn):not(.linkbtn):not(.back):not(.tlink):not(.daybtn):not(.skipbtn):not([aria-pressed=true]){background-image:linear-gradient(var(--press),var(--press))}
@@ -1109,9 +1112,9 @@ details.tech summary{height:44px}
 .btn:not(.sec):not(.line).prs{transform:scale(.97);filter:brightness(.92)}
 .tlink{border:0;background:none;padding:0;color:var(--c-t);font:600 15px var(--t);position:relative;cursor:pointer;white-space:nowrap}.tlink::after{content:"";position:absolute;inset:-12px -8px}
 .editor .lab .tlink{font-size:14px}
-:is(.linkbtn,.back,.tlink,.daybtn,.skipbtn,.vs-time button,.yg-back,.yg-back2).prs{opacity:.5}
-.vs-bar button.prs,.vp-bar button.prs{background-color:rgba(255,255,255,.24)}
-.vs-bar .vs-pp.prs{background-color:#d8d8d8}
+:is(.linkbtn,.back,.tlink,.daybtn,.skipbtn,.yg-back,.yg-back2).prs{opacity:.5}
+.vp-bar button.prs,.vs-acts button.prs{background-color:rgba(255,255,255,.24)}
+.vs-o.prs{background-color:rgba(255,255,255,.22)}
 
 /* Ce matin : sommeil et forme sur la même grille, tout visible, 44 px */
 .ck-q{margin-top:14px;display:flex;flex-direction:column;gap:8px}
@@ -1201,22 +1204,6 @@ svg.yg-fig text{fill:var(--ink2);font:500 10px var(--t)}
 .yg-more[open]>summary svg{transform:rotate(90deg)}
 .yg-sec2{border-top:1px solid var(--line);padding-top:4px}
 
-/* 2.48 — lecteur : miroir, deux touchers pour ±5 s, image par image à l'arrêt, petite fenêtre */
-.vs-media{position:relative}
-.vstudy.mir video,.vstudy.mir .vs-yt iframe{transform:scaleX(-1)}
-.vs-tap{position:absolute;inset:0;z-index:2;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.vs-bub{position:absolute;top:50%;transform:translateY(-50%);padding:6px 12px;border-radius:20px;background:rgba(0,0,0,.55);color:#fff;font:600 14px var(--t);opacity:0;pointer-events:none}
-.vs-bub.l{left:12%}.vs-bub.r{right:12%}
-.vs-bub.on{animation:vsbub .6s ease-out}
-@keyframes vsbub{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
-.vs-fr{position:absolute;top:50%;z-index:3;width:44px;height:44px;margin-top:-22px;border:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:none;place-items:center;cursor:pointer;padding:0}
-.vs-fr svg{width:20px;height:20px}
-.vs-fr.p{left:8px}.vs-fr.n{right:8px}
-.vstudy.paused .vs-fr{display:grid}
-.vs-time .vs-ic{text-decoration:none;width:34px;height:30px;display:grid;place-items:center;border-radius:9px;padding:0;margin:-4px 0}
-.vs-time .vs-ic svg{width:18px;height:18px}
-.vs-time .vs-ic[aria-pressed=true]{background:color-mix(in srgb,var(--tapis) 70%,#000)}
-@media (prefers-reduced-motion:reduce){.vs-bub.on{animation:none}}
 /* 2.48 — S'entraîner : sous-titre, petit lecteur, étapes à remettre dans l'ordre ; révision : les 7 jours */
 .qz-sub{margin:6px 0 0;font-size:14px;color:var(--ink2)}
 .qz-vid{margin:12px 0 4px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
@@ -1239,3 +1226,4 @@ svg.yg-fig text{fill:var(--ink2);font:500 10px var(--t)}
 .rv-wk i.fut{opacity:.5}
 .top .ibtn{flex:none}
 .li.noic{grid-template-columns:minmax(0,1fr) auto}
+body.vs-wide:not(.vs-fake):not(.can-rotate) .vs-rot{display:none}

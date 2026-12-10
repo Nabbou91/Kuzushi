@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.48.0";
+const VERSION = "2.49.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -167,6 +167,10 @@ function upgrade(db){
   if (!db.meta.repos2612) { const OLD = {"hang-power-clean":150, "power-clean-du-sol":150, "hang-power-snatch":150, "push-press":150, "kettlebell-swing":90, "box-jump":90, "lancer-de-medecine-ball":90, "squat-goblet":90, "pendulum-squat":150, "hack-squat":150, "fente-bulgare":90, "fentes-marchees":90, "step-up":90, "leg-extension":75, "mollets-debout":60, "souleve-de-terre-roumain":150, "extension-lombaire":75, "developpe-couche":150, "developpe-couche-halteres":150, "developpe-militaire":150, "landmine-press":90, "pompes":75, "tractions-lestees":150, "rowing-pendlay":120, "rowing-haltere":90, "tirage-vertical":90, "rowing-inverse":90, "curl-inverse":75, "extension-triceps-poulie":75};
     Object.values(db.sessions || {}).forEach(x => (x.ex || []).forEach(e => { if (OLD[e.k] != null && e.rest === OLD[e.k]) { const c = catEx(e.k); if (c) e.rest = c.rest; } })); db.meta.repos2612 = true; }
   /* 2.47.3 : explosifs à 2 min, petits muscles à 1 min 30, cou à 1 min (même principe : seuls les repos jamais réglés à la main bougent) */
+  /* 2.49 : noms de techniques mal traduits dans les cours déjà analysés (« quartier général » → headquarters…) ; termes expliqués par le lexique */
+  if (!db.meta.lex2612 && typeof lexFix === "function") { const deep = o => Array.isArray(o) ? o.map(deep) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^(id|ids|yt|url|src|jid|s|t|added|edited)$/.test(k) ? v : deep(v)])) : lexFix(o);
+    if (Array.isArray(db.prof?.courses)) db.prof.courses = db.prof.courses.map(c => { const x = deep(c); if (Array.isArray(x.termes)) x.termes = x.termes.map(m => { const L = lexOf(m.terme); return L ? {...m, fr:L[3]} : m; }); return x; });
+    db.meta.lex2612 = true; }
   if (!db.meta.repos2612b) { const OLD = {"hang-power-clean":[150, 180], "power-clean-du-sol":[150, 180], "hang-power-snatch":[150, 180], "push-press":[150, 180], "face-pull":[60], "elevations-laterales":[60], "oiseau":[60], "rotation-externe-poulie":[60], "cou-a-l-elastique":[45]};
     Object.values(db.sessions || {}).forEach(x => (x.ex || []).forEach(e => { if (OLD[e.k]?.includes(e.rest)) { const c = catEx(e.k); if (c) e.rest = c.rest; } })); db.meta.repos2612b = true; }
   /* 2.47.1 : consigne du landmine press précisée (poussée stricte) dans les séances qui gardent l'ancienne */

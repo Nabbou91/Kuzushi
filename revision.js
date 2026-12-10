@@ -8,7 +8,8 @@ const REV_MAX = 8, IV_MAX = 90;
 const allFiches = () => (typeof vSync === "function" && vSync(), VIDEOS).flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));
 /* sr : {due, iv (jours), n (révisions), last, g (dernière note : 0 difficile, 1 moyen, 2 facile)} */
 const srOf = k => vk(k).sr || null;
-function srDue(k){ const x = vk(k), sr = x.sr; if (sr) return sr.due; return x.seen && x.seen < today() ? x.seen : x.seen ? addDays(x.seen, 1) : null; }
+/* Une fiche entre en révision le lendemain du jour où on l'a travaillée (pas seulement ouverte) */
+function srDue(k){ const x = vk(k), sr = x.sr; if (sr) return sr.due; if (vkStatus(k) === "apprendre") return null; const d = x.stAt || x.seen || today(); return d < today() ? d : addDays(d, 1); }
 function revQueue(d = today()){
   return allFiches().map(z => ({...z, due:srDue(z.k)})).filter(z => z.due && z.due <= d)
     .sort((a, b) => (vkStatus(b.k) === "retravailler") - (vkStatus(a.k) === "retravailler") || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
@@ -52,32 +53,30 @@ function revCard(){
   return `<div class="card rv-card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><span class="eyebrow">Révision du jour</span>
     <b>${n ? `${n} fiche${n > 1 ? "s" : ""} à revoir · ${Math.max(2, Math.round(n * .8))} min` : `Fait : ${done} fiche${done > 1 ? "s" : ""} revue${done > 1 ? "s" : ""}`}</b>
     <small>${wk ? `${wk} semaine${wk > 1 ? "s" : ""} de suite avec des révisions` : "Les fiches étudiées reviennent ici le lendemain"}</small>${revStrip()}</div>
-    ${n ? `<button class="btn sm" data-act="go" data-tab="ecole" data-sub="revision">${state.rev?.i ? "Reprendre" : "Commencer"}</button>` : ""}</div></div>`;
+    ${n ? `<button class="btn sm" data-act="go" data-tab="ecole" data-sub="revision">${state.qz?.rev && state.qz.day === today() && state.qz.at ? "Reprendre" : "Commencer"}</button>` : ""}</div></div>`;
 }
 
-/* ---------- Séance de révision ---------- */
+/* ---------- Séance de révision ----------
+   2.49 : plus de « réponds de tête » ; chaque fiche due revient sous la forme d'un exercice (devine la suite, que fais-tu ?,
+   remets dans l'ordre), noté tout seul : réussi, l'intervalle s'allonge ; raté, la fiche revient demain. */
+async function revBegin(){
+  const Q = revQueue().slice(0, REV_MAX), V = await qzVids("tout", null), TY = ["suite", "sit", "ordre"], items = [];
+  Q.forEach(z => { const qs = qzQuestions(z, v => V.has(v.id)); if (!qs.length) return; const q = qs.find(x => x.type === TY[items.length % 3]) || qs[0]; items.push({...q, k:z.k, vid:z.v.id, i:z.i, n:z.c.n}); });
+  state.qz = {items, at:0, pick:null, res:[], ord:[], rev:true, day:today()}; if (typeof QZV === "object") QZV.el = null;
+  if (state.tab === "ecole" && state.sub === "revision") render();
+}
 function renderRevision(){
-  const R = state.rev && state.rev.day === today() ? state.rev : (state.rev = {day:today(), keys:revQueue().slice(0, REV_MAX).map(z => z.k), i:0, show:false, res:[]});
-  const B = backTo("ecole", "École");
-  if (R.i >= R.keys.length) {
-    const Q = revQueue(addDays(today(), 1)), nx = allFiches().map(z => srDue(z.k)).filter(d => d && d > today()).sort()[0];
-    const c = g => R.res.filter(x => x === g).length;
-    view().innerHTML = B + H(R.keys.length ? "Révision terminée" : "Rien à revoir", R.keys.length ? `${R.keys.length} fiche${R.keys.length > 1 ? "s" : ""} revue${R.keys.length > 1 ? "s" : ""} : ${c(2)} facile${c(2) > 1 ? "s" : ""}, ${c(1)} moyenne${c(1) > 1 ? "s" : ""}, ${c(0)} difficile${c(0) > 1 ? "s" : ""}.` : "Étudie une fiche d'un de tes cours : elle reviendra ici le lendemain.") + `
+  const Z = state.qz, B = backTo("ecole", "École");
+  if (!Z?.rev || Z.day !== today()) { view().innerHTML = B + H("Révision du jour", "Je prépare tes exercices…"); if (!revBegin.busy) { revBegin.busy = true; revBegin().finally(() => { revBegin.busy = false; }); } return; }
+  if (Z.at >= Z.items.length) {
+    const Q = revQueue(addDays(today(), 1)), nx = allFiches().map(z => srDue(z.k)).filter(d => d && d > today()).sort()[0], ok = Z.res.filter(Boolean).length, ko = Z.items.length - ok;
+    view().innerHTML = B + H(Z.items.length ? "Révision terminée" : "Rien à revoir", Z.items.length ? `${Z.items.length} fiche${Z.items.length > 1 ? "s" : ""} revue${Z.items.length > 1 ? "s" : ""} : ${ok} réussie${ok > 1 ? "s" : ""}, ${ko} à revoir.` : "Travaille une fiche (statut, connaissance ou exercice réussi) : elle revient ici le lendemain.") + `
       <div class="card"><div class="kv"><div><span>Demain</span><b>${Q.length} fiche${Q.length > 1 ? "s" : ""}</b></div><div><span>Prochaine révision</span><b>${nx ? esc(fmtDate(nx, {weekday:"long", day:"numeric", month:"long"})) : "aucune prévue"}</b></div><div><span>Semaines de suite</span><b>${revWeeks()}</b></div></div></div>
-      ${c(0) ? `<p class="small" style="margin-top:12px">Les fiches difficiles reviennent demain. Revois leur extrait en boucle d'ici là.</p>` : ""}
+      ${ko ? `<p class="small" style="margin-top:12px">Les fiches ratées reviennent demain. Revois leur extrait en boucle d'ici là.</p>` : ""}
       <button class="btn block" style="margin-top:14px" data-act="tab" data-tab="ecole">Retour à l'École</button>`;
     return;
   }
-  const z = allFiches().find(f => f.k === R.keys[R.i]); if (!z) { R.i++; return renderRevision(); }
-  const A = revAsks(z), sr = srOf(z.k), ask = A[(sr?.n || 0) % Math.max(1, A.length)], cap = capUrl[z.k];
-  if (!capTried[z.v.id]) capLoad(z.v);
-  view().innerHTML = B + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Révision ${R.i + 1} sur ${R.keys.length} · ${esc(z.v.n)}</div><h1>${esc(z.c.n)}</h1></div></header>
-    <div class="rv-dots">${R.keys.map((_, j) => `<i class="${j < R.i ? ["d0", "d1", "d2"][R.res[j]] : j === R.i ? "on" : ""}"></i>`).join("")}</div>
-    ${cap ? `<img class="fk-cap" src="${cap}" alt="">` : ""}
-    <div class="card rv-q"><span class="eyebrow">${esc(z.c.pos)}</span><p class="rv-qt">${esc(ask ? ask.q : "Rappelle-toi cette fiche.")}</p>
-      ${R.show ? `<div class="rv-ans">${ask ? ask.a : ""}</div>` : `<button class="btn block" data-act="rv-show">Voir la réponse</button><p class="small" style="margin:8px 0 0;text-align:center">Réponds de tête d'abord, même approximativement.</p>`}</div>
-    ${R.show ? `<p class="small" style="margin:14px 0 6px">C'était comment ?</p><div class="rv-g">${[[0, "Difficile", "demain"], [1, "Moyen", ivTxt(z.k, 1)], [2, "Facile", ivTxt(z.k, 2)]].map(([g, l, w]) => `<button class="btn ${g === 2 ? "" : "sec"}" data-act="rv-grade" data-v="${g}"><b>${l}</b><small>${w}</small></button>`).join("")}</div>
-      <button class="btn block line" style="margin-top:10px" data-act="go" data-tab="ecole" data-sub="fiche:${z.v.id}:${z.i}">${I.play}Revoir l'extrait</button>` : ""}`;
+  qzStepView(Z, B, "Révision · ");
 }
 /* « dans 4 j » : ce que donnera la note, pour que le choix soit concret */
 function ivTxt(k, g){ const sr = srOf(k), first = !sr?.n; let iv = g === 1 ? (first ? 2 : Math.max(2, Math.round(sr.iv * 1.5))) : (first ? 4 : Math.max(4, Math.round(sr.iv * 2.5)));

@@ -28,7 +28,9 @@ const GC3TXT = `Réponds uniquement avec un objet JSON, sans rien autour, de cet
 {"n":"titre","a":"instructeur","lang":"anglais","disc":"no-gi","d":"…","roles":"attaquant : …, partenaire : …","miroir":false,"termes":[{"terme":"knee cut","fr":"passage en coupe du genou"}],
  "ch":[{"t":125,"n":"nom de la fiche","chap":"…","l":[{"r":"etape","texte":"…","ids":"L12 L13"},{"r":"vu","texte":"…","ids":"","s":131},{"r":"err","texte":"…","ids":"L15"}]}]}`;
 /* Lignes plates → fiches à rubriques (étapes et détails « det », listes, objectif…) */
-function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; const ids = x => String(Array.isArray(x) ? x.join(" ") : x || "").match(/L\d+/g) || [];
+/* Les noms de techniques mal traduits sont remis (headquarters, weave…), partout dans un cours */
+const lexDeep = o => typeof lexFix !== "function" ? o : Array.isArray(o) ? o.map(lexDeep) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^(id|ids|yt|url|src|jid|s|t)$/.test(k) ? v : lexDeep(v)])) : lexFix(o);
+function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; o = lexDeep(o); const ids = x => String(Array.isArray(x) ? x.join(" ") : x || "").match(/L\d+/g) || [];
   const roles = typeof o.roles === "string" ? o.roles : o.roles && typeof o.roles === "object" ? [o.roles.attaquant && "attaquant : " + o.roles.attaquant, o.roles.partenaire && "partenaire : " + o.roles.partenaire].filter(Boolean).join(", ") : "";
   /* Tolère aussi des fiches à rubriques (det, grip…), si Gemini répond ainsi sans format imposé */
   const it_ = x => typeof x === "string" ? {texte:x, ids:[]} : {texte:x?.texte, ids:ids(x?.ids)};
@@ -47,7 +49,8 @@ Règles :
 3. Sois exhaustif : chaque phrase d'enseignement se retrouve dans une fiche, une idée par ligne, dans l'ordre d'exécution. Rubrique de chaque ligne ("r") : "etape" les étapes et les détails ; "grip" les prises et contrôles ; "appui" les appuis et déplacements ; "ctrl" ce sur quoi il insiste ; "err" les erreurs ; "react" les réactions de l'adversaire ; "next" les enchaînements ; "instr" ses autres conseils ; "idee" l'objectif (une ligne) ; "pos" la position de départ (une ligne) ; "test" un point à tenter au sparring (une ligne).
 4. Une fiche = une séquence enseignée d'un bloc (technique, situation, idée). "t" = seconde de début. Noms courts, tous différents. "chap" : le chapitre du cours. "l" : ses lignes.
 5. Gauche et droite : exactement comme les dit l'instructeur.
-6. En français, garde le terme anglais courant entre parenthèses. Vocabulaire : ${GLEX}.
+6. Les noms de techniques et de positions restent tels que les grapplers les disent en France, le plus souvent en anglais (headquarters, knee cut, leg drag, weave, reverse body lock…) : ne les traduis jamais mot à mot. Pour une action traduite, garde le terme anglais entre parenthèses. Lexique (terme → comment l'écrire : ce que c'est), qui sert à nommer juste et à comprendre, jamais à ajouter ce que l'instructeur ne dit pas :
+${GLEX}
 ${vid ? `7. Tu vois aussi la vidéo : tu peux ajouter une ligne "r": "vu" pour un détail que l'instructeur montre sans le dire, avec sa seconde "s" et "ids" vide, seulement s'il est net à l'image et utile pour refaire la technique (gauche et droite du point de vue de l'attaquant). Ces lignes seront revérifiées deux fois à l'aveugle : n'en mets aucune en cas de doute.
 8. "roles" : qui est qui, décrit par la tenue. "miroir" : true si l'image est inversée par rapport à ce que dit l'instructeur.
 ` : `7. Pas de ligne "vu" : tu n'as pas la vidéo.
@@ -58,16 +61,8 @@ ${gTrLines(J, a, b)}`; };
 /* Le rapport brut : tout ce qui est dit (texte d'origine + français) et tout ce qui se voit, seconde par seconde. C'est la source. */
 const GRAPPORT = {type:"object", properties:{lignes:{type:"array", items:{type:"object", properties:{s:{type:"integer"}, dit:{type:"string"}, fr:{type:"string"}, ens:{type:"boolean"}}, required:["s", "dit", "fr"]}},
   vu:{type:"array", items:{type:"object", properties:{s:{type:"integer"}, texte:{type:"string"}}, required:["s", "texte"]}}}, required:["lignes", "vu"]};
-/* Lexique no-gi : les mêmes choses portent toujours les mêmes noms, Gemini n'invente pas de nom de technique */
-const GLEX = ["crochet sous l'aisselle (underhook)", "bras par-dessus (overhook)", "prise de nuque (collar tie)", "deux contre un (2-on-1)", "contrôle du poignet (wrist control)", "cadre (frame)", "appui (post)", "passer le bras dessous (pummel)",
-  "cravate avant (front headlock)", "attaque une jambe (single leg)", "attaque deux jambes (double leg)", "ramassage de cheville (ankle pick)", "étalement (sprawl)", "tirer la tête (snap down)", "bras par-dessus en défense (whizzer)",
-  "garde fermée (closed guard)", "demi-garde (half guard)", "bouclier du genou (knee shield)", "garde papillon (butterfly guard)", "garde De La Riva (DLR)", "De La Riva inversée (reverse DLR)", "garde X (X-guard)", "single leg X (SLX)", "garde K (K-guard)", "tibia contre tibia (shin to shin)",
-  "renversement (sweep)", "passage de garde (guard pass)", "passage en coupe du genou (knee cut)", "torreando", "leg drag", "passage en empilant (stack pass)", "over-under", "passage body lock", "remonter en lutte (wrestle up)",
-  "montée (mount)", "contrôle latéral (side control)", "nord-sud (north-south)", "genou sur le ventre (knee on belly)", "tortue (turtle)", "dos (back control)", "ceinture de sécurité (seatbelt)", "crochets (hooks)", "triangle de jambes au corps (body triangle)", "crossface",
-  "échappement de hanche (shrimp)", "pont (bridge)", "roulade granby (granby roll)", "inversion",
-  "ashi garami", "ashi extérieur (outside ashi)", "selle (saddle / inside sankaku / 411)", "50/50", "clé de talon intérieure (inside heel hook)", "clé de talon extérieure (outside heel hook)", "clé de genou (kneebar)", "clé d'orteils (toe hold)", "clé de cheville droite (straight ankle lock)",
-  "kimura", "americana", "clé de bras (armbar)", "triangle", "triangle de bras (arm triangle)", "d'arce", "anaconda", "guillotine", "étranglement arrière (rear naked choke)",
-  "prise gable (gable grip)", "prise en S (S-grip)", "prise figure 4 (figure four / kimura grip)"].join(", ");
+/* Lexique (lexique.js) : les mêmes choses portent toujours les mêmes noms, les noms propres ne se traduisent pas */
+const GLEX = typeof LEX_TXT === "string" ? LEX_TXT : "", GKEEP = typeof LEX_KEEP === "object" ? LEX_KEEP.join(", ") : "";
 /* Contexte : titre de la vidéo (pour le vocabulaire seulement) et erreurs relevées par les vérifications précédentes */
 function gCtx(J){ const m = J?.meta, E = gErrs();
   return (m?.title ? `\nTitre de la vidéo : « ${m.title} »${m.author ? `, chaîne : ${m.author}` : ""}. Sers-t'en seulement pour reconnaître le cours et son vocabulaire : une fiche ne contient que ce que montre et dit cette vidéo.` : "")
@@ -79,7 +74,7 @@ function gErrsAdd(L){ if (!L.length) return; try { const A = JSON.parse(localSto
   L.forEach(e => { if (!seen.has(e.t)) { A.push(e); seen.add(e.t); } }); localStorage.setItem(GERR, JSON.stringify(A.slice(-30))); } catch {} }
 const gPromptR = (a, b) => `Tu transcris ${a || b ? `un passage d'un cours vidéo de grappling, de ${a} s à ${b ? b + " s" : "la fin"}` : "un cours vidéo de grappling en entier"}, pour garder la source exacte du cours.
 Transcris la voix (la bande son), jamais les sous-titres ni les textes incrustés à l'image, même s'il y en a.
-"lignes" : tout ce que dit l'instructeur à voix haute, phrase par phrase, dans l'ordre, sans rien résumer ni sauter : "s" la seconde (depuis le début de la vidéo entière), "dit" exactement ce qu'il dit, dans la langue où il le dit, "fr" sa traduction française fidèle (garde le terme anglais courant entre parenthèses), "ens" false si la phrase n'enseigne rien (introduction, publicité, anecdote, remerciements), sinon true.
+"lignes" : tout ce que dit l'instructeur à voix haute, phrase par phrase, dans l'ordre, sans rien résumer ni sauter : "s" la seconde (depuis le début de la vidéo entière), "dit" exactement ce qu'il dit, dans la langue où il le dit, "fr" sa traduction française fidèle (garde le terme anglais courant entre parenthèses ; ne traduis jamais ces noms de techniques et de positions, laisse-les tels quels : ${GKEEP}), "ens" false si la phrase n'enseigne rien (introduction, publicité, anecdote, remerciements), sinon true.
 "vu" : ce que montrent les images et que l'instructeur ne dit pas (position des mains, des pieds, des hanches, changements de position), seulement ce qui est visible sans ambiguïté, avec la seconde.
 N'invente rien. Si un mot est inaudible, écris [inaudible].`;
 /* Vérification à l'aveugle, en trois temps :
@@ -314,7 +309,8 @@ const gWords = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-
 /* Une ligne est valable si elle cite des phrases citables et en reprend au moins la moitié des mots */
 function gCite(it, T){
   const L = (Array.isArray(it?.ids) ? it.ids : []).map(id => T[id]).filter(x => x && x.st !== "no" && x.ens); if (!L.length || !String(it.texte || "").trim()) return null;
-  const W = gWords(it.texte), S = new Set(L.flatMap(x => gWords(x.fr)));
+  /* Les mots de la traduction et ceux du texte d'origine : un nom de technique gardé en anglais (« headquarters ») compte même si la traduction l'avait traduit */
+  const W = gWords(it.texte), S = new Set(L.flatMap(x => [...gWords(typeof lexFix === "function" ? lexFix(x.fr) : x.fr), ...gWords(x.dit)]));
   if (W.length && W.filter(w => S.has(w)).length / W.length < .5) return null;
   return {s:Math.min(...L.map(x => x.s)), na:L.some(x => x.st === "na"), ids:L.map(x => x.id)};
 }
@@ -324,7 +320,7 @@ function gAssemble(J){
   /* Les passages extraits, mis bout à bout ; le cours (titre, instructeur…) vient du premier */
   const T = Object.fromEntries((J.tr || []).map(x => [x.id, x])), K = Object.keys(J.fa || {}).map(Number).sort((a, b) => a - b), fa = J.fa[K[0]], dur = J.dur || +fa.dur || 0, items = [], names = new Set();
   const fbIds = Object.fromEntries(K.map(k => [k, J.fb?.[k] ? new Set(gArr(J.fb[k].ch).flatMap(f => gArr(f.det).flatMap(d => Array.isArray(d?.ids) ? d.ids : []))) : null]));
-  const termes = [...new Map(K.flatMap(k => gArr(J.fa[k].termes)).filter(x => x?.terme).map(x => [String(x.terme).toLowerCase(), x])).values()];
+  const termes = [...new Map(K.flatMap(k => gArr(J.fa[k].termes)).filter(x => x?.terme).map(x => [String(x.terme).toLowerCase(), x])).values()].map(x => { const L = typeof lexOf === "function" && lexOf(x.terme); return L ? {...x, fr:L[3]} : x; });
   let dropped = 0;
   const ch = K.flatMap(k => gArr(J.fa[k].ch).map(f => ({...f, _k:k}))).map((f, fi) => {
     const [ea, eb] = gEsl(J, f._k), fbI = fbIds[f._k];
@@ -579,7 +575,7 @@ async function ghApi(path, {raw = false, ok404 = false, ...opt} = {}){
 }
 /* Ce que reçoit Claude : les phrases citables, les notes « vu » de Gemini, le carnet d'erreurs, le lexique */
 const gDemande = (J, jid) => ({kuzushi:"demande", v:1, id:jid, titre:J.meta?.title || J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : "fichier vidéo", duree:J.dur || null,
-  lignes:gCitable(J).map(({id, s, dit, fr, st}) => ({id, s, dit, fr, ...(st === "na" ? {non_recoupee:true} : {})})), vu:(J.rvu || []).map(x => ({s:x.s, texte:x.texte})), carnet:gErrs(), lexique:GLEX});
+  lignes:gCitable(J).map(({id, s, dit, fr, st}) => ({id, s, dit, fr, ...(st === "na" ? {non_recoupee:true} : {})})), vu:(J.rvu || []).map(x => ({s:x.s, texte:x.texte})), carnet:gErrs(), lexique:typeof LEX === "object" ? LEX.map(([r, t, w, d]) => ({terme:t, ecrire:w, sens:d, rubrique:r})) : []});
 function gNoCl(J, why){ J = {...gJob()}; J.noCl = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
 /* Une étape : envoyer la demande, ou regarder si les fiches sont arrivées (toutes les 15 s), ou si l'action a échoué */
 const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);

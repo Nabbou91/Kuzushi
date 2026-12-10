@@ -11,8 +11,9 @@ const vk = k => VK()[k] || {};
 const vkSet = (k, patch) => { const x = VK()[k] = {...vk(k), ...patch}; persist(); return x; };
 /* Statut : choisi par l'utilisateur, sinon déduit de ce qu'il a déclaré. L'IA ne décide jamais de la maîtrise pratique. */
 const VST = {apprendre:["À apprendre", "var(--ink3)"], cours:["En cours", "var(--cardio)"], retravailler:["À retravailler", "var(--warn)"], maitrise:["Maîtrisé", "var(--tapis)"]};
-function vkStatus(k){ const x = vk(k); if (x.st) return x.st; if (x.know === 2 && x.prac === 2) return "maitrise"; return x.know || x.prac || x.seen ? "cours" : "apprendre"; }
-function vkSetStatus(k, st){ const x = vk(k), h = [...(x.h || []), [today(), st]].slice(-30); vkSet(k, {st, h}); }
+/* 2.49 : ouvrir une fiche ne la rend pas « en cours » ; il faut la travailler (statut choisi, connaissance, pratique, exercice réussi) */
+function vkStatus(k){ const x = vk(k); if (x.st) return x.st; if (x.know === 2 && x.prac === 2) return "maitrise"; return x.know || x.prac ? "cours" : "apprendre"; }
+function vkSetStatus(k, st){ const x = vk(k), h = [...(x.h || []), [today(), st]].slice(-30); vkSet(k, {st, h, ...(x.stAt ? {} : {stAt:today()})}); }
 /* Extrait : du début de la fiche au début de la suivante, sauf réglage à la main */
 function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e = v.ch[i + 1]?.t ?? v.dur; return [o?.[0] ?? c.t, o?.[1] ?? e]; }
 
@@ -62,11 +63,14 @@ const I_REPLAY = sv('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>
 const I_MIR = sv('<path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7 4 17h5zM15 7l5 10h-5z"/>');
 const I_PIP = sv('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/>');
 const I_FPREV = sv('<path d="M15 6l-6 6 6 6"/>'), I_FNEXT = sv('<path d="M9 6l6 6-6 6"/>');
+const I_FS = sv('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), I_FSX = sv('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>');
+const I_LOOP = sv('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>');
+const I_ALL = sv('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 14h18"/>'), I_ADJ = sv('<path d="M6 4v16M18 4v16M6 12h12"/>');
 const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0, land:false, mir:false};
 /* Petite fenêtre (image dans l'image) : seulement pour une vidéo du téléphone ; YouTube l'interdit dans un lecteur intégré */
 const vsPipOk = vd => !!vd && vd.tagName === "VIDEO" && (typeof vd.webkitSupportsPresentationMode === "function" ? vd.webkitSupportsPresentationMode("picture-in-picture") : !!document.pictureInPictureEnabled);
 const vsRoute = () => { const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
-function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.land = false; document.body.classList.remove("studying", "vs-solo"); if (typeof nOrient === "function") nOrient(); }
+function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide"); if (typeof nOrient === "function") nOrient(); }
 async function vStudySync(){
   const r = vsRoute(); if (!r || !r.v) return vsClose();
   const blob = await vBlob(r.v.id), r2 = vsRoute(); if (!r2 || r2.v !== r.v || r2.i !== r.i) return;
@@ -77,13 +81,14 @@ async function vStudySync(){
   if (!el || VS.vid !== r.v.id || VS.kind !== kind) {
     vsClose(); el = document.createElement("div"); el.id = "vstudy"; el.className = "vstudy" + (kind === "yt" ? " is-yt" : "");
     const media = kind === "file" ? `<video src="${(vPlayer.urls ||= {})[r.v.id] ||= URL.createObjectURL(blob)}" playsinline preload="auto"></video>` : `<div class="vs-yt"><div id="vs-ytp"></div></div>`;
+    /* 2.49 : façon YouTube. Les commandes sont sur la vidéo (un toucher les montre ou les cache), le bouton plein écran
+       met en paysage, et les réglages de l'extrait sont dessous (ou sur la vidéo en paysage). */
     el.innerHTML = `<div class="vs-media">${media}<div class="vs-tap" aria-hidden="true"><span class="vs-bub l">− 5 s</span><span class="vs-bub r">+ 5 s</span></div>
-        <button class="vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
-      <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div>
-      <div class="vs-bar"><button data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button>
-        <button data-act="vs-loop" aria-pressed="true">Boucle</button><button data-act="vs-rate">1×</button><button data-act="vs-full" aria-pressed="false">Entière</button>
-        ${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}</button>` : `<span></span>`}<button class="vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">Fiche</button></div>
-      <div class="vs-time"><span class="vs-t">0:00</span><span class="vs-seg"></span><button class="vs-ic" data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}</button>${kind === "file" ? `<button class="vs-ic vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}</button>` : ""}<button class="vs-rot" data-act="vs-rot">Paysage</button><button data-act="vs-adj">Ajuster</button></div>`;
+        <div class="vs-ov"><div class="vs-top"><span class="vs-seg"></span><button class="vs-o vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">${I.fiche}<span>Fiche</span></button></div>
+          <div class="vs-mid"><button class="vs-o vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-o vs-rs" data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-o vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button><span class="vs-o vs-ghost" aria-hidden="true"></span><button class="vs-o vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
+          <div class="vs-bot"><span class="vs-tm"><span class="vs-t">0:00</span><span class="vs-dur"></span></span><button class="vs-o vs-rot" data-act="vs-rot" aria-label="Plein écran">${I_FS}</button></div></div>
+        <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div></div>
+      <div class="vs-acts"><button data-act="vs-loop" aria-pressed="true">${I_LOOP}<span>Boucle</span></button><button data-act="vs-rate" aria-label="Vitesse">1×</button><button data-act="vs-full" aria-pressed="false">${I_ALL}<span>Entière</span></button><button data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}<span>Miroir</span></button>${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}<span>Image</span></button><button class="vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}<span>Fenêtre</span></button>` : ""}<button data-act="vs-adj">${I_ADJ}<span>Ajuster</span></button></div>`;
     document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
     vsScrubBind(el.querySelector(".vs-scrub")); vsTapBind(el.querySelector(".vs-tap"));
     if (kind === "file") { VS.vd = el.querySelector("video");
@@ -169,14 +174,18 @@ function vsScrubBind(sc){
 }
 /* En paysage : la fiche à côté de la vidéo, ou la vidéo seule (choix gardé sur ce téléphone) */
 const vsSolo = () => { try { return localStorage.getItem("kuzushi.vssolo") === "1"; } catch { return false; } };
-/* Sur la vidéo : un toucher = lecture ou pause ; deux touchers à gauche ou à droite = 5 s en arrière ou en avant (comme YouTube) */
+/* Sur la vidéo (comme YouTube) : un toucher montre ou cache les commandes ; deux touchers à gauche ou à droite = 5 s en arrière ou en avant */
 function vsTapBind(tp){
   if (!tp) return; let last = 0, side = 0, tm = null;
-  tp.addEventListener("pointerup", ev => { if (!VS.vd || ev.pointerType === "mouse" && ev.button) return;
+  tp.addEventListener("pointerup", ev => { if (!VS.vd || ev.pointerType === "mouse" && ev.button) return; vsMotionAsk();
     const r = tp.getBoundingClientRect(), sd = (ev.clientX - r.left) < r.width / 2 ? -1 : 1, now = performance.now();
-    if (now - last < 300 && sd === side) { clearTimeout(tm); tm = null; last = 0; vsJump(sd * 5, sd); return; }
-    last = now; side = sd; clearTimeout(tm); tm = setTimeout(() => { tm = null; vsToggle(); }, 280); });
+    if (now - last < 300 && sd === side) { clearTimeout(tm); tm = null; last = 0; vsJump(sd * 5, sd); vsShowUi(); return; }
+    last = now; side = sd; clearTimeout(tm); tm = setTimeout(() => { tm = null; const el = document.getElementById("vstudy"); if (el?.classList.contains("ui") && !VS.vd.paused) vsHideUi(); else vsShowUi(); }, 280); });
 }
+/* Les commandes restent visibles à l'arrêt ; en lecture, elles se cachent 3 s après le dernier geste */
+function vsShowUi(){ const el = document.getElementById("vstudy"); if (!el) return; el.classList.add("ui"); clearTimeout(vsShowUi.t);
+  vsShowUi.t = setTimeout(() => { if (VS.vd && !VS.vd.paused && !VS.drag) vsHideUi(); }, 3000); }
+function vsHideUi(){ document.getElementById("vstudy")?.classList.remove("ui"); }
 function vsJump(d, sd){
   const vd = VS.vd; if (!vd) return; const [a, b] = vsRange();
   try { vd.currentTime = clamp(vd.currentTime + d, a, Math.max(a, b - .05)); } catch {}
@@ -184,20 +193,48 @@ function vsJump(d, sd){
   if (bub) { bub.classList.remove("on"); void bub.offsetWidth; bub.classList.add("on"); }
   vsDraw();
 }
+/* Grand format : téléphone tenu en paysage, ou paysage dessiné par l'app */
+function vsWide(){ const b = document.body, w = b.classList.contains("studying") && (b.classList.contains("vs-fake") || matchMedia("(orientation:landscape) and (max-height:560px)").matches); b.classList.toggle("vs-wide", w); return w; }
+addEventListener("resize", () => { vsWide(); vsUi(); });
+/* Pencher le téléphone : le capteur de mouvement passe en paysage (même rotation verrouillée), et revient en portrait.
+   iOS demande l'autorisation une fois, au premier toucher sur le lecteur. Sans autorisation, le bouton plein écran suffit. */
+const VSM = {on:false, sign:0, st:"p", since:0};
+function vsMotionAsk(){
+  const D = window.DeviceMotionEvent; if (!D || VSM.asked) return; VSM.asked = true;
+  let st = ""; try { st = localStorage.getItem("kuzushi.motion") || ""; } catch {}
+  if (st === "non") return;
+  if (typeof D.requestPermission === "function" && st !== "oui") D.requestPermission().then(r => { try { localStorage.setItem("kuzushi.motion", r === "granted" ? "oui" : "non"); } catch {} if (r === "granted") vsMotionOn(); }).catch(() => {});
+  else vsMotionOn();
+}
+function vsMotionOn(){ if (VSM.on) return; VSM.on = true; addEventListener("devicemotion", vsMotion); }
+function vsMotion(e){
+  const g = e.accelerationIncludingGravity; if (!g || g.x == null || !document.body.classList.contains("studying")) return;
+  const x = g.x, y = g.y, now = performance.now();
+  /* Le signe dépend du système : on l'apprend quand le téléphone est tenu droit en portrait */
+  if (Math.abs(y) > 7.5 && Math.abs(x) < 3) VSM.sign = Math.sign(y);
+  if (!VSM.sign) return;
+  const want = Math.abs(x) > 7 && Math.abs(y) < 4 ? (x * VSM.sign > 0 ? "l1" : "l2") : Math.abs(y) > 7 && Math.abs(x) < 4 ? "p" : VSM.st;
+  if (want !== VSM.st) { VSM.st = want; VSM.since = now; return; }
+  if (now - VSM.since < 450 || VSM.done === want) return; VSM.done = want;
+  const portraitNow = innerWidth < innerHeight && !document.body.classList.contains("vs-fake");
+  if (want !== "p") { if (!VS.land && portraitNow || VS.land && VS.landDir !== (want === "l1" ? 1 : -1)) { VS.land = true; VS.landBy = "tilt"; VS.landDir = want === "l1" ? 1 : -1; if (typeof nOrient === "function") nOrient(); vsUi(); } VSM.sawLand = true; }
+  else { if (VS.land && (VS.landBy === "tilt" || VSM.sawLand)) { VS.land = false; VSM.sawLand = false; if (typeof nOrient === "function") nOrient(); vsUi(); } if (VS.forceP) { VS.forceP = false; if (typeof nOrient === "function") nOrient(); } }
+}
 function vsUi(){
   const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;
-  el.classList.toggle("paused", !!vd.paused); el.classList.toggle("mir", VS.mir);
+  el.classList.toggle("paused", !!vd.paused); el.classList.toggle("mir", VS.mir); if (vd.paused) { el.classList.add("ui"); clearTimeout(vsShowUi.t); }
+  const wide = vsWide(), fs = el.querySelector(".vs-rot"); if (fs) { fs.innerHTML = VS.land || wide ? I_FSX : I_FS; fs.setAttribute("aria-label", VS.land || wide ? "Quitter le plein écran" : "Plein écran"); fs.dataset.on = VS.land ? "1" : ""; }
   el.querySelector('[data-act="vs-mir"]')?.setAttribute("aria-pressed", VS.mir);
   const pp = el.querySelector(".vs-pp"); pp.innerHTML = vd.paused ? I.play : I.pause; pp.setAttribute("aria-label", vd.paused ? "Lecture" : "Pause");
   el.querySelector('[data-act="vs-loop"]').setAttribute("aria-pressed", VS.loop);
   el.querySelector('[data-act="vs-full"]').setAttribute("aria-pressed", VS.full);
   el.querySelector('[data-act="vs-side"]')?.setAttribute("aria-pressed", !vsSolo());
-  const rot = el.querySelector('[data-act="vs-rot"]'); if (rot) rot.textContent = VS.land ? "Portrait" : "Paysage";
   el.querySelector('[data-act="vs-rate"]').textContent = String(vd.playbackRate).replace(".", ",") + "×";
-  el.querySelector(".vs-seg").textContent = VS.full ? "vidéo entière" : `extrait ${mmss(VS.s)} à ${mmss(VS.e)}`;
+  el.querySelector(".vs-seg").textContent = VS.full ? "Vidéo entière" : `Extrait ${mmss(VS.s)} à ${mmss(VS.e)}`;
+  const [ra, rb] = vsRange(); el.querySelector(".vs-dur").textContent = " / " + mmss(Math.floor(rb));
 }
 function vsAct(a, v){
-  const vd = VS.vd; if (!vd) return false;
+  const vd = VS.vd; if (!vd) return false; if (a.startsWith("vs-")) vsShowUi();
   if (a === "vs-play") vsToggle();
   else if (a === "vs-restart") vsSeek(VS.full ? 0 : VS.s, true);
   else if (a === "vs-loop") VS.loop = !VS.loop;
@@ -207,7 +244,11 @@ function vsAct(a, v){
   else if (a === "vs-mir") VS.mir = !VS.mir;
   else if (a === "vs-fr") { vd.pause(); const [x, y] = vsRange(); try { vd.currentTime = clamp(vd.currentTime + (+v || 1) / 30, x, y); } catch {} vsDraw(); }
   else if (a === "vs-pip") { try { if (typeof vd.webkitSetPresentationMode === "function") vd.webkitSetPresentationMode(vd.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture"); else if (document.pictureInPictureElement) document.exitPictureInPicture(); else vd.requestPictureInPicture().catch(() => toast("La petite fenêtre n'est pas possible ici.")); } catch { toast("La petite fenêtre n'est pas possible ici."); } }
-  else if (a === "vs-rot") { VS.land = !VS.land; if (typeof nOrient === "function") nOrient(); }
+  else if (a === "vs-rot") { const B_ = document.body, wide = B_.classList.contains("vs-wide"); vsMotionAsk(); VSM.sawLand = false;
+    /* Plein écran = paysage. Le quitter alors que le téléphone est tenu en paysage (app 1.3) remet le portrait jusqu'à ce qu'on le redresse, comme YouTube */
+    if (VS.land || wide) { VS.land = false; VS.forceP = wide && !B_.classList.contains("vs-fake") && B_.classList.contains("can-rotate"); }
+    else { VS.land = true; VS.landBy = "btn"; VS.landDir ||= 1; VS.forceP = false; }
+    if (typeof nOrient === "function") nOrient(); }
   else if (a === "vs-side") { const solo = !vsSolo(); try { localStorage.setItem("kuzushi.vssolo", solo ? "1" : ""); } catch {} document.body.classList.toggle("vs-solo", solo); }
   else return false;
   vsUi(); return true;

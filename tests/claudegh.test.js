@@ -79,7 +79,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   console.log('étapes', card.replace(/\s+/g, ' ').slice(0, 300)); if (!/Claude fait les fiches \(ton abonnement\)/.test(card)) fail('étape Claude affichée');
   await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(async () => fail('analyse jamais finie : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err}))).slice(0, 800)));
   const D = M.demandes[M.jid]?.body || {}; console.log('demande', JSON.stringify({id:D.id, titre:D.titre, n:D.lignes?.length, l0:D.lignes?.[0], vu:D.vu, lex:!!D.lexique, msg:M.demandes[M.jid]?.message}));
-  if (D.kuzushi !== 'demande' || D.titre !== 'Leg Drag Basics' || D.lignes?.length !== 4 || D.lignes[1].id !== 'L1' || !/Saisis le pantalon/.test(D.lignes[1].fr) || D.vu?.[0]?.s !== 40 || !/underhook/.test(D.lexique || '') || !/^demande k\w+ : Leg Drag Basics/.test(M.demandes[M.jid]?.message || '')) fail('demande déposée dans le dépôt');
+  if (D.kuzushi !== 'demande' || D.titre !== 'Leg Drag Basics' || D.lignes?.length !== 4 || D.lignes[1].id !== 'L1' || !/Saisis le pantalon/.test(D.lignes[1].fr) || D.vu?.[0]?.s !== 40 || !(Array.isArray(D.lexique) && D.lexique.some(x => x.terme === 'underhook' && x.sens)) || !/^demande k\w+ : Leg Drag Basics/.test(M.demandes[M.jid]?.message || '')) fail('demande déposée dans le dépôt');
   if (M.notRaw) fail('les fiches doivent être lues en brut (gros fichiers)');
   if (M.seq.some(x => /^f/.test(x))) fail('Gemini ne doit pas faire les fiches quand Claude les fait : ' + M.seq.join(' '));
   if (M.puts !== 1 || Object.keys(M.demandes).length !== 1) fail('après le 409, la demande déjà enregistrée doit être reprise, pas renvoyée : ' + M.puts + ' envois');
