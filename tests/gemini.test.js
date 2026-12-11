@@ -155,6 +155,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   await p.evaluate(id => go("ecole", "video:" + id), C.id); await p.waitForTimeout(400);
   const relT = await p.evaluate(() => document.querySelector('.v-rel')?.textContent || ''); console.log('fiabilité affichée', relT);
   if (!/83 % des phrases confirmées par deux écoutes/.test(relT) || !/1 détail visuel confirmé deux fois sur 3/.test(relT)) fail('fiabilité affichée');
+  await p.click('details.v-about > summary'); await p.waitForTimeout(200); // 2.52 : la fiabilité est repliée dans « À propos de l'analyse »
   await p.click('.v-diag summary'); await p.waitForTimeout(200); const dg = await p.textContent('.v-diag'); console.log('détails', dg.replace(/\s+/g, ' ').slice(0, 300)); if (!/Écoute 0:00 : 6 phrases \(autre écoute 6, départage 2\) · 5 concordent, 1 non/.test(dg) || !/Fiches dès 0:00 : faites/.test(dg)) fail('détails de l\'analyse');
   await shot({path:OUT + '6-cours.png'});
   await p.evaluate(id => go("ecole", `fiche:${id}:1`), C.id); await p.waitForTimeout(500);

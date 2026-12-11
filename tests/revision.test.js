@@ -26,12 +26,12 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // trois fiches travaillées hier, une à retravailler
   await p.evaluate(() => { const v = vidOf('olivarez-outside'); [0, 1, 2].forEach(i => vkSet(fkey(v, i), {seen:addDays(today(), -1), stAt:addDays(today(), -1), st:'cours'})); vkSet(fkey(v, 2), {st:'retravailler'}); });
   await p.evaluate(() => go("jour", null)); await p.waitForTimeout(400);
-  const card = await p.textContent('.rv-card'); console.log('carte', card.replace(/\s+/g, ' ').trim()); if (!/3 fiches à revoir/.test(card)) fail('carte du jour');
-  await shot({path:OUT + '0-carte.png'}, '.rv-card');
-  await p.click('.rv-card [data-act="go"]'); await p.waitForSelector('.qz-q'); await p.waitForTimeout(200); await ov('question');
+  const card = await p.textContent('.rv-mini'); console.log('carte', card.replace(/\s+/g, ' ').trim()); if (!/3 fiches à revoir/.test(card)) fail('carte du jour');
+  await shot({path:OUT + '0-carte.png'}, '.rv-mini');
+  await p.click('.rv-mini'); await p.waitForSelector('.qz-q'); await p.waitForTimeout(200); await ov('question');
   const R0 = await p.evaluate(() => ({first:state.qz.items[0].k === fkey(vidOf('olivarez-outside'), 2), n:state.qz.items.length, types:state.qz.items.map(q => q.type), recall:!!document.querySelector('[data-act="rv-show"]')}));
   console.log('révision', JSON.stringify(R0));
-  if (!R0.first) fail('fiche à retravailler pas en premier'); if (R0.n !== 3) fail('3 exercices'); if (R0.recall) fail('encore « réponds de tête »');
+  if (!R0.first) fail('fiche à retravailler pas en premier'); if (R0.n !== 4) fail('3 fiches dues + 1 fiche étudiée pour compléter (2.52) : ' + R0.n); if (R0.recall) fail('encore « réponds de tête »');
   await shot({path:OUT + '1-question.png'});
   const answer = async ok => { const q = await p.evaluate(() => { const q = state.qz.items[state.qz.at]; return {type:q.type, ok:q.opts ? q.opts.findIndex(o => o.ok) : -1, n:q.steps?.length}; });
     if (q.type === 'ordre') { const seq = ok ? Array.from({length:q.n}, (_, x) => x) : [1, 0, ...Array.from({length:q.n - 2}, (_, x) => x + 2)]; for (const x of seq) await p.click(`[data-act="qz-ord"][data-v="${x}"]`); await p.click('[data-act="qz-ord-check"]'); }
@@ -40,11 +40,12 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await answer(true); await shot({path:OUT + '2-reponse.png'}); await p.click('[data-act="qz-next"]'); await p.waitForTimeout(150);
   // reprise après être parti
   await p.evaluate(() => go("jour", null)); await p.waitForTimeout(200);
-  if (!/Reprendre/.test(await p.textContent('.rv-card'))) fail('reprise');
-  await p.click('.rv-card [data-act="go"]'); await p.waitForTimeout(250);
+  if (!/Reprendre/.test(await p.textContent('.rv-mini'))) fail('reprise');
+  await p.click('.rv-mini'); await p.waitForTimeout(250);
   if (await p.evaluate(() => state.qz.at) !== 1) fail('reprise au bon exercice');
   await answer(true); await p.click('[data-act="qz-next"]'); await p.waitForTimeout(150);
-  await answer(false); await p.click('[data-act="qz-next"]'); await p.waitForTimeout(250);
+  await answer(false); await p.click('[data-act="qz-next"]'); await p.waitForTimeout(150);
+  await answer(true); await p.click('[data-act="qz-next"]'); await p.waitForTimeout(250);
   const S = await p.evaluate(() => state.qz.items.map(q => vk(q.k).sr)); console.log('intervalles', JSON.stringify(S.map(x => [x.iv, x.due])));
   if (S[0].iv !== 3 || S[1].iv !== 4 || S[2].iv !== 1 || S[2].due !== '2026-12-11') fail('intervalles');
   if (!/Révision terminée/.test(await p.textContent('h1'))) fail('bilan de fin'); await shot({path:OUT + '3-fin.png'});
@@ -53,7 +54,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (iv !== 10) fail('allongement de l\'intervalle : ' + iv);
   // la fiche montre sa mémorisation
   await p.evaluate(() => go("seances", "fiche:olivarez-outside:1")); await p.waitForTimeout(300);
-  const mem = await p.locator('.fk-dim').nth(1).textContent(); console.log('mémorisation', mem.replace(/\s+/g, ' ').trim()); if (!/Fragile|En place|Solide/.test(mem)) fail('mémorisation sur la fiche');
+  await p.evaluate(() => document.querySelector('details.fk-more').open = true); const mem = await p.locator('.fk-dim').nth(1).textContent(); console.log('mémorisation', mem.replace(/\s+/g, ' ').trim()); if (!/Fragile|En place|Solide/.test(mem)) fail('mémorisation sur la fiche');
   // série : semaines, pas jours
   if (await p.evaluate(() => revWeeks()) !== 1) fail('série de semaines');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();

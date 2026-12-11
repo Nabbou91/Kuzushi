@@ -57,6 +57,7 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   const after = await p.evaluate(async () => (await VDB.get('clip/passage', 'cap'))?.size);
   if (!after || after === before) fail('image prise à la main');
   // statut, maîtrise, note, favori
+  await p.click('details.fk-more > summary'); await p.waitForTimeout(150);
   await p.click('[data-act="fk-know"][data-v="2"]'); await p.click('[data-act="fk-prac"][data-v="1"]'); await p.click('[data-act="fk-st"][data-v="retravailler"]'); await p.click('[data-act="fk-fav"]');
   await p.fill('[data-vnote]', 'Garder les hanches basses'); await p.locator('[data-vnote]').blur(); await p.waitForTimeout(300);
   const K = await p.evaluate(() => P().vk['clip/passage']); console.log('fiche', JSON.stringify(K));

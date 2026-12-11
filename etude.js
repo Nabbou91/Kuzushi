@@ -31,7 +31,7 @@ function renderFiche(id, i){
     ${has ? "" : vLocalCard(v, true)}
     ${v.chk ? `<div class="note fk-chk">Vérification automatique en cours : des détails peuvent encore être retirés. Les exercices attendent la fin.</div>` : ""}
     ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
-    ${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "")}
+    <div class="fk-card">${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "").replace('class="fs"', 'class="fs fs-obj"')}
     ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
     ${sec(c.steps ? "Étapes" : "Étapes et détails", `<ul class="vc-d">${(c.steps || c.det).map(([tx, t, src]) => `<li><button data-act="fk-at" data-k="${v.id}" data-v="${t}"><span>${esc(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>`)}
     ${sec("Points de contrôle", li(c.ctrl))}
@@ -40,14 +40,15 @@ function renderFiche(id, i){
     ${sec("Détails de l'instructeur", li(c.instr))}
     ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "")}
     ${sec("Réactions de l'adversaire", li(c.react))}
-    ${sec("Enchaînements", li(c.next))}
+    ${sec("Enchaînements", li(c.next))}</div>
     ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
       <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
     <section class="fs fk-me"><h2>Où tu en es</h2><div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
+      <details class="fk-more"${state.fkMore ? " open" : ""}><summary>Connaissance, mémorisation, pratique</summary>
       <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>
       <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${typeof memText === "function" && memText(k) ? esc(memText(k)) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
-      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]], `data-k="${esc(k)}"`)}</div></div></section>
-    <section class="fs"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
+      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]], `data-k="${esc(k)}"`)}</div></details></div></section>
+    <section class="fs fk-notes"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
     ${c.retire?.length ? `<details class="fs fk-ret"><summary>Retiré par la vérification (${c.retire.length})</summary><ul class="fs-l">${c.retire.map(([tx, t, r]) => `<li><s>${esc(tx)}</s>${r ? ` <small>${esc(r)}</small>` : ""}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul></details>` : ""}
     ${fkHist(x)}
     <div class="fk-nav">${i > 0 ? `<button class="btn sec" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i - 1}">${I.back}<span>${esc(v.ch[i - 1].n)}</span></button>` : "<span></span>"}

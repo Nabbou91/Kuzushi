@@ -334,12 +334,13 @@ function ygLead(st){
 function ygCard(){
   const bil = bilanCard();
   const st = ygState(), D = ygDecisions().filter(d => d.on), sig = st.sig.S.concat(st.sig.A);
+  /* 2.51 : une ligne compacte (la tour, ce qu'elle dit, une flèche), toute la carte ouvre la tour */
   return bil + `<section class="card yg-card">
-    <div class="yg-top"><button class="yg-thumb" data-act="go" data-tab="jour" data-sub="yagura" aria-label="Ouvrir Yagura"><canvas class="yg-tc"></canvas></button>
-      <div class="yg-hd"><div class="yg-lab"><span>Yagura <i lang="ja">櫓</i></span>${ygPill(st.etat)}</div><p>${esc(ygLead(st))}</p></div></div>
+    <button class="yg-top" data-act="go" data-tab="jour" data-sub="yagura" aria-label="Ouvrir la tour Yagura"><span class="yg-thumb"><canvas class="yg-tc"></canvas></span>
+      <span class="yg-hd"><span class="yg-lab"><span>Yagura <i lang="ja">櫓</i></span>${ygPill(st.etat)}</span><span class="yg-lead">${esc(ygLead(st))}</span></span><span class="yg-chev">${I.chev}</span></button>
     ${D.length ? `<ol class="yg-list">${D.slice(0, 3).map(d => `<li><span class="yg-ic" data-t="${d.type}">${ygIcon(d.type)}</span><span>${esc(d.t)}</span></li>`).join("")}</ol>` : ""}
     ${state.ygWhy && sig.length ? `<div class="yg-why">${sig.map(s => `<span>${esc(s.t)}</span>`).join("")}</div>` : ""}
-    <div class="yg-foot">${sig.length ? `<button class="pbtn" data-act="yg-why">${state.ygWhy ? "Masquer" : "Pourquoi ?"}</button>` : "<span></span>"}<button class="pbtn yg-open" data-act="go" data-tab="jour" data-sub="yagura">Ouvrir la tour${I.chev}</button></div>
+    ${sig.length ? `<button class="tbtn yg-whyb" data-act="yg-why">${state.ygWhy ? "Masquer" : "Pourquoi ?"}</button>` : ""}
   </section>`;
 }
 function renderYagura(){

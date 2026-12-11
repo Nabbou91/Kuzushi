@@ -519,6 +519,7 @@ function onClick(e){
       openSheet(`<h2>Retirer ce cours ?</h2><p class="small">Les fiches disparaissent de ce téléphone. Tes notes, statuts et révisions sont gardés, et reviennent si tu réimportes le cours. La vidéo reste sur le téléphone jusqu'à ce que tu la retires.</p><button class="btn block" style="margin-top:12px" data-act="c-del" data-k="${esc(k)}">Retirer le cours</button>`); break;
     case "c-del": closeSheet(); courseDelete(k); break;
     case "rv-show": case "rv-grade": revAct(a, v); break;
+    case "rev-again": state.qz = null; go("ecole", "revision"); break;
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;
     case "fk-know": vkSet(k, {know:+v}); render(); break;
@@ -810,9 +811,8 @@ function shell(){
 /* Lancement : l'ensō se peint d'un seul geste, puis l'app apparaît. Une fois par ouverture. */
 function intro(){
   if (calm() || sessionStorage.getItem("kz-intro")) return; try { sessionStorage.setItem("kz-intro", "1"); } catch {}
-  const d = (MARK.match(/ d="([^"]+)"/) || [])[1]; if (!d) return;
   const el = document.createElement("div"); el.id = "intro"; el.setAttribute("aria-hidden", "true");
-  el.innerHTML = `<svg viewBox="190 190 644 644"><defs><mask id="brush" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)" class="stroke"/></mask></defs><path d="${d}" fill="#e5483b" mask="url(#brush)"/></svg><b>Tako</b>`;
+  el.innerHTML = `${LOGO}<b>TAKØ</b>`;
   document.body.appendChild(el);
   setTimeout(() => el.classList.add("out"), 1250); setTimeout(() => el.remove(), 1750);
 }

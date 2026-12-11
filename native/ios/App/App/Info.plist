@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Kuzushi lit ton sommeil, ta pesée, ta VFC et ton pouls au repos pour remplir ton bilan du matin et aider Yagura à repérer la fatigue.</string>
+	<string>Tako lit ton sommeil, ta pesée, ta VFC et ton pouls au repos pour remplir ton bilan du matin et aider Yagura à repérer la fatigue.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Kuzushi enregistre dans Santé les pesées que tu notes dans l'app.</string>
+	<string>Tako enregistre dans Santé les pesées que tu notes dans l'app.</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -23,7 +23,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fr</string>
 	<key>CFBundleDisplayName</key>
-        <string>Kuzushi</string>
+        <string>Tako</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

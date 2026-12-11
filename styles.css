@@ -501,10 +501,11 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}}
 /* écran de lancement */
 #intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease,transform .45s var(--ease)}
-#intro svg{width:30vw;max-width:150px;height:auto;margin-top:-8vh}
+#intro .logo{width:42vw;max-width:190px;height:auto;margin-top:-8vh;border-radius:50%;animation:logoin .9s cubic-bezier(.2,.85,.25,1) both .05s}
+@keyframes logoin{from{clip-path:circle(0% at 50% 50%);transform:scale(.92) rotate(-8deg)}to{clip-path:circle(75% at 50% 50%)}}
 #intro .stroke{stroke-dasharray:1885;stroke-dashoffset:1885;animation:paint .95s cubic-bezier(.55,.1,.3,1) forwards .1s}
 @keyframes paint{to{stroke-dashoffset:0}}
-#intro b{font:700 clamp(28px,8vw,36px)/1 var(--d);letter-spacing:-.02em;color:var(--ink);animation:rise .6s var(--ease) both .55s}
+#intro b{font:800 clamp(30px,9vw,40px)/1 var(--h);font-stretch:78%;letter-spacing:.16em;margin-right:-.16em;color:#f7f0e6;animation:rise .6s var(--ease) both .55s}
 #intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
 
 /* ============================== AMBIANCE ==============================
@@ -611,8 +612,7 @@ body.bg-on .tips{background:var(--s1);-webkit-backdrop-filter:blur(20px) saturat
 body.bg-on .tips li{color:var(--ink);text-shadow:none}
 
 /* Plein écran opaques au-dessus d'une scène : l'accueil prend la couleur du ciel, la séance guidée est du verre épais. */
-#intro{background:var(--solid)}
-body.bg-on #intro{background:var(--scene-top,var(--solid))}
+#intro,body.bg-on #intro{background:#151932}
 body.bg-on .runner{background:var(--pop);-webkit-backdrop-filter:blur(34px) saturate(1.4);backdrop-filter:blur(34px) saturate(1.4)}
 .runner .info{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
 .runner .rclock{width:min(64vw,280px,34vh)}
@@ -1234,10 +1234,9 @@ svg.yg-fig text{fill:var(--ink2);font:500 10px var(--t)}
 body.vs-wide:not(.vs-fake):not(.can-rotate) .vs-rot{display:none}
 
 /* ---------- 2.50 · Aujourd'hui : la tour en tête, la séance en bloc de nuit, l'or et le vermillon de la tour ---------- */
-.jr-hero{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:calc(var(--safe-t) + 236px);
-  margin:calc(-10px - var(--safe-t)) calc(-1 * max(var(--g),env(safe-area-inset-right,0px))) 0 calc(-1 * max(var(--g),env(safe-area-inset-left,0px)));
-  overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#0e1428,var(--nuit2) 60%,var(--nuit));color:#fff;clip-path:polygon(0 0,100% 0,100% 100%,0 calc(100% - 26px))}
-:root body .screen>header.top.jr-hero.jr-hero:first-child{padding:calc(var(--safe-t) + 14px) calc(max(var(--g),env(safe-area-inset-right,0px)) + 4px) 58px calc(max(var(--g),env(safe-area-inset-left,0px)) + 4px)}
+.jr-hero{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:214px;margin:4px 0 0;
+  overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#0e1428,var(--nuit2) 60%,var(--nuit));color:#fff;border-radius:24px;box-shadow:0 14px 32px -16px rgba(12,16,38,.55)}
+:root body .screen>header.top.jr-hero.jr-hero:first-child{padding:16px 16px 18px}
 .jr-art{position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block}
 .jr-hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,rgba(9,12,28,.92) 0%,rgba(9,12,28,.3) 48%,rgba(9,12,28,0) 72%)}
 :root body .screen>header.top.jr-hero.jr-hero :is(h1,.eyebrow){color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.45)}
@@ -1252,7 +1251,7 @@ body.vs-wide:not(.vs-fake):not(.can-rotate) .vs-rot{display:none}
 .jr-wk i::before{content:"";display:block;width:var(--p);height:100%;background:linear-gradient(90deg,var(--or),var(--or2))}
 .jr-hero .peek{top:calc(var(--safe-t) + 14px);right:max(var(--g),env(safe-area-inset-right,0px));transform:none}
 body.bg-on[data-tab="jour"] .jr-hero .peek{right:max(var(--g),env(safe-area-inset-right,0px))}
-.jr-hero+.card,.jr-hero+.daystrip{position:relative;z-index:2;margin-top:-40px}
+.jr-hero+.card,.jr-hero+.daystrip{position:relative;z-index:2;margin-top:12px}
 .jr-hero+*{margin-top:16px}
 .jr-hero+.daystrip{background:var(--s1);border-radius:20px;box-shadow:var(--sh)}
 
@@ -1368,3 +1367,57 @@ details.cmore>summary::after{content:"";position:absolute;right:18px;top:50%;wid
 details.cmore[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
 details.cmore>.sec:first-of-type{margin-top:14px}
 .jr-hero>.jr-in{margin-right:auto}
+
+/* ---------- 2.51 · le logo Tako ---------- */
+.logo{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.avatar{background:#151932}
+.avatar .logo{width:100%;height:100%}
+
+/* ---------- 2.51 · carte Yagura compacte ---------- */
+.yg-card{gap:10px;padding:12px 14px}
+.yg-card .yg-top{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:0;text-align:left;color:var(--ink);cursor:pointer}
+.yg-card .yg-thumb{width:52px;height:60px;border-radius:12px;display:block;flex:none}
+.yg-card .yg-hd{gap:3px}
+.yg-card .yg-lab{justify-content:flex-start;gap:8px}
+.yg-lead{display:block;font-size:15px;line-height:1.35}
+.yg-chev{flex:none;color:var(--ink3)}.yg-chev svg{width:18px;height:18px;display:block}
+.yg-card .yg-list{padding-top:10px;border-top:1px solid var(--line)}
+.yg-whyb{align-self:flex-start}
+
+/* ---------- 2.52 · École : tout le texte posé sur une surface, la révision du jour en tête ---------- */
+.fk-card{margin-top:14px;padding:4px 16px 16px;border-radius:20px;background:var(--s1);box-shadow:var(--sh)}
+.fk-card>.fs{margin-top:16px}
+.fs-obj .fs-p{font:700 18px/1.35 var(--t)}
+.fk-card .vc-d button{background:var(--s2)}
+.fs.vc-tst{margin-top:14px;padding:14px 16px 16px 26px;border-top:0;border-radius:20px;background:var(--s1);box-shadow:var(--sh);position:relative}
+.fs.vc-tst::before{content:"";position:absolute;left:14px;top:16px;bottom:16px;width:3px;border-radius:2px;background:var(--or)}
+.fs.fk-me>.card,.fk-notes .fk-note{box-shadow:var(--sh);border-color:transparent}
+.fk-more{border-top:1px solid var(--line);padding-top:10px}
+.fk-more>summary{cursor:pointer;font:600 14px var(--t);color:var(--ink2);list-style:none;display:flex;justify-content:space-between;align-items:center}
+.fk-more>summary::-webkit-details-marker{display:none}
+.fk-more>summary::after{content:"";width:7px;height:7px;border-right:1.8px solid var(--ink3);border-bottom:1.8px solid var(--ink3);transform:rotate(45deg);transition:transform .25s}
+.fk-more[open]>summary::after{transform:rotate(-135deg)}
+.fk-more .fk-dim:first-of-type{margin-top:10px}
+.vprog{margin-top:12px}
+.vprog-h{display:flex;align-items:baseline;gap:8px}.vprog-h b{font:800 26px/1 var(--h);font-stretch:82%}.vprog-h span{font-size:14px;color:var(--ink2)}
+.vprog .ec-p{margin-top:10px}
+.vprog .vk-sum{margin:10px 0 0}
+.vprog .btn.vprog-go{margin-top:12px;justify-content:flex-start;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-about{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--s1);box-shadow:var(--sh)}
+.v-about>summary{cursor:pointer;font:600 14px var(--t);color:var(--ink2)}
+.rv-card.rv-hero{display:block;width:100%;border:0;text-align:left;color:#fff;padding:18px;border-radius:22px;background:linear-gradient(150deg,var(--nuit2),var(--nuit) 65%);box-shadow:0 18px 40px -18px rgba(18,24,52,.7);position:relative;overflow:hidden;cursor:pointer}
+.rv-hero::before{content:"";position:absolute;right:-30px;top:-46px;width:150px;height:150px;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(240,197,107,.22) 0 1px,transparent 1px 9px);clip-path:polygon(100% 0,100% 100%,0 0)}
+.rv-k{display:block;font:600 12px var(--t);color:var(--or2)}
+.rv-card .rv-t{display:block;margin-top:6px;font:800 32px/1 var(--h);font-stretch:80%;color:#fff}
+.rv-hero small{display:block;margin-top:6px;font-size:14px;color:rgba(255,255,255,.7)}
+.rv-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.rv-hero .rv-wk i{background:rgba(255,255,255,.12)}.rv-hero .rv-wk i b{color:rgba(255,255,255,.75)}.rv-hero .rv-wk i.on{background:var(--or2)}.rv-hero .rv-wk i.on b{color:#1b1505}
+.rv-hero .btn.rv-btn:not(.sec){background:var(--verm);color:#fff;box-shadow:0 10px 24px -10px rgba(207,63,44,.8);flex:none}
+.rv-hero .rv-wkn{font-size:12px;color:rgba(255,255,255,.55);margin-top:10px}
+.rv-go{display:inline-flex;align-items:center;gap:2px;margin-top:12px;font:700 15px var(--t);color:var(--or2)}.rv-go svg{width:16px;height:16px}
+/* titres lisibles sur un fond animé */
+body.bg-on.bg-dark :is(.sec>h2,.h2row h2,.vc-chap,.fs>h2,.pgrp){color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55),0 2px 18px rgba(0,0,0,.6)}
+body.bg-on.bg-light :is(.sec>h2,.h2row h2,.vc-chap,.fs>h2,.pgrp){color:#141726;text-shadow:0 0 2px rgba(255,255,255,.9),0 1px 16px rgba(255,255,255,.8)}
+body.bg-on :is(.screen>.small,.screen>p.small,.vch+.small){text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.rv-mini{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;text-align:left;color:var(--ink);cursor:pointer;border-radius:20px;box-shadow:var(--sh)}
+.rv-mini b{display:block;font:600 16px var(--t);margin-top:2px}.rv-mini svg{width:18px;height:18px;color:var(--ink3);flex:none}

@@ -42,7 +42,7 @@ function render(){
   ({jour:renderJour, seances:renderSeances, ecole:renderEcole, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   /* Vitrine : sur les onglets principaux, un bouton pour contempler le fond. */
   const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child");
-  if (hd && !state.sub && !state.mode && ["jour", "seances", "ecole", "nutrition"].includes(t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages">${I.octo}</button>`);
+  if (hd && !state.sub && !state.mode && ["jour", "seances", "ecole", "nutrition"].includes(t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages">${LOGO}</button>`);
   if (pk && pk !== nk) navFx(pk, nk);
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
@@ -79,7 +79,7 @@ function navFx(pk, nk){
   clearTimeout(navFx.t); navFx.t = setTimeout(() => v.classList.remove("nav-push", "nav-pop", "nav-tab"), 460);
 }
 /* Les volets repliables gardent leur état quand l'écran se redessine */
-document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
 addEventListener("popstate", () => {
   if (NAV.skip) { NAV.skip = false; return; }
   if ($("#scrim")) { closeSheet(); return; }
@@ -192,7 +192,7 @@ function renderJour(){
   if (state.sub === "yagura") return renderYagura();
   if (state.sub === "bilan") return renderBilan();
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
-  setAccent("var(--nuit2)"); if (!document.body.classList.contains("bg-on")) setTop("#0e1428");
+  setAccent("var(--nuit2)");
   const main = list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? "Noter" : "Lancer";
   view().innerHTML = `
@@ -211,7 +211,7 @@ function renderJour(){
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>`}
   ${past || jh("kcal") ? "" : eatCard()}
   ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : blockNote() + compLine() + (backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : "") + (testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""))}
-  ${!past && !jh("revision") && typeof revCard === "function" && revCard() ? `<section class="sec">${revCard()}</section>` : ""}
+  ${!past && !jh("revision") && typeof revCard === "function" && revCard(true) ? `<section class="sec">${revCard(true)}</section>` : ""}
   ${!jh("video") && vtCard(wday()) ? `<section class="sec">${vtCard(wday())}</section>` : ""}
   ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
   ${jh("claude") ? "" : `<section class="sec"><button class="btn block line" data-act="coach">${I.claude}Demander à ${aiName()}</button></section>`}
@@ -650,7 +650,7 @@ function renderProfil(){
   const s = state.sub, p = P();
   if (!s) {
     const pb = ["jour", "seances", "ecole", "nutrition"].includes(state.profBack) ? state.profBack : "jour";
-    view().innerHTML = backTo(pb, {jour:"Aujourd'hui", seances:"Entraînement", ecole:"École", nutrition:"Corps"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Tako ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div><span style="width:44px;height:44px;display:block">${MARK}</span></header>
+    view().innerHTML = backTo(pb, {jour:"Aujourd'hui", seances:"Entraînement", ecole:"École", nutrition:"Corps"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Tako ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div><span style="width:44px;height:44px;display:block">${LOGO}</span></header>
     <h2 class="pgrp">Toi et ton entraînement</h2>
     <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("comp", "corps")}</div>
@@ -811,7 +811,7 @@ function renderOnb(){
   const dots = `<div class="onb-dots">${Array.from({length:N}, (_, i) => `<i class="${i < st ? "f" : i === st ? "c" : ""}"></i>`).join("")}</div>`;
   const nav = (next = "Continuer") => `<div class="onb-nav">${st > 0 ? `<button class="btn sec" data-act="onb-prev">${I.back}</button>` : ""}<button class="btn block" data-act="onb-next">${next}</button></div>`;
   let body = "";
-  if (st === 0) body = `<span style="width:72px;height:72px;display:block;margin:10px 0 6px">${MARK}</span><h1 class="onb-h">Bienvenue dans Tako</h1>
+  if (st === 0) body = `<span style="width:84px;height:84px;display:block;margin:10px 0 6px">${LOGO}</span><h1 class="onb-h">Bienvenue dans Tako</h1>
     <p class="onb-p">Le carnet du JJB, du grappling et de la salle. Tes charges se règlent toutes seules, tes calories suivent ta semaine, et ton assistant IA t'aide à construire ton programme.</p>
     <div class="card" style="margin-top:16px"><div class="kv">${[["Combien de temps","2 minutes"],["Tes données","restent sur ton téléphone"],["Prix","gratuit"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div>
     ${nav("Commencer")}<button class="btn block line" style="margin-top:10px" data-act="import">${I.upload}J'ai déjà une sauvegarde</button><input type="file" id="importIn" accept="application/json,.json" hidden>`;

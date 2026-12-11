@@ -19,7 +19,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8'), v1 = eval(
   // masquer les calories et Yagura
   await p.click('[data-act="jour-cards"]'); await p.waitForTimeout(200); await shot(p, '1-cartes');
   await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('[data-act="jour-card"][data-v="yagura"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(200);
-  const hid = await p.evaluate(() => ({kcal:!!document.querySelector('#view .today'), yg:/Ouvrir la tour/.test(document.getElementById('view').textContent), saved:P().jourHide}));
+  const hid = await p.evaluate(() => ({kcal:!!document.querySelector('#view .today'), yg:!!document.querySelector('#view .yg-card'), saved:P().jourHide}));
   if (hid.kcal || hid.yg || hid.saved.length !== 2) fail('cartes masquées ' + JSON.stringify(hid));
   await p.click('[data-act="jour-cards"]'); await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(150);
   if (!await p.$('#view .today')) fail('carte remise');
