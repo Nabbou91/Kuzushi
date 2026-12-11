@@ -1,7 +1,7 @@
 // 2.53 — Titres et vitrine : trophées gagnés avec les vraies données, rang japonais, message quand un trophée tombe
 const { chromium, devices } = require('playwright'); const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-T53';
-const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8'), v1 = eval('(' + src.slice(src.indexOf('const v1 = ') + 11, src.indexOf(';\nconst PROG')) + ')');
+const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r\n/g, '\n'), v1 = eval('(' + src.slice(src.indexOf('const v1 = ') + 11, src.indexOf(';\nconst PROG')) + ')');
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });

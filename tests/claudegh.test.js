@@ -118,7 +118,10 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   // Gemini à ta demande
   await p.click('[data-act="g-nocl"]');
   await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(async () => fail('Gemini à ta demande jamais fini : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err, cl:gJob()?.clErr}))).slice(0, 800)));
-  const C2 = await p.evaluate(() => P().courses[0]); console.log('relais', M.seq.join(' '), JSON.stringify({by:C2?.by, rel:C2?.rel && {by:C2.rel.by, clErr:C2.rel.clErr}, n:C2?.ch?.length}));
+  /* 2.56.6 : la version Gemini a moins de fiches que celle de Claude (30 % de moins ou plus) : publiée à côté, le cours de Claude est gardé */
+  const C2 = await p.evaluate(id => P().courses.find(c => c.side === id) || P().courses.find(c => c.id === id), C.id), C1 = await p.evaluate(id => P().courses.find(c => c.id === id), C.id);
+  console.log('relais', M.seq.join(' '), JSON.stringify({by:C2?.by, rel:C2?.rel && {by:C2.rel.by, clErr:C2.rel.clErr}, n:C2?.ch?.length, side:C2?.side, garde:[C1?.by, C1?.ch?.length]}));
+  if (C2?.side && (C1?.by !== 'claude' || C1.ch.length < C2.ch.length * 1.3 || !/nouvelle analyse/.test(C2.n))) fail('cours de Claude remplacé par une version plus pauvre');
   if (!M.seq.includes('fa') || C2?.rel?.by !== 'gemini' || !/à ta demande ; Claude : l'action GitHub a échoué \(failure\)/.test(C2?.rel?.clErr || '')) fail('Gemini à ta demande quand l\'action échoue');
   await p.evaluate(id => go("ecole", "video:" + id), C2.id); await p.waitForTimeout(300);
   if (!/Fiches faites par Gemini seul/.test(await p.evaluate(() => document.querySelector('.v-gem')?.innerText || ''))) fail('cours fait par Gemini seul : signalé sur le cours');

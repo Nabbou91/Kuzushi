@@ -60,9 +60,10 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
   await shot({path:OUT + '0-ajouter.png'});
   M.failAt = 262144; /* le 2e morceau ne passe pas : l'envoi doit s'arrêter proprement, puis reprendre là où il en était */
   await p.locator('input[data-gfile]').setInputFiles(__dirname + '/clip-test.webm');
-  await p.waitForSelector('.ga-err', {timeout:60000}).catch(() => fail('coupure de l\'envoi non signalée'));
-  const cut = await p.evaluate(() => ({err:document.querySelector('.ga-err')?.textContent, step:document.querySelector('.ga-steps li')?.textContent, up:gJob().up}));
-  console.log('coupure', JSON.stringify({err:cut.err, step:cut.step, off:cut.up?.off})); if (!/reprendra/.test(cut.err) || !/56 %/.test(cut.step) || cut.up?.off !== 262144) fail('envoi coupé : message ou avancement');
+  /* 2.56.6 : une coupure n'est plus une erreur à « Réessayer » : l'écran dit que l'envoi reprendra tout seul, là où il s'était arrêté */
+  await p.waitForSelector('.ga-wait', {timeout:60000}).catch(() => fail('coupure de l\'envoi non signalée'));
+  const cut = await p.evaluate(() => ({err:document.querySelector('.ga-wait')?.textContent, red:!!document.querySelector('.ga-err'), step:document.querySelector('.ga-steps li')?.textContent, up:gJob().up}));
+  console.log('coupure', JSON.stringify({err:cut.err, step:cut.step, off:cut.up?.off})); if (!/reprendra/.test(cut.err) || !/reprend toute seule/.test(cut.err) || cut.red || !/56 %/.test(cut.step) || cut.up?.off !== 262144) fail('envoi coupé : message ou avancement');
   await shot({path:OUT + '5-envoi-coupe.png'});
   M.failAt = null; await p.click('[data-act="g-retry"]');
   await p.waitForFunction(() => !gJob() && (P().courses || []).length, null, {timeout:90000}).catch(async () => { fail('analyse du fichier jamais terminée'); console.log('état', JSON.stringify(await p.evaluate(() => ({j:gJob(), st:gState}))).slice(0, 1200)); });

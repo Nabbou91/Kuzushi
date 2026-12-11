@@ -122,7 +122,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   // 2.56 : écoute par passages de 5 min ; troisième écoute sur les phrases d'une seule écoute et les silences de plus de 90 s
   const LS = w => JSON.stringify((M.listen || []).filter(x => x[0] === w).map(x => x.slice(1)));
   console.log('passages écoutés', LS('ta'), LS('x'));
-  if (LS('ta') !== JSON.stringify([['0s', '300s'], ['300s', '600s']]) || LS('tb') !== LS('ta') || LS('x') !== JSON.stringify([['20s', '300s'], ['310s', '600s']])) fail('passages écoutés : ' + LS('ta') + ' ' + LS('x'));
+  if (LS('ta') !== JSON.stringify([['0s', '300s'], ['300s', '600s']]) || LS('tb') !== LS('ta') || LS('x') !== JSON.stringify([['20s', '300s'], ['300s', '600s']]) /* 2.56.6 : 5:00–10:00 presque vide (moins d'une phrase par minute) : réécouté en entier */) fail('passages écoutés : ' + LS('ta') + ' ' + LS('x'));
   if (M.yModel && !/flash-lite/.test(M.yModel) || !M.yModel || !/flash-lite/.test(M.oModel || '')) fail('traduction et images par le modèle léger ' + JSON.stringify([M.yModel, M.oModel]));
   if (M.seq.indexOf('x') > M.seq.indexOf('fa') || M.seq.indexOf('tb') > M.seq.indexOf('fa')) fail('les fiches doivent attendre la double écoute');
   const ft = M.faTxt || ''; if (!/L1 \[20\] Saisis le pantalon en bas/.test(ft) || /L0 \[5\]/.test(ft) || !/L5 \[200\]/.test(ft) || !/L2 \[130\] Tire la jambe en travers vers la gauche/.test(ft) || /L3 \[131\]/.test(ft) || !/Leg Drag Basics/.test(ft) || !/ankle → cheville/.test(ft) || /underhook →/.test(ft) || /source": "vu"/.test(M.fbTxt) && false) fail('phrases données aux extractions (sans l\'intro ni la phrase démentie), titre, lexique');

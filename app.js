@@ -503,7 +503,7 @@ function onClick(e){
     case "ed-del": openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="ed-del-go" data-k="${esc(k)}" data-v="${esc(v)}">Supprimer</button>`); break;
     case "ed-del-go": closeSheet(); editDelete(k, +v); break;
     case "g-new": { const err = gNew($("#g-url")?.value || ""); if (err) { const e = $("#g-err"); if (e) e.innerHTML = esc(err); } break; }
-    case "g-retry": gState.err = null; gRun(); render(); break;
+    case "g-retry": gState.err = null; gState.wait = null; gState.rn = 0; gRun(); render(); break;
     case "g-skip": { const J = gJob(); if (J) { J.skip = true; gSave(J); } toast(J?.published ? "Vérification de près arrêtée : les fiches restent telles quelles." : "Les fiches seront publiées sans vérification de près."); if (!gState.busy) gRun(); break; }
     case "g-abort": gAbort(); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
     case "g-key-save": { const k = ($("#g-key")?.value || "").trim(); if (!/^(AQ\.|AIza)[\w.-]{25,200}$/.test(k)) { toast("Cette clé ne ressemble pas à une clé Gemini : elle commence par AQ. (ou AIza pour les anciennes)."); break; } gemSetKey(k); render(); toast("Clé enregistrée sur ce téléphone."); if (gJob()) gRun(); break; }
@@ -539,7 +539,7 @@ function onClick(e){
     case "vs-adj": segSheet(); break;
     case "seg-adj": segAdj(+v, +b.dataset.d); break;
     case "seg-reset": { const r = vsRoute(); if (r) { delete (P().vseg || {})[fkey(r.v, r.i)]; persist(); VS.key = null; closeSheet(); render(); } break; }
-    case "v-del": VDB.del(k).catch(() => {}).then(() => { delete vMem[k]; vInfo[k] = null; render(); toast("Vidéo retirée du téléphone."); }); break;
+    case "v-del": { const ids = vSame(k); Promise.all(ids.map(x => VDB.del(x).catch(() => {}))).then(() => { ids.forEach(x => { delete vMem[x]; vInfo[x] = null; }); render(); toast(ids.length > 1 ? "Vidéo retirée du téléphone (elle servait aussi à l'autre analyse de ce cours)." : "Vidéo retirée du téléphone."); }); break; }
     case "vp-close": { const el = document.getElementById("vplay"); el?.querySelector("video")?.pause(); el?.remove(); break; }
     case "vp-skip": { const vd = document.querySelector("#vplay video"); if (vd) vd.currentTime = Math.max(0, vd.currentTime + +v); break; }
     case "vp-rate": { const vd = document.querySelector("#vplay video"); if (!vd) break; vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1; b.textContent = `Vitesse ${String(vd.playbackRate).replace(".", ",")}×`; break; }

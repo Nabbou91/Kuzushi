@@ -194,7 +194,10 @@ const VDB = {
   del(id, st){ return this.run("readwrite", s => s.delete(id), st); }
 };
 const vMem = {}, vInfo = {};
-async function vBlob(id){ if (vMem[id]) return vMem[id]; try { const b = await VDB.get(id); if (b) vMem[id] = b; return b || null; } catch { return null; } }
+/* 2.56.6 : une nouvelle analyse publiée à côté de son cours (P().valias : nouvel id → cours d'origine) lit la vidéo du cours d'origine */
+const vAlias = id => P().valias?.[id] || null;
+const vSame = id => { const r = vAlias(id) || id; return [r, ...Object.keys(P().valias || {}).filter(x => P().valias[x] === r)]; };
+async function vBlob(id){ if (vMem[id]) return vMem[id]; try { const a = vAlias(id), b = await VDB.get(id) || (a ? await VDB.get(a) : null); if (b) vMem[id] = b; return b || null; } catch { return null; } }
 async function vLocalCheck(id){ const b = await vBlob(id), had = vInfo[id]; vInfo[id] = b ? {size:b.size, saved:!vMem[id]?.temp} : null;
   if (JSON.stringify(had) !== JSON.stringify(vInfo[id]) && (state.sub || "").includes(":" + id)) render(); }
 const mb = n => n >= 1e9 ? f1(n / 1e9) + " Go" : Math.round(n / 1e6) + " Mo";
