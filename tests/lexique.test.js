@@ -16,9 +16,15 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   console.log('lexique', JSON.stringify(L));
   if (L.n < 200 || L.keep !== 7 || L.half || !L.r || !L.glex) fail('lexique ' + JSON.stringify(L));
   if (L.dup) fail('termes en double dans le lexique : ' + L.dup);
-  // la demande envoyée à Claude porte le lexique complet
-  const D = await p.evaluate(() => { const J = {tr:[{id:'L1', s:5, dit:'Get to headquarters', fr:'Va en quartier général', st:'ok', ens:true}], rvu:[]}; try { return gDemande(J, 'kx').lexique; } catch (e) { return String(e); } });
-  if (!Array.isArray(D) || D.length < 200 || !D.some(x => x.terme === 'headquarters' && x.ecrire === 'headquarters' && x.sens)) fail('lexique de la demande ' + JSON.stringify(D).slice(0, 200));
+  // 2.55 : la demande envoyée à Claude porte les termes entendus dans le cours (le lexique complet est dans le dépôt des fiches)
+  const D = await p.evaluate(() => { const J = {tr:[{id:'L1', s:5, dit:'Get to headquarters then kneecut, watch the hill hook', fr:'Va en quartier général puis knee cut', st:'ok', ens:true}], rvu:[]}; try { return gDemande(J, 'kx').lexique; } catch (e) { return String(e); } });
+  if (!Array.isArray(D) || D.length > 120 || !D.some(x => x.terme === 'headquarters' && x.ecrire === 'headquarters' && x.sens) || !D.some(x => x.terme === 'knee cut')) fail('lexique de la demande ' + JSON.stringify(D).slice(0, 200));
+  // 2.55 : lexique enrichi, mots mal entendus, carte des positions ; les consignes de Gemini les portent
+  const L2 = await p.evaluate(() => ({n:LEX.length, cats:new Set(LEX.map(e => e[0])).size, ouie:LEX_OUIE.length, carte:LEX_CARTE.length, faux:LEX.filter(e => /faux ami/.test(e[4] || '')).length,
+    tr:gPromptR(0, 0).includes('« kimora » → kimura'), pq:GRUB.includes('pourquoi') && GLS.includes('pourquoi'),
+    sel:lexFor('he goes for the kimora, I do a kneecut from headquarters').map(e => e[1])}));
+  console.log('lexique 2.55', JSON.stringify(L2));
+  if (L2.n < 800 || L2.cats < 15 || L2.ouie < 100 || L2.carte < 15 || L2.faux < 5 || !L2.tr || !L2.pq || !L2.sel.includes('knee cut') || !L2.sel.includes('headquarters') || !L2.sel.includes('kimura') || L2.sel.length > 40) fail('lexique 2.55 ' + JSON.stringify(L2));
   // cours déjà enregistré : noms corrigés une fois, termes expliqués
   const C = await p.evaluate(() => { const c = P().courses[0]; return {n:c.ch.map(x => x.n), pos:c.ch[0].pos, det:c.ch[0].det.map(d => d[0]), t:c.termes, flag:DB.meta.lex2612}; });
   console.log('cours', JSON.stringify(C));

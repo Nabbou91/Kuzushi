@@ -52,13 +52,13 @@ function courseParse(txt){
   const list = a => (Array.isArray(a) ? a : []).map(z => str(z)).filter(Boolean).slice(0, 12);
   const n = str(o.n, 120); if (!n) return {err:"Le cours n'a pas de titre (champ \"n\")."};
   const ch = (Array.isArray(o.ch) ? o.ch : []).map(c => ({t:sec(c.t), n:str(c.n, 80), pos:str(c.pos, 120), idee:str(c.idee, 400),
-    det:pairs(c.det).filter(z => z[1] != null), ctrl:list(c.ctrl), grip:list(c.grip), appui:list(c.appui), err:list(c.err), react:list(c.react), next:list(c.next), instr:list(c.instr), test:str(c.test, 200), doute:pairs(c.doute), chap:str(c.chap, 60),
+    det:pairs(c.det).filter(z => z[1] != null), ctrl:list(c.ctrl), grip:list(c.grip), appui:list(c.appui), err:list(c.err), react:list(c.react), next:list(c.next), instr:list(c.instr), pourquoi:list(c.pourquoi), test:str(c.test, 200), doute:pairs(c.doute), chap:str(c.chap, 60),
     retire:(Array.isArray(c.retire) ? c.retire : []).filter(Array.isArray).map(z => [str(z[0]), z[1] == null ? null : sec(z[1]), str(z[2], 160)]).filter(z => z[0]).slice(0, 40)}))
     .filter(c => c.n && c.t != null).sort((a, b) => a.t - b.t);
   if (!ch.length) return {err:"Aucune fiche valable : chaque fiche demande au moins un nom (\"n\") et une seconde de début (\"t\")."};
   const dup = ch.find((c, i) => ch.findIndex(d => d.n === c.n) !== i); if (dup) return {err:`Deux fiches portent le même nom : « ${dup.n} ».`};
   const dur = sec(o.dur) || ch[ch.length - 1].t + 60;
-  ch.forEach(c => { dmerge(c); ["ctrl", "grip", "appui", "err", "react", "next", "instr", "retire"].forEach(f => { if (!c[f]?.length) delete c[f]; }); ["test", "chap", "pos", "idee"].forEach(f => { if (!c[f]) delete c[f]; }); });
+  ch.forEach(c => { dmerge(c); ["ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "retire"].forEach(f => { if (!c[f]?.length) delete c[f]; }); ["test", "chap", "pos", "idee"].forEach(f => { if (!c[f]) delete c[f]; }); });
   const termes = (Array.isArray(o.termes) ? o.termes : []).map(z => Array.isArray(z) ? [str(z[0], 60), str(z[1], 120)] : z && typeof z === "object" ? [str(z.terme, 60), str(z.fr, 120)] : null).filter(z => z && z[0] && z[1]).slice(0, 60);
   return {course:{id:str(o.id, 60) ? slug(o.id) : slug(n + "-" + str(o.a, 40)), n, a:str(o.a, 80) || "Inconnu", dur, lang:str(o.lang, 60) || "transcription", d:str(o.d, 500), ...(str(o.disc, 30) ? {disc:str(o.disc, 30)} : {}), ...(termes.length ? {termes} : {}), ...(o.raw === true ? {raw:true} : {}), src:/^[\w-]{11}$/.test(o.yt || "") ? "youtube" : "file", ...(/^[\w-]{11}$/.test(o.yt || "") ? {yt:o.yt, url:`https://www.youtube.com/watch?v=${o.yt}`} : {}), ...(/^BV\w{10}$/.test(o.bv || "") ? {bv:o.bv, src:"bilibili"} : {}), ch, valide:!!o.valide}};
 }

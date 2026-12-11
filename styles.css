@@ -1450,3 +1450,6 @@ body.bg-on :is(.screen>.small,.screen>p.small,.vch+.small){text-shadow:0 1px 8px
 @media (prefers-reduced-motion:reduce){.sheet,.scrim{animation:none}}
 .sheet{box-shadow:0 48px 0 0 var(--bg)}
 body.bg-on .sheet{box-shadow:0 48px 0 0 var(--pop)}
+
+/* 2.55 : « Pourquoi ça marche » — les raisons que donne l'instructeur */
+.fs-why .fs-l{list-style:none;padding-left:14px;border-left:3px solid var(--or);border-radius:2px;gap:8px}

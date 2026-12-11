@@ -34,6 +34,7 @@ function revAsks(z){
   if (v.ch[i + 1]) A.push({q:`Après « ${c.n} », quelle est la suite dans le cours ?`, a:`<p class="fs-p">${esc(v.ch[i + 1].n)}</p><p class="small">${esc(v.ch[i + 1].idee || "")}</p>`});
   if (c.idee) A.push({q:`Explique en une phrase à quoi sert « ${c.n} » (${c.pos.toLowerCase()}).`, a:`<p class="fs-p">${esc(c.idee)}</p>`});
   if (c.ctrl?.length) A.push({q:`Quels sont les points de contrôle de « ${c.n} » ?`, a:`<ul class="fs-l">${c.ctrl.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`});
+  if (c.pourquoi?.length) A.push({q:`Pourquoi « ${c.n} » marche-t-il ? Retrouve les raisons données.`, a:`<ul class="fs-l">${c.pourquoi.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`});
   if (c.test) A.push({q:`Dans « ${c.n} », que dois-tu chercher à placer en sparring ?`, a:`<p class="fs-p">${esc(c.test)}</p>`});
   return A;
 }

@@ -16,7 +16,7 @@ function timedParse(txt, needTime){
   });
   return {out, bad};
 }
-const EDF = [["ctrl", "Points de contrôle"], ["grip", "Prises et contrôles"], ["appui", "Appuis et déplacements"], ["err", "Erreurs à éviter"], ["react", "Réactions de l'adversaire"], ["next", "Enchaînements"], ["instr", "Détails de l'instructeur"]];
+const EDF = [["ctrl", "Points de contrôle"], ["grip", "Prises et contrôles"], ["appui", "Appuis et déplacements"], ["err", "Erreurs à éviter"], ["react", "Réactions de l'adversaire"], ["next", "Enchaînements"], ["instr", "Détails de l'instructeur"], ["pourquoi", "Pourquoi ça marche"]];
 function renderEdit(id, i){
   const v = vidOf(id); if (!v) { state.sub = null; return renderVideos(); }
   const isNew = String(i).startsWith("new"), at = isNew ? +String(i).slice(3) : +i, c = isNew ? {t:(v.ch[at]?.t ?? 0) + 30, n:"", det:[]} : v.ch[at];

@@ -140,7 +140,7 @@ function ecSearch(q){
   const n = norm(q); if (n.length < 2) return [];
   const words = n.split(" ").filter(Boolean), hit = t => { const x = norm(t); return words.every(w => x.includes(w)); }, out = [];
   allFiches().forEach(z => { const c = z.c, note = vk(z.k).note || "";
-    const where = hit(c.n) ? "" : c.pos && hit(c.pos) ? c.pos : [...(c.det || []).map(d => d[0]), ...(c.err || []), ...(c.react || []), ...(c.next || []), ...(c.grip || [])].find(hit) || (note && hit(note) ? "Ta note : " + note : null);
+    const where = hit(c.n) ? "" : c.pos && hit(c.pos) ? c.pos : [...(c.det || []).map(d => d[0]), ...(c.err || []), ...(c.react || []), ...(c.next || []), ...(c.grip || []), ...(c.pourquoi || [])].find(hit) || (note && hit(note) ? "Ta note : " + note : null);
     if (where != null) out.push({t:c.n, s:where || `${z.v.n} · ${c.pos || ""}`, sub:`fiche:${z.v.id}:${z.i}`, top:where === "" ? 0 : 1}); });
   (DB.techs || []).forEach(t => { if (hit(t.n) || t.note && hit(t.note) || t.pos && hit(t.pos)) out.push({t:t.n, s:"Mes techniques" + (t.pos ? " · " + t.pos : ""), tech:t.id, top:hit(t.n) ? 0 : 1}); });
   return out.sort((a, b) => a.top - b.top).slice(0, 30);

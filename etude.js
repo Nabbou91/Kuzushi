@@ -33,6 +33,7 @@ function renderFiche(id, i){
     ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
     <div class="fk-card">${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "").replace('class="fs"', 'class="fs fs-obj"')}
     ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
+    ${sec("Pourquoi ça marche", li(c.pourquoi)).replace('class="fs"', 'class="fs fs-why"')}
     ${sec(c.steps ? "Étapes" : "Étapes et détails", `<ul class="vc-d">${(c.steps || c.det).map(([tx, t, src]) => `<li><button data-act="fk-at" data-k="${v.id}" data-v="${t}"><span>${esc(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>`)}
     ${sec("Points de contrôle", li(c.ctrl))}
     ${sec("Prises et contrôles", li(c.grip))}

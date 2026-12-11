@@ -19,7 +19,7 @@ function ytId(u){ const m = String(u || "").trim().match(/(?:youtube\.com\/(?:wa
 /* Fiches extraites : chaque ligne cite les phrases dites (identifiants « L12 ») d'où elle vient.
    Format volontairement plat (une liste de lignes par fiche, rubrique en étiquette, identifiants en simple texte) :
    un format de réponse trop imbriqué peut faire échouer Google. */
-const GRUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "test"];
+const GRUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test"];
 const GC3 = {type:"object", properties:{n:{type:"string"}, a:{type:"string"}, lang:{type:"string"}, disc:{type:"string"}, d:{type:"string"}, roles:{type:"string"}, miroir:{type:"boolean"},
   termes:{type:"array", items:{type:"object", properties:{terme:{type:"string"}, fr:{type:"string"}}, required:["terme", "fr"]}},
   ch:{type:"array", items:{type:"object", properties:{t:{type:"integer"}, n:{type:"string"}, chap:{type:"string"},
@@ -46,11 +46,11 @@ La parole de l'instructeur fait foi. Chaque phrase a un identifiant : « L12 [12
 Règles :
 1. Chaque ligne de fiche reprend une ou plusieurs de ces phrases et cite leurs identifiants dans "ids", séparés par des espaces (« L12 L13 »). Reformule au plus court en gardant leurs mots (à l'impératif pour un geste), sans rien ajouter : aucun détail, aucune explication, aucune connaissance de JJB absente des phrases citées.
 2. Seulement l'enseignement : pas l'introduction, la publicité, les anecdotes, les remerciements ni les généralités.
-3. Sois exhaustif : chaque phrase d'enseignement se retrouve dans une fiche, une idée par ligne, dans l'ordre d'exécution. Rubrique de chaque ligne ("r") : "etape" les étapes et les détails ; "grip" les prises et contrôles ; "appui" les appuis et déplacements ; "ctrl" ce sur quoi il insiste ; "err" les erreurs ; "react" les réactions de l'adversaire ; "next" les enchaînements ; "instr" ses autres conseils ; "idee" l'objectif (une ligne) ; "pos" la position de départ (une ligne) ; "test" un point à tenter au sparring (une ligne).
+3. Sois exhaustif : chaque phrase d'enseignement se retrouve dans une fiche, une idée par ligne, dans l'ordre d'exécution. Rubrique de chaque ligne ("r") : "etape" les étapes et les détails ; "grip" les prises et contrôles ; "appui" les appuis et déplacements ; "ctrl" ce sur quoi il insiste ; "err" les erreurs ; "react" les réactions de l'adversaire ; "next" les enchaînements ; "instr" ses autres conseils ; "pourquoi" les raisons qu'il donne (pourquoi ça marche, à quoi sert un détail) ; "idee" l'objectif (une ligne) ; "pos" la position de départ (une ligne) ; "test" un point à tenter au sparring (une ligne).
 4. Une fiche = une séquence enseignée d'un bloc (technique, situation, idée). "t" = seconde de début. Noms courts, tous différents. "chap" : le chapitre du cours. "l" : ses lignes.
-5. Gauche et droite : exactement comme les dit l'instructeur.
+5. Gauche et droite : exactement comme les dit l'instructeur. Pour bien le comprendre : il parle le plus souvent du point de vue de celui qui fait la technique, et « sa jambe », « son bras » sont alors ceux du partenaire ; near / far = le côté du partenaire le plus proche / le plus loin de soi ; inside / outside = entre ses bras ou ses jambes, ou à l'extérieur. « S'il fait ça… » annonce une réaction ("react"), et ce qu'il fait ensuite un enchaînement ("next"). Une démonstration ratée, une blague ou une hésitation n'est pas un enseignement. Si tu ne sais pas qui fait quoi, n'écris pas la ligne.
 6. Les noms de techniques et de positions restent tels que les grapplers les disent en France, le plus souvent en anglais (headquarters, knee cut, leg drag, weave, reverse body lock…) : ne les traduis jamais mot à mot. Pour une action traduite, garde le terme anglais entre parenthèses. Lexique (terme → comment l'écrire : ce que c'est), qui sert à nommer juste et à comprendre, jamais à ajouter ce que l'instructeur ne dit pas :
-${GLEX}
+${typeof lexFor === "function" ? lexFor(gTrLines(J, a, b)).map(lexLine).join("\n") || GLEX : GLEX}
 ${vid ? `7. Tu vois aussi la vidéo : tu peux ajouter une ligne "r": "vu" pour un détail que l'instructeur montre sans le dire, avec sa seconde "s" et "ids" vide, seulement s'il est net à l'image et utile pour refaire la technique (gauche et droite du point de vue de l'attaquant). Ces lignes seront revérifiées deux fois à l'aveugle : n'en mets aucune en cas de doute.
 8. "roles" : qui est qui, décrit par la tenue. "miroir" : true si l'image est inversée par rapport à ce que dit l'instructeur.
 ` : `7. Pas de ligne "vu" : tu n'as pas la vidéo.
@@ -62,7 +62,7 @@ ${gTrLines(J, a, b)}`; };
 const GRAPPORT = {type:"object", properties:{lignes:{type:"array", items:{type:"object", properties:{s:{type:"integer"}, dit:{type:"string"}, fr:{type:"string"}, ens:{type:"boolean"}}, required:["s", "dit", "fr"]}},
   vu:{type:"array", items:{type:"object", properties:{s:{type:"integer"}, texte:{type:"string"}}, required:["s", "texte"]}}}, required:["lignes", "vu"]};
 /* Lexique (lexique.js) : les mêmes choses portent toujours les mêmes noms, les noms propres ne se traduisent pas */
-const GLEX = typeof LEX_TXT === "string" ? LEX_TXT : "", GKEEP = typeof LEX_KEEP === "object" ? LEX_KEEP.join(", ") : "";
+const GLEX = typeof LEX_TXT === "string" ? LEX_TXT : "", GKEEP = typeof LEX_KEEP === "object" ? LEX_KEEP.join(", ") : "", GOUIE = typeof LEX_OUIE_TXT === "string" ? LEX_OUIE_TXT : "";
 /* Contexte : titre de la vidéo (pour le vocabulaire seulement) et erreurs relevées par les vérifications précédentes */
 function gCtx(J){ const m = J?.meta, E = gErrs();
   return (m?.title ? `\nTitre de la vidéo : « ${m.title} »${m.author ? `, chaîne : ${m.author}` : ""}. Sers-t'en seulement pour reconnaître le cours et son vocabulaire : une fiche ne contient que ce que montre et dit cette vidéo.` : "")
@@ -74,7 +74,7 @@ function gErrsAdd(L){ if (!L.length) return; try { const A = JSON.parse(localSto
   L.forEach(e => { if (!seen.has(e.t)) { A.push(e); seen.add(e.t); } }); localStorage.setItem(GERR, JSON.stringify(A.slice(-30))); } catch {} }
 const gPromptR = (a, b) => `Tu transcris ${a || b ? `un passage d'un cours vidéo de grappling, de ${a} s à ${b ? b + " s" : "la fin"}` : "un cours vidéo de grappling en entier"}, pour garder la source exacte du cours.
 Transcris la voix (la bande son), jamais les sous-titres ni les textes incrustés à l'image, même s'il y en a.
-"lignes" : tout ce que dit l'instructeur à voix haute, phrase par phrase, dans l'ordre, sans rien résumer ni sauter : "s" la seconde (depuis le début de la vidéo entière), "dit" exactement ce qu'il dit, dans la langue où il le dit, "fr" sa traduction française fidèle (garde le terme anglais courant entre parenthèses ; ne traduis jamais ces noms de techniques et de positions, laisse-les tels quels : ${GKEEP}), "ens" false si la phrase n'enseigne rien (introduction, publicité, anecdote, remerciements), sinon true.
+"lignes" : tout ce que dit l'instructeur à voix haute, phrase par phrase, dans l'ordre, sans rien résumer ni sauter : "s" la seconde (depuis le début de la vidéo entière), "dit" exactement ce qu'il dit, dans la langue où il le dit, "fr" sa traduction française fidèle (garde le terme anglais courant entre parenthèses ; ne traduis jamais ces noms de techniques et de positions, laisse-les tels quels : ${GKEEP} ; écris-les correctement même quand le son est trompeur : ${GOUIE}), "ens" false si la phrase n'enseigne rien (introduction, publicité, anecdote, remerciements), sinon true.
 "vu" : ce que montrent les images et que l'instructeur ne dit pas (position des mains, des pieds, des hanches, changements de position), seulement ce qui est visible sans ambiguïté, avec la seconde.
 N'invente rien. Si un mot est inaudible, écris [inaudible].`;
 /* Vérification à l'aveugle, en trois temps :
@@ -314,7 +314,7 @@ function gCite(it, T){
   if (W.length && W.filter(w => S.has(w)).length / W.length < .5) return null;
   return {s:Math.min(...L.map(x => x.s)), na:L.some(x => x.st === "na"), ids:L.map(x => x.id)};
 }
-const GLS = ["ctrl", "grip", "appui", "err", "react", "next", "instr"], GL1 = ["idee", "pos", "test"];
+const GLS = ["ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi"], GL1 = ["idee", "pos", "test"];
 const gArr = x => Array.isArray(x) ? x : x ? [x] : [];
 function gAssemble(J){
   /* Les passages extraits, mis bout à bout ; le cours (titre, instructeur…) vient du premier */
@@ -575,7 +575,7 @@ async function ghApi(path, {raw = false, ok404 = false, ...opt} = {}){
 }
 /* Ce que reçoit Claude : les phrases citables, les notes « vu » de Gemini, le carnet d'erreurs, le lexique */
 const gDemande = (J, jid) => ({kuzushi:"demande", v:1, id:jid, titre:J.meta?.title || J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : "fichier vidéo", duree:J.dur || null,
-  lignes:gCitable(J).map(({id, s, dit, fr, st}) => ({id, s, dit, fr, ...(st === "na" ? {non_recoupee:true} : {})})), vu:(J.rvu || []).map(x => ({s:x.s, texte:x.texte})), carnet:gErrs(), lexique:typeof LEX === "object" ? LEX.map(([r, t, w, d]) => ({terme:t, ecrire:w, sens:d, rubrique:r})) : []});
+  lignes:gCitable(J).map(({id, s, dit, fr, st}) => ({id, s, dit, fr, ...(st === "na" ? {non_recoupee:true} : {})})), vu:(J.rvu || []).map(x => ({s:x.s, texte:x.texte})), carnet:gErrs(), lexique:typeof LEX === "object" ? (typeof lexFor === "function" ? lexFor(gTrLines(J)) : LEX).map(([r, t, w, d, v]) => ({terme:t, ecrire:w, sens:d, rubrique:r, ...(v ? {aussi:v} : {})})) : []});
 function gNoCl(J, why){ J = {...gJob()}; J.noCl = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
 /* Une étape : envoyer la demande, ou regarder si les fiches sont arrivées (toutes les 15 s), ou si l'action a échoué */
 const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);
