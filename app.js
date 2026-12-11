@@ -520,6 +520,7 @@ function onClick(e){
     case "c-del": closeSheet(); courseDelete(k); break;
     case "rv-show": case "rv-grade": revAct(a, v); break;
     case "rev-again": state.qz = null; go("ecole", "revision"); break;
+    case "troph": { const t = TROPHS.find(x => x[0] === k), g = trophGot()[k]; if (t) toast(g ? `« ${t[1]} » : ${t[2]}. Gagné le ${fmtDate(g, {day:"numeric", month:"long"})}.` : `À gagner : ${t[2]}.`); break; }
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;
     case "fk-know": vkSet(k, {know:+v}); render(); break;

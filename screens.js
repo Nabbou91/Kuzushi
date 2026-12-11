@@ -46,6 +46,7 @@ function render(){
   if (pk && pk !== nk) navFx(pk, nk);
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
+  if (typeof trophCheck === "function" && !state.sub && ["jour", "profil"].includes(t)) setTimeout(() => trophCheck(), 600);
   if (typeof wakeSync === "function") wakeSync();
   if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
@@ -650,7 +651,8 @@ function renderProfil(){
   const s = state.sub, p = P();
   if (!s) {
     const pb = ["jour", "seances", "ecole", "nutrition"].includes(state.profBack) ? state.profBack : "jour";
-    view().innerHTML = backTo(pb, {jour:"Aujourd'hui", seances:"Entraînement", ecole:"École", nutrition:"Corps"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Tako ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div><span style="width:44px;height:44px;display:block">${LOGO}</span></header>
+    view().innerHTML = backTo(pb, {jour:"Aujourd'hui", seances:"Entraînement", ecole:"École", nutrition:"Corps"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Tako ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div></header>
+    ${typeof vitrineCard === "function" ? vitrineCard() : ""}
     <h2 class="pgrp">Toi et ton entraînement</h2>
     <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("comp", "corps")}</div>
