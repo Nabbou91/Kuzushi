@@ -149,14 +149,21 @@ const gText = j => { if (!j) return ""; if (typeof j.output_text === "string") r
    "lite" le modèle léger pour le texte seul (500 demandes par jour au lieu de 20). Chaque famille retient le modèle qui répond. */
 const GEM_LITE = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"];
 function gModels(fam, J){ const a = J.mods?.a || J.model || GEM_MODELS[0];
-  return fam === "b" ? [...GEM_MODELS.filter(m => m !== a), a] : fam === "lite" ? [...GEM_LITE, ...GEM_MODELS] : GEM_MODELS; }
+  return fam === "b" ? [...GEM_MODELS.filter(m => m !== a), a, ...GEM_LITE] : fam === "lite" ? [...GEM_LITE, ...GEM_MODELS] : [...GEM_MODELS, ...GEM_LITE]; }
+/* 2.56.2 : le quota gratuit du jour est compté par modèle (une vingtaine de demandes chacun). Un modèle épuisé est sauté jusqu'à la
+   remise à zéro (9 h à Paris) et le suivant prend le relais ; on n'attend le lendemain que si tous sont épuisés. */
+const GEX = "kuzushi.gemex";
+function gExh(){ try { const o = JSON.parse(localStorage.getItem(GEX) || "{}"), now = Date.now(); return Object.fromEntries(Object.entries(o).filter(([, t]) => t > now)); } catch { return {}; } }
+function gExhAdd(m){ try { const o = gExh(); o[m] = gNextDay(); localStorage.setItem(GEX, JSON.stringify(o)); } catch {} }
 async function gStart(input, schema, fam = "a", think = null){
-  const job = gJob() || {}; let last;
+  const job = gJob() || {}, X = gExh(); let last, tried = 0;
   for (const model of [fam === "a" ? job.mods?.a || job.model : job.mods?.[fam], ...gModels(fam, job)].filter((m, i, a) => m && a.indexOf(m) === i)) {
+    if (X[model]) continue; tried++;
     try { const j = await gFetch(GEM_URL, {method:"POST", body:JSON.stringify({model, input, background:true, store:true, ...(schema ? {response_format:{type:"text", mime_type:"application/json", schema}} : {}), ...(think ? {generation_config:{thinking_level:think}} : {})})});
       const K = gJob(); gSave({...K, mods:{...(K.mods || {}), [fam]:model}}); return j; }
-    catch (e) { last = e; if (e.code !== "model") throw e; }
+    catch (e) { last = e; if (e.code === "quotaDay") { gExhAdd(model); continue; } if (e.code !== "model") throw e; }
   }
+  if (!tried || last?.code === "quotaDay") throw new GemErr("Quota gratuit du jour atteint chez Google, pour tous les modèles.", "quotaDay");
   throw last;
 }
 async function gWait(j, onTick){
@@ -229,7 +236,7 @@ async function gVideo(say){
       qualité) les confirment. Puis relecture critique. Ce qui n'est pas confirmé est retiré (gardé en bas de la fiche).
    Quota du jour atteint : la suite repart d'elle-même après la remise à zéro chez Google (9 h, heure de Paris).
    Découpage d'un passage : plusieurs écritures essayées, puis simple consigne si Google refuse. */
-const TSLICE = 300, VSLICE = 600, OSLICE = 600;
+const TSLICE = 300, VSLICE = 600, OSLICE = 1200, YGRP = 4;
 const PROC = [({start_offset:a, end_offset:b, fps}) => ({type:"static", start_offset:a + "s", end_offset:b + "s", ...(fps ? {fps} : {})}), ({start_offset:a, end_offset:b}) => ({type:"static", start_offset:a + "s", end_offset:b + "s"}),
   p => ({type:"static", ...p}), ({fps, ...p}) => ({type:"static", ...p})];
 const gState = {busy:false, msg:"", err:null, ready:{}};
@@ -279,7 +286,9 @@ const ESLICE = 1200, ERONE = 1500;
 const GEM_EX = {fa:[{video:true, res:"low", think:"high"}, {video:true, res:"low"}, {video:false, think:"high"}, {video:false, free:true}, {video:false, fam:"b", free:true}],
   fb:[{video:false, fam:"b", think:"high"}, {video:false, fam:"b"}, {video:false, fam:"b", free:true}, {video:false, fam:"a", free:true}],
   /* 2.56 : une écoute ou une traduction ratée est refaite par un autre modèle, au lieu de laisser un trou */
-  ta:[{fam:"a"}, {fam:"b"}, {fam:"lite"}], tb:[{fam:"lite"}, {fam:"b"}, {fam:"a"}], x:[{fam:"b"}, {fam:"a"}, {fam:"lite"}], y:[{fam:"lite"}, {fam:"b"}, {fam:"a"}]};
+  /* 2.56.2 : pour écouter, l'image ne sert à rien : basse résolution, quatre fois moins de jetons (et de quota par minute) */
+  ta:[{fam:"a", res:"low"}, {fam:"b", res:"low"}, {fam:"lite", res:"low"}], tb:[{fam:"lite", res:"low"}, {fam:"b", res:"low"}, {fam:"a", res:"low"}], x:[{fam:"b", res:"low"}, {fam:"a", res:"low"}, {fam:"lite", res:"low"}], y:[{fam:"lite"}, {fam:"b"}, {fam:"a"}]};
+const gYks = (J, g) => Array.from({length:YGRP}, (_, i) => g * YGRP + i).filter(k => k < J.tN);
 const gMode = (J, key) => { const m = /^(t[ab]|x|y)\d+$/.exec(key); return m ? GEM_EX[m[1]][J.fm?.[key] || 0] : {}; };
 const gEsl = (J, k) => (J.eN || 1) > 1 ? [k * ESLICE, Math.min(J.dur, (k + 1) * ESLICE)] : [0, 1e9];
 function gNext(J, key, why){ const m = /^(f[ab]|t[ab]|x|y)\d+$/.exec(key); if (!m) return false; J.fm ||= {}; const n = (J.fm[key] || 0) + 1; if (n >= GEM_EX[m[1]].length) return false;
@@ -325,9 +334,15 @@ function gUnion(J, k){ const U = [], S = [["a", J.tx.a[k]], ["b", J.tx.b[k]], ["
         .filter(([, r]) => r >= (W.length < 3 ? 1 : .6)).sort((p, q) => q[1] - p[1] || p[2] - q[2])[0];
       if (c) { c[0].m = 1; return; } U.push({...l, w}); }); U.forEach(u => delete u.m); });
   return U.sort((p, q) => p.s - q.s); }
-/* Les passages à réécouter : phrases qu'une seule écoute a entendues, et silences de plus de 90 s dans un passage où l'on parle */
+/* Les passages à réécouter : phrases dont le côté diffère d'une écoute à l'autre, et silences de plus de 90 s */
 function gHoles(J, k){ const sl = gSl(J, k), a = sl?.start_offset || 0, b = sl?.end_offset || (J.dur || 0), U = gUnion(J, k), A = J.tx.a[k], B = J.tx.b[k];
-  const P = U.filter(l => ![A, B].filter(T => T !== (l.w === "a" ? A : l.w === "b" ? B : null)).some(T => gCmp(l, T) === "ok")).map(l => [l.s - 5, l.s + 20]);
+  /* 2.56.2 : seulement les phrases où les deux écoutes se contredisent sur le côté (une phrase d'une seule écoute est gardée de
+     toute façon) : une troisième écoute par passage coûtait trop de quota */
+  const P = U.filter(l => [A, B].filter(T => T !== (l.w === "a" ? A : l.w === "b" ? B : null)).some(T => gCmp(l, T) === "cote")).map(l => [l.s - 5, l.s + 20]);
+  /* et les passages qu'une écoute a sautés : au moins 3 phrases d'affilée entendues par une seule (une phrase isolée reste, non recoupée) */
+  if (A?.length && B?.length) { const one = U.map(l => !(l.w === "a" ? B : A).some(x => gCmp(l, [x], 30, .5) === "ok"));
+    for (let i = 0; i < U.length;) { if (!one[i]) { i++; continue; } let j = i; while (j + 1 < U.length && one[j + 1] && U[j + 1].w === U[i].w) j++;
+      if (j - i >= 2) P.push([U[i - 1]?.s ?? U[i].s - 15, U[j + 1]?.s ?? U[j].s + 20]); i = j + 1; } }
   const S = [a, ...U.map(l => l.s), b], G = []; for (let i = 1; i < S.length; i++) if (S[i] - S[i - 1] > 90) G.push([S[i - 1], S[i]]);
   if (!U.length && b > a) G.push([a, b]);
   return [...P, ...G].map(([p, q]) => [Math.max(a, p), Math.min(b, q)]).filter(([p, q]) => q > p); }
@@ -415,34 +430,37 @@ async function gRun(){
       Object.keys(J.req).filter(k => /^f[ab]\d*$/.test(k)).forEach(k => delete J.req[k]); delete J.fa; delete J.fb; delete J.fm; delete J.eN; }
     /* Analyse commencée avec une version d'avant : publiée, elle est close telle quelle ; sinon elle repart avec la nouvelle méthode
        (l'envoi du fichier à Google est gardé) */
-    if (J.pv !== 4) {
+    if (J.pv !== 5) {
       if (J.published) { gAbort(); toast("L'analyse précédente est close : ses fiches restent. « Refaire l'analyse » sur le cours applique la nouvelle vérification.", null, null, 8000); return; }
       const keep = ["url", "yt", "fid", "name", "size", "at", "reid", "up", "fileUri", "mime", "fileAt", "dur", "probed", "meta", "mods", "model", "t0", "lang", "ap", "apL", "apTry"];
-      J = {...Object.fromEntries(keep.filter(k => J[k] !== undefined).map(k => [k, J[k]])), pv:4, req:{}};
+      J = {...Object.fromEntries(keep.filter(k => J[k] !== undefined).map(k => [k, J[k]])), pv:5, req:{}};
     }
     gSave(J);
     if (J.fid && !J.fileUri) await gVideo(gSay);
-    if (J.fid && !J.ap) await gIphone();
+    if (J.fid && (!J.ap || J.ap.st === "no" && ["web", "app"].includes(J.ap.why) && TRP() && !J.tr)) await gIphone();
     if (!J.dur && !gJob().probed) { gSay("Mesure de la durée de la vidéo…"); const d = await gProbeDur(gJob()); gSave({...gJob(), dur:d || null, probed:true, ...(gJob().fid && !gJob().meta ? {meta:{title:gJob().name || ""}} : {})}); }
     for (;;) {
       J = gJob(); if (!J) return;
+      if (J.fid && !J.ap && !J.tr && J.fileUri) { await gIphone(); continue; } /* « Réessayer avec l'iPhone » pendant l'écoute */
       /* 1. Écoute, deux fois, puis départage */
       if (!J.tN) { gSave({...J, tN:J.dur ? Math.ceil(J.dur / TSLICE) : 1, oN:J.dur ? Math.ceil(J.dur / OSLICE) : 1, tx:{a:{}, b:{}, x:{}, xw:{}, ok:{}, u:{}, y:{}}, fm:{...(J.fm || {})}}); continue; }
       if (!J.tr) {
         for (let k = 0; k < J.tN; k++) { const sl = gSl(J, k), a = sl?.start_offset || 0, b = sl?.end_offset || 0;
           /* 2.56 : la transcription mot à mot de l'iPhone tient lieu de première écoute (Gemini fait la seconde, qui la recoupe) */
-          if (J.ap?.st === "done" && !J.req["ta" + k]) { J.tx.a[k] = (J.apL || []).filter(l => l.s >= a - 2 && l.s <= (b || 1e9) + 2 && (k === J.tN - 1 || l.s < b)); J.req["ta" + k] = {st:"done", at:Date.now(), by:"iphone"}; gSave(J); }
+          if (J.ap?.st === "done" && !["done", "run"].includes(J.req["ta" + k]?.st)) { J.tx.a[k] = (J.apL || []).filter(l => l.s >= a - 2 && l.s <= (b || 1e9) + 2 && (k === J.tN - 1 || l.s < b)); J.req["ta" + k] = {st:"done", at:Date.now(), by:"iphone"}; gSave(J); }
           if (gDue(J.req["ta" + k])) { gSay(`Écoute du cours, mot à mot (${k + 1} sur ${J.tN})…`); await gLaunch("ta" + k, gPromptR(a, b), GRAPPORT, {clip:sl, ...gMode(J, "ta" + k)}); await gWaitMs(1200); J = gJob(); }
           if (gDue(J.req["tb" + k])) { gSay(`Seconde écoute (${k + 1} sur ${J.tN})…`); await gLaunch("tb" + k, gPromptR(a, b), GRAPPORT, {clip:sl, ...gMode(J, "tb" + k)}); await gWaitMs(1200); J = gJob(); }
           if (gFin(J, "ta" + k) && gFin(J, "tb" + k) && !J.tx.ok[k]) { const H = gHoles(J, k);
             if (!H.length || gFin(J, "x" + k)) { J.tx.ok[k] = 1; J.tx.u[k] = gSlice(J, k); gSave(J); }
             else if (gDue(J.req["x" + k])) { const c = sl && {start_offset:Math.min(...H.map(h => h[0])), end_offset:Math.max(...H.map(h => h[1]))}; J.tx.xw[k] = c?.start_offset || 0; gSave(J);
               gSay(`Troisième écoute des passages incertains (${k + 1} sur ${J.tN})…`); await gLaunch("x" + k, gPromptR(c?.start_offset || 0, c?.end_offset || 0), GRAPPORT, {clip:c, ...gMode(J, "x" + k)}); await gWaitMs(1200); J = gJob(); } }
-          /* traduction et tri de ce passage, sur le texte */
-          if (J.tx.ok[k] && J.tx.u[k].length && !J.tx.y[k] && gDue(J.req["y" + k])) { gSay(`Traduction de ce qui est dit (${k + 1} sur ${J.tN})…`); await gLaunch("y" + k, gPromptY(J.tx.u[k]), GY, {video:false, ...gMode(J, "y" + k)}); await gWaitMs(1200); J = gJob(); }
-          if (J.tx.ok[k] && !J.tx.u[k].length && !J.tx.y[k]) { J.tx.y[k] = {}; gSave(J); }
-          if (J.tx.ok[k] && !J.tx.y[k] && J.req["y" + k]?.st === "err") { const why = J.req["y" + k].msg; J.req["y" + k] = {st:"wait", at:0}; J.fm["y" + k] = 0; gSave(J); throw new GemErr(`La traduction d'un passage (${mmss(a)} à ${mmss(b)}) n'a pas pu être faite (${why || "réponse illisible"}). Touche « Réessayer ».`, "ytr"); }
         }
+        /* traduction et tri, sur le texte, par 20 min (2.56.2 : une demande pour quatre passages, pour ménager le quota) */
+        for (let g = 0; g * YGRP < J.tN; g++) { const ks = gYks(J, g); if (!ks.every(k => J.tx.ok[k]) || ks.every(k => J.tx.y[k])) continue;
+          const L = ks.flatMap(k => J.tx.u[k]); if (!L.length) { ks.forEach(k => { J.tx.y[k] = {}; }); gSave(J); continue; }
+          if (gDue(J.req["y" + g])) { gSay(`Traduction de ce qui est dit (${g + 1} sur ${Math.ceil(J.tN / YGRP)})…`); await gLaunch("y" + g, gPromptY(L), GY, {video:false, ...gMode(J, "y" + g)}); await gWaitMs(1200); J = gJob(); }
+          if (J.req["y" + g]?.st === "err" && !ks.every(k => J.tx.y[k])) { const why = J.req["y" + g].msg; J.req["y" + g] = {st:"wait", at:0}; J.fm["y" + g] = 0; gSave(J);
+            throw new GemErr(`La traduction d'un passage (${mmss(ks[0] * TSLICE)} à ${mmss((ks[ks.length - 1] + 1) * TSLICE)}) n'a pas pu être faite (${why || "réponse illisible"}). Touche « Réessayer ».`, "ytr"); } }
         /* ce que montrent les images, à part, par passages de 10 min (modèle léger) */
         for (let k = 0; k < (J.oN || 0); k++) { const a = k * OSLICE, b = J.dur ? Math.min(J.dur, (k + 1) * OSLICE) : 0;
           if (gDue(J.req["o" + k])) { await gLaunch("o" + k, gPromptO(a, b), GO, {clip:J.dur ? {start_offset:a, end_offset:b} : null, fam:"lite"}); await gWaitMs(1200); J = gJob(); } }
@@ -523,11 +541,11 @@ async function gRun(){
         if (/^t[ab]\d|^x\d/.test(key) && o && J.tx) { const sl = gSl(J, k), a = sl ? sl.start_offset : -1e9, b = sl ? sl.end_offset : 1e9;
           ok = Array.isArray(o.lignes); if (!ok && gNext(J, key, "réponse illisible")) { gSave(J); continue; }
           if (ok) J.tx[key[0] === "x" ? "x" : key[1]][k] = gLines(o, a, b, key[0] === "x" ? J.tx.xw?.[k] ?? a : a); }
-        else if (/^y\d/.test(key) && J.tx) { const U = J.tx.u[k] || [], Y = Array.isArray(o?.l) ? o.l : [], M = {};
+        else if (/^y\d/.test(key) && J.tx) { const ks = gYks(J, k), U = ks.flatMap(j => J.tx.u[j] || []), Y = Array.isArray(o?.l) ? o.l : [], M = {};
           Y.forEach(x => { const i = +x.i; if (Number.isInteger(i) && U[i] && String(x.fr || "").trim()) M[i] = {fr:String(x.fr).trim().slice(0, 600), ens:x.ens !== false}; });
           /* une traduction qui en oublie trop est refaite par un autre modèle */
           ok = Object.keys(M).length >= U.length * .9; if (!ok && gNext(J, key, `traduction incomplète (${Object.keys(M).length} sur ${U.length})`)) { gSave(J); continue; }
-          if (ok) J.tx.y[k] = M; }
+          if (ok) { let off = 0; ks.forEach(j => { const n = (J.tx.u[j] || []).length, Y_ = {}; for (let i = 0; i < n; i++) if (M[off + i]) Y_[i] = M[off + i]; J.tx.y[j] = Y_; off += n; }); } }
         else if (/^o\d/.test(key)) { const a = k * OSLICE, b = J.dur ? Math.min(J.dur, (k + 1) * OSLICE) : 1e9, V = (o?.vu || []).filter(x => Number.isFinite(+x.s) && String(x.texte || "").trim());
           const rel = a > 0 && V.length && V.filter(x => +x.s >= a - 2).length < V.length * .5 && V.every(x => +x.s <= b - a + 2) ? a : 0;
           J.rvu = [...(J.rvu || []).filter(x => x.s < a - 2 || x.s > b + 2), ...V.map(x => ({s:Math.round(+x.s + rel), texte:String(x.texte).slice(0, 400)})).filter(x => x.s >= a - 2 && x.s <= b + 2)]; ok = true; }
@@ -606,12 +624,14 @@ function gSteps(J){
   if (J.fid) { const u = J.up, pc = u ? Math.floor(u.off / u.size * 100) : 0;
     out.push({n:J.fileUri ? "Vidéo envoyée à Google" : u?.done ? "Google prépare la vidéo" : `Envoi de la vidéo à Google · ${pc} %`, s:J.fileUri ? "done" : "run", since:u?.done ? J.prep || u.last : u?.t0, up:!J.fileUri && u && !u.done ? u : null}); }
   if (J.fid && J.ap?.st === "done") out.push({n:`L'iPhone a transcrit le cours, mot à mot (${J.ap.n} phrases)`, s:"done"});
+  /* 2.56.2 : si l'iPhone n'a pas pu, on le dit, avec la raison (avant, l'étape disparaissait sans un mot) */
+  else if (J.fid && J.ap && J.ap.why !== "web") out.push({n:"L'iPhone n'a pas transcrit le cours", s:"err", why:GAPWHY[J.ap.why] || J.ap.msg || "raison inconnue", iph:!J.tr});
   else if (J.fid && TRP() && !J.ap && J.fileUri) out.push({n:"L'iPhone transcrit le cours, mot à mot", s:"run"});
   const ears = J.tr ? {n:J.ap?.st === "done" ? "Seconde écoute par Gemini, qui recoupe" : "Écoute mot à mot, deux fois", s:"done"} : step(J.ap?.st === "done" ? "Seconde écoute par Gemini, qui recoupe" : "Écoute mot à mot, deux fois", tK, true, false);
   if (!J.tr && ears.s !== "todo") { const d = group(tK).done; ears.n += ` (${d} sur ${tK.length})`; }
   out.push(ears);
   if (xK.length || J.tr && J.trN && J.trN.ok < J.trN.all) out.push(J.tr ? {n:"Troisième écoute des passages incertains", s:"done"} : step("Troisième écoute des passages incertains", xK, true));
-  const yK = R(J.tN).filter(k => J.req?.["y" + k]).map(k => "y" + k);
+  const yK = R(Math.ceil((J.tN || 0) / YGRP)).filter(k => J.req?.["y" + k]).map(k => "y" + k);
   if (yK.length || J.tr) out.push(J.tr ? {n:"Traduction et tri de ce qui est dit", s:"done"} : step("Traduction et tri de ce qui est dit", yK, true));
   const q = J.req?.cl;
   const clKo = J.noCl || J.clStop;
@@ -745,7 +765,7 @@ function renderAnalyse(){
   view().innerHTML = B + H("Analyse du cours", J.draft ? esc(J.draft.n) : J.yt ? "Vidéo YouTube" : esc(J.name || "Fichier vidéo")) + `
     <div class="card ga" data-sig="${esc(sig)}">${J.yt ? `<img class="ga-th" src="https://i.ytimg.com/vi/${esc(J.yt)}/hqdefault.jpg" alt="" onerror="this.remove()">` : ""}
       <div class="ga-bar${S.some(x => x.s === "run") && !gState.err ? " live" : ""}"><i style="transform:scaleX(${gState.err ? 0 : gPct(J)})"></i></div>
-      <ol class="ga-steps">${S.map(x => `<li class="${x.s}"><span class="ga-ic">${ic[x.s]}</span><span>${esc(x.n)}${x.up ? `<small>${upTxt(x.up)}</small><span class="ga-up"><i style="width:${(x.up.off / x.up.size * 100).toFixed(1)}%"></i></span>` : x.s === "run" && x.since ? `<small>${x.note ? esc(x.note) + " · " : ""}depuis <b data-since="${x.since}">${gAgo(x.since)}</b>${x.day ? ` · quota du jour atteint chez Google, reprise vers ${gHour(x.day)}` : ""}</small>` : x.day ? `<small>quota du jour atteint chez Google, reprise vers ${gHour(x.day)}</small>` : x.s === "err" ? `<small>${x.why ? esc(x.why) + " : Gemini prend le relais" : "n'a pas abouti"}</small>` : ""}</span></li>`).join("")}</ol>
+      <ol class="ga-steps">${S.map(x => `<li class="${x.s}"><span class="ga-ic">${ic[x.s]}</span><span>${esc(x.n)}${x.up ? `<small>${upTxt(x.up)}</small><span class="ga-up"><i style="width:${(x.up.off / x.up.size * 100).toFixed(1)}%"></i></span>` : x.s === "run" && x.since ? `<small>${x.note ? esc(x.note) + " · " : ""}depuis <b data-since="${x.since}">${gAgo(x.since)}</b>${x.day ? ` · quota du jour atteint chez Google, reprise vers ${gHour(x.day)}` : ""}</small>` : x.day ? `<small>quota du jour atteint chez Google, reprise vers ${gHour(x.day)}</small>` : x.s === "err" ? `<small>${x.why ? esc(x.why) + " : Gemini prend le relais" : "n'a pas abouti"}</small>` : ""}</span></li>`).join("")}</ol>${S.some(x => x.iph) && TRP() ? `<button class="btn block sec" style="margin-top:10px" data-act="g-iphone">Réessayer avec l'iPhone</button>` : ""}
       ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p><button class="btn block" data-act="g-retry">Réessayer</button>${gState.code === "key" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="gemini">Vérifier ma clé</button>` : ""}${/^gh/.test(gState.code || "") ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="fiches-claude">Vérifier la clé GitHub</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button>` : ""}${gState.code === "clfail" ? `<button class="btn block sec" style="margin-top:8px" data-act="g-clretry">Redemander à Claude</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button>` : ""}${gState.code === "clnone" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="fiches-claude">Brancher Claude</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button><button class="linkbtn" style="margin-top:8px" data-act="g-gemseul">Toujours avec Gemini, ne plus demander</button>` : ""}`
         : `<p class="small ga-last">${J.fid && !J.fileUri ? "Garde l'app ouverte pendant l'envoi : l'iPhone met en pause un envoi en arrière-plan. S'il est coupé, il reprend où il s'était arrêté." : J.last ? `Dernière nouvelle de Google : il y a ${gAgo(J.last)}` : "En attente de la première réponse de Google"}</p>${J.published ? `<button class="btn block" data-act="go" data-tab="ecole" data-sub="video:${esc(J.cid)}">Voir les fiches</button>` : ""}${J.draft && !J.skip ? `<button class="btn block line" style="margin-top:8px" data-act="g-skip">${J.published ? "Arrêter la vérification" : "Garder les fiches sans les vérifier"}</button>` : ""}`}
       <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
@@ -812,28 +832,32 @@ async function gNewFile(file){
    noms de techniques comme vocabulaire. Si l'iPhone ne sait pas le faire (iOS plus ancien, langue non prise en charge), ou
    échoue, l'écoute se fait par Gemini comme avant, sans rien demander. */
 const GLANG = "kuzushi.lang", gLang = () => { try { return localStorage.getItem(GLANG) || "en-US"; } catch { return "en-US"; } };
-const TRP = () => typeof NATIVE !== "undefined" && NATIVE && CP("Transcribe");
+/* le module n'est là que dans l'app iPhone à jour (2.56 et après) : Capacitor le dit, au lieu d'un appel qui échouerait */
+const TRP = () => typeof NATIVE !== "undefined" && NATIVE && (typeof window.Capacitor?.isPluginAvailable !== "function" || window.Capacitor.isPluginAvailable("Transcribe")) && CP("Transcribe");
+const GAPWHY = {app:"l'app iPhone installée n'est pas à jour (mets-la à jour dans AltStore)", ios:"il faut iOS 26", appareil:"cet iPhone ne propose pas la transcription", langue:"cette langue n'est pas prise en charge par l'iPhone", indisponible:"le module de l'iPhone n'a pas répondu"};
 const b64of = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(r.error); r.readAsDataURL(blob); });
 async function gIphone(){
   let J = gJob(); const T = TRP(), F = CP?.("Filesystem");
-  if (!T || !F) { gSave({...J, ap:{st:"no", why:"web"}}); return; }
-  if ((J.apTry || 0) >= 2) { gSave({...J, ap:{st:"err", msg:"interrompue deux fois"}}); return; }
+  if (!T || !F) { gSave({...J, ap:{st:"no", why:typeof NATIVE !== "undefined" && NATIVE ? "app" : "web"}}); return; }
+  const STG = {copie:"pendant la copie de la vidéo", ecoute:"pendant la transcription"};
+  if ((J.apTry || 0) >= 2) { gSave({...J, ap:{st:"err", msg:`l'app s'est rechargée deux fois ${STG[J.apStage] || "pendant le travail de l'iPhone"} (vidéo trop lourde pour la mémoire ?)`}}); return; }
   const lang = J.lang || gLang();
-  let av = null; try { av = await T.available({lang}); } catch {}
-  if (!av?.ok) { gSave({...gJob(), ap:{st:"no", why:av?.why || "indisponible"}}); return; }
+  let av = null, avErr = ""; try { av = await T.available({lang}); } catch (e) { avErr = String(e?.message || e).slice(0, 160); }
+  if (!av?.ok) { gSave({...gJob(), ap:{st:"no", why:av?.why || "indisponible", ...(avErr ? {msg:avErr} : {})}}); return; }
   gSave({...gJob(), apTry:(J.apTry || 0) + 1});
   const blob = await vBlob(J.fid); if (!blob) { gSave({...gJob(), ap:{st:"err", msg:"vidéo absente"}}); return; }
   const ext = (String(blob.name || J.name || "").match(/\.(mp4|m4v|mov|webm)$/i)?.[1] || "mp4").toLowerCase(), path = "tako-ecoute." + ext, CH = 3 * 1024 * 1024;
   let h = null, keep = CP("KeepAwake");
-  try { keep?.keepAwake?.().catch(() => {});
+  let stage = "copie"; const at = st => { stage = st; gSave({...gJob(), apStage:st}); };
+  try { keep?.keepAwake?.().catch(() => {}); at("copie");
     await F.writeFile({path, data:"", directory:"CACHE"});
     for (let off = 0; off < blob.size; off += CH) { await F.appendFile({path, data:await b64of(blob.slice(off, off + CH)), directory:"CACHE"}); gSay(`Préparation de l'écoute sur l'iPhone · ${Math.min(99, Math.floor((off + CH) / blob.size * 100))} %`); }
-    const uri = (await F.getUri({path, directory:"CACHE"})).uri;
+    const uri = (await F.getUri({path, directory:"CACHE"})).uri; at("ecoute");
     h = await T.addListener?.("progress", e => gSay(e.etape === "modele" ? "L'iPhone installe sa transcription pour cette langue (une seule fois)…" : e.etape === "audio" ? "L'iPhone extrait la bande son…" : `L'iPhone écoute le cours, mot à mot · ${e.total ? Math.min(99, Math.floor(e.s / e.total * 100)) : 0} % (garde l'app ouverte)`));
     const r = await T.transcribe({uri, lang:av.locale || lang, words:typeof LEX_KEEP === "object" ? LEX_KEEP : []});
     const L = (r?.lines || []).filter(x => Number.isFinite(+x.s) && String(x.dit || "").trim()).map(x => ({s:Math.round(+x.s), dit:String(x.dit).trim().slice(0, 600)}));
     gSave({...gJob(), ap:L.length ? {st:"done", n:L.length, loc:av.locale || lang} : {st:"err", msg:"aucune phrase"}, apL:L});
-  } catch (e) { gSave({...gJob(), ap:{st:"err", msg:String(e?.message || e).slice(0, 200)}}); }
+  } catch (e) { gSave({...gJob(), ap:{st:"err", msg:`${STG[stage] || stage} : ${String(e?.message || e).slice(0, 200)}`}}); }
   finally { try { h?.remove?.(); } catch {} keep?.allowSleep?.().catch(() => {}); F.deleteFile({path, directory:"CACHE"}).catch(() => {}); }
 }
 /* Coller le lien copié (dans YouTube : Partager › Copier le lien) et lancer l'analyse */

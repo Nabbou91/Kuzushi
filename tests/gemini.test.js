@@ -44,7 +44,8 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
         if (w === 'fa') { M.faPosts = (M.faPosts || 0) + 1; if (v.uri !== 'https://www.youtube.com/watch?v=dQw4w9WgXcQ') return json({error:{message:'bad uri'}}, 400); return json({id:'fa', status:'in_progress'}); }
         return done('fb', FB); }
       if (/questions de contrôle/.test(txt)) { M.seq.push('q'); M.qModel = m; M.qNotes = arr('Notes : ');
-        if (!M.qDay) { M.qDay = 1; return json({error:{code:429, message:'You exceeded your current quota.', details:[{violations:[{quotaId:'GenerateRequestsPerDayPerProjectPerModel-FreeTier'}]}]}}, 429); }
+        /* 2.56.2 : quota du jour épuisé pour chaque modèle, l'un après l'autre : l'app passe au suivant, et n'attend le lendemain qu'après le dernier */
+        if (!M.qOpen) { (M.qDayModels ||= []).push(m); return json({error:{code:429, message:'You exceeded your current quota.', details:[{violations:[{quotaId:'GenerateRequestsPerDayPerProjectPerModel-FreeTier'}]}]}}, 429); }
         return done('q', {q:M.qNotes.map(n => ({id:n.id, question:/Pied|Genou/.test(n.note) ? "Que font les jambes de l'attaquant ?" : "Que font les mains de l'attaquant ?"}))}); }
       if (/Tu regardes un passage/.test(txt)) { const Q = arr('Questions : '), w = m === 'gemini-3.8-flash' ? 'v' : 'w'; M.seq.push(w);
         if (Q.some(q => /hanche|genou|droite/i.test(q.question))) M.leak = 1; /* la question ne doit pas contenir la réponse */
@@ -104,7 +105,9 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   await p.waitForTimeout(1200); const qtxt = await p.textContent('.ga-steps');
   console.log('quota du jour', JSON.stringify(qd)); if (qd.h !== '09:05' || qd.ahead <= 0 || qd.ahead > 24 || !/quota du jour atteint chez Google, reprise vers 09:05/.test(qtxt)) fail('reprise après le quota du jour : ' + qtxt);
   await shot({path:OUT + '4-publiees.png'});
-  await p.evaluate(() => { const J = gJob(); J.req.q.at = Date.now() - 1000; gSave(J); });
+  const qm = [...new Set(M.qDayModels || [])]; console.log('modèles essayés avant d\'attendre', JSON.stringify(qm));
+  if (qm.length !== 6 || !/flash-lite/.test(qm[0])) fail('quota du jour : chaque modèle essayé avant d\'attendre ' + JSON.stringify(qm));
+  M.qOpen = 1; await p.evaluate(() => { localStorage.removeItem('kuzushi.gemex'); const J = gJob(); J.req.q.at = Date.now() - 1000; gSave(J); });
   await p.waitForFunction(() => gJob()?.req?.v0?.st === 'run', null, {timeout:30000}).catch(() => fail('vérification à l\'aveugle jamais lancée'));
   const fk = await p.evaluate(() => { go("ecole", "fiche:" + P().courses[0].id + ":0"); return !!document.querySelector('.fk-chk'); });
   const qz0 = await p.evaluate(() => qzPool("cours", P().courses[0].id).length); if (!fk || qz0 !== 0) fail('fiche en vérification : bandeau ou quiz ' + JSON.stringify([fk, qz0]));
@@ -191,7 +194,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   const before = M.posts, seq0 = M.seq.length; M.gets.fa = 0;
   await p.evaluate(() => { gState.err = null; const tr = [[5, "Welcome", "Bienvenue", false], [20, "Grab the pants low, near the ankle", "Saisis le pantalon en bas, près de la cheville"], [130, "Drag the leg across to the left", "Tire la jambe en travers vers la gauche"], [140, "Pull with both hands", "Tire avec les deux mains"], [200, "Keep your elbow tight", "Garde le coude collé au genou"], [310, "Hip to hip, chest heavy", "Hanche contre hanche, poitrine lourde"]]
       .map(([s, dit, fr, e], i) => ({id:"L" + i, s, dit, fr, ens:e !== false, st:i === 4 ? "no" : "ok"}));
-    gSave({url:"https://www.youtube.com/watch?v=dQw4w9WgXcQ", yt:"dQw4w9WgXcQ", at:Date.now(), pv:4, dur:600, probed:true, tN:1, tr, trN:{ok:5, all:6}, mods:{a:"gemini-3.8-flash", lite:"gemini-3.5-flash-lite", b:"gemini-3.6-flash"},
+    gSave({url:"https://www.youtube.com/watch?v=dQw4w9WgXcQ", yt:"dQw4w9WgXcQ", at:Date.now(), pv:5, dur:600, probed:true, tN:1, tr, trN:{ok:5, all:6}, mods:{a:"gemini-3.8-flash", lite:"gemini-3.5-flash-lite", b:"gemini-3.6-flash"},
       req:{ta0:{st:"done"}, tb0:{st:"done"}, x0:{st:"done"}, fa:{st:"err", msg:"Google n'a pas pu traiter cette partie"}, fb:{st:"done"}}, fb:{ch:[]}}); gRun(); });
   await p.waitForFunction(() => !gJob(), null, {timeout:90000}).catch(async () => fail('reprise de l\'analyse de l\'iPhone : ' + JSON.stringify(await p.evaluate(() => ({j:gJob()?.req, err:gState.err}))).slice(0, 800)));
   const seq1 = M.seq.slice(seq0); console.log('reprise iPhone', seq1.join(' '), JSON.stringify(await p.evaluate(() => P().courses[0]?.rel)));

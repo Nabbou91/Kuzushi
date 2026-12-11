@@ -512,6 +512,7 @@ function onClick(e){
     case "g-paste": gPaste(); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }
     case "g-nocl": { const J = gJob(); if (J) { J.noCl = 1; delete J.clStop; J.clErr = J.clErr ? `fait par Gemini à ta demande ; Claude : ${J.clErr}` : "fait par Gemini à ta demande"; gSave(J); } gState.err = null; gRun(); render(); break; }
+    case "g-iphone": { const J = gJob(); if (J && !J.tr) { delete J.ap; delete J.apL; J.apTry = 0; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-clretry": { const J = gJob(); if (J) { delete J.clStop; delete J.clErr; delete J.noCl; J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36)}; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-gemseul": { try { localStorage.setItem(GSEUL, "1"); } catch {} const J = gJob(); if (J) { J.noCl = 1; J.clErr = "Claude n'est pas branché"; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-key-del": gemSetKey(""); render(); toast("Clé retirée."); break;

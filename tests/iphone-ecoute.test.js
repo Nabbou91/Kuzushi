@@ -6,7 +6,7 @@ const CS = process.env.CS || 'light';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const KEY = 'AQ.Ab8TEST' + 'x'.repeat(20) + '-' + 'y'.repeat(20) + '_z';
 const SAID = [[3, "Today we look at the knee cut from headquarters."], [12, "Get your knee between his legs."], [21, "Keep your head up."], [33, "Now cut the knee across his thigh."], [44, "Underhook the far arm."]];
-async function run(b, ok){
+async function run(b, mode){ const ok = mode !== 'ios';
   const errs = [], fail = m => errs.push('FAIL ' + m), M = {seq:[], bytes:0, words:null, calls:0};
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
   await ctx.exposeFunction('__fsBytes', n => { M.bytes += n; });
@@ -15,7 +15,7 @@ async function run(b, ok){
     const L = {}; window.Capacitor = {isNativePlatform:() => true, Plugins:{
       Filesystem:{writeFile:async o => ({uri:'file:///cache/' + o.path}), appendFile:async o => { window.__fsBytes(Math.floor(o.data.length * 3 / 4) - (o.data.endsWith('==') ? 2 : o.data.endsWith('=') ? 1 : 0)); }, getUri:async o => ({uri:'file:///cache/' + o.path}), deleteFile:async () => {}, readdir:async () => ({files:[]})},
       Transcribe:{available:async o => (${ok} ? {ok:true, locale:o.lang} : {ok:false, why:'ios'}), addListener:async (n, cb) => { L[n] = cb; return {remove(){}}; },
-        transcribe:async o => { window.__tr(o.words.slice(0, 400)); L.progress?.({etape:'ecoute', s:30, total:60}); return {lines:${JSON.stringify(SAID.map(([s, dit]) => ({s, dit})))}}; }}}};`);
+        transcribe:async o => { window.__tr(o.words.slice(0, 400)); if (${JSON.stringify(mode)} === 'fail') throw new Error('The operation couldn’t be completed. (SFSpeechErrorDomain error 1.)'); L.progress?.({etape:'ecoute', s:30, total:60}); return {lines:${JSON.stringify(SAID.map(([s, dit]) => ({s, dit})))}}; }}}};`);
   const cors = {'Access-Control-Allow-Origin':'*', 'Access-Control-Allow-Headers':'*', 'Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS', 'Access-Control-Expose-Headers':'x-goog-upload-url'};
   const json = (route, o, st = 200, h = {}) => route.fulfill({status:st, headers:{...cors, 'content-type':'application/json', ...h}, body:JSON.stringify(o)});
   let n = 0; const done = (route, o) => json(route, {id:'r' + (++n), status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify(o)}]}]});
@@ -44,18 +44,24 @@ async function run(b, ok){
   await p.waitForFunction(() => gJob()?.tr, null, {timeout:120000}).catch(async () => fail('écoute jamais finie : ' + JSON.stringify(await p.evaluate(() => ({j:gJob() && {...gJob(), apL:undefined}, err:gState.err}))).slice(0, 900)));
   if (errs.length) { console.log(errs.join('\n')); await ctx.close(); return errs; }
   const R = await p.evaluate(() => { const J = gJob(); return {ap:J.ap, n:J.tr.length, ok:J.tr.filter(x => x.st === 'ok').length, ta:J.req.ta0, head:J.tr.find(x => /head up/.test(x.dit))?.st}; });
+  const steps = await p.evaluate(async () => { go('ecole', 'analyse'); await new Promise(r => setTimeout(r, 300)); return document.querySelector('.ga')?.innerText || ''; });
+  console.log(mode, steps.split('\n').filter(l => /iPhone/.test(l)).join(' | '));
   console.log(ok ? 'iPhone' : 'sans iPhone', JSON.stringify(R), M.seq.join(' '), 'octets', M.bytes, 'mots', (M.words || []).length);
-  if (ok) {
+  if (mode === 'fail') {
+    if (R.ap?.st !== 'err' || !/pendant la transcription : The operation/.test(R.ap.msg || '') || !M.seq.includes('ta')) fail('échec de l\'iPhone : raison gardée, Gemini écoute ' + JSON.stringify(R.ap));
+    if (!/L'iPhone n'a pas transcrit le cours/.test(steps) || !/pendant la transcription/.test(steps)) fail('échec de l\'iPhone affiché avec sa raison : ' + steps.slice(0, 400));
+  } else if (ok) {
     if (M.bytes !== buf.length) fail(`vidéo copiée en entier pour l'iPhone : ${M.bytes} sur ${buf.length}`);
     if (!(M.words || []).includes('headquarters') || !(M.words || []).includes('knee cut')) fail('noms de techniques donnés à l\'iPhone comme vocabulaire');
     if (R.ap?.st !== 'done' || R.ta?.by !== 'iphone' || M.seq.includes('ta') || !M.seq.includes('tb')) fail('iPhone en première écoute, Gemini en seconde ' + JSON.stringify([R.ap, R.ta, M.seq]));
     if (R.n !== 5 || R.ok !== 4 || R.head !== 'na') fail('phrases : celle que seul l\'iPhone a entendue reste, non recoupée ' + JSON.stringify(R));
   } else {
     if (M.calls || R.ap?.st !== 'no' || !M.seq.includes('ta') || !M.seq.includes('tb')) fail('sans iPhone capable : écoute par Gemini ' + JSON.stringify([R.ap, M.seq, M.calls]));
+    if (!/L'iPhone n'a pas transcrit le cours/.test(steps) || !/il faut iOS 26/.test(steps)) fail('raison affichée quand l\'iPhone ne peut pas : ' + steps.slice(0, 400));
   }
   await ctx.close(); return errs;
 }
 (async () => {
-  const b = await chromium.launch(); const errs = [...await run(b, true), ...await run(b, false)];
+  const b = await chromium.launch(); const errs = [...await run(b, 'ok'), ...await run(b, 'ios'), ...await run(b, 'fail')];
   console.log(errs.length ? errs.join('\n') : 'iPhone OK'); await b.close(); if (errs.length) process.exit(1);
 })();
