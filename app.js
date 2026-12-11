@@ -422,6 +422,7 @@ function onClick(e){
   if (!sw) document.querySelectorAll(".sw.open").forEach(o => o.classList.remove("open"));
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
+  if (b.classList.contains("back")) NAV.hint = "pop"; else if (b.closest(".tabbar")) NAV.hint = "tab";
   if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } persist(); render(); if ((f === "remind" || f === "classStart" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
@@ -441,6 +442,7 @@ function onClick(e){
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
   switch (a) {
     case "tab": if (b.closest(".tabbar")) goTab(b.dataset.tab); else go(b.dataset.tab); break;
+    case "me": state.profBack = TAB_OF(state.tab); go("profil"); break;
     case "go": go(b.dataset.tab, b.dataset.sub || null); break;
     case "open": openSession(k); break;
     case "edit-mode": state.mode = "edit"; state.edit = null; render(); toTop(); break;
@@ -642,7 +644,7 @@ function onClick(e){
     case "ex-note-save": case "ex-note-del": { const t = a === "ex-note-del" ? "" : ($("#exnote-t")?.value || "").trim().slice(0, 200); DB.exNotes ||= {}; if (t) DB.exNotes[k] = t; else delete DB.exNotes[k]; persist(); closeSheet(); render(); toast(t ? "Note enregistrée." : "Note effacée."); break; }
     case "jour-card": { const H = new Set(P().jourHide || []); H.has(v) ? H.delete(v) : H.add(v); P().jourHide = [...H]; persist(); b.setAttribute("aria-pressed", !H.has(v)); b.querySelector(".tgl")?.classList.toggle("on", !H.has(v)); render(); break; }
     /* poids, nutrition, profil */
-    case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); break; }
+    case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); inp.style.setProperty("--len", inp.value.length); break; }
     case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (wd === today() && typeof hkSaveWeight === "function") hkSaveWeight(Math.round(w * 10) / 10); if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
     case "kcal-adj": P().kcalAdj = (num(P().kcalAdj) || 0) + +v; DB.meta.adjWeek = mondayOf(today()); persist(); render(); toast(`Objectif ajusté de ${+v > 0 ? "+" : "−"}${Math.abs(+v)} kcal par jour.`); break;
     case "kcal-reset": P().kcalAdj = 0; persist(); render(); break;

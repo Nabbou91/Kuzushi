@@ -12,7 +12,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(400);
   // hier (lundi) : Puissance
   await p.click('[data-act="day-pick"]'); await p.click('.daystrip [data-v="2026-12-07"]'); await p.waitForTimeout(200);
-  await p.click('.list [data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
   if (!await p.locator('.quick').count()) fail('jour passé sans séance : le mode après coup doit s\'ouvrir');
   await p.screenshot({path:OUT + '0-hier.png', fullPage:true}); await ov('quick');
   const rows = await p.evaluate(() => state.qd.rows.map(r => r.k + ':' + r.n + '/' + r.plan + '@' + r.kg + 'x' + r.r)); console.log('lignes', rows.join(' '));

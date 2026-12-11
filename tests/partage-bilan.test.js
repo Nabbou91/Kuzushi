@@ -16,7 +16,7 @@ const v1 = {v:1, logs:{"2026-12-01_grappling":{kind:"grappling",date:"2026-12-01
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.waitForTimeout(100); await p.screenshot({path:OUT + '2-seances.png', fullPage:true}); await ov('seances');
   await p.click('[data-act="coach"]').catch(() => {}); await p.click('[data-act="tab"][data-tab="jour"]'); await p.click('[data-act="coach"]'); await p.click('[data-act="coach-preset"] >> nth=0');
   console.log('preset:', await p.inputValue('#coachq')); await p.click('[data-act="close-sheet"]');
-  await p.click('[data-act="tab"][data-tab="progres"]'); await p.click('[data-act="month"]'); await p.waitForTimeout(200); await p.screenshot({path:OUT + '3-mois.png'}); await ov('mois');
+  await p.evaluate(() => go('progres')); await p.click('[data-act="month"]'); await p.waitForTimeout(200); await p.screenshot({path:OUT + '3-mois.png'}); await ov('mois');
   console.log('report:', (await p.evaluate(() => reportText(monthReport(0)))).split('\n')[1]);
   // ouverture d'un lien partagé chez un nouvel utilisateur déjà configuré
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errs.push('P2 ' + e.message));

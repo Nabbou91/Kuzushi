@@ -27,7 +27,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // sauvegarde automatique au lancement
   const f1 = await p.evaluate(() => Object.keys(window.__files)); console.log('fichiers', f1.join(' ')); if (!f1.includes('Kuzushi/sauvegarde-2026-12-09.json')) fail('sauvegarde auto');
   // réglages iPhone dans Profil, connexion à Santé
-  await p.click('[data-act="tab"][data-tab="profil"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => go('profil')); await p.waitForTimeout(200);
   if (!await p.locator('[data-act="hk-connect"]').count()) fail('section App iPhone absente');
   // app iPhone d'avant la 1.3 (sans plugin d'orientation) : elle le dit et explique la mise à jour
   if (!/Mise à jour à faire/.test(await p.textContent('.screen'))) fail('mise à jour de l\'app iPhone non signalée');

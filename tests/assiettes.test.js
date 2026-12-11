@@ -23,6 +23,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (await p.locator('.eat').count()) fail('question du soir encore là après réponse');
   // Nutrition
   await p.evaluate(() => go("nutrition", null)); await p.waitForTimeout(400); await ov('nutrition');
+  // 2.50 : les repas sont dans un volet repliable de l'onglet Corps ; il reste ouvert quand l'écran se redessine
+  await p.click('details.cmore[data-k="repas"] > summary'); await p.waitForTimeout(200);
   await shot({path:OUT + '0-nutrition.png'});
   await shot({path:OUT + '1-assiettes.png'}, '.meals');
   // échange pâtes → semoule : même glucides à peu près, total toujours sur la cible
@@ -35,11 +37,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   console.log('échange', before, '→', JSON.stringify(after)); if (after.k !== 'semoule' || Math.abs(after.tot - after.t) > 120) fail('échange');
   // autre jour
   await p.click('.ndays [data-v="4"]'); await p.waitForTimeout(150); if (await p.evaluate(() => state.ndow) !== 4) fail('choix du jour');
-  // courses
-  await p.click('[data-act="n-courses"]'); await p.waitForTimeout(200);
-  const L = await p.locator('.courses li').allTextContents(); console.log('courses', L.join(' | '));
-  if (!L.some(x => /semoule/.test(x)) || !L.some(x => /œufs/.test(x)) || L.some(x => /NaN|undefined/.test(x))) fail('liste de courses');
-  await shot({path:OUT + '3-courses.png'}); await p.evaluate(() => closeSheet()); await p.waitForTimeout(200);
+  // 2.50 : plus de liste de courses
+  if (await p.locator('[data-act="n-courses"]').count()) fail('bouton courses encore là');
+  if (!await p.evaluate(() => document.querySelector('details.cmore[data-k="repas"]').open)) fail('volet des repas refermé après un changement');
   // mensurations
   await p.locator('[data-meas="bras"]').fill('36.5'); await p.locator('[data-meas="cuisse"]').fill('58'); await p.locator('[data-meas="taille"]').fill('78');
   await p.click('[data-act="n-meas-save"]'); await p.waitForTimeout(200);

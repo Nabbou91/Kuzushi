@@ -48,6 +48,12 @@ const MARK = '<svg viewBox="190 190 644 644" aria-hidden="true"><path fill="#ec3
 Object.assign(I, {
   seances: sv('<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/>'),
   nutrition: sv('<path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18"/><path d="M17 21V3c-2 1.2-3 3.6-3 6.5V13h3"/>'),
+  /* 2.50 : icônes de la barre d'onglets et la pieuvre du profil */
+  tjour: sv('<path d="M2.5 16.5h19"/><path d="M6.2 16.5a5.8 5.8 0 0 1 11.6 0"/><path d="M12 6.2V3.8M5.4 9.4 3.7 7.7M18.6 9.4l1.7-1.7M7.5 20h9"/>'),
+  tseances: sv('<circle cx="12" cy="15" r="5.6"/><path d="M7.3 12.1C6.3 9.4 7 4.6 12 4.6s5.7 4.8 4.7 7.5"/><path d="M9.5 10.2c-.3-1.6.3-3.3 2.5-3.3s2.8 1.7 2.5 3.3"/>'),
+  tecole: sv('<path d="M2.5 9.2c3.4 0 6.8-1.6 9.5-5.2 2.7 3.6 6.1 5.2 9.5 5.2"/><path d="M5.2 9.6V20M18.8 9.6V20M3.2 20h17.6M4.6 13.2h14.8M10 20v-4.2h4V20"/>'),
+  tcorps: sv('<rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.4"/><path d="M8 10a5.6 5.6 0 0 1 8 0"/><path d="M12 12.2l1.7-2.6"/>'),
+  octo: sv('<path d="M7.2 13.2C6.4 8.4 8.6 4.6 12 4.6s5.6 3.8 4.8 8.6"/><path d="M7.2 13.2c-.4 2.2-1.8 3.4-3.4 3.4M9.6 13.8c.2 2.8-.8 4.8-2.6 5.8M12 14.2v5.6M14.4 13.8c-.2 2.8.8 4.8 2.6 5.8M16.8 13.2c.4 2.2 1.8 3.4 3.4 3.4"/><circle cx="10.3" cy="10.2" r=".9" fill="currentColor" stroke="none"/><circle cx="13.7" cy="10.2" r=".9" fill="currentColor" stroke="none"/>'),
   profil: sv('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>'),
   pencil: sv('<path d="M14.5 5.5l4 4L8 20H4v-4z"/><path d="M12.5 7.5l4 4"/>'),
   trash: sv('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'),

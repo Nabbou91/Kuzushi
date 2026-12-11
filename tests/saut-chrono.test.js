@@ -30,7 +30,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // la progression ignore l'exercice sauté
   const sug = await p.evaluate(() => { const c = cur(), ex = exsToday(cs(), c)[2]; return !!(c.sets[ex.k] || []).length; }); if (sug) fail('séries fantômes');
   // sonnerie écran verrouillé : réglage, cloche pré-rendue, fichier de la bonne durée
-  await p.click('[data-act="tab"][data-tab="profil"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => go('profil')); await p.waitForTimeout(150);
   const hasOpt = await p.evaluate(() => { P().lockBell = true; persist(); audio(); lbBell(); return true; }); await p.waitForTimeout(1200);
   const wav = await p.evaluate(() => { if (!LB.bell) return null; const bl = lbWav(90); return {bell:LB.bell.length, size:bl.size, sec:(bl.size - 44) / 2 / 16000}; });
   console.log('sonnerie', JSON.stringify(wav)); if (!wav || Math.abs(wav.sec - 93) > .1) fail('fichier de sonnerie');

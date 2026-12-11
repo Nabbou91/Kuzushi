@@ -27,7 +27,7 @@ const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-1
   await p.click('[data-act="toggle"][data-i="1"]'); await p.waitForTimeout(150);
   console.log('forme:', await p.evaluate(() => cur().forme), '| squat why:', (await p.textContent('#ex1 .why')).trim());
   await p.screenshot({path:OUT + '4-salle.png', fullPage:true}); await ov('salle');
-  await p.click('[data-act="tab"][data-tab="progres"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => go('progres')); await p.waitForTimeout(150);
   await p.screenshot({path:OUT + '5-progres.png'}); await ov('progres');
   console.log('prompt has load:', await p.evaluate(() => promptCoach('test').includes('Charge') && promptCoach('test').includes('genou')));
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();

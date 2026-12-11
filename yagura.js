@@ -339,7 +339,7 @@ function ygCard(){
       <div class="yg-hd"><div class="yg-lab"><span>Yagura <i lang="ja">櫓</i></span>${ygPill(st.etat)}</div><p>${esc(ygLead(st))}</p></div></div>
     ${D.length ? `<ol class="yg-list">${D.slice(0, 3).map(d => `<li><span class="yg-ic" data-t="${d.type}">${ygIcon(d.type)}</span><span>${esc(d.t)}</span></li>`).join("")}</ol>` : ""}
     ${state.ygWhy && sig.length ? `<div class="yg-why">${sig.map(s => `<span>${esc(s.t)}</span>`).join("")}</div>` : ""}
-    <div class="yg-foot">${sig.length ? `<button class="linkbtn" data-act="yg-why">${state.ygWhy ? "Masquer" : "Pourquoi ?"}</button>` : "<span></span>"}<button class="linkbtn yg-open" data-act="go" data-tab="jour" data-sub="yagura">Ouvrir la tour${I.chev}</button></div>
+    <div class="yg-foot">${sig.length ? `<button class="pbtn" data-act="yg-why">${state.ygWhy ? "Masquer" : "Pourquoi ?"}</button>` : "<span></span>"}<button class="pbtn yg-open" data-act="go" data-tab="jour" data-sub="yagura">Ouvrir la tour${I.chev}</button></div>
   </section>`;
 }
 function renderYagura(){

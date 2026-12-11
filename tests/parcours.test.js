@@ -35,8 +35,8 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
   await p.click('[data-act="edit-done"]');
   await p.click('[data-act="tab"][data-tab="nutrition"]'); await shot(p, 'A7-nutrition');
   console.log('A kcal semaine:', await p.evaluate(() => ORDER.map(d => DAYN[d].slice(0,3) + ' ' + kcalFor(d)).join(', ')), '| prot', await p.evaluate(() => protFor()));
-  await p.click('[data-act="tab"][data-tab="progres"]'); await shot(p, 'A8-progres');
-  await p.click('[data-act="tab"][data-tab="profil"]'); await shot(p, 'A9-profil');
+  await p.evaluate(() => go('progres')); await shot(p, 'A8-progres');
+  await p.evaluate(() => go('profil')); await shot(p, 'A9-profil');
   await p.click('[data-act="go"][data-tab="profil"][data-sub="ia"]'); await shot(p, 'A10-ia');
   await p.click('[data-act="go"][data-tab="seances"][data-sub="semaine"]').catch(() => {});
   await p.evaluate(() => go("seances")); await p.click('[data-act="go"][data-tab="seances"][data-sub="semaine"]'); await shot(p, 'A11-semaine');

@@ -5,6 +5,7 @@ const CACHE = "kuzushi-" + VERSION;
 const ASSETS = [
   "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "cours.js", "gemini.js", "edition.js", "quiz.js", "screens.js", "app.js", "native.js", "manifest.webmanifest",
   "fonts/inter-latin-wght-normal.woff2",
+  "fonts/bricolage-latin-standard.woff2",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/favicon-32.png", "icons/mark.svg"
 ];

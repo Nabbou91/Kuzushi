@@ -24,11 +24,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const ov = async (p, n) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) fail('débordement ' + n); };
 
   const p = await mk(true);
-  // Aujourd'hui : les neuf durées de sommeil sont visibles dans la carte, 44 px, sur la même grille que la forme
+  // Aujourd'hui : les neuf durées de sommeil tiennent sur une ligne (2.50), 44 px, de la même largeur que la forme
   const ck = await p.evaluate(() => { const card = document.querySelector('.ck-grid').closest('.card').getBoundingClientRect();
     const S = [...document.querySelectorAll('[data-f="sleepH"]')].map(b => b.getBoundingClientRect()), F = [...document.querySelectorAll('[data-f="forme"]')].map(b => b.getBoundingClientRect());
-    return {n:S.length, inside:S.every(r => r.left >= card.left && r.right <= card.right + .5), h:Math.min(...S.map(r => r.height), ...F.map(r => r.height)), col:Math.abs(S[0].left - F[0].left) < 1 && Math.abs(S[4].right - F[4].right) < 1}; });
-  console.log('sommeil', JSON.stringify(ck)); if (ck.n !== 9 || !ck.inside || ck.h < 44 || !ck.col) fail('sommeil : tout visible, 44 px, aligné sur la forme');
+    return {n:S.length, inside:S.every(r => r.left >= card.left && r.right <= card.right + .5), h:Math.min(...S.map(r => r.height), ...F.map(r => r.height)), line:S.every(r => Math.abs(r.top - S[0].top) < 1), col:Math.abs(S[0].left - F[0].left) < 1 && Math.abs(S[8].right - F[4].right) < 1}; });
+  console.log('sommeil', JSON.stringify(ck)); if (ck.n !== 9 || !ck.inside || ck.h < 44 || !ck.line || !ck.col) fail('sommeil : tout visible sur une ligne, 44 px, aligné sur la forme');
   await p.locator('.ck-grid').first().screenshot({path:OUT + '0-matin.png'});
   // cibles : contrôles segmentés, puces et boutons ronds de l'écran Profil › Mon profil
   await p.evaluate(() => go('profil', 'moi')); await p.waitForTimeout(300); await ov(p, 'mon profil');
@@ -86,8 +86,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (!await p.locator('#scrim').count()) fail('feuille défilée fermée par erreur');
   await p.evaluate(() => closeSheet());
   // Nutrition : la ligne entière d'un aliment ouvre l'échange
-  await p.evaluate(() => go('nutrition')); await p.waitForTimeout(400); await ov(p, 'nutrition');
-  const row = p.locator('.meal-sw').first(), rb = await row.boundingBox();
+  await p.evaluate(() => { state.cmore = {repas:true}; go('nutrition'); }); await p.waitForTimeout(400); await ov(p, 'nutrition');
+  const row = p.locator('.meal-sw').first(); await row.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); const rb = await row.boundingBox();
   console.log('ligne aliment', Math.round(rb.width), 'x', Math.round(rb.height)); if (rb.width < 300 || rb.height < 40) fail('ligne d\'aliment');
   await p.mouse.click(rb.x + 60, rb.y + rb.height / 2); await p.waitForTimeout(300);
   if (!await p.locator('[data-act="n-swap-go"]').count()) fail('échange par la ligne');

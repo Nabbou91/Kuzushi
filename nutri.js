@@ -195,7 +195,7 @@ const qtyShort = (k, q) => { const f = FOODS[k]; return f.px ? `${q} ×` : f.u ?
 function mealsCard(){
   const now = new Date().getDay(), dow = state.ndow ?? now, D = mealPlan(dow), r = x => Math.round(x), ed = !!state.mEdit;
   const ok = Math.abs(D.tot.kcal - D.T.k) <= 120;
-  return `<section class="sec"><div class="h2row"><h2>Ta journée en assiettes</h2>${ed ? `<button class="btn sm" data-act="n-edit">Terminé</button>` : `<span class="h2acts"><button class="ibtn" data-act="n-courses" aria-label="Liste de courses">${I.cart}</button><button class="ibtn" data-act="n-edit" aria-label="Modifier les repas">${I.pencil}</button></span>`}</div>
+  return `<section class="sec"><div class="h2row"><h2>Ta journée en assiettes</h2>${ed ? `<button class="btn sm" data-act="n-edit">Terminé</button>` : `<span class="h2acts"><button class="ibtn" data-act="n-edit" aria-label="Modifier les repas">${I.pencil}</button></span>`}</div>
     <div class="ndays" role="group" aria-label="Jour">${ORDER.map(d => `<button data-act="n-dow" data-v="${d}" aria-pressed="${d === dow}"${d === now ? ' class="td"' : ""}>${DAYN[d].slice(0, 3)}</button>`).join("")}</div>
     <div class="card meals">${D.M.filter(m => ed || m.it.length).map(m => `<div class="meal"><div class="meal-h"><div><b>${m.n}</b>${m.h ? `<small>${esc(m.h)}</small>` : ""}</div><span>${n0(m.tot.kcal)} kcal · ${r(m.tot.p)} g prot.</span></div>
       <ul>${m.it.map(i => { const nm = esc(FOODS[i.k].u ? (i.q > 1 ? FOODS[i.k].us : FOODS[i.k].u) : FOODS[i.k].n) + (FOODS[i.k].cru ? '<small> cru</small>' : "");

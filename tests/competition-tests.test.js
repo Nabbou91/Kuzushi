@@ -15,7 +15,7 @@ const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-1
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   await p.screenshot({path:OUT + '1-jour.png'}); await ov('jour');
-  await p.click('[data-act="tab"][data-tab="profil"]'); await p.click('[data-act="go"][data-sub="comp"]'); await p.waitForTimeout(100);
+  await p.evaluate(() => go('profil')); await p.click('[data-act="go"][data-sub="comp"]'); await p.waitForTimeout(100);
   await p.fill('#pf-compClass', '76'); await p.locator('#pf-compClass').blur(); await p.waitForTimeout(150);
   await p.click('[data-act="comp-chk"][data-v="0"]'); await p.click('[data-act="comp-chk"][data-v="4"]');
   await p.screenshot({path:OUT + '2-comp.png', fullPage:true}); await ov('comp');
@@ -23,7 +23,7 @@ const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-1
   await p.click('[data-act="comp-nutri"]').catch(() => console.log('no nutri btn'));
   console.log('goal now', await p.evaluate(() => P().goal + ' ' + P().rate));
   await p.click('[data-act="go"][data-tab="profil"]'); await p.click('[data-act="go"][data-sub="moi"]'); await p.click('[data-act="pf-belt"][data-v="bleue"]'); await p.fill('#pf-beltDate', '2026-10-15'); await p.locator('#pf-beltDate').blur();
-  await p.click('[data-act="tab"][data-tab="progres"]'); await p.waitForTimeout(100);
+  await p.evaluate(() => go('progres')); await p.waitForTimeout(100);
   await p.click('[data-act="tests"]'); await p.fill('#ts-pull', '12'); await p.fill('#ts-hang', '70'); await p.fill('#ts-jump', '225');
   await p.screenshot({path:OUT + '3-tests.png'}); await p.click('[data-act="tests-save"]'); await p.waitForTimeout(150);
   console.log('test:', await p.evaluate(() => JSON.stringify(lastTest())));

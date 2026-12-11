@@ -24,7 +24,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   console.log('restored:', await p.evaluate(() => !!S("lutteur") && DB.week[3].join('+')), '| order idx', await p.evaluate(() => DB.order.indexOf("lutteur")));
   await p.click('[data-act="open"][data-k="cardio"]'); await p.click('[data-act="del"][data-v="sess"]'); await p.waitForTimeout(150);
   console.log('cardio gone:', await p.evaluate(() => !S("cardio")), '| tab', await p.evaluate(() => state.tab + '/' + state.sub));
-  await p.click('[data-act="tab"][data-tab="profil"]'); await p.click('[data-act="go"][data-sub="moi"]'); await p.fill('#pf-beltDate', '2025-10-06'); await p.locator('#pf-beltDate').blur(); await p.waitForTimeout(150);
+  await p.evaluate(() => go('profil')); await p.click('[data-act="go"][data-sub="moi"]'); await p.fill('#pf-beltDate', '2025-10-06'); await p.locator('#pf-beltDate').blur(); await p.waitForTimeout(150);
   await p.locator('#pf-beltDate').scrollIntoViewIfNeeded(); await p.screenshot({path:OUT + '2-ceinture.png'}); await ov('profil');
   const boxes = await p.evaluate(() => ['#pf-beltDate', '#pf-matBefore'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top)]; }));
   console.log('boxes', JSON.stringify(boxes));
