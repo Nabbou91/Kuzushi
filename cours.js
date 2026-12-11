@@ -70,7 +70,8 @@ function courseAddSheet(){
     <button class="btn block" style="margin-top:8px" data-act="g-new">Analyser et créer les fiches</button>
     <p class="small" style="margin-top:6px">Gemini écoute la vidéo, ${cl ? "Claude écrit les fiches avec ton abonnement" : "puis écrit les fiches"} : tout se fait seul, gratuitement${ok ? "" : ` (il faut une fois ta <button class="linkbtn" data-act="go" data-tab="profil" data-sub="gemini">clé Gemini</button>)`}. Tu peux en ajouter plusieurs : elles passent l'une après l'autre.</p>
     <h3 class="ca-or">Vidéo Bilibili ou fichier</h3><p class="small">Télécharge la vidéo, puis choisis-la : elle reste sur ton téléphone (lecture hors ligne) et part chez Google pour l'analyse, de préférence en wifi.</p>
-    <label class="btn block sec" style="margin-top:8px">${I.upload}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.mkv,.webm" data-gfile="1" hidden></label>
+    <label class="btn block sec" style="margin-top:8px">${I.upload}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-gfile="1" hidden></label>
+    <p class="small g-fst" id="g-fst" role="status" hidden></p>
     <h3 class="ca-or">Fiches partagées par un pote</h3>
     <label class="btn block line" style="margin-top:8px">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>`);
 }

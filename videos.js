@@ -199,10 +199,10 @@ function vLocalCard(v, mini){
   return `<div class="card vloc${mini ? " vloc-mini" : ""}">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ce téléphone</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
       <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo du téléphone</button>`
     : v.yt ? `<b>Lecture depuis YouTube</b><small>Les extraits se lisent dans l'app, avec une connexion. Pour regarder hors ligne : si le fichier de cette vidéo est sur ton téléphone, choisis-le ici, il prendra le relais.</small>
-      <label class="btn sm sec block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`
-    : mini ? `<div><b>Vidéo absente du téléphone</b><small>Choisis-la une fois pour voir l'extrait ici.</small></div><label class="btn sm sec">${I.add}Choisir<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`
+      <label class="btn sm sec block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`
+    : mini ? `<div><b>Vidéo absente du téléphone</b><small>Choisis-la une fois pour voir l'extrait ici.</small></div><label class="btn sm sec">${I.add}Choisir<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`
     : `<b>Regarder dans l'app</b><small>Mets le fichier de la vidéo dans Fichiers (depuis ton ordinateur, ou par AirDrop depuis un partenaire qui l'a déjà), puis choisis-le ici une fois. Il reste sur ce téléphone.</small>
-      <label class="btn sm block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v" data-vfile="${v.id}" hidden></label>`}</div>`;
+      <label class="btn sm block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`}</div>`;
 }
 async function vSave(id, file){
   toast("Enregistrement de la vidéo…", null, null, 60000);

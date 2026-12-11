@@ -167,7 +167,7 @@ async function tfetch(url, opt, ms){ const ac = new AbortController(), t = setTi
 /* Envoi par morceaux de 8 Mo. L'adresse d'envoi et l'avancement sont gardés : si l'app est fermée pendant l'envoi
    (l'iPhone met en pause un envoi en arrière-plan), il reprend au morceau où il s'était arrêté. */
 async function gUpload(blob, name, say){
-  const mime = blob.type || "video/mp4", CH = window.GCHUNK || 8 * 1024 * 1024;
+  const mime = gMime(blob, name) || blob.type || "video/mp4", CH = window.GCHUNK || 8 * 1024 * 1024;
   let J = gJob(), up = J.up && J.up.size === blob.size && Date.now() - J.up.at0 < 5 * 86400e3 ? J.up : null;
   if (!up) {
     let r; try { r = await tfetch(GUP, {method:"POST", headers:{"x-goog-api-key":gemKey(), "X-Goog-Upload-Protocol":"resumable", "X-Goog-Upload-Command":"start", "X-Goog-Upload-Header-Content-Length":String(blob.size), "X-Goog-Upload-Header-Content-Type":mime, "Content-Type":"application/json"}, body:JSON.stringify({file:{display_name:name.slice(0, 120)}})}, 30000); }
@@ -672,7 +672,7 @@ function renderAnalyse(){
 const GQK = "kuzushi.gemq";
 const gQueue = () => { try { return JSON.parse(localStorage.getItem(GQK) || "[]"); } catch { return []; } };
 const gQSet = q => { try { q.length ? localStorage.setItem(GQK, JSON.stringify(q)) : localStorage.removeItem(GQK); } catch {} };
-const gSame = (a, b) => !!a && !!b && (a.reid && a.reid === b.reid || a.yt && a.yt === b.yt && !a.reid && !b.reid || a.fid && a.fid === b.fid);
+const gSame = (a, b) => !!a && !!b && (a.reid && a.reid === b.reid || a.yt && a.yt === b.yt && !a.reid && !b.reid || a.fid && a.fid === b.fid || a.fid && b.fid && !a.reid && !b.reid && a.size === b.size && a.name === b.name);
 /* Lance l'analyse tout de suite si rien ne tourne, sinon la met dans la file. Renvoie un message, ou rien. */
 function gAdd(job){
   const J = gJob();
@@ -702,13 +702,24 @@ async function gRedo(id){
   const e = gAdd(job); if (e) toast(e);
 }
 /* Un fichier choisi sur le téléphone : gardé ici (lecture hors ligne), envoyé à Google pour l'analyse */
+/* 2.55.1 : le type de fichier que Google lit (le téléphone le laisse parfois vide : on le déduit de l'extension) */
+const GMIME = {mp4:"video/mp4", m4v:"video/mp4", mov:"video/quicktime", qt:"video/quicktime", webm:"video/webm", flv:"video/x-flv", avi:"video/avi", mpg:"video/mpeg", mpeg:"video/mpeg", "3gp":"video/3gpp", wmv:"video/wmv"};
+function gMime(f, name){ const ext = String(name || f?.name || "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "", t = String(f?.type || "").toLowerCase();
+  if (ext === "mkv" || /matroska/.test(t)) return null; if (GMIME[ext]) return GMIME[ext]; return /^video\/(mp4|quicktime|webm|x-flv|avi|mpeg|3gpp|wmv|mov)$/.test(t) ? t : "video/mp4"; }
+/* Un fichier vidéo choisi : l'analyse part tout de suite (le fichier est en mémoire), et il s'enregistre sur le téléphone en même temps.
+   2.55.1 : ce qui se passe s'affiche dans la fenêtre « Ajouter un cours » (avant, les messages restaient cachés derrière elle). */
 async function gNewFile(file){
-  if (!gemKey()) { toast("Ajoute d'abord ta clé Gemini gratuite : Profil › Clé Gemini."); return; }
-  if (file.size > 2e9) { toast("Fichier trop lourd pour Google (2 Go au plus). Exporte-le en 720p."); return; }
+  const box = $("#g-fst"), say = (m, bad) => { if (box && box.isConnected) { box.hidden = false; box.textContent = m; box.classList.toggle("bad", !!bad); } else toast(m); };
+  if (!gemKey()) return say("Ajoute d'abord ta clé Gemini gratuite (une fois) : Profil › Clé Gemini.", true);
+  if (!file.size) return say("Ce fichier est vide : le téléphone ne l'a pas transmis. Réessaie depuis l'app Fichiers.", true);
+  if (file.size > 2e9) return say(`Fichier trop lourd pour Google (${mb(file.size)}, 2 Go au plus). Exporte-le en 720p.`, true);
+  if (!gMime(file)) return say("Google ne lit pas les fichiers .mkv. Convertis la vidéo en .mp4 (ou télécharge-la en .mp4), puis choisis-la.", true);
   const fid = "c" + Date.now().toString(36);
-  toast("Enregistrement de la vidéo sur le téléphone…", null, null, 60000);
-  try { await VDB.put(fid, file); } catch { toast("Plus de place sur le téléphone pour garder cette vidéo."); return; }
-  const e = gAdd({fid, name:file.name.replace(/\.[^.]+$/, ""), size:file.size, at:Date.now()}); if (e) toast(e);
+  vMem[fid] = file; say(`${file.name} (${mb(file.size)}) : c'est parti.`);
+  VDB.put(fid, file).then(() => { if (vMem[fid] === file) delete file.temp; vLocalCheck(fid); },
+    () => { file.temp = true; toast("Pas assez de place pour garder la vidéo sur le téléphone : garde l'app ouverte jusqu'à la fin de l'envoi.", null, null, 8000); vLocalCheck(fid); });
+  file.temp = true; /* jusqu'à ce qu'elle soit enregistrée */
+  const e = gAdd({fid, name:file.name.replace(/\.[^.]+$/, ""), size:file.size, at:Date.now()}); if (e) say(e, true);
 }
 /* Coller le lien copié (dans YouTube : Partager › Copier le lien) et lancer l'analyse */
 async function gPaste(){
