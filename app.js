@@ -508,12 +508,14 @@ function onClick(e){
     case "g-abort": gAbort(); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
     case "g-key-save": { const k = ($("#g-key")?.value || "").trim(); if (!/^(AQ\.|AIza)[\w.-]{25,200}$/.test(k)) { toast("Cette clé ne ressemble pas à une clé Gemini : elle commence par AQ. (ou AIza pour les anciennes)."); break; } gemSetKey(k); render(); toast("Clé enregistrée sur ce téléphone."); if (gJob()) gRun(); break; }
     case "cl-cfg-save": clCfgSave(); break;
+    case "cl-list": clList(); break;
+    case "cl-imp": clImport(v); break;
     case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : Gemini fera les fiches seul."); break;
     case "g-paste": gPaste(); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }
     case "g-nocl": { const J = gJob(); if (J) { J.noCl = 1; delete J.clStop; J.clErr = J.clErr ? `fait par Gemini à ta demande ; Claude : ${J.clErr}` : "fait par Gemini à ta demande"; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-iphone": { const J = gJob(); if (J && !J.tr) { delete J.ap; delete J.apL; J.apTry = 0; gSave(J); } gState.err = null; gRun(); render(); break; }
-    case "g-clretry": { const J = gJob(); if (J) { delete J.clStop; delete J.clErr; delete J.noCl; J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36)}; gSave(J); } gState.err = null; gRun(); render(); break; }
+    case "g-clretry": { const J = gJob(); if (J) { delete J.clStop; delete J.clErr; delete J.noCl; J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-gemseul": { try { localStorage.setItem(GSEUL, "1"); } catch {} const J = gJob(); if (J) { J.noCl = 1; J.clErr = "Claude n'est pas branché"; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-key-del": gemSetKey(""); render(); toast("Clé retirée."); break;
     case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }
@@ -543,7 +545,6 @@ function onClick(e){
     case "vp-close": { const el = document.getElementById("vplay"); el?.querySelector("video")?.pause(); el?.remove(); break; }
     case "vp-skip": { const vd = document.querySelector("#vplay video"); if (vd) vd.currentTime = Math.max(0, vd.currentTime + +v); break; }
     case "vp-rate": { const vd = document.querySelector("#vplay video"); if (!vd) break; vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1; b.textContent = `Vitesse ${String(vd.playbackRate).replace(".", ",")}×`; break; }
-    case "vc-open": { const i = +v; state.vOpen = state.vOpen === i ? null : i; if (state.sub?.split(":").length > 2) state.sub = state.sub.split(":").slice(0, 2).join(":"); render(); if (state.vOpen != null) document.getElementById("vc" + i)?.scrollIntoView({block:"start", behavior:"smooth"}); break; }
     case "vt-set": { const T = P().vtest, i = +k; if (T && T.v === v && T.c === i) delete P().vtest; else P().vtest = {v, c:i, since:today()}; persist(); render(); toast(P().vtest ? (goalFor(today()) ? "Ce soir au sparring : " + goalFor(today()).t + "." : "Ça s'affichera avant ton prochain cours.") : "Retiré."); if (typeof nRemind === "function") nRemind(); break; }
     case "vt-res": { const d = b.dataset.d, mat = daySess(pd(d).getDay()).filter(s => s.type === "combat"); goalResult(d, v);
       const auto = !mat.some(s => getLog(d, s.id)); if (auto) matHabit(d, mat.map(s => s.id)); render(); toast(auto ? "Noté, et le cours est enregistré comme d'habitude." : "Noté."); if (typeof nRemind === "function") nRemind(); break; }
@@ -611,7 +612,6 @@ function onClick(e){
     case "ai-program": { const n = Math.max(1, ORDER.filter(d => daySess(d).some(s => s.type === "salle")).length || sessions("salle").length || 3); sheetState.ai = {replace:sessions("salle").length > 0}; aiSend(promptProgram(n)); openPaste("programme"); break; }
     case "ai-paste": sheetState.ai = {sid:state.sub}; openPaste(v); break;
     case "ai-import": aiImport(v); break;
-    case "sess-del": { const id = sheetState.cb?.id || sheetState.mob?.id || state.sub; if (id) delItem("sess", id); break; }
     case "del": delItem(v, k); break;
     /* combat */
     case "combat-edit": combatSheet(x); break;

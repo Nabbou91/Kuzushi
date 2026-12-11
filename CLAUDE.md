@@ -51,7 +51,15 @@ Some keys sit in `localStorage` outside `DB`, are deliberately **left out of bac
 
 `outils/depot-fiches-claude/` here is a backup of that repo, without `demandes/` and `resultats/`, and with the workflow stored as `fiches.yml` so it doesn't run in this public repo. `../kuzushi-fiches` is the source of truth: after changing it, copy the changed files back into the backup. The fiche format is shared by both sides: the rubrics in `verifie.js` (`etape vu idee pos ctrl grip appui err react next instr pourquoi test`) and the re-checks that `gemini.js` runs on fetched results must stay in step. Gemini writing the fiches is a fallback only when the user explicitly picks it. The pipeline is resumable and queued: its state persists, and an analysis continues after the app reopens.
 
-How `gRun` works, step by step (the letters are the job/request codes used in the code):
+**File videos when Claude is connected (2.57, `J.gh`).** `gNewFile`/`gRedo` create a job with `gh:1`, and `gRun` hands it to `gGh` before anything else. No Gemini call and no Gemini key are involved.
+1. `gGhSend` uploads the video as git blobs: 12 MB parts (`window.GHPART` in tests), resumable through `J.up.sha`.
+2. It then creates the branch `envoi/<jid>` and files `demandes/<jid>.json` with `v:3`, `envoi`, `cours`, `langue` and no `lignes`.
+3. In the fiches repo, `.github/workflows/ecoute.yml` runs `ecoute.js` (sentences, LEX_OUIE, `lexFor`, using its copy of `lexique.js`). Whisper `large-v3-turbo` runs on up to 16 parallel jobs. The workflow then writes `lignes` into the demande, deletes the branch, and calls `fiches.yml` (`workflow_call`). `fiches.yml` skips demandes without `lignes`.
+4. The app polls as usual, reads the lines back from the demande (no `fr`; `gCite` accepts untranslated lines), assembles, publishes with `skip` (no Gemini check), and sets `rel.ecoute = "whisper"`.
+
+"Redemander à Claude" (`gGhAgain`) reuses the old demande's lines or `envoi` branch under a new jid. `clList`/`clImport` (Profil › Claude pour les fiches) import any `resultats/<jid>.json`. An imported course sits beside the course with the same video, found by `cours`, YouTube id or duration, through `valias`. Courses store their `jid`. When `lexique.js` changes, also copy it to the fiches repo.
+
+How `gRun` works, step by step (Gemini path: YouTube links, or Claude not connected) (the letters are the job/request codes used in the code):
 1. **Video.** A YouTube link, or a file uploaded to Google in resumable 8 MB chunks. The reference duration is the one Google reads (`videoMetadata`), never one Gemini estimates.
 2. **First listen.** The iPhone transcribes the video when it can (native app, iOS 26, plugin `Transcribe`); otherwise Gemini does the first listen.
 3. **Listening, in 5-minute passages.**

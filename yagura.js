@@ -127,7 +127,6 @@ function ygDecisions(){
   return cc.map(d => ({...d, off:!!off[d.id], locked:!!Y.lock[d.type]})).map(d => ({...d, on:!d.off && !d.locked})).concat(keep);
 }
 const ygGymDec = sid => ygDecisions().find(z => z.sid === sid && z.type === "salle");
-const ygOn = id => ygDecisions().some(d => d.id === id && d.on);
 /* Effets sur les séances, aujourd'hui seulement */
 /* Une séance non prévue aujourd'hui mais faite quand même suit le même réglage. */
 function ygExtra(sid, type){ const st = ygState(), Y = YG(), s = S(sid); if (!s || !["allege", "recup"].includes(st.etat) || Y.lock[type] || (Y.off[today()] || {})[type + "-" + sid]) return null;

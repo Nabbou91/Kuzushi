@@ -96,8 +96,6 @@ function renderRevision(){
   qzStepView(Z, B, "Révision · ");
 }
 /* « dans 4 j » : ce que donnera la note, pour que le choix soit concret */
-function ivTxt(k, g){ const sr = srOf(k), first = !sr?.n; let iv = g === 1 ? (first ? 2 : Math.max(2, Math.round(sr.iv * 1.5))) : (first ? 4 : Math.max(4, Math.round(sr.iv * 2.5)));
-  if (vkStatus(k) === "retravailler") iv = Math.min(iv, 3); iv = Math.min(iv, IV_MAX); return iv === 1 ? "demain" : `dans ${iv} j`; }
 function revAct(a, v){
   const R = state.rev; if (!R) return;
   if (a === "rv-show") R.show = true;

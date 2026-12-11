@@ -821,7 +821,6 @@ function renderProfil(){
 }
 
 /* ============================== CONFIGURATION INITIALE ============================== */
-function onbData(){ return state.onb.d; }
 function renderOnb(){
   const o = state.onb, d = o.d, st = o.step, N = 5;
   const dots = `<div class="onb-dots">${Array.from({length:N}, (_, i) => `<i class="${i < st ? "f" : i === st ? "c" : ""}"></i>`).join("")}</div>`;
@@ -938,7 +937,6 @@ function painsCard(){
     ${[...new Set(L.map(p => ZONE_ROUTINE[p.zone]).filter(Boolean))].map(k => `<button class="btn sm sec block" style="margin-top:8px" data-act="routine" data-k="${k}">${I.play}${esc(CATALOG.ROUTINES[k].name)} · ${CATALOG.ROUTINES[k].dur} min</button>`).join("")}
     ${L.filter(needsDoctor).map(p => `<div class="alert"><b>${esc(ZONES[p.zone].n)} :</b> ${painLevel(p) >= 7 ? "douleur forte" : "ça dure"}. Montre-la à un médecin ou à un kiné avant de forcer dessus.</div>`).join("")}</div>`;
 }
-function loadAlert(){ const ls = loadStats(); return ls.zone === "haute" || ls.zone === "trop" ? `<div class="${ls.zone === "trop" ? "alert" : "note"}"><b>Charge d'entraînement :</b> ${esc(ls.msg)}</div>` : ""; }
 function loadCard(){
   const ls = loadStats(), W = chartW(), Hh = 130, max = Math.max(1, ...ls.weeks.map(w => w.salle + w.combat + w.cardio)), bw = (W - 20) / 6;
   const bars = ls.weeks.map((w, i) => { let y = Hh - 18, out = ""; [["combat","var(--tapis)"],["salle","var(--salle)"],["cardio","var(--cardio)"]].forEach(([k, c]) => { const h = w[k] / max * (Hh - 30); if (h > 0) { y -= h; out += `<rect class="bar" x="${(10 + i * bw + bw * .18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${c}"/>`; } }); return out + `<text x="${(10 + i * bw + bw / 2).toFixed(1)}" y="${Hh - 3}" text-anchor="middle">${i === 5 ? "cette sem." : esc(fmtDate(w.mon, {day:"numeric", month:"short"}))}</text>`; }).join("");

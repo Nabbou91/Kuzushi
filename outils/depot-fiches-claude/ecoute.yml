@@ -1,0 +1,157 @@
+# Une vidéo envoyée par l'app (branche envoi/<id>, en morceaux) et sa demande (demandes/<id>.json, sans phrases) :
+# le son est extrait, découpé, transcrit par Whisper sur plusieurs machines en même temps, les phrases sont écrites dans la demande,
+# puis Claude fait les fiches (workflow Fiches). La branche envoi/<id> est supprimée. Une demande à la fois ; s'il en reste, il se relance.
+name: Écoute
+on:
+  push:
+    branches: [main]
+    paths: ["demandes/**"]
+  workflow_dispatch:
+concurrency:
+  group: ecoute
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: write
+env:
+  MODEL: large-v3-turbo
+jobs:
+  son:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      id: ${{ steps.p.outputs.id }}
+      langue: ${{ steps.p.outputs.langue }}
+      envoi: ${{ steps.p.outputs.envoi }}
+      parts: ${{ steps.s.outputs.parts }}
+      n: ${{ steps.s.outputs.n }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        name: Prochaine vidéo à écouter
+        run: node ecoute.js prochaine | tee -a "$GITHUB_OUTPUT"
+      - id: s
+        name: Le son de la vidéo
+        if: steps.p.outputs.id != ''
+        env:
+          ENVOI: ${{ steps.p.outputs.envoi }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          git fetch -q --depth 1 origin "refs/heads/$ENVOI:refs/remotes/origin/envoi"
+          for f in $(git ls-tree --name-only origin/envoi | sort); do git cat-file blob "origin/envoi:$f"; done > video
+          ls -l video
+          ffmpeg -nostdin -loglevel error -i video -vn -ac 1 -ar 16000 -c:a libopus -b:a 24k cours.opus
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 cours.opus)
+          n=$(python3 -c "import math; print(max(1, min(16, math.ceil($dur / 400))))")
+          echo "durée $dur s, $n morceaux"
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+          echo "parts=$(python3 -c "import json; print(json.dumps(list(range($n))))")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.s.outputs.n != ''
+        with:
+          name: son
+          path: cours.opus
+          retention-days: 1
+  morceau:
+    needs: son
+    if: needs.son.outputs.n != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        i: ${{ fromJSON(needs.son.outputs.parts) }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-${{ env.MODEL }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: son
+      - name: Outils
+        run: |
+          for k in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep 10; done
+          for k in 1 2 3; do pip install -q -U faster-whisper && break; sleep 10; done
+      - name: Transcrire le morceau ${{ matrix.i }}
+        env:
+          I: ${{ matrix.i }}
+          N: ${{ needs.son.outputs.n }}
+          LANGUE: ${{ needs.son.outputs.langue }}
+        run: |
+          mkdir -p out
+          python - <<'PY'
+          import json, os, subprocess, time
+          import numpy as np
+          from faster_whisper import WhisperModel
+          i, n, src = int(os.environ["I"]), int(os.environ["N"]), "cours.opus"
+          dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src], capture_output=True, text=True, check=True).stdout)
+          part = dur / n; a, b = i * part, (i + 1) * part; a0 = max(0, a - 10)  # 10 s d'avance pour ne pas couper une phrase
+          raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(a0), "-t", str(b + 10 - a0), "-i", src, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=True).stdout
+          audio = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
+          terms = ("headquarters, toreando, leg drag, knee cut, north-south, reverse body lock, smash pass, weave, crossover step, backstep, "
+                   "underhook, overhook, collar tie, cradle, turtle, half guard, butterfly, de la Riva, leg pin, body lock, shin, hip switch, seated guard")
+          m = WhisperModel(os.environ["MODEL"], device="cpu", compute_type="int8", cpu_threads=os.cpu_count())
+          t1 = time.time()
+          segs, _ = m.transcribe(audio, language=os.environ.get("LANGUE") or "en", vad_filter=True, word_timestamps=True, beam_size=5,
+                                 initial_prompt=f"Brazilian jiu-jitsu, grappling and wrestling instructional. Terms: {terms}.")
+          L = []
+          for s in segs:
+            st = s.start + a0
+            if a <= st < b or (i == n - 1 and st >= a):
+              L.append({"s": round(st, 1), "e": round(s.end + a0, 1), "dit": s.text.strip(), "mots": [[round(w.start + a0, 2), w.word] for w in (s.words or [])]})
+          json.dump({"i": i, "dur": dur, "lignes": L}, open(f"out/morceau-{i}.json", "w"), ensure_ascii=False)
+          print(f"morceau {i} : {a:.0f}-{b:.0f} s, {len(L)} phrases, en {time.time() - t1:.0f} s")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morceau-${{ matrix.i }}
+          path: out/
+          retention-days: 1
+  phrases:
+    needs: [son, morceau]
+    if: always() && needs.son.outputs.id != ''
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.a.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: morceau-*
+          path: parts
+          merge-multiple: true
+      - id: a
+        name: Les phrases dans la demande
+        env:
+          ID: ${{ needs.son.outputs.id }}
+          ENVOI: ${{ needs.son.outputs.envoi }}
+          MANQUE: ${{ needs.morceau.result != 'success' }}
+        run: |
+          # un morceau manquant laisserait un trou : la demande attend alors la prochaine fois (sauf si la vidéo est illisible)
+          if [ "$MANQUE" = "true" ] && ls parts/morceau-*.json > /dev/null 2>&1; then echo "Des morceaux ont échoué : l'écoute sera refaite."; exit 1; fi
+          node ecoute.js assemble "$ID" parts
+          git config user.name "Kuzushi fiches"; git config user.email "kuzushi-fiches@users.noreply.github.com"
+          git add demandes resultats && git commit -q -m "écoute $ID" && for k in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          [ -s "resultats/$ID.json" ] || echo "ok=1" >> "$GITHUB_OUTPUT"
+          git push -q origin --delete "$ENVOI" || true
+      - name: Vidéo suivante
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ needs.son.outputs.id }}
+        run: |
+          git pull -q || true
+          # une autre vidéo attend (celle-ci, si elle a échoué, attend « Redemander à Claude » dans l'app)
+          nxt=$(node ecoute.js prochaine | sed -n 's/^id=//p')
+          if [ -n "$nxt" ] && [ "$nxt" != "$ID" ]; then gh workflow run ecoute.yml --ref main; fi
+  fiches:
+    needs: phrases
+    if: always() && needs.phrases.outputs.ok == '1'
+    uses: ./.github/workflows/fiches.yml
+    secrets: inherit

@@ -6,12 +6,13 @@ on:
     branches: [main]
     paths: ["demandes/**"]
   workflow_dispatch:
-concurrency:
-  group: fiches
-  cancel-in-progress: false
+  workflow_call:
 jobs:
   fiches:
     runs-on: ubuntu-latest
+    concurrency:
+      group: fiches
+      cancel-in-progress: false
     timeout-minutes: 150
     permissions:
       contents: write
@@ -26,7 +27,8 @@ jobs:
           for f in demandes/*.json; do
             [ -e "$f" ] || continue
             id=$(basename "$f" .json)
-            [ -e "resultats/$id.json" ] || ids="$ids $id"
+            # une vidéo encore à écouter (workflow Écoute) n'a pas encore ses phrases
+            [ -e "resultats/$id.json" ] || ! node -e 'process.exit(require("./" + process.argv[1]).lignes ? 0 : 1)' "$f" || ids="$ids $id"
           done
           echo "ids=$(echo $ids)" >> "$GITHUB_OUTPUT"
           echo "À faire :$ids"

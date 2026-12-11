@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.56.6";
+const VERSION = "2.57.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -224,7 +224,6 @@ const TYPES = {
 };
 const softCombat = s => s.type === "combat" && (s.mode === "flow" || s.mode === "technique");
 const colOf = s => !s ? "var(--ink3)" : softCombat(s) ? "var(--jjb)" : TYPES[s.type].col;
-const coltOf = s => !s ? "var(--ink2)" : softCombat(s) ? "var(--jjb-t)" : TYPES[s.type].colt;
 const discOf = s => CATALOG.DISC.find(d => d.id === s.disc) || CATALOG.DISC[CATALOG.DISC.length - 1];
 function subOf(s){
   if (s.type === "salle") return `${s.ex.length} exercice${s.ex.length > 1 ? "s" : ""}${s.dur ? " · " + s.dur + " min" : ""}`;
@@ -243,7 +242,6 @@ const blockWeek = (d = wday()) => Math.floor(dayDiff(d, blockStart()) / 7) + 1;
 const inReprise = () => !!P().reprise && blockWeek() >= 1 && blockWeek() <= 6;
 const hrmax = () => num(P().hrmax) || (num(P().age) ? 220 - num(P().age) : 190);
 const dowsOf = id => ORDER.filter(d => dayIds(d).includes(id));
-function nextSalle(){ for (let i = 0; i < 7; i++) { const s = daySess((new Date().getDay() + i) % 7).find(x => x.type === "salle"); if (s) return s.id; } return sessions("salle")[0]?.id || null; }
 function weekWarnings(){
   const W = [];
   ORDER.forEach(d => { const n = (d + 1) % 7; if (daySess(d).some(s => s.type === "salle") && daySess(n).some(s => s.type === "salle")) W.push(`${DAYN[d]} et ${DAYN[n].toLowerCase()} : deux jours de salle d'affilée. Si les deux séances travaillent les jambes, elles n'auront pas récupéré.`); });
@@ -509,7 +507,6 @@ function loadStats(){
 
 /* ============================== BILAN DU MATIN ============================== */
 /* Sommeil en heures (puces), puis trois notes sur 5 où 5 est toujours le mieux. Les anciens bilans notaient le sommeil sur 5. */
-const CHECK = [["fresh","Fraîcheur",["Très courbaturé","Courbaturé","Moyen","Frais","Très frais"]],["energy","Énergie",["À plat","Faible","Moyenne","Bonne","Au top"]],["stress","Stress",["Énorme","Élevé","Moyen","Faible","Aucun"]]];
 const SLEEPS = [5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
 const sleepScore = c => c?.sleepH != null ? (c.sleepH < 5.25 ? 1 : c.sleepH < 6.25 ? 2 : c.sleepH < 7.25 ? 3 : c.sleepH < 7.75 ? 4 : 5) : c?.sleep || null;
 const checkin = (d = today()) => (DB.checkins || {})[d] || null;

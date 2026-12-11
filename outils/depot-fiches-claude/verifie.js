@@ -15,6 +15,9 @@ if (!Array.isArray(R.ch) || !R.ch.length) P.push("Aucune fiche (\"ch\" vide ou a
 /* Noms de techniques à ne jamais traduire (voir lexique.md) */
 const TRAD = [[/quartier[- ]g[ée]n[ée]ral/i, "headquarters"], [/\btissage\b/i, "weave"], [/verrouillage de corps/i, "reverse body lock / body lock"], [/[ée]pinglage de jambe/i, "leg pin"]];
 const noms = new Set();
+/* Noms de techniques gardés en anglais (ceux du lexique de la demande qui s'écrivent comme on les dit), sans les mots trop courants, et leurs autres noms */
+const BANAL = new Set(["base", "angle", "points", "sparring", "option", "frames", "frame", "tori", "switch", "snap", "position", "posture", "distance"]);
+const TECH = (D.lexique || []).filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ecrire.toLowerCase() === String(x.terme || "").toLowerCase() && !BANAL.has(x.ecrire.toLowerCase())).map(x => [x.ecrire.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, ""), String(x.aussi || "").toLowerCase().split(/[,;/]/).map(s => s.trim()).filter(Boolean)]);
 (R.ch || []).forEach((f, i) => {
   const nom = `Fiche ${i + 1} « ${f.n || "?"} »`;
   if (!Number.isInteger(f.t) || f.t < 0) P.push(`${nom} : "t" doit être une seconde entière.`);
@@ -32,6 +35,11 @@ const noms = new Set();
     const ids = String(x.ids || "").match(/L\d+/g) || [];
     if (!ids.length) return P.push(`${ou} : aucune phrase citée dans "ids".`);
     const C = ids.map(k => L[k]); if (C.some(c => !c)) return P.push(`${ou} : identifiant inconnu (${ids.filter(k => !L[k]).join(" ")}).`);
+    /* Phrases sans traduction (transcription Whisper) : Claude traduit lui-même. On ne peut pas comparer les mots d'une ligne française
+       à une phrase anglaise ; on vérifie qu'aucun nom de technique du lexique n'apparaît dans la ligne sans être dans les phrases citées. */
+    if (C.every(c => !String(c.fr || "").trim())) { const low = t.toLowerCase(), dits = C.map(c => c.dit).join(" ").toLowerCase();
+      const out = TECH.filter(([w, alt]) => new RegExp(`\\b${w}\\b`).test(low) && ![w, ...alt].some(a => dits.includes(a)));
+      if (out.length) P.push(`${ou} : technique absente des phrases citées (${out.map(x => x[0]).join(", ")}). Cite la phrase où il la nomme, ou retire-la.`); return; }
     const W = mots(t), S = new Set(C.flatMap(c => [...mots(c.fr), ...mots(c.dit)]));
     TRAD.forEach(([r, w]) => { if (r.test(t)) P.push(`${ou} : nom de technique traduit. Écris « ${w} » (voir lexique.md).`); });
     if (W.length && W.filter(w => S.has(w)).length / W.length < .5) P.push(`${ou} : reprend trop peu les mots des phrases citées (${ids.join(" ")}). Reformule avec leurs mots, ou retire la ligne.`);
