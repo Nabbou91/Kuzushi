@@ -509,7 +509,9 @@ function onClick(e){
     case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : Gemini fera les fiches seul."); break;
     case "g-paste": gPaste(); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }
-    case "g-nocl": { const J = gJob(); if (J) { J.noCl = 1; J.clErr = "fait par Gemini à ta demande"; gSave(J); } gState.err = null; gRun(); render(); break; }
+    case "g-nocl": { const J = gJob(); if (J) { J.noCl = 1; delete J.clStop; J.clErr = J.clErr ? `fait par Gemini à ta demande ; Claude : ${J.clErr}` : "fait par Gemini à ta demande"; gSave(J); } gState.err = null; gRun(); render(); break; }
+    case "g-clretry": { const J = gJob(); if (J) { delete J.clStop; delete J.clErr; delete J.noCl; J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36)}; gSave(J); } gState.err = null; gRun(); render(); break; }
+    case "g-gemseul": { try { localStorage.setItem(GSEUL, "1"); } catch {} const J = gJob(); if (J) { J.noCl = 1; J.clErr = "Claude n'est pas branché"; gSave(J); } gState.err = null; gRun(); render(); break; }
     case "g-key-del": gemSetKey(""); render(); toast("Clé retirée."); break;
     case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }
     case "c-pub": coursePublish(courseFromImport()); break;
@@ -762,6 +764,7 @@ function onChange(e){
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }
+  if (t.dataset.glang) { try { localStorage.setItem(GLANG, t.value); } catch {} return; }
   if (t.dataset.gfile) { const f = t.files?.[0]; t.value = ""; if (f) gNewFile(f); return; }
   if (t.dataset.cfile) { const f = t.files?.[0]; t.value = ""; if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Il faut le fichier envoyé par « Partager les fiches » depuis la page d\'un cours dans Tako.</p>`); }); return; }
   if (t.dataset.vfile) { const f = t.files?.[0], id = t.dataset.vfile; t.value = ""; if (f) vSave(id, f); return; }

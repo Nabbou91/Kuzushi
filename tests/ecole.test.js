@@ -1,6 +1,7 @@
 // Onglet École : fichier vidéo envoyé à Gemini (simulé) par morceaux, source gardée, nouveaux essais quand Google échoue,
 // correction d'une fiche livrée avec l'app puis retour à l'original, source d'une fiche
 const { chromium, devices } = require('playwright');
+const G = require('./gmock');
 const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-S';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -11,7 +12,7 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris', permissions:['clipboard-read', 'clipboard-write'] });
-  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); localStorage.setItem('kuzushi.gemini', '${KEY}'); }`);
+  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); localStorage.setItem('kuzushi.gemseul','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); localStorage.setItem('kuzushi.gemini', '${KEY}'); }`);
   const M = {chunks:[], start:0};
   const cors = {'Access-Control-Allow-Origin':'*', 'Access-Control-Allow-Headers':'*', 'Access-Control-Allow-Methods':'GET,POST,OPTIONS', 'Access-Control-Expose-Headers':'x-goog-upload-url'};
   await ctx.route('https://generativelanguage.googleapis.com/**', async route => {
@@ -40,7 +41,8 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
           {t:30, n:"Sweep", chap:"Bases", det:[{texte:"Lève la jambe", ids:["L1"], source:"dit"}]}]};
         /* sans format imposé, Gemini entoure parfois le JSON de texte : l'app doit le retrouver */
         return body.response_format ? ok(fiches) : json({id:'x', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:'Voici les fiches :\n```json\n' + JSON.stringify(fiches) + '\n```\nBonne révision.'}]}]}); }
-      const out = !/Tu transcris/.test(txt) ? COURSE : {lignes:[{s:5, dit:"钩子放在大腿下", fr:"Crochets sous les cuisses"}, {s:35, dit:"抬腿", fr:"Lève la jambe"}], vu:[{s:8, texte:"Dos rond"}]};
+      const TRZ = [{s:5, dit:"钩子放在大腿下", fr:"Crochets sous les cuisses"}, {s:35, dit:"抬腿", fr:"Lève la jambe"}];
+      const out = G.isTrad(txt) ? G.trad(txt, G.tableOf(TRZ)) : G.isLook(txt) ? {vu:[{s:8, texte:"Dos rond"}]} : G.isListen(txt) ? {lignes:TRZ.map(({s, dit}) => ({s, dit}))} : COURSE;
       return json({id:'x', status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify(out)}]}]}); }
     return json({error:{message:'?'}}, 404);
   });

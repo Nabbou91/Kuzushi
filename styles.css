@@ -1458,3 +1458,5 @@ body.bg-on .sheet{box-shadow:0 48px 0 0 var(--pop)}
 .toast{z-index:55}
 .g-fst{margin:8px 0 0;font-weight:600;color:var(--ink)}
 .g-fst.bad{color:var(--warn-ink)}
+/* 2.56 : ce que l'analyse n'a pas pu faire se voit sur le cours */
+.note .linkbtn,.alert .linkbtn{font-size:inherit;color:inherit}

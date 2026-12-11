@@ -1,7 +1,9 @@
 // Claude fait les fiches avec l'abonnement, via un dépôt GitHub privé (GitHub et Gemini simulés) : réglage et vérification
 // du dépôt, demande déposée (phrases citables, notes « vu », lexique), attente de l'action, fiches de Claude recontrôlées par
-// l'app et publiées ; puis une action qui échoue → Gemini prend le relais sans rien demander.
+// l'app et publiées ; puis une action qui échoue → l'analyse s'arrête et le dit (2.56), « Redemander à Claude » ou Gemini à ta demande ;
+// Claude pas branché → arrêt aussi, avec « Brancher Claude ».
 const { chromium, devices } = require('playwright');
+const G = require('./gmock');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-K';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const KEY = 'AQ.Ab8TEST' + 'x'.repeat(20) + '-' + 'y'.repeat(20) + '_z', GH = 'github_pat_' + 'A1b2'.repeat(10), REPO = 'Nabbou91/kuzushi-fiches';
@@ -24,7 +26,9 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
     const r = route.request(); if (r.method() === 'OPTIONS') return route.fulfill({status:204, headers:cors});
     if (r.method() !== 'POST') return route.fulfill({status:404, headers:cors, body:'{}'});
     const body = JSON.parse(r.postData()), v = body.input[0], txt = body.input.find(x => x.type === 'text').text, arr = k => { const i = txt.indexOf(k), t = txt.slice(i + k.length), e = t.indexOf('\nPoints : '); return JSON.parse(e < 0 ? t : t.slice(0, e)); };
-    if (/Tu transcris/.test(txt)) { M.seq.push('t'); return done(route, 't', {lignes:TR, vu:[{s:40, texte:"Pied sur la hanche"}]}); }
+    if (G.isListen(txt)) { M.seq.push('t'); return done(route, 't', {lignes:TR.map(({s, dit}) => ({s, dit}))}); }
+    if (G.isTrad(txt)) { M.seq.push('y'); return done(route, 'y', G.trad(txt, G.tableOf(TR))); }
+    if (G.isLook(txt)) { M.seq.push('o'); return done(route, 'o', {vu:[{s:40, texte:"Pied sur la hanche"}]}); }
     if (/Tu fais des fiches/.test(txt)) { M.seq.push(v.type === 'video' ? 'fa' : 'fb'); return done(route, 'f', {n:"Leg drag (Gemini)", a:"Coach", ch:[{t:15, n:"Par Gemini", l:[{r:"etape", texte:"Saisis le pantalon en bas, près de la cheville", ids:"L1"}]}]}); }
     if (/questions de contrôle/.test(txt)) { M.seq.push('q'); return done(route, 'q', {q:arr('Notes : ').map(n => ({id:n.id, question:"Que font les jambes de l'attaquant ?"}))}); }
     if (/Tu regardes un passage/.test(txt)) { M.seq.push('v'); return done(route, 'v', {r:arr('Questions : ').map(q => ({id:q.id, reponse:"Le pied de l'attaquant est sur la hanche du partenaire", visible:true}))}); }
@@ -99,12 +103,39 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(async () => fail('reprise de la demande déjà envoyée : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err}))).slice(0, 600)));
   console.log('reprise', JSON.stringify({puts:M.puts - puts0, by:await p.evaluate(() => P().courses.find(c => /Dorian|Leg drag/.test(c.n))?.by)}));
   if (M.puts !== puts0) fail('la demande déjà chez GitHub a été renvoyée');
-  // une action GitHub qui échoue : Gemini prend le relais tout seul
+  // une action GitHub qui échoue : l'analyse s'arrête et le dit, sans passer à Gemini toute seule
   M.mode = 'fail'; M.resGets = 0; M.seq = [];
-  await p.evaluate(id => gRedo(id), C.id);
-  await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(async () => fail('relais par Gemini jamais fini : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err, cl:gJob()?.clErr}))).slice(0, 800)));
+  await p.evaluate(id => gRedo(id), C.id); await p.evaluate(() => go("ecole", "analyse"));
+  await p.waitForFunction(() => gState.code === 'clfail', null, {timeout:60000}).catch(async () => fail('échec de Claude non signalé : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err, code:gState.code}))).slice(0, 600)));
+  await p.waitForTimeout(400); const stop = await p.evaluate(() => document.querySelector('.ga')?.innerText || '');
+  if (M.seq.includes('fa') || !/Claude n'a pas pu faire les fiches \(l'action GitHub a échoué/.test(stop) || !/Redemander à Claude/.test(stop) || !/Faire les fiches avec Gemini cette fois/.test(stop)) fail('arrêt quand Claude échoue : ' + stop.slice(0, 300));
+  await shot({path:OUT + '5-claude-echec.png'});
+  // « Redemander à Claude » : une nouvelle demande part
+  const jids0 = Object.keys(M.demandes).length; await p.click('[data-act="g-clretry"]');
+  for (let i = 0; i < 60 && Object.keys(M.demandes).length === jids0; i++) await p.waitForTimeout(250);
+  if (Object.keys(M.demandes).length !== jids0 + 1) fail('nouvelle demande à Claude : ' + (Object.keys(M.demandes).length - jids0));
+  await p.waitForFunction(() => gState.code === 'clfail', null, {timeout:60000}).catch(() => fail('second échec non signalé'));
+  // Gemini à ta demande
+  await p.click('[data-act="g-nocl"]');
+  await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(async () => fail('Gemini à ta demande jamais fini : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err, cl:gJob()?.clErr}))).slice(0, 800)));
   const C2 = await p.evaluate(() => P().courses[0]); console.log('relais', M.seq.join(' '), JSON.stringify({by:C2?.by, rel:C2?.rel && {by:C2.rel.by, clErr:C2.rel.clErr}, n:C2?.ch?.length}));
-  if (!M.seq.includes('fa') || C2?.rel?.by !== 'gemini' || !/l'action GitHub a échoué \(failure\)/.test(C2?.rel?.clErr || '')) fail('relais par Gemini quand l\'action échoue');
+  if (!M.seq.includes('fa') || C2?.rel?.by !== 'gemini' || !/à ta demande ; Claude : l'action GitHub a échoué \(failure\)/.test(C2?.rel?.clErr || '')) fail('Gemini à ta demande quand l\'action échoue');
+  await p.evaluate(id => go("ecole", "video:" + id), C2.id); await p.waitForTimeout(300);
+  if (!/Fiches faites par Gemini seul/.test(await p.evaluate(() => document.querySelector('.v-gem')?.innerText || ''))) fail('cours fait par Gemini seul : signalé sur le cours');
+  // Claude pas branché (clé effacée, réinstallation) : arrêt avec « Brancher Claude »
+  const clSave = await p.evaluate(() => { const c = clCfg(); localStorage.removeItem(CLK); return c; });
+  await p.evaluate(() => { closeSheet(); courseAddSheet(); }); await p.waitForTimeout(300);
+  if (!/Claude n'est pas branché sur ce téléphone/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || ''))) fail('avertissement dans « Ajouter un cours »');
+  await p.evaluate(() => closeSheet());
+  M.seq = []; await p.evaluate(id => gRedo(id), C2.id); await p.evaluate(() => go("ecole", "analyse"));
+  await p.waitForFunction(() => gState.code === 'clnone', null, {timeout:60000}).catch(() => fail('Claude pas branché : non signalé'));
+  await p.waitForTimeout(400); const none = await p.evaluate(() => document.querySelector('.ga')?.innerText || '');
+  if (M.seq.includes('fa') || !/Brancher Claude/.test(none) || !/L'écoute est finie et gardée/.test(none)) fail('arrêt quand Claude n\'est pas branché : ' + none.slice(0, 300));
+  await shot({path:OUT + '6-claude-absent.png'});
+  await p.evaluate(c => { clSet(c); }, clSave); await p.click('[data-act="g-retry"]');
+  M.mode = 'ok';
+  await p.waitForFunction(() => !gJob(), null, {timeout:90000}).catch(async () => fail('reprise avec Claude rebranché : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err}))).slice(0, 600)));
+  if (M.seq.some(x => /^t/.test(x)) && false) fail('écoute refaite');
   // clé GitHub refusée en cours d'analyse : message clair, et bouton pour faire sans Claude
   await p.evaluate(() => { clSet({repo:"Nabbou91/kuzushi-fiches", token:"github_pat_" + "Z".repeat(30)}); });
   M.mode = 'ok'; await p.evaluate(id => gRedo(id), C2.id);

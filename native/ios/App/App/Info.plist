@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Tako transcrit sur l'iPhone, mot à mot et sans internet, ce que dit l'instructeur dans les vidéos de cours que tu choisis, pour en faire des fiches.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Tako lit ton sommeil, ta pesée, ta VFC et ton pouls au repos pour remplir ton bilan du matin et aider Yagura à repérer la fatigue.</string>
 	<key>NSHealthUpdateUsageDescription</key>

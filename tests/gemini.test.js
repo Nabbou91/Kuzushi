@@ -2,6 +2,7 @@
 // par le code, détails visuels revérifiés par deux modèles, relecture critique, quota du jour, reprise après fermeture,
 // replis quand Google refuse (découpage, qualité d'image, réflexion), puis lecture YouTube (simulée) dans le lecteur de l'app
 const { chromium, devices } = require('playwright');
+const G = require('./gmock');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-G';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const KEY = 'AQ.Ab8TEST' + 'x'.repeat(20) + '-' + 'y'.repeat(20) + '_z';
@@ -13,9 +14,9 @@ const TX = [L(130, "Drag the leg across to the left", "Tire la jambe vers la gau
 const E = (texte, ids) => ({r:"etape", texte, ids}), V = (texte, s) => ({r:"vu", texte, ids:"", s});
 const FA = {n:"Passage en leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag de base.", roles:"attaquant : short noir, partenaire : rashguard blanc", ch:[
   {t:0, n:"Contrôle du pantalon", l:[{r:"idee", texte:"Tenir le pantalon", ids:"L1"}, {r:"pos", texte:"Debout face à la garde", ids:""}, E("Saisis le pantalon tout en bas, près de la cheville", "L1"), V("Pied sur la hanche", 40), E("Bienvenue dans le cours", "L0")]},
-  {t:120, n:"Le drag", l:[{r:"grip", texte:"Saisis le pantalon", ids:"L1"}, E("Tire la jambe en travers vers la gauche", "L2"), E("Tire avec les deux mains", "L3"), E("Garde le coude collé au genou", "L4"), E("Contrôle la hanche avec ta main gauche", "L2"), V("Main droite sur le genou", 135)]},
-  {t:300, n:"Stabiliser", l:[E("Hanche contre hanche, poitrine lourde", "L5"), V("Genou au sol", 330)]}]};
-const FB = {n:"x", a:"x", ch:[{t:0, n:"Tout", l:[E("a", "L1"), E("b", "L2"), E("c", "L5 L5")]}]};
+  {t:120, n:"Le drag", l:[{r:"grip", texte:"Saisis le pantalon", ids:"L1"}, E("Tire la jambe en travers vers la gauche", "L2"), E("Tire avec les deux mains", "L4"), E("Garde le coude collé au genou", "L5"), E("Contrôle la hanche avec ta main gauche", "L2"), V("Main droite sur le genou", 135)]},
+  {t:300, n:"Stabiliser", l:[E("Hanche contre hanche, poitrine lourde", "L8"), V("Genou au sol", 330)]}]};
+const FB = {n:"x", a:"x", ch:[{t:0, n:"Tout", l:[E("a", "L1"), E("b", "L2"), E("c", "L8 L8")]}]};
 const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; this.t = o.playerVars.start || 0; this.st = -1; this.r = 1; const d = document.createElement('div'); d.className = 'yt-fake'; host.replaceWith(d);
   setInterval(() => { if (this.st === 1) this.t += .1 * this.r; }, 100); setTimeout(() => o.events.onReady(), 200); }
   getCurrentTime(){ return this.t; } seekTo(t){ this.t = t; } playVideo(){ this.st = 1; this.o.events.onStateChange({data:1}); } pauseVideo(){ this.st = 2; this.o.events.onStateChange({data:2}); }
@@ -23,7 +24,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
-  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
+  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); localStorage.setItem('kuzushi.gemseul','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
   const M = {posts:0, seq:[], hold:false, holdV:false, gets:{}};
   const cors = {'Access-Control-Allow-Origin':'*', 'Access-Control-Allow-Headers':'content-type,x-goog-api-key', 'Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
   await ctx.route('https://generativelanguage.googleapis.com/**', async route => {
@@ -33,8 +34,11 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
     const done = (id, o) => { (M.resp ||= {})[id] = o; return json({id, status:'completed', steps:[{type:'model_output', content:[{type:'text', text:JSON.stringify(o)}]}]}); };
     if (r.method() === 'POST') { M.posts++; const body = JSON.parse(r.postData()), v = body.input[0], txt = body.input.find(x => x.type === 'text').text, m = body.model, th = body.generation_config?.thinking_level;
       const arr = k => { const i = txt.indexOf(k), t = txt.slice(i + k.length), e = t.indexOf('\nPoints : '); return JSON.parse(e < 0 ? t : t.slice(0, e)); };
-      if (/Tu transcris/.test(txt)) { const w = m === 'gemini-3.8-flash' ? 'ta' : m === 'gemini-3.6-flash' ? 'x' : 'tb'; M.seq.push(w); M[w + 'Model'] = m; M[w + 'Proc'] = v.processing || null;
-        return done(w, {lignes:w === 'ta' ? TA : w === 'tb' ? TB : TX, vu:w === 'ta' ? [{s:40, texte:"Pied sur la hanche"}] : []}); }
+      if (G.isListen(txt)) { const w = m === 'gemini-3.8-flash' ? 'ta' : m === 'gemini-3.6-flash' ? 'x' : 'tb'; M.seq.push(w); M[w + 'Model'] = m; M[w + 'Proc'] = v.processing || null; (M.listen ||= []).push([w, v.processing?.start_offset, v.processing?.end_offset]);
+        const a0 = parseInt(v.processing?.start_offset ?? 0), b0 = v.processing?.end_offset != null ? parseInt(v.processing.end_offset) : 1e9;
+        return done(w + M.posts, {lignes:(w === 'ta' ? TA : w === 'tb' ? TB : TX).filter(l => l.s >= a0 && l.s <= b0).map(({s, dit}) => ({s, dit}))}); }
+      if (G.isTrad(txt)) { M.seq.push('y'); M.yModel = m; return done('y' + M.posts, G.trad(txt, G.tableOf(TA, TB, TX))); }
+      if (G.isLook(txt)) { M.seq.push('o'); M.oModel = m; return done('o' + M.posts, {vu:[{s:40, texte:"Pied sur la hanche"}]}); }
       if (/Tu fais des fiches/.test(txt)) { const w = v.type === 'video' ? 'fa' : 'fb'; M.seq.push(w); M[w + 'Model'] = m; M[w + 'Txt'] = txt; (M[w + 'Think'] ||= []).push(th || null);
         if (w === 'fb' && th) return json({error:{message:'Invalid JSON payload received. Unknown name "thinking_level" at generation_config.'}}, 400);
         if (w === 'fa') { M.faPosts = (M.faPosts || 0) + 1; if (v.uri !== 'https://www.youtube.com/watch?v=dQw4w9WgXcQ') return json({error:{message:'bad uri'}}, 400); return json({id:'fa', status:'in_progress'}); }
@@ -112,26 +116,31 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   console.log('modèles', JSON.stringify({ta:M.taModel, tb:M.tbModel, x:M.xModel, fa:M.faModel, fb:M.fbModel, q:M.qModel, v:M.vModel, w:M.wModel, j:M.jModel, c:M.cModel}));
   if (M.faPosts !== 1) fail('analyse relancée au lieu de reprise : ' + M.faPosts + ' extractions');
   if (M.taModel !== 'gemini-3.8-flash' || !/flash-lite/.test(M.tbModel) || M.xModel !== 'gemini-3.6-flash' || M.faModel !== 'gemini-3.8-flash' || M.fbModel !== 'gemini-3.6-flash' || !/flash-lite/.test(M.qModel) || M.vModel !== 'gemini-3.8-flash' || M.wModel !== 'gemini-3.6-flash' || !/flash-lite/.test(M.jModel) || M.cModel !== 'gemini-3.8-flash') fail('modèles par étape');
-  if (JSON.stringify(M.taProc) !== JSON.stringify({type:'static', start_offset:'0s', end_offset:'600s'}) || JSON.stringify(M.xProc) !== JSON.stringify({type:'static', start_offset:'125s', end_offset:'220s'})) fail('passages écoutés : ' + JSON.stringify([M.taProc, M.xProc]));
+  // 2.56 : écoute par passages de 5 min ; troisième écoute sur les phrases d'une seule écoute et les silences de plus de 90 s
+  const LS = w => JSON.stringify((M.listen || []).filter(x => x[0] === w).map(x => x.slice(1)));
+  console.log('passages écoutés', LS('ta'), LS('x'));
+  if (LS('ta') !== JSON.stringify([['0s', '300s'], ['300s', '600s']]) || LS('tb') !== LS('ta') || LS('x') !== JSON.stringify([['20s', '300s'], ['310s', '600s']])) fail('passages écoutés : ' + LS('ta') + ' ' + LS('x'));
+  if (M.yModel && !/flash-lite/.test(M.yModel) || !M.yModel || !/flash-lite/.test(M.oModel || '')) fail('traduction et images par le modèle léger ' + JSON.stringify([M.yModel, M.oModel]));
   if (M.seq.indexOf('x') > M.seq.indexOf('fa') || M.seq.indexOf('tb') > M.seq.indexOf('fa')) fail('les fiches doivent attendre la double écoute');
-  const ft = M.faTxt || ''; if (!/L1 \[20\] Saisis le pantalon en bas/.test(ft) || /L0 \[5\]/.test(ft) || /L4 \[200\]/.test(ft) || !/L2 \[130\] Tire la jambe en travers vers la gauche/.test(ft) || !/Leg Drag Basics/.test(ft) || !/ankle → cheville/.test(ft) || /underhook →/.test(ft) || /source": "vu"/.test(M.fbTxt) && false) fail('phrases données aux extractions (sans l\'intro ni la phrase démentie), titre, lexique');
+  const ft = M.faTxt || ''; if (!/L1 \[20\] Saisis le pantalon en bas/.test(ft) || /L0 \[5\]/.test(ft) || !/L5 \[200\]/.test(ft) || !/L2 \[130\] Tire la jambe en travers vers la gauche/.test(ft) || /L3 \[131\]/.test(ft) || !/Leg Drag Basics/.test(ft) || !/ankle → cheville/.test(ft) || /underhook →/.test(ft) || /source": "vu"/.test(M.fbTxt) && false) fail('phrases données aux extractions (sans l\'intro ni la phrase démentie), titre, lexique');
   if (JSON.stringify(M.fbThink) !== JSON.stringify(['high', null]) || JSON.stringify(M.faThink) !== JSON.stringify(['high']) || M.jThink !== 'high' || M.cThink !== 'high') fail('réflexion poussée et repli : ' + JSON.stringify([M.faThink, M.fbThink, M.jThink, M.cThink]));
   if (!M.resRefused || M.vRes || M.wRes || !M.procRefused?.fps || M.procRefused.start_offset !== '34s' || JSON.stringify(M.vClip) !== JSON.stringify({type:'static', start_offset:'34s', end_offset:'336s'}) || M.vQ !== 3 || M.wQ !== 3 || M.leak) fail('passages revus à l\'aveugle : ' + JSON.stringify([M.resRefused, M.procRefused, M.vClip, M.vRes, M.wRes, M.vQ, M.wQ, M.leak]));
   if (M.jD?.length !== 3 || M.jD.some(d => !/attaquant/.test(d.description1) || !/attaquant/.test(d.description2))) fail('comparaison : deux descriptions par détail ' + JSON.stringify(M.jD));
   const RAW = await p.evaluate(async () => { const c = P().courses[0]; const r = await VDB.get(c.id, 'raw'); return r && {n:r.rap.lignes.length, no:r.rap.lignes.filter(x => x.st === 'no').length, vu:r.rap.vu.length, raw:c.raw}; });
-  console.log('source gardée', JSON.stringify(RAW)); if (!RAW || RAW.n !== 6 || RAW.no !== 1 || RAW.vu !== 1 || !RAW.raw) fail('source mot à mot gardée');
+  console.log('source gardée', JSON.stringify(RAW)); if (!RAW || RAW.n !== 9 || RAW.no !== 1 || RAW.vu !== 1 || !RAW.raw) fail('source mot à mot gardée');
   const C = await p.evaluate(() => (P().courses || [])[0]);
   console.log('cours', C && JSON.stringify({chk:C.chk, rel:C.rel, ch:C.ch.map(c => ({n:c.n, t:c.t, det:c.det, doute:c.doute, idee:c.idee, pos:c.pos, grip:c.grip, retire:c.retire}))}));
   if (!C || C.yt !== 'dQw4w9WgXcQ' || C.src !== 'youtube' || C.ch.length !== 3 || C.chk) fail('cours publié');
   else { const [a, d, e] = C.ch, why = (f, t) => (f.retire || []).find(r => r[0] === t)?.[2] || '';
     if (JSON.stringify(a.det) !== JSON.stringify([["Saisis le pantalon tout en bas, près de la cheville", 20], ["Pied sur la hanche", 40, "vu"]]) || a.doute || a.idee !== "Tenir le pantalon" || a.pos) fail('fiche 1');
     if (!/aucune phrase dite/.test(why(a, "Bienvenue dans le cours")) || !/aucune phrase dite/.test(why(a, "Debout face à la garde"))) fail('fiche 1 : intro et ligne sans phrase retirées');
-    if (JSON.stringify(d.det) !== JSON.stringify([["Tire la jambe en travers vers la gauche", 130]]) || JSON.stringify(d.grip) !== JSON.stringify(["Saisis le pantalon"])) fail('fiche 2 : ligne départagée gardée');
-    if (!/une seule des deux extractions/.test(why(d, "Tire avec les deux mains")) || !/aucune phrase dite/.test(why(d, "Garde le coude collé au genou")) || !/aucune phrase dite/.test(why(d, "Contrôle la hanche avec ta main gauche")) || !/inversés/.test(why(d, "Main droite sur le genou"))) fail('fiche 2 : retraits (une seule extraction, phrase démentie, ligne inventée, côté inversé)');
+    // 2.56 : une ligne d'une seule extraction reste ; une phrase d'une seule écoute aussi (non recoupée) ; la phrase démentie (côté opposé) non
+    if (JSON.stringify(d.det) !== JSON.stringify([["Tire la jambe en travers vers la gauche", 130], ["Tire avec les deux mains", 140], ["Garde le coude collé au genou", 200]]) || JSON.stringify(d.grip) !== JSON.stringify(["Saisis le pantalon"])) fail('fiche 2 : lignes gardées');
+    if (!/aucune phrase dite/.test(why(d, "Contrôle la hanche avec ta main gauche")) || !/inversés/.test(why(d, "Main droite sur le genou")) || (d.retire || []).length !== 2) fail('fiche 2 : retraits (ligne inventée, côté inversé)');
     if (JSON.stringify(e.det) !== JSON.stringify([["Hanche contre hanche, poitrine lourde", 310]]) || !/^relecture/.test(why(e, "Genou au sol"))) fail('fiche 3 : relecture critique');
-    const {diag, ...rel0} = C.rel || {}; if (JSON.stringify(rel0) !== JSON.stringify({tr:[5, 6], x2:true, vu:[1, 3], det:4, ret:7, open:0, by:"gemini"}) || JSON.stringify(diag?.t?.[0]) !== JSON.stringify({a:6, b:6, x:2, ok:5, no:1, guard:false, cjk:[0, 0, 0]}) || diag?.e?.[0]?.[1] !== 'done') fail('fiabilité ' + JSON.stringify(C.rel)); }
+    const {diag, ...rel0} = C.rel || {}; if (JSON.stringify(rel0) !== JSON.stringify({tr:[5, 9], x2:true, vu:[1, 3], det:6, ret:5, open:0, by:"gemini"}) || JSON.stringify(diag?.t?.[0]) !== JSON.stringify({a:5, b:5, x:2, u:8, ok:4, no:1, cjk:[0, 0, 0]}) || diag?.e?.[0]?.[1] !== 'done') fail('fiabilité ' + JSON.stringify(C.rel)); }
   const carnet = await p.evaluate(() => JSON.parse(localStorage.getItem('kuzushi.gemerr') || '[]').map(e => e.t)); console.log('carnet', JSON.stringify(carnet));
-  if (carnet.length !== 6 || carnet.includes("Tire avec les deux mains") || !carnet.includes("Contrôle la hanche avec ta main gauche")) fail('carnet d\'erreurs');
+  if (carnet.length !== 5 || carnet.includes("Tire avec les deux mains") || !carnet.includes("Contrôle la hanche avec ta main gauche")) fail('carnet d\'erreurs');
   if (!/Contrôle la hanche avec ta main gauche/.test(await p.evaluate(() => gPromptE({tr:[]}, true)))) fail('carnet renvoyé à Gemini');
   // comparaison des deux écoutes : ce qui ne doit pas jeter de phrases justes
   const CMP = await p.evaluate(() => { const l = (s, dit) => ({s, dit, fr:dit});
@@ -146,20 +155,20 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   if (JSON.stringify(CMP.rel) !== '[1210,1500,1790]') fail('secondes comptées depuis le début du passage, recalées');
   if (CMP.sousTitres !== 'nananananana' || CMP.vide !== 'nananananana') fail('écoute en sous-titres chinois ou vide : pas un démenti');
   if (CMP.decale !== 'okokokokokok') fail('secondes décalées entre modèles');
-  if (CMP.cote !== false) fail('côté opposé au même instant : démenti');
-  if (CMP.garde !== 'nananananana+garde') fail('garde-fou quand presque rien ne concorde');
+  if (CMP.cote !== 'cote') fail('côté opposé au même instant : démenti');
+  if (CMP.garde !== 'na'.repeat(12)) fail('écoutes qui ne concordent pas : rien n\'est jeté, tout est gardé « non recoupé »');
   // cours long : extraction par passages de 20 min, chacun avec ses phrases
   const LONG = await p.evaluate(() => { const tr = [10, 1700, 1850, 3500, 3700].map((s, i) => ({id:"L" + i, s, dit:"x", fr:"Phrase " + s, ens:true, st:"ok"})), J = {tr, dur:4007, eN:4};
     return [0, 1, 2, 3].map(k => { const t = gPromptE(J, true, k); return [(t.match(/Le passage va de (\d+) s à (\d+) s/) || []).slice(1).join('-'), (t.match(/Phrase \d+/g) || []).join(',')]; }); });
   console.log('passages', JSON.stringify(LONG)); if (JSON.stringify(LONG) !== JSON.stringify([["0-1200", "Phrase 10"], ["1200-2400", "Phrase 1700,Phrase 1850"], ["2400-3600", "Phrase 3500"], ["3600-4007", "Phrase 3700"]])) fail('extraction par passages');
   await p.evaluate(id => go("ecole", "video:" + id), C.id); await p.waitForTimeout(400);
   const relT = await p.evaluate(() => document.querySelector('.v-rel')?.textContent || ''); console.log('fiabilité affichée', relT);
-  if (!/83 % des phrases confirmées par deux écoutes/.test(relT) || !/1 détail visuel confirmé deux fois sur 3/.test(relT)) fail('fiabilité affichée');
+  if (!/56 % des phrases confirmées par deux écoutes/.test(relT) || !/la plus complète gardée/.test(relT) || !/1 détail visuel confirmé deux fois sur 3/.test(relT)) fail('fiabilité affichée');
   await p.click('details.v-about > summary'); await p.waitForTimeout(200); // 2.52 : la fiabilité est repliée dans « À propos de l'analyse »
-  await p.click('.v-diag summary'); await p.waitForTimeout(200); const dg = await p.textContent('.v-diag'); console.log('détails', dg.replace(/\s+/g, ' ').slice(0, 300)); if (!/Écoute 0:00 : 6 phrases \(autre écoute 6, départage 2\) · 5 concordent, 1 non/.test(dg) || !/Fiches dès 0:00 : faites/.test(dg)) fail('détails de l\'analyse');
+  await p.click('.v-diag summary'); await p.waitForTimeout(200); const dg = await p.textContent('.v-diag'); console.log('détails', dg.replace(/\s+/g, ' ').slice(0, 300)); if (!/Écoute 0:00 : 5 phrases \(autre écoute 5, troisième 2\) · 8 en tout · 4 confirmées, 1 démenties/.test(dg) || !/Fiches dès 0:00 : faites/.test(dg)) fail('détails de l\'analyse');
   await shot({path:OUT + '6-cours.png'});
   await p.evaluate(id => go("ecole", `fiche:${id}:1`), C.id); await p.waitForTimeout(500);
-  await p.click('.fk-ret summary'); await p.waitForTimeout(200); if (!/Retiré par la vérification \(4\)/.test(await p.textContent('.fk-ret'))) fail('lignes retirées en bas de la fiche');
+  await p.click('.fk-ret summary'); await p.waitForTimeout(200); if (!/Retiré par la vérification \(2\)/.test(await p.textContent('.fk-ret'))) fail('lignes retirées en bas de la fiche');
   await shot({path:OUT + '5-retire.png'}, '.fk-ret'); await ov('fiche vérifiée');
   if (await p.evaluate(() => qzPool("cours", P().courses[0].id).length) !== 3) fail('quiz rouvert après la vérification');
   const src = await p.evaluate(async id => { await srcSheet(id, 1); await new Promise(ok => setTimeout(ok, 300)); return document.querySelector('.sheet')?.innerText || ''; }, C.id); console.log('source fiche 2', src.replace(/\n/g, ' | ').slice(0, 400)); await p.evaluate(() => closeSheet());
@@ -182,7 +191,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   const before = M.posts, seq0 = M.seq.length; M.gets.fa = 0;
   await p.evaluate(() => { gState.err = null; const tr = [[5, "Welcome", "Bienvenue", false], [20, "Grab the pants low, near the ankle", "Saisis le pantalon en bas, près de la cheville"], [130, "Drag the leg across to the left", "Tire la jambe en travers vers la gauche"], [140, "Pull with both hands", "Tire avec les deux mains"], [200, "Keep your elbow tight", "Garde le coude collé au genou"], [310, "Hip to hip, chest heavy", "Hanche contre hanche, poitrine lourde"]]
       .map(([s, dit, fr, e], i) => ({id:"L" + i, s, dit, fr, ens:e !== false, st:i === 4 ? "no" : "ok"}));
-    gSave({url:"https://www.youtube.com/watch?v=dQw4w9WgXcQ", yt:"dQw4w9WgXcQ", at:Date.now(), pv:3, dur:600, probed:true, tN:1, tr, trN:{ok:5, all:6}, mods:{a:"gemini-3.8-flash", lite:"gemini-3.5-flash-lite", b:"gemini-3.6-flash"},
+    gSave({url:"https://www.youtube.com/watch?v=dQw4w9WgXcQ", yt:"dQw4w9WgXcQ", at:Date.now(), pv:4, dur:600, probed:true, tN:1, tr, trN:{ok:5, all:6}, mods:{a:"gemini-3.8-flash", lite:"gemini-3.5-flash-lite", b:"gemini-3.6-flash"},
       req:{ta0:{st:"done"}, tb0:{st:"done"}, x0:{st:"done"}, fa:{st:"err", msg:"Google n'a pas pu traiter cette partie"}, fb:{st:"done"}}, fb:{ch:[]}}); gRun(); });
   await p.waitForFunction(() => !gJob(), null, {timeout:90000}).catch(async () => fail('reprise de l\'analyse de l\'iPhone : ' + JSON.stringify(await p.evaluate(() => ({j:gJob()?.req, err:gState.err}))).slice(0, 800)));
   const seq1 = M.seq.slice(seq0); console.log('reprise iPhone', seq1.join(' '), JSON.stringify(await p.evaluate(() => P().courses[0]?.rel)));

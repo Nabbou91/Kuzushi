@@ -1,0 +1,16 @@
+{
+  "name": "tako-transcribe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tako : transcription mot à mot d'un fichier vidéo sur l'iPhone (SpeechAnalyzer, iOS 26), sans internet.",
+  "main": "index.js",
+  "files": ["ios/Sources", "Package.swift", "index.js"],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=8.0.0"
+  }
+}
