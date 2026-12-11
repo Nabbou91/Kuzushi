@@ -50,6 +50,20 @@ function render(){
   if (typeof wakeSync === "function") wakeSync();
   if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
+  navBackSync();
+}
+/* 2.56.1 : le bouton retour reste à portée de pouce. Dès que le lien « ‹ … » du haut de l'écran sort de la vue (on a défilé),
+   un bouton flottant le remplace en haut à gauche (sous la vidéo quand une fiche joue son extrait). */
+function navBackSync(){
+  let nb = document.getElementById("navback");
+  if (!nb) { nb = document.createElement("button"); nb.id = "navback"; nb.type = "button"; nb.hidden = true; document.body.appendChild(nb);
+    nb.addEventListener("click", () => { const b = view()?.querySelector(".back"); if (b) { NAV.hint = "pop"; b.click(); } }); }
+  navBackSync.io?.disconnect(); nb.classList.remove("on");
+  const b = view()?.querySelector(".back"); if (!b || typeof IntersectionObserver !== "function") { nb.hidden = true; return; }
+  nb.hidden = false; nb.innerHTML = `${I.back}<span>${esc(b.textContent.trim())}</span>`; nb.setAttribute("aria-label", "Revenir : " + b.textContent.trim());
+  const top = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;
+  navBackSync.io = new IntersectionObserver(([en]) => nb.classList.toggle("on", !en.isIntersecting && en.boundingClientRect.top < innerHeight / 2), {root:$("#scroller") || null, rootMargin:`-${Math.round(top() + (document.body.classList.contains("studying") ? document.getElementById("vstudy")?.offsetHeight || 0 : 0))}px 0px 0px 0px`});
+  navBackSync.io.observe(b);
 }
 function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); toTop(); enterFx(tabChange); }
 /* Barre d'onglets : chaque onglet garde l'écran et la position où on l'a laissé. Retoucher l'onglet ouvert ramène à son accueil. */

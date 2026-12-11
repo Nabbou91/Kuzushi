@@ -9,11 +9,14 @@ const myCourses = () => P().courses || [];
    retirer la copie fait revenir l'original. Reconstruit seulement quand la liste change (elle est remplacée à chaque
    écriture) : les objets gardent leur identité entre deux appels. */
 function vSync(){
-  const C = P().courses || null; if (vSync.ref === C && vSync.done) return; vSync.ref = C; vSync.done = true;
-  const orig = vSync.orig ||= {};
+  const C = P().courses || null, H = (P().vhide || []).join(","); if (vSync.ref === C && vSync.h === H && vSync.done) return; vSync.ref = C; vSync.h = H; vSync.done = true;
+  const orig = vSync.orig ||= {}, gone = vSync.gone ||= {};
+  /* 2.56.1 : un cours livré avec l'app peut être retiré (masqué) ; il revient si tu le rétablis */
+  Object.keys(gone).forEach(id => { if (!VIDEOS.some(x => x.id === id)) VIDEOS.push(gone[id]); delete gone[id]; });
   for (let i = VIDEOS.length - 1; i >= 0; i--) if (VIDEOS[i].local) { const o = orig[VIDEOS[i].id]; if (o) VIDEOS[i] = o; else VIDEOS.splice(i, 1); }
   myCourses().forEach(c => { const i = VIDEOS.findIndex(v => v.id === c.id), x = {...c, local:true};
     if (i >= 0) { if (!VIDEOS[i].local) orig[c.id] = VIDEOS[i]; x.over = !!orig[c.id]; VIDEOS[i] = x; } else VIDEOS.push(x); });
+  const hide = new Set(P().vhide || []); for (let i = VIDEOS.length - 1; i >= 0; i--) if (hide.has(VIDEOS[i].id)) { gone[VIDEOS[i].id] = VIDEOS[i].local ? orig[VIDEOS[i].id] || VIDEOS[i] : VIDEOS[i]; VIDEOS.splice(i, 1); }
   vSnap();
 }
 /* Cours livrés avec l'app : quand une mise à jour en change les fiches (meilleures fiches pour tout le monde), la progression
@@ -29,7 +32,7 @@ function vSnap(){
    notes, statuts, révisions et résultats « à tester » suivent le moment de la vidéo, même si la fiche change de nom. */
 function courseSave(c, prev){
   if (prev) ficheMigrate(prev, c);
-  const {valide, local, over, ...clean} = c;
+  const {valide, local, over, ...clean} = c; if (P().vhide?.includes(c.id)) P().vhide = P().vhide.filter(x => x !== c.id); /* un cours retiré qui revient (réimport) */
   P().courses = [...myCourses().filter(x => x.id !== c.id), {...clean, added:clean.added || today(), edited:prev ? today() : clean.edited}]; persist(); vSync();
 }
 /* Pour chaque ancienne fiche : la nouvelle qui couvre son début (sinon la plus proche) reçoit ses données, si elle n'en a pas. */
@@ -117,6 +120,18 @@ async function courseShare(id){
   try { const file = new File([blob], name, {type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file], title:v.n}).catch(() => {}); return; } } catch {}
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
+/* 2.56.1 : retirer un cours (le tien, ou un cours livré avec l'app) ou une fiche, de partout, avec « Annuler » */
+function courseRemove(id){ const v = vidOf(id); if (!v) return;
+  const before = {c:JSON.stringify(myCourses()), h:[...(P().vhide || [])]}, builtIn = !v.local || v.over;
+  P().courses = myCourses().filter(c => c.id !== id); if (builtIn) P().vhide = [...new Set([...(P().vhide || []), id])];
+  persist(); vSync(); if (state.tab === "ecole" && String(state.sub || "").includes(id)) go("ecole", null); else render();
+  toast(`« ${v.n} » retiré.`, "Annuler", () => { P().courses = JSON.parse(before.c); P().vhide = before.h; persist(); vSync(); render(); }, 7000); }
+function ficheRemove(id, i){ const v = vidOf(id); if (!v || !v.ch[i]) return; if (v.ch.length < 2) return courseRemove(id);
+  const before = JSON.stringify(myCourses()), n = v.ch[i].n, {local, over, ...base} = v;
+  courseSave({...base, ch:v.ch.filter((c, j) => j !== i)}, null);
+  if (String(state.sub || "").startsWith(`fiche:${id}:`)) go("ecole", "video:" + id); else render();
+  toast(`Fiche « ${n} » supprimée.`, "Annuler", () => { P().courses = JSON.parse(before); persist(); vSync(); render(); }, 7000); }
+function courseUnhide(){ P().vhide = []; persist(); vSync(); render(); toast("Cours rétablis."); }
 function courseDelete(id){ const over = vidOf(id)?.over; P().courses = myCourses().filter(c => c.id !== id); persist(); vSync();
   if (over) { go("ecole", "video:" + id); toast("Fiches d'origine rétablies."); } else { go("ecole", null); toast("Cours retiré. Tes notes et statuts sont gardés s'il revient."); } }
 

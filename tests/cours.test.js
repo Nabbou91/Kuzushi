@@ -54,7 +54,7 @@ const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test
   console.log('partage', shared && JSON.stringify({valide:shared.valide, n:shared.n, ch:shared.ch.length, video:'blob' in shared || 'file' in shared}));
   if (!shared || !shared.valide || shared.ch.length !== 2) fail('fichier partagé');
   // retrait, puis réimport du fichier partagé : direct, sans validation, notes retrouvées
-  await p.click('[data-act="c-del-ask"]'); await p.click('[data-act="c-del"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="c-del-ask"]'); await p.click('[data-act="c-rm"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => (P().courses || []).length)) fail('retrait du cours');
   if (await p.locator('.vch, .list').filter({hasText:'Demi-garde moderne'}).count()) fail('cours encore listé');
   require('fs').writeFileSync(__dirname + '/shots/cours-partage.json', JSON.stringify(shared));

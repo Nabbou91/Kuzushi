@@ -1460,3 +1460,21 @@ body.bg-on .sheet{box-shadow:0 48px 0 0 var(--pop)}
 .g-fst.bad{color:var(--warn-ink)}
 /* 2.56 : ce que l'analyse n'a pas pu faire se voit sur le cours */
 .note .linkbtn,.alert .linkbtn{font-size:inherit;color:inherit}
+
+/* 2.56.1 : cartes qu'on glisse vers la gauche pour supprimer (cours, fiches) */
+.sw:has(>.swc){border-radius:var(--r-card)}
+.sw>.swc{position:relative;z-index:1;transition:transform .25s var(--ease);touch-action:pan-y;margin:0}
+.sw.open>.swc{transform:translateX(-96px)}
+.sw.drag>.swc{transition:none}
+.fk-rm{display:block;margin:14px auto 4px;color:var(--warn-ink)}
+
+/* 2.56.1 : bouton retour flottant, en haut à gauche, quand le lien du haut est sorti de la vue */
+#navback{position:fixed;z-index:26;top:calc(var(--safe-t) + 8px);left:max(10px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:2px;max-width:min(60vw,260px);height:40px;padding:0 14px 0 8px;border:0;border-radius:999px;
+  background:color-mix(in srgb,var(--s1) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 6px 20px -8px rgba(10,14,30,.35),0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent);
+  color:var(--c-t);font:600 16px var(--t);opacity:0;transform:translateY(-8px) scale(.96);pointer-events:none;transition:opacity .2s ease,transform .25s var(--ease)}
+#navback span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#navback svg{width:22px;height:22px;flex:none}
+#navback.on{opacity:1;transform:none;pointer-events:auto}
+body.studying:not(.vs-wide) #navback{top:calc(var(--vs-h,0px) + 8px)}
+body.vs-wide #navback,body.peeking #navback{display:none}
+@media (prefers-reduced-motion:reduce){#navback{transition:none}}

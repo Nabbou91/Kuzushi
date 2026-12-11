@@ -371,6 +371,8 @@ function delItem(type, id){
   if (type === "sess") { const s = S(id); if (!s) return; const snap = removeSession(id); if (state.sub === id) { state.sub = null; state.mode = null; state.tab = "seances"; }
     render(); toast(`« ${s.name} » supprimée.`, "Annuler", () => { restoreSession(snap); render(); }); }
   else if (type === "tech") { const i = DB.techs.findIndex(t => t.id === id); if (i < 0) return; const t = DB.techs.splice(i, 1)[0]; persist(); render(); toast(`« ${t.n} » supprimée.`, "Annuler", () => { DB.techs.splice(i, 0, t); persist(); render(); }); }
+  else if (type === "course") courseRemove(id);
+  else if (type === "fiche") { const j = id.lastIndexOf(":"); ficheRemove(id.slice(0, j), +id.slice(j + 1)); }
   else if (type === "pain") { const i = DB.pains.findIndex(p => p.id === id); if (i < 0) return; const p = DB.pains.splice(i, 1)[0]; state.draft = {}; persist(); render(); toast("Douleur supprimée.", "Annuler", () => { DB.pains.splice(i, 0, p); persist(); render(); }); }
 }
 /* Glisser une ligne vers la gauche fait apparaître « Supprimer ». */
@@ -378,8 +380,8 @@ const swp = {el:null, x:0, y:0, dx:0, on:false, moved:false};
 function swipeStart(e){ const el = e.target.closest(".sw"); document.querySelectorAll(".sw.open").forEach(o => { if (o !== el) o.classList.remove("open"); }); if (!el) return; const t = e.touches[0]; Object.assign(swp, {el, x:t.clientX, y:t.clientY, dx:0, on:false, moved:false, base:el.classList.contains("open") ? -96 : 0}); }
 function swipeMove(e){ if (!swp.el) return; const t = e.touches[0], dx = t.clientX - swp.x, dy = t.clientY - swp.y;
   if (!swp.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) { swp.on = true; swp.el.classList.add("drag"); } else if (Math.abs(dy) > 10) { swp.el = null; return; } else return; }
-  swp.moved = true; swp.dx = clamp(swp.base + dx, -130, 0); swp.el.querySelector(":scope > .li").style.transform = `translateX(${swp.dx}px)`; }
-function swipeEnd(){ if (!swp.el) return; const el = swp.el; el.classList.remove("drag"); el.querySelector(":scope > .li").style.transform = ""; if (swp.on) { el.classList.toggle("open", swp.dx < -48); swp.block = Date.now(); } swp.el = null; }
+  swp.moved = true; swp.dx = clamp(swp.base + dx, -130, 0); swp.el.querySelector(":scope > .li, :scope > .swc").style.transform = `translateX(${swp.dx}px)`; }
+function swipeEnd(){ if (!swp.el) return; const el = swp.el; el.classList.remove("drag"); el.querySelector(":scope > .li, :scope > .swc").style.transform = ""; if (swp.on) { el.classList.toggle("open", swp.dx < -48); swp.block = Date.now(); } swp.el = null; }
 /* Retour au toucher, comme sur iOS : le bouton s'éclaire après un court instant (rien ne s'allume pendant un défilement),
    et un toucher bref clignote quand même. */
 const PRS = {el:null, t:0, x:0, y:0};
@@ -400,15 +402,15 @@ function shEnd(){ const sh = SHD.el; SHD.el = null; if (!sh || !SHD.on) return; 
   sh.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
   if (SHD.dy > 110 || (v > .5 && SHD.dy > 30)) { sh.style.transform = "translateY(110%)"; setTimeout(closeSheet, 190); } else sh.style.transform = ""; }
 const EDG = {b:null, x:0, y:0, dx:0, on:false};
-function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 24 || e.touches.length > 1 || !standalone() || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast")) return;
+function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast")) return;
   if (document.body.classList.contains("studying") && innerWidth > innerHeight) return;
-  const b = view()?.querySelector(".back"); if (!b) return; Object.assign(EDG, {b, x:t.clientX, y:t.clientY, dx:0, on:false}); }
+  const b = view()?.querySelector(".back"); if (!b) return; Object.assign(EDG, {b, x:t.clientX, y:t.clientY, dx:0, on:false, t:Date.now()}); }
 function edgeMove(e){ if (!EDG.b) return; const t = e.touches[0], dx = t.clientX - EDG.x, dy = t.clientY - EDG.y;
-  if (!EDG.on) { if (dx > 10 && dx > Math.abs(dy) * 1.5) { EDG.on = true; prsOff(); view().style.transition = "none"; } else if (Math.abs(dy) > 10 || dx < -10) { EDG.b = null; return; } else return; }
+  if (!EDG.on) { if (dx > 8 && dx > Math.abs(dy) * 1.2) { EDG.on = true; prsOff(); swp.el = null; view().style.transition = "none"; } else if (Math.abs(dy) > 10 || dx < -10) { EDG.b = null; return; } else return; }
   EDG.dx = Math.max(0, dx); view().style.transform = `translateX(${Math.round(EDG.dx)}px)`; }
 function edgeEnd(){ const b = EDG.b, v = view(); EDG.b = null; if (!b || !EDG.on || !v) return;
   v.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1)";
-  if (EDG.dx > 90) { v.style.transform = "translateX(100%)"; setTimeout(() => { v.style.transition = v.style.transform = ""; swp.block = 0; b.click(); }, 180); }
+  if (EDG.dx > 70 || EDG.dx > 50 && EDG.dx / Math.max(1, Date.now() - EDG.t) > .5) { v.style.transform = "translateX(100%)"; setTimeout(() => { v.style.transition = v.style.transform = ""; swp.block = 0; b.click(); }, 180); }
   else { v.style.transform = ""; setTimeout(() => { v.style.transition = ""; }, 220); } }
 
 /* ============================== ACTIONS ============================== */
@@ -517,9 +519,12 @@ function onClick(e){
     case "c-pub": coursePublish(courseFromImport()); break;
     case "c-cancel": state.cimp = null; go("ecole", null); break;
     case "c-share": courseShare(k); break;
-    case "c-del-ask": if (vidOf(k)?.over) { openSheet(`<h2>Revenir aux fiches d'origine ?</h2><p class="small">Tes corrections de ce cours disparaissent. Tes notes, statuts et révisions restent.</p><button class="btn block" style="margin-top:12px" data-act="c-del" data-k="${esc(k)}">Revenir aux fiches d'origine</button>`); break; }
-      openSheet(`<h2>Retirer ce cours ?</h2><p class="small">Les fiches disparaissent de ce téléphone. Tes notes, statuts et révisions sont gardés, et reviennent si tu réimportes le cours. La vidéo reste sur le téléphone jusqu'à ce que tu la retires.</p><button class="btn block" style="margin-top:12px" data-act="c-del" data-k="${esc(k)}">Retirer le cours</button>`); break;
+    case "c-del-ask": { const cv = vidOf(k); openSheet(`<h2>Supprimer ce cours ?</h2><p class="small">Ses fiches disparaissent de l'app. Tes notes, statuts et révisions sont gardés : ils reviennent si le cours revient. La vidéo reste sur le téléphone jusqu'à ce que tu la retires.</p><button class="btn block" style="margin-top:12px" data-act="c-rm" data-k="${esc(k)}">${I.trash}Supprimer le cours</button>${cv?.over ? `<button class="btn block line" style="margin-top:8px" data-act="c-del" data-k="${esc(k)}">Seulement revenir aux fiches d'origine</button>` : ""}`); break; }
     case "c-del": closeSheet(); courseDelete(k); break;
+    case "c-rm": closeSheet(); courseRemove(k); break;
+    case "c-unhide": courseUnhide(); break;
+    case "fk-rm-ask": { const fv = vidOf(k); openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">${fv?.ch.length < 2 ? "C'est la dernière fiche du cours : le cours entier sera retiré. " : ""}Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="fk-rm" data-k="${esc(k)}" data-v="${esc(v)}">${I.trash}Supprimer</button>`); break; }
+    case "fk-rm": closeSheet(); ficheRemove(k, +v); break;
     case "rv-show": case "rv-grade": revAct(a, v); break;
     case "rev-again": state.qz = null; go("ecole", "revision"); break;
     case "troph": { const t = TROPHS.find(x => x[0] === k), g = trophGot()[k]; if (t) toast(g ? `« ${t[1]} » : ${t[2]}. Gagné le ${fmtDate(g, {day:"numeric", month:"long"})}.` : `À gagner : ${t[2]}.`); break; }
