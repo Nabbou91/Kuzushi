@@ -215,13 +215,15 @@ async function gUpload(blob, name, say){
   gSave({...gJob(), up:{...up, done:true}});
   for (let n = 0; f.state && f.state !== "ACTIVE" && n < 200; n++) { if (f.state === "FAILED") throw new GemErr("Google n'a pas pu lire ce fichier vidéo (format ?). Essaie un MP4.", "fail");
     gSave({...gJob(), prep:Date.now()}); say(""); await new Promise(ok => setTimeout(ok, 4000)); f = await gFetch(GFILES + f.name); }
-  return {uri:f.uri, mime:f.mimeType || mime};
+  /* 2.56.4 : la durée que Google a lue dans le fichier (plus sûre que celle du lecteur, qu'un fichier mal écrit peut tromper) */
+  const gd = parseFloat(String(f.videoMetadata?.videoDuration || "").replace(/s$/, ""));
+  return {uri:f.uri, mime:f.mimeType || mime, dur:gd > 0 ? Math.round(gd) : null};
 }
 async function gVideo(say){
   let J = gJob(); if (J.yt) return {type:"video", uri:J.url};
   if (!J.fileUri || Date.now() - (J.fileAt || 0) > 46 * 3600e3) {
     const blob = await vBlob(J.fid); if (!blob) throw new GemErr("Le fichier vidéo n'est plus sur ce téléphone. Recommence l'ajout du cours.", "fail");
-    const f = await gUpload(blob, J.name || "cours", say); J = {...gJob(), fileUri:f.uri, mime:f.mime, fileAt:Date.now()}; gSave(J);
+    const f = await gUpload(blob, J.name || "cours", say); J = {...gJob(), fileUri:f.uri, mime:f.mime, fileAt:Date.now(), ...(f.dur ? {gdur:f.dur} : {})}; gSave(J);
   }
   return {type:"video", uri:J.fileUri, mime_type:J.mime || "video/mp4"};
 }
@@ -377,7 +379,7 @@ function gAssemble(J){
   const KK = [...new Set([...Object.keys(J.fa || {}), ...Object.keys(J.fb || {})])].map(Number).sort((a, b) => a - b);
   const SRC = Object.fromEntries(KK.map(k => { const A = J.fa?.[k], B = J.fb?.[k], sa = A ? score(A) : -1, sb = B ? score(B) : -1; return [k, sb > sa * 1.15 ? B : A || B]; }).filter(([, o]) => o));
   const K = Object.keys(SRC).map(Number).sort((a, b) => a - b); if (!K.length) return {err:"vide"};
-  const fa = J.fa?.[Object.keys(J.fa || {}).map(Number).sort((a, b) => a - b)[0]] || SRC[K[0]], dur = J.dur || +fa.dur || 0;
+  const fa = J.fa?.[Object.keys(J.fa || {}).map(Number).sort((a, b) => a - b)[0]] || SRC[K[0]], dur = J.dur || Math.max(0, ...(J.tr || []).map(x => x.s)) + 30; /* 2.56.4 : jamais la durée « estimée » par Gemini */
   const termes = [...new Map(KK.flatMap(k => [...gArr(J.fa?.[k]?.termes), ...gArr(J.fb?.[k]?.termes)]).filter(x => x?.terme).map(x => [String(x.terme).toLowerCase(), x])).values()].map(x => { const L = typeof lexOf === "function" && lexOf(x.terme); return L ? {...x, fr:L[3]} : x; });
   let dropped = 0;
   const ch = K.flatMap(k => gArr(SRC[k].ch).map(f => ({...f, _k:k}))).map((f, fi) => {
@@ -438,7 +440,11 @@ async function gRun(){
     gSave(J);
     if (J.fid && !J.fileUri) await gVideo(gSay);
     if (J.fid && (!J.ap || J.ap.st === "no" && ["web", "app"].includes(J.ap.why) && TRP() && !J.tr)) await gIphone();
-    if (!J.dur && !gJob().probed) { gSay("Mesure de la durée de la vidéo…"); const d = await gProbeDur(gJob()); gSave({...gJob(), dur:d || null, probed:true, ...(gJob().fid && !gJob().meta ? {meta:{title:gJob().name || ""}} : {})}); }
+    if (!J.dur && !gJob().probed) { gSay("Mesure de la durée de la vidéo…"); const d0 = await gProbeDur(gJob()), d = d0 && d0 < 6 * 3600 ? d0 : null; gSave({...gJob(), dur:gJob().gdur || d || null, pdur:d0 || null, probed:true, ...(gJob().fid && !gJob().meta ? {meta:{title:gJob().name || ""}} : {})}); }
+    /* 2.56.4 : durée du lecteur et durée lue par Google en désaccord : celle de Google fait foi. Si l'écoute avait déjà été découpée
+       sur une mauvaise durée (passages après la fin de la vidéo, où Gemini invente), elle est refaite. */
+    { const K = gJob(); if (K?.gdur && (!K.dur || Math.abs(K.dur - K.gdur) > Math.max(20, K.gdur * .03))) {
+      const fix = {...K, dur:K.gdur, durFix:K.dur || null}; if (!K.tr && K.tN) { delete fix.tN; delete fix.tx; fix.req = Object.fromEntries(Object.entries(K.req || {}).filter(([k]) => !/^(t[ab]|x|y|o)\d+$/.test(k))); } gSave(fix); } }
     for (;;) {
       J = gJob(); if (!J) return;
       if (J.fid && !J.ap && !J.tr && J.fileUri) { await gIphone(); continue; } /* « Réessayer avec l'iPhone » pendant l'écoute */
@@ -602,7 +608,7 @@ function gMirror(J){ if (J.miroir) return true; const V = Object.values(J.chk?.V
 function gFinish(){
   const J = gJob(), v = vidOf(J.cid), ch = gBuild(J, true);
   const n = a => ch.reduce((s, f) => s + (f[a]?.length || 0), 0), mir = gMirror(J), vu = J.chk.items.filter(x => { const v = J.chk.V[x.id]; return v && (v.v === "ok" || v.v === "cote" && mir) && ch[x.fi]?.det.some(d => d[0] === x.texte && d[1] === x.s); }).length;
-  const rel = {tr:[J.trN?.ok || 0, J.trN?.all || 0], x2:!!J.x2, vu:[vu, J.chk.items.length], det:n("det"), ret:n("retire"), open:n("doute"), by:J.byCl ? "claude" : "gemini", ...(J.clErr ? {clErr:J.clErr} : {}), ...(J.holes?.length ? {holes:J.holes} : {}), diag:{t:J.tst || {}, e:J.exd || []}};
+  const rel = {tr:[J.trN?.ok || 0, J.trN?.all || 0], x2:!!J.x2, vu:[vu, J.chk.items.length], det:n("det"), ret:n("retire"), open:n("doute"), by:J.byCl ? "claude" : "gemini", ...(J.clErr ? {clErr:J.clErr} : {}), ...(J.holes?.length ? {holes:J.holes} : {}), diag:{t:J.tst || {}, e:J.exd || [], dur:[J.dur || null, J.pdur || null, J.gdur || null]}};
   gErrsAdd(ch.flatMap(f => (f.retire || []).filter(r => !/pas visible|hors de la vidéo|une seule/.test(r[2])).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
   gSave(null); gState.busy = false;
   if (v) { const {local, over, chk, ...base} = v; courseSave({...base, rel, ch:JSON.stringify(v.ch) === J.pubCh ? ch : v.ch}, v); }

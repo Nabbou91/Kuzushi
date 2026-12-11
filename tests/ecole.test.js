@@ -21,8 +21,8 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
     if (u.includes('/upload/v1beta/files')) { M.start++; M.size = +r.headers()['x-goog-upload-header-content-length']; return json({}, 200, {'x-goog-upload-url':'https://generativelanguage.googleapis.com/upload-session/abc'}); }
     if (u.includes('/upload-session/') && M.failAt === +r.headers()['x-goog-upload-offset']) { M.fails = (M.fails || 0) + 1; return route.abort(); }
     if (u.includes('/upload-session/')) { M.chunks.push([+r.headers()['x-goog-upload-offset'], r.headers()['x-goog-upload-command'], r.postDataBuffer()?.length]);
-      return json(/finalize/.test(r.headers()['x-goog-upload-command']) ? {file:{name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'PROCESSING', mimeType:'video/webm'}} : {}); }
-    if (u.endsWith('/v1beta/files/abc')) return json({name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'ACTIVE', mimeType:'video/webm'});
+      return json(/finalize/.test(r.headers()['x-goog-upload-command']) ? {file:{name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'PROCESSING', mimeType:'video/webm', videoMetadata:{videoDuration:'61.4s'}}} : {}); }
+    if (u.endsWith('/v1beta/files/abc')) return json({name:'files/abc', uri:'https://generativelanguage.googleapis.com/v1beta/files/abc', state:'ACTIVE', mimeType:'video/webm', videoMetadata:{videoDuration:'61.4s'}});
     if (r.method() === 'POST') { const body = JSON.parse(r.postData()), v = body.input[0], txt = body.input.find(x => x.type === 'text').text; if (v.type === 'video') M.uri = v.uri;
       /* Vérification à l'aveugle : tout est confirmé, les fiches restent telles quelles */
       const ids = m => { const i = txt.indexOf(m); if (i < 0) return []; const t = txt.slice(i + m.length), e = t.indexOf('\nPoints : '); return JSON.parse(e < 0 ? t : t.slice(0, e)).map(x => x.id); };
@@ -70,6 +70,8 @@ const COURSE = {n:"Garde papillon", a:"Coach B", dur:60, lang:"chinois", disc:"n
   const size = fs.statSync(__dirname + '/clip-test.webm').size;
   console.log('fichier', JSON.stringify({id:C.c.id, src:C.c.src, disc:C.c.disc, termes:C.c.termes, chunks:M.chunks, size, vid:C.vid, raw:C.raw, uri:M.uri}));
   if (C.c.src !== 'file' || !C.vid || !C.raw || M.uri !== 'https://generativelanguage.googleapis.com/v1beta/files/abc') fail('cours depuis un fichier');
+  // 2.56.4 : la durée lue par Google fait foi (le lecteur du téléphone peut se tromper sur un fichier mal écrit)
+  console.log('durée', JSON.stringify({dur:C.c.dur, diag:C.c.rel?.diag?.dur})); if (C.c.dur !== 61 || C.c.rel?.diag?.dur?.[2] !== 61) fail('durée lue par Google ' + JSON.stringify({dur:C.c.dur, diag:C.c.rel?.diag?.dur}));
   if (M.start !== 1) fail('envoi reparti du début au lieu de reprendre : ' + M.start + ' démarrages');
   console.log('extractions', JSON.stringify(M.ex)); if (!M.ex.some(x => x[4] === 'libre') || JSON.stringify(M.ex.filter(x => x[0] === 'gemini-3.8-flash').map(x => x.slice(1))) !== JSON.stringify([['video', 'low', 'high', 'format'], ['video', 'low', null, 'format'], ['texte', null, 'high', 'format'], ['texte', null, null, 'libre']])) fail('nouveaux essais, autrement, jusqu\'au format libre');
   if (M.size !== size || M.chunks.length < 2 || M.chunks.reduce((a, c) => a + c[2], 0) !== size || !/finalize/.test(M.chunks.at(-1)[1]) || M.chunks.some((c, i) => i && c[0] !== M.chunks.slice(0, i).reduce((a, d) => a + d[2], 0))) fail('envoi par morceaux');
