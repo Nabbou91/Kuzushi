@@ -46,7 +46,7 @@ function render(){
   if (pk && pk !== nk) navFx(pk, nk);
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
-  if (typeof trophCheck === "function" && !state.sub && ["jour", "profil"].includes(t)) setTimeout(() => trophCheck(), 600);
+  if (typeof trophCheck === "function" && !state.sub && ["jour", "profil"].includes(t)) setTimeout(() => { if (!state.sub && !$("#scrim") && ["jour", "profil"].includes(state.tab)) trophCheck(); }, 600);
   if (typeof wakeSync === "function") wakeSync();
   if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
@@ -157,7 +157,7 @@ function installCard(){
   return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Tako sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
 /* Cartes d'Aujourd'hui que l'on peut masquer (le bilan du matin et la séance restent toujours) */
-const JOUR_CARDS = [["yagura","Yagura","Ce que la tour a réglé aujourd'hui"],["kcal","Calories du jour","Et la question du soir sur les repas"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Nutrition"],["claude","Demander à l'assistant","Aussi dans chaque séance"]];
+const JOUR_CARDS = [["yagura","Yagura","Ce que la tour a réglé aujourd'hui"],["kcal","Calories du jour","Et la question du soir sur les repas"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Corps"],["claude","Demander à l'assistant","Aussi dans chaque séance"]];
 const jh = k => (P().jourHide || []).includes(k);
 function jourCardsSheet(){
   openSheet(`<h2>Cartes d'Aujourd'hui</h2><p class="small">Le bilan du matin et ta séance du jour restent toujours affichés.</p>
@@ -824,7 +824,7 @@ function renderOnb(){
       <div class="grid3">${field("ob-age", "Âge", d.age, `data-ob="age" inputmode="numeric"`, "ans")}${field("ob-h", "Taille", d.height, `data-ob="height" inputmode="numeric"`, "cm")}${field("ob-w", "Poids", d.w, `data-ob="w" inputmode="decimal"`, "kg")}</div>
       <div class="field"><label>En dehors du sport, tu es plutôt</label>${seg("ob-set", d.activity, [["assis","Assis"],["debout","Debout"],["physique","Physique"]], `data-f="activity"`)}</div>
     </div>${nav()}`;
-  else if (st === 2) body = `<h1 class="onb-h">Ton objectif</h1><p class="onb-p">Tu pourras le changer quand tu veux dans Nutrition.</p>
+  else if (st === 2) body = `<h1 class="onb-h">Ton objectif</h1><p class="onb-p">Tu pourras le changer quand tu veux dans l'onglet Corps.</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
       <div class="list">${[["masse","Prendre du muscle","Monter de catégorie ou gagner en puissance"],["seche","Perdre du gras","Descendre de catégorie en gardant la force"],["maintien","Rester à mon poids","Progresser sans changer de catégorie"],["perf","Performance","Compétition, le poids passe après"]].map(([k, t, s]) => `<button class="li" data-act="ob-set" data-f="goal" data-v="${k}"><span class="ic" style="--k:${d.goal === k ? "var(--c)" : "var(--s3)"}">${d.goal === k ? I.check : ""}</span><span><b>${t}</b><span>${s}</span></span><span></span></button>`).join("")}</div>
       ${d.goal === "masse" || d.goal === "seche" ? `<div class="field"><label>Rythme par semaine</label>${seg("ob-set", d.rate, [[.25,"0,25 kg"],[.5,"0,5 kg"],[.75,"0,75 kg"]], `data-f="rate"`)}</div>` : ""}

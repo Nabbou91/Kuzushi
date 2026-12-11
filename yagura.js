@@ -519,7 +519,7 @@ function renderBilan(){
       ${line("Poids", B.ws.d == null ? "–" : Math.abs(B.ws.d) < .05 ? "stable" : `${B.ws.d >= 0 ? "+" : "−"}${f1(Math.abs(B.ws.d))} kg`, B.ws.d != null ? "sur la semaine, en moyenne" : "pèse-toi le matin")}
       ${line("Douleurs", B.pains.length ? esc(B.pains.join(" · ")) : "aucune")}
       ${typeof eatWeek === "function" && eatWeek().n ? line("Repas", `${eatWeek().n - eatWeek().less - eatWeek().more} jours comme prévu`, `${eatWeek().less} en dessous · ${eatWeek().more} au-dessus`) : ""}
-      ${typeof measDue === "function" && measDue() ? line("Mensurations", "à prendre", "une fois par mois, dans Nutrition") : ""}
+      ${typeof measDue === "function" && measDue() ? line("Mensurations", "à prendre", "une fois par mois, dans Corps") : ""}
     </div></section>
     <section><h2>Tes progrès</h2><div class="yg-panel">
       ${line("Records", B.rec.length ? esc(B.rec.slice(0, 4).join(", ")) : "aucun cette semaine")}

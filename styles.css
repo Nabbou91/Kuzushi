@@ -1437,3 +1437,16 @@ body.bg-on :is(.screen>.small,.screen>p.small,.vch+.small){text-shadow:0 1px 8px
 .pv-t i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:600 20px var(--mincho,serif);font-style:normal;border:1.5px dashed rgba(255,255,255,.22)}
 .pv-t.on{color:#fff}
 .pv-t.on i{border:0;background:radial-gradient(circle at 35% 30%,#fff3d6,var(--or2) 45%,var(--or) 100%);color:#1b1505;box-shadow:0 0 0 2px rgba(240,197,107,.35),0 6px 16px -6px rgba(240,197,107,.6)}
+
+/* ---------- 2.54 · gestes plus doux : les panneaux montent avec un léger rebond, le voile se fond, chaque toucher répond ---------- */
+.scrim{animation:scrimin .28s ease-out}
+@keyframes scrimin{from{background:rgba(0,0,0,0)}}
+.sheet{animation:sheetup .46s cubic-bezier(.22,1.18,.36,1)}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+:is(.chip,.seg button,.ck-grid button,.pill,.pbtn,.ibtn,.avatar,.pv-t,.tabbar button,.rirs button,.scale button,.stepper button,.wrow>button).prs{transform:scale(.94);transition:transform .1s ease}
+:is(.chip,.seg button,.ck-grid button,.pill,.pbtn,.ibtn,.avatar,.pv-t,.tabbar button,.rirs button,.scale button,.stepper button,.wrow>button){transition:transform .28s cubic-bezier(.2,1.4,.4,1),background-color .2s,color .2s}
+.card:is(button).prs,.rv-mini.prs,.ec-c.prs,.vc.prs{transform:scale(.985);transition:transform .12s ease}
+.card:is(button),.rv-mini,.ec-c,.vc{transition:transform .3s cubic-bezier(.2,1.2,.4,1)}
+@media (prefers-reduced-motion:reduce){.sheet,.scrim{animation:none}}
+.sheet{box-shadow:0 48px 0 0 var(--bg)}
+body.bg-on .sheet{box-shadow:0 48px 0 0 var(--pop)}
