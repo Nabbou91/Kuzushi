@@ -107,10 +107,18 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await shot({path:OUT + '4-liste.png'}); await ov('liste');
   await p.click('[data-act="cl-imp"][data-v="essai-1"]');
   await p.waitForFunction(() => VIDEOS.some(v => v.jid === 'essai-1'), null, {timeout:10000}).catch(() => fail('fiches pas ajoutées'));
-  const E = await p.evaluate(() => { const v = VIDEOS.find(v => v.jid === 'essai-1'); return v && {id:v.id, side:v.side, n:v.n, al:P().valias?.[v.id], src:v.src, ch:v.ch.length}; });
-  if (!E || !E.side || E.al !== E.side || !/nouvelle analyse/.test(E.n) || E.ch !== 3) fail('fiches importées à côté du cours de la même vidéo : ' + JSON.stringify(E));
+  const E = await p.evaluate(() => { const v = VIDEOS.find(v => v.jid === 'essai-1'); return v && {id:v.id, side:v.side, n:v.n, was:v.was, src:v.src, ch:v.ch.length, nb:VIDEOS.filter(x => x.local).length}; });
+  if (!E || E.side || /nouvelle analyse/.test(E.n) || E.ch !== 3 || !E.was?.length || E.nb !== 2) fail('fiches importées à la place du cours de la même vidéo : ' + JSON.stringify(E));
   const li2 = await p.evaluate(() => document.querySelector('.cl-gh')?.innerText || '');
-  if ((li2.match(/déjà dans l'app/g) || []).length !== 3) fail('après ajout, marquée « déjà dans l\'app »');
+  if ((li2.match(/déjà dans l'app/g) || []).length !== 3) fail('après ajout, marquée « déjà dans l\'app » : ' + li2);
+  // un cours plus riche de la même vidéo n'est jamais remplacé : la nouvelle version va à côté, avec sa vidéo
+  M.demandes['essai-2'] = {message:'demande essai-2 : petit essai', body:{...M.demandes['essai-1'].body, id:'essai-2'}};
+  M.res['essai-2'] = {...RESULT, ch:RESULT.ch.slice(0, 1)};
+  await p.click('[data-act="cl-list"]'); await p.waitForSelector('[data-act="cl-imp"][data-v="essai-2"]', {timeout:10000}).catch(() => fail('essai-2 absent de la liste'));
+  await p.click('[data-act="cl-imp"][data-v="essai-2"]');
+  await p.waitForFunction(() => VIDEOS.some(v => v.jid === 'essai-2'), null, {timeout:10000}).catch(() => fail('essai-2 pas ajouté'));
+  const E2 = await p.evaluate(() => { const v = VIDEOS.find(v => v.jid === 'essai-2'); return v && {side:v.side, al:P().valias?.[v.id], n:v.n}; });
+  if (!E2?.side || E2.al !== E2.side || !/nouvelle analyse/.test(E2.n)) fail('cours plus riche gardé, nouvelle version à côté : ' + JSON.stringify(E2));
   await shot({path:OUT + '5-ajoute.png'});
   console.log(errs.length ? errs.join('\n') : 'github OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

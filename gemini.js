@@ -812,12 +812,13 @@ async function gGh(){
 }
 const clState = {msg:""};
 /* 2.57 : les fiches faites sur GitHub, à récupérer dans l'app (app réinstallée, autre app du téléphone, essai fait à la main).
-   Un cours déjà sur le téléphone pour la même vidéo reste tel quel : les nouvelles fiches sont publiées à côté et partagent sa vidéo. */
+   Un cours déjà sur le téléphone pour la même vidéo est remplacé (notes, statuts et révisions suivent), sauf s'il a au moins 30 % de
+   fiches en plus : les nouvelles fiches sont alors publiées à côté et partagent sa vidéo (même règle que « Refaire l'analyse »). */
 async function clList(){
   clState.list = "Recherche sur GitHub…"; render();
   try { const R = await ghApi("contents/resultats", {ok404:true}) || [], C = await ghApi("commits?path=demandes&per_page=100", {ok404:true}) || [], T = {};
     C.forEach(c => { const m = /^demande ([\w-]+) : (.*)$/.exec(String(c.commit?.message || "").split("\n")[0]); if (m && !T[m[1]]) T[m[1]] = m[2]; });
-    const have = new Set(VIDEOS.map(v => v.jid).filter(Boolean));
+    const have = new Set(VIDEOS.flatMap(v => [v.jid, ...(v.was || [])]).filter(Boolean));
     clState.list = (Array.isArray(R) ? R : []).map(f => String(f.name || "")).filter(n => /\.json$/.test(n) && !/^test/.test(n)).map(n => n.slice(0, -5)).reverse().map(id => ({id, t:T[id] || id, in:have.has(id)})); }
   catch (e) { clState.list = e.message; }
   render();
@@ -831,15 +832,17 @@ async function clImport(jid){
     const f3 = gFrom3(r), a = f3 && gAssemble({tr, dur:d?.duree || null, fa:{0:f3}, eN:1}); if (!a || a.err) return toast("Aucune de ces fiches n'a passé les contrôles de l'app.");
     const yt = /[?&]v=([\w-]{11})/.exec(d?.source || "")?.[1];
     const base = d?.cours && vidOf(d.cours) || VIDEOS.find(v => !v.side && (yt ? v.yt === yt : v.src === "file" && d?.duree && Math.abs((v.dur || 0) - d.duree) <= 3));
-    const id = (base?.id || "gh") + "-" + jid.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8); if (vidOf(id)) return go("ecole", "video:" + id);
+    const side = !!base && (base.ch?.length || 0) >= a.course.ch.length * 1.3;
+    const id = base && !side ? base.id : (base?.id || "gh") + "-" + jid.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8); if (vidOf(id)?.jid === jid) return go("ecole", "video:" + id);
     const n = k => a.course.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
     const c = {...a.course, id, by:"claude", jid, raw:!!tr.length, lang:(a.course.lang || "vidéo") + (d?.transcription === "whisper" ? ", écoute Whisper" : ", analyse Gemini"),
       rel:{tr:[tr.length, tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:"claude", ...(d?.transcription === "whisper" ? {ecoute:"whisper"} : {}), ...(a.holes?.length ? {holes:a.holes} : {})},
-      ...(yt ? {src:"youtube", yt, url:`https://www.youtube.com/watch?v=${yt}`} : {src:"file"}), ...(base ? {n:`${a.course.n} (nouvelle analyse)`.slice(0, 120), side:base.id} : {})};
-    if (base && !yt) { (P().valias ||= {})[id] = base.id; persist(); }
+      ...(yt ? {src:"youtube", yt, url:`https://www.youtube.com/watch?v=${yt}`} : {src:"file"}), ...(side ? {n:`${a.course.n} (nouvelle analyse)`.slice(0, 120), side:base.id} : {}),
+      ...(base && !side ? {was:[...(base.was || []), base.jid].filter(Boolean), ...(base.added ? {added:base.added} : {})} : {})};
+    if (side && !yt) { (P().valias ||= {})[id] = base.id; persist(); }
     if (tr.length) await VDB.put(id, {rap:{lignes:tr.map(({id, ens, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
-    courseSave(c); if (Array.isArray(clState.list)) clState.list = clState.list.map(x => x.id === jid ? {...x, in:true} : x);
-    toast(`${c.ch.length} fiches ajoutées${base ? `, à côté de « ${base.n} », avec sa vidéo` : ""}.`, "Voir", () => go("ecole", "video:" + id), 9000);
+    courseSave(c, base && !side ? base : undefined); if (Array.isArray(clState.list)) clState.list = clState.list.map(x => x.id === jid ? {...x, in:true} : x);
+    toast(side ? `${c.ch.length} fiches ajoutées à côté de « ${base.n} », qui en a plus, avec sa vidéo.` : base ? `« ${base.n} » est remplacé par ces ${c.ch.length} fiches ; tes notes et révisions suivent.` : `${c.ch.length} fiches ajoutées.`, "Voir", () => go("ecole", "video:" + id), 9000);
   } catch (e) { toast(e.message); }
   finally { clState.imp = null; render(); }
 }
