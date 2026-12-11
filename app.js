@@ -70,7 +70,7 @@ function openCoach(q = "", extra = ""){
 }
 function openPaste(kind){
   const label = {exercice:"l'exercice", seance:"la séance", programme:"le programme"}[kind] || "la réponse";
-  openSheet(`<h2>Coller la réponse</h2><p class="small">Dans ${aiName()}, copie toute la réponse (ou juste le bloc de code à la fin), puis colle-la ici. Kuzushi ajoute ${label} tout seul.</p>
+  openSheet(`<h2>Coller la réponse</h2><p class="small">Dans ${aiName()}, copie toute la réponse (ou juste le bloc de code à la fin), puis colle-la ici. Tako ajoute ${label} tout seul.</p>
     ${kind === "programme" ? `<div class="field" style="margin-top:10px"><label>Tes séances de salle actuelles</label>${seg("ai-replace", sheetState.ai?.replace ? 1 : 0, [[1,"Les remplacer"],[0,"Garder et ajouter"]])}</div>` : ""}
     <textarea id="aipaste" placeholder="Appuie ici, puis Coller" style="margin-top:10px"></textarea>
     <button class="btn block" style="margin-top:12px" data-act="ai-import" data-v="${kind}">Importer</button><p class="small" id="aimsg"></p>`);
@@ -176,7 +176,7 @@ function lbStart(sec){
   lbStop(); try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
   LB.el ||= Object.assign(new Audio(), {preload:"auto"}); LB.el.setAttribute("playsinline", "");
   LB.url = URL.createObjectURL(lbWav(Math.max(0, sec))); LB.el.src = LB.url; LB.el.onended = lbStop;
-  try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({title:"Repos", artist:"Kuzushi · " + (timer.label || ""), album:"Fin du repos : la cloche sonne"}); } catch {}
+  try { if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({title:"Repos", artist:"Tako · " + (timer.label || ""), album:"Fin du repos : la cloche sonne"}); } catch {}
   LB.el.play().catch(() => lbStop());
 }
 const lbOn = () => !!(LB.url && LB.el && !LB.el.paused);
@@ -315,7 +315,7 @@ function exportData(){
   if (NATIVE && typeof nExport === "function") { nExport(); return; }
   const name = `kuzushi-sauvegarde-${today()}.json`, blob = new Blob([JSON.stringify({app:"kuzushi", at:new Date().toISOString(), ...DB}, null, 1)], {type:"application/json"});
   const done = () => { DB.meta.lastBackup = Date.now(); persist(); render(); };
-  try { const file = new File([blob], name, {type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file], title:"Sauvegarde Kuzushi"}).then(done).catch(() => {}); return; } } catch {}
+  try { const file = new File([blob], name, {type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file], title:"Sauvegarde Tako"}).then(done).catch(() => {}); return; } } catch {}
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); done();
 }
 let pendingImport = null;
@@ -324,7 +324,7 @@ function importData(file){
   fr.onload = () => { try { const o = JSON.parse(fr.result); if (!o || !o.logs || !(o.prof || o.sessions)) throw 0;
       pendingImport = o;
       openSheet(`<h2>Restaurer cette sauvegarde ?</h2><p class="small">${Object.keys(o.logs).length} séances notées, du ${esc(o.at ? new Date(o.at).toLocaleDateString("fr-FR") : "?")}. Tes données actuelles seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="import-go">Remplacer mes données</button>`);
-    } catch { toast("Ce fichier n'est pas une sauvegarde Kuzushi."); } };
+    } catch { toast("Ce fichier n'est pas une sauvegarde Tako."); } };
   fr.readAsText(file);
 }
 
@@ -683,7 +683,7 @@ function onClick(e){
     case "pain-save": { const z = sheetState.pain; if (!z.zone) { toast("Touche la zone qui fait mal."); break; } if (!z.lv) { toast("Indique l'intensité."); break; }
       let p = z.id ? DB.pains.find(x => x.id === z.id) : null;
       if (!p) { p = {id:uid("pain"), zone:z.zone, side:z.side, start:today(), end:null, lv:{}}; DB.pains.push(p); }
-      p.lv[today()] = z.lv; p.end = null; state.draft = {}; persist(); closeSheet(); render(); toast(z.lv >= 6 ? "Noté. Les exercices qui chargent cette zone sont à remplacer aujourd'hui." : "Noté. Kuzushi allège les exercices concernés."); break; }
+      p.lv[today()] = z.lv; p.end = null; state.draft = {}; persist(); closeSheet(); render(); toast(z.lv >= 6 ? "Noté. Les exercices qui chargent cette zone sont à remplacer aujourd'hui." : "Noté. Tako allège les exercices concernés."); break; }
     case "pain-heal": { const p = DB.pains.find(x => x.id === sheetState.pain?.id); if (p) { p.end = today(); state.draft = {}; persist(); } closeSheet(); render(); toast("Guérie. Reprends progressivement."); break; }
     /* remplacement, express, superséries */
     case "swap": swapSheet(+b.dataset.i); break;
@@ -705,7 +705,7 @@ function onClick(e){
     case "month-copy": { const t = reportText(monthReport(state.monthOff || 0)); try { navigator.clipboard.writeText(t).then(() => toast("Bilan copié.")).catch(() => toast("Copie impossible.")); } catch {} break; }
     case "month-ai": aiSend(promptCoach("Analyse mon mois : ce qui progresse, ce qui bloque, et les 3 priorités du mois prochain (salle, tapis, récupération).", reportText(monthReport(state.monthOff || 0)))); break;
     case "share": shareSheet(v === "all" ? sessions("salle") : [cs()]); break;
-    case "share-go": { const u = sheetState.shareUrl; if (navigator.share) navigator.share({title:"Séance Kuzushi", text:"Ma séance dans Kuzushi :", url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u); toast("Lien copié."); } catch {} } break; }
+    case "share-go": { const u = sheetState.shareUrl; if (navigator.share) navigator.share({title:"Séance Tako", text:"Ma séance dans Tako :", url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u); toast("Lien copié."); } catch {} } break; }
     case "share-copy": try { navigator.clipboard.writeText(sheetState.shareUrl).then(() => toast("Lien copié.")).catch(() => toast("Copie impossible.")); } catch {} break;
     case "share-import": { const o = sheetState.incoming; if (!o) break; const made = o.seances.map(s => ({name:String(s.name || "Séance").slice(0, 40), ex:dedupe((s.ex || []).map(cleanEx).filter(Boolean).map((e, i) => ({...e, src:"partage", ss:typeof s.ex[i]?.ss === "string" ? s.ex[i].ss : null})))})).filter(s => s.ex.length).map(s => addSession({id:uid("salle"), type:"salle", name:s.name, dur:60, ex:s.ex}));
       made.forEach(fixSS); sheetState.incoming = null; persist(); closeSheet(); go("seances", "semaine"); toast(`${made.length} séance${made.length > 1 ? "s" : ""} ajoutée${made.length > 1 ? "s" : ""}. Place-les dans ta semaine.`); break; }
@@ -761,7 +761,7 @@ function onChange(e){
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }
   if (t.dataset.gfile) { const f = t.files?.[0]; t.value = ""; if (f) gNewFile(f); return; }
-  if (t.dataset.cfile) { const f = t.files?.[0]; t.value = ""; if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Il faut le fichier envoyé par « Partager les fiches » depuis la page d\'un cours dans Kuzushi.</p>`); }); return; }
+  if (t.dataset.cfile) { const f = t.files?.[0]; t.value = ""; if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Il faut le fichier envoyé par « Partager les fiches » depuis la page d\'un cours dans Tako.</p>`); }); return; }
   if (t.dataset.vfile) { const f = t.files?.[0], id = t.dataset.vfile; t.value = ""; if (f) vSave(id, f); return; }
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
@@ -812,7 +812,7 @@ function intro(){
   if (calm() || sessionStorage.getItem("kz-intro")) return; try { sessionStorage.setItem("kz-intro", "1"); } catch {}
   const d = (MARK.match(/ d="([^"]+)"/) || [])[1]; if (!d) return;
   const el = document.createElement("div"); el.id = "intro"; el.setAttribute("aria-hidden", "true");
-  el.innerHTML = `<svg viewBox="190 190 644 644"><defs><mask id="brush" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)" class="stroke"/></mask></defs><path d="${d}" fill="#e5483b" mask="url(#brush)"/></svg><b>Kuzushi</b>`;
+  el.innerHTML = `<svg viewBox="190 190 644 644"><defs><mask id="brush" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)" class="stroke"/></mask></defs><path d="${d}" fill="#e5483b" mask="url(#brush)"/></svg><b>Tako</b>`;
   document.body.appendChild(el);
   setTimeout(() => el.classList.add("out"), 1250); setTimeout(() => el.remove(), 1750);
 }
@@ -824,7 +824,7 @@ function registerSW(){
   navigator.serviceWorker.register("sw.js").then(reg => {
     /* iOS garde l'app ouverte en arrière-plan des jours entiers : on cherche aussi une mise à jour à chaque retour dans l'app,
        et l'avis reste affiché tant qu'on ne l'a pas touché. */
-    const prompt = w => { UPD.w = w; toast("Nouvelle version de Kuzushi prête.", "Recharger", () => w.postMessage("skip"), 60000); if (state.tab === "profil") render(); };
+    const prompt = w => { UPD.w = w; toast("Nouvelle version de Tako prête.", "Recharger", () => w.postMessage("skip"), 60000); if (state.tab === "profil") render(); };
     UPD.reg = reg;
     if (reg.waiting && navigator.serviceWorker.controller) prompt(reg.waiting);
     reg.addEventListener("updatefound", () => { const w = reg.installing; w?.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) prompt(w); }); });

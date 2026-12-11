@@ -42,7 +42,6 @@ function render(){
   ({jour:renderJour, seances:renderSeances, ecole:renderEcole, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   /* Vitrine : sur les onglets principaux, un bouton pour contempler le fond. */
   const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child");
-  if (hd && document.body.classList.contains("bg-on") && !state.sub && !state.mode && !hd.querySelector(".peek")) hd.insertAdjacentHTML("beforeend", `<button class="peek" data-act="peek" aria-label="Contempler le fond">${I.eye || ""}</button>`);
   if (hd && !state.sub && !state.mode && ["jour", "seances", "ecole", "nutrition"].includes(t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages">${I.octo}</button>`);
   if (pk && pk !== nk) navFx(pk, nk);
   frTypo(view());
@@ -115,8 +114,8 @@ const field = (id, label, val, attrs = "", unit = "") => `<div class="field"><la
 /* ============================== AUJOURD'HUI ============================== */
 function blockNote(){
   const w = blockWeek();
-  if (P().reprise && w <= 2) return `<div class="note"><b>Reprise après une pause.</b> Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour progressif. Kuzushi calcule tout.</div>`;
-  if (w === 7) return `<div class="alert"><b>Semaine 7 : décharge.</b> Moitié des séries, charges −10 %. Kuzushi ajuste tout seul.</div>`;
+  if (P().reprise && w <= 2) return `<div class="note"><b>Reprise après une pause.</b> Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour progressif. Tako calcule tout.</div>`;
+  if (w === 7) return `<div class="alert"><b>Semaine 7 : décharge.</b> Moitié des séries, charges −10 %. Tako ajuste tout seul.</div>`;
   if (w === 8) return `<div class="note"><b>Semaine 8 : bilan.</b> Poids et charges en hausse : continue jusqu'à la semaine 12. Sinon, demande à ${aiName()}.</div>`;
   if (w > 12) return `<div class="note"><b>Bloc de 12 semaines terminé.</b> Lance le suivant depuis Profil → Mon profil.</div>`;
   return "";
@@ -154,7 +153,7 @@ function dayStrip(){
   <p class="small" style="margin-top:6px">Une séance oubliée ? Choisis le jour, puis ouvre-la comme d'habitude.</p>`;
 }
 function installCard(){
-  return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Kuzushi sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
+  return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Tako sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
 /* Cartes d'Aujourd'hui que l'on peut masquer (le bilan du matin et la séance restent toujours) */
 const JOUR_CARDS = [["yagura","Yagura","Ce que la tour a réglé aujourd'hui"],["kcal","Calories du jour","Et la question du soir sur les repas"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Nutrition"],["claude","Demander à l'assistant","Aussi dans chaque séance"]];
@@ -197,8 +196,8 @@ function renderJour(){
   const main = list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? "Noter" : "Lancer";
   view().innerHTML = `
-  <header class="top jr-hero"><canvas class="jr-art" aria-hidden="true"></canvas><div class="jr-in"><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div>
-    <div class="jr-wk" title="Semaine ${Math.max(1, w)} du bloc de 12"><b>Semaine ${Math.max(1, w)}</b>sur 12<i aria-hidden="true" style="--p:${(clamp(Math.max(1, w) / 12, 0, 1) * 100).toFixed(1)}%"></i></div></header>
+  <header class="top jr-hero"><canvas class="jr-art" aria-hidden="true"></canvas><div class="jr-in"><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1><div class="jr-wk" title="Semaine ${Math.max(1, w)} du bloc de 12"><b>Semaine ${Math.max(1, w)}</b>sur 12<i aria-hidden="true" style="--p:${(clamp(Math.max(1, w) / 12, 0, 1) * 100).toFixed(1)}%"></i></div></div>
+    </header>
   ${state.dayPick || past ? dayStrip() : ""}${pastBanner()}
   ${past ? "" : installCard() + jjCard() + checkinCard() + painsCard()}
   <section class="sec jr-prog"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="tbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
@@ -237,7 +236,7 @@ function renderSeances(){
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--salle)");
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
-  view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Entraînement</h1></div><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></header>
+  view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Entraînement</h1></div><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button></header>
   ${pastBanner()}${typeof progCard === "function" ? progCard() : ""}${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
     <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="tab" data-tab="ecole">${I.ecole}École</button><button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
@@ -558,7 +557,7 @@ function renderNutrition(){ /* 2.50 : l'onglet Corps — poids, calories selon l
   <details class="sec cmore" data-k="repas"${state.cmore?.repas ? " open" : ""}><summary><h2>Tes repas</h2><span class="small">Ta journée en assiettes, jour par jour</span></summary>${mealsCard()}</details>
   <details class="sec cmore" data-k="calc"${state.cmore?.calc ? " open" : ""}><summary><h2>Le calcul et les réglages</h2><span class="small">Objectif, rythme, calories fixes</span></summary>
 <section class="sec"><h3 class="h3" style="margin-bottom:8px">Le calcul</h3><div class="card">
-    ${manual ? `<p style="margin:0">Tu as fixé ${n0(manual)} kcal à la main. Kuzushi ajoute ou retire un peu selon les séances du jour.</p>` : `<div class="kv">${[["Ton corps au repos", n0(bmr()) + " kcal"], ["Ta journée (" + ACTN[p.activity].toLowerCase() + ")", "+" + n0(k.base - bmr()) + " kcal"], ["Tes séances (" + (k.day ? n0(k.day) + " kcal aujourd'hui, lissées" : "repos, part de la semaine") + ")", "+" + n0(k.sport) + " kcal"], ["Ton objectif", (k.goal >= 0 ? "+" : "−") + n0(Math.abs(k.goal)) + " kcal"], ...(k.adj ? [["Ajusté selon ta balance", (k.adj > 0 ? "+" : "−") + n0(Math.abs(k.adj)) + " kcal"]] : []), ["Total", n0(m.k) + " kcal"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
+    ${manual ? `<p style="margin:0">Tu as fixé ${n0(manual)} kcal à la main. Tako ajoute ou retire un peu selon les séances du jour.</p>` : `<div class="kv">${[["Ton corps au repos", n0(bmr()) + " kcal"], ["Ta journée (" + ACTN[p.activity].toLowerCase() + ")", "+" + n0(k.base - bmr()) + " kcal"], ["Tes séances (" + (k.day ? n0(k.day) + " kcal aujourd'hui, lissées" : "repos, part de la semaine") + ")", "+" + n0(k.sport) + " kcal"], ["Ton objectif", (k.goal >= 0 ? "+" : "−") + n0(Math.abs(k.goal)) + " kcal"], ...(k.adj ? [["Ajusté selon ta balance", (k.adj > 0 ? "+" : "−") + n0(Math.abs(k.adj)) + " kcal"]] : []), ["Total", n0(m.k) + " kcal"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
     <p class="small">Corps au repos : formule de Mifflin-St Jeor (poids, taille, âge, sexe). Séances : leur durée et leur intensité. Les jours chargés comptent pour moitié, l'autre moitié est répartie sur la semaine pour lisser.</p>`}
   </div></section>  <section class="sec"><h3 class="h3" style="margin-bottom:8px">Réglages</h3><div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div class="field"><label>Objectif</label>${seg("pf-goal", p.goal, Object.entries(GOALS).map(([k, v]) => [k, v.replace("Prise de masse", "Masse").replace("Performance", "Perf")]))}</div>
@@ -651,7 +650,7 @@ function renderProfil(){
   const s = state.sub, p = P();
   if (!s) {
     const pb = ["jour", "seances", "ecole", "nutrition"].includes(state.profBack) ? state.profBack : "jour";
-    view().innerHTML = backTo(pb, {jour:"Aujourd'hui", seances:"Entraînement", ecole:"École", nutrition:"Corps"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Kuzushi ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div><span style="width:44px;height:44px;display:block">${MARK}</span></header>
+    view().innerHTML = backTo(pb, {jour:"Aujourd'hui", seances:"Entraînement", ecole:"École", nutrition:"Corps"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Tako ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div><span style="width:44px;height:44px;display:block">${MARK}</span></header>
     <h2 class="pgrp">Toi et ton entraînement</h2>
     <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("comp", "corps")}</div>
@@ -679,7 +678,7 @@ function renderProfil(){
         <div class="field"><label>et finissent vers</label>${seg("pf-nClassEnd", clsEnd(), CLS_END)}<p class="small" style="margin-top:4px">Sert à placer ta collation (2 h avant) et les rappels d'après le cours.</p></div>
         ${typeof musPrioField === "function" ? musPrioField() : ""}
         ${field("pf-blockStart", "Début du bloc (lundi de la semaine 1)", p.blockStart || "", `type="date" data-pf="blockStart"`)}
-        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", p.launch === "seance" ? "seance" : "jour", [["jour","Aujourd'hui"],["seance","Ma séance du jour"]])}<p class="small" style="margin-top:4px">« Ma séance du jour » : l'app s'ouvre directement sur ta prochaine séance de la journée. Avec un raccourci « Ouvrir Kuzushi » (bouton Action, Siri ou écran d'accueil), tu arrives sur ta séance en un geste.</p></div>
+        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", p.launch === "seance" ? "seance" : "jour", [["jour","Aujourd'hui"],["seance","Ma séance du jour"]])}<p class="small" style="margin-top:4px">« Ma séance du jour » : l'app s'ouvre directement sur ta prochaine séance de la journée. Avec un raccourci « Ouvrir Tako » (bouton Action, Siri ou écran d'accueil), tu arrives sur ta séance en un geste.</p></div>
         <div class="field"><label>Sons</label>${seg("pf-sound", p.sound === false ? 0 : 1, [[1,"Activés"],[0,"Coupés"]])}<p class="small" style="margin-top:4px">Koto, bol de temple, claquoirs de bois et clochettes de verre. Ils se mélangent à ta musique et respectent le mode silencieux.</p>${p.sound === false ? "" : `<div class="chips" style="margin-top:10px">${[["set","Série"],["done","Exercice fini"],["bell","Fin du repos"],["finish","Séance finie"],["soft","Étape"],["chime","Check-in"]].map(([k, l]) => `<button class="chip" data-act="sfx-try" data-v="${k}">${I.play || ""}${l}</button>`).join("")}</div>`}</div>
         ${p.sound === false || NATIVE ? "" : `<div class="field"><label>Sonner écran verrouillé</label>${seg("pf-lockBell", p.lockBell ? 1 : 0, [[1,"Oui"],[0,"Non"]])}<p class="small" style="margin-top:4px">La fin du repos sonne même téléphone en veille ou dans une autre app. Contrepartie imposée par iOS : pendant chaque repos, la musique d'une autre app se met en pause, et ne reprend pas toute seule. Laisse « Non » si tu t'entraînes en musique.</p></div>`}
         <div class="field"><label>Ceinture</label><div class="chips">${Object.entries(BELTS).map(([k, [n, col]]) => `<button class="chip belt" data-act="pf-belt" data-v="${k}" aria-pressed="${p.belt === k}"><i class="bdot" style="--k:${col}"></i>${n}</button>`).join("")}</div></div>
@@ -698,17 +697,17 @@ function renderProfil(){
   else if (s === "gemini") renderGemKey();
   else if (s === "fiches-claude") renderClaudeCfg();
   else if (s === "ia") {
-    view().innerHTML = B + H("Claude ou ChatGPT", "Kuzushi prépare ta demande avec ton profil et ta semaine, puis ouvre ton assistant. C'est gratuit : tu utilises ton propre compte.") + `
+    view().innerHTML = B + H("Claude ou ChatGPT", "Tako prépare ta demande avec ton profil et ta semaine, puis ouvre ton assistant. C'est gratuit : tu utilises ton propre compte.") + `
       <div class="card"><div class="field"><label>Ton assistant</label>${seg("pf-ai", p.ai, [["claude","Claude"],["chatgpt","ChatGPT"]])}</div></div>
       <section class="sec"><h2>Comment ça marche</h2><div class="card"><ol class="steps">
-        <li>Dans Kuzushi, touche un bouton <span class="ic-inl">${I.claude}</span> : conseils sur un exercice, revoir une séance, construire un programme, poser une question.</li>
+        <li>Dans Tako, touche un bouton <span class="ic-inl">${I.claude}</span> : conseils sur un exercice, revoir une séance, construire un programme, poser une question.</li>
         <li>Ton assistant s'ouvre avec la demande déjà écrite (elle est aussi copiée : si le champ est vide, colle-la).</li>
         <li>Pour un exercice, une séance ou un programme, sa réponse se termine par un bloc de code. Copie toute la réponse.</li>
-        <li>Reviens dans Kuzushi et touche <b>Coller la réponse</b> : l'exercice ou la séance s'ajoute tout seul.</li></ol></div></section>
+        <li>Reviens dans Tako et touche <b>Coller la réponse</b> : l'exercice ou la séance s'ajoute tout seul.</li></ol></div></section>
       <section class="sec"><h2>Tes préférences</h2><div class="card" style="display:flex;flex-direction:column;gap:12px">
         <div class="field"><label for="pf-likes">Exercices que tu veux garder</label><textarea id="pf-likes" data-pf="likes" placeholder="Ex. : soulevé de terre, tractions, power clean">${esc(p.likes || "")}</textarea></div>
         <div class="field"><label for="pf-dislikes">Exercices à éviter</label><textarea id="pf-dislikes" data-pf="dislikes" placeholder="Ex. : développé militaire (épaule fragile)">${esc(p.dislikes || "")}</textarea></div>
-      </div><p class="small">Envoyé avec chaque demande, et utilisé quand Kuzushi crée un programme tout seul.</p></section>`;
+      </div><p class="small">Envoyé avec chaque demande, et utilisé quand Tako crée un programme tout seul.</p></section>`;
   }
   else if (s === "montre") {
     view().innerHTML = B + H("Apple Watch", "Une app web ne peut pas lire Santé directement. Un raccourci iPhone le fait à sa place et copie ta séance.") + `
@@ -722,14 +721,14 @@ function renderProfil(){
         <li>Ajoute un second <b>Rechercher des échantillons de santé</b> : type <b>Énergie en activité</b>, même filtre de date. Puis <b>Calculer l'opération</b> → <b>Somme</b>. Puis <b>Texte</b> : kcal;Somme.</li>
         <li>Ajoute <b>Texte</b> : KUZUSHI, retour à la ligne, le texte kcal, retour à la ligne, le texte combiné.</li>
         <li>Termine par <b>Copier dans le presse-papiers</b>. Dans Réglages → Apps → Raccourcis → Avancé, active <b>Autoriser le partage de grandes quantités de données</b>.</li></ol></div>
-        <p class="small">Après la séance : lance le raccourci, ouvre la séance dans Kuzushi, touche « Importer la séance ». La séance est repérée toute seule (les moments au-dessus de 100 bpm).</p></section>
+        <p class="small">Après la séance : lance le raccourci, ouvre la séance dans Tako, touche « Importer la séance ». La séance est repérée toute seule (les moments au-dessus de 100 bpm).</p></section>
       <section class="sec"><h2>Ta FC max</h2><div class="card">${stepper(`data-act="p-step" data-f="hrmax"`, hrmax(), "bpm", -1, 1, "Fréquence cardiaque maximale")}
         <p class="small">Par défaut : 220 moins ton âge. Si la montre t'a déjà mesuré plus haut, mets ce chiffre : les zones seront plus justes.</p></div></section>`;
   }
   else if (s === "jourj") renderJourJ();
   else if (s === "comp") {
     const c = compPlan(), chk = p.compCheck && p.compCheck.date === p.comp ? p.compCheck.items : {};
-    view().innerHTML = B + H("Compétition", "Kuzushi adapte ta préparation semaine après semaine jusqu'au jour J.") + `
+    view().innerHTML = B + H("Compétition", "Tako adapte ta préparation semaine après semaine jusqu'au jour J.") + `
       <div class="card" style="display:flex;flex-direction:column;gap:12px">
         ${field("pf-comp", "Date de la compét", p.comp || "", `type="date" data-pf="comp"`)}
         <div class="grid2">${field("pf-compClass", "Limite de ta catégorie", p.compClass ?? "", `data-pf="compClass" inputmode="decimal" placeholder="ex. 76"`, "kg")}<div class="field"><label>Pesée</label>${seg("pf-compGi", p.compGi ? 1 : 0, [[1,"Kimono"],[0,"Sans"]])}</div></div>
@@ -747,7 +746,8 @@ function renderProfil(){
   else if (s === "fond") {
     const bp = bgPrefs(), cats = ["Légendes", "Japon", "Nature"];
     const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="180" height="320"></canvas>`}<b>${esc(n)}</b></button>`;
-    view().innerHTML = B + H("Fond d'écran", "Des scènes animées, dessinées pour Kuzushi, ou ta propre image, visibles sur tout l'écran. Elles ralentissent pendant une séance de salle.") + `
+    view().innerHTML = B + H("Fond d'écran", "Des scènes animées, dessinées pour Tako, ou ta propre image, visibles sur tout l'écran. Elles ralentissent pendant une séance de salle.") + `
+      ${document.body.classList.contains("bg-on") ? `<button class="btn block sec" style="margin-bottom:14px" data-act="peek">${I.eye || ""}Contempler le fond</button>` : ""}
       <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
       ${cats.map(c => `<section class="sec"><h2>${c}</h2><div class="bgg">${Object.entries(SCENES).filter(([, v]) => v.cat === c).map(([k, v]) => tile(k, v.n)).join("")}</div></section>`).join("")}
       <section class="sec"><h2>Ton image</h2><div class="card">
@@ -767,19 +767,19 @@ function renderProfil(){
       <div class="card"><ol class="steps">
         <li>Ouvre <b>Raccourcis</b> → onglet <b>Automatisation</b> → <b>+</b> → <b>Heure de la journée</b>.</li>
         <li>Choisis l'heure (par exemple 7 h 30), <b>Quotidien</b>, puis <b>Exécuter immédiatement</b>.</li>
-        <li>Ajoute l'action <b>Afficher la notification</b> avec ton texte, par exemple « Pesée et bilan du matin dans Kuzushi ».</li>
+        <li>Ajoute l'action <b>Afficher la notification</b> avec ton texte, par exemple « Pesée et bilan du matin dans Tako ».</li>
         <li>Recommence pour le soir : « Étirements, 12 min ». Et le jour de la sauvegarde, une fois par mois.</li></ol></div>
       <section class="sec"><h2>Idées de rappels</h2><div class="card"><div class="kv">${[["7 h 30","Pesée et bilan du matin"],[`${hmTxt(colAt())}, jours de cours`,"Collation et point à tester ce soir"],[`${hmTxt(hmShift(clsEnd(), 15))}`,"Noter le cours, réussi ou tenté"],["22 h 30","Mangé comme prévu ?"],["Dimanche 17 h","Bilan de la semaine"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
   }
   else if (s === "corps") {
     const all = (DB.pains || []).slice().sort((a, b) => a.start < b.start ? 1 : -1);
-    view().innerHTML = B + H("Douleurs", "Note une douleur dès qu'elle apparaît : Kuzushi adapte les exercices qui la chargent.") + `<button class="btn block" data-act="pain-new">${I.add}Nouvelle douleur</button>
+    view().innerHTML = B + H("Douleurs", "Note une douleur dès qu'elle apparaît : Tako adapte les exercices qui la chargent.") + `<button class="btn block" data-act="pain-new">${I.add}Nouvelle douleur</button>
       <div class="sec">${all.length ? `<div class="list">${all.map(p => swipe(`<button class="li" data-act="pain-edit" data-k="${p.id}"><span class="ic" style="--k:${p.end ? "var(--s3)" : painLevel(p) >= 6 ? "var(--red)" : "var(--cardio)"}">${p.end ? I.check : painLevel(p)}</span><span><b>${esc(ZONES[p.zone].n)}${p.side && p.side !== "deux" ? " " + SIDES[p.side] : ""}</b><span>${esc(fmtDate(p.start, {day:"numeric", month:"short"}))}${p.end ? " → " + esc(fmtDate(p.end, {day:"numeric", month:"short"})) + " · guérie" : " · en cours, " + painLevel(p) + "/10"}</span></span><span class="chev">${I.chev}</span></button>`, "pain", p.id)).join("")}</div>` : `<p class="small">Aucune douleur notée.</p>`}</div>`;
   }
   else if (s === "regles") {
     view().innerHTML = B + H("Comment ça marche") + `<div class="card"><ol class="steps">
       <li><b>Réserve :</b> les reps qu'il te reste en fin de série. Note-la à chaque série : c'est elle qui règle ta charge.</li>
-      <li><b>Progression :</b> haut de la fourchette partout avec la bonne réserve, alors la charge monte d'un palier. Kuzushi le calcule.</li>
+      <li><b>Progression :</b> haut de la fourchette partout avec la bonne réserve, alors la charge monte d'un palier. Tako le calcule.</li>
       <li><b>Vitesse :</b> monte chaque rep aussi vite que possible. Sur les exercices explosifs, arrête la série dès que la barre ralentit.</li>
       <li><b>Jamais l'échec</b> les jours où il y a du tapis.</li>
       <li><b>Calories :</b> calculées chaque jour selon ton corps, tes séances et ton objectif, puis ajustées selon ta balance.</li>
@@ -798,9 +798,9 @@ function renderProfil(){
     try { navigator.storage?.persisted?.().then(v => { const el = $("#persist"); if (el) el.textContent = v ? "oui" : "non (normal sur iPhone)"; }); } catch {}
   }
   else if (s === "installer") {
-    view().innerHTML = B + H("Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Kuzushi est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Kuzushi depuis l'icône : plein écran, et ça marche hors ligne.</li></ol>`}</div>
+    view().innerHTML = B + H("Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Tako est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Tako depuis l'icône : plein écran, et ça marche hors ligne.</li></ol>`}</div>
       <p class="small">Les mises à jour arrivent toutes seules : quand une nouvelle version est prête, un message te propose de recharger.</p>
-      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Kuzushi ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
+      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Tako ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Tako (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
   }
 }
 
@@ -811,7 +811,7 @@ function renderOnb(){
   const dots = `<div class="onb-dots">${Array.from({length:N}, (_, i) => `<i class="${i < st ? "f" : i === st ? "c" : ""}"></i>`).join("")}</div>`;
   const nav = (next = "Continuer") => `<div class="onb-nav">${st > 0 ? `<button class="btn sec" data-act="onb-prev">${I.back}</button>` : ""}<button class="btn block" data-act="onb-next">${next}</button></div>`;
   let body = "";
-  if (st === 0) body = `<span style="width:72px;height:72px;display:block;margin:10px 0 6px">${MARK}</span><h1 class="onb-h">Bienvenue dans Kuzushi</h1>
+  if (st === 0) body = `<span style="width:72px;height:72px;display:block;margin:10px 0 6px">${MARK}</span><h1 class="onb-h">Bienvenue dans Tako</h1>
     <p class="onb-p">Le carnet du JJB, du grappling et de la salle. Tes charges se règlent toutes seules, tes calories suivent ta semaine, et ton assistant IA t'aide à construire ton programme.</p>
     <div class="card" style="margin-top:16px"><div class="kv">${[["Combien de temps","2 minutes"],["Tes données","restent sur ton téléphone"],["Prix","gratuit"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div>
     ${nav("Commencer")}<button class="btn block line" style="margin-top:10px" data-act="import">${I.upload}J'ai déjà une sauvegarde</button><input type="file" id="importIn" accept="application/json,.json" hidden>`;
@@ -835,7 +835,7 @@ function renderOnb(){
     ${d.disc.length ? `<div style="display:flex;flex-direction:column;gap:12px;margin-top:14px"><div class="field"><label>Tes cours commencent vers</label>${seg("ob-set", d.classStart || "19:00", CLS_START, `data-f="classStart"`)}</div>
       <div class="field"><label>et finissent vers</label>${seg("ob-set", d.nClassEnd || "21:00", CLS_END, `data-f="nClassEnd"`)}</div></div>` : ""}${nav()}`;
   else if (st === 4) { const ns = Object.values(d.week).flat().filter(x => x === "salle").length;
-    body = `<h1 class="onb-h">Ta salle</h1><p class="onb-p">${ns ? `Kuzushi prépare ${ns} séance${ns > 1 ? "s" : ""} pensée${ns > 1 ? "s" : ""} pour le tapis. Tu pourras changer chaque exercice.` : "Pas de salle prévue : tu pourras en ajouter plus tard."}</p>
+    body = `<h1 class="onb-h">Ta salle</h1><p class="onb-p">${ns ? `Tako prépare ${ns} séance${ns > 1 ? "s" : ""} pensée${ns > 1 ? "s" : ""} pour le tapis. Tu pourras changer chaque exercice.` : "Pas de salle prévue : tu pourras en ajouter plus tard."}</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
       <div class="field"><label>Ton niveau</label>${seg("ob-set", d.level, [["debutant","Débutant"],["inter","Intermédiaire"],["avance","Avancé"]], `data-f="level"`)}</div>
       <div class="field"><label>Ton matériel</label>${seg("ob-set", d.equip, [["complete","Salle complète"],["basique","Salle basique"],["maison","Maison"]], `data-f="equip"`)}</div>
@@ -933,7 +933,7 @@ function loadCard(){
     <div class="legend"><span><i style="--k:var(--tapis)"></i>Tapis</span><span><i style="--k:var(--salle)"></i>Salle</span><span><i style="--k:var(--cardio)"></i>Cardio</span></div>
     <p style="margin-top:10px">${esc(ls.msg)}</p>
     ${ra != null ? `<p class="small">Forme moyenne au réveil sur 7 jours : ${f1(ra)} sur 5.</p>` : ""}
-    <p class="small">Charge d'une séance = durée × intensité ressentie de 1 à 10 (méthode sRPE). Note l'intensité à la fin de chaque séance : sans note, Kuzushi l'estime selon le type de séance.</p></div>`;
+    <p class="small">Charge d'une séance = durée × intensité ressentie de 1 à 10 (méthode sRPE). Note l'intensité à la fin de chaque séance : sans note, Tako l'estime selon le type de séance.</p></div>`;
 }
 function painSheet(p){
   const z = sheetState.pain = {id:p?.id || null, zone:p?.zone || null, side:p?.side || "deux", lv:p ? (p.lv?.[today()] ?? painLevel(p)) : null};
@@ -946,7 +946,7 @@ function painSheet(p){
     <div class="field" style="margin-top:12px"><label>Intensité aujourd'hui</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="pain-lv" data-v="${v}" aria-pressed="${z.lv === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · gêne légère</span><span>10 · insupportable</span></div></div>
     <button class="btn block" style="margin-top:14px" data-act="pain-save">${p ? "Noter" : "Enregistrer"}</button>
     ${p ? `<div class="grid2" style="margin-top:8px"><button class="btn sm sec" data-act="pain-heal">${I.check}C'est guéri</button><button class="btn sm line" style="color:var(--warn)" data-act="del" data-v="pain" data-k="${p.id}">${I.trash}Supprimer</button></div>` : ""}
-    <p class="small">Kuzushi allège ou te fait remplacer les exercices qui chargent cette zone. Une douleur forte, qui gonfle, ou qui dure plus de quelques jours : médecin ou kiné.</p>`);
+    <p class="small">Tako allège ou te fait remplacer les exercices qui chargent cette zone. Une douleur forte, qui gonfle, ou qui dure plus de quelques jours : médecin ou kiné.</p>`);
 }
 
 /* ============================== TECHNIQUES ============================== */
@@ -1087,7 +1087,7 @@ function monthSheet(off = 0){
 }
 function shareSheet(list){
   const url = shareUrl(list); sheetState.shareUrl = url;
-  openSheet(`<h2>Partager ${list.length > 1 ? "ton programme" : "« " + esc(list[0].name) + " »"}</h2><p class="small">Le lien contient ${list.length > 1 ? "tes séances" : "la séance"}, sans tes charges ni ton historique. Ton pote l'ouvre sur son téléphone et l'ajoute à son Kuzushi.</p>
+  openSheet(`<h2>Partager ${list.length > 1 ? "ton programme" : "« " + esc(list[0].name) + " »"}</h2><p class="small">Le lien contient ${list.length > 1 ? "tes séances" : "la séance"}, sans tes charges ni ton historique. Ton pote l'ouvre sur son téléphone et l'ajoute à son Tako.</p>
     <button class="btn block" style="margin-top:12px" data-act="share-go">${I.share}Envoyer le lien</button>
     <button class="btn block sec" style="margin-top:8px" data-act="share-copy">${I.copy}Copier le lien</button>`);
 }
