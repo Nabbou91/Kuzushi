@@ -7,16 +7,19 @@ const lire = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch
 const D = lire(`demandes/${id}.json`), R = lire(`resultats/${id}.json`), P = [];
 if (D.__err) { console.error("Demande illisible : " + D.__err); process.exit(2); }
 if (R.__err) { console.log("PROBLÈME resultats/" + id + ".json n'est pas un JSON valide : " + R.__err); process.exit(1); }
-const RUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "test"];
+const RUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test"];
 const STOP = new Set("avec dans pour sous vers entre comme mais plus tres bien donc puis quand cette leur leurs elle elles ils nous vous sont etre avoir fait faire tout tous toute toutes votre notre aussi alors encore ainsi chaque".split(" "));
 const mots = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0, 5));
 const L = Object.fromEntries((D.lignes || []).map(x => [x.id, x])), VU = D.vu || [];
 if (!Array.isArray(R.ch) || !R.ch.length) P.push("Aucune fiche (\"ch\" vide ou absent).");
+/* Noms de techniques à ne jamais traduire (voir lexique.md) */
+const TRAD = [[/quartier[- ]g[ée]n[ée]ral/i, "headquarters"], [/\btissage\b/i, "weave"], [/verrouillage de corps/i, "reverse body lock / body lock"], [/[ée]pinglage de jambe/i, "leg pin"]];
 const noms = new Set();
 (R.ch || []).forEach((f, i) => {
   const nom = `Fiche ${i + 1} « ${f.n || "?"} »`;
   if (!Number.isInteger(f.t) || f.t < 0) P.push(`${nom} : "t" doit être une seconde entière.`);
   if (!f.n || typeof f.n !== "string") P.push(`${nom} : nom manquant.`); else if (noms.has(f.n)) P.push(`${nom} : nom déjà utilisé par une autre fiche.`); else noms.add(f.n);
+  TRAD.forEach(([r, w]) => { if (r.test(f.n || "")) P.push(`${nom} : nom de technique traduit dans le nom de la fiche. Écris « ${w} » (voir lexique.md).`); });
   if (!Array.isArray(f.l) || !f.l.length) { P.push(`${nom} : aucune ligne ("l").`); return; }
   const un = {};
   if (!f.l.some(x => x.r === "etape")) P.push(`${nom} : aucune ligne "etape".`);
@@ -29,9 +32,15 @@ const noms = new Set();
     const ids = String(x.ids || "").match(/L\d+/g) || [];
     if (!ids.length) return P.push(`${ou} : aucune phrase citée dans "ids".`);
     const C = ids.map(k => L[k]); if (C.some(c => !c)) return P.push(`${ou} : identifiant inconnu (${ids.filter(k => !L[k]).join(" ")}).`);
-    const W = mots(t), S = new Set(C.flatMap(c => mots(c.fr)));
+    const W = mots(t), S = new Set(C.flatMap(c => [...mots(c.fr), ...mots(c.dit)]));
+    TRAD.forEach(([r, w]) => { if (r.test(t)) P.push(`${ou} : nom de technique traduit. Écris « ${w} » (voir lexique.md).`); });
     if (W.length && W.filter(w => S.has(w)).length / W.length < .5) P.push(`${ou} : reprend trop peu les mots des phrases citées (${ids.join(" ")}). Reformule avec leurs mots, ou retire la ligne.`);
   });
 });
+/* Tout le cours : chaque passage de 5 min où l'instructeur enseigne (au moins 8 phrases) a au moins une ligne de fiche */
+{ const cite = new Set((R.ch || []).flatMap(f => (f.l || []).flatMap(x => String(x.ids || "").match(/L\d+/g) || [])));
+  const fin = Math.max(0, ...(D.lignes || []).map(x => x.s)) + 1, mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  for (let a = 0; a < fin; a += 300) { const Lw = (D.lignes || []).filter(x => x.s >= a && x.s < a + 300);
+    if (Lw.length >= 8 && !Lw.some(x => cite.has(x.id))) P.push(`Passage ${mm(a)} à ${mm(a + 300)} : ${Lw.length} phrases (${Lw[0].id} à ${Lw[Lw.length - 1].id}) et aucune ligne de fiche ne les cite. Fais les fiches de ce passage, ou vérifie qu'il n'enseigne vraiment rien.`); } }
 if (P.length) { console.log(`${P.length} problème(s) :\n- ` + P.join("\n- ")); process.exit(1); }
 console.log(`OK : ${R.ch.length} fiches, ${R.ch.reduce((s, f) => s + f.l.length, 0)} lignes, toutes appuyées sur ce que dit l'instructeur.`);

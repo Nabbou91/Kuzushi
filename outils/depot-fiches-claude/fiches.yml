@@ -12,7 +12,7 @@ concurrency:
 jobs:
   fiches:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     permissions:
       contents: write
     steps:
@@ -42,7 +42,7 @@ jobs:
           npm install -g @anthropic-ai/claude-code --silent
           claude --version
           claude -p "Fais les fiches de ces demandes en suivant CLAUDE.md à la lettre, une par une : ${{ steps.todo.outputs.ids }}" \
-            --model sonnet --max-turns 80 \
+            --model opus --max-turns 200 \
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node verifie.js:*)"
       - name: Contrôle final, et échec signalé à l'app
         if: always() && steps.todo.outputs.ids != ''
