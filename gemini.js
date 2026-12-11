@@ -347,6 +347,8 @@ function gHoles(J, k){ const sl = gSl(J, k), a = sl?.start_offset || 0, b = sl?.
       if (j - i >= 2) P.push([U[i - 1]?.s ?? U[i].s - 15, U[j + 1]?.s ?? U[j].s + 20]); i = j + 1; } }
   const S = [a, ...U.map(l => l.s), b], G = []; for (let i = 1; i < S.length; i++) if (S[i] - S[i - 1] > 90) G.push([S[i - 1], S[i]]);
   if (!U.length && b > a) G.push([a, b]);
+  /* 2.56.6 : moins de 20 phrases en 5 min au milieu du cours (un instructeur qui parle en dit 75 à 150) : passage réécouté en entier */
+  else if (U.length < 20 && b - a >= 240 && k > 0 && k < (J.tN || 1) - 1) G.push([a, b]);
   return [...P, ...G].map(([p, q]) => [Math.max(a, p), Math.min(b, q)]).filter(([p, q]) => q > p); }
 /* Verdict par phrase : confirmée par une autre écoute (« ok »), démentie parce qu'une autre a entendu le côté opposé au même
    instant (« no »), ou entendue par une seule écoute (« na » : gardée, signalée). */
@@ -473,6 +475,7 @@ async function gRun(){
         const K = Array.from({length:J.tN}, (_, k) => k);
         if (K.every(k => J.tx.ok[k] && J.tx.y[k]) && Array.from({length:J.oN || 0}, (_, k) => k).every(k => gFin(J, "o" + k))) {
           const tr = K.flatMap(k => J.tx.u[k].map((l, i) => { const y = J.tx.y[k][i]; return {s:l.s, dit:l.dit, fr:y?.fr || "", ens:y ? y.ens !== false : true, st:l.st}; }))
+            .filter(l => !J.dur || l.s <= J.dur + 2) /* 2.56.6 : rien après la fin réelle de la vidéo */
             .sort((p, q) => p.s - q.s).map((l, i) => ({id:"L" + i, ...l}));
           if (!tr.length) throw new GemErr("Aucune phrase n'a été entendue dans cette vidéo (son coupé, ou musique seule ?). Rien n'a été publié.", "fail");
           const {tx, ...rest} = J; gSave({...rest, tr, trN:{ok:tr.filter(x => x.st === "ok").length, all:tr.length}}); continue; }
@@ -534,7 +537,7 @@ async function gRun(){
       let moved = false;
       for (const [key, q] of Object.entries(J.req).filter(([, q]) => q.st === "run")) {
         let r = gState.ready[key]; delete gState.ready[key];
-        if (!r) try { r = await gFetch(`${GEM_URL}/${encodeURIComponent(q.id)}`); } catch (e) { if (e.code === "key") throw e;
+        if (!r) try { r = await gFetch(`${GEM_URL}/${encodeURIComponent(q.id)}`); } catch (e) { if (e.code === "key" || e.code === "net") throw e;
           /* Google ne retrouve plus la demande (ou réseau) : après 5 essais, la partie est notée comme ratée */
           J = gJob(); const f = (J.req[key].fails || 0) + 1; J.req[key] = f >= 5 ? {st:"err", msg:e.message} : {...J.req[key], fails:f}; gSave(J); continue; }
         J = gJob(); J.last = Date.now();
@@ -569,19 +572,28 @@ async function gRun(){
       if (moved) continue;
       gSay(gStatus(J)); await gWaitMs(3000);
     }
-  } catch (e) { gState.err = e.message || "Erreur inattendue."; gState.code = e.code; }
+  } catch (e) { gState.err = e.message || "Erreur inattendue."; gState.code = e.code;
+    /* 2.56.6 : connexion coupée (app fermée ou mise en arrière-plan, réseau qui saute) : ce n'est pas une panne. L'analyse reprend
+       toute seule dès que l'app revient au premier plan, et réessaie d'elle-même en attendant, sans toucher « Réessayer ». */
+    if (GTRANS.includes(e.code)) { gState.auto = (gState.auto || 0) + 1; clearTimeout(gState.autoT); gState.autoT = setTimeout(gResume, Math.min(60000, 5000 * gState.auto)); }
+    else gState.auto = 0; }
   finally { gState.busy = false; gTick(); }
 }
 async function gPublish(){
   const J = gJob();
   /* Deux vidéos YouTube différentes au même titre ne s'écrasent pas */
   let id = J.reid || J.fid || J.draft.id; if (!J.reid && J.yt) { const ex = vidOf(id); if (ex && ex.yt !== J.yt) id = id + "-" + J.yt.toLowerCase(); }
-  const c = {...J.draft, id, chk:1, ...(J.byCl ? {by:"claude"} : {}), raw:!!J.tr?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
+  /* 2.56.6 : refaire l'analyse ne doit jamais remplacer un meilleur cours. Moins de 70 % des fiches de l'ancien : l'ancien reste,
+     la nouvelle analyse est publiée à côté, et tu choisis. */
+  const old = J.reid && vidOf(J.reid), worse = old && J.draft.ch.length < old.ch.length * .7;
+  if (worse) { id = J.reid + "-n" + Date.now().toString(36).slice(-4); gSave({...gJob(), draft:{...J.draft, n:J.draft.n + " (nouvelle analyse)"}, keptOld:{o:old.ch.length, n:J.draft.ch.length, name:old.n}}); if (!J.yt) { (P().valias ||= {})[id] = J.reid; persist(); } }
+  const c = {...gJob().draft, id, chk:1, ...(J.byCl ? {by:"claude"} : {}), raw:!!J.tr?.length, lang:(J.draft.lang || "vidéo") + ", analyse Gemini", ...(J.yt ? {src:"youtube", yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : {src:"file"})};
   if (J.tr?.length) await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, ...x}) => x), vu:(J.rvu || []).sort((a, b) => a.s - b.s)}, gemini:J.draft, at:today()}, "raw").catch(() => {});
   const stay = state.tab === "ecole" && state.sub === "analyse";
   gSave({...gJob(), published:true, cid:c.id, pubCh:JSON.stringify(c.ch)});
   vSync(); courseSave(c, VIDEOS.find(v => v.id === c.id)); if (stay) render();
-  toast(`${c.ch.length} fiches prêtes : tu peux déjà réviser. La vérification continue.`, "Voir", () => go("ecole", "video:" + c.id), 7000);
+  const ko = gJob().keptOld;
+  toast(ko ? `La nouvelle analyse a moins de fiches (${ko.n}) que l'ancienne (${ko.o}) : l'ancienne est gardée, la nouvelle est à côté. Supprime celle que tu ne veux pas.` : `${c.ch.length} fiches prêtes : tu peux déjà réviser. La vérification continue.`, "Voir", () => go("ecole", "video:" + c.id), ko ? 12000 : 7000);
 }
 /* Les fiches finales : les détails visibles confirmés deux fois rejoignent les étapes, les autres partent en bas de la fiche
    (« retiré par la vérification »), ce qui n'a pas pu être vérifié reste « à vérifier ». Puis la relecture critique. */
@@ -774,7 +786,8 @@ function renderAnalyse(){
     <div class="card ga" data-sig="${esc(sig)}">${J.yt ? `<img class="ga-th" src="https://i.ytimg.com/vi/${esc(J.yt)}/hqdefault.jpg" alt="" onerror="this.remove()">` : ""}
       <div class="ga-bar${S.some(x => x.s === "run") && !gState.err ? " live" : ""}"><i style="transform:scaleX(${gState.err ? 0 : gPct(J)})"></i></div>
       <ol class="ga-steps">${S.map(x => `<li class="${x.s}"><span class="ga-ic">${ic[x.s]}</span><span>${esc(x.n)}${x.up ? `<small>${upTxt(x.up)}</small><span class="ga-up"><i style="width:${(x.up.off / x.up.size * 100).toFixed(1)}%"></i></span>` : x.s === "run" && x.since ? `<small>${x.note ? esc(x.note) + " · " : ""}depuis <b data-since="${x.since}">${gAgo(x.since)}</b>${x.day ? ` · quota du jour atteint chez Google, reprise vers ${gHour(x.day)}` : ""}</small>` : x.day ? `<small>quota du jour atteint chez Google, reprise vers ${gHour(x.day)}</small>` : x.s === "err" ? `<small>${x.why ? esc(x.why) + (x.raw ? "" : " : Gemini prend le relais") : "n'a pas abouti"}</small>` : ""}</span></li>`).join("")}</ol>${S.some(x => x.iph) && TRP() ? `<button class="btn block sec" style="margin-top:10px" data-act="g-iphone">Réessayer avec l'iPhone</button>` : ""}
-      ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p><button class="btn block" data-act="g-retry">Réessayer</button>${gState.code === "key" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="gemini">Vérifier ma clé</button>` : ""}${/^gh/.test(gState.code || "") ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="fiches-claude">Vérifier la clé GitHub</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button>` : ""}${gState.code === "clfail" ? `<button class="btn block sec" style="margin-top:8px" data-act="g-clretry">Redemander à Claude</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button>` : ""}${gState.code === "clnone" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="fiches-claude">Brancher Claude</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button><button class="linkbtn" style="margin-top:8px" data-act="g-gemseul">Toujours avec Gemini, ne plus demander</button>` : ""}`
+      ${gState.err && GTRANS.includes(gState.code) ? `<p class="small ga-last ga-pause">Connexion avec Google interrompue (app fermée, ou réseau qui saute) : l'analyse reprend toute seule, rien n'est perdu. <button class="linkbtn" data-act="g-retry">Reprendre maintenant</button></p>`
+        : gState.err ? `<p class="ga-err">${esc(gState.err)}</p><button class="btn block" data-act="g-retry">Réessayer</button>${gState.code === "key" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="gemini">Vérifier ma clé</button>` : ""}${/^gh/.test(gState.code || "") ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="fiches-claude">Vérifier la clé GitHub</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button>` : ""}${gState.code === "clfail" ? `<button class="btn block sec" style="margin-top:8px" data-act="g-clretry">Redemander à Claude</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button>` : ""}${gState.code === "clnone" ? `<button class="btn block sec" style="margin-top:8px" data-act="go" data-tab="profil" data-sub="fiches-claude">Brancher Claude</button><button class="btn block line" style="margin-top:8px" data-act="g-nocl">Faire les fiches avec Gemini cette fois</button><button class="linkbtn" style="margin-top:8px" data-act="g-gemseul">Toujours avec Gemini, ne plus demander</button>` : ""}`
         : `<p class="small ga-last">${J.fid && !J.fileUri ? "Garde l'app ouverte pendant l'envoi : l'iPhone met en pause un envoi en arrière-plan. S'il est coupé, il reprend où il s'était arrêté." : J.last ? `Dernière nouvelle de Google : il y a ${gAgo(J.last)}` : "En attente de la première réponse de Google"}</p>${J.published ? `<button class="btn block" data-act="go" data-tab="ecole" data-sub="video:${esc(J.cid)}">Voir les fiches</button>` : ""}${J.draft && !J.skip ? `<button class="btn block line" style="margin-top:8px" data-act="g-skip">${J.published ? "Arrêter la vérification" : "Garder les fiches sans les vérifier"}</button>` : ""}`}
       <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
     ${gQueue().length ? `<section class="sec"><h2>À suivre</h2><div class="list ga-q">${gQueue().map((x, i) => `<div class="li">${x.yt ? `<img class="ga-qth" src="https://i.ytimg.com/vi/${esc(x.yt)}/default.jpg" alt="" onerror="this.remove()">` : `<span class="ic">${I.play}</span>`}<span><b>${esc(gQLabel(x))}</b><span>${i === 0 ? "juste après" : `dans ${i + 1}`}</span></span><button class="linkbtn" data-act="g-q-del" data-v="${i}" aria-label="Retirer de la file">Retirer</button></div>`).join("")}</div></section>` : ""}
@@ -886,5 +899,11 @@ function renderGemKey(){
       <button class="btn block" style="margin-top:10px" data-act="g-key-save">Enregistrer</button>${k ? `<button class="btn block line" style="margin-top:8px" data-act="g-key-del">Retirer la clé</button>` : ""}</div>
     <p class="small">Gratuit jusqu'à 8 h de vidéo YouTube par jour, vidéos publiques seulement. Au niveau gratuit, Google peut se servir des demandes pour améliorer ses produits : ici, un lien public et la consigne.</p>`;
 }
+/* 2.56.6 : les coupures passagères reprennent seules (retour au premier plan, réseau revenu, ou après quelques secondes) */
+const GTRANS = ["net", "upload", "slow", "ghnet"];
+function gResume(){ if (!gJob() || gState.busy || !GTRANS.includes(gState.code) || !gState.err) return; gState.err = null; gState.code = null; gRun(); gTick(); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { gState.auto = 0; gResume(); } });
+addEventListener("online", () => { gState.auto = 0; gResume(); });
+addEventListener("pageshow", () => gResume());
 /* À la réouverture de l'app : une analyse coupée reprend toute seule. */
 addEventListener("load", () => setTimeout(() => { if (!gemKey()) return; if (gJob()) gRun(); else gQueueNext(); }, 1500));

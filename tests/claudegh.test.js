@@ -118,7 +118,7 @@ const YT_MOCK = `window.YT = {Player: class { constructor(host, o){ this.o = o; 
   // Gemini à ta demande
   await p.click('[data-act="g-nocl"]');
   await p.waitForFunction(() => !gJob(), null, {timeout:60000}).catch(async () => fail('Gemini à ta demande jamais fini : ' + JSON.stringify(await p.evaluate(() => ({req:gJob()?.req, err:gState.err, cl:gJob()?.clErr}))).slice(0, 800)));
-  const C2 = await p.evaluate(() => P().courses[0]); console.log('relais', M.seq.join(' '), JSON.stringify({by:C2?.by, rel:C2?.rel && {by:C2.rel.by, clErr:C2.rel.clErr}, n:C2?.ch?.length}));
+  const C2 = await p.evaluate(() => (P().courses || []).find(c => c.rel?.by === 'gemini') || P().courses[0]); /* 2.56.6 : moins de fiches que celui de Claude : publié à côté, l'ancien reste */ console.log('relais', M.seq.join(' '), JSON.stringify({by:C2?.by, rel:C2?.rel && {by:C2.rel.by, clErr:C2.rel.clErr}, n:C2?.ch?.length}));
   if (!M.seq.includes('fa') || C2?.rel?.by !== 'gemini' || !/à ta demande ; Claude : l'action GitHub a échoué \(failure\)/.test(C2?.rel?.clErr || '')) fail('Gemini à ta demande quand l\'action échoue');
   await p.evaluate(id => go("ecole", "video:" + id), C2.id); await p.waitForTimeout(300);
   if (!/Fiches faites par Gemini seul/.test(await p.evaluate(() => document.querySelector('.v-gem')?.innerText || ''))) fail('cours fait par Gemini seul : signalé sur le cours');

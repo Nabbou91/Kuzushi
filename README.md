@@ -46,6 +46,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.56.6 — L'analyse continue quand on ferme l'app, et réussit du premier coup.** Une connexion coupée (app fermée ou mise en arrière-plan, réseau qui saute) n'est plus une panne : aucune partie n'est marquée ratée, l'analyse reprend toute seule au retour de l'app (ou après quelques secondes), sans « Réessayer ». Contrôles qualité : rien après la fin réelle de la vidéo ; un passage de 5 min presque vide au milieu du cours est réécouté ; refaire l'analyse ne remplace jamais un cours meilleur (moins de 70 % de ses fiches : l'ancien reste, la nouvelle analyse est publiée à côté).
 - **2.56.5 — Savoir quelle app tu as.** Profil › Installer l'app › À propos dit si tu utilises l'app iPhone (AltStore) ou la version web, et si la transcription sur l'iPhone est présente.
 - **2.56.4 — La bonne durée de la vidéo.** La durée d'un fichier vidéo est celle que Google lit dans le fichier, plus celle du lecteur du téléphone (qu'un fichier mal écrit, ou trop lourd pour être lu à temps, peut tromper) ; si les deux divergent et que l'écoute avait été découpée sur la mauvaise, elle est refaite. Jamais la durée « estimée » par Gemini. Les détails de l'analyse montrent les durées lues.
 - **2.56.3 — Ce qui manque se voit.** L'écran d'analyse dit tout de suite quand l'app iPhone installée n'a pas la transcription (avec quoi installer), et quand Claude n'est pas branché (avant la fin de l'écoute, pour avoir le temps de le brancher).
