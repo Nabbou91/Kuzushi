@@ -544,7 +544,7 @@ function onClick(e){
     case "cl-list": clList(); break;
     case "cl-imp": clImport(v); break;
     case "racc": raccSheet(); break;
-    case "racc-copy": try { navigator.clipboard.writeText(RACC_INSTALL).then(() => toast("Commande copiée : colle-la dans a-Shell.")).catch(() => toast("Copie impossible : recopie la commande.")); } catch { toast("Copie impossible : recopie la commande."); } break;
+    case "racc-copy": try { navigator.clipboard.writeText(RACC_INSTALL[+v || 0]).then(() => toast("Commande copiée : colle-la dans a-Shell.")).catch(() => toast("Copie impossible : recopie la commande.")); } catch { toast("Copie impossible : recopie la commande."); } break;
     case "cl-illus": P().illus = P().illus === false; persist(); render(); break;
     case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : l'app ne peut plus analyser de nouveaux cours."); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }

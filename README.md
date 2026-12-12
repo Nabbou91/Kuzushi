@@ -46,6 +46,8 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.65.1 — Raccourci « Pour Tako » : installation corrigée.** a-Shell ne sait pas enchaîner deux commandes avec « && » : le pas-à-pas donne maintenant les deux commandes séparément, chacune avec son bouton « Copier ».
+
 - **2.65.0 — Fiches illustrées, raccourci « Pour Tako », vidéo à glisser.**
   - **Fiches illustrées par défaut.** Pendant que Whisper écoute, GitHub tire une image du cours toutes les 2 s. Pour chaque fiche, les 3 images les plus nettes prises pendant la démonstration sont proposées à Claude, qui choisit celle qui montre la position. Elle remplace l'image que l'app tirait seule de la vidéo (souvent l'instructeur qui parle). Environ 10 minutes GitHub de plus par heure de cours ; Profil › Claude pour les fiches › « Illustrer les fiches » pour l'éteindre.
   - **Raccourci « Pour Tako ».** Pour un cours dont tu n'as que le lien (YouTube, Bilibili…) : Partager › Pour Tako télécharge la vidéo sur le téléphone avec a-Shell, en 360 à 480p. Le pas-à-pas est dans Ajouter un cours. Le fichier garde le titre et le lien de la vidéo : Tako s'en sert pour nommer le cours et garder le lien d'origine.
