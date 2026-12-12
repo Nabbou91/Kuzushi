@@ -204,119 +204,281 @@ const TOUR = YAGURA.yagura;
    les animations. Sans WebGL, le fond par défaut reste. */
 const GLSL_BASE = `precision highp float;
 uniform vec2 uR; uniform float uT; uniform vec2 uTilt;
+/* Les couleurs de Tako (celles de la tour Yagura) : nuit, or, vermillon, indigo, lavande, papier */
+const vec3 NUIT = vec3(.071, .094, .204), NUIT2 = vec3(.122, .157, .322), OR = vec3(.851, .643, .255), OR2 = vec3(.941, .773, .42);
+const vec3 VERM = vec3(.812, .247, .173), INDIGO = vec3(.345, .337, .839), LAV = vec3(.576, .647, 1.), PAPIER = vec3(.933, .941, .961);
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec2 h22(vec2 p){ float n = h21(p); return vec2(n, h21(p + n)); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
 float fbm(vec2 p){ float a = .5, s = 0.; mat2 m = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 5; i++) { s += a * vn(p); p = m * p; a *= .5; } return s; }
 float fbm3(vec2 p){ float a = .5, s = 0.; mat2 m = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 3; i++) { s += a * vn(p); p = m * p; a *= .5; } return s; }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
+/* distance à un segment, et où l'on tombe dessus (0 au début, 1 au bout) */
+vec2 seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return vec2(length(pa - ba * h), h); }
+float box(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
 /* Points lumineux posés sur une grille (étoiles, particules) : un par case, qui scintille */
 float sparks(vec2 p, float cell, float size, float t, float tw){ vec2 g = p / cell, i = floor(g), f = fract(g) - .5; vec2 o = h22(i) - .5;
   float d = length(f - o * .7), b = h21(i + 7.1); float twk = .55 + .45 * sin(t * (1. + 2. * b) * tw + b * 40.);
   return smoothstep(size, 0., d) * step(.35, b) * twk; }
+/* Crêtes de montagne : bruit « plié », pointu en haut */
+float ridge(float x, float s){ float n = 0., a = .5; for (int i = 0; i < 4; i++) { n += a * (1. - abs(vn(vec2(x, s)) * 2. - 1.)); x *= 2.1; a *= .5; } return n; }
+/* Un sapin à étages, la pointe en (0, 0), haut de h : > 0 dedans */
+float pine(vec2 q, float h){ float dy = -q.y; if (dy < 0. || dy > h) return -1.; float tier = fract(dy / h * 5.); return dy * .34 * (.55 + .45 * tier) - abs(q.x); }
 vec3 scene(vec2 uv, vec2 p);
 void main(){ vec2 uv = gl_FragCoord.xy / uR; vec2 p = (gl_FragCoord.xy - .5 * uR) / uR.y; vec3 c = scene(uv, p);
   c += (h21(gl_FragCoord.xy + fract(uT)) - .5) / 255.; gl_FragColor = vec4(c, 1.); }
 `;
+/* Six tableaux, peints avec les couleurs de l'app. L'écran d'un téléphone est haut et étroit : x va d'environ −0,23 à +0,23, y de −0,5 à +0,5.
+   Le haut et le bas restent les plus visibles (les cartes couvrent le milieu) : c'est là que vivent les sujets. */
 const BGS = {
-  /* Abysses : sous la mer, la lumière tombe en rayons qui ondulent, des reflets dansent près de la surface, la neige marine dérive */
-  abysses:{n:"Abysses", tone:"dark", top:"#0b3a55", fs:`
+  /* Encre et brume : des montagnes peintes au lavis d'indigo, couche après couche, des pins sur les crêtes, la brume qui glisse,
+     un soleil vermillon comme un sceau, de la feuille d'or dans le ciel, des oiseaux qui passent */
+  sumie:{n:"Encre et brume", tone:"light", top:"#eceae6", fs:`
 vec3 scene(vec2 uv, vec2 p){ float t = uT;
-  vec3 c = mix(vec3(.004, .02, .05), vec3(.03, .2, .32), pow(uv.y, 1.6));
-  vec2 src = vec2(.15 + uTilt.x * .05, 1.25); vec2 d = uv - src; float ang = atan(d.x, -d.y);
-  float rays = fbm3(vec2(ang * 9., t * .12)) * .7 + .3 * sin(ang * 31. + t * .4);
-  rays = pow(max(0., rays), 2.2) * smoothstep(1.4, .1, length(d)) * smoothstep(-.1, .6, uv.y);
-  c += vec3(.25, .6, .7) * rays * .55;
+  vec3 paper = mix(PAPIER, vec3(.965, .945, .91), .6) - .03 * fbm(p * 30.) - .012 * vn(p * 240.);
+  vec3 c = paper;
+  float gold = smoothstep(.6, .64, fbm(vec2(p.x * 2.4 - t * .006, p.y * 7.) + 3.)) * smoothstep(.55, .85, uv.y);
+  c = mix(c, mix(OR, OR2, fbm(p * 70.)) * (.92 + .1 * vn(p * 400.)), gold * .6);
+  vec2 sq = p - vec2(.085, .27); float sd = length(sq) - .058 - .0035 * (fbm(vec2(atan(sq.y, sq.x) * 3., 1.)) - .5);
+  c = mix(c, VERM * (.92 + .12 * fbm(p * 50.)), smoothstep(.0015, -.0015, sd) * .94);
+  for (int i = 0; i < 5; i++) { float fi = float(i), k = fi / 4.;
+    float x = p.x * (1.6 + fi * .5) + fi * 4.1 + t * .006 * (1. + fi);
+    float h = .64 - fi * .115 + (ridge(x * 1.3, fi * 3.7) - .45) * (.22 + .05 * fi);
+    float m = smoothstep(.0035, -.0035, uv.y - h);
+    if (i >= 3) { float cw = .016 - .003 * (fi - 3.), tx = p.x / cw + t * .006 * (1. + fi) / cw * (1. / (1.6 + fi * .5)), ti = floor(tx);
+      vec2 q = vec2((fract(tx) - .5) * cw, uv.y - (h + .012 + .022 * h21(vec2(ti, fi))));
+      if (h21(vec2(ti, fi + 4.)) > .35) m = max(m, smoothstep(-.0012, .0012, pine(q, .03 + .02 * h21(vec2(ti, 9.))))); }
+    float wash = smoothstep(h - .2 + .05 * k, h + .03, uv.y);
+    float tex = .82 + .28 * fbm(vec2(x * 7., uv.y * 9.));
+    vec3 ink = mix(mix(PAPIER, NUIT2, .38), NUIT * .9, k);
+    c = mix(c, mix(c, ink, clamp(mix(.35, .95, k) * mix(.25, 1., wash) * tex, 0., 1.)), m);
+    float my = h - .15 + .025 * sin(p.x * 6. + t * .1 + fi);
+    float mist = exp(-pow((uv.y - my) * 9., 2.)) * smoothstep(.25, .75, fbm(vec2(p.x * 2.2 - t * .02 * (1. + fi * .4), uv.y * 5. + fi * 2.)));
+    c = mix(c, paper, mist * .88); }
+  for (int j = 0; j < 4; j++) { float fj = float(j);
+    vec2 b = vec2(mod(t * .011 + fj * .09, .8) - .4, .37 + fj * .02 + .008 * sin(t * .3 + fj * 2.));
+    vec2 q = p - b; float w = .011 - fj * .0015, f = .45 * sin(t * 3.5 + fj * 2.1);
+    float d = min(seg(q, vec2(0.), vec2(-w, w * (.35 + f))).x, seg(q, vec2(0.), vec2(w, w * (.35 + f))).x);
+    c = mix(c, NUIT, smoothstep(.002, .0007, d)); }
+  return c; }`},
+  /* Lanternes : des lanternes de papier vermillon et or montent d'un lac, la nuit, et s'y reflètent */
+  lanternes:{n:"Lanternes", tone:"dark", top:"#0c1026", fs:`
+vec3 lant(vec2 q, float t){ vec3 col = vec3(0.);
+  for (int l = 0; l < 3; l++) { float z = float(l), cell = .15 - z * .04, sp = .022 + .01 * (2. - z);
+    vec2 g = q / cell; g.x += z * 3.3; g.y -= t * sp / cell + h21(vec2(floor(g.x), z)) * 7.;
+    vec2 id = floor(g), f = fract(g) - .5; float r = h21(id + z * 17.);
+    vec2 o = (h22(id + 3.) - .5) * vec2(.34, .3); o.x += .06 * sin(t * .5 + r * 20.);
+    vec2 d = (f - o) * rot(.12 * sin(t * .7 + r * 9.)); float s = (.11 + .06 * fract(r * 7.)) * (1. + .15 * (2. - z));
+    float sd = box(d, vec2(s * .44, s * .66)) - s * .2;
+    float on = step(.68 - z * .1, r), body = smoothstep(.015, -.015, sd);
+    float inner = clamp(.5 - d.y / (1.6 * s), 0., 1.), fl = .86 + .14 * sin(t * 6. + r * 50.);
+    vec3 lc = mix(VERM * 1.15, mix(OR2 * 1.15, vec3(1., .96, .82), .35), smoothstep(.15, 1., inner)) * fl * (.93 + .07 * cos(d.x / s * 10.)) * (1. - .45 * smoothstep(.4 * s, .62 * s, d.y));
+    lc = mix(lc, NUIT * .6, smoothstep(.58 * s, .7 * s, d.y) * body);
+    col += on * (lc * body * (1.15 - z * .3) + mix(OR, VERM, .3) * exp(-max(sd, 0.) * 30.) * .45 * (1. - z * .3)) * (1. - z * .22); }
+  return col; }
+vec3 scene(vec2 uv, vec2 p){ float t = uT; float hz = -.16;
+  vec3 c = mix(mix(VERM * .32 + OR * .12, NUIT2 * .9, smoothstep(hz, hz + .22, p.y)), NUIT * .7, smoothstep(hz + .15, .5, p.y));
+  c += vec3(.9, .92, 1.) * sparks(p * 45., 1., .08, t, 1.4) * .45 * smoothstep(-.05, .4, p.y);
+  float far = hz + .07 + .07 * ridge(p.x * 2. + 7., 2.);
+  c = mix(c, mix(NUIT2, c, .45), smoothstep(.002, -.002, p.y - far));
+  float hill = hz + .04 + .05 * fbm3(vec2(p.x * 3. + 2., 1.)) + .025 * fbm3(vec2(p.x * 9., 4.));
+  c = mix(c, NUIT * .45, smoothstep(.002, -.002, p.y - hill));
+  if (p.y < hz) { vec2 q = vec2(p.x + .006 * sin(p.y * 90. + t * 1.6) + .004 * sin(p.y * 37. - t), 2. * hz - p.y);
+    float dz = (hz - p.y) / (hz + .5);
+    c = mix(VERM * .18 + NUIT * .5, NUIT * .4, smoothstep(0., .6, dz));
+    c += lant(q, t) * .5 * (1. - dz * .6) * (.7 + .3 * sin(p.y * 300. + t * 2.));
+  } else c += lant(p, t);
+  c += OR * .16 * exp(-abs(p.y - hz) * 6.);
+  return c * (1. - .25 * length(p * vec2(.9, .6))); }`},
+  /* Tako : la pieuvre vermillon, dans le bleu de nuit, remue ses bras ventousés sous les rayons ; ses yeux d'or clignent, des bulles montent */
+  pieuvre:{n:"Tako", tone:"dark", top:"#1a2350", fs:`
+float takoD(vec2 p, float t, out float bs, out float ax, out float br, out float inner, out float su){
+  vec2 bc = vec2(.04, -.2) + vec2(.012 * sin(t * .3), .018 * sin(t * .41));
+  vec2 m = rot(-.22 + .05 * sin(t * .4)) * (p - bc - vec2(.015, .095));
+  float d = (length(m / vec2(.08, .115)) - 1.) * .08, best = 1.; bs = 0.; ax = 1.; br = 1.; inner = 0.; su = 0.;
+  for (int i = 0; i < 7; i++) { float fi = float(i), side = fi < 3. ? -1. : 1.;
+    vec2 pr = bc; float a = -2.95 + fi * .45;
+    for (int k = 1; k <= 11; k++) { float s = float(k) / 11.;
+      a += (.85 * sin(t * .6 + fi * 1.7 - s * 4.5) + side * 2.2 * s * s) / 11. * 3.;
+      float sl = .044 - .012 * s; vec2 nx = pr + sl * vec2(cos(a), sin(a));
+      float s0 = s - 1. / 11.; vec2 h = seg(p, pr, nx); float rr = mix(.024 * pow(1. - s0, 1.4) + .0018, .024 * pow(1. - s, 1.4) + .0018, h.y);
+      if (h.x - rr < best) { best = h.x - rr; bs = s0 + h.y / 11.; ax = h.x; br = rr; vec2 dd = nx - pr; inner = (dd.x * (p.y - pr.y) - dd.y * (p.x - pr.x)) * side; su = fract(h.y * sl / (.8 * rr) + float(k) * .37 + fi * .5) - .5; }
+      d = smin(d, h.x - rr, .01); pr = nx; } }
+  return d; }
+vec3 scene(vec2 uv, vec2 p){ float t = uT;
+  vec3 c = mix(NUIT * .3, NUIT2 * 1.15 + INDIGO * .12, pow(uv.y, 1.4));
+  vec2 d0 = uv - vec2(.25 + uTilt.x * .05, 1.25); float ang = atan(d0.x, -d0.y);
+  float rays = pow(max(0., fbm3(vec2(ang * 9., t * .1)) * .75 + .25 * sin(ang * 29. + t * .35)), 2.3) * smoothstep(1.5, .1, length(d0));
+  c += LAV * rays * .32;
   vec2 q = p * 3.2 + vec2(t * .05, t * .07); float k = 0.; for (int i = 0; i < 3; i++) { q += vec2(sin(q.y + t * .6), cos(q.x - t * .5)) * .45; k += abs(sin(q.x) * sin(q.y)); }
-  c += vec3(.3, .75, .85) * pow(1. - k / 3., 6.) * smoothstep(.55, 1., uv.y) * .5;
+  c += LAV * pow(1. - k / 3., 6.) * smoothstep(.55, 1., uv.y) * .35;
+  float bs, ax, br, inn, su, d = takoD(p, t, bs, ax, br, inn, su);
+  float body = smoothstep(.0015, -.0015, d), rim = smoothstep(-.007, 0., d) * body;
+  vec3 skin = mix(VERM * .28, VERM * 1.05, .35 + .65 * fbm(p * 22.)) * (.45 + .75 * smoothstep(-.45, .05, p.y));
+  skin *= (.78 + .3 * smoothstep(.45, .72, fbm(p * 70.))) * (.75 + .25 * smoothstep(-.03, -.015, d));
+  float suck = smoothstep(.3, .23, length(vec2(su * .8, ax / br - .48))) * step(0., inn) * step(.1, bs);
+  float ring = smoothstep(.3, .26, length(vec2(su * .8, ax / br - .48))) - smoothstep(.2, .14, length(vec2(su * .8, ax / br - .48)));
+  skin = mix(skin, mix(vec3(1., .82, .72), OR2, .25) * (.5 + .5 * smoothstep(-.45, .05, p.y)) * (1. - .35 * ring * step(0., inn) * step(.1, bs)), suck * .85);
+  c = mix(c, skin + LAV * rim * .3 * smoothstep(-.45, -.1, p.y), body);
+  vec2 bc = vec2(.04, -.2) + vec2(.012 * sin(t * .3), .018 * sin(t * .41));
+  vec2 mm = rot(-.22 + .05 * sin(t * .4)) * (p - bc - vec2(.015, .095)) / vec2(.08, .115);
+  c += mix(OR2, vec3(1.), .5) * .22 * exp(-dot(mm - vec2(-.3, .5), mm - vec2(-.3, .5)) * 6.) * smoothstep(1., .85, length(mm)) * body;
+  c *= 1. - .25 * smoothstep(.6, 1., length(mm)) * step(length(mm), 1.) * body;
+  float blink = smoothstep(.0, .04, abs(fract(t * .07) - .5) - .01);
+  for (int e = 0; e < 2; e++) { vec2 ep = bc + (e == 0 ? vec2(-.012, .055) : vec2(.04, .045)); vec2 dq = (p - ep) * vec2(1., 1. / max(blink, .08));
+    float ed = length(dq);
+    c = mix(c, VERM * .35, smoothstep(.014, .011, ed) * body);
+    c = mix(c, OR2, smoothstep(.011, .008, ed) * body); c = mix(c, NUIT * .3, smoothstep(.0035, .002, abs(dq.x)) * smoothstep(.009, .006, ed) * body);
+    c += OR * exp(-ed * 90.) * .22; }
   for (int l = 0; l < 3; l++) { float z = float(l); vec2 s = p * (5. + z * 4.) + vec2(sin(t * .2 + z) * .3, t * (.04 + z * .02));
-    c += vec3(.6, .85, .9) * sparks(s, 1., .06 - z * .012, t, .6) * (.25 + z * .15); }
-  c += vec3(.02, .1, .14) * fbm(p * 1.5 + vec2(0, t * .05)) * .6;
+    c += LAV * sparks(s, 1., .06 - z * .012, t, .6) * (.18 + z * .12); }
+  vec2 bq = p * 7.; bq.y -= t * .35 + h21(vec2(floor(bq.x), 4.)) * 9.; vec2 bi = floor(bq), bf = fract(bq) - .5; float br2 = h21(bi + 9.);
+  bf.x += .15 * sin(t * 2. + br2 * 30.); float bd = length(bf) - .07 * br2;
+  c += LAV * (smoothstep(.02, 0., abs(bd)) + .25 * smoothstep(.0, -.05, bd)) * step(.86, br2) * .5;
   return c * (1. - .35 * length(p * vec2(.8, .6))); }`},
-  /* Aurore : des rideaux de lumière verte et violette ondulent au-dessus des montagnes, sous un ciel étoilé */
-  aurore:{n:"Aurore", tone:"dark", top:"#050b1a", fs:`
-float ridgeH(float x, float s, float a){ return a * fbm3(vec2(x * s, s * 3.)) ; }
+  /* Bassin aux koï : vu d'en haut, un kohaku, un ogon doré et un showa tournent entre les nénuphars dans l'eau de nuit ; une goutte fait des ronds */
+  koi:{n:"Bassin aux koï", tone:"dark", top:"#121a3a", fs:`
+float koiD(vec2 lq, float t, float fi, out float fin){
+  float L = .08; float x = lq.x / L;
+  lq.y -= L * .22 * sin(t * 4. + fi * 2. - x * 2.6) * smoothstep(1., -1.2, x);
+  float w = x > .3 ? .3 * sqrt(max(0., 1. - pow((x - .3) / .85, 2.))) : .3 * (.2 + .8 * smoothstep(-1.05, .3, x));
+  float d = max((abs(lq.y / L) - w) * L, (abs(x - .05) - 1.1) * L);
+  vec2 tq = vec2(x + .9, lq.y / L); float tl = max(max(abs(tq.y) - (-tq.x) * .95 - .03, tq.x - .05), -tq.x - .6) * L;
+  tl += .012 * L * sin(atan(tq.y, -tq.x) * 9.) * smoothstep(.3, .6, -tq.x);
+  vec2 fq = vec2(x - .4, abs(lq.y / L) - .32); float fn = (length(fq * vec2(1.4, 1.)) - .2) * L;
+  fin = min(tl, fn); return d; }
+void koiPose(float fi, float t, out vec2 pos, out vec2 dir){
+  float R = .12 + fi * .04, sp = (.09 + fi * .025) * (fi == 1. ? -1. : 1.), a = t * sp + fi * 2.1;
+  pos = vec2(.03 * sin(fi * 3.), -.22 + fi * .2) + R * vec2(cos(a), sin(a) * 1.4);
+  dir = normalize(vec2(-sin(a), cos(a) * 1.4)) * sign(sp); }
 vec3 scene(vec2 uv, vec2 p){ float t = uT;
-  vec3 c = mix(vec3(.01, .015, .045), vec3(.02, .05, .1), 1. - uv.y);
-  c += vec3(.9, .95, 1.) * sparks(p * 22., 1., .07, t, 1.2) * .9 * smoothstep(.15, .7, uv.y);
-  c += vec3(.8, .9, 1.) * sparks(p * 60. + 3.1, 1., .1, t, 2.) * .3 * smoothstep(.15, .7, uv.y);
-  c += vec3(.25, .2, .5) * .12 * smoothstep(.3, .9, fbm(p * 1.2 + vec2(9.)));
-  vec3 au = vec3(0.);
+  vec3 c = mix(NUIT * .55, NUIT2 * 1.15, fbm(p * 2. + t * .015));
+  c *= .72 + .42 * smoothstep(.35, .75, fbm(p * 9.));
+  c += LAV * .06 * smoothstep(.45, .85, fbm(p * 1.4 + vec2(t * .01, 0.)));
+  vec2 q = p * 4. + vec2(t * .04, -t * .03); float k = 0.; for (int i = 0; i < 3; i++) { q += vec2(sin(q.y + t * .5), cos(q.x - t * .45)) * .45; k += abs(sin(q.x) * sin(q.y)); }
+  vec3 light = LAV * pow(1. - k / 3., 7.) * .4;
+  for (int dr = 0; dr < 2; dr++) { float fd = float(dr), per = 5. + fd * 2., ag = mod(t + fd * 3.1, per), cy = floor((t + fd * 3.1) / per);
+    vec2 cp = (h22(vec2(cy, fd)) - .5) * vec2(.36, .8); float dd = length(p - cp);
+    light += LAV * max(0., sin((dd - ag * .06) * 140.)) * smoothstep(.02, 0., abs(dd - ag * .06) - .02) * exp(-ag * .7) * .3; }
+  float sh = 1.;
+  for (int i = 0; i < 3; i++) { vec2 pos, dir; koiPose(float(i), t, pos, dir);
+    vec2 sq = p - pos - vec2(.012, -.016), slq = vec2(dot(sq, dir), dot(sq, vec2(-dir.y, dir.x))); float sf, sd = koiD(slq, t, float(i), sf);
+    sh *= 1. - .5 * smoothstep(.012, -.01, sd) - .12 * smoothstep(.006, -.004, sf); }
+  c = (c + light) * sh;
+  for (int i = 0; i < 3; i++) { float fi = float(i); vec2 pos, dir; koiPose(fi, t, pos, dir);
+    vec2 rq = p - pos, lq = vec2(dot(rq, dir), dot(rq, vec2(-dir.y, dir.x)));
+    float fn, d = koiD(lq, t, fi, fn);
+    float L = .08, patch = smoothstep(.47, .53, fbm(lq * 38. + fi * 11.));
+    vec3 white = vec3(.97, .95, .92), kc = fi == 1. ? mix(OR, OR2 * 1.1, .55 + .25 * sin(lq.x * 90. - t * .8)) : mix(white, VERM * 1.08, patch);
+    if (fi == 2.) kc = mix(kc, NUIT * .35, smoothstep(.6, .64, fbm(lq * 50. + 3.)));
+    kc *= .7 + .42 * smoothstep(.0, -.012, d);
+    kc += .12 * exp(-pow(lq.y / (L * .07), 2.)) * smoothstep(-.8, .6, lq.x / L);
+    vec3 finc = (fi == 1. ? OR2 : mix(white, VERM, .25)) * (.9 + .1 * sin(atan(lq.y, lq.x + .07) * 80.));
+    c = mix(c, finc * 1.05 + light * .2, smoothstep(.0015, -.0015, fn) * .62);
+    c = mix(c, kc + light * .25, smoothstep(.0015, -.0015, d));
+    vec2 eq = vec2(lq.x / L - .85, abs(lq.y / L) - .14); c = mix(c, NUIT * .25, smoothstep(.06, .035, length(eq)) * smoothstep(.0015, -.0015, d)); }
+  for (int j = 0; j < 4; j++) { float fj = float(j);
+    vec2 pc = vec2(-.14 + .1 * fj + .02 * sin(t * .05 + fj), .38 - .27 * fj + .03 * sin(fj * 4.) + .01 * cos(t * .04 + fj));
+    vec2 lp = (p - pc) * rot(fj * 1.7 + t * .01); float r = .05 + .015 * h21(vec2(fj, 2.));
+    float ang = atan(lp.y, lp.x), notch = smoothstep(.0, .25, abs(ang) - .12);
+    float pad = smoothstep(.002, -.002, length(lp) - r) * notch;
+    vec3 pcol = mix(vec3(.08, .24, .2), vec3(.2, .42, .3), smoothstep(-r, 0., -length(lp)) * .6 + .4 * fbm(lp * 60.));
+    pcol *= .82 + .22 * abs(sin(ang * 9.)); pcol += OR * .08 * smoothstep(r - .006, r, length(lp));
+    c = mix(c * (1. - .45 * smoothstep(.02, -.01, length(p - pc - vec2(.01, -.012)) - r)), pcol, pad);
+    if (j == 1) { vec2 fp = lp - vec2(-.012, .01); float fa = atan(fp.y, fp.x), fr = length(fp), pet = .018 * (.72 + .28 * pow(abs(cos(fa * 4.)), .5));
+      c = mix(c, mix(vec3(.98, .8, .84), vec3(1., .97, .95), smoothstep(pet, 0., fr)), smoothstep(.0015, -.0015, fr - pet));
+      c = mix(c, OR2, smoothstep(.0055, .0035, fr)); } }
+  return c * (1. - .3 * length(p * vec2(.9, .6))); }`},
+  /* Sakura au crépuscule : une branche de cerisier en fleurs se balance devant les montagnes, un torii vermillon, la lune d'or ; les pétales tombent */
+  sakura:{n:"Sakura au crépuscule", tone:"dark", top:"#121834", fs:`
+vec2 bpt(float s){ return mix(vec2(-.34, .5), vec2(.2, .2), s) + vec2(.008 * sin(s * 17.), .045 * sin(s * 6.) + .012 * sin(s * 13. + 1.)); }
+float branch(vec2 p){ float d = 1.; vec2 pr = bpt(0.);
+  for (int k = 1; k <= 10; k++) { float s = float(k) / 10.; vec2 nx = bpt(s); vec2 h = seg(p, pr, nx);
+    d = min(d, h.x - mix(.013, .003, mix(s - .1, s, h.y))); pr = nx; }
+  vec2 a = bpt(.45), a2 = a + vec2(.03, -.06), b = a2 + vec2(.008, -.075), cc = b + vec2(-.035, -.05);
+  vec2 h0 = seg(p, a, a2), h1 = seg(p, a2, b), h2 = seg(p, b, cc); d = min(d, min(min(h0.x - mix(.008, .006, h0.y), h1.x - mix(.006, .0035, h1.y)), h2.x - mix(.0035, .002, h2.y)));
+  vec2 e = bpt(.7), e2 = e + vec2(.05, .035), f = e2 + vec2(.025, .06); vec2 h3 = seg(p, e, e2), h4 = seg(p, e2, f); d = min(d, min(h3.x - mix(.006, .004, h3.y), h4.x - mix(.004, .0018, h4.y)));
+  return d; }
+float torii(vec2 q, float g){
+  float lean = .035 * q.y / g;
+  float pil = min(box(q - vec2(-.56 * g + lean * g, .5 * g), vec2(.055 * g, .5 * g)), box(q - vec2(.56 * g - lean * g, .5 * g), vec2(.055 * g, .5 * g)));
+  float kasa = box(q - vec2(0., 1.1 * g + .1 * g * pow(abs(q.x) / (1.1 * g), 4.)), vec2(1.12 * g, .045 * g));
+  float shim = box(q - vec2(0., 1.0 * g), vec2(.9 * g, .035 * g));
+  float nuki = box(q - vec2(0., .76 * g), vec2(.82 * g, .03 * g));
+  float gaku = box(q - vec2(0., .88 * g), vec2(.05 * g, .09 * g));
+  return min(min(min(pil, kasa), min(shim, nuki)), gaku); }
+vec4 bloom(vec2 fp, float sz, float r){
+  float fr = length(fp) / sz, fa = atan(fp.y, fp.x) + r * 6.28, a = fract(fa / 6.28318 * 5. + .5) - .5;
+  float R = .95 * pow(max(cos(a * 3.14159), 0.), .55) - .12 * exp(-a * a * 260.);
+  float m = smoothstep(.06, -.06, fr - R);
+  vec3 col = mix(vec3(.93, .45, .58), vec3(1., .86, .9), smoothstep(.12, .7, fr)) * (.9 + .1 * cos(a * 20.));
+  float st = smoothstep(.07, .03, abs(fr - .3)) * smoothstep(.35, .05, abs(fract(fa / 6.28318 * 14.) - .5) * 2.);
+  return vec4(mix(col, OR2, st * .9), m); }
+vec3 scene(vec2 uv, vec2 p){ float t = uT;
+  vec3 c = mix(OR2 * .95, VERM * .8 + vec3(.1, .05, .1), smoothstep(-.22, .0, p.y));
+  c = mix(c, NUIT2 * 1.25 + vec3(.06, .02, .08), smoothstep(-.04, .2, p.y));
+  c = mix(c, NUIT, smoothstep(.18, .48, p.y));
+  c += vec3(.9, .9, 1.) * sparks(p * 40., 1., .07, t, 1.3) * .35 * smoothstep(.15, .45, p.y);
+  vec2 mp = p - vec2(.12, .35); float md = length(mp);
+  c = mix(c, mix(OR2, vec3(1., .97, .88), .55) * (.92 + .08 * fbm(mp * 90.)), smoothstep(.0015, -.0015, md - .026));
+  c += OR2 * .25 * exp(-md * 16.);
   for (int i = 0; i < 3; i++) { float fi = float(i);
-    float x = p.x * (1. + fi * .3) + fi * 2.3;
-    float y0 = .5 + fi * .09 + .16 * (fbm3(vec2(x * .7 + t * .04, fi * 2. + t * .02)) - .5) + .04 * sin(x * 1.7 + t * .25 + fi * 2.);
-    float dy = uv.y - y0;
-    float base = smoothstep(-.07, .015, dy) * exp(-max(dy, 0.) * (5. - fi));
-    float rays = pow(fbm3(vec2(x * 16. + t * .35 + sin(uv.y * 3. + t * .2) * .6, fi * 5.)), 1.6) * 2.4;
-    float sheet = smoothstep(.25, .75, fbm3(vec2(x * 1.4 - t * .06, fi + 4.)));
-    vec3 col = mix(vec3(.2, 1., .55), mix(vec3(.1, .8, .9), vec3(.6, .3, 1.), clamp(dy * 4., 0., 1.)), clamp(dy * 6., 0., 1.));
-    au += col * base * rays * sheet * (1.1 - fi * .25); }
-  c += au * (.75 + .25 * sin(t * .2));
-  float m1 = .16 + ridgeH(p.x + 5., 1.6, .2), m2 = .07 + ridgeH(p.x + 11., 3., .12);
-  c = mix(c, vec3(.012, .02, .04) + au * .06, smoothstep(m1 + .004, m1 - .004, uv.y));
-  c = mix(c, vec3(.004, .008, .016), smoothstep(m2 + .004, m2 - .004, uv.y));
+    float h = -.03 - fi * .1 + (ridge(p.x * (1.5 + fi) + fi * 5. + t * .004 * (fi + 1.), fi * 2.) - .45) * .16;
+    vec3 mc = mix(mix(NUIT2, VERM * .5, .25) * 1.15, NUIT * .55, fi / 2.);
+    c = mix(c, mc * (.85 + .15 * smoothstep(h - .1, h, p.y)), smoothstep(.003, -.003, p.y - h));
+    if (i == 1) { float tq = torii(p - vec2(-.07, h - .004), .026); c = mix(c, VERM * .85, smoothstep(.0007, -.0007, tq)); }
+    float my = h - .03; c = mix(c, mix(OR2, VERM, .35) * .9, exp(-pow((p.y - my) * 18., 2.)) * smoothstep(.35, .75, fbm(vec2(p.x * 3. - t * .02, fi * 3.))) * .18); }
+  vec2 bp = (p - vec2(-.34, .5)) * rot(.025 * sin(t * .45)) + vec2(-.34, .5);
+  float bd = branch(bp);
+  vec3 bark = NUIT * .45 * (.85 + .3 * fbm(bp * vec2(300., 60.)));
+  c = mix(c, bark + OR * .12 * smoothstep(-.004, .0, bd), smoothstep(.0012, -.0012, bd));
+  float cell = .03; vec2 g = bp / cell, id = floor(g), f = fract(g) - .5; vec2 cc = (id + .5) * cell;
+  float r = h21(id);
+  if (branch(cc) < .02 && r > .18) { vec2 o = (h22(id + 5.) - .5) * .2; vec4 b = bloom(f - o, .32 + .12 * fract(r * 13.), r); vec3 bc = mix(b.rgb, vec3(1., .95, .96), .3 * step(.7, fract(r * 7.))); c = mix(c, bc * vec3(1., .93, .88), b.a); }
+  for (int l = 0; l < 3; l++) { float z = float(l); vec2 s = p * (7. + z * 5.); s.y += t * (.25 + z * .15); s.x += t * .12 + sin(s.y * .7 + z) * .5;
+    vec2 i2 = floor(s), f2 = fract(s) - .5; float r2 = h21(i2 + z * 9.); if (r2 > .76) { vec2 pp = (f2 - (h22(i2) - .5) * .5) * rot(t * (1. + r2) + r2 * 9.);
+      vec2 pq = pp * vec2(1., 1.8 + .8 * sin(t * 2. + r2 * 9.)); float pd = length(pq) - (.065 - z * .012) + .03 * smoothstep(.02, 0., abs(pq.x)) * step(0., pq.y);
+      c = mix(c, mix(vec3(.96, .62, .72), vec3(1., .88, .92), r2), smoothstep(.02, -.02, pd) * (.9 - z * .2)); } }
   return c; }`},
-  /* Encre : l'encre du poulpe (tako) se déploie dans l'eau, en volutes lentes sur un papier clair */
-  encre:{n:"Encre de tako", tone:"light", top:"#efe8dc", fs:`
-vec3 scene(vec2 uv, vec2 p){ float t = uT;
-  /* l'encre sort en bas à droite par bouffées, monte, gonfle et se dilue ; les remous la déchirent en volutes */
-  vec2 w = p + (vec2(fbm(p * 1.8 + vec2(0., t * .03)), fbm(p * 1.8 + vec2(5.2, -t * .03))) - .5) * .55;
-  w += (vec2(fbm(w * 4. - t * .02), fbm(w * 4. + 3.1 + t * .02)) - .5) * .12;
-  float d = 0.;
-  for (int i = 0; i < 6; i++) { float fi = float(i), a = fract(t * .012 + fi / 6.);
-    vec2 c0 = vec2(.32, -.62) + vec2(-.42 + .25 * sin(fi * 2.4), 1.25) * a + vec2(.12 * sin(fi * 1.7 + a * 4.), 0.);
-    float r = .05 + .26 * a, k = smoothstep(0., .12, a) * pow(1. - a, 1.3);
-    d += k * exp(-dot(w - c0, w - c0) / (r * r)); }
-  d *= (.4 + .9 * fbm(w * 5. + vec2(0., -t * .02))) * .8;
-  vec3 paper = vec3(.95, .92, .87) - .035 * fbm(p * 30.) - .04 * length(p * vec2(.6, .4));
-  vec3 tint = mix(vec3(.16, .18, .36), vec3(.42, .15, .3), smoothstep(.35, .75, fbm(w * 1.5 + 2.)));
-  vec3 c = mix(paper, mix(paper, tint, .5), smoothstep(.12, .45, d));
-  c = mix(c, tint * .5, smoothstep(.45, .95, d) * .9);
-  return c; }`},
-  /* Braises : des étincelles montent d'un feu qu'on ne voit pas, l'air tremble de chaleur */
-  braise:{n:"Braises", tone:"dark", top:"#120806", fs:`
-vec3 scene(vec2 uv, vec2 p){ float t = uT;
-  vec2 hz = p + vec2(fbm3(p * 3. + vec2(0, -t * .8)) - .5, 0.) * .05 * (1. - uv.y);
-  float heat = pow(1. - uv.y, 2.2);
-  vec3 c = mix(vec3(.03, .014, .016), vec3(.55, .13, .03), heat * (.7 + .3 * fbm3(hz * 2. + vec2(t * .2, -t * .3))));
-  c += vec3(1., .42, .08) * pow(fbm(hz * 2.2 + vec2(0, -t * .45)), 2.5) * heat * 1.3;
-  c += vec3(.9, .25, .05) * .25 * exp(-length(p - vec2(.1, -.75)) * 2.);
-  for (int l = 0; l < 4; l++) { float z = float(l); vec2 s = p * (3. + z * 2.5); s.y -= t * (.3 + z * .2); s.x += sin(s.y * 1.1 + z * 4.) * .3 + (fbm3(s * .4 + t * .1) - .5) * 1.2;
-    float e = sparks(s, 1., .045 - z * .006, t, 6.), halo = sparks(s, 1., .2, t, 6.) * .22;
-    c += mix(vec3(1., .5, .12), vec3(1., .85, .5), z * .33) * (e * 1.6 + halo) * (1.25 - z * .2) * (1. - uv.y * .45); }
-  return c * (1. - .3 * length(p * vec2(.7, .5))); }`},
-  /* Marée : le soleil se couche sur la mer, la houle monte et descend, le reflet scintille jusqu'au rivage */
-  maree:{n:"Marée du soir", tone:"dark", top:"#2a1f45", fs:`
-vec3 scene(vec2 uv, vec2 p){ float t = uT; float hz = .4;
-  vec3 sky = mix(vec3(1., .62, .36), vec3(.16, .12, .3), smoothstep(hz, 1., uv.y));
-  sky = mix(sky, vec3(.95, .42, .38), smoothstep(.3, 0., abs(uv.y - .55)) * .35);
-  vec2 sp = vec2(.12 + uTilt.x * .03, hz + .09); float sd = length((p - vec2(sp.x, sp.y - .5)));
-  vec3 c = sky + vec3(1., .78, .5) * (smoothstep(.048, .044, sd) * 1.2 + .45 * exp(-sd * 9.) + .3 * exp(-sd * 2.2));
-  c += vec3(1., .8, .8) * .06 * smoothstep(.55, .75, fbm(vec2(p.x * 1.5 + t * .01, uv.y * 6.))) * smoothstep(hz, .8, uv.y);
-  if (uv.y < hz) { float dz = (hz - uv.y) / hz; float z = 1. / (dz + .04);
-    vec2 w = vec2(p.x * z * 1.6, z * 3.5 + t * .9); float wav = fbm(w * .9 + vec2(t * .1, 0)) + .5 * fbm(w * 2.1 - vec2(t * .15, t * .3));
-    vec3 sea = mix(vec3(.55, .3, .35), vec3(.05, .06, .14), smoothstep(0., .7, dz));
-    float glint = smoothstep(.06 + dz * .3, 0., abs(p.x - sp.x)) * smoothstep(.6, .85, wav) * (1. - dz * .5);
-    c = sea + vec3(1., .7, .4) * glint * 1.3 + vec3(.9, .5, .4) * (wav - .5) * .12 * (1. - dz);
-    c = mix(c, sky, smoothstep(.06, 0., uv.y - hz + .06) * smoothstep(hz - .06, hz, uv.y) * .5); }
-  return c; }`},
-  /* Brume : des nappes de couleurs douces glissent lentement les unes sur les autres */
-  brume:{n:"Brume de l'aube", tone:"light", top:"#f1e4ea", fs:`
-vec3 scene(vec2 uv, vec2 p){ float t = uT * .04;
-  float a = fbm(p * 1.1 + vec2(t, -t * .7)), b = fbm(p * 1.3 + vec2(-t * .8, t) + a * 1.4), d = fbm(p * .9 + vec2(t * .6) + b);
-  vec3 c = mix(vec3(1., .8, .68), vec3(.74, .76, 1.), smoothstep(.35, .65, a));
-  c = mix(c, vec3(1., .66, .76), smoothstep(.42, .68, b) * .85);
-  c = mix(c, vec3(.62, .88, .87), smoothstep(.45, .7, d) * .7);
-  c = mix(c, vec3(1.), .12 * smoothstep(.2, .9, uv.y));
-  return c + .025 * (fbm(p * 8. + t * 4.) - .5); }`}
+  /* Aurore : des rideaux d'aurore indigo et lavande ondulent au-dessus des sommets enneigés et des sapins, et se reflètent dans le lac */
+  aurore:{n:"Aurore", tone:"dark", top:"#0a0f24", fs:`
+vec3 sky(vec2 uv, vec2 p, float t){
+  vec3 c = mix(NUIT * .45, NUIT2 * .8, 1. - uv.y);
+  c += vec3(.9, .92, 1.) * sparks(p * 22., 1., .07, t, 1.2) * .9 * smoothstep(.3, .7, uv.y);
+  c += vec3(.85, .88, 1.) * sparks(p * 60. + 3.1, 1., .1, t, 2.) * .3 * smoothstep(.3, .7, uv.y);
+  vec3 au = vec3(0.);
+  for (int i = 0; i < 3; i++) { float fi = float(i), x = p.x * (1. + fi * .3) + fi * 2.3;
+    float y0 = .56 + fi * .085 + .16 * (fbm3(vec2(x * .7 + t * .04, fi * 2. + t * .02)) - .5) + .04 * sin(x * 1.7 + t * .25 + fi * 2.);
+    float dy = uv.y - y0, base = smoothstep(-.13, .02, dy) * smoothstep(-.13, -.02, dy + .02 * fbm3(vec2(x * 6., t * .1))) * exp(-max(dy, 0.) * (4.5 - fi));
+    float rays = pow(fbm3(vec2(x * 16. + t * .35 + sin(uv.y * 3. + t * .2) * .6, fi * 5.)), 1.6) * 2.4, sheet = smoothstep(.25, .75, fbm3(vec2(x * 1.4 - t * .06, fi + 4.)));
+    vec3 col = mix(mix(vec3(.42, .8, .82), LAV, smoothstep(-.04, .03, dy)), mix(INDIGO * 1.4, VERM * .9 + INDIGO * .4, .35), clamp(dy * 3.5, 0., 1.));
+    au += col * base * rays * sheet * (1.55 - fi * .3); }
+  c += au * (.8 + .2 * sin(t * .2)); return 1. - exp(-c * 1.15); }
+vec3 scene(vec2 uv, vec2 p){ float t = uT; float lk = .22;
+  vec3 c = sky(uv, p, t);
+  float m1 = .31 + .32 * (ridge(p.x * 2.8 + 5., 4.8) - .32), m2 = .245 + .07 * ridge(p.x * 3.5 + 11., 9.);
+  float snow = smoothstep(m1 - .09, m1 - .02, uv.y + .03 * fbm(vec2(p.x * 20., 3.))) * smoothstep(.4, .6, fbm(vec2(p.x * 25. + uv.y * 30., uv.y * 50.)));
+  c = mix(c, mix(NUIT * .75 + LAV * .04, mix(LAV, vec3(1.), .45) * .62, snow), smoothstep(m1 + .002, m1 - .002, uv.y));
+  c = mix(c, NUIT * .35, smoothstep(m2 + .003, m2 - .003, uv.y));
+  float cw = .03, tx = p.x / cw, ti = floor(tx); float th = lk + .05 + .06 * h21(vec2(ti, 3.));
+  float tr = pine(vec2((fract(tx) - .5) * cw, uv.y - th), th - lk);
+  float tx2 = p.x / (cw * .7) + .5, ti2 = floor(tx2); float th2 = lk + .03 + .04 * h21(vec2(ti2, 8.));
+  tr = max(tr, pine(vec2((fract(tx2) - .5) * cw * .7, uv.y - th2), th2 - lk));
+  c = mix(c, NUIT * .15, max(smoothstep(-.0008, .0008, tr), smoothstep(lk + .008, lk + .002, uv.y)));
+  if (uv.y < lk) { float ry = lk + (lk - uv.y) * 2.4; vec2 ruv = vec2(uv.x + .004 * sin(uv.y * 160. + t * 1.3), ry); vec2 rp = vec2(p.x + .004 * sin(uv.y * 160. + t * 1.3) * uR.x / uR.y, p.y + (ry - uv.y));
+    c = sky(ruv, rp, t) * .62 * (.85 + .15 * sin(uv.y * 500. - t * 3.)) + NUIT * .12;
+    c *= smoothstep(-.05, lk, uv.y) * .7 + .3; }
+  return c; }`}
 };
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
-/* Les fonds d'avant la 2.59 n'existent plus : qui en avait un passe aux Abysses */
-const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:"abysses"}; return p; };
+/* Les fonds d'avant n'existent plus : chacun passe au tableau le plus proche (la pieuvre par défaut) */
+const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:({abysses:"pieuvre", encre:"sumie", braise:"lanternes", maree:"lanternes", brume:"sakura"})[p.id] || "pieuvre"}; return p; };
 function bgSave(p){ try { localStorage.setItem(BGK, JSON.stringify(p)); return true; } catch { return false; } }
 function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}}; s.layer = (k, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = W * d; o.height = H * d; const x = o.getContext("2d"); x.scale(d, d); fn(x, W, H); s.cache[k] = o; } return s.cache[k]; }; s.spr = (k, w, h, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = Math.ceil(w * d); o.height = Math.ceil(h * d); const x = o.getContext("2d"); x.scale(d, d); fn(x, w, h); s.cache[k] = o; } return s.cache[k]; }; return s; }
-/* Un programme WebGL par scène, compilé à la demande */
+/* Un programme WebGL par scène, compilé à la demande. Les vignettes partagent un seul contexte : chaque dessin reprend son propre programme. */
 function glScene(cv, id){
   const gl = cv.getContext("webgl", {preserveDrawingBuffer:true, antialias:false, depth:false, alpha:false, powerPreference:"low-power"}); if (!gl) return null;
   const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(o)); return null; } return o; };
@@ -325,7 +487,7 @@ function glScene(cv, id){
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const uR = gl.getUniformLocation(pr, "uR"), uT = gl.getUniformLocation(pr, "uT"), uTilt = gl.getUniformLocation(pr, "uTilt");
-  return {gl, draw(t, tilt){ gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, t); gl.uniform2f(uTilt, tilt?.x || 0, tilt?.y || 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }};
+  return {gl, draw(t, tilt){ gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, t); gl.uniform2f(uTilt, tilt?.x || 0, tilt?.y || 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }};
 }
 const BGX = {s:null, gl:null, id:null, img:null, raf:0, last:0, t:0, slow:1, run:false};
 /* L'heure de départ change d'un jour à l'autre : la scène n'est jamais deux fois la même à l'ouverture */
