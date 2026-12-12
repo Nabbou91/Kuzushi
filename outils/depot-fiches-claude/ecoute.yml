@@ -38,8 +38,10 @@ jobs:
           ENVOI: ${{ steps.p.outputs.envoi }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          git fetch -q --depth 1 origin "refs/heads/$ENVOI:refs/remotes/origin/envoi"
-          for f in $(git ls-tree --name-only origin/envoi | sort); do git cat-file blob "origin/envoi:$f"; done > video
+          # dans FETCH_HEAD, sans créer de branche locale : « refs/remotes/origin/envoi » entrait en conflit avec
+          # « refs/remotes/origin/envoi/<id> », que git crée aussi de lui-même (« some local refs could not be updated »)
+          git fetch -q --depth 1 origin "refs/heads/$ENVOI"
+          for f in $(git ls-tree --name-only FETCH_HEAD | sort); do git cat-file blob "FETCH_HEAD:$f"; done > video
           ls -l video
           ffmpeg -nostdin -loglevel error -i video -vn -ac 1 -ar 16000 -c:a libopus -b:a 24k cours.opus
           dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 cours.opus)
@@ -165,8 +167,8 @@ jobs:
           node ecoute.js assemble "$ID" parts
           git config user.name "Kuzushi fiches"; git config user.email "kuzushi-fiches@users.noreply.github.com"
           git add demandes resultats && git commit -q -m "écoute $ID" && for k in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
-          [ -s "resultats/$ID.json" ] || echo "ok=1" >> "$GITHUB_OUTPUT"
-          git push -q origin --delete "$ENVOI" || true
+          # la vidéo envoyée n'est effacée que si l'écoute a réussi : sinon « Redemander à Claude » la reprend sans tout renvoyer
+          if [ -s "resultats/$ID.json" ]; then echo "Écoute ratée : la vidéo envoyée est gardée."; else echo "ok=1" >> "$GITHUB_OUTPUT"; git push -q origin --delete "$ENVOI" || true; fi
       - name: Vidéo suivante
         if: always()
         env:
