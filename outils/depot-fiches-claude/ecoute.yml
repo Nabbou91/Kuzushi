@@ -89,8 +89,10 @@ jobs:
           from faster_whisper import WhisperModel
           i, n, src = int(os.environ["I"]), int(os.environ["N"]), "cours.opus"
           dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src], capture_output=True, text=True, check=True).stdout)
-          part = dur / n; a, b = i * part, (i + 1) * part; a0 = max(0, a - 10)  # 10 s d'avance pour ne pas couper une phrase
-          raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(a0), "-t", str(b + 10 - a0), "-i", src, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=True).stdout
+          part = dur / n; a, b = i * part, (i + 1) * part; a0 = max(0, a - 30)
+          # 30 s de son en plus de chaque côté : Whisper saute souvent le début d'un morceau qui commence au milieu d'une phrase.
+          # Chaque mot est gardé par le morceau où il tombe entre a et b, donc loin des bords (assemblage au mot près).
+          raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(a0), "-t", str(b + 30 - a0), "-i", src, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=True).stdout
           audio = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
           terms = ("headquarters, toreando, leg drag, knee cut, north-south, reverse body lock, smash pass, weave, crossover step, backstep, "
                    "underhook, overhook, collar tie, cradle, turtle, half guard, butterfly, de la Riva, leg pin, body lock, shin, hip switch, seated guard")
@@ -100,9 +102,10 @@ jobs:
                                  initial_prompt=f"Brazilian jiu-jitsu, grappling and wrestling instructional. Terms: {terms}.")
           L = []
           for s in segs:
-            st = s.start + a0
-            if a <= st < b or (i == n - 1 and st >= a):
-              L.append({"s": round(st, 1), "e": round(s.end + a0, 1), "dit": s.text.strip(), "mots": [[round(w.start + a0, 2), w.word] for w in (s.words or [])]})
+            ws = [(w.start + a0, w.word) for w in (s.words or [])] or [(s.start + a0, " " + s.text.strip())]
+            keep = [(t, w) for t, w in ws if a <= t < b or (i == n - 1 and t >= a)]
+            if keep:
+              L.append({"s": round(keep[0][0], 1), "e": round(s.end + a0, 1), "dit": "".join(w for _, w in keep).strip(), "mots": [[round(t, 2), w] for t, w in keep]})
           json.dump({"i": i, "dur": dur, "lignes": L}, open(f"out/morceau-{i}.json", "w"), ensure_ascii=False)
           print(f"morceau {i} : {a:.0f}-{b:.0f} s, {len(L)} phrases, en {time.time() - t1:.0f} s")
           PY

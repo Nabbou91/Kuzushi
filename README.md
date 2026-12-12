@@ -46,6 +46,10 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.64.1 — Écoute sans trous aux coupures.**
+  - Pour écouter vite, le son d'un cours est découpé en une dizaine de morceaux écoutés en même temps. Whisper sautait parfois les premières secondes d'un morceau qui commençait au milieu d'une phrase : jusqu'à une cinquantaine de mots perdus à certaines coupures. Chaque morceau écoute maintenant 30 s de plus de chaque côté, et chaque mot est gardé par le morceau où il tombe loin du bord.
+  - « Art of Outside Passing » : les passages perdus aux coupures ont été réécoutés (sans refaire tout le cours) et quatre fiches sont complétées : la fin du leg drag après l'avoir fait tourner, l'entrée des bras en nord-sud, pourquoi ne pas aller directement à la hanche contre l'adversaire inversé, et la montée (mount) au bout du smash pass.
+
 - **2.64.0 — Données plus sûres, fiches plus fidèles.**
   - Les cours sont rangés dans la base du téléphone (IndexedDB) au lieu du petit stockage du navigateur, limité à environ 5 Mo : beaucoup plus de cours avant de manquer de place. Ils ne quittent l'ancien stockage qu'une fois la copie confirmée.
   - Nouvelle **sauvegarde complète** (Profil › Sauvegarde) : un fichier « .tako » avec tout, y compris les vidéos des cours, les images des fiches et les sources des analyses. « Restaurer une sauvegarde » accepte les deux sortes de fichier.
