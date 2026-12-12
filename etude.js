@@ -22,7 +22,7 @@ function renderFiche(id, i){
   const v = vidOf(id); i = +i; if (!v || !v.ch[i]) { state.sub = null; return renderVideos(); }
   if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
   const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id] || !!v.yt, T = VT(), isT = T && T.v === v.id && T.c === i;
-  const pr = vtStats(v.id, i), cap = capUrl[k];
+  const pr = vtStats(v.id, i), cap = vThumb(v);
   const sec = (t, body) => body ? `<section class="fs"><h2>${t}</h2>${body}</section>` : "";
   const li = a => a?.length ? `<ul class="fs-l">${a.map(z => `<li>${esc(z)}</li>`).join("")}</ul>` : "";
   view().innerHTML = backTo("ecole", esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n), "video:" + v.id) + `
@@ -30,7 +30,7 @@ function renderFiche(id, i){
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
     ${has ? "" : vLocalCard(v, true)}
     ${v.chk ? `<div class="note fk-chk">Vérification automatique en cours : des détails peuvent encore être retirés. Les exercices attendent la fin.</div>` : ""}
-    ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="Image de la fiche ${esc(c.n)}">` : ""}
+    ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="" onerror="this.remove()">` : ""}
     <div class="fk-card">${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "").replace('class="fs"', 'class="fs fs-obj"')}
     ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
     ${sec("Pourquoi ça marche", li(c.pourquoi)).replace('class="fs"', 'class="fs fs-why"')}
@@ -92,7 +92,7 @@ async function vStudySync(){
           <div class="vs-mid"><button class="vs-o vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-o vs-rs" data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-o vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button><span class="vs-o vs-ghost" aria-hidden="true"></span><button class="vs-o vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
           <div class="vs-bot"><span class="vs-tm"><span class="vs-t">0:00</span><span class="vs-dur"></span></span><button class="vs-o vs-rot" data-act="vs-rot" aria-label="Plein écran">${I_FS}</button></div></div>
         <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div></div>
-      <div class="vs-acts"><button data-act="vs-loop" aria-pressed="true">${I_LOOP}<span>Boucle</span></button><button data-act="vs-rate" aria-label="Vitesse">1×</button><button data-act="vs-full" aria-pressed="false">${I_ALL}<span>Entière</span></button><button data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}<span>Miroir</span></button>${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}<span>Image</span></button><button class="vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}<span>Fenêtre</span></button>` : ""}<button data-act="vs-adj">${I_ADJ}<span>Ajuster</span></button></div>`;
+      <div class="vs-acts"><button data-act="vs-loop" aria-pressed="true">${I_LOOP}<span>Boucle</span></button><button data-act="vs-rate" aria-label="Vitesse">1×</button><button data-act="vs-full" aria-pressed="false">${I_ALL}<span>Entière</span></button><button data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}<span>Miroir</span></button>${kind === "file" ? `<button class="vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}<span>Fenêtre</span></button>` : ""}<button data-act="vs-adj">${I_ADJ}<span>Ajuster</span></button></div>`;
     document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
     vsScrubBind(el.querySelector(".vs-scrub")); vsTapBind(el.querySelector(".vs-tap")); vsSwipeBind(el);
     if (kind === "file") { VS.vd = el.querySelector("video");
@@ -284,6 +284,9 @@ function fkAt(id, t){ if (VS.vd && VS.vid === id) { if (t < VS.s || t > VS.e) VS
 /* ---------- Image de la fiche ----------
    Prise sur le téléphone, depuis la vidéo de l'utilisateur, au moment qu'il choisit. Gardée sur ce téléphone seulement. */
 const capUrl = {}, capTried = {};
+/* 2.68.1 : une seule image par cours, la miniature de la vidéo (YouTube), ou à défaut la première image gardée sur le
+   téléphone. Plus d'image par fiche : on regarde la vidéo, et c'est autant de travail en moins (GitHub et téléphone). */
+function vThumb(v){ if (!v) return ""; if (v.yt) return `https://i.ytimg.com/vi/${encodeURIComponent(v.yt)}/mqdefault.jpg`; return v.ch.map((c, i) => capUrl[fkey(v, i)]).find(Boolean) || ""; }
 async function capLoad(v){
   if (typeof ghIllus === "function") ghIllus(v);
   if (capTried[v.id]) return capAutoRun(v); capTried[v.id] = true; let n = 0;
@@ -302,7 +305,8 @@ function capBlank(cv){ const g = document.createElement("canvas"); g.width = 16;
 function capDraw(vd){ const w = Math.min(640, vd.videoWidth), h = Math.round(w * vd.videoHeight / vd.videoWidth), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   cv.getContext("2d").drawImage(vd, 0, 0, w, h); return capBlank(cv) ? null : new Promise(ok => cv.toBlob(ok, "image/jpeg", .82)); }
 async function capAutoRun(v){
-  if (capBusy[v.id] || capRan[v.id]) return; const todo = v.ch.map((c, i) => i).filter(i => !capUrl[fkey(v, i)]); if (!todo.length) return;
+  /* une seule image, pour le cours sans miniature YouTube */
+  if (capBusy[v.id] || capRan[v.id] || v.yt || vThumb(v)) return; const todo = [0];
   const blob = await vBlob(v.id); if (!blob) return; capBusy[v.id] = capRan[v.id] = true;
   const vd = document.createElement("video"); vd.muted = true; vd.playsInline = true; vd.setAttribute("playsinline", ""); vd.setAttribute("muted", ""); vd.preload = "auto";
   vd.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";

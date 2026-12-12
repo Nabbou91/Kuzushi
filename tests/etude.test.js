@@ -20,11 +20,11 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   // le fichier, choisi une fois depuis la liste des fiches
   await p.evaluate(() => go("seances", "video:clip")); await p.waitForTimeout(300);
   await p.locator('input[data-vfile="clip"]').setInputFiles(__dirname + '/clip-test.webm'); await p.waitForTimeout(1200);
-  // images automatiques : une par fiche, tirée de la vidéo, jamais vide
+  // 2.68.1 : une seule image pour le cours (la première fiche), jamais vide ; chaque fiche de la liste l'affiche, avec son numéro
   await p.waitForTimeout(2500);
   const A = await p.evaluate(async () => { const out = []; for (const k of ["clip/entree", "clip/passage", "clip/finition"]) { const b = await VDB.get(k, "cap"); out.push(b ? b.size : 0); } return out; });
-  console.log('images auto', JSON.stringify(A)); if (A.some(x => x < 1500)) fail('images automatiques');
-  if (await p.locator('.vrow img.vc-img').count() !== 3) fail('vignettes dans la liste');
+  console.log('images auto', JSON.stringify(A)); if (A[0] < 1500 || A[1] || A[2]) fail('une seule image pour le cours : ' + JSON.stringify(A));
+  if (await p.locator('.vrow .vc-img img').count() !== 3) fail('vignettes dans la liste');
   await shot({path:OUT + '4-vignettes.png'}, '.vch');
   await p.evaluate(() => { (P().vseg ||= {})["clip/passage"] = [10, 13]; persist(); });
   await p.click('#vc1'); await p.waitForTimeout(1000); await ov('fiche');
@@ -51,11 +51,7 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   // un détail : lecture 2 s avant, sans quitter la fiche
   await p.click('.vc-d [data-act="fk-at"] >> nth=1'); await p.waitForTimeout(400);
   const D = await p.evaluate(() => ({t:VS.vd.currentTime, sub:state.sub})); if (D.t < 9.9 || D.t > 11 || D.sub !== 'fiche:clip:1') fail('détail ' + JSON.stringify(D));
-  // image de la fiche
-  const before = await p.evaluate(async () => (await VDB.get('clip/passage', 'cap'))?.size);
-  await p.click('[data-act="vs-cap"]'); await p.waitForTimeout(800);
-  const after = await p.evaluate(async () => (await VDB.get('clip/passage', 'cap'))?.size);
-  if (!after || after === before) fail('image prise à la main');
+  if (await p.locator('[data-act="vs-cap"]').count()) fail('plus de bouton « Image » (2.68.1)');
   // statut, maîtrise, note, favori
   await p.click('details.fk-more > summary'); await p.waitForTimeout(150);
   await p.click('[data-act="fk-know"][data-v="2"]'); await p.click('[data-act="fk-prac"][data-v="1"]'); await p.click('[data-act="fk-st"][data-v="retravailler"]'); await p.click('[data-act="fk-fav"]');
@@ -83,7 +79,7 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   if (SW.sub !== 'video:clip' || SW.n) fail('glisser vers le bas doit quitter la vidéo ' + JSON.stringify(SW));
   // liste : statuts, favori, image, filtre ; tout reste après rechargement
   await p.reload(); await p.waitForTimeout(900); await p.evaluate(() => go("seances", "video:clip")); await p.waitForTimeout(900);
-  if (!await p.locator('#vc1 img.vc-img').count()) fail('image perdue après rechargement');
+  if (!await p.locator('#vc1 .vc-img img').count()) fail('image perdue après rechargement');
   if (!/À retravailler/.test(await p.textContent('#vc1'))) fail('statut dans la liste');
   if (await p.locator('#vstudy').count()) fail('lecteur resté ouvert hors de la fiche');
   await p.click('[data-act="vf"][data-v="fav"]'); await p.waitForTimeout(200); if (await p.locator('.vrow').count() !== 1) fail('filtre favoris');

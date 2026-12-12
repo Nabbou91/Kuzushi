@@ -225,7 +225,7 @@ async function gGhSend(){
   J = gJob(); J.up = {...J.up, done:true}; J.req.cl = {st:"run", at:Date.now(), jid}; gSave(J);
 }
 async function gGhDemande(J, jid, more){
-  const D = {kuzushi:"demande", v:3, id:jid, titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:P().illus !== false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
+  const D = {kuzushi:"demande", v:3, id:jid, titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
   if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true})) await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(D))}), to:120000});
 }
 /* « Redemander à Claude » : l'écoute déjà faite (ou la vidéo déjà envoyée) resservent, sous un nouveau numéro de demande */
@@ -293,7 +293,9 @@ async function clImport(jid){
 /* 2.65 : les images des fiches, choisies par Claude sur GitHub parmi trois images du cours (resultats/<jid>/images.json).
    Elles remplacent l'image que l'app tire elle-même de la vidéo. Retenté à l'ouverture du cours si le réseau manquait. */
 const illBusy = {};
+/* 2.68.1 : plus d'images de fiches (la miniature de la vidéo suffit) : on ne demande ni ne récupère plus rien */
 async function ghIllus(v){
+  return;
   if (!v?.jid || illBusy[v.id] || (P().ill || {})[v.id] || !clCfg().token) return; illBusy[v.id] = true; let n = 0;
   try {
     const M = gJson(await ghApi(`contents/resultats/${v.jid}/images.json`, {raw:true, ok404:true}) || "");
@@ -330,11 +332,11 @@ async function ghMinutes(force){
 }
 function ghMinCard(){
   if (!clCfg().token) return ""; if (!ghMin.v && !ghMin.err) ghMinutes();
-  const v = ghMin.v, per = P().illus === false ? 73 : 85, left = v ? Math.max(0, GH_FREE - v.tot) : 0, pc = v ? Math.min(1, v.tot / GH_FREE) : 0;
+  const v = ghMin.v, per = 73, left = v ? Math.max(0, GH_FREE - v.tot) : 0, pc = v ? Math.min(1, v.tot / GH_FREE) : 0;
   return `<div class="card ghmin"><div class="h2row"><b>Minutes GitHub ce mois-ci</b><button class="linkbtn" data-act="ghmin"${ghMin.busy ? " disabled" : ""}>${ghMin.busy ? "…" : "Actualiser"}</button></div>
     ${ghMin.err ? `<p class="small">${esc(ghMin.err)}</p>` : !v ? `<p class="small">Calcul…</p>` : `<p class="ghmin-n"><b>${v.tot}</b> sur ${GH_FREE} minutes${v.run ? " (une analyse tourne)" : ""}</p>
     <span class="ec-p"><i style="--p:${pc}"></i></span>
-    <p class="small" style="margin:6px 0 0">${left ? `Encore environ <b>${Math.floor(left / per)} cours</b> d'une heure ce mois-ci (${per} min chacun${P().illus === false ? "" : ", illustré"}).` : "Les minutes gratuites du mois sont épuisées : les analyses attendent le mois prochain, ou GitHub les facture si tu as mis un moyen de paiement."} Compté sur ce dépôt, depuis le 1er du mois ; GitHub recompte à sa date de facturation.</p>`}</div>`;
+    <p class="small" style="margin:6px 0 0">${left ? `Encore environ <b>${Math.floor(left / per)} cours</b> d'une heure ce mois-ci (${per} min chacun).` : "Les minutes gratuites du mois sont épuisées : les analyses attendent le mois prochain, ou GitHub les facture si tu as mis un moyen de paiement."} Compté sur ce dépôt, depuis le 1er du mois ; GitHub recompte à sa date de facturation.</p>`}</div>`;
 }
 async function clCfgSave(){
   const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
@@ -357,7 +359,6 @@ function renderClaudeCfg(){
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
     <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, l'app ne peut pas analyser de nouveaux cours.</p>
     ${ghMinCard()}
-    <div class="list"><button class="li noic" data-act="cl-illus" aria-pressed="${P().illus !== false}"><span><b>Illustrer les fiches</b><span>Claude choisit pour chaque fiche l'image du cours qui montre la position. Environ 10 minutes GitHub de plus par heure de cours.</span></span><span class="tgl${P().illus !== false ? " on" : ""}" aria-hidden="true"></span></button></div>
     ${c.token ? `<section class="sec cl-gh"><h2>Fiches faites sur GitHub</h2><p class="small">Toutes les fiches que Claude a faites sur ton dépôt. Utile après une réinstallation, ou pour l'autre app du téléphone.</p>
       ${Array.isArray(clState.list) ? clState.list.length ? `<div class="list">${clState.list.map(x => `<div class="li"><span><b>${esc(x.t)}</b><span>${x.in ? "déjà dans l'app" : esc(x.id)}</span></span>${x.in ? "" : `<button class="btn sm" data-act="cl-imp" data-v="${esc(x.id)}"${clState.imp ? " disabled" : ""}>${clState.imp === x.id ? "…" : "Ajouter"}</button>`}</div>`).join("")}</div>` : `<p class="small">Aucune fiche sur le dépôt.</p>` : clState.list ? `<p class="small">${esc(clState.list)}</p>` : ""}
       <button class="btn block sec" style="margin-top:8px" data-act="cl-list">${Array.isArray(clState.list) ? "Chercher à nouveau" : "Chercher sur GitHub"}</button></section>` : ""}`;

@@ -90,13 +90,13 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   // 2.65 : « Titre [identifiant].mp4 » (raccourci « Pour Tako ») : le titre seul, et le lien YouTube gardé
   const YT = await p.evaluate(() => VIDEOS.filter(v => v.jid).map(v => [v.yt || '', v.url || '']));
   if (!YT.some(x => x[0] === 'dQw4w9WgXcQ' && /watch\?v=dQw4w9WgXcQ/.test(x[1])) || !Object.values(M.demandes).some(d => /dQw4w9WgXcQ/.test(d.source || ''))) fail('lien YouTube tiré du nom du fichier : ' + JSON.stringify(YT));
-  // 2.65 : les fiches sont illustrées par défaut ; l'image choisie par Claude arrive dans la bonne fiche, et une seule fois
+  // 2.68.1 : plus d'images de fiches : la demande dit images:false, et l'app ne va rien chercher
   await p.waitForTimeout(800);
-  const IL = await p.evaluate(async () => { const v = VIDEOS.find(v => v.jid), a = await VDB.get(fkey(v, 0), 'cap'), b = await VDB.get(fkey(v, 1), 'cap');
-    return {a:a?.size || 0, b:b?.size || 0, ill:!!P().ill?.[v.id]}; }); IL.dem = Object.values(M.demandes).every(d => d.images === true);
+  await p.evaluate(() => capLoad(VIDEOS.find(v => v.jid))); await p.waitForTimeout(300);
+  const IL = await p.evaluate(async () => { const v = VIDEOS.find(v => v.jid), b = await VDB.get(fkey(v, 1), 'cap'); return {b:b?.size || 0}; });
+  IL.dem = Object.values(M.demandes).every(d => d.images === false); IL.ask = M.imgAsk || 0;
   console.log('images', JSON.stringify(IL));
-  if (IL.b !== 4321 || IL.a === 4321 || !IL.ill || !IL.dem) fail('image de Claude dans la fiche « Le drag » : ' + JSON.stringify(IL));
-  const ask = M.imgAsk; await p.evaluate(() => capLoad(VIDEOS.find(v => v.jid))); await p.waitForTimeout(300); if (M.imgAsk !== ask) fail('images redemandées à chaque ouverture');
+  if (IL.b === 4321 || !IL.dem || IL.ask) fail('plus d\'images de fiches : ' + JSON.stringify(IL));
   // Claude pas branché : « Ajouter un cours » le dit ; une analyse en cours s'arrête avec « Brancher Claude », puis reprend
   M.auto = false;
   await add('troisieme.mp4'); await p.waitForFunction(() => gJob()?.req?.cl?.st === 'run', null, {timeout:30000}).catch(() => fail('troisième envoi'));
@@ -127,7 +127,7 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   await p.evaluate(() => { closeSheet(); gAbort(); ghMin.v = null; ghMin.at = 0; go('profil', 'fiches-claude'); }); await p.waitForFunction(() => ghMin.v && !ghMin.busy, null, {timeout:10000}).catch(() => fail('minutes jamais calculées'));
   await p.waitForTimeout(200);
   const MN = await p.evaluate(() => ({v:ghMin.v, txt:document.querySelector('.ghmin')?.innerText || ''})); console.log('minutes', JSON.stringify(MN));
-  if (MN.v?.tot !== 6 || !/6\s*sur 2000/.test(MN.txt) || !/Encore environ 23 cours/.test(MN.txt)) fail('minutes du mois : ' + JSON.stringify(MN));
+  if (MN.v?.tot !== 6 || !/6\s*sur 2000/.test(MN.txt) || !/Encore environ 27 cours/.test(MN.txt)) fail('minutes du mois : ' + JSON.stringify(MN));
   const ja = M.jobsAsk; await p.evaluate(() => ghMinutes(true)); await p.waitForFunction(() => !ghMin.busy); if (M.jobsAsk - ja !== 1) fail('run fini redemandé : ' + (M.jobsAsk - ja));
   await shot({path:OUT + '4-minutes.png'}); await ov('minutes');
   // 2.64 : le sens d'une ligne Whisper : « cite » doit être dans les phrases citées, et le côté doit être celui de l'instructeur

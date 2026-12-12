@@ -46,6 +46,8 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.68.1 — Plus d'image par fiche : la miniature de la vidéo partout.** Chaque fiche affiche la miniature YouTube du cours, avec son numéro par-dessus. Pour une vidéo choisie dans tes fichiers, l'app ne tire plus qu'une seule image pour tout le cours. Sur GitHub, Claude ne choisit plus d'images et les images de la vidéo ne sont plus extraites : environ 12 minutes GitHub de moins par heure de cours, et moins de ta limite Claude. Le bouton « Image » de la vidéo et le réglage « Illustrer les fiches » disparaissent.
+
 - **2.68.0 — La progression du combattant : sparring, chantiers, séances positionnelles, A-game.**
   - **Sparring express** dans chaque séance tapis, en 15 secondes : contre qui (plus fort, même niveau, moins fort), ce que tu as réussi, où ça a coincé (mis au sol, garde passée, écrasé en demi-garde…), les soumissions réussies et subies.
   - **Chantiers** : quand la même situation coince plusieurs fois en 3 semaines, Tako propose d'en faire un chantier (3 au plus). Il est mesuré tout seul : combien de séances ça coince ces 4 semaines, contre les 4 d'avant.
