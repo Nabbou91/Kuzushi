@@ -46,6 +46,8 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.67.1 — Raccourci « Pour Tako » : le lien est trouvé même entouré de texte ou sans guillemets.** S'il n'y a vraiment pas de lien, le script affiche ce qu'il a reçu et dit quoi régler dans le raccourci.
+
 - **2.67.0 — Une seule bibliothèque, déjà là pour tout le monde ; tes cours y vont tout seuls.**
   - Plus rien à créer ni de lien d'invitation à coller : en ouvrant École › Bibliothèque, chacun voit les cours de tous ceux qui utilisent Tako, et prend ceux qu'il veut.
   - Les cours faits sur ton téléphone partent tout seuls dans la bibliothèque, avec leurs images, et repartent quand ils changent (fiches corrigées, images arrivées, cours refait). Un interrupteur sur la page du cours, et dans la Bibliothèque, le retire ; il ne repart plus tant que tu ne le remets pas.
