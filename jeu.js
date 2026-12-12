@@ -3,6 +3,8 @@
    Ton jeu, construit par toi, depuis le début du combat (« on checke »).
    Une situation → ce que TU fais (une option, qui t'amène dans une autre situation)
                 → ce que LUI peut faire (une réaction, qui t'amène dans une autre situation, où tu prépares ta réponse).
+   L'arrivée est facultative (2.70.1) : « je tire la garde » peut juste se décrire, et la suite s'accroche à l'action elle-même
+   (une situation cachée, x:1, qui porte le nom de l'action).
    Rien n'est pré-rempli : il n'y a que le départ. Une situation qui porte le nom d'une autre déjà dans ton jeu y est reliée :
    c'est comme ça que tout se relie.
    Données : P().jeu = {s:[{id, n, note}], e:[{id, a (situation de départ), b (d'arrivée), w:"moi"|"lui", n, t (id de technique, pour « moi »)}]}
@@ -22,9 +24,12 @@ const jS = id => jeu().s.find(s => s.id === id) || null;
 const jE = id => jeu().e.find(e => e.id === id) || null;
 const jOut = id => jeu().e.filter(e => e.a === id);
 const jIn = id => jeu().e.filter(e => e.b === id);
-const jEnd = s => s && s.id !== JROOT && JEND.test(s.n);
+const jEnd = s => s && s.id !== JROOT && !s.x && JEND.test(s.n);
+const jLbl = s => s?.x ? `Après « ${s.n} »` : s?.n || "";
+/* Une situation sans option à toi : une vraie situation, ou juste après une action de l'autre */
+const jImp = s => s.id !== JROOT && !jEnd(s) && !jOut(s.id).some(e => e.w === "moi") && (!s.x || jIn(s.id).some(e => e.w === "lui"));
 const jNorm = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
-const jFind = n => jeu().s.find(s => jNorm(s.n) === jNorm(n)) || null;
+const jFind = n => jeu().s.find(s => !s.x && jNorm(s.n) === jNorm(n)) || null;
 const jTechOf = e => e.t ? techOf(e.t) : null;
 const jPlaced = id => jeu().e.some(e => e.t === id);
 /* L'arbre : chaque situation s'affiche en entier là où on l'atteint le plus tôt ; ailleurs, un lien vers elle */
@@ -49,10 +54,12 @@ function jEdgeColor(e){
 function jRender(id, T, seen){
   const s = jS(id); if (!s) return ""; seen.add(id);
   const out = jOut(id), mine = out.filter(e => e.w === "moi"), his = out.filter(e => e.w === "lui"), closed = state.jxc?.has(id);
-  const imp = !jEnd(s) && !mine.length, nb = n => `<span class="jx-c">${n}</span>`;
+  const imp = jImp(s), nb = n => `<span class="jx-c">${n}</span>`;
   const edge = e => { const b = jS(e.b), t = jTechOf(e), ev = t && typeof tEv === "function" ? tEv(t) : null;
-    const child = T.home[e.b] === e.id && !seen.has(e.b) ? jRender(e.b, T, seen) : `<button class="jx-ln" data-act="jx-go" data-k="${e.b}">→ ${esc(b?.n || "?")}</button>`;
+    const child = T.home[e.b] === e.id && !seen.has(e.b) ? jRender(e.b, T, seen) : `<button class="jx-ln" data-act="jx-go" data-k="${e.b}">→ ${esc(jLbl(b) || "?")}</button>`;
     return `<div class="jx-e ${e.w}" style="--k:${jEdgeColor(e)}"><button class="jx-en" data-act="jx-e" data-k="${e.id}"><b>${e.w === "moi" ? "Je" : "S'il"}</b> ${esc(e.n)}${ev && ev.ok ? ` <small>${ev.ok}× en sparring</small>` : ""}</button>${child}</div>`; };
+  if (s.x) return `<div class="jx-s jx-x${imp ? " imp" : ""}" id="js-${id}"><div class="jx-k">${mine.map(edge).join("")}${his.map(edge).join("")}
+      <div class="jx-add"><button class="chip" data-act="jx-add" data-k="${id}" data-v="moi">${I.add}${jIn(id).some(e => e.w === "lui") ? "Ma réponse" : "Je fais ensuite"}</button><button class="chip" data-act="jx-add" data-k="${id}" data-v="lui">${I.add}S'il réagit</button>${imp ? `<span class="jx-im">Ta réponse ?</span>` : ""}</div></div></div>`;
   return `<div class="jx-s${jEnd(s) ? " end" : ""}${imp ? " imp" : ""}${id === JROOT ? " root" : ""}" id="js-${id}">
     <div class="jx-h"><button class="jx-sn" data-act="jx-s" data-k="${id}">${esc(s.n)}</button>${out.length ? `<button class="jx-tg" data-act="jx-tg" data-k="${id}" aria-label="${closed ? "Déplier" : "Replier"}">${closed ? nb(out.length) : "–"}</button>` : ""}</div>
     ${closed ? "" : `<div class="jx-k">${mine.map(edge).join("")}${his.map(edge).join("")}
@@ -60,14 +67,14 @@ function jRender(id, T, seen){
 }
 function renderJeu(){
   const j = jeu(), T = jTree(), seen = new Set(), mineN = j.e.filter(e => e.w === "moi").length;
-  const imps = j.s.filter(s => !jEnd(s) && !jOut(s.id).some(e => e.w === "moi") && s.id !== JROOT);
+  const imps = j.s.filter(jImp);
   const free = (DB.techs || []).filter(t => !jPlaced(t.id));
   const proven = j.e.filter(e => e.w === "moi" && jTechOf(e) && typeof tEv === "function" && tEv(jTechOf(e)).lvl === "prouvee").length;
   view().innerHTML = H("Mon jeu", "Ton combat, depuis le check. Ce que tu fais, ce qu'il peut faire, et ta réponse : branche par branche, c'est toi qui le construis.") + `
     ${j.e.length ? `<div class="pg-nums card"><span><b>${mineN}</b>option${mineN > 1 ? "s" : ""}</span><span><b>${proven}</b>prouvée${proven > 1 ? "s" : ""} en sparring</span><span><b>${j.e.length - mineN}</b>réaction${j.e.length - mineN > 1 ? "s" : ""} de l'autre</span><span><b>${imps.length}</b>sans réponse</span></div>` : `<div class="note" style="margin-top:12px">Pars du début : vous checkez, debout. Qu'est-ce que tu fais ? Ajoute ton entrée, puis ce que l'autre peut faire, et ta réponse. Ce sont tes options, pas celles d'un manuel.</div>`}
     <div class="card jx">${jRender(JROOT, T, seen)}</div>
     <div class="pg-lg"><span><i style="--k:var(--tapis)"></i>Prouvée en sparring</span><span><i style="--k:var(--cardio)"></i>En drill</span><span><i style="--k:var(--ink3)"></i>Pas encore</span><span><i class="lui"></i>Ce qu'il fait</span></div>
-    ${imps.length ? `<section class="sec"><h2>Sans réponse</h2><p class="small">Des situations où tu n'as pas encore d'option : c'est là que tu te fais avoir.</p><div class="chips">${imps.slice(0, 8).map(s => `<button class="chip" data-act="jx-go" data-k="${s.id}">${esc(s.n)}</button>`).join("")}</div></section>` : ""}
+    ${imps.length ? `<section class="sec"><h2>Sans réponse</h2><p class="small">Des situations où tu n'as pas encore d'option : c'est là que tu te fais avoir.</p><div class="chips">${imps.slice(0, 8).map(s => `<button class="chip" data-act="jx-go" data-k="${s.id}">${esc(jLbl(s))}</button>`).join("")}</div></section>` : ""}
     <section class="sec">${typeof pgWork === "function" ? pgWork("jeu") || "" : ""}
       ${typeof chOpen === "function" && chOpen().length ? `<div style="margin-top:10px">${chOpen().map(c => `<div class="card">${chCard(c)}</div>`).join("")}</div>` : ""}
       ${typeof chSuggest === "function" && chSuggest() ? (s => `<div class="note pg-sug"><b>${esc(KOK[s.k].n)}</b> revient souvent (${s.n} séances en 3 semaines). <button class="linkbtn" data-act="pg-ch-new" data-k="${s.k}">En faire un chantier</button></div>`)(chSuggest()) : ""}</section>
@@ -87,13 +94,14 @@ function jEdgeSheet(a, w, eid, tech){
   const e = eid ? jE(eid) : null, s = jS(a), b = e ? jS(e.b) : null; w = e?.w || w;
   const t0 = tech ? techOf(tech) : e ? jTechOf(e) : null;
   sheetState.jx = {a, w, id:e?.id || null, t:t0?.id || null};
-  const known = jeu().s.filter(x => x.id !== a).map(x => x.n), sug = JSUG.filter(n => !known.some(k => jNorm(k) === jNorm(n)));
+  const known = jeu().s.filter(x => x.id !== a && !x.x).map(x => x.n), sug = JSUG.filter(n => !known.some(k => jNorm(k) === jNorm(n)));
   const free = w === "moi" ? (DB.techs || []).filter(t => !jPlaced(t.id) || t.id === t0?.id).slice(0, 12).map(t => t.n) : [];
-  openSheet(`<h2>${w === "moi" ? "Ce que tu fais" : "Ce qu'il peut faire"}</h2><p class="small">Depuis « ${esc(s?.n || "")} »</p>
+  openSheet(`<h2>${w === "moi" ? "Ce que tu fais" : "Ce qu'il peut faire"}</h2><p class="small">${s?.x ? esc(jLbl(s)) : `Depuis « ${esc(s?.n || "")} »`}</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
       ${field("jq-n", w === "moi" ? "Je fais" : "Il fait", e?.n || t0?.n || "", `maxlength="60" placeholder="${w === "moi" ? "Ex. : single leg, sous-crochet, garde papillon" : "Ex. : il sprawl, il casse ma posture, il passe en knee cut"}"`)}
       ${free.length ? `<div class="chips">${jChips(free, "jq-n")}</div>` : ""}
-      ${field("jq-b", w === "moi" ? "Et ça t'amène à" : "Et là, tu te retrouves", b?.n || "", `maxlength="50" placeholder="Une situation : ${w === "moi" ? "son dos, sa demi-garde, soumission…" : "sous le côté, dans sa garde…"}"`)}
+      ${field("jq-b", (w === "moi" ? "Et ça t'amène à" : "Et là, tu te retrouves") + " <small>(facultatif)</small>", b && !b.x ? b.n : "", `maxlength="50" placeholder="Une position, si ça change : ${w === "moi" ? "son dos, soumission…" : "sous le côté…"}"`)}
+      <p class="small" style="margin:-6px 0 0">Laisse vide si c'est juste une action : la suite s'accroche à elle.</p>
       ${known.length ? `<div class="field"><label>Déjà dans ton jeu (pour relier)</label><div class="chips">${jChips(known, "jq-b")}</div></div>` : ""}
       <details class="jx-more"><summary>Idées de situations</summary><div class="chips">${jChips(sug, "jq-b")}</div></details>
       ${e && w === "moi" && t0 && typeof tEv === "function" ? `<p class="small" style="margin:0">${esc(evTxt(tEv(t0)))}. <button class="linkbtn" data-act="tech-edit" data-k="${t0.id}">Sa fiche technique</button></p>` : ""}
@@ -117,14 +125,14 @@ function jSitSheet(id){
 function jPlaceSheet(tid){
   const t = techOf(tid); if (!t) return;
   openSheet(`<h2>Placer « ${esc(t.n)} »</h2><p class="small">Depuis quelle situation tu la fais ?</p>
-    <div class="list" style="margin-top:10px">${jeu().s.filter(s => !jEnd(s)).map(s => `<button class="li noic" data-act="jx-placeat" data-k="${s.id}" data-v="${t.id}"><span><b>${esc(s.n)}</b></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`);
+    <div class="list" style="margin-top:10px">${jeu().s.filter(s => !jEnd(s)).map(s => `<button class="li noic" data-act="jx-placeat" data-k="${s.id}" data-v="${t.id}"><span><b>${esc(jLbl(s))}</b></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`);
 }
 
 /* Une séance positionnelle tirée d'une situation de ton jeu */
 function jDrill(id){
   const s = jS(id); if (!s) return null; const mine = jOut(id).filter(e => e.w === "moi"), his = jOut(id).filter(e => e.w === "lui");
   const N = typeof NODE !== "undefined" ? NODE[nodeGuess(s.n)] : null;
-  return {id:"j:" + id, t:s.n, why:"Depuis ton jeu", node:N?.k || null, dep:s.n,
+  return {id:"j:" + id, t:jLbl(s), why:"Depuis ton jeu", node:N?.k || null, dep:s.x ? `Juste après : ${s.n}` : s.n,
     toi:mine.length ? `placer ${mine.map(e => `« ${e.n} »`).join(" ou ")}` : N ? N.d.toi : "trouver une option et la noter dans ton jeu",
     lui:his.length ? `essayer ${his.map(e => `« ${e.n} »`).join(" ou ")}` : N ? N.d.lui : "t'en empêcher",
     test:"", fiches:N && typeof nodeFiches === "function" ? nodeFiches(N.k, 3) : []};
@@ -141,17 +149,26 @@ function jAct(a, k, v, b){
   else if (a === "jx-fill") { const el = $("#" + k); if (el) { el.value = v; if (k === "jq-n") { const t = (DB.techs || []).find(t => t.n === v); if (t) sheetState.jx.t = t.id; } } }
   else if (a === "jx-save") { const z = sheetState.jx, n = String($("#jq-n")?.value || "").trim().slice(0, 60), bn = String($("#jq-b")?.value || "").trim().slice(0, 50);
     if (!n) { toast(z.w === "moi" ? "Écris ce que tu fais." : "Écris ce qu'il fait."); return true; }
-    if (!bn) { toast("Écris où ça t'amène : une situation."); return true; }
-    const snap = jSnap(); let dest = jFind(bn); if (!dest) { dest = {id:uid("js"), n:bn, note:""}; j.s.push(dest); }
-    let e = z.id ? jE(z.id) : null; if (!e) { e = {id:uid("je"), a:z.a, w:z.w}; j.e.push(e); }
+    const snap = jSnap(); let e = z.id ? jE(z.id) : null; const old = e ? jS(e.b) : null, only = old && jIn(old.id).length === 1;
+    let dest;
+    if (!bn) { /* juste une action : la suite s'accroche à elle */
+      if (old && (old.x || only)) { dest = old; old.x = 1; old.n = n; }
+      else { dest = {id:uid("js"), n, note:"", x:1}; j.s.push(dest); } }
+    else { dest = jFind(bn);
+      if (old && only && (old.x || jNorm(old.n) !== jNorm(bn))) {
+        if (dest && dest.id !== old.id) { /* rejoint une situation existante : la suite de l'action part avec */
+          j.e.forEach(x => { if (x.a === old.id) x.a = dest.id; if (x.b === old.id && x !== e) x.b = dest.id; }); j.s = j.s.filter(x => x.id !== old.id); }
+        else { delete old.x; old.n = bn; dest = old; } }
+      if (!dest) { dest = {id:uid("js"), n:bn, note:""}; j.s.push(dest); } }
+    if (!e) { e = {id:uid("je"), a:z.a, w:z.w}; j.e.push(e); }
     e.n = n; e.b = dest.id;
     if (z.w === "moi") { let t = z.t ? techOf(z.t) : jTechOf(e);
       if (t && t.n !== n && !z.t) t.n = n;
-      if (!t) { const fr = typeof nodeGuess === "function" ? nodeGuess(jS(z.a)?.n) || nodeGuess(n) || "debout" : null, to = typeof nodeGuess === "function" ? (JEND.test(bn) ? "sub" : nodeGuess(bn)) : null;
+      if (!t) { const fr = typeof nodeGuess === "function" ? nodeGuess(jS(z.a)?.n) || nodeGuess(n) || "debout" : null, to = typeof nodeGuess === "function" ? (JEND.test(bn) ? "sub" : nodeGuess(bn) || toGuess(n)) : null;
         t = {id:uid("tech"), created:today(), updated:today(), n, from:fr, to, pos:typeof NODE2POS !== "undefined" ? NODE2POS[fr] || "Debout" : "Debout", disc:"both", status:"decouverte", review:false, video:null, note:""}; DB.techs.push(t); }
       e.t = t.id; }
     jPrune(); persist(); closeSheet(); state.jxc?.delete(z.a); state.jxFocus = dest.id; render();
-    if (!z.id && !jEnd(dest) && !jOut(dest.id).length) toast(z.w === "lui" ? `Et là, ta réponse ? Touche « ${dest.n} ».` : `Branche ajoutée. Et s'il réagit ?`, null, null, 4000);
+    if (!z.id && !jEnd(dest) && !jOut(dest.id).length) toast(z.w === "lui" ? "Et là, ta réponse ?" : "Branche ajoutée. Et s'il réagit ?", null, null, 4000);
     else toast(z.id ? "Branche modifiée." : "Branche ajoutée.", "Annuler", jUndo(snap), 5000); }
   else if (a === "jx-del") { const snap = jSnap(); j.e = j.e.filter(e => e.id !== k); jPrune(); persist(); closeSheet(); render(); toast("Branche supprimée.", "Annuler", jUndo(snap), 6000); }
   else if (a === "jx-ssave") { const s = jS(k), n = String($("#jq-sn")?.value || "").trim().slice(0, 50); if (!s) return true;

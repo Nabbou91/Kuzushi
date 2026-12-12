@@ -72,9 +72,28 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const J2 = await p.evaluate(() => ({s:P().jeu.s.map(s => s.n), e:P().jeu.e.length}));
   if (J2.s.includes('Sous le côté') || !J2.s.includes('Ma garde') || J2.e !== 4) fail('suppression : ' + JSON.stringify(J2));
 
+  // 6b. Une action sans arrivée : la suite s'accroche à l'action elle-même
+  const nE = await p.evaluate(() => P().jeu.e.length), nS = await p.evaluate(() => P().jeu.s.length);
+  await add('start', 'moi', 'Je tire la garde assis', '');
+  const x = await p.evaluate(() => P().jeu.s.find(s => s.x && s.n === 'Je tire la garde assis')?.id);
+  if (!x || await p.locator(`#js-${x} .jx-sn`).count()) fail('action sans arrivée : pas de case de position');
+  await add(x, 'lui', 'Il se relève et recule', '');
+  const y = await p.evaluate(() => P().jeu.s.find(s => s.x && s.n === 'Il se relève et recule')?.id);
+  const t3 = await txt(); if (!/Sans réponse[\s\S]*Après « Il se relève et recule »/.test(t3) || !await p.locator(`#js-${y} .jx-im`).count()) fail('réponse attendue après son action : ' + t3.slice(0, 500));
+  await add(y, 'moi', 'Je le suis en single leg', '');
+  if (/Après « Il se relève et recule »/.test(await txt())) fail('réponse trouvée');
+  // puis on lui donne une arrivée : la suite reste accrochée
+  const e2 = await p.evaluate(() => P().jeu.e.find(e => e.n === 'Je tire la garde assis').id);
+  await p.click(`[data-act="jx-e"][data-k="${e2}"]`); await p.waitForTimeout(250);
+  await p.fill('#jq-b', 'Ma garde'); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(300);
+  const J3 = await p.evaluate(e2 => { const e = P().jeu.e.find(z => z.id === e2), b = jS(e.b); return {b:b.n, x:!!b.x, kids:jOut(b.id).map(z => z.n)}; }, e2);
+  if (J3.b !== 'Ma garde' || J3.x || !J3.kids.includes('Il se relève et recule') || !J3.kids.includes('Triangle')) fail('arrivée ajoutée après coup : ' + JSON.stringify(J3));
+  if (await p.evaluate(() => P().jeu.e.length) !== nE + 3) fail('branches après les actions');
+  await shot('2-actions'); await ov('actions');
+
   // 7. Rechargé : tout est là
   await p.reload(); await p.waitForTimeout(700);
-  if (await p.evaluate(() => P().jeu?.e?.length) !== 4) fail('jeu gardé après rechargement');
+  if (await p.evaluate(() => P().jeu?.e?.length) !== 7) fail('jeu gardé après rechargement');
 
   console.log(errs.length ? errs.join('\n') : 'jeu OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
