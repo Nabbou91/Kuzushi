@@ -17,6 +17,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (p0.join() !== p1.join()) fail('barre ou chrono ont bougé');
   if (await p.evaluate(() => scrTop()) < 100) fail('pas de défilement');
   await p.evaluate(() => { scroller().scrollTop = 0; });
+  // loin de la séance, le chrono devient une petite pastille ; la toucher ramène à la séance
+  await p.evaluate(() => go('profil')); await p.waitForTimeout(200);
+  const mini = await p.evaluate(() => { const t = document.querySelector('#timer'); return {mini:t.classList.contains('mini'), w:t.getBoundingClientRect().width}; });
+  await p.screenshot({path:OUT + '0-pastille.png'}); await p.click('#timer .tn'); await p.waitForTimeout(250);
+  const back = await p.evaluate(() => ({sub:state.sub, mini:document.querySelector('#timer').classList.contains('mini')}));
+  console.log('pastille', JSON.stringify(mini), 'retour', JSON.stringify(back));
+  if (!mini.mini || mini.w > 200 || back.sub !== 'puissance' || back.mini) fail('chrono en pastille');
   await p.click('#ex0 [data-act="skip-ex"]'); await p.waitForTimeout(200);
   const s1 = await p.evaluate(() => { const c = cur(), ex = exsToday(cs(), c)[0]; return {st:exState(ex, c), open:state.open}; });
   console.log('arrêté', JSON.stringify(s1)); if (!s1.st.skip || s1.st.d !== 1 || s1.open !== 1) fail('arrêt après 1 série');

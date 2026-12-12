@@ -35,7 +35,7 @@ function render(){
   document.body.classList.remove("onb-on");
   /* L'école a son onglet depuis la 2.37 : les anciens chemins (Séances › Mes vidéos, Aujourd'hui › révision) y mènent. */
   if ((state.tab === "seances" && /^(videos$|video:|fiche:|import$|analyse$)/.test(state.sub || "")) || (state.tab === "jour" && state.sub === "revision")) { state.tab = "ecole"; if (state.sub === "videos") state.sub = null; }
-  const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t;
+  const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t; if (typeof timerMini === "function") timerMini();
   if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
   document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === TAB_OF(t) ? "page" : "false")); { const bs = [...document.querySelectorAll(".tabbar button")], i = bs.findIndex(b => b.dataset.tab === TAB_OF(t)), tb = document.querySelector(".tabbar"); if (tb) { if (i >= 0) tb.style.setProperty("--ti", i); tb.classList.toggle("tb-none", i < 0); } }
   const nk = t + "/" + (state.sub || ""), pk = render.k; render.k = nk; if (pk === nk) NAV.last = null;

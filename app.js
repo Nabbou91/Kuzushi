@@ -204,8 +204,8 @@ function wakeSync(){ if (document.hidden) return; const w = wakeWanted();
 function startRest(sec, label, next = false){
   audio(); keepAwake();
   $("#timer").style.setProperty("--tc", colOf(cs()));
-  timer.end = Date.now() + sec*1000; timer.total = sec; timer.label = label; timer.next = next; timer.done = false;
-  const el = $("#timer"); el.hidden = false; el.classList.remove("done");
+  timer.end = Date.now() + sec*1000; timer.total = sec; timer.label = label; timer.next = next; timer.done = false; timer.from = {tab:state.tab, sub:state.sub};
+  const el = $("#timer"); el.hidden = false; el.classList.remove("done"); timerMini();
   clearInterval(timer.iv); timer.iv = setInterval(tickTimer, 250); tickTimer(); lbStart(sec);
 }
 function tickTimer(){
@@ -217,6 +217,8 @@ function tickTimer(){
   if (NATIVE && !document.hidden && left > 0 && left <= 1.5 && !timer.nOff) { timer.nOff = true; nCancel(); }
   if (left <= 0 && !timer.done) { timer.done = true; el.classList.add("done"); if (!lbOn() && !(NATIVE && left < -1.5)) beep(3); }
 }
+/* Loin de la séance (Profil, École…), la minuterie se fait petite pastille à droite : elle ne cache plus les listes. La toucher ramène à la séance. */
+function timerMini(){ const el = $("#timer"); if (el) el.classList.toggle("mini", !!timer.from && !(state.tab === timer.from.tab && state.sub === timer.from.sub)); }
 function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; lbStop(); wakeSync(); }
 
 /* ============================== SÉANCES GUIDÉES (cardio, mobilité) ============================== */
@@ -628,6 +630,7 @@ function onClick(e){
     case "run-close": stopRunner(); break;
     case "run-next": if (run) { run.hold = false; run.end = Date.now(); drawRunner(); } break;
     case "run-pause": if (run) { if (run.hold) { run.end = Date.now() + run.left; run.hold = false; } else { run.left = remain(); run.hold = true; } drawRunner(true); } break;
+    case "rest-back": if ($("#timer").classList.contains("mini") && timer.from) go(timer.from.tab, timer.from.sub); break;
     case "rest-add": timer.end = Math.max(timer.end, Date.now()) + 30000; timer.total += 30; timer.done = false; $("#timer").classList.remove("done"); tickTimer(); lbStart((timer.end - Date.now()) / 1000); break;
     case "rest-stop": stopRest(); break;
     /* montre */
@@ -788,7 +791,7 @@ function peek(on){
 function shell(){
   document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><div id="scroller"><main id="view" class="screen"></main></div>
   <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>
-  <div class="timer" id="timer" hidden role="timer"><div class="tr"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
+  <div class="timer" id="timer" hidden role="timer"><div class="tr" data-act="rest-back"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num" data-act="rest-back">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);
   document.addEventListener("change", onChange);
   document.addEventListener("input", onInput);

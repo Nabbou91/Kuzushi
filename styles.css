@@ -1519,3 +1519,9 @@ body.vs-wide #navback,body.peeking #navback{display:none}
 .vprog-go{min-width:0;overflow:hidden}
 .btn.block.vprog-go{white-space:nowrap;text-overflow:ellipsis;display:block;line-height:50px;text-align:center;padding:0 18px}
 .vprog-go svg{vertical-align:-4px;margin-right:8px}
+/* 2.63.1 : loin de la séance, la minuterie de repos devient une petite pastille à droite (le temps et ✕) */
+.timer.mini{left:auto;right:max(12px,env(safe-area-inset-right,0px));margin:0;gap:8px;padding:5px 5px 5px 6px;border-radius:999px;cursor:pointer}
+.timer.mini .tl,.timer.mini [data-act="rest-add"]{display:none}
+.timer.mini .tr,.timer.mini .tr svg{width:34px;height:34px}
+.timer.mini .tn{font-size:20px;min-width:0}
+.timer.mini .ibtn{width:34px;height:34px}
