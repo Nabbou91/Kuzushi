@@ -79,7 +79,7 @@ function raccSheet(){
       <li>Ouvre-la et tape ces deux commandes, <b>l'une après l'autre</b> : colle la première, valide, attends qu'elle finisse (une minute), puis la seconde.${RACC_INSTALL.map((c, i) => `<code class="racc-c">${esc(c)}</code><button class="btn sm line" data-act="racc-copy" data-v="${i}">Copier la ${i ? "seconde" : "première"}</button>`).join("")}</li>
       <li>Dans l'app <b>Raccourcis</b>, crée un raccourci nommé <b>Pour Tako</b> :
         <ul><li>dans ses réglages (ⓘ), active <b>Afficher dans la feuille de partage</b>, pour les URL et le texte ;</li>
-        <li>ajoute l'action a-Shell <b>Execute Command</b> et écris <code>python3 ~/Documents/tako.py ""</code>, puis insère la variable <b>Entrée du raccourci</b> <b>entre les deux guillemets</b> (sans eux, les liens qui contiennent « &amp; » sont coupés) ;</li>
+        <li>ajoute l'action a-Shell <b>Execute Command</b> et écris <code>python3 ~/Documents/tako.py ""</code>, puis insère la variable <b>Entrée du raccourci</b> <b>entre les deux guillemets</b> (sans eux, les liens qui contiennent « &amp; » sont coupés). Le tout sur <b>une seule ligne</b> : un retour à la ligne avant le lien l'empêche d'arriver ;</li>
         <li>laisse cette action ouvrir a-Shell (elle a besoin de l'app au premier plan).</li></ul></li>
     </ol>
     <h3 class="ca-or">À chaque cours</h3>

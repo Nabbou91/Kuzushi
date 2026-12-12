@@ -7,12 +7,23 @@ import os, re, sys
 # Le lien peut arriver entouré de texte (« Regarde ça : https://… »), coupé en plusieurs morceaux (sans guillemets),
 # ou encadré de guillemets : on prend le premier lien http qu'on trouve dans tout ce qui est reçu.
 recu = " ".join(sys.argv[1:]).strip()
-m = re.search(r"https?://[^\s\"'<>]+", recu)
+LIEN = r"https?://[^\s\"'<>]+"
+m = re.search(LIEN, recu)
+if not m:
+    # Plan de secours : le lien copié (si la commande du raccourci est sur deux lignes, le lien n'arrive pas au script)
+    try:
+        f = os.path.expanduser("~/Documents/.tako-lien")
+        os.system("pbpaste > '%s'" % f)
+        with open(f, encoding="utf-8", errors="ignore") as h: pp = h.read()
+        os.remove(f); m = re.search(LIEN, pp)
+        if m: print("Lien pris dans le presse-papiers.")
+    except Exception:
+        pass
 if not m:
     print("Pas de lien reçu. Le script a reçu : « %s »" % (recu[:200] or "rien"))
-    print("Dans l'app Raccourcis, ouvre « Pour Tako » : dans Execute Command, entre les guillemets, il faut la variable bleue")
-    print("« Entrée du raccourci » (touche le mot et choisis-la dans la barre au-dessus du clavier), pas le texte tapé.")
-    print("Vérifie aussi, en haut du raccourci, que « Reçoit » accepte les URL et le texte, depuis la feuille de partage.")
+    print("Dans l'app Raccourcis, ouvre « Pour Tako » : la commande de Execute Command doit tenir sur UNE ligne,")
+    print('python3 ~/Documents/tako.py "Entrée du raccourci", sans retour à la ligne avant le lien.')
+    print("En attendant : copie le lien de la vidéo, puis tape ici : python3 ~/Documents/tako.py")
     sys.exit(1)
 url = m.group(0)
 dest = os.path.expanduser("~/Documents/Tako")

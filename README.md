@@ -46,6 +46,8 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.67.2 — Raccourci « Pour Tako » : la commande doit tenir sur une ligne** (un retour à la ligne avant le lien l'empêchait d'arriver au script) ; en secours, le script prend le lien copié.
+
 - **2.67.1 — Raccourci « Pour Tako » : le lien est trouvé même entouré de texte ou sans guillemets.** S'il n'y a vraiment pas de lien, le script affiche ce qu'il a reçu et dit quoi régler dans le raccourci.
 
 - **2.67.0 — Une seule bibliothèque, déjà là pour tout le monde ; tes cours y vont tout seuls.**
