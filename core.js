@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.63.1";
+const VERSION = "2.64.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -200,7 +200,29 @@ function load(){ let o = null; try { o = JSON.parse(localStorage.getItem(KEY) ||
 let DB = load();
 let saveT = null, saveFail = false;
 function persist(){ clearTimeout(saveT); saveT = setTimeout(flush, 200); }
-function flush(){ clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(DB)); saveFail = false; } catch { if (!saveFail) toast("Enregistrement impossible : le stockage du téléphone est plein."); saveFail = true; } }
+/* 2.64 : les cours (P().courses, 40 à 80 Ko chacun) ne tiennent pas longtemps dans localStorage (environ 5 Mo pour tout) :
+   ils vivent dans IndexedDB (base « kuzushi-cours »). En mémoire rien ne change, P().courses reste un tableau.
+   Prudence : ils ne quittent localStorage qu'une fois la copie IndexedDB confirmée ; si IndexedDB ne marche pas, ils y restent. */
+const CDB = {
+  open(){ return this.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open("kuzushi-cours", 1); r.onupgradeneeded = () => r.result.createObjectStore("c"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
+  async get(){ const db = await this.open(); return new Promise((ok, ko) => { const q = db.transaction("c").objectStore("c").get("courses"); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); }); },
+  async put(v){ const db = await this.open(); return new Promise((ok, ko) => { const tx = db.transaction("c", "readwrite"); tx.objectStore("c").put(v, "courses"); tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); }); }
+};
+const CS = {ready:false, saved:null, busy:false, off:false};
+function flush(){ clearTimeout(saveT);
+  const c = DB.prof.courses, js = CS.ready && !CS.off && Array.isArray(c) ? JSON.stringify(c) : null, inIdb = js !== null && js === CS.saved;
+  try { localStorage.setItem(KEY, inIdb ? JSON.stringify({...DB, prof:{...DB.prof, courses:undefined}}) : JSON.stringify(DB)); saveFail = false; } catch { if (!saveFail) toast("Enregistrement impossible : le stockage du téléphone est plein."); saveFail = true; }
+  if (js !== null && !inIdb && !CS.busy) { CS.busy = true; CDB.put(JSON.parse(js)).then(() => { CS.saved = js; CS.busy = false; flush(); }).catch(() => { CS.busy = false; CS.off = true; }); }
+}
+/* Au démarrage : on reprend les cours rangés dans IndexedDB (ceux encore dans localStorage, plus récents, l'emportent) */
+(function coursesLoad(){ const boot = Array.isArray(DB.prof.courses);
+  const done = () => { CS.ready = true; if (Array.isArray(DB.prof.courses)) persist(); };
+  try { CDB.get().then(v => {
+    if (Array.isArray(v)) { CS.saved = JSON.stringify(v);
+      if (!boot) { const mem = DB.prof.courses || []; DB.prof.courses = [...v.filter(x => !mem.some(m => m.id === x.id)), ...mem];
+        setTimeout(() => { try { if (typeof vSync === "function") vSync(); if (typeof render === "function" && document.getElementById("view")) render(); } catch {} }, 0); } }
+    done(); }).catch(() => { CS.off = true; done(); }); } catch { CS.off = true; done(); }
+})();
 try { navigator.storage?.persist?.(); } catch {}
 const P = () => DB.prof;
 const S = id => DB.sessions[id] || null;

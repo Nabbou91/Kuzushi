@@ -813,9 +813,16 @@ function renderProfil(){
     view().innerHTML = B + H("Sauvegarde", "Tes séances sont enregistrées sur ce téléphone, même hors ligne. Une sauvegarde te protège si tu changes de téléphone ou supprimes l'app.") + `
       <div class="card"><div class="kv">${[["Séances enregistrées", n], ["Taille", size + " Ko"], ["Dernière sauvegarde", last], ["Stockage protégé", `<span id="persist">…</span>`]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
       <button class="btn block" style="margin-top:14px" data-act="export">${I.share}Sauvegarder mes données</button>
-      <p class="small">Un fichier s'ouvre dans le menu de partage : choisis « Enregistrer dans Fichiers ».</p>
+      <p class="small">Un fichier léger (tes séances, ton profil, tes cours) s'ouvre dans le menu de partage : choisis « Enregistrer dans Fichiers ».</p>
       <button class="btn block sec" style="margin-top:12px" data-act="import">${I.upload}Restaurer une sauvegarde</button>
-      <input type="file" id="importIn" accept="application/json,.json" hidden></div>`;
+      <p class="small">Accepte les deux sortes de sauvegarde.</p>
+      <input type="file" id="importIn" hidden></div>
+      <section class="sec"><h2>Sauvegarde complète</h2><div class="card">
+        <p style="margin:0">Tout, y compris les vidéos de tes cours, les images des fiches et les sources des analyses. À faire avant de changer de téléphone ou de passer de l'app web à l'app iPhone.</p>
+        <div class="kv" style="margin-top:10px"><div><span>Vidéos et fichiers</span><b id="fullsz">…</b></div><div><span>Dernière sauvegarde complète</span><b>${DB.meta.lastFull ? fmtDate(ds(new Date(DB.meta.lastFull)), {day:"numeric", month:"long", year:"numeric"}) : "jamais"}</b></div></div>
+        <button class="btn block sec" style="margin-top:12px" data-act="export-full">${I.share}Sauvegarde complète</button>
+        <p class="small">Fichier « .tako », lourd s'il y a des vidéos : garde-le dans iCloud Drive ou sur un ordinateur.</p></div></section>`;
+    fullSize().then(r => { const el = $("#fullsz"); if (el) el.textContent = r.size ? `${r.n} vidéo${r.n > 1 ? "s" : ""} · ${mb(r.size)}` : "aucun"; }).catch(() => {});
     try { navigator.storage?.persisted?.().then(v => { const el = $("#persist"); if (el) el.textContent = v ? "oui" : "non (normal sur iPhone)"; }); } catch {}
   }
   else if (s === "installer") {

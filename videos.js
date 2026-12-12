@@ -150,7 +150,8 @@ const VDB = {
   async run(mode, f, st = "v"){ const db = await this.open(); return new Promise((ok, ko) => { const tx = db.transaction(st, mode), q = f(tx.objectStore(st)); tx.oncomplete = () => ok(q?.result); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); }); },
   get(id, st){ return this.run("readonly", s => s.get(id), st); },
   put(id, blob, st){ return this.run("readwrite", s => s.put(blob, id), st); },
-  del(id, st){ return this.run("readwrite", s => s.delete(id), st); }
+  del(id, st){ return this.run("readwrite", s => s.delete(id), st); },
+  keys(st){ return this.run("readonly", s => s.getAllKeys(), st); }
 };
 const vMem = {}, vInfo = {};
 /* 2.56.6 : une nouvelle analyse publiée à côté de son cours (P().valias : nouvel id → cours d'origine) lit la vidéo du cours d'origine */
@@ -159,7 +160,7 @@ const vSame = id => { const r = vAlias(id) || id; return [r, ...Object.keys(P().
 async function vBlob(id){ if (vMem[id]) return vMem[id]; try { const a = vAlias(id), b = await VDB.get(id) || (a ? await VDB.get(a) : null); if (b) vMem[id] = b; return b || null; } catch { return null; } }
 async function vLocalCheck(id){ const b = await vBlob(id), had = vInfo[id]; vInfo[id] = b ? {size:b.size, saved:!vMem[id]?.temp} : null;
   if (JSON.stringify(had) !== JSON.stringify(vInfo[id]) && (state.sub || "").includes(":" + id)) render(); }
-const mb = n => n >= 1e9 ? f1(n / 1e9) + " Go" : Math.round(n / 1e6) + " Mo";
+const mb = n => n >= 1e9 ? f1(n / 1e9) + " Go" : n >= 1e6 ? Math.round(n / 1e6) + " Mo" : Math.max(1, Math.round(n / 1e3)) + " Ko";
 function vLocalCard(v, mini){
   const inf = vInfo[v.id]; mini = mini && !inf && !v.yt;
   return `<div class="card vloc${mini ? " vloc-mini" : ""}">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ce téléphone</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>

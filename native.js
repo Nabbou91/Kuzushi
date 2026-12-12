@@ -38,6 +38,15 @@ async function nExport(){
     await Sh.share({title:"Sauvegarde Tako", files:[r.uri]}); DB.meta.lastBackup = Date.now(); persist(); render(); return true; } catch { return true; }
 }
 
+/* Un gros fichier (sauvegarde complète) : écrit par morceaux de 3 Mo, pour ne jamais tout charger en mémoire */
+async function nExportBlob(blob, name){
+  const F = CP("Filesystem"), Sh = CP("Share"); if (!F || !Sh) return false;
+  const b64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = ko; r.readAsDataURL(b); });
+  try { await F.writeFile({path:name, data:"", directory:"CACHE"}); const N = 3 * 1024 * 1024;
+    for (let i = 0; i < blob.size; i += N) await F.appendFile({path:name, data:await b64(blob.slice(i, i + N)), directory:"CACHE"});
+    const {uri} = await F.getUri({path:name, directory:"CACHE"}); try { await Sh.share({title:"Sauvegarde complète Tako", files:[uri]}); } catch {} return true; } catch { return false; }
+}
+
 /* ---------- Rappel du bilan du matin ---------- */
 const REMIND_IDS = [101, 102, 103, 104, 105, 106, 107];
 async function nRemindAM(){

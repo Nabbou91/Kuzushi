@@ -104,6 +104,11 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   if (!/GitHub refuse la clé/.test(e) || !/Vérifier la clé GitHub/.test(e) || /Gemini/.test(e)) fail('message de clé refusée : ' + e.slice(0, 300));
   await shot({path:OUT + '3-cle.png'}); await ov('clé');
   if (M.gem) fail(M.gem + ' appel(s) à Gemini');
+  // 2.64 : le sens d'une ligne Whisper : « cite » doit être dans les phrases citées, et le côté doit être celui de l'instructeur
+  const cit = await p.evaluate(() => { const T = {L1:{id:'L1', s:10, dit:'Put your right hand on his knee.', ens:1}};
+    const ok = it => !!gCite({ids:['L1'], ...it}, T);
+    return [ok({texte:'Main droite sur son genou.', cite:'right hand on his knee'}), ok({texte:'Main droite sur son genou.'}), ok({texte:'Main gauche sur son genou.', cite:'right hand on his knee'}), ok({texte:'Repousse sa tête.', cite:'push his head away'})].join(); });
+  console.log('citations', cit); if (cit !== 'true,true,false,false') fail('contrôle du sens : ' + cit);
   console.log(errs.length ? errs.join('\n') : 'claudegh OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

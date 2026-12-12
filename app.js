@@ -203,7 +203,8 @@ function wakeSync(){ if (document.hidden) return; const w = wakeWanted();
   if (w) keepAwake(); else if (wake) { try { wake.release(); } catch {} wake = null; } }
 function startRest(sec, label, next = false){
   audio(); keepAwake();
-  $("#timer").style.setProperty("--tc", colOf(cs()));
+  /* la couleur de la séance en cours (state.sel est vide pendant une séance ouverte depuis la liste : le cercle restait gris) */
+  { const ss = cs() || (state.tab === "seances" && state.sub && S(state.sub)); $("#timer").style.setProperty("--tc", ss ? colOf(ss) : "var(--c)"); }
   timer.end = Date.now() + sec*1000; timer.total = sec; timer.label = label; timer.next = next; timer.done = false; timer.from = {tab:state.tab, sub:state.sub};
   const el = $("#timer"); el.hidden = false; el.classList.remove("done"); timerMini();
   clearInterval(timer.iv); timer.iv = setInterval(tickTimer, 250); tickTimer(); lbStart(sec);
@@ -320,9 +321,43 @@ function exportData(){
   try { const file = new File([blob], name, {type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file], title:"Sauvegarde Tako"}).then(done).catch(() => {}); return; } } catch {}
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); done();
 }
-let pendingImport = null;
+/* 2.64 : la sauvegarde complète (.tako) emporte aussi ce qui vit dans IndexedDB : vidéos, images des fiches, sources des cours.
+   Format : « TAKOSAV1 », la taille de l'en-tête, l'en-tête JSON (données + liste des fichiers), puis les fichiers bout à bout.
+   Les vidéos ne passent jamais en mémoire d'un bloc : le fichier est assemblé à partir des Blob tels quels. */
+const FULL_MAGIC = "TAKOSAV1";
+async function fullParts(){ const files = [], parts = [];
+  for (const st of ["v", "cap", "raw"]) { let ks = []; try { ks = await VDB.keys(st); } catch {}
+    for (const id of ks) { let val = null; try { val = await VDB.get(id, st); } catch {} if (val == null) continue;
+      if (val instanceof Blob) { files.push({st, id, type:val.type || "", size:val.size}); parts.push(val); } else files.push({st, id, json:val}); } }
+  return {files, parts}; }
+async function fullSize(){ const {files} = await fullParts(); return {n:files.filter(f => f.st === "v").length, size:files.reduce((a, f) => a + (f.size || 0), 0)}; }
+async function exportFull(){
+  toast("Préparation de la sauvegarde complète…", null, null, 120000);
+  try { const {files, parts} = await fullParts(), hb = new Blob([JSON.stringify({app:"tako", full:1, at:new Date().toISOString(), db:DB, files})]);
+    const blob = new Blob([FULL_MAGIC + "\n" + hb.size + "\n", hb, ...parts], {type:"application/octet-stream"}), name = `tako-complet-${today()}.tako`;
+    const done = () => { DB.meta.lastBackup = Date.now(); DB.meta.lastFull = Date.now(); persist(); render(); toast("Sauvegarde complète prête."); };
+    if (NATIVE && typeof nExportBlob === "function" && await nExportBlob(blob, name)) { done(); return; }
+    try { const file = new File([blob], name, {type:"application/octet-stream"}); if (navigator.canShare && navigator.canShare({files:[file]})) { toast("Choisis « Enregistrer dans Fichiers »."); await navigator.share({files:[file], title:"Sauvegarde complète Tako"}); done(); return; } } catch (e) { if (e?.name === "AbortError") { toast("Sauvegarde annulée."); return; } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); done();
+  } catch { toast("La sauvegarde complète n'a pas pu être préparée."); } }
+let pendingImport = null, pendingFull = null;
+async function readFull(file){ const top = await file.slice(0, 40).text(); if (!top.startsWith(FULL_MAGIC + "\n")) return null;
+  const nl = top.indexOf("\n", FULL_MAGIC.length + 1), len = parseInt(top.slice(FULL_MAGIC.length + 1, nl), 10), off = new Blob([top.slice(0, nl + 1)]).size;
+  const head = JSON.parse(await file.slice(off, off + len).text()); return {head, file, pos:off + len}; }
+async function restoreFiles(f){ let pos = f.pos, n = 0, bad = 0; const vids = f.head.files.filter(x => x.st === "v").length;
+  for (const x of f.head.files) { try {
+      if ("json" in x) await VDB.put(x.id, x.json, x.st);
+      else { await VDB.put(x.id, f.file.slice(pos, pos + x.size, x.type), x.st); pos += x.size; if (x.st === "v") { n++; toast(`Vidéos restaurées : ${n} sur ${vids}…`, null, null, 60000); } }
+    } catch { bad++; if (!("json" in x)) pos += x.size; } }
+  Object.keys(vMem).forEach(k => delete vMem[k]); Object.keys(vInfo).forEach(k => delete vInfo[k]);
+  toast(bad ? `Sauvegarde restaurée, sauf ${bad} fichier${bad > 1 ? "s" : ""} (stockage plein ?).` : "Sauvegarde complète restaurée."); render(); }
 function importData(file){
-  const fr = new FileReader();
+  readFull(file).then(f => { if (!f) return importJson(file); if (!f.head?.db?.logs) throw 0; pendingImport = f.head.db; pendingFull = f;
+    const v = f.head.files.filter(x => x.st === "v"), sz = f.head.files.reduce((a, x) => a + (x.size || 0), 0);
+    openSheet(`<h2>Restaurer cette sauvegarde complète ?</h2><p class="small">${Object.keys(f.head.db.logs).length} séances notées, ${(f.head.db.prof?.courses || []).length} cours, ${v.length} vidéo${v.length > 1 ? "s" : ""} (${mb(sz)}), du ${esc(new Date(f.head.at).toLocaleDateString("fr-FR"))}. Tes données actuelles seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="import-go">Remplacer mes données</button>`);
+  }).catch(() => toast("Ce fichier n'est pas une sauvegarde Tako.")); }
+function importJson(file){
+  pendingFull = null; const fr = new FileReader();
   fr.onload = () => { try { const o = JSON.parse(fr.result); if (!o || !o.logs || !(o.prof || o.sessions)) throw 0;
       pendingImport = o;
       openSheet(`<h2>Restaurer cette sauvegarde ?</h2><p class="small">${Object.keys(o.logs).length} séances notées, du ${esc(o.at ? new Date(o.at).toLocaleDateString("fr-FR") : "?")}. Tes données actuelles seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="import-go">Remplacer mes données</button>`);
@@ -653,8 +688,9 @@ function onClick(e){
     case "kcal-reset": P().kcalAdj = 0; persist(); render(); break;
     case "p-step": { const f = b.dataset.f, nv = (num(P()[f]) || (f === "hrmax" ? hrmax() : 0)) + +b.dataset.d; P()[f] = nv; persist(); const inp = document.querySelector(`input[data-x="p-step"][data-f="${f}"]`); if (inp) inp.value = nv; break; }
     case "export": exportData(); break;
+    case "export-full": exportFull(); break;
     case "import": $("#importIn")?.click(); break;
-    case "import-go": if (pendingImport) { const m = pendingImport.meta || {}; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; render(); toast("Sauvegarde restaurée."); } break;
+    case "import-go": if (pendingImport) { const m = pendingImport.meta || {}, full = pendingFull; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; pendingFull = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; if (typeof vSync === "function") vSync(); render(); if (full) { toast("Restauration des fichiers…", null, null, 60000); restoreFiles(full); } else toast("Sauvegarde restaurée."); } break;
     case "day-pick": state.dayPick = !state.dayPick; render(); break;
     case "day-set": state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.quick = undefined; state.qd = null; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
     case "yg-why": state.ygWhy = !state.ygWhy; render(); break;

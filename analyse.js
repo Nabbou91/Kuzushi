@@ -22,7 +22,7 @@ function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; o = lexDeep(o);
   const it_ = x => typeof x === "string" ? {texte:x, ids:[]} : {texte:x?.texte, ids:ids(x?.ids)};
   return {...o, roles, ch:o.ch.map(f => { const g = {t:f.t, n:f.n, chap:f.chap, det:gArr(f.det).map(d => ({...it_(d), source:d?.source === "vu" ? "vu" : "dit", ...(d?.source === "vu" ? {seconde:d.seconde ?? d.s} : {})}))};
     GLS.forEach(r => { if (Array.isArray(f[r])) g[r] = f[r].map(it_); }); GL1.forEach(r => { if (f[r]) g[r] = it_(f[r]); });
-    gArr(f.l || f.lignes).forEach(x => { const r = String(x?.r || "etape"), it = {texte:x?.texte, ids:ids(x?.ids)};
+    gArr(f.l || f.lignes).forEach(x => { const r = String(x?.r || "etape"), it = {texte:x?.texte, ids:ids(x?.ids), ...(x?.cite ? {cite:String(x.cite)} : {})};
       if (r === "vu") g.det.push({...it, source:"vu", seconde:x.s ?? x.seconde}); else if (r === "etape" || !GRUB.includes(r)) g.det.push({...it, source:"dit"});
       else if (["idee", "pos", "test"].includes(r)) { if (!g[r]) g[r] = it; } else (g[r] ||= []).push(it); });
     return g; })}; }
@@ -57,11 +57,19 @@ const gCitable = J => (J.tr || []).filter(x => x.st !== "no" && x.ens !== false)
 const GWS = new Set("avec dans pour sous vers entre comme mais plus tres bien donc puis quand cette leur leurs elle elles ils nous vous sont etre avoir fait faire tout tous toute toutes votre notre aussi alors encore ainsi chaque".split(" "));
 const gWords = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !GWS.has(w)).map(w => w.slice(0, 5));
 /* Une ligne est valable si elle cite des phrases citables et en reprend au moins la moitié des mots */
+const gPlat = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
+/* même règle que verifie.js : « gauche » quand l'instructeur ne dit que « right » (ou l'inverse) */
+const gCote = (t, dits) => { const l = String(t || "").toLowerCase().replace(/en ligne droite/g, ""), d = " " + gPlat(dits) + " ";
+  return (/\bgauche\b/.test(l) && !/ left /.test(d) && / right /.test(d)) || (/\bdroite\b|\b(bras|pied|genou|coude|c[oô]t[ée]|poignet|talon|crochet|underhook|overhook|grip) droit\b/.test(l) && !/ right /.test(d) && / left /.test(d)); };
 function gCite(it, T){
   const L = (Array.isArray(it?.ids) ? it.ids : []).map(id => T[id]).filter(x => x && x.st !== "no" && x.ens); if (!L.length || !String(it.texte || "").trim()) return null;
   /* Les mots de la traduction et ceux du texte d'origine : un nom de technique gardé en anglais (« headquarters ») compte même si la traduction l'avait traduit */
   /* 2.57 : phrases transcrites par Whisper, sans traduction : Claude traduit lui-même et verifie.js a contrôlé les noms de techniques */
-  if (L.every(x => !String(x.fr || "").trim())) return {s:Math.min(...L.map(x => x.s)), na:false, ids:L.map(x => x.id)};
+  /* 2.64 : la ligne porte aussi « cite », les mots exacts de l'instructeur : ils doivent être dans les phrases citées, et le côté (gauche/droite) doit être le sien */
+  if (L.every(x => !String(x.fr || "").trim())) { const dits = L.map(x => x.dit).join(" ");
+    if (it.cite && !gPlat(dits).includes(gPlat(it.cite))) return null;
+    if (gCote(it.texte, dits)) return null;
+    return {s:Math.min(...L.map(x => x.s)), na:false, ids:L.map(x => x.id)}; }
   const W = gWords(it.texte), S = new Set(L.flatMap(x => [...gWords(typeof lexFix === "function" ? lexFix(x.fr) : x.fr), ...gWords(x.dit)]));
   if (W.length && W.filter(w => S.has(w)).length / W.length < .5) return null;
   return {s:Math.min(...L.map(x => x.s)), na:L.some(x => x.st === "na"), ids:L.map(x => x.id)};

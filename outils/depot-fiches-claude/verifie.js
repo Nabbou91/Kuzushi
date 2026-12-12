@@ -10,6 +10,13 @@ if (R.__err) { console.log("PROBLÈME resultats/" + id + ".json n'est pas un JSO
 const RUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test"];
 const STOP = new Set("avec dans pour sous vers entre comme mais plus tres bien donc puis quand cette leur leurs elle elles ils nous vous sont etre avoir fait faire tout tous toute toutes votre notre aussi alors encore ainsi chaque".split(" "));
 const mots = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0, 5));
+/* Texte « à plat » pour comparer une citation : minuscules, sans accents ni ponctuation, espaces simples */
+const plat = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
+/* Un côté dit dans la ligne qui n'est jamais dit dans les phrases citées, alors que l'autre l'est */
+const cotes = (t, dits) => { const l = t.toLowerCase(), d = " " + plat(dits) + " ";
+  if (/\bgauche\b/.test(l) && !/ left /.test(d) && / right /.test(d)) return "la ligne dit « gauche », l'instructeur dit « right »";
+  if (/\bdroite\b|\b(bras|pied|genou|coude|c[oô]t[ée]|poignet|talon|crochet|underhook|overhook|grip) droit\b/.test(l.replace(/en ligne droite/g, "")) && !/ right /.test(d) && / left /.test(d)) return "la ligne dit « droite », l'instructeur dit « left »";
+  return ""; };
 const L = Object.fromEntries((D.lignes || []).map(x => [x.id, x])), VU = D.vu || [];
 if (!Array.isArray(R.ch) || !R.ch.length) P.push("Aucune fiche (\"ch\" vide ou absent).");
 /* Noms de techniques à ne jamais traduire (voir lexique.md) */
@@ -39,7 +46,15 @@ const TECH = (D.lexique || []).filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire 
        à une phrase anglaise ; on vérifie qu'aucun nom de technique du lexique n'apparaît dans la ligne sans être dans les phrases citées. */
     if (C.every(c => !String(c.fr || "").trim())) { const low = t.toLowerCase(), dits = C.map(c => c.dit).join(" ").toLowerCase();
       const out = TECH.filter(([w, alt]) => new RegExp(`\\b${w}\\b`).test(low) && ![w, ...alt].some(a => dits.includes(a)));
-      if (out.length) P.push(`${ou} : technique absente des phrases citées (${out.map(x => x[0]).join(", ")}). Cite la phrase où il la nomme, ou retire-la.`); return; }
+      if (out.length) P.push(`${ou} : technique absente des phrases citées (${out.map(x => x[0]).join(", ")}). Cite la phrase où il la nomme, ou retire-la.`);
+      /* Le sens : "cite" recopie les mots exacts de l'instructeur qui disent ce que dit la ligne */
+      const cite = plat(x.cite), dp = plat(C.map(c => c.dit).join(" "));
+      if (!cite) P.push(`${ou} : "cite" manque. Recopie les mots exacts (en anglais) des phrases citées qui disent ce que dit la ligne.`);
+      else if (!dp.includes(cite)) P.push(`${ou} : "cite" (« ${String(x.cite).slice(0, 60)} ») ne se trouve pas mot pour mot dans les phrases citées (${ids.join(" ")}). Recopie-les exactement, ou cite la bonne phrase.`);
+      else if (cite.split(" ").length < Math.min(3, dp.split(" ").length)) P.push(`${ou} : "cite" est trop court : au moins 3 mots de l'instructeur.`);
+      /* Les côtés : « gauche » quand il ne dit que « right » (ou l'inverse) est presque toujours une erreur */
+      const cote = cotes(t, dits); if (cote) P.push(`${ou} : ${cote}. Vérifie le côté dans les phrases citées.`);
+      return; }
     const W = mots(t), S = new Set(C.flatMap(c => [...mots(c.fr), ...mots(c.dit)]));
     TRAD.forEach(([r, w]) => { if (r.test(t)) P.push(`${ou} : nom de technique traduit. Écris « ${w} » (voir lexique.md).`); });
     if (W.length && W.filter(w => S.has(w)).length / W.length < .5) P.push(`${ou} : reprend trop peu les mots des phrases citées (${ids.join(" ")}). Reformule avec leurs mots, ou retire la ligne.`);

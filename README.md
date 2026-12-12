@@ -46,6 +46,11 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.64.0 — Données plus sûres, fiches plus fidèles.**
+  - Les cours sont rangés dans la base du téléphone (IndexedDB) au lieu du petit stockage du navigateur, limité à environ 5 Mo : beaucoup plus de cours avant de manquer de place. Ils ne quittent l'ancien stockage qu'une fois la copie confirmée.
+  - Nouvelle **sauvegarde complète** (Profil › Sauvegarde) : un fichier « .tako » avec tout, y compris les vidéos des cours, les images des fiches et les sources des analyses. « Restaurer une sauvegarde » accepte les deux sortes de fichier.
+  - Le sens des fiches : pour chaque ligne, Claude recopie les mots exacts de l'instructeur (« cite »). L'app et le validateur vérifient qu'ils sont bien dans les phrases citées, et qu'une ligne ne dit pas « gauche » quand l'instructeur dit « right » (ni l'inverse).
+  - Le cercle du chrono de repos prend la couleur de la séance (il restait gris).
 - **2.63.1 — Le chrono de repos ne cache plus les listes.** Quand tu quittes la séance (Profil, École, Corps…), le chrono devient une petite pastille à droite, avec le temps et la croix. La toucher te ramène à la séance, où il reprend sa taille.
 - **2.63.0 — Neuf estampes japonaises animées en fond d'écran.** De vraies estampes de Hiroshige et Hokusai (1832 à 1858, domaine public, images du Metropolitan Museum of Art), nettes sur tout l'écran. Chacune glisse lentement, suit l'inclinaison du téléphone et a sa propre vie : de nouvelles gerbes éclatent au-dessus du pont Ryōgoku, la neige tombe sur Asakusa, sur l'aigle de Fukagawa et sur la gorge, la pluie et les rafales balaient le pont Ōhashi, les feux follets d'Ōji dérivent et palpitent, l'eau de Kirifuri coule, la lune luit au-dessus du pont du Singe et des oies. Les estampes se chargent quand on les choisit, puis restent sur le téléphone, hors ligne, même après une mise à jour.
 - **2.62.1 — Scènes animées retirées pour l'instant.** Les tableaux dessinés en code n'étaient pas au niveau : il reste l'Ensō et ton image. Les prochains fonds partiront de vraies illustrations en calques, animées dans l'app (parallaxe, brume, lumière, particules). Un fond choisi avant revient à l'Ensō.

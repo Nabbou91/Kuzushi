@@ -22,7 +22,8 @@ Ces trois fichiers servent à **comprendre et à nommer juste**, jamais à ajout
 1. Chaque ligne de fiche reprend une ou plusieurs phrases de `lignes` et cite leurs identifiants dans `"ids"`, séparés par des espaces (`"L12 L13"`). Reformule clairement, à l'impératif pour un geste, **en gardant les mots de ces phrases**. N'ajoute rien : aucun détail, aucune explication, aucune connaissance de JJB qui ne soit pas dans les phrases citées. Si tu as un doute sur ce qu'une phrase veut dire, ne l'utilise pas.
 2. Seulement l'enseignement : pas l'introduction, la publicité, les anecdotes, les remerciements ni les généralités.
 3. Gauche et droite, near et far, inside et outside : exactement comme les dit l'instructeur. Garde les rôles : chaque ligne dit qui agit (toi ou le partenaire) comme dans la phrase citée. Une négation reste une négation.
-4. Une ligne `"r": "vu"` ne peut reprendre qu'une note de `vu`, avec sa seconde dans `"s"` et `"ids": ""`. Seulement si elle est utile pour refaire la technique.
+4. **La preuve, mot pour mot** (demandes Whisper) : chaque ligne porte aussi `"cite"`, les mots exacts de l'instructeur, recopiés en anglais depuis `dit`, qui disent ce que dit ta ligne (au moins 3 mots, sans rien changer). Si tu ne trouves pas ces mots, ta ligne ajoute quelque chose : retire-la. `verifie.js` contrôle que `cite` est bien dans les phrases citées, et qu'une ligne ne dit pas « gauche » quand il dit « right » (ni l'inverse).
+5. Une ligne `"r": "vu"` ne peut reprendre qu'une note de `vu`, avec sa seconde dans `"s"` et `"ids": ""`. Seulement si elle est utile pour refaire la technique.
 
 ## Ce qui fait une bonne fiche
 
@@ -42,9 +43,9 @@ Ces trois fichiers servent à **comprendre et à nommer juste**, jamais à ajout
 {"n":"titre du cours","a":"instructeur","lang":"langue parlée par l'instructeur","disc":"no-gi","d":"ce que le cours apprend, en une ou deux phrases",
  "termes":[{"terme":"knee cut","fr":"passage en coupe du genou"}],
  "ch":[{"t":125,"n":"nom de la fiche","chap":"chapitre","l":[
-   {"r":"idee","texte":"objectif, en une phrase","ids":"L12"},
+   {"r":"idee","texte":"objectif, en une phrase","ids":"L12","cite":"mots exacts de L12"},
    {"r":"pos","texte":"position de départ","ids":"L12"},
-   {"r":"etape","texte":"une étape ou un détail","ids":"L13 L14"},
+   {"r":"etape","texte":"une étape ou un détail","ids":"L13 L14","cite":"mots exacts de L13 ou L14"},
    {"r":"vu","texte":"détail montré sans être dit","ids":"","s":131},
    {"r":"grip","texte":"…","ids":"L15"},
    {"r":"err","texte":"…","ids":"L20"}]}]}
