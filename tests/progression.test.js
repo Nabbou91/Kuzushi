@@ -82,6 +82,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
 
   // 5. Mon jeu : la technique pas encore placée, le bilan des soumissions
   await p.evaluate(() => go('ecole', 'techniques')); await p.waitForTimeout(300);
+  await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(250);
   const ag = await txt(); const tab = await p.evaluate(() => state.tab);
   if (tab !== 'jeu' || !/Mon jeu/.test(ag) || !/Sous-crochet et retour/.test(ag) || /Pas encore dans ton jeu[\s\S]*Sous-crochet/.test(ag) || !/On te finit avec\s*Guillotine/.test(ag)) fail('Mon jeu : ' + tab + ' ' + ag.slice(0, 900));
   await shot('4-jeu'); await ov('jeu');

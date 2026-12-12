@@ -1,6 +1,6 @@
-// 2.70 : Mon jeu. Un onglet ; rien de pré-rempli à part le départ (« on checke ») ; on ajoute ce qu'on fait et ce que
-// l'autre peut faire, branche par branche ; une situation du même nom relie les branches ; une option est une technique
-// (cochée au sparring express) ; une situation sans réponse est signalée ; sa séance positionnelle vient du jeu.
+// 2.70, revu en 2.72 : Mon jeu. Un onglet ; rien de pré-rempli à part le départ (« on checke ») ; une situation à la fois :
+// tes options, ses réactions (avec ta réponse sur la carte), la jauge de couverture ; le fil d'Ariane ; on reprend là où on
+// s'était arrêté ; la vue d'ensemble repliée ; une action sans arrivée porte sa suite ; une branche supprimée emporte sa technique.
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-J';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -15,103 +15,117 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   const shot = async n => { try { await p.screenshot({path:OUT + n + '.png', fullPage:true, timeout:15000}); } catch {} };
   const txt = () => p.evaluate(() => document.querySelector('#view').innerText);
-  const add = async (from, w, n, to) => {
-    await p.click(`#js-${from} > .jx-k > .jx-add [data-act="jx-add"][data-v="${w}"]`); await p.waitForTimeout(250);
-    await p.fill('#jq-n', n); await p.fill('#jq-b', to); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(300);
-  };
+  const here = () => p.evaluate(() => jHere().id);
+  const at = async id => { await p.evaluate(id => { jGoTo(id); render(); }, id); await p.waitForTimeout(150); };
+  const add = async (from, w, n, to) => { await at(from);
+    await p.click(`.jv-add[data-v="${w}"]`); await p.waitForTimeout(250);
+    await p.fill('#jq-n', n); await p.fill('#jq-b', to); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(300); };
   const sid = n => p.evaluate(n => jFind(n)?.id, n);
 
   // 1. L'onglet, et le départ seul
   if (await p.locator('.tabbar button').count() !== 5) fail('cinq onglets');
   await p.click('.tabbar [data-tab="jeu"]'); await p.waitForTimeout(300);
-  const t0 = await txt(); if (!/Mon jeu/.test(t0) || !/Début du combat : on checke/.test(t0) || await p.locator('.jx-s').count() !== 1) fail('départ seul : ' + t0.slice(0, 300));
+  const t0 = await txt(); if (!/Mon jeu/.test(t0) || !/Début du combat : on checke/.test(t0) || !/Qu'est-ce que tu fais/.test(t0) || await p.locator('.jc').count()) fail('départ seul : ' + t0.slice(0, 300));
   await shot('0-vide'); await ov('vide');
 
-  // 2. Je tire la garde → ma garde ; s'il passe en knee cut → sous le côté ; je recompose → ma garde (relié)
+  // 2. Je tire la garde → ma garde ; s'il passe en knee cut → sous le côté ; je recompose → ma garde (relié) ; triangle → soumission
   await add('start', 'moi', 'Tirer la garde', 'Ma garde');
+  if (await here() !== 'start') fail('on reste sur la situation après un ajout');
   const g = await sid('Ma garde'); if (!g) fail('situation « Ma garde » créée');
   await add(g, 'lui', 'Il passe en knee cut', 'Sous le côté');
+  await at(g); if (!/S'il passe en knee cut[\s\S]*Ta réponse \?/.test(await txt())) fail('réaction sans réponse sur sa carte');
+  if (!/0 sur 1 de ses réactions ont une réponse/.test(await txt())) fail('jauge à 0');
   const c = await sid('Sous le côté');
   await add(c, 'moi', 'Recomposer la garde', 'ma garde');
   await add(g, 'moi', 'Triangle', 'Soumission');
-  const J = await p.evaluate(() => ({s:P().jeu.s.length, e:P().jeu.e.length, techs:DB.techs.map(t => t.n), link:document.querySelectorAll('.jx-ln').length, end:document.querySelectorAll('.jx-s.end').length}));
-  console.log(JSON.stringify(J));
-  if (J.s !== 4 || J.e !== 4 || J.techs.join() !== 'Tirer la garde,Recomposer la garde,Triangle' || J.link !== 1 || J.end !== 1) fail('jeu construit : ' + JSON.stringify(J));
-  const t1 = await txt(); if (/Sans réponse/.test(t1)) fail('plus de situation sans réponse : ' + t1.slice(0, 400));
-  await shot('1-jeu'); await ov('jeu');
+  await at(g); const tg = await txt();
+  if (!/→ Je recomposer la garde/.test(tg) || !/1 sur 1 de ses réactions ont une réponse/.test(tg)) fail('réponse sur la carte et jauge : ' + tg.slice(0, 500));
+  if (!/Triangle\s*jamais en sparring/.test(tg)) fail('badge de l\'option');
+  const J = await p.evaluate(() => ({s:P().jeu.s.length, e:P().jeu.e.length, techs:DB.techs.map(t => t.n)}));
+  if (J.s !== 4 || J.e !== 4 || J.techs.join() !== 'Tirer la garde,Recomposer la garde,Triangle') fail('jeu construit : ' + JSON.stringify(J));
+  await shot('1-situation'); await ov('situation');
 
-  // 3. S'il sprawl sur mon single leg : la situation n'a pas encore de réponse
+  // 3. Avancer en touchant les cartes, revenir par le fil d'Ariane ; reprendre là où on s'était arrêté
+  await at('start'); await p.click(`.jc-go[data-k="${g}"]`); await p.waitForTimeout(250);
+  if (await here() !== g) fail('avancer');
+  await p.click(`.jc-go[data-k="${c}"]`); await p.waitForTimeout(250);
+  const cr = await p.$$eval('.jv-cr .chip', e => e.map(x => x.textContent)); if (cr.join('|') !== 'Début du combat|Ma garde') fail('fil d\'Ariane ' + cr);
+  await p.click(`.jv-cr .chip[data-k="${g}"]`); await p.waitForTimeout(250); if (await here() !== g) fail('revenir');
+  await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(200); await p.click('.tabbar [data-tab="jeu"]'); await p.waitForTimeout(250);
+  if (await here() !== g) fail('reprendre là où on s\'était arrêté');
+
+  // 4. S'il sprawl sur mon single leg : sans réponse
   await add('start', 'moi', 'Single leg', 'Single leg');
   const sl = await sid('Single leg'); await add(sl, 'lui', 'Il sprawl', 'Front headlock subi');
-  const t2 = await txt(); if (!/Sans réponse[\s\S]*Front headlock subi/.test(t2)) fail('sans réponse : ' + t2.slice(0, 600));
-  if (!await p.locator('.jx-s.imp').count()) fail('situation sans réponse marquée');
+  if (!/Sans réponse[\s\S]*Front headlock subi/.test(await txt())) fail('sans réponse');
 
-  // 4. La situation : sa séance positionnelle, tirée du jeu
-  await p.click(`#js-${c} > .jx-h .jx-sn`); await p.waitForTimeout(250);
+  // 5. La vue d'ensemble : une ligne par situation, un point par option
+  await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(250);
+  const rows = await p.$$eval('.jo-r', e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
+  if (rows.length !== 6 || !rows.some(r => /Front headlock subi sans réponse/.test(r)) || !rows.some(r => /Soumission fin/.test(r)) || await p.locator('.jo-r').first().locator('.jo-d i').count() !== 2) fail('vue d\'ensemble : ' + JSON.stringify(rows));
+  await shot('2-ensemble'); await ov('ensemble');
+  await p.click(`.jo-r[data-k="${c}"]`); await p.waitForTimeout(250);
+  if (await here() !== c || await p.evaluate(() => state.jxView) !== 'sit') fail('ouvrir depuis la vue d\'ensemble');
+
+  // 6. La séance positionnelle d'une situation
+  await p.click('.jv-h .jc-ed'); await p.waitForTimeout(250);
   await p.click('[data-act="pg-drill"]'); await p.waitForTimeout(250);
   const dr = await p.evaluate(() => document.querySelector('.sheet').innerText);
-  if (!/Depuis ton jeu/.test(dr) || !/Recomposer la garde/.test(dr)) fail('séance positionnelle du jeu : ' + dr.slice(0, 300));
+  if (!/Depuis ton jeu/.test(dr) || !/Recomposer la garde/i.test(dr)) fail('séance positionnelle du jeu : ' + dr.slice(0, 300));
   await p.evaluate(() => closeSheet());
 
-  // 5. Le sparring express propose les options du jeu ; cochées, elles comptent
+  // 7. Le sparring express propose les options du jeu ; cochées, elles comptent
   const kind = await p.evaluate(() => sessions('combat')[0].id);
   await p.evaluate(k => go('seances', k), kind); await p.waitForTimeout(300);
   const chips = await p.$$eval('.pg-sp [data-f="ok"]', e => e.map(x => x.textContent));
   if (!chips.includes('Triangle') || !chips.includes('Recomposer la garde')) fail('sparring : options du jeu ' + chips);
   await p.click('.pg-sp [data-f="ok"]:text("Triangle")'); await p.waitForTimeout(200);
-  await p.click('.tabbar [data-tab="jeu"]'); await p.waitForTimeout(300);
-  if (!/Triangle 1× en sparring/.test(await txt())) fail('réussite affichée dans le jeu');
+  await p.click('.tabbar [data-tab="jeu"]'); await p.waitForTimeout(300); await at(g);
+  if (!/Triangle\s*1× en 6 sem\./.test(await txt())) fail('réussite sur la carte');
 
-  // 6. Modifier une branche, puis la supprimer (la suite part avec, sauf ce qui reste relié)
+  // 8. Modifier une branche, puis la supprimer (la suite part avec, sauf ce qui reste relié)
   const e1 = await p.evaluate(() => P().jeu.e.find(e => e.n === 'passe en knee cut').id);
-  await p.click(`[data-act="jx-e"][data-k="${e1}"]`); await p.waitForTimeout(250);
+  await p.click(`.jc-ed[data-k="${e1}"]`); await p.waitForTimeout(250);
   await p.fill('#jq-n', 'Il passe en toreando'); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(250);
   if (!/S'il passe en toreando/.test(await txt())) fail('branche modifiée');
-  await p.click(`[data-act="jx-e"][data-k="${e1}"]`); await p.waitForTimeout(250);
-  await p.click('[data-act="jx-del"]'); await p.waitForTimeout(250);
+  await p.click(`.jc-ed[data-k="${e1}"]`); await p.waitForTimeout(250); await p.click('[data-act="jx-del"]'); await p.waitForTimeout(250);
   const J2 = await p.evaluate(() => ({s:P().jeu.s.map(s => s.n), e:P().jeu.e.length}));
   if (J2.s.includes('Sous le côté') || !J2.s.includes('Ma garde') || J2.e !== 4) fail('suppression : ' + JSON.stringify(J2));
 
-  // 6b. Une action sans arrivée : la suite s'accroche à l'action elle-même
-  const nE = await p.evaluate(() => P().jeu.e.length), nS = await p.evaluate(() => P().jeu.s.length);
+  // 9. Une action sans arrivée : la suite s'accroche à l'action
   await add('start', 'moi', 'Je tire la garde assis', '');
   const x = await p.evaluate(() => P().jeu.s.find(s => s.x && s.n === 'tire la garde assis')?.id);
-  if (!x || await p.locator(`#js-${x} .jx-sn`).count()) fail('action sans arrivée : pas de case de position');
+  await at('start'); if (!/Tire la garde assis\s*jamais en sparring/.test(await txt())) fail('action sans arrivée : sa carte');
   await add(x, 'lui', 'Il se relève et recule', '');
   const y = await p.evaluate(() => P().jeu.s.find(s => s.x && s.n === 'se relève et recule')?.id);
-  const t3 = await txt(); if (!/Sans réponse[\s\S]*Après « il se relève et recule »/.test(t3) || !await p.locator(`#js-${y} .jx-im`).count()) fail('réponse attendue après son action : ' + t3.slice(0, 500));
+  await at(x); if (!/Après « je tire la garde assis »/.test(await txt()) || !/S'il se relève et recule\s*Ta réponse \?/.test(await txt())) fail('après une action : ' + (await txt()).slice(0, 400));
+  await at('start'); if (!/Tire la garde assis[\s\S]*puis 1 suite/.test(await txt())) fail('« puis 1 suite »');
   await add(y, 'moi', 'Je le suis en single leg', '');
-  if (/Après « il se relève et recule »/.test(await txt())) fail('réponse trouvée');
-  // puis on lui donne une arrivée : la suite reste accrochée
   const e2 = await p.evaluate(() => P().jeu.e.find(e => e.n === 'tire la garde assis').id);
-  await p.click(`[data-act="jx-e"][data-k="${e2}"]`); await p.waitForTimeout(250);
+  await at('start'); await p.click(`.jc-ed[data-k="${e2}"]`); await p.waitForTimeout(250);
   await p.fill('#jq-b', 'Ma garde'); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(300);
   const J3 = await p.evaluate(e2 => { const e = P().jeu.e.find(z => z.id === e2), b = jS(e.b); return {b:b.n, x:!!b.x, kids:jOut(b.id).map(z => z.n)}; }, e2);
   if (J3.b !== 'Ma garde' || J3.x || !J3.kids.includes('se relève et recule') || !J3.kids.includes('Triangle')) fail('arrivée ajoutée après coup : ' + JSON.stringify(J3));
-  if (await p.evaluate(() => P().jeu.e.length) !== nE + 3) fail('branches après les actions');
-  await shot('2-actions'); await ov('actions');
 
-  // 6c. Une branche ajoutée par erreur puis supprimée : sa technique part avec (et « Annuler » remet tout)
+  // 10. Une branche ajoutée par erreur puis supprimée : sa technique part avec (et « Annuler » remet tout)
   const nT = await p.evaluate(() => DB.techs.length);
   await add('start', 'moi', 'Je fais une erreur', '');
-  if (await p.evaluate(() => DB.techs.length) !== nT + 1) fail('technique créée');
   if (await p.evaluate(() => DB.techs.some(t => t.n === 'Fais une erreur')) !== true) fail('« Je » en trop retiré du nom');
   const eErr = await p.evaluate(() => P().jeu.e.find(e => e.n === 'fais une erreur').id);
-  await p.click(`[data-act="jx-e"][data-k="${eErr}"]`); await p.waitForTimeout(250); await p.click('[data-act="jx-del"]'); await p.waitForTimeout(300);
+  await at('start'); await p.click(`.jc-ed[data-k="${eErr}"]`); await p.waitForTimeout(250); await p.click('[data-act="jx-del"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => DB.techs.length) !== nT || /Pas encore dans ton jeu/.test(await txt())) fail('technique de la branche supprimée');
-  await p.click('#toast button, .toast button'); await p.waitForTimeout(300);
+  await p.click('#toast button'); await p.waitForTimeout(300);
   if (await p.evaluate(() => DB.techs.some(t => t.n === 'Fais une erreur') && P().jeu.e.some(e => e.n === 'fais une erreur')) !== true) fail('annuler remet la branche et sa technique');
-  const eErr2 = await p.evaluate(() => P().jeu.e.find(e => e.n === 'fais une erreur').id);
-  await p.click(`[data-act="jx-e"][data-k="${eErr2}"]`); await p.waitForTimeout(250); await p.click('[data-act="jx-del"]'); await p.waitForTimeout(300);
   // une technique à la main, pas placée : « Ignorer »
   await p.evaluate(() => { DB.techs.push({id:'main', n:'Kimura de la garde', pos:'Garde fermée', disc:'both', status:'drill', review:true, created:'2026-12-01', updated:'2026-12-01', note:''}); render(); });
   if (!/Pas encore dans ton jeu[\s\S]*Kimura de la garde/.test(await txt())) fail('technique à placer');
   await p.click('[data-act="jx-nojeu"][data-k="main"]'); await p.waitForTimeout(250);
   if (/Pas encore dans ton jeu/.test(await txt()) || !await p.evaluate(() => !!techOf('main'))) fail('ignorer sans supprimer');
 
-  // 7. Rechargé : tout est là
+  // 11. Rechargé : tout est là, et on reprend au même endroit
+  const before = await p.evaluate(() => [P().jeu.e.length, jHere().id]);
   await p.reload(); await p.waitForTimeout(700);
-  if (await p.evaluate(() => P().jeu?.e?.length) !== 7) fail('jeu gardé après rechargement');
+  if (JSON.stringify(await p.evaluate(() => [P().jeu?.e?.length, jHere().id])) !== JSON.stringify(before)) fail('après rechargement');
 
   console.log(errs.length ? errs.join('\n') : 'jeu OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

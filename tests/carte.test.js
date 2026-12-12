@@ -20,19 +20,32 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const txt = () => p.evaluate(() => document.querySelector('#view').innerText);
   await p.evaluate(c => { courseSave(c); vSync(); go('ecole', 'video:demi-c'); }, COURSE); await p.waitForTimeout(300);
 
-  // 1. Depuis le cours, la carte
+  // 1. Depuis le cours, la carte : repliée
   await p.click('.cr-go'); await p.waitForTimeout(300);
-  const t = await txt();
+  let t = await txt();
   if (!/Carte du cours/.test(t) || !/3 fiches, 3 réactions de l'adversaire, 2 enchaînements/.test(t)) fail('en-tête : ' + t.slice(0, 300));
-  if (!/Ma demi-garde[\s\S]*Je Sous-crochet et retour[\s\S]*Je Renversement old school[\s\S]*Sa demi-garde[\s\S]*Je Passage knee cut/.test(t)) fail('regroupé par position : ' + t.slice(0, 700));
+  if (!/Ma demi-garde[\s\S]*Sous-crochet et retour[\s\S]*3 réactions · 1 suite[\s\S]*Renversement old school[\s\S]*Sa demi-garde[\s\S]*Passage knee cut/.test(t)) fail('regroupé et replié : ' + t.slice(0, 700));
+  if (/S'il recule la hanche/.test(t)) fail('replié par défaut');
+  if (await p.locator('.cr-play').count() !== 3) fail('un bouton ▶ par fiche');
+  try { await p.screenshot({path:OUT + '1-carte.png', fullPage:true}); } catch {} await ov('carte');
+
+  // 2. Déplier une fiche : réactions coupées en « s'il » → réponse, enchaînements, renvoi interne
+  await p.click('.cr-t[data-k="0"]'); await p.waitForTimeout(250); t = await txt();
   if (!/S'il recule la hanche\s*Je passe au renversement old school/.test(t)) fail('réaction coupée en « s\'il » → réponse');
   if (!/S'il écrase ta tête\s*Je reprends le cadre/.test(t) || !/S'il cherche le crossface/.test(t)) fail('autres formes de réaction');
   if (!/Ensuite Prendre le dos/.test(t)) fail('enchaînement');
-  const lk = await p.$$eval('.jx-ln', e => e.map(x => [x.textContent, x.dataset.sub]));
-  if (!lk.some(([tx, s]) => /Renversement old school/.test(tx) && s === 'fiche:demi-c:1')) fail('renvoi vers la fiche nommée ' + JSON.stringify(lk));
-  try { await p.screenshot({path:OUT + '1-carte.png', fullPage:true}); } catch {} await ov('carte');
+  await p.click('.cr-ref[data-k="1"]'); await p.waitForTimeout(300);
+  if (!await p.evaluate(() => state.crOpen.s.has(1)) || await p.evaluate(() => state.tab + state.sub) !== 'ecolecarte:demi-c') fail('renvoi : reste dans la carte et déplie la fiche');
+  try { await p.screenshot({path:OUT + '2-ouverte.png', fullPage:true}); } catch {} await ov('ouverte');
 
-  // 2. Une technique de la carte → sa fiche ; « Ajouter à mon jeu » → placée
+  // 3. Une réaction dans mon jeu : « s'il … » puis ma réponse, depuis le check
+  await p.click('.cr-add[data-v="0:0"]'); await p.waitForTimeout(250);
+  await p.click('[data-act="jx-reactat"][data-k="start"]'); await p.waitForTimeout(300);
+  const R = await p.evaluate(() => { const e = P().jeu.e.find(e => e.a === 'start'); const n = jOut(e.b); return [e.w, e.n, n[0]?.w, n[0]?.n, DB.techs.find(t => t.id === n[0]?.t)?.srcR?.c]; });
+  if (JSON.stringify(R) !== JSON.stringify(['lui', 'recule la hanche', 'moi', 'passe au renversement old school', 0])) fail('réaction ajoutée au jeu : ' + JSON.stringify(R));
+
+  // 4. La technique dans mon jeu, puis « Dans ton jeu » ; « Toute la fiche » ouvre la fiche
+  await p.click('.cr-t[data-k="2"]'); await p.waitForTimeout(250);
   await p.click('[data-act="jx-placef"][data-v="2"]'); await p.waitForTimeout(250);
   await p.click('[data-act="jx-placeat"][data-k="start"]'); await p.waitForTimeout(250);
   await p.fill('#jq-b', 'Côté'); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(300);
@@ -40,7 +53,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (pl !== 'Passage knee cut') fail('ajouté au jeu : ' + pl);
   await p.evaluate(() => go('ecole', 'carte:demi-c')); await p.waitForTimeout(300);
   if (await p.locator('.cr-in').count() !== 1) fail('« Dans ton jeu » sur la carte');
-  await p.click('.jx-en[data-sub="fiche:demi-c:0"]'); await p.waitForTimeout(300);
+  await p.click('#cr-f0 [data-sub="fiche:demi-c:0"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => state.sub) !== 'fiche:demi-c:0') fail('ouvrir la fiche');
 
   console.log(errs.length ? errs.join('\n') : 'carte OK');

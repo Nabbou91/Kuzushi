@@ -41,10 +41,11 @@ const NODEW = [["jambes", /ashi|heel ?hook|clé de (cheville|pied|genou)|toe ?ho
   ["dos", /\bdos\b|back ?take|back control|rear naked|body ?triangle|seat ?belt/i],
   ["montee", /montée|\bmount\b/i],
   ["cote", /\bcôté\b|side ?control|north.?south|nord.?sud|kesa|knee on belly|genou sur le ventre/i],
-  ["sademi", /passage de (la )?demi|half ?guard pass|contre la demi|face à la demi|au.?dessus de (la )?demi|top half/i],
+  ["sademi", /\bsa demi.?garde|passage de (la )?demi|half ?guard pass|contre la demi|face à la demi|au.?dessus de (la )?demi|top half/i],
   ["demi", /demi.?garde|half ?guard|lockdown|knee ?shield|z.?guard/i],
+  ["sagarde", /\bsa garde|\bdans sa garde|\bhis guard/i],
   ["gardef", /garde fermée|closed guard/i],
-  ["sagarde", /passage|passer|guard pass|toreando|knee ?cut|leg ?drag|smash|over.?under|body ?lock|stack/i],
+  ["sagarde", /\bsa garde|passage|passer|guard pass|toreando|knee ?cut|leg ?drag|smash|over.?under|body ?lock|stack/i],
   ["debout", /debout|takedown|projection|single leg(?! ?x)|double ?leg|snap ?down|collar tie|wrestl|lutte|tirer la garde|guard pull/i],
   ["garde", /garde|guard|butterfly|papillon|de la riva|x.?guard|\bslx\b|spider|lasso|seated|assis|sweep|renvers/i]];
 const nodeGuess = s => (NODEW.find(([, re]) => re.test(String(s || ""))) || [null])[0];
