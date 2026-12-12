@@ -56,7 +56,7 @@ function renderFiche(id, i){
       ${i < v.ch.length - 1 ? `<button class="btn sec nx" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i + 1}"><span>${esc(v.ch[i + 1].n)}</span>${I.chev}</button>` : "<span></span>"}</div>
     <div class="grid2 fk-tools"><button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:${i}">${I.pencil}Corriger</button>${v.raw ? `<button class="btn sm sec" data-act="fk-src" data-k="${v.id}" data-v="${i}">${I.info}Voir la source</button>` : `<button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Fiche après</button>`}</div>
     <button class="linkbtn fk-rm" data-act="fk-rm-ask" data-k="${v.id}" data-v="${i}">Supprimer cette fiche</button>
-    <p class="small">${v.by === "claude" ? "Fiche rédigée par Claude à partir de la source de Gemini" : v.raw ? "Fiche écrite par Gemini à partir de la vidéo" : `Fiche écrite à partir des sous-titres (${esc(v.lang)})`}${v.edited ? ", corrigée à la main" : ""}.</p>`;
+    <p class="small">${v.rel?.ecoute === "whisper" ? "Fiche écrite par Claude à partir de ce que dit l'instructeur (écoute Whisper)" : v.by === "claude" ? "Fiche rédigée par Claude à partir de la source de Gemini" : v.raw ? "Fiche écrite par Gemini à partir de la vidéo" : `Fiche écrite à partir des sous-titres (${esc(v.lang)})`}${v.edited ? ", corrigée à la main" : ""}.</p>`;
   vLocalCheck(v.id); capLoad(v);
 }
 

@@ -66,19 +66,16 @@ function courseParse(txt){
   return {course:{id:str(o.id, 60) ? slug(o.id) : slug(n + "-" + str(o.a, 40)), n, a:str(o.a, 80) || "Inconnu", dur, lang:str(o.lang, 60) || "transcription", d:str(o.d, 500), ...(str(o.disc, 30) ? {disc:str(o.disc, 30)} : {}), ...(termes.length ? {termes} : {}), ...(o.raw === true ? {raw:true} : {}), src:/^[\w-]{11}$/.test(o.yt || "") ? "youtube" : "file", ...(/^[\w-]{11}$/.test(o.yt || "") ? {yt:o.yt, url:`https://www.youtube.com/watch?v=${o.yt}`} : {}), ...(/^BV\w{10}$/.test(o.bv || "") ? {bv:o.bv, src:"bilibili"} : {}), ch, valide:!!o.valide}};
 }
 function courseAddSheet(){
-  const ok = typeof gemKey === "function" && gemKey(), cl = typeof clOn === "function" && clOn();
-  /* 2.57 : avec Claude branché, une vidéo en fichier part sur GitHub (Whisper écoute, Claude écrit) : c'est le meilleur chemin, il passe en premier */
-  const lang = cl || typeof TRP === "function" && TRP() ? `<div class="field" style="margin-top:8px"><label for="g-lang">Langue de l'instructeur</label><select class="input" id="g-lang" data-glang="1">${[["en-US", "Anglais"], ["fr-FR", "Français"], ["pt-BR", "Portugais"], ["es-ES", "Espagnol"], ["zh-CN", "Chinois"], ["ja-JP", "Japonais"], ["ru-RU", "Russe"]].map(([v, l]) => `<option value="${v}"${gLang() === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>` : "";
-  const file = `<h3 class="ca-or"${cl ? ' style="margin-top:6px"' : ""}>${cl ? "Vidéo du cours" : "Vidéo Bilibili ou fichier"}</h3>
-    <p class="small">${cl ? "Choisis le fichier vidéo : il reste sur ton téléphone (lecture hors ligne) et part sur ton GitHub, de préférence en wifi. Là-bas, Whisper écoute tout le cours et Claude écrit les fiches. Une fois l'envoi fini, tu peux fermer l'app." : "Télécharge la vidéo, puis choisis-la : elle reste sur ton téléphone (lecture hors ligne) et part chez Google pour l'analyse, de préférence en wifi."}</p>
-    ${lang}<label class="btn block${cl ? "" : " sec"}" style="margin-top:8px">${I.upload}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-gfile="1" hidden></label>
-    <p class="small g-fst" id="g-fst" role="status" hidden></p>`;
-  const yt = `${cl ? `<h3 class="ca-or">Lien YouTube</h3>` : ""}<div class="field" style="margin-top:10px"><label for="g-url">Lien d'une vidéo YouTube</label><div class="ga-url"><input class="input" id="g-url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" autocapitalize="off"><button class="btn sm sec" data-act="g-paste">Coller</button></div></div>
-    <p class="small" id="g-err" style="color:var(--warn-ink);margin:6px 0 0"></p>
-    <button class="btn block${cl ? " sec" : ""}" style="margin-top:8px" data-act="g-new">Analyser et créer les fiches</button>
-    <p class="small" style="margin-top:6px">${cl ? "YouTube bloque GitHub : pour un lien, c'est Gemini qui écoute, et il se trompe plus souvent. Si tu peux, télécharge la vidéo et choisis le fichier" : "Gemini écoute la vidéo, puis écrit les fiches"}${ok ? "" : ` (il faut une fois ta <button class="linkbtn" data-act="go" data-tab="profil" data-sub="gemini">clé Gemini</button>)`}.</p>`;
+  const cl = typeof clOn === "function" && clOn();
+  /* 2.58 : une seule façon d'analyser un cours : sa vidéo, en fichier, part sur ton GitHub (Whisper écoute, Claude écrit) */
   openSheet(`<h2>Ajouter un cours</h2>
-    ${cl ? file + yt : yt + `<div class="note g-nocl-note"><b>Claude n'est pas branché sur ce téléphone.</b> Avec lui, une vidéo en fichier est écoutée par Whisper et les fiches sont bien plus complètes : <button class="linkbtn" data-act="go" data-tab="profil" data-sub="fiches-claude">brancher Claude</button> (ta clé GitHub).</div>` + file}
+    <h3 class="ca-or" style="margin-top:6px">Vidéo du cours</h3>
+    <p class="small">Choisis le fichier vidéo : il reste sur ton téléphone (lecture hors ligne) et part sur ton GitHub, de préférence en wifi. Là-bas, Whisper écoute tout le cours et Claude écrit les fiches. Une fois l'envoi fini, tu peux fermer l'app.</p>
+    ${cl ? `<div class="field" style="margin-top:8px"><label for="g-lang">Langue de l'instructeur</label><select class="input" id="g-lang" data-glang="1">${[["en-US", "Anglais"], ["fr-FR", "Français"], ["pt-BR", "Portugais"], ["es-ES", "Espagnol"], ["zh-CN", "Chinois"], ["ja-JP", "Japonais"], ["ru-RU", "Russe"]].map(([v, l]) => `<option value="${v}"${gLang() === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+    <label class="btn block" style="margin-top:8px">${I.upload}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-gfile="1" hidden></label>`
+      : `<div class="note g-nocl-note"><b>Claude n'est pas branché sur ce téléphone.</b> C'est lui qui fait les fiches, sur ton dépôt GitHub privé : <button class="linkbtn" data-act="go" data-tab="profil" data-sub="fiches-claude">brancher Claude</button> (ta clé GitHub).</div>`}
+    <p class="small g-fst" id="g-fst" role="status" hidden></p>
+    <p class="small">Une vidéo YouTube ? Télécharge-la d'abord : YouTube bloque GitHub.</p>
     <h3 class="ca-or">Fiches partagées par un pote</h3>
     <label class="btn block line" style="margin-top:8px">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>`);
 }

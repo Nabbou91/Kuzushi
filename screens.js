@@ -648,8 +648,7 @@ function renderProgres(){
 const MENU = [
   ["moi","Mon profil","Âge, taille, poids, bloc, compét",I.user,"var(--salle)"],
   ["ia","Claude ou ChatGPT","Ton assistant pour les conseils et les programmes",I.claude,"var(--jjb)"],
-  ["gemini","Clé Gemini","Pour analyser tes cours, YouTube ou fichier vidéo",I.play,"var(--tapis)"],
-  ["fiches-claude","Claude pour les fiches","Ton abonnement Claude écrit les fiches (facultatif)",I.fiche,"var(--tapis)"],
+  ["fiches-claude","Claude pour les fiches","Analyse tes cours : Whisper écoute, Claude écrit les fiches",I.fiche,"var(--tapis)"],
   ["montre","Apple Watch","Le raccourci qui envoie tes données",I.watch,"var(--red)"],
   ["comp","Compétition","Date, catégorie, préparation, check-list",I.flame,"var(--red)"],
   ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],
@@ -671,7 +670,7 @@ function renderProfil(){
     <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("comp", "corps")}</div>
     <h2 class="pgrp">Assistants et montre</h2>
-    <div class="list">${PM("ia", "gemini", "fiches-claude", "montre")}</div>
+    <div class="list">${PM("ia", "fiches-claude", "montre")}</div>
     <h2 class="pgrp">L'app</h2>
     <div class="list">${PM("rappels", "fond", "regles", "donnees", "installer")}</div>
     ${typeof nProfileCard === "function" ? nProfileCard() : ""}
@@ -710,7 +709,7 @@ function renderProfil(){
         <button class="btn block sec" style="margin-top:8px" data-act="new-block">Nouveau bloc, sans reprise</button>
       </div></section>`;
   }
-  else if (s === "gemini") renderGemKey();
+  else if (s === "gemini") { state.sub = "fiches-claude"; renderClaudeCfg(); } /* ancien lien vers la clé Gemini */
   else if (s === "fiches-claude") renderClaudeCfg();
   else if (s === "ia") {
     view().innerHTML = B + H("Claude ou ChatGPT", "Tako prépare ta demande avec ton profil et ta semaine, puis ouvre ton assistant. C'est gratuit : tu utilises ton propre compte.") + `
@@ -816,7 +815,7 @@ function renderProfil(){
   else if (s === "installer") {
     view().innerHTML = B + H("Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Tako est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Tako depuis l'icône : plein écran, et ça marche hors ligne.</li></ol>`}</div>
       <p class="small">Les mises à jour arrivent toutes seules : quand une nouvelle version est prête, un message te propose de recharger.</p>
-      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Tako ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0">${NATIVE ? `App iPhone (AltStore) · transcription mot à mot sur l'iPhone : ${typeof TRP === "function" && TRP() ? "<b>présente</b>" : "<b>absente</b> (installe la dernière version de la release « ios » par-dessus celle-ci)"}` : "Version web (Safari ou écran d'accueil) : pas de transcription sur l'iPhone, il faut l'app iPhone (AltStore)"}</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Tako (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
+      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Tako ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0">${NATIVE ? "App iPhone (AltStore)" : "Version web (Safari ou écran d'accueil)"}</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Tako (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
   }
 }
 

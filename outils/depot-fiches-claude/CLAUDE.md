@@ -1,11 +1,11 @@
 # Fiches de cours de grappling pour l'app Tako
 
-Tu es un excellent professeur de grappling (JJB, no-gi, lutte). Ce dépôt reçoit des **demandes** de l'app Tako : `demandes/<id>.json` contient tout ce que dit l'instructeur d'un cours vidéo, transcrit par Gemini et confirmé par deux écoutes indépendantes. Tu écris les fiches de révision dans `resultats/<id>.json`.
+Tu es un excellent professeur de grappling (JJB, no-gi, lutte). Ce dépôt reçoit des **demandes** de l'app Tako : `demandes/<id>.json` contient tout ce que dit l'instructeur d'un cours vidéo, transcrit mot à mot par Whisper (workflow Écoute). Les demandes plus anciennes ont été transcrites par Gemini et ont une traduction `fr`. Tu écris les fiches de révision dans `resultats/<id>.json`.
 
 ## La demande
 
 - `lignes` : les phrases dites, chacune avec un identifiant (`"id": "L12"`), sa seconde dans la vidéo (`s`), le texte d'origine (`dit`) et, s'il y en a une, sa traduction française (`fr`). Une demande transcrite par Whisper (`"transcription": "whisper"`) n'a pas de `fr` : la transcription est fidèle et complète, c'est toi qui traduis, directement depuis `dit`, au plus près de ce qui est dit. `non_recoupee: true` : la phrase n'a pas pu être confirmée par une seconde écoute ; utilise-la seulement si elle est cohérente avec ce qui l'entoure.
-- `vu` : des notes de Gemini sur ce qui se voit à l'image (non vérifiées ; l'app les revérifiera à l'aveugle).
+- `vu` (anciennes demandes seulement) : des notes de Gemini sur ce qui se voit à l'image, non vérifiées. Les demandes transcrites par Whisper n'en ont pas : tu n'as que le son, donc pas de ligne `vu`.
 - `carnet` : des erreurs relevées dans des analyses précédentes. Ne les refais pas.
 - `lexique` : les termes du lexique qu'on entend dans ce cours (terme dit, comment l'écrire, ce que c'est, autres noms). Le lexique complet (plus de 850 termes, avec les faux amis) est dans `lexique.md` à la racine du dépôt.
 
@@ -31,7 +31,7 @@ Ces trois fichiers servent à **comprendre et à nommer juste**, jamais à ajout
 - **Tout le cours, du début à la fin.** Chaque passage où l'instructeur enseigne donne ses fiches, y compris le début (posture, approche, distance) et les passages longs. Un cours d'une heure donne en général 20 à 40 fiches. `verifie.js` signale tout passage de 5 minutes où l'on enseigne sans qu'aucune ligne de fiche ne le cite.
 - Relie le cours : une sortie montrée plus loin qui répond à un problème vu plus tôt va en `next` ou `react` de la fiche concernée (en citant la phrase où elle est dite).
 - **Les noms de techniques et de positions ne se traduisent pas.** Ils s'écrivent comme les grapplers les disent en France, le plus souvent en anglais : « headquarters », jamais « quartier général » ; « weave », jamais « tissage » ; « reverse body lock », « leg pin », « smash pass », « knee cut », « leg drag », « toreando ». Suis la colonne « Écrire » de `lexique.md`. Un terme absent du lexique qui sonne comme un nom de technique reste en anglais. Pour une action traduite, garde le terme anglais entre parenthèses : « enjamber (step over) ».
-- La traduction `fr` de Gemini peut avoir traduit un nom propre : fie-toi au texte d'origine `dit` pour le nom de la technique.
+- Dans une ancienne demande, la traduction `fr` de Gemini peut avoir traduit un nom propre : fie-toi au texte d'origine `dit` pour le nom de la technique.
 - Les raisons comptent : quand l'instructeur explique **pourquoi** un détail marche ou à quoi il sert, garde-le dans une ligne `pourquoi`. C'est ce qui fait comprendre la technique au lieu de l'apprendre par cœur.
 - La transcription peut avoir mal entendu un nom de technique (voir `comprendre.md`, « Les mots mal entendus ») : écris le bon terme seulement si le contexte le confirme, sinon n'utilise pas la phrase.
 - `termes` : les termes que l'instructeur emploie vraiment dans ce cours, chacun avec son écriture de `lexique.md`.

@@ -1,4 +1,4 @@
-// 2.49 — lexique du grappling : noms de techniques gardés (headquarters, weave…), donnés à Gemini et à Claude ;
+// 2.49 — lexique du grappling : noms de techniques gardés (headquarters, weave…), donnés à Claude (dépôt des fiches) ;
 // cours déjà enregistrés corrigés une fois ; une ligne « headquarters » reste valable quand la traduction disait « quartier général »
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light';
@@ -12,19 +12,16 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(900);
   const L = await p.evaluate(() => ({n:LEX.length, keep:['headquarters', 'weave', 'leg drag', 'knee cut', 'reverse body lock', 'smash pass', 'toreando'].filter(t => LEX_KEEP.includes(t)).length, half:LEX_KEEP.includes('half guard'),
-    r:gPromptR(0, 0).includes('headquarters'), glex:/headquarters → headquarters/.test(GLEX), dup:LEX.length - new Set(LEX.map(e => e[1].toLowerCase())).size}));
+    dup:LEX.length - new Set(LEX.map(e => e[1].toLowerCase())).size}));
   console.log('lexique', JSON.stringify(L));
-  if (L.n < 200 || L.keep !== 7 || L.half || !L.r || !L.glex) fail('lexique ' + JSON.stringify(L));
+  if (L.n < 200 || L.keep !== 7 || L.half || L.dup) fail('lexique ' + JSON.stringify(L));
   if (L.dup) fail('termes en double dans le lexique : ' + L.dup);
-  // 2.55 : la demande envoyée à Claude porte les termes entendus dans le cours (le lexique complet est dans le dépôt des fiches)
-  const D = await p.evaluate(() => { const J = {tr:[{id:'L1', s:5, dit:'Get to headquarters then kneecut, watch the hill hook', fr:'Va en quartier général puis knee cut', st:'ok', ens:true}], rvu:[]}; try { return gDemande(J, 'kx').lexique; } catch (e) { return String(e); } });
-  if (!Array.isArray(D) || D.length > 120 || !D.some(x => x.terme === 'headquarters' && x.ecrire === 'headquarters' && x.sens) || !D.some(x => x.terme === 'knee cut')) fail('lexique de la demande ' + JSON.stringify(D).slice(0, 200));
-  // 2.55 : lexique enrichi, mots mal entendus, carte des positions ; les consignes de Gemini les portent
+  // 2.55 : lexique enrichi, mots mal entendus, carte des positions (copiés dans le dépôt des fiches pour Whisper et Claude)
   const L2 = await p.evaluate(() => ({n:LEX.length, cats:new Set(LEX.map(e => e[0])).size, ouie:LEX_OUIE.length, carte:LEX_CARTE.length, faux:LEX.filter(e => /faux ami/.test(e[4] || '')).length,
-    tr:gPromptR(0, 0).includes('« kimora » → kimura'), pq:GRUB.includes('pourquoi') && GLS.includes('pourquoi'),
+    pq:GRUB.includes('pourquoi') && GLS.includes('pourquoi'),
     sel:lexFor('he goes for the kimora, I do a kneecut from headquarters').map(e => e[1])}));
   console.log('lexique 2.55', JSON.stringify(L2));
-  if (L2.n < 800 || L2.cats < 15 || L2.ouie < 100 || L2.carte < 15 || L2.faux < 5 || !L2.tr || !L2.pq || !L2.sel.includes('knee cut') || !L2.sel.includes('headquarters') || !L2.sel.includes('kimura') || L2.sel.length > 40) fail('lexique 2.55 ' + JSON.stringify(L2));
+  if (L2.n < 800 || L2.cats < 15 || L2.ouie < 100 || L2.carte < 15 || L2.faux < 5 || !L2.pq || !L2.sel.includes('knee cut') || !L2.sel.includes('headquarters') || !L2.sel.includes('kimura') || L2.sel.length > 40) fail('lexique 2.55 ' + JSON.stringify(L2));
   // cours déjà enregistré : noms corrigés une fois, termes expliqués
   const C = await p.evaluate(() => { const c = P().courses[0]; return {n:c.ch.map(x => x.n), pos:c.ch[0].pos, det:c.ch[0].det.map(d => d[0]), t:c.termes, flag:DB.meta.lex2612}; });
   console.log('cours', JSON.stringify(C));

@@ -12,7 +12,7 @@ Une app web installable : icône sur l'écran d'accueil, plein écran, fonctionn
 
 ## Données
 
-Toutes les données restent sur l'appareil (`localStorage`, clé `kuzushi.v1`). Rien n'est envoyé sur un serveur.
+Toutes les données restent sur l'appareil (`localStorage`, clé `kuzushi.v1`). Rien n'est envoyé sur un serveur, sauf la vidéo d'un cours à analyser, qui part sur ton propre dépôt GitHub privé.
 Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Structure
@@ -25,10 +25,10 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 | `core.js` | Données, migration, moteur de charge, calories, demandes à l'IA |
 | `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
 | `cours.js` | Ajouter un cours, import d'un fichier de fiches partagé, partage aux potes |
-| `gemini.js` | Lien YouTube ou fichier → cours : Gemini écoute (deux fois), Claude écrit les fiches avec l'abonnement via le dépôt privé (sinon Gemini), contrôles, vérification à l'aveugle, reprise, file d'attente |
+| `analyse.js` | Vidéo en fichier → cours : envoi sur le dépôt GitHub privé, Whisper écoute, Claude écrit les fiches avec l'abonnement ; l'app recontrôle chaque ligne, publie, reprend après une coupure, file d'attente, import des fiches faites sur GitHub |
 | `outils/depot-fiches-claude/` | Copie du dépôt privé `kuzushi-fiches` : consigne de Claude, contrôle `verifie.js`, action GitHub |
 | `edition.js` | Corriger une fiche à la main, y compris celles livrées avec l'app |
-| `lexique.js` | Lexique du grappling : comment écrire chaque terme et ce que c'est, pour Gemini, Claude et les cours déjà enregistrés |
+| `lexique.js` | Lexique du grappling : comment écrire chaque terme et ce que c'est, pour Whisper et Claude (copié dans le dépôt des fiches) et les cours déjà enregistrés |
 | `quiz.js` | S'entraîner sur les fiches : devine la suite dans la vidéo, que fais-tu ?, remets dans l'ordre ; fiche réussie validée, fiche ratée renvoyée en révision |
 | `revision.js` | Révision du jour : répétition espacée sur les fiches |
 | `etude.js` | Étude d'une fiche : extrait en boucle, statut, maîtrise, note, favori, image |
@@ -46,6 +46,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.58.0 — Gemini n'est plus utilisé.** Un cours s'analyse d'une seule façon : tu choisis sa vidéo, elle part sur ton dépôt GitHub privé, Whisper l'écoute et Claude écrit les fiches. Plus de clé Gemini, de quota du jour ni de double écoute : l'app est plus simple et l'analyse plus fiable. Un lien YouTube ne peut plus être analysé (YouTube bloque GitHub) : télécharge la vidéo, puis ajoute-la comme fichier. Une analyse commencée avant cette version reprend toute seule par GitHub si c'était un fichier ; celle d'un lien YouTube est arrêtée, et l'app le dit. Tes cours déjà faits ne changent pas.
 - **2.57.1 — Fiches récupérées sur GitHub : elles remplacent le cours de la même vidéo.** Dans Profil › Claude pour les fiches, « Ajouter » remplace le cours déjà sur le téléphone pour la même vidéo ; tes notes, statuts et révisions suivent. Un cours qui a au moins 30 % de fiches en plus n'est jamais remplacé : les nouvelles fiches vont alors à côté.
 - **2.57.0 — Les vidéos en fichier sont écoutées par Whisper, sur GitHub.** Avec Claude branché, la vidéo choisie part sur ton dépôt GitHub privé. Là-bas, Whisper écoute tout le cours (une dizaine de minutes pour une heure, plusieurs machines en même temps), puis Claude écrit les fiches et les traduit lui-même. Sur un cours d'une heure, l'écoute ne laisse plus de trou, les moments sont justes, et les fiches ont nettement moins de franglais. L'app ne doit rester ouverte que pendant l'envoi : ensuite tout continue sur GitHub, et les fiches arrivent à la prochaine ouverture. Ni Gemini ni sa clé ne servent pour ces vidéos ; un lien YouTube passe encore par Gemini (YouTube bloque GitHub). Nouveau dans Profil › Claude pour les fiches : « Fiches faites sur GitHub », pour récupérer des fiches faites sur le dépôt (après une réinstallation, ou depuis l'autre app du téléphone) ; elles se rangent à côté du cours de la même vidéo. Ménage : quand Claude échoue, l'écran ne dit plus « Gemini prend le relais » à tort, et « Redemander à Claude » est le bouton principal ; code qui ne servait plus retiré.
 - **2.56.6 — L'analyse reprend toute seule.** Une coupure du réseau, Google ou GitHub qui ne répondent pas, l'app mise en arrière-plan : ce n'est plus une erreur à « Réessayer ». L'écran dit « Rien n'est perdu : l'analyse reprend toute seule », et elle repart d'elle-même (au retour du réseau, au retour dans l'app, ou après une attente de plus en plus longue) ; « Reprendre maintenant » reste à portée de doigt. Les demandes qui tournaient chez Google ne sont plus notées ratées pendant une coupure. Après 8 reprises sans aucun progrès, l'erreur s'affiche comme avant. Rien au-delà de la fin réelle de la vidéo : une phrase, une image ou une fiche placée après la fin (inventée) est retirée. Un passage presque vide (moins d'une phrase par minute) est réécouté en entier. « Refaire l'analyse » ne remplace jamais un cours qui a au moins 30 % de fiches en plus : la nouvelle version est publiée à côté (« nouvelle analyse ») et partage la vidéo du cours sur le téléphone. Lexique : « torriando » et « toriondo » reconnus comme toreando.

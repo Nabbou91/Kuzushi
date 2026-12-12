@@ -46,7 +46,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   // Profil en trois groupes, aucune entrée perdue
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(150); await p.click('[data-act="me"]'); await p.waitForTimeout(200);
   const pg = await p.evaluate(() => ({g:[...document.querySelectorAll('.pgrp')].map(h => h.textContent), n:document.querySelectorAll('#view .li[data-sub]').length}));
-  if (pg.g.length !== 3 || pg.n < 13) fail('profil en groupes ' + JSON.stringify(pg));
+  if (pg.g.length !== 3 || pg.n < 12) fail('profil en groupes ' + JSON.stringify(pg));
   // onglets : Séances garde sa séance ouverte ; retoucher l'onglet ramène à l'accueil
   await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => state.sub) !== 'puissance') fail('Séances n\'a pas gardé la séance ouverte : ' + await p.evaluate(() => state.sub));

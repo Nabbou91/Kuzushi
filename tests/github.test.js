@@ -45,10 +45,10 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   const shot = async (o) => { try { await p.screenshot({...o, timeout:15000}); } catch { console.log('capture ignorée'); } };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; window.GRETRY = 300; go("ecole", null); }); await p.waitForTimeout(300);
-  // « Ajouter un cours » : avec Claude branché, le fichier vidéo passe en premier, et sans clé Gemini
+  // « Ajouter un cours » : la vidéo en fichier, plus de lien YouTube ni de Gemini (2.58)
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(400);
   const sheet = await p.evaluate(() => document.querySelector('.sheet')?.innerText || '');
-  if (!/Vidéo du cours[\s\S]*Whisper[\s\S]*Lien YouTube/.test(sheet)) fail('le fichier vidéo (Whisper) doit passer avant YouTube : ' + sheet.slice(0, 200));
+  if (!/Vidéo du cours[\s\S]*Whisper/.test(sheet) || /Gemini|Lien YouTube/.test(sheet)) fail('« Ajouter un cours » : le fichier vidéo seulement (Whisper), sans Gemini ni lien YouTube : ' + sheet.slice(0, 200));
   await shot({path:OUT + '0-ajouter.png'}); await ov('ajouter');
   await p.locator('input[data-gfile]').setInputFiles(__dirname + '/clip-test.webm');
   await p.waitForFunction(() => gJob()?.up?.done, null, {timeout:60000}).catch(() => fail('envoi de la vidéo pas fini : ' + JSON.stringify(gJob()?.up || null) + ' ' + gState.err));

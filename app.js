@@ -486,7 +486,7 @@ function onClick(e){
     case "prog-undo": progUndo(); break;
     case "prog-no": P().prog245 = "no"; persist(); closeSheet(); render(); toast("Yagura ne le proposera plus."); break;
     case "qz-open": qzSheet(k || null); break;
-    case "g-redo": openSheet(`<h2>Refaire l'analyse ?</h2><p class="small">Gemini repasse la vidéo avec la consigne détaillée et remplace les fiches de ce cours. Tes notes, statuts et révisions suivent. Les corrections faites à la main sur ce cours seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="g-redo-go" data-k="${esc(k)}">Refaire l'analyse</button>`); break;
+    case "g-redo": openSheet(`<h2>Refaire l'analyse ?</h2><p class="small">La vidéo repart sur ton GitHub : Whisper la réécoute et Claude refait les fiches. Elles remplacent celles de ce cours, sauf s'il en a bien plus (la nouvelle version va alors à côté). Tes notes, statuts et révisions suivent. Les corrections faites à la main sur ce cours seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="g-redo-go" data-k="${esc(k)}">Refaire l'analyse</button>`); break;
     case "g-redo-go": gRedo(k); break;
     case "qz-scope": state.qzScope = v; qzSheet(state.qzId); break;
     case "qz-n": state.qzN = +v; setPressed(b); break;
@@ -502,22 +502,14 @@ function onClick(e){
     case "ed-save": { const err = editSave(k, v); if (err) { const e = $("#ed-err"); if (e) e.textContent = err; } break; }
     case "ed-del": openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="ed-del-go" data-k="${esc(k)}" data-v="${esc(v)}">Supprimer</button>`); break;
     case "ed-del-go": closeSheet(); editDelete(k, +v); break;
-    case "g-new": { const err = gNew($("#g-url")?.value || ""); if (err) { const e = $("#g-err"); if (e) e.innerHTML = esc(err); } break; }
     case "g-retry": gState.err = null; gState.wait = null; gState.rn = 0; gRun(); render(); break;
-    case "g-skip": { const J = gJob(); if (J) { J.skip = true; gSave(J); } toast(J?.published ? "Vérification de près arrêtée : les fiches restent telles quelles." : "Les fiches seront publiées sans vérification de près."); if (!gState.busy) gRun(); break; }
     case "g-abort": gAbort(); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
-    case "g-key-save": { const k = ($("#g-key")?.value || "").trim(); if (!/^(AQ\.|AIza)[\w.-]{25,200}$/.test(k)) { toast("Cette clé ne ressemble pas à une clé Gemini : elle commence par AQ. (ou AIza pour les anciennes)."); break; } gemSetKey(k); render(); toast("Clé enregistrée sur ce téléphone."); if (gJob()) gRun(); break; }
     case "cl-cfg-save": clCfgSave(); break;
     case "cl-list": clList(); break;
     case "cl-imp": clImport(v); break;
-    case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : Gemini fera les fiches seul."); break;
-    case "g-paste": gPaste(); break;
+    case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : l'app ne peut plus analyser de nouveaux cours."); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }
-    case "g-nocl": { const J = gJob(); if (J) { J.noCl = 1; delete J.clStop; J.clErr = J.clErr ? `fait par Gemini à ta demande ; Claude : ${J.clErr}` : "fait par Gemini à ta demande"; gSave(J); } gState.err = null; gRun(); render(); break; }
-    case "g-iphone": { const J = gJob(); if (J && !J.tr) { delete J.ap; delete J.apL; J.apTry = 0; gSave(J); } gState.err = null; gRun(); render(); break; }
-    case "g-clretry": { const J = gJob(); if (J) { delete J.clStop; delete J.clErr; delete J.noCl; J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.err = null; gRun(); render(); break; }
-    case "g-gemseul": { try { localStorage.setItem(GSEUL, "1"); } catch {} const J = gJob(); if (J) { J.noCl = 1; J.clErr = "Claude n'est pas branché"; gSave(J); } gState.err = null; gRun(); render(); break; }
-    case "g-key-del": gemSetKey(""); render(); toast("Clé retirée."); break;
+    case "g-clretry": { const J = gJob(); if (J) { ["clStop", "clErr", "noCl", "byCl", "fa", "fb", "tr", "dur", "trN", "draft", "holes"].forEach(x => delete J[x]); J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.rn = 0; gState.err = null; gRun(); render(); break; }
     case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }
     case "c-pub": coursePublish(courseFromImport()); break;
     case "c-cancel": state.cimp = null; go("ecole", null); break;
