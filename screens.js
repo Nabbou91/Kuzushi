@@ -767,10 +767,10 @@ function renderProfil(){
   else if (s === "fond") {
     const bp = bgPrefs();
     const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="180" height="320"></canvas>`}<b>${esc(n)}</b></button>`;
-    view().innerHTML = B + H("Fond d'écran", "Des scènes vivantes, calculées en direct par ton téléphone : elles bougent sans cesse et ne se répètent jamais. Ou ta propre image. Elles ralentissent pendant une séance de salle.") + `
+    view().innerHTML = B + H("Fond d'écran", "L'Ensō, ou ta propre image, visible sur tout l'écran. Elle ralentit pendant une séance de salle.") + `
       ${document.body.classList.contains("bg-on") ? `<button class="btn block sec" style="margin-bottom:14px" data-act="peek">${I.eye || ""}Contempler le fond</button>` : ""}
       <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
-      <section class="sec"><h2>Scènes animées</h2><div class="bgg">${Object.entries(BGS).map(([k, v]) => tile(k, v.n)).join("")}</div></section>
+      ${Object.keys(BGS).length ? `<section class="sec"><h2>Scènes animées</h2><div class="bgg">${Object.entries(BGS).map(([k, v]) => tile(k, v.n)).join("")}</div></section>` : `<p class="small" style="margin-top:14px">De nouvelles scènes animées arrivent bientôt.</p>`}
       <section class="sec"><h2>Ton image</h2><div class="card">
         <p style="margin:0">Choisis une image de ta photothèque. Elle reste sur ce téléphone : rien n'est envoyé ni publié.</p>
         ${bp.img ? `<button class="bgt wide" data-act="bg-set" data-v="image" aria-pressed="${bp.id === "image"}"><img src="${bp.img}" alt=""><b>Mon image</b></button>` : ""}

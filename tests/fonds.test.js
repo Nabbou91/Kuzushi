@@ -1,4 +1,4 @@
-// Fonds animés (2.59, WebGL) : chaque scène se dessine et bouge, image perso, lisibilité, ralenti pendant la salle
+// Fond d'écran (2.62.1 : plus de scènes dessinées en code) : l'Ensō, l'image perso, un ancien fond qui revient à l'Ensō, lisibilité, ralenti pendant la salle
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-F';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -11,7 +11,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.waitForTimeout(400);
   await p.screenshot({path:OUT + '0-choix.png', fullPage:true}); await ov('choix');
-  const ids = await p.evaluate(() => Object.keys(BGS)); if (ids.length < 6) errs.push('scènes : ' + ids.join(' '));
+  const ids = await p.evaluate(() => Object.keys(BGS));
+  /* un fond d'avant (« abysses », « pieuvre »…) revient à l'Ensō sans erreur */
+  const old = await p.evaluate(() => { localStorage.setItem(BGK, JSON.stringify({id:'pieuvre'})); bgMount(); return bgPrefs().id + ' ' + document.body.classList.contains('bg-on'); }); if (old !== 'aucun false') errs.push('ancien fond : ' + old);
   for (const id of ids) {
     await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.click(`[data-act="bg-set"][data-v="${id}"]`);
     await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(1600); await p.screenshot({path:OUT + '1-' + id + '.png'});
