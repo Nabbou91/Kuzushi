@@ -46,6 +46,13 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.68.0 — La progression du combattant : sparring, chantiers, séances positionnelles, A-game.**
+  - **Sparring express** dans chaque séance tapis, en 15 secondes : contre qui (plus fort, même niveau, moins fort), ce que tu as réussi, où ça a coincé (mis au sol, garde passée, écrasé en demi-garde…), les soumissions réussies et subies.
+  - **Chantiers** : quand la même situation coince plusieurs fois en 3 semaines, Tako propose d'en faire un chantier (3 au plus). Il est mesuré tout seul : combien de séances ça coince ces 4 semaines, contre les 4 d'avant.
+  - **« Je travaille ce cours »** sur la page d'un cours : où tu en es (fiches vues, maîtrisées, prouvées en sparring, position par position), et la séance positionnelle qui en découle. Depuis une fiche, « Ajouter à mon A-game » en fait une technique, dans la bonne position.
+  - **Séances positionnelles** : une position de départ, un but pour toi, un pour ton partenaire, un volume réglé par Yagura. Elles viennent de tes chantiers et du cours que tu travailles, et s'affichent avant le cours.
+  - **Mon A-game** remplace « Mes techniques » : tes options position par position, avec ce qui est **prouvé** en sparring (2 réussites en 6 semaines, et le statut se met à jour tout seul), ce qui est en drill, ce qui est à reprendre, les enchaînements des fiches, et les trous (positions sans option prouvée, surtout là où ça coince).
+
 - **2.67.3 — Plus de parties de l'app qui disparaissent après une mise à jour.** Juste après une mise en ligne, le téléphone pouvait encore recevoir quelques anciens fichiers à côté des nouveaux (le serveur de GitHub et le cache mettent quelques minutes à suivre, et l'app AltStore n'a pas le cache hors ligne de la version Safari). Ce mélange cassait certains écrans, comme la Bibliothèque. Chaque fichier est maintenant demandé avec son numéro de version, donc toujours tous de la même. Et si un écran plante quand même, il le dit, avec un bouton « Recharger l'app » (tes données ne bougent pas).
 
 - **2.67.2 — Raccourci « Pour Tako » : la commande doit tenir sur une ligne** (un retour à la ligne avant le lien l'empêchait d'arriver au script) ; en secours, le script prend le lien copié.

@@ -44,6 +44,7 @@ function renderFiche(id, i){
     ${sec("Enchaînements", li(c.next))}</div>
     ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
       <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
+    ${typeof pgFicheTech === "function" ? `<section class="fs">${pgFicheTech(v, i)}</section>` : ""}
     <section class="fs fk-me"><h2>Où tu en es</h2><div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
       <details class="fk-more"${state.fkMore ? " open" : ""}><summary>Connaissance, mémorisation, pratique</summary>
       <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>

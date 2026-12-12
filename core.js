@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.67.3";
+const VERSION = "2.68.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -576,7 +576,7 @@ function painAdjust(ex, out){
 const monthOf = (d = today()) => d.slice(0, 7);
 const goalNow = () => (DB.goals || []).find(g => g.month === monthOf()) || null;
 const goalHits = g => Object.values(g?.hits || {}).reduce((a, b) => a + b, 0);
-const toReview = () => (DB.techs || []).filter(t => t.review || t.status === "drill").sort((a, b) => (b.review ? 1 : 0) - (a.review ? 1 : 0) || (a.updated < b.updated ? 1 : -1));
+const toReview = () => (DB.techs || []).filter(t => t.review || t.status === "drill" || (typeof pgRusty === "function" && t.status === "sparring" && pgRusty(t))).sort((a, b) => (b.review ? 1 : 0) - (a.review ? 1 : 0) || (a.updated < b.updated ? 1 : -1));
 function lastNotes(x, n = 3){ return allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && (s.id === x.id || s.disc === x.disc) && l.date < wday() && (l.notes || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, n); }
 const techOf = id => (DB.techs || []).find(t => t.id === id);
 const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || "").trim()) ? String(u).trim() : "";

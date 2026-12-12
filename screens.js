@@ -243,7 +243,7 @@ function weekStrip(){
 function renderSeances(){
   const s = state.sub;
   if (s === "semaine") return renderSemaine();
-  if (s === "techniques") return renderTechs();
+  if (s === "techniques") return typeof renderAgame === "function" ? renderAgame() : renderTechs();
   if (s === "videos") return renderVideos();
   if (s && s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
   if (s === "import") return renderImport();
@@ -474,6 +474,7 @@ function renderCombat(x){
     <div class="field" style="margin-top:16px"><label for="mnotes">Ce que tu as appris, ce qui a marché, ce qui a coincé</label><textarea id="mnotes" data-mf="notes" placeholder="Ex. : passage en toreando, contrôler les genoux avant de passer.">${esc(d.notes || "")}</textarea></div>
     ${getLog(wday(), x.id) ? `<p class="small">Enregistré automatiquement.</p>` : `<button class="btn block" style="margin-top:12px" data-act="mat-save">Enregistrer la séance</button>`}
   </div>
+  ${typeof spCard === "function" ? spCard(x, d) : ""}
   <section class="sec"><h2>Journal</h2>
     ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? " · RPE " + esc(j.rpe) : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}</span>${j.techs?.length ? `<p class="small" style="margin-top:2px">${esc(j.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
   </section>`;
@@ -992,6 +993,7 @@ function beforeClass(x){
   const notes = lastNotes(x), rv = toReview().filter(t => t.disc === "both" || t.disc === x.disc).slice(0, 4), warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name));
   return `<div class="card" style="margin-top:12px"><h3 class="h3">Avant ce cours</h3>
     ${warm ? `<button class="btn sm block" style="margin-top:10px" data-act="run" data-k="${warm.id}">${I.play}${esc(warm.name)} · ${phasesDur(mobPhases(warm))} min</button>` : ""}
+    ${typeof pgBefore === "function" ? pgBefore(x) : ""}
     ${vtCard(wday()) ? `<div class="bc-sec">${vtCard(wday())}</div>` : ""}
     ${rv.length ? `<div class="bc-sec"><span class="eyebrow">À revoir</span>${rv.map(t => `<button class="bc-t" data-act="tech-edit" data-k="${t.id}"><i style="--k:${STATC[t.status]}"></i><b>${esc(t.n)}</b><span>${esc(t.pos)}</span></button>`).join("")}</div>` : ""}
     ${notes.length ? `<div class="bc-sec"><span class="eyebrow">Tes dernières notes</span>${notes.map(l => `<div class="bc-n"><span class="small" style="margin:0">${esc(fmtDate(l.date))} · ${esc(S(l.kind).name)}</span>${l.notes ? `<p>${esc(l.notes)}</p>` : ""}${l.techs?.length ? `<p class="small" style="margin-top:2px">${esc(l.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}</div>`).join("")}</div>` : `<p class="small">Tes notes des cours précédents s'afficheront ici, pour les relire avant de monter sur le tapis.</p>`}
@@ -1005,7 +1007,7 @@ function renderEcole(){
   if (s === "import") return renderImport();
   if (s === "analyse") return renderAnalyse();
   if (s === "biblio") return renderBiblio();
-  if (s === "techniques") return renderTechs();
+  if (s === "techniques") return typeof renderAgame === "function" ? renderAgame() : renderTechs();
   if (s === "quiz") return renderQuiz();
   if (s.startsWith("edit:")) { const [, id, i] = s.split(":"); return renderEdit(id, i); }
   if (s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
@@ -1032,6 +1034,8 @@ function techSheet(t, link){
       <div class="field"><label>Où</label>${seg("tech-disc", z.disc, [["jjb","Kimono"],["nogi","No-gi"],["both","Les deux"]])}</div>
       <div class="field"><label>Où tu en es</label>${seg("tech-status", z.status, Object.entries(CATALOG.STAT).map(([k, l]) => [k, l.replace("Réussie en sparring", "En sparring")]))}</div>
       <div class="field"><label>Avant le prochain cours</label>${seg("tech-review", z.review ? 1 : 0, [[1,"À revoir"],[0,"Pas besoin"]])}</div>
+      ${t?.src && vidOf(t.src.v) ? `<button class="btn sm block sec" data-act="go" data-tab="ecole" data-sub="fiche:${esc(t.src.v)}:${t.src.c}">${I.play}Ouvrir sa fiche · ${esc(vidOf(t.src.v).n.slice(0, 40))}</button>` : ""}
+      ${t && typeof tEv === "function" ? (e => `<p class="small" style="margin:0">${TLV[e.lvl][0]}${e.ok ? ` · réussie ${e.ok} fois en sparring ces 6 semaines` : " · pas encore réussie en sparring ces 6 semaines"}. Le statut passe tout seul à « réussie en sparring » au bout de 2 réussites.</p>`)(tEv(t)) : ""}
       ${field("tq-video", "Lien vers une vidéo (optionnel)", t?.video || "", `inputmode="url" placeholder="https://…"`)}
       <div class="field"><label for="tq-note">Détails à retenir</label><textarea id="tq-note" placeholder="Ex. : couper l'angle, tirer la tête avant de fermer.">${esc(t?.note || "")}</textarea></div>
     </div>

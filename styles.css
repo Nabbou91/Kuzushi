@@ -1542,3 +1542,29 @@ body.vs-wide #navback,body.peeking #navback{display:none}
 /* 2.66.1 : « Retour » plus facile à toucher (zone élargie sans rien déplacer), bouton flottant un peu plus grand */
 .back::after{content:"";position:absolute;inset:-6px -14px -8px -10px}
 #navback{height:44px}#navback::after{content:"";position:absolute;inset:-6px -8px}
+/* 2.68 : progression du combattant (sparring express, chantiers, séances positionnelles, A-game) */
+.pg-sp .field{margin-top:12px}.pg-sp .h3{margin-bottom:2px}
+.chip.pg-mk{box-shadow:inset 0 0 0 2px var(--or)}
+.pg-sug{margin-top:12px}
+.pg-ch .eyebrow{display:block}.pg-ch b{display:block;font-size:17px;margin-top:2px}.pg-ch .small{margin:4px 0 0}
+.pg-ch-a{margin-top:10px;justify-content:space-between;flex-wrap:nowrap;align-items:center}
+.pg-dr{padding:12px 0;border-top:1px solid var(--line)}.pg-dr:first-of-type{border-top:0}
+.pg-dr b{display:block;font-size:17px;margin:2px 0 6px}
+.pg-dr dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:0;font-size:14px}
+.pg-dr dt{color:var(--ink3);font-weight:600}.pg-dr dd{margin:0}
+.pg-fl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
+.pg-bc .pg-q{display:flex;flex-direction:column;padding:6px 0}.pg-bc .pg-q span{font-size:13px;color:var(--ink2)}
+.pg-bc .btn{margin-top:6px}
+.pg-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;text-align:center}
+.pg-nums span{display:flex;flex-direction:column;font-size:11px;color:var(--ink2);line-height:1.2}.pg-nums b{font-size:20px;color:var(--ink)}
+.pg-pos{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.pg-pos>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center}
+.pg-pos small{font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-pos span{display:flex;flex-wrap:wrap;gap:4px}.pg-pos i{width:12px;height:12px;border-radius:3px;background:var(--k)}
+.pg-fo{margin-top:10px}.pg-co{margin-top:10px}
+.pg-ft{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 12px;border:0;border-radius:12px;background:var(--s2);color:var(--ink);text-align:left}
+.pg-ft i{width:10px;height:10px;border-radius:50%;background:var(--k)}.pg-ft span{display:flex;flex-direction:column}.pg-ft small{color:var(--ink2);font-size:13px}
+.pg-p .h2row{align-items:baseline}.pg-ko{font-size:12px;font-weight:600;color:var(--warn)}
+.pg-hole{color:var(--ink2);margin:0 0 6px}
+.pg-fv{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%}
+.pg-subs{margin-top:12px}.pg-subs summary{font:600 14px var(--t);color:var(--ink2);cursor:pointer;padding:6px 0}
