@@ -137,11 +137,11 @@ async function gPublish(){
   if (side) { id = J.reid + "-r" + Date.now().toString(36).slice(-5); (P().valias ||= {})[id] = J.reid; persist(); }
   const n = k => J.draft.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
   const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:"claude", ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
-  const c = {...J.draft, id, by:"claude", jid:J.req.cl.jid, raw:true, rel, src:"file", lang:(J.draft.lang || "vidéo") + ", écoute Whisper",
+  const c = {...J.draft, id, by:"claude", jid:J.req.cl.jid, raw:true, rel, src:"file", ...(J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper",
     ...(side ? {n:`${J.draft.n || old.n} (nouvelle analyse)`.slice(0, 120), side:J.reid} : old ? {was:[...(old.was || []), old.jid].filter(Boolean)} : {})};
   await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
   gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
-  gSave(null); courseSave(c, side ? undefined : old || VIDEOS.find(v => v.id === c.id));
+  gSave(null); courseSave(c, side ? undefined : old || VIDEOS.find(v => v.id === c.id)); ghIllus(c);
   if (state.tab === "ecole" && state.sub === "analyse") go("ecole", "video:" + c.id);
   toast(side ? `La nouvelle analyse a ${c.ch.length} fiches, le cours actuel en a ${old.ch.length} : il est gardé tel quel, et la nouvelle version est publiée à côté.` : `${c.ch.length} fiches prêtes : tu peux réviser.`, "Voir", () => go("ecole", "video:" + c.id), side ? 10000 : 7000);
   gQueueNext();
@@ -167,7 +167,7 @@ const clCfg = () => { try { return JSON.parse(localStorage.getItem(CLK) || "null
 const clSet = c => { try { c ? localStorage.setItem(CLK, JSON.stringify(c)) : localStorage.removeItem(CLK); } catch {} };
 const clOn = () => { const c = clCfg(); return !!(c.repo && c.token); };
 const ghB64 = t => { const b = new TextEncoder().encode(t); let r = ""; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
-async function ghApi(path, {raw = false, ok404 = false, to = 30000, ...opt} = {}){
+async function ghApi(path, {raw = false, blob = false, ok404 = false, to = 30000, ...opt} = {}){
   const c = clCfg(); let r;
   try { r = await tfetch(`https://api.github.com/repos/${c.repo}${path ? "/" + path : ""}`, {...opt, cache:"no-store", headers:{Authorization:`Bearer ${c.token}`, Accept:raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", ...(opt.body ? {"Content-Type":"application/json"} : {})}}, to); }
   catch { throw new GemErr("GitHub ne répond pas (connexion ?).", "ghnet"); }
@@ -175,7 +175,7 @@ async function ghApi(path, {raw = false, ok404 = false, to = 30000, ...opt} = {}
   if (r.status === 401) throw new GemErr("GitHub refuse la clé : elle est fausse ou expirée. Profil › Claude pour les fiches.", "ghkey");
   if (r.status === 403 || r.status === 404) throw new GemErr(`GitHub refuse l'accès au dépôt ${c.repo} : vérifie son nom, et les droits de la clé (Contents en lecture et écriture, Actions en lecture).`, "ghkey");
   if (!r.ok) { const m = (await r.json().catch(() => null))?.message; throw new GemErr(`GitHub a répondu ${r.status}${m ? " : " + String(m).slice(0, 160) : ""}.`, "ghnet"); }
-  return raw ? r.text() : r.json().catch(() => null);
+  return blob ? r.blob() : raw ? r.text() : r.json().catch(() => null);
 }
 function gNoCl(J, why){ J = {...gJob()}; J.clStop = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
 const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);
@@ -225,7 +225,7 @@ async function gGhSend(){
   J = gJob(); J.up = {...J.up, done:true}; J.req.cl = {st:"run", at:Date.now(), jid}; gSave(J);
 }
 async function gGhDemande(J, jid, more){
-  const D = {kuzushi:"demande", v:3, id:jid, titre:J.name || "", source:"fichier vidéo", langue:J.lang || gLang(), carnet:gErrs(), cours:J.reid || J.fid, ...more};
+  const D = {kuzushi:"demande", v:3, id:jid, titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:P().illus !== false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
   if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true})) await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(D))}), to:120000});
 }
 /* « Redemander à Claude » : l'écoute déjà faite (ou la vidéo déjà envoyée) resservent, sous un nouveau numéro de demande */
@@ -285,10 +285,28 @@ async function clImport(jid){
       ...(base && !side ? {was:[...(base.was || []), base.jid].filter(Boolean), ...(base.added ? {added:base.added} : {})} : {})};
     if (side && !yt) { (P().valias ||= {})[id] = base.id; persist(); }
     if (tr.length) await VDB.put(id, {rap:{lignes:tr.map(({id, ens, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
-    courseSave(c, base && !side ? base : undefined); if (Array.isArray(clState.list)) clState.list = clState.list.map(x => x.id === jid ? {...x, in:true} : x);
+    courseSave(c, base && !side ? base : undefined); ghIllus(c); if (Array.isArray(clState.list)) clState.list = clState.list.map(x => x.id === jid ? {...x, in:true} : x);
     toast(side ? `${c.ch.length} fiches ajoutées à côté de « ${base.n} », qui en a plus, avec sa vidéo.` : base ? `« ${base.n} » est remplacé par ces ${c.ch.length} fiches ; tes notes et révisions suivent.` : `${c.ch.length} fiches ajoutées.`, "Voir", () => go("ecole", "video:" + id), 9000);
   } catch (e) { toast(e.message); }
   finally { clState.imp = null; render(); }
+}
+/* 2.65 : les images des fiches, choisies par Claude sur GitHub parmi trois images du cours (resultats/<jid>/images.json).
+   Elles remplacent l'image que l'app tire elle-même de la vidéo. Retenté à l'ouverture du cours si le réseau manquait. */
+const illBusy = {};
+async function ghIllus(v){
+  if (!v?.jid || illBusy[v.id] || (P().ill || {})[v.id] || !clCfg().token) return; illBusy[v.id] = true; let n = 0;
+  try {
+    const M = gJson(await ghApi(`contents/resultats/${v.jid}/images.json`, {raw:true, ok404:true}) || "");
+    if (M?.ch) for (const [k, x] of Object.entries(M.ch)) {
+      const i = x.n ? v.ch.findIndex(f => f.n === x.n) : +k; if (!(i >= 0) || !v.ch[i] || !/^\d+\.jpg$/.test(x.f || "")) continue;
+      const b = await ghApi(`contents/resultats/${v.jid}/${x.f}`, {blob:true, ok404:true, to:60000}); if (!b?.size) continue;
+      const fk = fkey(v, i); await VDB.put(fk, b.type ? b : b.slice(0, b.size, "image/jpeg"), "cap");
+      if (capUrl[fk]) URL.revokeObjectURL(capUrl[fk]); capUrl[fk] = URL.createObjectURL(await VDB.get(fk, "cap")); n++;
+    }
+    (P().ill ||= {})[v.id] = 1; persist();
+    if (n && (state.sub || "").includes(v.id) && !document.getElementById("scrim")) render();
+  } catch {}
+  illBusy[v.id] = false;
 }
 async function clCfgSave(){
   const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
@@ -310,6 +328,7 @@ function renderClaudeCfg(){
       <button class="btn block" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
     <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, l'app ne peut pas analyser de nouveaux cours.</p>
+    <div class="list"><button class="li noic" data-act="cl-illus" aria-pressed="${P().illus !== false}"><span><b>Illustrer les fiches</b><span>Claude choisit pour chaque fiche l'image du cours qui montre la position. Environ 10 minutes GitHub de plus par heure de cours.</span></span><span class="tgl${P().illus !== false ? " on" : ""}" aria-hidden="true"></span></button></div>
     ${c.token ? `<section class="sec cl-gh"><h2>Fiches faites sur GitHub</h2><p class="small">Toutes les fiches que Claude a faites sur ton dépôt. Utile après une réinstallation, ou pour l'autre app du téléphone.</p>
       ${Array.isArray(clState.list) ? clState.list.length ? `<div class="list">${clState.list.map(x => `<div class="li"><span><b>${esc(x.t)}</b><span>${x.in ? "déjà dans l'app" : esc(x.id)}</span></span>${x.in ? "" : `<button class="btn sm" data-act="cl-imp" data-v="${esc(x.id)}"${clState.imp ? " disabled" : ""}>${clState.imp === x.id ? "…" : "Ajouter"}</button>`}</div>`).join("")}</div>` : `<p class="small">Aucune fiche sur le dépôt.</p>` : clState.list ? `<p class="small">${esc(clState.list)}</p>` : ""}
       <button class="btn block sec" style="margin-top:8px" data-act="cl-list">${Array.isArray(clState.list) ? "Chercher à nouveau" : "Chercher sur GitHub"}</button></section>` : ""}`;
@@ -388,7 +407,10 @@ async function gNewFile(file){
   VDB.put(fid, file).then(() => { if (vMem[fid] === file) delete file.temp; vLocalCheck(fid); },
     () => { file.temp = true; toast("Pas assez de place pour garder la vidéo sur le téléphone : garde l'app ouverte jusqu'à la fin de l'envoi.", null, null, 8000); vLocalCheck(fid); });
   file.temp = true; /* jusqu'à ce qu'elle soit enregistrée */
-  const e = gAdd({fid, name:file.name.replace(/\.[^.]+$/, ""), size:file.size, at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true);
+  /* 2.65 : une vidéo téléchargée par le raccourci « Pour Tako » (yt-dlp) s'appelle « Titre [identifiant].mp4 » : le titre devient
+     le nom du cours, et l'identifiant YouTube ou Bilibili garde le lien vers la vidéo d'origine. */
+  const base = file.name.replace(/\.[^.]+$/, ""), lk = /\s*\[(?:(BV\w{10})(?:_p\d+)?|([\w-]{11}))\]\s*$/.exec(base), lid = lk?.[1] || lk?.[2], bv = /^BV/.test(lid || "") ? lid : null, yt = lid && !bv ? lid : null;
+  const e = gAdd({fid, name:(lk ? base.slice(0, lk.index) : base).trim() || base, size:file.size, at:Date.now(), lang:gLang(), gh:1, ...(yt ? {yt} : bv ? {bv} : {})}); if (e) say(e, true);
 }
 const GLANG = "kuzushi.lang", gLang = () => { try { return localStorage.getItem(GLANG) || "en-US"; } catch { return "en-US"; } };
 const b64of = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(r.error); r.readAsDataURL(blob); });

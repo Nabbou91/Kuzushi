@@ -1525,3 +1525,6 @@ body.vs-wide #navback,body.peeking #navback{display:none}
 .timer.mini .tr,.timer.mini .tr svg{width:34px;height:34px}
 .timer.mini .tn{font-size:20px;min-width:0}
 .timer.mini .ibtn{width:34px;height:34px}
+/* 2.65 : pas-à-pas du raccourci « Pour Tako » */
+.racc{margin:6px 0 10px;padding-left:20px}.racc li{margin:6px 0}.racc ul{padding-left:16px;margin:4px 0}
+.racc-c{display:block;margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--s2);font:12px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;user-select:all}

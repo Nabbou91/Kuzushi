@@ -93,7 +93,7 @@ async function vStudySync(){
         <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div></div>
       <div class="vs-acts"><button data-act="vs-loop" aria-pressed="true">${I_LOOP}<span>Boucle</span></button><button data-act="vs-rate" aria-label="Vitesse">1×</button><button data-act="vs-full" aria-pressed="false">${I_ALL}<span>Entière</span></button><button data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}<span>Miroir</span></button>${kind === "file" ? `<button data-act="vs-cap" aria-label="Garder cette image pour la fiche">${I.image}<span>Image</span></button><button class="vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}<span>Fenêtre</span></button>` : ""}<button data-act="vs-adj">${I_ADJ}<span>Ajuster</span></button></div>`;
     document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
-    vsScrubBind(el.querySelector(".vs-scrub")); vsTapBind(el.querySelector(".vs-tap"));
+    vsScrubBind(el.querySelector(".vs-scrub")); vsTapBind(el.querySelector(".vs-tap")); vsSwipeBind(el);
     if (kind === "file") { VS.vd = el.querySelector("video");
       VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
     else VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v.yt);
@@ -183,7 +183,28 @@ function vsTapBind(tp){
   tp.addEventListener("pointerup", ev => { if (!VS.vd || ev.pointerType === "mouse" && ev.button) return; vsMotionAsk();
     const r = tp.getBoundingClientRect(), sd = (ev.clientX - r.left) < r.width / 2 ? -1 : 1, now = performance.now();
     if (now - last < 300 && sd === side) { clearTimeout(tm); tm = null; last = 0; vsJump(sd * 5, sd); vsShowUi(); return; }
+    if (VS.swiped) { VS.swiped = false; return; }
     last = now; side = sd; clearTimeout(tm); tm = setTimeout(() => { tm = null; const el = document.getElementById("vstudy"); if (el?.classList.contains("ui") && !VS.vd.paused) vsHideUi(); else vsShowUi(); }, 280); });
+}
+/* 2.65 : comme YouTube, glisser la vidéo vers le bas la quitte (retour à la liste du cours) ; en plein écran, ça sort du plein écran.
+   La vidéo suit le doigt ; lâchée trop tôt, elle reprend sa place. */
+function vsSwipeBind(el){
+  const md = el.querySelector(".vs-media"); if (!md) return; let y0 = 0, x0 = 0, t0 = 0, dy = 0, on = false, off = false;
+  md.addEventListener("touchstart", ev => { const t = ev.touches[0]; off = ev.touches.length > 1 || !!ev.target.closest(".vs-scrub,.vstudy.ui .vs-o");
+    y0 = t.clientY; x0 = t.clientX; t0 = performance.now(); dy = 0; on = false; }, {passive:true});
+  md.addEventListener("touchmove", ev => { if (off) return; const t = ev.touches[0], d = t.clientY - y0, dx = t.clientX - x0;
+    if (!on) { if (d > 12 && d > Math.abs(dx) * 1.4) { on = true; VS.swiped = true; el.style.transition = "none"; } else { if (Math.abs(dx) > 12 || d < -12) off = true; return; } }
+    ev.preventDefault(); dy = Math.max(0, d - 12);
+    el.style.transform = `translateY(${dy}px) scale(${Math.max(.82, 1 - dy / 1600)})`; el.style.opacity = Math.max(.35, 1 - dy / 600); }, {passive:false});
+  const end = () => { if (!on) return; on = false; const fast = dy / Math.max(1, performance.now() - t0) > .55;
+    if (dy > 110 || fast && dy > 40) {
+      if (document.body.classList.contains("vs-wide")) { el.style.cssText = ""; vsAct("vs-rot"); return; }
+      el.style.transition = "transform .18s ease-in,opacity .18s ease-in"; el.style.transform = `translateY(${innerHeight * .6}px) scale(.8)`; el.style.opacity = "0";
+      setTimeout(() => { const b = document.querySelector("#view .back"); if (b) b.click(); else vsClose(); }, 170);
+    } else { el.style.transition = "transform .2s ease-out,opacity .2s ease-out"; el.style.transform = ""; el.style.opacity = "";
+      setTimeout(() => { el.style.transition = ""; }, 220); }
+    setTimeout(() => { VS.swiped = false; }, 400); };
+  md.addEventListener("touchend", end); md.addEventListener("touchcancel", end);
 }
 /* Les commandes restent visibles à l'arrêt ; en lecture, elles se cachent 3 s après le dernier geste */
 function vsShowUi(){ const el = document.getElementById("vstudy"); if (!el) return; el.classList.add("ui"); clearTimeout(vsShowUi.t);
@@ -263,6 +284,7 @@ function fkAt(id, t){ if (VS.vd && VS.vid === id) { if (t < VS.s || t > VS.e) VS
    Prise sur le téléphone, depuis la vidéo de l'utilisateur, au moment qu'il choisit. Gardée sur ce téléphone seulement. */
 const capUrl = {}, capTried = {};
 async function capLoad(v){
+  if (typeof ghIllus === "function") ghIllus(v);
   if (capTried[v.id]) return capAutoRun(v); capTried[v.id] = true; let n = 0;
   for (let i = 0; i < v.ch.length; i++) { const k = fkey(v, i); try { const b = await VDB.get(k, "cap"); if (b) { capUrl[k] = URL.createObjectURL(b); n++; } } catch {} }
   if (n && (state.sub || "").includes(v.id)) render();
@@ -292,7 +314,7 @@ async function capAutoRun(v){
       vd.currentTime = Math.max(0, t); await once(vd, "seeked", 6000);
       await new Promise(ok => vd.requestVideoFrameCallback ? (vd.requestVideoFrameCallback(() => ok()), setTimeout(ok, 400)) : setTimeout(ok, 250));
       const b = await capDraw(vd); if (!b) continue;
-      const k = fkey(v, i); await VDB.put(k, b, "cap"); capUrl[k] = URL.createObjectURL(b); n++;
+      const k = fkey(v, i); if (capUrl[k]) continue; /* l image choisie par Claude est arrivée entre-temps */ await VDB.put(k, b, "cap"); capUrl[k] = URL.createObjectURL(b); n++;
     }
   } catch {}
   vd.remove(); capBusy[v.id] = false;

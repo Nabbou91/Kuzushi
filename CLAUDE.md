@@ -46,8 +46,11 @@ Some keys sit in `localStorage` outside `DB`, are deliberately **left out of bac
 - `carte.md` and `lexique.md`: generated from this repo's `lexique.js` ("ne le modifie pas à la main"). When `lexique.js` changes, regenerate them there and copy `lexique.js` itself (used by `ecoute.js`).
 - `ecoute.js` and `.github/workflows/ecoute.yml`: the Whisper listening.
 - `verifie.js`: the validator.
+- `illustre.py`: fiche images (2.65). The `images` job of `ecoute.yml` extracts one frame every 2 s (artifact `images-<jid>`); after the fiches, `fiches.yml` builds a 3-candidate contact sheet per fiche, `claude --model sonnet` picks one into `planches/choix.json`, and the chosen frames land in `resultats/<jid>/<n>.jpg` + `images.json` (keyed by fiche index, with the fiche title `n`). Only when Fiches follows Écoute in the same run; failures never block the fiches. The app (`ghIllus` in `analyse.js`) stores them in the `cap` store, replacing its own frame; `P().illus === false` turns it off (`images:false` in the demande), `P().ill[id]` marks a course as fetched.
 - `.github/workflows/fiches.yml`: runs `claude --model opus --max-turns 200` with only `node verifie.js` allowed in Bash.
 - `demandes/` and `resultats/`: hold real user transcripts. They are private and must never be copied into this public repo.
+
+`outils/tako.py` is the yt-dlp script behind the « Pour Tako » iPhone shortcut (a-Shell); it names files `Titre [id].mp4`, and `gNewFile` reads the YouTube/Bilibili id back from that name.
 
 `outils/depot-fiches-claude/` here is a backup of that repo, without `demandes/` and `resultats/`, and with the workflows stored at its root so they don't run in this public repo. `../kuzushi-fiches` is the source of truth: after changing it, copy the changed files back into the backup. The fiche format is shared by both sides: the rubrics in `verifie.js` (`etape vu idee pos ctrl grip appui err react next instr pourquoi test`) and the re-checks that `analyse.js` runs on fetched results (`GRUB`, `gFrom3` → `gAssemble` → `gCite`) must stay in step.
 

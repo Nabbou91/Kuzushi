@@ -46,6 +46,11 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.65.0 — Fiches illustrées, raccourci « Pour Tako », vidéo à glisser.**
+  - **Fiches illustrées par défaut.** Pendant que Whisper écoute, GitHub tire une image du cours toutes les 2 s. Pour chaque fiche, les 3 images les plus nettes prises pendant la démonstration sont proposées à Claude, qui choisit celle qui montre la position. Elle remplace l'image que l'app tirait seule de la vidéo (souvent l'instructeur qui parle). Environ 10 minutes GitHub de plus par heure de cours ; Profil › Claude pour les fiches › « Illustrer les fiches » pour l'éteindre.
+  - **Raccourci « Pour Tako ».** Pour un cours dont tu n'as que le lien (YouTube, Bilibili…) : Partager › Pour Tako télécharge la vidéo sur le téléphone avec a-Shell, en 360 à 480p. Le pas-à-pas est dans Ajouter un cours. Le fichier garde le titre et le lien de la vidéo : Tako s'en sert pour nommer le cours et garder le lien d'origine.
+  - **Glisser la vidéo vers le bas la quitte**, comme sur YouTube : retour à la liste du cours. En plein écran, le même geste sort du plein écran. Lâchée trop tôt, la vidéo reprend sa place.
+
 - **2.64.1 — Écoute sans trous aux coupures.**
   - Pour écouter vite, le son d'un cours est découpé en une dizaine de morceaux écoutés en même temps. Whisper sautait parfois les premières secondes d'un morceau qui commençait au milieu d'une phrase : jusqu'à une cinquantaine de mots perdus à certaines coupures. Chaque morceau écoute maintenant 30 s de plus de chaque côté, et chaque mot est gardé par le morceau où il tombe loin du bord.
   - « Art of Outside Passing » : les passages perdus aux coupures ont été réécoutés (sans refaire tout le cours) et quatre fiches sont complétées : la fin du leg drag après l'avoir fait tourner, l'entrée des bras en nord-sud, pourquoi ne pas aller directement à la hanche contre l'adversaire inversé, et la montée (mount) au bout du smash pass.

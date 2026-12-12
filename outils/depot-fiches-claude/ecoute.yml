@@ -23,6 +23,7 @@ jobs:
       id: ${{ steps.p.outputs.id }}
       langue: ${{ steps.p.outputs.langue }}
       envoi: ${{ steps.p.outputs.envoi }}
+      images: ${{ steps.p.outputs.images }}
       parts: ${{ steps.s.outputs.parts }}
       n: ${{ steps.s.outputs.n }}
     steps:
@@ -52,6 +53,29 @@ jobs:
           name: son
           path: cours.opus
           retention-days: 1
+  # Les images du cours (une toutes les 2 s), tirées pendant que Whisper écoute : elles serviront à illustrer les fiches (illustre.py).
+  images:
+    needs: son
+    if: needs.son.outputs.n != '' && needs.son.outputs.images == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Images de la vidéo
+        env:
+          ENVOI: ${{ needs.son.outputs.envoi }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for k in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep 10; done
+          git init -q v && cd v && git fetch -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}" "refs/heads/$ENVOI"
+          for f in $(git ls-tree --name-only FETCH_HEAD | sort); do git cat-file blob "FETCH_HEAD:$f"; done > ../video && cd ..
+          mkdir img && ffmpeg -nostdin -loglevel error -i video -an -vf "fps=1/2,scale=640:-2" -q:v 5 img/%05d.jpg
+          echo "$(ls img | wc -l) images, $(du -sh img | cut -f1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: images-${{ needs.son.outputs.id }}
+          path: img/
+          retention-days: 2
   morceau:
     needs: son
     if: needs.son.outputs.n != ''
@@ -115,7 +139,7 @@ jobs:
           path: out/
           retention-days: 1
   phrases:
-    needs: [son, morceau]
+    needs: [son, morceau, images]
     if: always() && needs.son.outputs.id != ''
     runs-on: ubuntu-latest
     outputs:

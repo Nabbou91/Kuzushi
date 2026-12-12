@@ -67,6 +67,28 @@ function courseParse(txt){
   const termes = (Array.isArray(o.termes) ? o.termes : []).map(z => Array.isArray(z) ? [str(z[0], 60), str(z[1], 120)] : z && typeof z === "object" ? [str(z.terme, 60), str(z.fr, 120)] : null).filter(z => z && z[0] && z[1]).slice(0, 60);
   return {course:{id:str(o.id, 60) ? slug(o.id) : slug(n + "-" + str(o.a, 40)), n, a:str(o.a, 80) || "Inconnu", dur, lang:str(o.lang, 60) || "transcription", d:str(o.d, 500), ...(str(o.disc, 30) ? {disc:str(o.disc, 30)} : {}), ...(termes.length ? {termes} : {}), ...(o.raw === true ? {raw:true} : {}), src:/^[\w-]{11}$/.test(o.yt || "") ? "youtube" : "file", ...(/^[\w-]{11}$/.test(o.yt || "") ? {yt:o.yt, url:`https://www.youtube.com/watch?v=${o.yt}`} : {}), ...(/^BV\w{10}$/.test(o.bv || "") ? {bv:o.bv, src:"bilibili"} : {}), ch, valide:!!o.valide}};
 }
+/* 2.65 : le raccourci « Pour Tako » télécharge la vidéo d'un lien sur le téléphone (a-Shell + yt-dlp, outils/tako.py) */
+const RACC_INSTALL = "pip install yt-dlp && curl -L -o ~/Documents/tako.py https://nabbou91.github.io/Kuzushi/outils/tako.py";
+function raccSheet(){
+  openSheet(`<h2>Le raccourci « Pour Tako »</h2>
+    <p class="small">Il télécharge la vidéo d'un lien sur ton téléphone, en 360 à 480p : assez net pour Whisper et les images des fiches, et 3 à 4 fois plus léger à envoyer. Le titre et le lien suivent la vidéo jusque dans Tako.</p>
+    <h3 class="ca-or">Une seule fois (5 min)</h3>
+    <ol class="small racc">
+      <li>Installe l'app gratuite <b>a-Shell</b> depuis l'App Store.</li>
+      <li>Ouvre-la, colle cette commande et valide (une minute) :<code class="racc-c">${esc(RACC_INSTALL)}</code><button class="btn sm line" data-act="racc-copy">Copier la commande</button></li>
+      <li>Dans l'app <b>Raccourcis</b>, crée un raccourci nommé <b>Pour Tako</b> :
+        <ul><li>dans ses réglages (ⓘ), active <b>Afficher dans la feuille de partage</b>, pour les URL et le texte ;</li>
+        <li>ajoute l'action a-Shell <b>Execute Command</b>, écris <code>python3 ~/Documents/tako.py </code> puis, après l'espace, insère la variable <b>Entrée du raccourci</b> ;</li>
+        <li>laisse cette action ouvrir a-Shell (elle a besoin de l'app au premier plan).</li></ul></li>
+    </ol>
+    <h3 class="ca-or">À chaque cours</h3>
+    <ol class="small racc">
+      <li>Sur la vidéo (YouTube, Bilibili, un site…) : <b>Partager › Pour Tako</b>.</li>
+      <li>Garde l'écran allumé pendant le téléchargement (1 à 3 min en wifi pour une heure) : iOS met a-Shell en pause si tu changes d'app.</li>
+      <li>Ouvre Tako › Ajouter un cours › Choisir le fichier vidéo › <b>a-Shell › Tako</b>.</li>
+    </ol>
+    <p class="small">Si un téléchargement échoue, le raccourci met yt-dlp à jour tout seul : relance-le. Les vidéos privées ou réservées aux membres ne se téléchargent pas.</p>`);
+}
 function courseAddSheet(){
   const cl = typeof clOn === "function" && clOn();
   /* 2.58 : une seule façon d'analyser un cours : sa vidéo, en fichier, part sur ton GitHub (Whisper écoute, Claude écrit) */
@@ -77,7 +99,7 @@ function courseAddSheet(){
     <label class="btn block" style="margin-top:8px">${I.upload}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-gfile="1" hidden></label>`
       : `<div class="note g-nocl-note"><b>Claude n'est pas branché sur ce téléphone.</b> C'est lui qui fait les fiches, sur ton dépôt GitHub privé : <button class="linkbtn" data-act="go" data-tab="profil" data-sub="fiches-claude">brancher Claude</button> (ta clé GitHub).</div>`}
     <p class="small g-fst" id="g-fst" role="status" hidden></p>
-    <p class="small">Une vidéo YouTube ? Télécharge-la d'abord : YouTube bloque GitHub.</p>
+    <p class="small">Tu n'as qu'un lien (YouTube, Bilibili…) ? GitHub ne peut pas le télécharger : ton téléphone le fait avec <button class="linkbtn" data-act="racc">le raccourci « Pour Tako »</button>.</p>
     <h3 class="ca-or">Fiches partagées par un pote</h3>
     <label class="btn block line" style="margin-top:8px">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>`);
 }

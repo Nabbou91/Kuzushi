@@ -71,6 +71,16 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.click('[data-act="vs-adj"]'); await p.waitForSelector('[data-act="seg-adj"]'); await p.click('[data-act="seg-adj"][data-v="1"][data-d="-5"]'); await p.waitForTimeout(200);
   if (JSON.stringify(await p.evaluate(() => P().vseg['clip/finition'])) !== '[20,55]') fail('ajustement de l\'extrait');
   await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  // 2.65 : glisser la vidéo vers le bas, comme YouTube. Un petit geste la remet en place ; un grand ramène à la liste du cours.
+  const swipe = d => p.evaluate(async d => { const m = document.querySelector('#vstudy .vs-media'), r = m.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 40;
+    const T = y => [new Touch({identifier:1, target:m, clientX:x, clientY:y})], fire = (n, y) => m.dispatchEvent(new TouchEvent(n, {touches:n === 'touchend' ? [] : T(y), changedTouches:T(y), bubbles:true, cancelable:true}));
+    fire('touchstart', y); for (let k = 1; k <= 8; k++) { fire('touchmove', y + d * k / 8); await new Promise(z => setTimeout(z, 30)); } fire('touchend', y + d); }, d);
+  if (!await p.locator('#vstudy').count()) await p.evaluate(() => go("seances", "fiche:clip:1")), await p.waitForTimeout(800);
+  await swipe(50); await p.waitForTimeout(500);
+  if (!await p.locator('#vstudy').count() || await p.evaluate(() => document.getElementById('vstudy').style.transform) || !/^fiche:/.test(await p.evaluate(() => state.sub))) fail('petit glissement : la vidéo doit reprendre sa place');
+  await swipe(260); await p.waitForTimeout(700);
+  const SW = await p.evaluate(() => ({sub:state.sub, n:document.querySelectorAll('#vstudy').length}));
+  if (SW.sub !== 'video:clip' || SW.n) fail('glisser vers le bas doit quitter la vidéo ' + JSON.stringify(SW));
   // liste : statuts, favori, image, filtre ; tout reste après rechargement
   await p.reload(); await p.waitForTimeout(900); await p.evaluate(() => go("seances", "video:clip")); await p.waitForTimeout(900);
   if (!await p.locator('#vc1 img.vc-img').count()) fail('image perdue après rechargement');

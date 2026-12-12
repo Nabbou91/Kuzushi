@@ -56,6 +56,31 @@ jobs:
               node verifie.js "$id" || echo "Des lignes seront retirées par l'app."
             fi
           done
+      # Les images des fiches : seulement quand ce workflow suit l'écoute (les images du cours sont dans ce même passage).
+      # Un échec ici n'empêche jamais les fiches de partir : l'app tire alors elle-même une image par fiche.
+      - uses: actions/download-artifact@v4
+        if: always() && steps.todo.outputs.ids != ''
+        continue-on-error: true
+        with:
+          pattern: images-*
+          path: img
+      - name: Claude choisit les images
+        if: always() && steps.todo.outputs.ids != ''
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          for id in ${{ steps.todo.outputs.ids }}; do
+            [ -d "img/images-$id" ] && [ -s "resultats/$id.json" ] || continue
+            node -e 'process.exit(require("./resultats/" + process.argv[1] + ".json").erreur ? 1 : 0)' "$id" || continue
+            pip install -q pillow; rm -rf planches
+            python3 illustre.py planches "$id" "img/images-$id" || continue
+            [ -s planches/index.json ] || continue
+            command -v claude > /dev/null || npm install -g @anthropic-ai/claude-code --silent
+            claude -p "Lis planches/index.json : pour chaque fiche, il donne son titre, sa position, ses étapes, et une planche (planches/<n>.jpg) de 3 images du cours, marquées A, B et C. Regarde chaque planche avec Read et choisis l'image qui montre le mieux la position ou le geste de la fiche : les pratiquants visibles, dans la position décrite. Écarte une image où l'instructeur parle face caméra sans montrer, floue, en plein mouvement ou coupée. Si aucune ne convient, mets null. Écris seulement planches/choix.json, de la forme {\"0\": \"B\", \"1\": null}, une clé par fiche de l'index, puis arrête-toi." \
+              --model sonnet --max-turns 120 --allowedTools "Read,Write" || true
+            python3 illustre.py garder "$id" "img/images-$id" || true
+          done
       - name: Envoi des fiches
         if: always() && steps.todo.outputs.ids != ''
         run: |

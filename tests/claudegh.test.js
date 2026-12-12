@@ -32,6 +32,11 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
       /* sur GitHub : Whisper écrit les phrases, Claude fait les fiches */
       if (M.auto) { M.demandes[m[1]] = {...o, duree:30, transcription:'whisper', lignes:LIGNES}; if (!M.hold) M.res[m[1]] = RESULT(m[1]); } return json({}, 201); }
     if (m) { const d = M.demandes[m[1]]; return d ? route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:JSON.stringify(d)}) : json({message:'Not Found'}, 404); }
+    // 2.65 : les images choisies par Claude, pour la seconde fiche seulement (« Le drag »), désignée par son titre
+    m = path.match(/^\/contents\/resultats\/([\w-]+)\/images\.json$/);
+    if (m) { M.imgAsk = (M.imgAsk || 0) + 1; return M.res[m[1]] ? route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:JSON.stringify({v:1, ch:{1:{f:'1.jpg', t:20, n:'Le drag'}}})}) : json({message:'Not Found'}, 404); }
+    m = path.match(/^\/contents\/resultats\/([\w-]+)\/1\.jpg$/);
+    if (m) return route.fulfill({status:200, headers:{...cors, 'content-type':'image/jpeg'}, body:Buffer.alloc(4321, 7)});
     m = path.match(/^\/contents\/resultats\/([\w-]+)\.json$/);
     if (m) return M.res[m[1]] ? route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:JSON.stringify(M.res[m[1]])}) : json({message:'Not Found'}, 404);
     if (path.startsWith('/actions/runs')) return json({workflow_runs:[]});
@@ -69,7 +74,7 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   await p.evaluate(() => go("ecole", null)); await p.waitForTimeout(200);
   const add = async name => { await p.evaluate(() => { closeSheet(); courseAddSheet(); }); await p.waitForTimeout(250);
     await p.locator('input[data-gfile]').setInputFiles({name, mimeType:'video/mp4', buffer:Buffer.alloc(50000, name.length)}); await p.waitForTimeout(400); };
-  M.hold = true; await add('premier.mp4'); await add('second-cours.mp4'); await add('second-cours.mp4');
+  M.hold = true; await add('premier [dQw4w9WgXcQ].mp4'); await add('second-cours.mp4'); await add('second-cours.mp4');
   const Q = await p.evaluate(() => ({cur:gJob()?.name, q:gQueue().map(x => x.name), fst:document.querySelector('#g-fst')?.textContent || ''}));
   if (Q.cur !== 'premier' || JSON.stringify(Q.q) !== '["second-cours"]' || !/déjà en cours d'analyse ou dans la file/.test(Q.fst)) fail('file d\'attente : ' + JSON.stringify(Q));
   await p.evaluate(() => { closeSheet(); go("ecole", "analyse"); }); await p.waitForTimeout(300);
@@ -81,6 +86,16 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   clearInterval(done2);
   const QC = await p.evaluate(() => VIDEOS.filter(v => v.jid).map(v => [v.id, v.by, v.rel?.ecoute, v.ch.length]));
   if (QC.length !== 2 || QC.some(c => c[1] !== 'claude' || c[2] !== 'whisper' || c[3] !== 2)) fail('deux cours publiés par Claude : ' + JSON.stringify(QC));
+  // 2.65 : « Titre [identifiant].mp4 » (raccourci « Pour Tako ») : le titre seul, et le lien YouTube gardé
+  const YT = await p.evaluate(() => VIDEOS.filter(v => v.jid).map(v => [v.yt || '', v.url || '']));
+  if (!YT.some(x => x[0] === 'dQw4w9WgXcQ' && /watch\?v=dQw4w9WgXcQ/.test(x[1])) || !Object.values(M.demandes).some(d => /dQw4w9WgXcQ/.test(d.source || ''))) fail('lien YouTube tiré du nom du fichier : ' + JSON.stringify(YT));
+  // 2.65 : les fiches sont illustrées par défaut ; l'image choisie par Claude arrive dans la bonne fiche, et une seule fois
+  await p.waitForTimeout(800);
+  const IL = await p.evaluate(async () => { const v = VIDEOS.find(v => v.jid), a = await VDB.get(fkey(v, 0), 'cap'), b = await VDB.get(fkey(v, 1), 'cap');
+    return {a:a?.size || 0, b:b?.size || 0, ill:!!P().ill?.[v.id]}; }); IL.dem = Object.values(M.demandes).every(d => d.images === true);
+  console.log('images', JSON.stringify(IL));
+  if (IL.b !== 4321 || IL.a === 4321 || !IL.ill || !IL.dem) fail('image de Claude dans la fiche « Le drag » : ' + JSON.stringify(IL));
+  const ask = M.imgAsk; await p.evaluate(() => capLoad(VIDEOS.find(v => v.jid))); await p.waitForTimeout(300); if (M.imgAsk !== ask) fail('images redemandées à chaque ouverture');
   // Claude pas branché : « Ajouter un cours » le dit ; une analyse en cours s'arrête avec « Brancher Claude », puis reprend
   M.auto = false;
   await add('troisieme.mp4'); await p.waitForFunction(() => gJob()?.req?.cl?.st === 'run', null, {timeout:30000}).catch(() => fail('troisième envoi'));

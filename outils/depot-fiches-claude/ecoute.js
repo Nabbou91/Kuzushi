@@ -1,5 +1,5 @@
 // L'écoute d'une vidéo envoyée par l'app, par Whisper sur GitHub (workflow ecoute.yml).
-//   node ecoute.js prochaine            → id=…, envoi=…, langue=… de la prochaine demande à écouter (rien s'il n'y en a pas)
+//   node ecoute.js prochaine            → id=…, envoi=…, langue=…, images=1 (sauf "images": false) de la prochaine demande à écouter (rien s'il n'y en a pas)
 //   node ecoute.js assemble <id> <dir>  → les morceaux transcrits (dir/morceau-*.json) deviennent les phrases de la demande :
 //      découpées au mot près, mots mal entendus corrigés (LEX_OUIE), termes du lexique entendus (lexFor). Pas de traduction :
 //      Claude traduit lui-même. Rien d'entendu : resultats/<id>.json dit l'erreur à l'app.
@@ -11,7 +11,7 @@ if (cmd === "prochaine") {
   for (const f of fs.readdirSync("demandes").filter(f => f.endsWith(".json")).sort()) {
     const d = lire(path.join("demandes", f)), i = f.replace(/\.json$/, "");
     if (d?.envoi && !d.lignes && !fs.existsSync(`resultats/${i}.json`)) {
-      console.log(`id=${i}\nenvoi=${d.envoi}\nlangue=${String(d.langue || "en").slice(0, 2).toLowerCase()}`); break; } }
+      console.log(`id=${i}\nenvoi=${d.envoi}\nlangue=${String(d.langue || "en").slice(0, 2).toLowerCase()}\nimages=${d.images === false ? "" : "1"}`); break; } }
   process.exit(0);
 }
 if (cmd === "assemble") {
