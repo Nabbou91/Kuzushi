@@ -787,7 +787,7 @@ function peek(on){
 }
 function shell(){
   document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><div id="scroller"><main id="view" class="screen"></main></div>
-  <nav class="tabbar" aria-label="Navigation">${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>
+  <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);
   document.addEventListener("change", onChange);

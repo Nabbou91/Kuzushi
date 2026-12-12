@@ -37,7 +37,7 @@ function render(){
   if ((state.tab === "seances" && /^(videos$|video:|fiche:|import$|analyse$)/.test(state.sub || "")) || (state.tab === "jour" && state.sub === "revision")) { state.tab = "ecole"; if (state.sub === "videos") state.sub = null; }
   const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t;
   if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
-  document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === TAB_OF(t) ? "page" : "false"));
+  document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === TAB_OF(t) ? "page" : "false")); { const bs = [...document.querySelectorAll(".tabbar button")], i = bs.findIndex(b => b.dataset.tab === TAB_OF(t)), tb = document.querySelector(".tabbar"); if (tb) { if (i >= 0) tb.style.setProperty("--ti", i); tb.classList.toggle("tb-none", i < 0); } }
   const nk = t + "/" + (state.sub || ""), pk = render.k; render.k = nk; if (pk === nk) NAV.last = null;
   ({jour:renderJour, seances:renderSeances, ecole:renderEcole, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   /* Vitrine : sur les onglets principaux, un bouton pour contempler le fond. */
@@ -254,7 +254,7 @@ function renderSeances(){
   ${pastBanner()}${typeof progCard === "function" ? progCard() : ""}${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
     <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="tab" data-tab="ecole">${I.ecole}École</button><button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
-    ${k === "mobilite" ? `<div class="chips" style="margin-top:10px">${Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join())).map(([rk, R]) => `<button class="chip" data-act="routine-add" data-k="${rk}">${I.add}${esc(R.name)}</button>`).join("")}</div>` : ""}</section>`; }).join("")}
+    ${k === "mobilite" ? (rl => rl.length ? `<h3 class="sub-h">Routines toutes prêtes</h3><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div>` : "")(Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join()))) : ""}</section>`; }).join("")}
   ${DB.order.length ? `<p class="small" style="margin-top:22px;text-align:center">Glisse une séance vers la gauche pour la supprimer.</p>` : ""}`;
 }
 /* L'ordre d'une journée, avec des flèches pour le changer. */
@@ -554,7 +554,7 @@ function renderNutrition(){ /* 2.50 : l'onglet Corps — poids, calories selon l
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${GOALS[p.goal]}${p.goal === "masse" || p.goal === "seche" ? " · " + f1(num(p.rate) || .5).replace(",0", "") + " kg par semaine" : ""}</div><h1>Corps</h1></div></header>
   <section class="sec"><h2>Poids</h2><div class="card wcard">
     ${corpsWeightHead(st)}
-    <div class="wtop" style="margin-top:4px"><label class="wval"><input id="wIn" inputmode="decimal" value="${esc(f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70))}" style="--len:${esc(f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70)).length};font-size:30px" aria-label="Poids ce matin en kg"><span class="u">kg</span></label>${p.goalW ? `<p class="wtr"><b>${f1(num(p.goalW))} kg</b><span>objectif</span></p>` : ""}</div>
+    <div class="wlab">Ce matin</div><div class="wtop" style="margin-top:0"><label class="wval"><input id="wIn" inputmode="decimal" value="${esc(f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70))}" style="--len:${esc(f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70)).length};font-size:30px" aria-label="Poids ce matin en kg"><span class="u">kg</span></label>${p.goalW ? `<p class="wtr"><b>${f1(num(p.goalW))} kg</b><span>objectif</span></p>` : ""}</div>
     <div class="wrow"><button data-act="w-step" data-d="-0.1" aria-label="Moins 100 g">${I.minus}</button><button data-act="w-step" data-d="0.1" aria-label="Plus 100 g">${I.add}</button><button class="btn wsave${p.weights?.[today()] != null ? " sec" : ""}" data-act="w-save" aria-label="${p.weights?.[today()] != null ? "Mettre à jour la pesée" : "Noter la pesée du jour"}">${p.weights?.[today()] != null ? I.check + "Notée" : "Noter"}</button></div>
     ${weightChart(chartW())}
     <p class="small" style="${st.tone ? "color:var(--warn-ink)" : ""}">${esc(st.msg)}</p>
@@ -567,7 +567,7 @@ function renderNutrition(){ /* 2.50 : l'onglet Corps — poids, calories selon l
   ${eatCard()}
   ${formeCard()}
   ${measCard()}
-  <section class="sec"><h2>Ta semaine</h2><div class="card"><div class="kv">${ORDER.map(d => `<div><span>${DAYN[d]}${d === dow ? " · aujourd'hui" : ""}</span><b>${n0(kcalFor(d))} kcal</b></div>`).join("")}</div></div></section>
+  <section class="sec"><h2>Ta semaine</h2><div class="card"><div class="kv">${ORDER.map(d => `<div${d === dow ? ' class="on"' : ""}><span>${DAYN[d]}${d === dow ? " · aujourd'hui" : ""}</span><b>${n0(kcalFor(d))} kcal</b></div>`).join("")}</div></div></section>
   <details class="sec cmore" data-k="repas"${state.cmore?.repas ? " open" : ""}><summary><h2>Tes repas</h2><span class="small">Ta journée en assiettes, jour par jour</span></summary>${mealsCard()}</details>
   <details class="sec cmore" data-k="calc"${state.cmore?.calc ? " open" : ""}><summary><h2>Le calcul et les réglages</h2><span class="small">Objectif, rythme, calories fixes</span></summary>
 <section class="sec"><h3 class="h3" style="margin-bottom:8px">Le calcul</h3><div class="card">
@@ -593,7 +593,7 @@ function formeCard(){
   const avg = (a, n = 7) => { const L = a.filter(x => x[0] > addDays(today(), -n)).map(x => x[1]); return L.length ? L.reduce((x, y) => x + y, 0) / L.length : null; };
   const fr = avg(R), sl = avg(Sl), pains = typeof activePains === "function" ? activePains().length : 0;
   return `<section class="sec"><div class="h2row"><h2>Forme</h2><button class="tbtn" data-act="go" data-tab="profil" data-sub="corps">Douleurs</button></div><div class="card">
-    <div class="tiles" style="margin-top:0"><div class="tile"><span>Forme, 7 jours</span><b>${fr != null ? f1(fr) : "–"}<small> / 5</small></b></div><div class="tile"><span>Sommeil, 7 jours</span><b>${sl != null ? esc(hh(sl)) : "–"}</b></div><div class="tile"><span>Douleurs</span><b style="${pains ? "color:var(--warn)" : ""}">${pains}</b></div></div>
+    <div class="tiles" style="margin-top:0"><div class="tile"><span>Forme · 7 j</span><b>${fr != null ? f1(fr) : "–"}<small> / 5</small></b></div><div class="tile"><span>Sommeil · 7 j</span><b>${sl != null ? esc(hh(sl)) : "–"}</b></div><div class="tile"><span>Douleurs</span><b style="${pains ? "color:var(--warn)" : ""}">${pains}</b></div></div>
     ${R.length >= 2 ? lineSeries(R, chartW(), "var(--verm)") : `<p class="small" style="margin-top:12px">La courbe de ta forme apparaît après deux bilans du matin.</p>`}
     <p class="small">Ta forme vient du bilan du matin (sommeil et forme ressentie). Yagura s'en sert pour régler tes séances.</p></div></section>`;
 }
