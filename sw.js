@@ -1,6 +1,6 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.62.1";
+const VERSION = "2.63.0";
 const CACHE = "kuzushi-" + VERSION;
 const ASSETS = [
   "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "cours.js", "analyse.js", "edition.js", "quiz.js", "screens.js", "app.js", "native.js", "manifest.webmanifest",
@@ -27,6 +27,11 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (req.mode === "navigate") return;
+  /* Les estampes des fonds ne changent jamais : gardées dans leur propre cache, qui survit aux mises à jour */
+  if (url.pathname.includes("/fonds/")) {
+    e.respondWith(caches.open("tako-fonds").then(c => c.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
   e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => {
     if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
