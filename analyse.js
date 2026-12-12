@@ -141,7 +141,7 @@ async function gPublish(){
     ...(side ? {n:`${J.draft.n || old.n} (nouvelle analyse)`.slice(0, 120), side:J.reid} : old ? {was:[...(old.was || []), old.jid].filter(Boolean)} : {})};
   await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
   gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
-  gSave(null); courseSave(c, side ? undefined : old || VIDEOS.find(v => v.id === c.id)); ghIllus(c);
+  gSave(null); courseSave(c, side ? undefined : old || VIDEOS.find(v => v.id === c.id)); ghIllus(c).finally(() => typeof bibSweep === "function" && bibSweep());
   if (state.tab === "ecole" && state.sub === "analyse") go("ecole", "video:" + c.id);
   toast(side ? `La nouvelle analyse a ${c.ch.length} fiches, le cours actuel en a ${old.ch.length} : il est gardé tel quel, et la nouvelle version est publiée à côté.` : `${c.ch.length} fiches prêtes : tu peux réviser.`, "Voir", () => go("ecole", "video:" + c.id), side ? 10000 : 7000);
   gQueueNext();
@@ -285,7 +285,7 @@ async function clImport(jid){
       ...(base && !side ? {was:[...(base.was || []), base.jid].filter(Boolean), ...(base.added ? {added:base.added} : {})} : {})};
     if (side && !yt) { (P().valias ||= {})[id] = base.id; persist(); }
     if (tr.length) await VDB.put(id, {rap:{lignes:tr.map(({id, ens, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
-    courseSave(c, base && !side ? base : undefined); ghIllus(c); if (Array.isArray(clState.list)) clState.list = clState.list.map(x => x.id === jid ? {...x, in:true} : x);
+    courseSave(c, base && !side ? base : undefined); ghIllus(c).finally(() => typeof bibSweep === "function" && bibSweep()); if (Array.isArray(clState.list)) clState.list = clState.list.map(x => x.id === jid ? {...x, in:true} : x);
     toast(side ? `${c.ch.length} fiches ajoutées à côté de « ${base.n} », qui en a plus, avec sa vidéo.` : base ? `« ${base.n} » est remplacé par ces ${c.ch.length} fiches ; tes notes et révisions suivent.` : `${c.ch.length} fiches ajoutées.`, "Voir", () => go("ecole", "video:" + id), 9000);
   } catch (e) { toast(e.message); }
   finally { clState.imp = null; render(); }

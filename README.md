@@ -46,6 +46,12 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.67.0 — Une seule bibliothèque, déjà là pour tout le monde ; tes cours y vont tout seuls.**
+  - Plus rien à créer ni de lien d'invitation à coller : en ouvrant École › Bibliothèque, chacun voit les cours de tous ceux qui utilisent Tako, et prend ceux qu'il veut.
+  - Les cours faits sur ton téléphone partent tout seuls dans la bibliothèque, avec leurs images, et repartent quand ils changent (fiches corrigées, images arrivées, cours refait). Un interrupteur sur la page du cours, et dans la Bibliothèque, le retire ; il ne repart plus tant que tu ne le remets pas.
+  - Si ta clé GitHub ne peut pas écrire dans la bibliothèque, l'écran le dit et explique où l'ajouter.
+  - Le code de la bibliothèque est maintenant dans l'app : le chiffrement cache les cours aux moteurs de recherche, mais quelqu'un qui fouille le code de Tako peut les lire.
+
 - **2.66.1 — « Retour » plus facile à toucher, raccourci réparé.**
   - Quand la page est un peu descendue, le bouton « Retour » passait à moitié sous la barre d'état, une zone que l'iPhone garde pour lui : il devenait presque intouchable. Le bouton flottant apparaît maintenant dès qu'il n'est plus entièrement visible, et les deux ont une zone de toucher plus grande. C'est le même bouton sur toutes les pages.
   - Raccourci « Pour Tako » : le lien doit être entre guillemets dans l'action a-Shell (les liens YouTube contiennent « & », que a-Shell coupe). L'installation échoue clairement si le script n'est pas trouvé, au lieu d'enregistrer une page d'erreur.
