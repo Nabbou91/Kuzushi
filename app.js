@@ -34,7 +34,7 @@ function watchBlock(target, w){
   const tiles = w ? [["Durée", w.min != null ? `${w.min}<small> min</small>` : null],["FC moy.", w.avg ? `${w.avg}<small> bpm</small>` : null],["FC max", w.max ? `${w.max}<small> bpm</small>` : null],["Calories", w.kcal != null ? `${w.kcal}<small> kcal</small>` : null]].filter(x => x[1]) : [];
   return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Apple Watch</h3>${w ? `<span class="small">${esc(w.start ? w.start + " → " + w.end : "")}</span>` : ""}</div>
   ${w ? `<div class="tiles" style="grid-template-columns:repeat(${tiles.length > 3 ? 2 : tiles.length},minmax(0,1fr))">${tiles.map(([a, b]) => `<div class="tile"><span>${a}</span><b>${b}</b></div>`).join("")}</div>${hrChart(w, W)}${w.zones ? `<p class="small">Minutes par zone : Z1 ${w.zones[0]} · Z2 ${w.zones[1]} · Z3 ${w.zones[2]} · Z4 ${w.zones[3]} · Z5 ${w.zones[4]}</p>` : ""}`
-    : `<p class="small">Après la séance : lance ton raccourci « Kuzushi » sur l'iPhone, puis touche ce bouton. Le réglage est dans Profil → Apple Watch.</p>`}
+    : `<p class="small">Après la séance : lance ton raccourci « Tako » sur l'iPhone, puis touche ce bouton. Le réglage est dans Profil → Apple Watch.</p>`}
   <div class="row mt"><button class="btn sm sec" data-act="watch" data-target="${target}">${I.watch}${w ? "Réimporter" : "Importer la séance"}</button></div></div>`;
 }
 async function importWatch(target){
@@ -42,7 +42,7 @@ async function importWatch(target){
   try { txt = await navigator.clipboard.readText(); } catch {}
   const w = txt ? parseShortcut(txt) : null;
   if (w) return storeWatch(target, w);
-  openSheet(`<h2>Coller les données</h2><p class="small">Lance le raccourci « Kuzushi », reviens ici, appuie dans la zone puis « Coller ».</p><textarea id="wpaste" placeholder="Appuie ici, puis Coller"></textarea><div class="row mt"><button class="btn block" data-act="watch-go" data-target="${target}">Importer</button></div><p class="small" id="wmsg"></p>`);
+  openSheet(`<h2>Coller les données</h2><p class="small">Lance le raccourci « Tako », reviens ici, appuie dans la zone puis « Coller ».</p><textarea id="wpaste" placeholder="Appuie ici, puis Coller"></textarea><div class="row mt"><button class="btn block" data-act="watch-go" data-target="${target}">Importer</button></div><p class="small" id="wmsg"></p>`);
 }
 function storeWatch(target, w){
   const date = target.slice(0, 10), kind = target.slice(11), s = S(kind);
@@ -437,7 +437,6 @@ function onClick(e){
   if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "aucun" ? "Fond par défaut." : "Fond appliqué."); return; }
   if (a === "bg-img") { $("#bgIn")?.click(); return; }
   if (a === "bg-motion") { const p = bgPrefs(); bgSave({...p, motion:v}); setPressed(b); if (v === "parallaxe") bgTilt().then(ok => { if (!ok) toast("Parallaxe indisponible : autorise les mouvements du téléphone."); }); return; }
-  if (a === "bg-fx") { bgSave({...bgPrefs(), fx:v}); setPressed(b); bgMount(); return; }
   if (a === "bg-veil") { bgSave({...bgPrefs(), veil:v}); setPressed(b); applyTone(); return; }
   if (a === "bg-vit") { bgSave({...bgPrefs(), vit:v}); setPressed(b); applyTone(); return; }
   if (a === "peek") { peek(true); return; }
@@ -522,7 +521,6 @@ function onClick(e){
     case "fk-rm": closeSheet(); ficheRemove(k, +v); break;
     case "rv-show": case "rv-grade": revAct(a, v); break;
     case "rev-again": state.qz = null; go("ecole", "revision"); break;
-    case "troph": { const t = TROPHS.find(x => x[0] === k), g = trophGot()[k]; if (t) toast(g ? `« ${t[1]} » : ${t[2]}. Gagné le ${fmtDate(g, {day:"numeric", month:"long"})}.` : `À gagner : ${t[2]}.`); break; }
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;
     case "fk-know": vkSet(k, {know:+v}); render(); break;
@@ -678,7 +676,7 @@ function onClick(e){
     case "ck": { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (b.dataset.f === "sleepH") { delete c.sleepSrc; delete c.sleepReal; } if (ckDone(c)) { state.ckEdit = false; if (!was) { SFX.chime(); if (typeof nRemind === "function") nRemind(); } } persist(); render(); break; }
     case "hk-connect": hkConnect(); break;
     case "hk-sync": toast("Lecture de Santé…"); hkSync(true).then(() => toast("Santé à jour.")); break;
-    case "nbackup": nBackup(true).then(ok => toast(ok ? "Sauvegardé dans Fichiers → Sur mon iPhone → Kuzushi." : "Sauvegarde impossible.")); break;
+    case "nbackup": nBackup(true).then(ok => toast(ok ? "Sauvegardé dans Fichiers → Sur mon iPhone → Tako." : "Sauvegarde impossible.")); break;
     case "ck-edit": state.ckEdit = true; render(); break;
     case "pain-new": painSheet(null); break;
     case "pain-edit": painSheet((DB.pains || []).find(p => p.id === k)); break;

@@ -16,20 +16,20 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // rien d'étudié : pas de carte
   if (await p.locator('.rv-card').count()) fail('carte sans fiche étudiée');
   // ouvrir une fiche ne suffit pas : ni « en cours », ni en révision, ni dans « Fiches étudiées »
-  await p.evaluate(() => go("seances", "fiche:olivarez-outside:5")); await p.waitForTimeout(300);
-  const op = await p.evaluate(() => { const k = fkey(vidOf('olivarez-outside'), 5); return {st:vkStatus(k), d:revQueue(addDays(today(), 1)).length, pool:qzPool('etudiees').length}; });
+  await p.evaluate(() => go("seances", "fiche:olivarez-outside:13")); await p.waitForTimeout(300);
+  const op = await p.evaluate(() => { const k = fkey(vidOf('olivarez-outside'), 13); return {st:vkStatus(k), d:revQueue(addDays(today(), 1)).length, pool:qzPool('etudiees').length}; });
   if (op.st !== 'apprendre' || op.d || op.pool) fail('fiche seulement ouverte comptée comme étudiée ' + JSON.stringify(op));
   // la travailler (statut « En cours ») : elle revient demain, pas aujourd'hui
-  await p.evaluate(() => vkSetStatus(fkey(vidOf('olivarez-outside'), 5), 'cours'));
+  await p.evaluate(() => vkSetStatus(fkey(vidOf('olivarez-outside'), 13), 'cours'));
   if (await p.evaluate(() => revQueue().length) !== 0) fail('fiche du jour déjà en révision');
   if (await p.evaluate(() => revQueue(addDays(today(), 1)).length) !== 1) fail('fiche travaillée absente demain');
   // trois fiches travaillées hier, une à retravailler
-  await p.evaluate(() => { const v = vidOf('olivarez-outside'); [0, 1, 2].forEach(i => vkSet(fkey(v, i), {seen:addDays(today(), -1), stAt:addDays(today(), -1), st:'cours'})); vkSet(fkey(v, 2), {st:'retravailler'}); });
+  await p.evaluate(() => { const v = vidOf('olivarez-outside'); [7, 15, 24].forEach(i => vkSet(fkey(v, i), {seen:addDays(today(), -1), stAt:addDays(today(), -1), st:'cours'})); vkSet(fkey(v, 24), {st:'retravailler'}); });
   await p.evaluate(() => go("jour", null)); await p.waitForTimeout(400);
   const card = await p.textContent('.rv-mini'); console.log('carte', card.replace(/\s+/g, ' ').trim()); if (!/3 fiches à revoir/.test(card)) fail('carte du jour');
   await shot({path:OUT + '0-carte.png'}, '.rv-mini');
   await p.click('.rv-mini'); await p.waitForSelector('.qz-q'); await p.waitForTimeout(200); await ov('question');
-  const R0 = await p.evaluate(() => ({first:state.qz.items[0].k === fkey(vidOf('olivarez-outside'), 2), n:state.qz.items.length, types:state.qz.items.map(q => q.type), recall:!!document.querySelector('[data-act="rv-show"]')}));
+  const R0 = await p.evaluate(() => ({first:state.qz.items[0].k === fkey(vidOf('olivarez-outside'), 24), n:state.qz.items.length, types:state.qz.items.map(q => q.type), recall:!!document.querySelector('[data-act="rv-show"]')}));
   console.log('révision', JSON.stringify(R0));
   if (!R0.first) fail('fiche à retravailler pas en premier'); if (R0.n !== 4) fail('3 fiches dues + 1 fiche étudiée pour compléter (2.52) : ' + R0.n); if (R0.recall) fail('encore « réponds de tête »');
   await shot({path:OUT + '1-question.png'});
@@ -53,7 +53,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.evaluate(() => { const k = state.qz.items[2].k; revGrade(k, 2); revGrade(k, 2); }); const iv = await p.evaluate(() => vk(state.qz.items[2].k).sr.iv);
   if (iv !== 10) fail('allongement de l\'intervalle : ' + iv);
   // la fiche montre sa mémorisation
-  await p.evaluate(() => go("seances", "fiche:olivarez-outside:1")); await p.waitForTimeout(300);
+  await p.evaluate(() => go("seances", "fiche:olivarez-outside:15")); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('details.fk-more').open = true); const mem = await p.locator('.fk-dim').nth(1).textContent(); console.log('mémorisation', mem.replace(/\s+/g, ' ').trim()); if (!/Fragile|En place|Solide/.test(mem)) fail('mémorisation sur la fiche');
   // série : semaines, pas jours
   if (await p.evaluate(() => revWeeks()) !== 1) fail('série de semaines');

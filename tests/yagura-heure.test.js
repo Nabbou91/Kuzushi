@@ -8,7 +8,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); localStorage.setItem('kuzushi.bg', JSON.stringify({id:'yagura'})); }`);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
-  const k = await p.evaluate(() => typeof BGK !== 'undefined' ? BGK : null); if (k !== 'kuzushi.bg') await p.evaluate(k => { localStorage.setItem(k, JSON.stringify({id:'yagura'})); bgMount(); }, k);
+  const k = await p.evaluate(() => typeof BGK !== 'undefined' ? BGK : null); await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(800);
   // phases du soleil : décembre à Paris
   const ph = await p.evaluate(() => [[2, 0], [8, 15], [13, 0], [17, 0], [22, 0]].map(([h, m]) => { const d = new Date(2026, 11, 9, h, m); const e = sunAlt(d); return `${h}h${m || ''} ${e.toFixed(1)}°`; }));
   console.log('soleil', ph.join(' | '));

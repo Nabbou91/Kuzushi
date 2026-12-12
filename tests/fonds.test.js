@@ -1,4 +1,4 @@
-// Fonds animés : choix d'une scène, image perso, lisibilité
+// Fonds animés (2.59, WebGL) : chaque scène se dessine et bouge, image perso, lisibilité, ralenti pendant la salle
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-F';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -11,16 +11,19 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.waitForTimeout(400);
   await p.screenshot({path:OUT + '0-choix.png', fullPage:true}); await ov('choix');
-  const ids = await p.evaluate(() => Object.keys(SCENES));
+  const ids = await p.evaluate(() => Object.keys(BGS)); if (ids.length < 6) errs.push('scènes : ' + ids.join(' '));
   for (const id of ids) {
     await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.click(`[data-act="bg-set"][data-v="${id}"]`);
     await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(1600); await p.screenshot({path:OUT + '1-' + id + '.png'});
+    /* la scène est dessinée (pas un aplat) et bouge */
+    const px = () => p.evaluate(() => { const d = bgPix(0, 1); let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; s += v; s2 += v * v; n++; } return {sd:Math.sqrt(s2 / n - (s / n) ** 2), sig:Array.from(d.slice(0, 400)).join()}; });
+    const a = await px(); await p.waitForTimeout(700); const b2 = await px();
+    if (!(await p.evaluate(() => !!BGX.gl)) || a.sd < 3 || a.sig === b2.sig) errs.push(`scène ${id} : ${JSON.stringify({gl:await p.evaluate(() => !!BGX.gl), sd:a.sd, bouge:a.sig !== b2.sig})}`);
   }
   console.log('scenes ok:', ids.length, '| tone', await p.evaluate(() => document.body.className));
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]');
   await p.setInputFiles('#bgIn', __dirname + '/fond-test.jpg'); await p.waitForTimeout(800);
-  await p.click('[data-act="bg-fx"][data-v="etoiles"]'); await p.waitForTimeout(300);
-  console.log('image set:', await p.evaluate(() => bgPrefs().id + ' ' + Math.round(bgPrefs().img.length / 1024) + ' Ko ' + bgPrefs().fx));
+  console.log('image set:', await p.evaluate(() => bgPrefs().id + ' ' + Math.round(bgPrefs().img.length / 1024) + ' Ko'));
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(1500); await p.screenshot({path:OUT + '2-image.png'});
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
   console.log('focus:', await p.evaluate(() => document.body.classList.contains('bg-focus') && BGX.slow));

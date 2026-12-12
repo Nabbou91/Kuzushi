@@ -16,7 +16,9 @@ function vSync(){
   for (let i = VIDEOS.length - 1; i >= 0; i--) if (VIDEOS[i].local) { const o = orig[VIDEOS[i].id]; if (o) VIDEOS[i] = o; else VIDEOS.splice(i, 1); }
   myCourses().forEach(c => { const i = VIDEOS.findIndex(v => v.id === c.id), x = {...c, local:true};
     if (i >= 0) { if (!VIDEOS[i].local) orig[c.id] = VIDEOS[i]; x.over = !!orig[c.id]; VIDEOS[i] = x; } else VIDEOS.push(x); });
-  const hide = new Set(P().vhide || []); for (let i = VIDEOS.length - 1; i >= 0; i--) if (hide.has(VIDEOS[i].id)) { gone[VIDEOS[i].id] = VIDEOS[i].local ? orig[VIDEOS[i].id] || VIDEOS[i] : VIDEOS[i]; VIDEOS.splice(i, 1); }
+  /* 2.59 : un cours livré avec l'app n'apparaît pas en double quand tu as ta propre version écoutée par Whisper de la même vidéo */
+  const mine = myCourses().filter(c => c.rel?.ecoute === "whisper" && !c.side), same = (v, c) => c.id !== v.id && (v.bv && c.bv === v.bv || v.yt && c.yt === v.yt || c.src === "file" && v.dur && Math.abs((c.dur || 0) - v.dur) <= 3);
+  const hide = new Set([...(P().vhide || []), ...VIDEOS.filter(v => !v.local && mine.some(c => same(v, c))).map(v => v.id)]); for (let i = VIDEOS.length - 1; i >= 0; i--) if (hide.has(VIDEOS[i].id)) { gone[VIDEOS[i].id] = VIDEOS[i].local ? orig[VIDEOS[i].id] || VIDEOS[i] : VIDEOS[i]; VIDEOS.splice(i, 1); }
   vSnap();
 }
 /* Cours livrés avec l'app : quand une mise à jour en change les fiches (meilleures fiches pour tout le monde), la progression
@@ -48,7 +50,7 @@ function ficheMigrate(a, b){
 /* Lecture d'un fichier de fiches : contrôle de forme, rien n'est deviné. Renvoie {course} ou {err}. */
 function courseParse(txt){
   let o; try { o = JSON.parse(String(txt).replace(/^﻿/, "").replace(/^```(json)?\s*|\s*```\s*$/g, "")); } catch { return {err:"Ce n'est pas un fichier de fiches lisible (JSON invalide)."}; }
-  if (o && o.kuzushi !== "cours") return {err:"Ce fichier n'est pas un cours Kuzushi (il manque \"kuzushi\": \"cours\")."};
+  if (o && o.kuzushi !== "cours") return {err:"Ce fichier n'est pas un cours Tako (il manque \"kuzushi\": \"cours\")."};
   const str = (x, n = 300) => typeof x === "string" ? x.trim().slice(0, n) : "", sec = x => Number.isFinite(+x) && +x >= 0 ? Math.round(+x) : null;
   const SRC = x => { x = String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return x.startsWith("vu") ? "vu" : x.startsWith("ded") ? "deduit" : null; };
   const pairs = a => (Array.isArray(a) ? a : []).map(z => { const p = Array.isArray(z) ? [str(z[0]), sec(z[1]), SRC(z[2])] : z && typeof z === "object" ? [str(z.texte ?? z.text), sec(z.seconde ?? z.s), SRC(z.source ?? z.src)] : [str(z), null, null]; if (!p[2]) p.length = 2; return p; }).filter(z => z[0]);

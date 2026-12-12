@@ -46,7 +46,6 @@ function render(){
   if (pk && pk !== nk) navFx(pk, nk);
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
-  if (typeof trophCheck === "function" && !state.sub && ["jour", "profil"].includes(t)) setTimeout(() => { if (!state.sub && !$("#scrim") && ["jour", "profil"].includes(state.tab)) trophCheck(); }, 600);
   if (typeof wakeSync === "function") wakeSync();
   if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
@@ -196,7 +195,7 @@ function jrRow(s){
 }
 /* 2.50 : en tête d'Aujourd'hui, la tour Yagura de nuit, recadrée sur ses toits. */
 function jrArt(){
-  const cv = document.querySelector("canvas.jr-art"); if (!cv || typeof ygShot !== "function" || typeof SCENES === "undefined") return;
+  const cv = document.querySelector("canvas.jr-art"); if (!cv || typeof ygShot !== "function" || typeof TOUR === "undefined") return;
   const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H || cv.dataset.p === W + "x" + H) return;
   const d = Math.min(3, devicePixelRatio || 1), sh = ygShot(), {k, wy} = sh.geo, sw = 390, sH = sw * H / W, safe = Math.max(0, H - 214);
   const y0 = clamp(wy - 405 * k - (safe + 18) * sw / W, 0, 844 - sH);
@@ -665,7 +664,6 @@ function renderProfil(){
   if (!s) {
     const pb = ["jour", "seances", "ecole", "nutrition"].includes(state.profBack) ? state.profBack : "jour";
     view().innerHTML = backTo(pb, {jour:"Aujourd'hui", seances:"Entraînement", ecole:"École", nutrition:"Corps"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Tako ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div></header>
-    ${typeof vitrineCard === "function" ? vitrineCard() : ""}
     <h2 class="pgrp">Toi et ton entraînement</h2>
     <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("comp", "corps")}</div>
@@ -728,7 +726,7 @@ function renderProfil(){
     view().innerHTML = B + H("Apple Watch", "Une app web ne peut pas lire Santé directement. Un raccourci iPhone le fait à sa place et copie ta séance.") + `
       <div class="card"><b>Pendant la séance</b><p class="small">Lance un entraînement sur la montre : « Musculation traditionnelle » à la salle, « Vélo d'intérieur », « Rameur » ou « Course » au cardio. Pas de montre au tapis : elle est interdite en JJB et en grappling, pour toi comme pour ton partenaire. La fréquence cardiaque est alors mesurée toutes les quelques secondes.</p></div>
       <section class="sec"><h2>Créer le raccourci (une fois)</h2><div class="card"><ol class="steps">
-        <li>App <b>Raccourcis</b> → <b>+</b>. Nomme-le <b>Kuzushi</b>.</li>
+        <li>App <b>Raccourcis</b> → <b>+</b>. Nomme-le <b>Tako</b>.</li>
         <li>Ajoute <b>Ajuster la date</b> : <b>Soustraire 3 heures</b> de <b>Date actuelle</b>.</li>
         <li>Ajoute <b>Rechercher des échantillons de santé</b> : type <b>Fréquence cardiaque</b>, Date de début <b>est entre</b> Date ajustée et Date actuelle (appui long sur la case pour choisir la variable), tri par <b>Date de début</b>, ordre chronologique croissant, sans limite.</li>
         <li>Ajoute <b>Répéter avec chacun</b>. Dedans : <b>Formater la date</b> (Élément répété → Date de début, format <b>ISO 8601</b>, avec l'heure), puis <b>Texte</b> : Date formatée, un point-virgule, Élément répété → <b>Valeur</b>.</li>
@@ -759,22 +757,22 @@ function renderProfil(){
       ${compHistCard()}`;
   }
   else if (s === "fond") {
-    const bp = bgPrefs(), cats = ["Légendes", "Japon", "Nature"];
+    const bp = bgPrefs();
     const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="180" height="320"></canvas>`}<b>${esc(n)}</b></button>`;
-    view().innerHTML = B + H("Fond d'écran", "Des scènes animées, dessinées pour Tako, ou ta propre image, visibles sur tout l'écran. Elles ralentissent pendant une séance de salle.") + `
+    view().innerHTML = B + H("Fond d'écran", "Des scènes vivantes, calculées en direct par ton téléphone : elles bougent sans cesse et ne se répètent jamais. Ou ta propre image. Elles ralentissent pendant une séance de salle.") + `
       ${document.body.classList.contains("bg-on") ? `<button class="btn block sec" style="margin-bottom:14px" data-act="peek">${I.eye || ""}Contempler le fond</button>` : ""}
       <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
-      ${cats.map(c => `<section class="sec"><h2>${c}</h2><div class="bgg">${Object.entries(SCENES).filter(([, v]) => v.cat === c).map(([k, v]) => tile(k, v.n)).join("")}</div></section>`).join("")}
+      <section class="sec"><h2>Scènes animées</h2><div class="bgg">${Object.entries(BGS).map(([k, v]) => tile(k, v.n)).join("")}</div></section>
       <section class="sec"><h2>Ton image</h2><div class="card">
         <p style="margin:0">Choisis une image de ta photothèque. Elle reste sur ce téléphone : rien n'est envoyé ni publié.</p>
         ${bp.img ? `<button class="bgt wide" data-act="bg-set" data-v="image" aria-pressed="${bp.id === "image"}"><img src="${bp.img}" alt=""><b>Mon image</b></button>` : ""}
         <button class="btn sm${bp.img ? " sec" : ""} block" style="margin-top:12px" data-act="bg-img">${I.upload}${bp.img ? "Changer d'image" : "Choisir une image"}</button><input type="file" id="bgIn" accept="image/*" hidden>
         ${bp.img ? `<div class="field" style="margin-top:14px"><label>Mouvement</label>${seg("bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Parallaxe"],["fixe","Fixe"]])}</div>
-        <div class="field" style="margin-top:12px"><label>Effet par-dessus</label><div class="chips">${Object.entries(FX).map(([k, f]) => `<button class="chip" data-act="bg-fx" data-v="${k}" aria-pressed="${(bp.fx || "aucun") === k}">${f.n}</button>`).join("")}</div></div>` : ""}
+` : ""}
       </div></section>
       <section class="sec"><h2>Cartes en verre</h2><div class="card"><div class="field"><label>Transparence</label>${seg("bg-veil", bp.veil || "moyen", [["leger","Très transparentes"],["moyen","Équilibré"],["fort","Plus opaques"]])}</div><p class="small">Le fond reste visible sur tout l'écran, à travers les cartes. Les couleurs de l'app suivent la scène : claires sur une scène de jour, sombres sur une scène de nuit.</p></div></section>
       <section class="sec"><h2>Place pour le fond</h2><div class="card"><div class="field"><label>En haut des onglets</label>${seg("bg-vit", bp.vit || "grande", [["grande","Grande"],["moyenne","Moyenne"],["aucune","Aucune"]])}</div><p class="small">Les cartes commencent plus bas : la scène se voit en entier au-dessus, et défile sous les cartes quand tu descends. Le bouton en forme d'œil, en haut de chaque onglet, cache l'app pour contempler le fond ; touche l'écran pour revenir.</p></div></section>`;
-    requestAnimationFrame(() => view().querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} }));
+    requestAnimationFrame(() => bgThumbs(view()));
   }
   else if (s === "rappels" && NATIVE) { view().innerHTML = B + H("Rappels", "Peu de notifications, au bon moment. Chacune se coupe ici.") + nNotifCard(); }
   else if (s === "rappels") {

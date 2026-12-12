@@ -429,7 +429,7 @@ function ygBody(mus){
 function ygShot(){
   if (ygShot.c) return ygShot.c;
   const W = 390, H = 844, d = 2, cv = document.createElement("canvas"); cv.width = W * d; cv.height = H * d;
-  const s = stage(cv, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); const sc = SCENES.yagura; sc.init(s); sc.draw(s, 8, .05); sc.draw(s, 8.05, .05);
+  const s = stage(cv, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); const sc = TOUR; sc.init(s); sc.draw(s, 8, .05); sc.draw(s, 8.05, .05);
   return (ygShot.c = {cv, geo:sc.geo(W, H)});
 }
 function ygThumbs(){
@@ -442,12 +442,12 @@ function ygHero(){
   if (!ph) { if (typeof BGX !== "undefined") BGX.hold = false; return; }
   const box = ph.parentElement, W = box.clientWidth, H = box.clientHeight;
   if (R.cv && R.W === W && R.H === H) { ph.replaceWith(R.cv); }
-  else { const d = Math.min(2, devicePixelRatio || 1); ph.width = W * d; ph.height = H * d; const s = stage(ph, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); SCENES.yagura.init(s); Object.assign(R, {cv:ph, s, W, H, t:6}); }
+  else { const d = Math.min(2, devicePixelRatio || 1); ph.width = W * d; ph.height = H * d; const s = stage(ph, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); TOUR.init(s); Object.assign(R, {cv:ph, s, W, H, t:6}); }
   if (typeof BGX !== "undefined") BGX.hold = true;
   if (R.alive) return; R.alive = true; let last = 0;
   const loop = now => { if (!document.contains(R.cv)) { R.alive = false; if (typeof BGX !== "undefined") BGX.hold = false; return; } requestAnimationFrame(loop);
     if (document.hidden || now - last < 32) return; const dt = last ? Math.min(.08, (now - last) / 1000) : .03; last = now; R.t += dt;
-    if (calmBg()) { if (!R.still) { SCENES.yagura.draw(R.s, 12, 0); R.still = true; } return; } SCENES.yagura.draw(R.s, R.t, dt); };
+    if (calmBg()) { if (!R.still) { TOUR.draw(R.s, 12, 0); R.still = true; } return; } TOUR.draw(R.s, R.t, dt); };
   requestAnimationFrame(loop);
 }
 function ygAfter(){ document.body.dataset.yg = state.tab === "jour" && state.sub === "yagura" ? "1" : ""; ygThumbs(); ygHero(); ygNotify(); }

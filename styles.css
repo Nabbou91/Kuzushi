@@ -1422,21 +1422,6 @@ body.bg-on :is(.screen>.small,.screen>p.small,.vch+.small){text-shadow:0 1px 8px
 .rv-mini{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;text-align:left;color:var(--ink);cursor:pointer;border-radius:20px;box-shadow:var(--sh)}
 .rv-mini b{display:block;font:600 16px var(--t);margin-top:2px}.rv-mini svg{width:18px;height:18px;color:var(--ink3);flex:none}
 
-/* ---------- 2.53 · vitrine du profil : rang et trophées ---------- */
-.pv{margin-top:4px;padding:18px;border-radius:22px;background:linear-gradient(150deg,var(--nuit2),var(--nuit) 65%);color:#fff;box-shadow:0 18px 40px -18px rgba(18,24,52,.7)}
-.pv-top{display:flex;align-items:center;gap:14px}
-.pv-av{width:64px;height:64px;flex:none;border-radius:50%;box-shadow:0 0 0 2px rgba(240,197,107,.6)}
-.pv-jp{display:block;font:600 12px var(--t);color:var(--or2)}
-.pv-name{display:block;font:800 30px/1 var(--h);font-stretch:80%;margin-top:3px}
-.pv-rank{display:block;font-size:13px;color:rgba(255,255,255,.7);margin-top:4px}
-.pv-next{margin-top:14px}.pv-next .ec-p{background:rgba(255,255,255,.14)}.pv-next .ec-p i{background:linear-gradient(90deg,var(--or),var(--or2))}
-.pv-next small{display:block;margin-top:6px;font-size:12px;color:rgba(255,255,255,.6)}
-.pv .small{color:rgba(255,255,255,.7)}
-.pv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px;margin-top:16px}
-.pv-t{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:0;color:rgba(255,255,255,.4);cursor:pointer;font:600 11px/1.2 var(--t);text-align:center}
-.pv-t i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:600 20px var(--mincho,serif);font-style:normal;border:1.5px dashed rgba(255,255,255,.22)}
-.pv-t.on{color:#fff}
-.pv-t.on i{border:0;background:radial-gradient(circle at 35% 30%,#fff3d6,var(--or2) 45%,var(--or) 100%);color:#1b1505;box-shadow:0 0 0 2px rgba(240,197,107,.35),0 6px 16px -6px rgba(240,197,107,.6)}
 
 /* ---------- 2.54 · gestes plus doux : les panneaux montent avec un léger rebond, le voile se fond, chaque toucher répond ---------- */
 .scrim{animation:scrimin .28s ease-out}
@@ -1478,3 +1463,7 @@ body.bg-on .sheet{box-shadow:0 48px 0 0 var(--pop)}
 body.studying:not(.vs-wide) #navback{top:calc(var(--vs-h,0px) + 8px)}
 body.vs-wide #navback,body.peeking #navback{display:none}
 @media (prefers-reduced-motion:reduce){#navback{transition:none}}
+/* 2.59 : couverture des cours sans image */
+.ec-gen{position:absolute;inset:0;background:radial-gradient(120% 90% at 85% 10%,hsl(calc(var(--h) + 40) 70% 62% / .9),transparent 60%),linear-gradient(135deg,hsl(var(--h) 55% 34%),hsl(calc(var(--h) + 70) 50% 18%));display:grid;place-items:center}
+.ec-gen b{font:800 22px/1 var(--d,var(--t));letter-spacing:.02em;color:rgba(255,255,255,.92);text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.ec-th:has(.ec-gen)>svg{position:absolute;right:6px;bottom:6px;width:14px;height:14px;color:#fff;opacity:.85;z-index:1}

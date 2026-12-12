@@ -228,7 +228,7 @@ function coursesText(){
 }
 function coursesSheet(){
   const L = coursesText();
-  sheetState.courses = "Courses de la semaine (Kuzushi)\n" + L.map(x => "- " + x).join("\n");
+  sheetState.courses = "Courses de la semaine (Tako)\n" + L.map(x => "- " + x).join("\n");
   openSheet(`<h2>Courses de la semaine</h2><p class="small">Calculé sur tes 7 journées en assiettes, avec tes échanges. Légumes en plus.</p>
     <ul class="courses">${L.map((x, j) => `<li><label><input type="checkbox"> <span>${esc(x)}</span></label></li>`).join("")}</ul>
     <button class="btn block" data-act="n-courses-copy">Copier la liste</button>`);

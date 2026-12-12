@@ -2,7 +2,7 @@
    chaque fonction vérifie NATIVE et l'outil natif avant d'agir, et échoue en silence.
    - Vibrations à chaque série, fin de repos, séance finie
    - Barre d'état claire ou sombre selon la scène
-   - Sauvegarde automatique chaque jour dans Fichiers → Sur mon iPhone → Kuzushi (10 dernières)
+   - Sauvegarde automatique chaque jour dans Fichiers → Sur mon iPhone → Tako (10 dernières)
    - Export par la feuille de partage d'iOS
    - Rappel du bilan du matin (notifications locales, sautées les jours où le bilan est fait)
    - Santé / Apple Watch : sommeil de la nuit pour le bilan, pesée importée et enregistrée, VFC et pouls au repos pour Yagura */
@@ -25,9 +25,9 @@ async function nBackup(force){
   const F = NATIVE && CP("Filesystem"); if (!F) return false;
   if (!force && DB.meta.autoBackup === today()) return true;
   try {
-    await F.writeFile({path:`Kuzushi/sauvegarde-${today()}.json`, data:backupJson(), directory:"DOCUMENTS", encoding:"utf8", recursive:true});
-    const L = (await F.readdir({path:"Kuzushi", directory:"DOCUMENTS"})).files.map(f => f.name || f).filter(n => /^sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
-    for (const n of L.slice(0, Math.max(0, L.length - 10))) await F.deleteFile({path:"Kuzushi/" + n, directory:"DOCUMENTS"}).catch(() => {});
+    await F.writeFile({path:`Tako/sauvegarde-${today()}.json`, data:backupJson(), directory:"DOCUMENTS", encoding:"utf8", recursive:true});
+    const L = (await F.readdir({path:"Tako", directory:"DOCUMENTS"})).files.map(f => f.name || f).filter(n => /^sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+    for (const n of L.slice(0, Math.max(0, L.length - 10))) await F.deleteFile({path:"Tako/" + n, directory:"DOCUMENTS"}).catch(() => {});
     DB.meta.autoBackup = today(); DB.meta.lastBackup = Date.now(); persist(); return true;
   } catch { return false; }
 }
@@ -35,7 +35,7 @@ async function nBackup(force){
 async function nExport(){
   const F = CP("Filesystem"), Sh = CP("Share"); if (!F || !Sh) return false;
   try { const r = await F.writeFile({path:`kuzushi-sauvegarde-${today()}.json`, data:backupJson(), directory:"CACHE", encoding:"utf8"});
-    await Sh.share({title:"Sauvegarde Kuzushi", files:[r.uri]}); DB.meta.lastBackup = Date.now(); persist(); render(); return true; } catch { return true; }
+    await Sh.share({title:"Sauvegarde Tako", files:[r.uri]}); DB.meta.lastBackup = Date.now(); persist(); render(); return true; } catch { return true; }
 }
 
 /* ---------- Rappel du bilan du matin ---------- */
@@ -55,7 +55,7 @@ async function nRemind(){ await nRemindAM(); await nPlan(); }
 
 /* ---------- Notifications au bon moment, avec des boutons ----------
    Collation 2 h avant le cours, « Cours fait ? » après le cours, « Mangé comme prévu ? » le soir, bilan du dimanche.
-   Un bouton enregistre sans ouvrir l'app : iOS garde la réponse et Kuzushi l'écrit au prochain réveil. */
+   Un bouton enregistre sans ouvrir l'app : iOS garde la réponse et Tako l'écrit au prochain réveil. */
 const NIDS = {col:111, mat:121, eat:131, bil:141, rev:151};
 const NDEF = {nRev:"", nCol:1, nMat:1, nEat:1, nBil:1, nClassEnd:"21:30", nEatAt:"22:30"};
 const nOpt = k => P()[k] ?? NDEF[k];
@@ -129,7 +129,7 @@ async function hkConnect(){
   const H = HK(); if (!H) return false;
   try { const a = await H.isAvailable(); if (a && a.available === false) { toast("Santé n'est pas disponible sur cet appareil."); return false; }
     await H.requestAuthorization({read:HKR, write:["weight"]}); DB.health = {...(DB.health || {}), on:true}; persist(); await hkSync(true); render(); toast("Santé connecté."); return true;
-  } catch { toast("Santé n'a pas pu être connecté. Vérifie Réglages → Santé → Accès aux données → Kuzushi."); return false; }
+  } catch { toast("Santé n'a pas pu être connecté. Vérifie Réglages → Santé → Accès aux données → Tako. Si Tako n'y est pas, c'est l'app « sans Santé » qui est installée : installe Tako.ipa par-dessus."); return false; }
 }
 const hkRead = (dataType, days) => HK().readSamples({dataType, startDate:new Date(Date.now() - days * 864e5).toISOString(), endDate:new Date().toISOString(), limit:2000}).then(r => r.samples || []).catch(() => []);
 const dayOf = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -167,9 +167,9 @@ function nProfileCard(){
   const p = P(), H = DB.health || {}, last = H.d?.[today()] || {}, hasH = !!CP("Health"), hasF = !!CP("Filesystem");
   return `<section class="sec"><h2>App iPhone</h2><div class="card">
     ${nShellOld() ? `<div class="note" style="margin:0 0 12px"><b>Mise à jour à faire.</b> Le son des vidéos en mode silencieux demande la version 1.3 de l'app. En attendant, le bouton « Paysage » d'une fiche fait pivoter l'écran d'étude.<button class="btn sm block" style="margin-top:10px" data-act="n-update">Comment faire</button></div>` : `<p class="small" style="margin:0 0 10px">Son en mode silencieux et paysage : prêts.</p>`}
-    ${!hasH ? "" : `<div class="field"><label>Santé et Apple Watch</label>${H.on ? `<p class="small" style="margin:0 0 8px">Connecté. Kuzushi lit ton sommeil, ta pesée, ta VFC et ton pouls au repos, et enregistre tes pesées dans Santé.${last.sl ? ` Cette nuit : ${hh(last.sl)}.` : ""}</p><button class="btn sm sec" data-act="hk-sync">Mettre à jour maintenant</button>` : `<p class="small" style="margin:0 0 8px">Ta montre remplit ton bilan du matin (sommeil) et ta pesée, et aide Yagura à repérer la fatigue.</p><button class="btn sm" data-act="hk-connect">Connecter Santé</button>`}</div>`}
+    ${!hasH ? "" : `<div class="field"><label>Santé et Apple Watch</label>${H.on ? `<p class="small" style="margin:0 0 8px">Connecté. Tako lit ton sommeil, ta pesée, ta VFC et ton pouls au repos, et enregistre tes pesées dans Santé.${last.sl ? ` Cette nuit : ${hh(last.sl)}.` : ""}</p><button class="btn sm sec" data-act="hk-sync">Mettre à jour maintenant</button>` : `<p class="small" style="margin:0 0 8px">Ta montre remplit ton bilan du matin (sommeil) et ta pesée, et aide Yagura à repérer la fatigue.</p><button class="btn sm" data-act="hk-connect">Connecter Santé</button>`}</div>`}
     <div class="field"><label>Notifications</label><button class="btn sm sec block" data-act="go" data-tab="profil" data-sub="rappels">Régler les rappels</button></div>
-    ${!hasF ? "" : `<div class="field"><label>Sauvegarde automatique</label><p class="small" style="margin:0 0 8px">Chaque jour, dans Fichiers → Sur mon iPhone → Kuzushi (les 10 dernières).${DB.meta.autoBackup ? ` Dernière : ${esc(fmtDate(DB.meta.autoBackup, {weekday:"long", day:"numeric", month:"long"}))}.` : ""}</p><button class="btn sm sec" data-act="nbackup">Sauvegarder maintenant</button></div>`}
+    ${!hasF ? "" : `<div class="field"><label>Sauvegarde automatique</label><p class="small" style="margin:0 0 8px">Chaque jour, dans Fichiers → Sur mon iPhone → Tako (les 10 dernières).${DB.meta.autoBackup ? ` Dernière : ${esc(fmtDate(DB.meta.autoBackup, {weekday:"long", day:"numeric", month:"long"}))}.` : ""}</p><button class="btn sm sec" data-act="nbackup">Sauvegarder maintenant</button></div>`}
     ${hasH && hasF ? "" : `<p class="small" style="margin:0">Santé, vibrations et sauvegarde dans Fichiers arrivent avec la version 1.2 de l'app, à installer avec AltStore depuis ton PC.</p>`}
   </div></section>`;
 }
@@ -196,9 +196,9 @@ const IPA_URL = "https://github.com/Nabbou91/Kuzushi/releases/tag/ios";
 const nShellOld = () => NATIVE && !CP("ScreenOrientation");
 function nUpdateSheet(){
   openSheet(`<h2>Mettre à jour l'app iPhone</h2><p class="small">Le son des vidéos en mode silencieux et la vraie rotation de l'iPhone viennent avec la version 1.3 de l'app. C'est une mise à jour : tes données restent.</p>
-    <ol class="ca-steps"><li><b>Télécharge Kuzushi.ipa</b><span>Sur l'iPhone, ouvre la page ci-dessous et touche « Kuzushi.ipa » (ou « Kuzushi-sans-sante.ipa » si c'est celui que tu avais installé).</span></li>
+    <ol class="ca-steps"><li><b>Télécharge Tako.ipa</b><span>Sur l'iPhone, ouvre la page ci-dessous et touche « Tako.ipa » (ou « Tako-sans-sante.ipa » si c'est celui que tu avais installé).</span></li>
       <li><b>Installe-le avec AltStore</b><span>Fichiers › Téléchargements : touche le fichier, puis Partager › AltStore. Avec AltStore « classique », garde ton ordinateur allumé avec AltServer, sur le même wifi. (Depuis l'ordinateur : AltServer › Sideload .ipa.)</span></li>
-      <li><b>Rouvre Kuzushi</b><span>Profil › App iPhone indique alors « Son en mode silencieux et paysage : prêts ».</span></li></ol>
+      <li><b>Rouvre Tako</b><span>Profil › App iPhone indique alors « Son en mode silencieux et paysage : prêts ».</span></li></ol>
     <a class="btn block" style="margin-top:12px" href="${IPA_URL}" target="_blank" rel="noopener">Ouvrir la page de téléchargement</a>`);
 }
 

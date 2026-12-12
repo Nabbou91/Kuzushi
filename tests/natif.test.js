@@ -19,13 +19,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
     window.Capacitor = {isNativePlatform: () => true, Plugins: {
       Haptics: P('Hap', {}), StatusBar: P('SB', {setStyle: a => window.__c.push('SB ' + a.style)}), KeepAwake: P('KA', {}), Share: P('Share', {}),
       LocalNotifications: P('LN', {checkPermissions: () => ({display:'granted'}), schedule: a => { window.__sched = (window.__sched || []).concat(a.notifications); }, addListener: (n, fn) => { window.__ln = fn; return {remove(){}}; }}),
-      Filesystem: P('FS', {writeFile: a => { files[a.path] = a.data.length; return {uri:'file:///' + a.path}; }, readdir: () => ({files: Object.keys(files).filter(f => f.startsWith('Kuzushi/')).map(f => ({name: f.slice(8)}))}), deleteFile: a => { delete files[a.path]; }}),
+      Filesystem: P('FS', {writeFile: a => { files[a.path] = a.data.length; return {uri:'file:///' + a.path}; }, readdir: () => ({files: Object.keys(files).filter(f => f.startsWith('Tako/')).map(f => ({name: f.slice(5)}))}), deleteFile: a => { delete files[a.path]; }}),
       Health: P('HK', {isAvailable: () => ({available:true}), readSamples: a => ({samples: samples[a.dataType] || []}), saveSample: a => { window.__saved = a; }})
     }}; window.__files = files;`);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(2200);
   // sauvegarde automatique au lancement
-  const f1 = await p.evaluate(() => Object.keys(window.__files)); console.log('fichiers', f1.join(' ')); if (!f1.includes('Kuzushi/sauvegarde-2026-12-09.json')) fail('sauvegarde auto');
+  const f1 = await p.evaluate(() => Object.keys(window.__files)); console.log('fichiers', f1.join(' ')); if (!f1.includes('Tako/sauvegarde-2026-12-09.json')) fail('sauvegarde auto');
   // réglages iPhone dans Profil, connexion à Santé
   await p.evaluate(() => go('profil')); await p.waitForTimeout(200);
   if (!await p.locator('[data-act="hk-connect"]').count()) fail('section App iPhone absente');

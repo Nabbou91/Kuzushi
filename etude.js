@@ -113,7 +113,7 @@ async function vStudySync(){
   vsUi(); vsPad();
 }
 /* ---------- Lecteur YouTube ----------
-   Le lecteur officiel (rien n'est téléchargé), habillé avec les commandes de Kuzushi : même boucle, mêmes boutons.
+   Le lecteur officiel (rien n'est téléchargé), habillé avec les commandes de Tako : même boucle, mêmes boutons.
    Il imite la petite partie de <video> dont le lecteur a besoin (currentTime, paused, play, pause, vitesse, événements). */
 let ytApi = null;
 function ytLoad(){ return ytApi ||= new Promise(ok => { if (window.YT?.Player) return ok(window.YT);
