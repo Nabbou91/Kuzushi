@@ -62,13 +62,18 @@ const jCap = n => String(n).replace(/^./, c => c.toUpperCase());
 const jLow = n => String(n).replace(/^(\p{Lu})(?=\p{Ll})/u, c => c.toLowerCase());
 
 /* ---------- L'affichage : une situation à la fois (2.72), ou la vue d'ensemble ---------- */
-let jEv = new Map();
-const jEvOf = t => { if (!t || typeof tEv !== "function") return null; if (!jEv.has(t.id)) jEv.set(t.id, tEv(t)); return jEv.get(t.id); };
-const JLC = {prouvee:"var(--tapis)", drill:"var(--cardio)", rouille:"var(--warn)", decouverte:"var(--ink3)"};
-const jLvl = e => jEvOf(jTechOf(e))?.lvl || "decouverte";
-/* Un badge qui se lit : combien de fois en sparring, ou ce qui manque */
-const jBadge = e => { const ev = jEvOf(jTechOf(e)); if (!ev) return "";
-  return ev.ok ? `${ev.ok}× en 6 sem.` : ev.lvl === "prouvee" ? "prouvée" : ev.lvl === "rouille" ? "à reprendre" : ev.lvl === "drill" ? "en drill" : "jamais en sparring"; };
+/* Depuis la 2.73, une option se lit avec sa fiche de l'École : où tu en es (à apprendre, en cours, maîtrisé) et ▶ pour revoir le passage */
+function jFiche(t){
+  if (!t) return null;
+  if (t.src && typeof techSrc === "function") return techSrc(t);
+  if (t.srcR) { const v = vidAny(t.srcR.v); return v && v.ch[t.srcR.c] ? {v, i:t.srcR.c} : null; }
+  return null;
+}
+const JLC = {maitrise:"var(--tapis)", cours:"var(--cardio)", retravailler:"var(--warn)", apprendre:"var(--ink3)", perso:"var(--c)"};
+const JORD = {maitrise:0, cours:1, perso:2, retravailler:3, apprendre:4};
+const jLvl = e => { const f = jFiche(jTechOf(e)); return f ? vkStatus(fkey(f.v, f.i)) : "perso"; };
+const jBadge = e => { const l = jLvl(e); return l === "perso" ? "" : VST[l][0].toLowerCase(); };
+const jPlay = e => { const f = jFiche(jTechOf(e)); return f ? `<button class="jc-pl" data-act="fk-at" data-k="${esc(f.v.id)}" data-v="${f.v.ch[f.i].t || 0}" aria-label="Revoir le passage">${I.play}</button>` : ""; };
 /* Dessus, dessous, debout : deviné depuis le nom de la situation */
 function jTag(s){
   if (!s || s.x) return ""; if (s.id === JROOT) return "debout"; if (jEnd(s)) return "fin";
@@ -101,13 +106,13 @@ function jGoTo(id, dir){
 }
 function jCard(e){
   const lv = jLvl(e), b = jS(e.b), bd = jBadge(e);
-  if (e.w === "moi") return `<div class="jc${lv === "prouvee" ? " pr" : ""}" style="--k:${JLC[lv]}"><button class="jc-go" data-act="jx-go" data-k="${e.b}"><span class="jc-1"><b>${esc(jCap(e.n))}</b>${bd ? `<span class="jc-bd">${esc(bd)}</span>` : ""}</span>${jWhere(e) ? `<small>${esc(jWhere(e))}</small>` : ""}</button><button class="jc-ed" data-act="jx-e" data-k="${e.id}" aria-label="Modifier">${I.pencil}</button></div>`;
-  const ans = b ? jOut(b.id).filter(x => x.w === "moi").sort((x, y) => ord[jLvl(x)] - ord[jLvl(y)]) : [];
+  if (e.w === "moi") return `<div class="jc${lv === "maitrise" ? " pr" : ""}" style="--k:${JLC[lv]}"><button class="jc-go" data-act="jx-go" data-k="${e.b}"><span class="jc-1"><b>${esc(jCap(e.n))}</b>${bd ? `<span class="jc-bd">${esc(bd)}</span>` : ""}</span>${jWhere(e) ? `<small>${esc(jWhere(e))}</small>` : ""}</button>${jPlay(e)}<button class="jc-ed" data-act="jx-e" data-k="${e.id}" aria-label="Modifier">${I.pencil}</button></div>`;
+  const ans = b ? jOut(b.id).filter(x => x.w === "moi").sort((x, y) => JORD[jLvl(x)] - JORD[jLvl(y)]) : [];
   return `<div class="jc lui" style="--k:var(--warn)"><button class="jc-go" data-act="jx-go" data-k="${e.b}"><span class="jc-1"><b>S'il ${esc(e.n)}</b></span>${b && !b.x ? `<small>→ ${esc(b.n)}</small>` : ""}
     ${ans.length ? `<span class="jc-a">→ Je ${esc(jLow(ans[0].n))}${ans.length > 1 ? ` <small>(+${ans.length - 1})</small>` : ""}</span>` : `<span class="jc-a q">Ta réponse ?</span>`}</button><button class="jc-ed" data-act="jx-e" data-k="${e.id}" aria-label="Modifier">${I.pencil}</button></div>`;
 }
 function jSitView(){
-  const {id, path} = jHere(), s = jS(id), out = jOut(id), mine = out.filter(e => e.w === "moi").sort((a, b) => ord[jLvl(a)] - ord[jLvl(b)]);
+  const {id, path} = jHere(), s = jS(id), out = jOut(id), mine = out.filter(e => e.w === "moi").sort((a, b) => JORD[jLvl(a)] - JORD[jLvl(b)]);
   const his = out.filter(e => e.w === "lui"), ans = e => { const b = jS(e.b); return b && jOut(b.id).some(x => x.w === "moi"); };
   his.sort((a, b) => ans(a) - ans(b)); const cov = his.filter(ans).length, st = path.length > 4 ? path.length - 4 : 0, tag = jTag(s);
   const dir = state.jxDir; state.jxDir = null;
@@ -122,7 +127,8 @@ function jSitView(){
     <button class="btn sm block line jv-add" data-act="jx-add" data-k="${id}" data-v="moi">${I.add}Une option</button>
     <div class="jv-l"><span class="jv-ic" style="--k:var(--warn)">${I.warn || I.bolt}</span>Ses réactions</div>
     ${his.map(jCard).join("") || `<p class="jv-s jv-e">Qu'est-ce qu'il peut faire ici ? Prévois-le.</p>`}
-    <button class="btn sm block line jv-add" data-act="jx-add" data-k="${id}" data-v="lui">${I.add}Une réaction</button>`}</div>`;
+    <button class="btn sm block line jv-add" data-act="jx-add" data-k="${id}" data-v="lui">${I.add}Une réaction</button>
+    ${jSugHtml(id)}`}</div>`;
 }
 /* La vue d'ensemble : l'arbre replié, une ligne par situation, un point par option */
 function jAllView(){
@@ -134,23 +140,19 @@ function jAllView(){
     const lbl = s.x ? `${jIn(id)[0]?.w === "lui" ? "S'il" : "Je"} ${s.n}` : s.n;
     return `<button class="jo-r${s.x ? " x" : ""}" style="--d:${Math.min(d, 6)}" data-act="jx-go" data-k="${id}"><span class="jo-n">${esc(lbl)}</span><span class="jo-d">${mine.map(e => `<i style="--k:${JLC[jLvl(e)]}"></i>`).join("")}</span>
       <span class="jo-m">${jEnd(s) ? `<em class="ok">fin</em>` : jImp(s) ? `<em class="q">sans réponse</em>` : his.length ? `${his.length} réac.` : ""}</span></button>`; }).join("")}</div>
-    <div class="pg-lg"><span><i style="--k:var(--tapis)"></i>Prouvée</span><span><i style="--k:var(--cardio)"></i>En drill</span><span><i style="--k:var(--ink3)"></i>Jamais en sparring</span></div>`;
+    <div class="pg-lg"><span><i style="--k:var(--tapis)"></i>Fiche maîtrisée</span><span><i style="--k:var(--cardio)"></i>En cours</span><span><i style="--k:var(--ink3)"></i>À apprendre</span><span><i style="--k:var(--c)"></i>À toi</span></div>`;
 }
 function renderJeu(){
-  jEv = new Map(); if (jGc()) persist();
+  if (jGc()) persist();
   const j = jeu(), v = state.jxView === "all" ? "all" : "sit", mineN = j.e.filter(e => e.w === "moi").length, imps = j.s.filter(jImp);
   const free = (DB.techs || []).filter(t => !jPlaced(t.id) && !t.nojeu);
-  const proven = j.e.filter(e => e.w === "moi" && jLvl(e) === "prouvee").length;
-  view().innerHTML = H("Mon jeu", j.e.length ? `${pl(mineN, "option")} · ${proven} prouvée${proven > 1 ? "s" : ""} · ${imps.length} sans réponse` : "Ton combat depuis le check : tes options, ses réactions, tes réponses.") + `
+  const nS = j.s.filter(s => !s.x).length;
+  view().innerHTML = H("Mon jeu", j.e.length ? `${pl(nS, "situation")} · ${pl(mineN, "option")} · ${imps.length} sans réponse` : "Ton combat depuis le check : tes options, ses réactions, tes réponses.") + `
+    ${jRevCard("jeu")}
     <div class="jv-sw">${seg("jx-view", v, [["sit", "Une situation"], ["all", "Vue d'ensemble"]])}</div>
     ${v === "sit" ? jSitView() : jAllView()}
     ${v === "sit" && imps.length ? `<section class="sec"><h2>Sans réponse</h2><div class="chips">${imps.slice(0, 8).map(s => `<button class="chip" data-act="jx-go" data-k="${s.id}">${esc(jLbl(s))}</button>`).join("")}</div></section>` : ""}
-    ${v === "all" ? `<section class="sec">${typeof pgWork === "function" ? pgWork("jeu") || "" : ""}
-      ${typeof chOpen === "function" && chOpen().length ? `<div style="margin-top:10px">${chOpen().map(c => `<div class="card">${chCard(c)}</div>`).join("")}</div>` : ""}
-      ${typeof chSuggest === "function" && chSuggest() ? (s => `<div class="note pg-sug"><b>${esc(KOK[s.k].n)}</b> revient souvent (${s.n} séances en 3 semaines). <button class="linkbtn" data-act="pg-ch-new" data-k="${s.k}">En faire un chantier</button></div>`)(chSuggest()) : ""}</section>
-    ${typeof subStats === "function" ? (ss => ss.a.length || ss.b.length ? `<section class="sec"><h2>Soumissions (8 semaines)</h2><div class="card pg-ss"><div><span class="eyebrow">Tu finis avec</span>${ss.a.map(([s, n]) => `<p>${esc(s)} <b>${n}</b></p>`).join("") || `<p class="small">Rien de noté</p>`}</div><div><span class="eyebrow">On te finit avec</span>${ss.b.map(([s, n]) => `<p>${esc(s)} <b>${n}</b></p>`).join("") || `<p class="small">Rien de noté</p>`}</div></div></section>` : "")(subStats()) : ""}
-    ${(P().chant || []).some(c => c.closed) ? `<details class="sec pg-done"><summary>Chantiers réglés (${P().chant.filter(c => c.closed).length})</summary>${P().chant.filter(c => c.closed).slice(-6).reverse().map(c => `<div class="pg-q"><b>${esc(chName(c))}</b><span>Du ${esc(fmtDate(c.from, {day:"numeric", month:"short"}))} au ${esc(fmtDate(c.closed, {day:"numeric", month:"short"}))}${c.end ? " · " + esc(c.end) : ""}</span></div>`).join("")}</details>` : ""}` : ""}
-    ${free.length ? `<section class="sec"><h2>Pas encore dans ton jeu</h2><p class="small">Tes techniques (de l'École ou ajoutées à la main). Place-les : depuis quelle situation ?</p><div class="list">${free.slice(0, 30).map(t => `<div class="jx-fr"><button class="li noic" data-act="jx-place" data-k="${t.id}"><span><b>${esc(t.n)}</b><span>${esc(t.src ? "De l'École · " : "")}${esc(typeof evTxt === "function" ? evTxt(jEvOf(t)) : "")}</span></span><span class="chev">${I.chev}</span></button><button class="linkbtn" data-act="jx-nojeu" data-k="${t.id}">Ignorer</button></div>`).join("")}</div></section>` : ""}`;
+    ${free.length ? `<section class="sec"><h2>Pas encore dans ton jeu</h2><p class="small">Tes techniques (de l'École ou ajoutées à la main). Place-les : depuis quelle situation ?</p><div class="list">${free.slice(0, 30).map(t => `<div class="jx-fr"><button class="li noic" data-act="jx-place" data-k="${t.id}"><span><b>${esc(t.n)}</b><span>${esc(t.src ? "De l'École" : "Ajoutée à la main")}</span></span><span class="chev">${I.chev}</span></button><button class="linkbtn" data-act="jx-nojeu" data-k="${t.id}">Ignorer</button></div>`).join("")}</div></section>` : ""}`;
 }
 
 /* ---------- Les feuilles ---------- */
@@ -169,7 +171,7 @@ function jEdgeSheet(a, w, eid, tech, fiche){
       <p class="small" style="margin:-6px 0 0">Laisse vide si c'est juste une action : la suite s'accroche à elle.</p>
       ${known.length ? `<div class="field"><label>Déjà dans ton jeu (pour relier)</label><div class="chips">${jChips(known, "jq-b")}</div></div>` : ""}
       <details class="jx-more"><summary>Idées de situations</summary><div class="chips">${jChips(sug, "jq-b")}</div></details>
-      ${e && w === "moi" && t0 && typeof tEv === "function" ? `<p class="small" style="margin:0">${esc(evTxt(tEv(t0)))}. <button class="linkbtn" data-act="tech-edit" data-k="${t0.id}">Sa fiche technique</button></p>` : ""}
+      ${e && w === "moi" && t0 ? (f => `<p class="small" style="margin:0">${f ? `De la fiche « ${esc(f.v.ch[f.i].n)} » · ${esc(VST[vkStatus(fkey(f.v, f.i))][0].toLowerCase())}. <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(f.v.id)}:${f.i}">Ouvrir la fiche</button>` : `<button class="linkbtn" data-act="tech-edit" data-k="${t0.id}">Note et vidéo de la technique</button>`}</p>`)(jFiche(t0)) : ""}
     </div>
     <button class="btn block" style="margin-top:14px" data-act="jx-save">Enregistrer</button>
     ${e ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-del" data-k="${e.id}">${I.trash}Supprimer cette branche</button>` : ""}`);
@@ -243,6 +245,14 @@ function jAct(a, k, v, b){
     s.note = String($("#jq-note")?.value || "").slice(0, 600); persist(); closeSheet(); render(); }
   else if (a === "jx-sdel") { const snap = jSnap(); j.e = j.e.filter(e => e.b !== k && e.a !== k); j.s = j.s.filter(s => s.id !== k); jPrune(); jGc(); persist(); closeSheet(); render(); toast("Situation supprimée.", "Annuler", jUndo(snap), 6000); }
   else if (a === "jx-place") jPlaceSheet(k);
+  else if (a === "jx-more") { state.jxMore = k || null; render(); }
+  else if (a === "jx-sugf") { const p = v.split(":"), i = +p.pop(), vid = p.join(":"), c = vidOf(vid)?.ch[i]; if (!c) return true; const t = ficheTechObj(vid, i); t.jeu = 1; jAddFrom(k, "moi", c.n, t); }
+  else if (a === "jx-sugr") { const p = v.split(":"), r = +p.pop(), i = +p.pop(); jReactAdd(k, p.join(":"), i, r, true); }
+  else if (a === "jx-suga") { const p = v.split(":"), r = +p.pop(), i = +p.pop(), vid = p.join(":"), V = vidOf(vid), z = crSplit(crTx(V?.ch[i]?.react?.[r])); if (!z.moi) return true;
+    const moi = jClean(z.moi, "moi"), fr = nodeGuess(jS(k)?.n) || "garde"; jAddFrom(k, "moi", moi, {id:uid("tech"), created:today(), updated:today(), n:jCap(moi), from:fr, to:toGuess(moi), pos:NODE2POS[fr], disc:"both", status:"decouverte", review:false, video:null, note:"", jeu:1, srcR:{v:vid, c:i, r}}); }
+  else if (a === "jx-rev") { const L = jRevDue().sort(() => Math.random() - .5).slice(0, 12); sheetState.jr = {L, i:0, ok:0, shown:false}; jRevSheet(); }
+  else if (a === "jx-rshow") { if (sheetState.jr) { sheetState.jr.shown = true; jRevSheet(); } }
+  else if (a === "jx-rok" || a === "jx-rko") jRevMark(a === "jx-rok");
   else if (a === "jx-react") { const [i, r] = v.split(":").map(Number); jReactSheet(k, i, r); }
   else if (a === "jx-reactat") { const p = v.split(":"), r = +p.pop(), i = +p.pop(); jReactAdd(k, p.join(":"), i, r); }
   else if (a === "jx-placef") jPlaceSheet(null, [k, +v]);
@@ -305,11 +315,86 @@ function jReactSheet(vid, i, r){
   openSheet(`<h2>Dans mon jeu</h2><p class="small"><b>S'il</b> ${esc(z.lui)}${z.moi ? ` → <b>je</b> ${esc(z.moi)}` : ""}</p><p class="small">Depuis quelle situation de ton jeu ?</p>
     <div class="list" style="margin-top:10px">${L.map(s => `<button class="li noic" data-act="jx-reactat" data-k="${s.id}" data-v="${esc(vid)}:${i}:${r}"><span><b>${esc(jLbl(s))}</b></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`);
 }
-function jReactAdd(sid, vid, i, r){
+function jReactAdd(sid, vid, i, r, here){
   const v = vidOf(vid), tx = crTx(v?.ch[i]?.react?.[r]); if (!tx || !jS(sid)) return; const z = crSplit(tx), j = jeu(), snap = jSnap();
   const lui = jClean(z.lui, "lui"), mid = {id:uid("js"), n:lui, note:"", x:1}; j.s.push(mid); j.e.push({id:uid("je"), a:sid, b:mid.id, w:"lui", n:lui});
   if (z.moi) { const moi = jClean(z.moi, "moi"), end = {id:uid("js"), n:moi, note:"", x:1}, t = {id:uid("tech"), created:today(), updated:today(), n:jCap(moi), from:nodeGuess(jS(sid).n) || "garde", to:toGuess(moi), pos:NODE2POS[nodeGuess(jS(sid).n) || "garde"], disc:"both", status:"decouverte", review:false, video:null, note:"", jeu:1, srcR:{v:v.id, c:i, r}};
     j.s.push(end); DB.techs.push(t); j.e.push({id:uid("je"), a:mid.id, b:end.id, w:"moi", n:moi, t:t.id}); }
-  persist(); closeSheet(); render(); toast(z.moi ? "Ajouté à ton jeu : sa réaction et ta réponse." : "Ajouté à ton jeu. Il te reste à trouver ta réponse.", "Voir", () => { jGoTo(sid); go("jeu"); }, 6000);
+  persist(); closeSheet(); render();
+  if (here) toast(z.moi ? "Ajouté : sa réaction et ta réponse." : "Ajouté. Il te reste à trouver ta réponse.", "Annuler", jUndo(snap), 5000);
+  else toast(z.moi ? "Ajouté à ton jeu : sa réaction et ta réponse." : "Ajouté à ton jeu. Il te reste à trouver ta réponse.", "Voir", () => { jGoTo(sid); go("jeu"); }, 6000);
   return snap;
+}
+
+/* ============================== CE QUE TES COURS MONTRENT D'ICI (2.73) ==============================
+   Dans une situation de ton jeu : les fiches de tes cours qui en partent, et les réactions de l'adversaire que tes
+   instructeurs y traitent. Jamais un cours entier : une fiche, ou une ligne « S'il … : … », avec le cours en petit.
+   Après une action de l'autre (« s'il sprawl ») : les réponses que tes cours donnent à cette action. */
+const JSTOP = new Set(["dans", "avec", "pour", "sous", "depuis", "contre", "quand", "puis", "alors", "position", "ton", "son", "sur", "les", "des", "une", "ses", "tes", "mon", "ma", "sa", "il", "je", "tu", "le", "la", "de", "du", "et", "en", "au", "aux"]);
+const jWords = t => new Set(jNorm(t).split(/[^a-z0-9]+/).filter(w => w.length > 3 && !JSTOP.has(w)));
+const jOver = (A, t) => { const B = jWords(t); let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n; };
+function jSugs(sid){
+  const s = jS(sid); if (!s || jEnd(s)) return {F:[], R:[], A:[]};
+  const out = jOut(sid), has = n => out.some(e => jNorm(e.n) === jNorm(n)), F = [], R = [], A = [];
+  const lui = s.x && jIn(sid).some(e => e.w === "lui");
+  if (lui) { /* ses actions → les réponses des cours */
+    const W = jWords(s.n); if (!W.size) return {F, R, A};
+    VIDEOS.forEach(v => v.ch.forEach((c, i) => (c.react || []).forEach((z0, r) => { const z = crSplit(crTx(z0)); if (!z.moi || has(jClean(z.moi, "moi"))) return;
+      const sc = jOver(W, z.lui); if (sc) A.push({v, i, r, z, sc}); })));
+    A.sort((a, b) => b.sc - a.sc); return {F, R, A};
+  }
+  const node = s.id === JROOT ? "debout" : nodeGuess(s.n), W = jWords(s.id === JROOT ? "" : s.n);
+  VIDEOS.forEach(v => v.ch.forEach((c, i) => {
+    const t = typeof techOfFiche === "function" ? techOfFiche(v, i) : null; const here = nodeFiche(c) === node;
+    const sc = (here ? 10 : 0) + 3 * jOver(W, (c.pos || "") + " " + c.n);
+    if ((here || sc >= 9) && !(t && jPlaced(t.id)) && !has(c.n)) F.push({v, i, c, sc, seen:vkStatus(fkey(v, i)) !== "apprendre"});
+    if (here || sc >= 9) (c.react || []).forEach((z0, r) => { const z = crSplit(crTx(z0)), n = jClean(z.lui, "lui");
+      if (!out.some(e => e.w === "lui" && (jNorm(e.n) === jNorm(n) || jOver(jWords(e.n), n) >= 2))) R.push({v, i, r, z, sc}); });
+  }));
+  F.sort((a, b) => b.sc - a.sc || b.seen - a.seen); R.sort((a, b) => b.sc - a.sc);
+  return {F, R, A};
+}
+function jSugHtml(sid){
+  const {F, R, A} = jSugs(sid), more = state.jxMore === sid, tot = F.length + R.length + A.length; if (!tot) return "";
+  const play = (v, i) => `<button class="jc-pl" data-act="fk-at" data-k="${esc(v.id)}" data-v="${v.ch[i].t || 0}" aria-label="Voir le passage">${I.play}</button>`;
+  const add = (act, val) => `<button class="sg-add" data-act="${act}" data-k="${sid}" data-v="${esc(val)}" aria-label="Ajouter à mon jeu">${I.add}</button>`;
+  const rowF = x => `<div class="sg"><span class="sg-t"><b><em class="m">Je</em> ${esc(x.c.n)}</b><small>${esc(x.v.n)}${x.c.pos ? ` · départ : ${esc(x.c.pos)}` : ""}</small></span>${play(x.v, x.i)}${add("jx-sugf", x.v.id + ":" + x.i)}</div>`;
+  const rowR = x => `<div class="sg"><span class="sg-t"><b><em class="l">S'il</em> ${esc(x.z.lui)}</b>${x.z.moi ? `<small class="sg-a">→ Je ${esc(jLow(x.z.moi))}</small>` : ""}<small>${esc(x.v.n)} · ${esc(x.v.ch[x.i].n)}</small></span>${play(x.v, x.i)}${add("jx-sugr", x.v.id + ":" + x.i + ":" + x.r)}</div>`;
+  const rowA = x => `<div class="sg"><span class="sg-t"><b><em class="m">Je</em> ${esc(x.z.moi)}</b><small>S'il ${esc(x.z.lui)} · ${esc(x.v.n)}</small></span>${play(x.v, x.i)}${add("jx-suga", x.v.id + ":" + x.i + ":" + x.r)}</div>`;
+  const L = [...A.map(rowA), ...F.slice(0, more ? 40 : 3).map(rowF), ...R.slice(0, more ? 40 : 2).map(rowR)], hidden = tot - L.length;
+  return `<div class="jv-l"><span class="jv-ic" style="--k:var(--c)">${I.play}</span>Dans tes cours</div><div class="sg-l">${L.slice(0, more ? 80 : 5).join("")}</div>
+    ${hidden > 0 || (!more && L.length > 5) ? `<button class="linkbtn sg-more" data-act="jx-more" data-k="${sid}">Voir plus (${tot - Math.min(L.length, 5)})</button>` : more ? `<button class="linkbtn sg-more" data-act="jx-more" data-k="">Voir moins</button>` : ""}`;
+}
+/* Ajouter depuis un cours, sans rien taper : l'action seule (l'arrivée s'ajoute plus tard avec le crayon) */
+function jAddFrom(sid, w, n, tech){
+  const j = jeu(), snap = jSnap(), d = {id:uid("js"), n, note:"", x:1}; j.s.push(d);
+  const e = {id:uid("je"), a:sid, b:d.id, w, n}; if (tech) { DB.techs.push(tech); e.t = tech.id; } j.e.push(e);
+  persist(); render(); toast("Ajouté à ton jeu.", "Annuler", jUndo(snap), 5000);
+}
+
+/* ============================== RÉVISER TON JEU (2.73) ==============================
+   Des questions tirées de ton jeu : « tu es en demi-garde, il cherche le crossface : tu fais quoi ? », puis ta réponse
+   (et le passage du cours). Révision espacée : su → l'intervalle double, à revoir → demain. P().jrev[clé] = {n (prochaine date), i (jours)} */
+function jRevAll(){
+  const j = jeu(), Q = [];
+  j.e.filter(e => e.w === "lui").forEach(e => { const A = jOut(e.b).filter(x => x.w === "moi"); if (A.length) Q.push({k:"r:" + e.id, sit:jLbl(jS(e.a)), q:`S'il ${e.n}, tu fais quoi ?`, A}); });
+  j.s.filter(s => !s.x && !jEnd(s)).forEach(s => { const A = jOut(s.id).filter(x => x.w === "moi"); if (A.length >= 2) Q.push({k:"s:" + s.id, sit:s.n, q:"Quelles sont tes options d'ici ?", A}); });
+  return Q;
+}
+const jRevDue = () => { const R = P().jrev || {}, d = today(); return jRevAll().filter(q => !R[q.k] || R[q.k].n <= d); };
+function jRevCard(where){
+  const N = jRevDue().length; if (!N) return "";
+  return `<${where === "before" ? "div" : "section"} class="${where === "before" ? "bc-sec" : "sec"}"><button class="${where === "before" ? "" : "card "}jr-c" data-act="jx-rev"><span class="jv-ic" style="--k:var(--c)">${I.tjeu}</span><span><b>Réviser ton jeu</b><small>${pl(N, "question")} · environ ${Math.max(1, Math.round(N * 0.3))} min</small></span>${I.chev}</button></${where === "before" ? "div" : "section"}>`;
+}
+function jRevSheet(){
+  const z = sheetState.jr; if (!z) return; const q = z.L[z.i];
+  if (!q) { openSheet(`<h2>C'est fait</h2><p class="small">${pl(z.ok, "réponse")} sue${z.ok > 1 ? "s" : ""} sur ${z.L.length}. Les autres reviendront demain.</p><button class="btn block" style="margin-top:14px" data-act="close-sheet">Fermer</button>`); render(); return; }
+  openSheet(`<span class="eyebrow">Question ${z.i + 1} sur ${z.L.length}</span><p class="jr-sit">Tu es en « ${esc(q.sit)} »</p><h2 class="jr-q">${esc(q.q)}</h2>
+    ${z.shown ? `<div class="jr-a">${q.A.map(e => `<div class="jr-r"><span><em>Je</em> ${esc(jLow(e.n))}${jS(e.b) && !jS(e.b).x ? ` <small>→ ${esc(jS(e.b).n)}</small>` : ""}</span>${jPlay(e)}</div>`).join("")}</div>
+      <div class="grid2" style="margin-top:14px"><button class="btn sec" data-act="jx-rko">À revoir</button><button class="btn" data-act="jx-rok">Je savais</button></div>`
+    : `<button class="btn block" style="margin-top:16px" data-act="jx-rshow">Voir ma réponse</button>`}`);
+}
+function jRevMark(ok){
+  const z = sheetState.jr, q = z?.L[z.i]; if (!q) return; const R = P().jrev ||= {}, cur = R[q.k]?.i || 1, i = ok ? Math.min(60, cur * 2) : 1;
+  R[q.k] = {n:addDays(today(), i), i}; if (ok) z.ok++; z.i++; z.shown = false; persist(); jRevSheet();
 }

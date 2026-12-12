@@ -1680,3 +1680,19 @@ span.jx-en{display:block;cursor:default}
 .cr-add{align-self:flex-start;display:inline-flex;align-items:center;gap:3px;font-size:13px}.cr-add svg{width:14px;height:14px}
 .cr-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
 button.cr-in{border:0;background:none;cursor:pointer;font:600 13px var(--t)}
+/* 2.73 : propositions des cours, ▶ sur les options, révision du jeu */
+.jc{grid-template-columns:minmax(0,1fr) auto auto}
+.jc-pl{width:40px;border:0;background:none;color:var(--c-t);cursor:pointer;display:grid;place-items:center}.jc-pl svg{width:16px;height:16px}
+.sg-l{display:flex;flex-direction:column;gap:6px}
+.sg{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px;padding:8px 4px 8px 12px;border:1px dashed var(--line2);border-radius:12px;background:color-mix(in srgb,var(--s1) 70%,transparent)}
+.sg-t{display:flex;flex-direction:column;gap:2px;min-width:0}.sg-t b{font-size:15px;font-weight:600}.sg-t small{font-size:12px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis}
+.sg-t small.sg-a{color:var(--tapis);font-size:13px;font-weight:600}
+.sg em,.jr-r em{font-style:normal;font-weight:700;margin-right:2px}.sg em.m,.jr-r em{color:var(--tapis)}.sg em.l{color:var(--warn)}
+.sg-add{width:40px;height:40px;border-radius:12px;border:0;background:var(--s2);color:var(--ink);display:grid;place-items:center;cursor:pointer}.sg-add svg{width:18px;height:18px}
+.sg-more{margin-top:6px}
+.jr-c{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;padding:12px;border:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer;background:var(--s1);border-radius:14px}
+div.bc-sec .jr-c{background:var(--s2)}
+.jr-c b{display:block;font-size:16px}.jr-c small{color:var(--ink2);font-size:13px}.jr-c>svg{width:18px;height:18px;color:var(--ink3)}
+.jr-sit{margin:6px 0 0;color:var(--ink2);font-size:14px}.jr-q{margin:4px 0 0;font-size:22px;line-height:1.25}
+.jr-a{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.jr-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px 12px;border-radius:12px;background:var(--s2);font-size:16px}.jr-r small{color:var(--ink3);font-size:13px}

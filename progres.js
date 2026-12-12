@@ -1,15 +1,11 @@
 "use strict";
-/* ============================== PROGRESSION DU COMBATTANT (2.68, refaite en 2.69 ; le jeu lui-même est dans jeu.js depuis 2.70) ==============================
-   Un combat passe d'une position à l'autre : ton A-game est un dessin de 14 positions (dessus, dessous, debout), et
-   chacune de tes techniques est une flèche d'une position de départ à une position d'arrivée.
-   La boucle : sparring express → chantier (une situation où ça coince, ou une technique à faire passer) → séance
-   positionnelle (tirée de tes techniques et des fiches de l'École) dont tu notes le résultat → nouvelle mesure.
-   Un seul « travail en cours » : chantiers, cours travaillé, point à tester ce soir ; sur Aujourd'hui et avant le cours.
-   Données :
-   - séance tapis : d.sp = {ok:[id de technique], ko:[clé de KO], sub:[…], subd:[…], lvl:"+"|"="|"-"}
-   - P().chant : [{id, k (clé de KO, ou "t:" + id de technique), from, closed, end}] (3 ouverts au plus)
-   - P().focus : {v (cours), since} ; P().drl : [{d, k (séance positionnelle), n (départs), ok (réussis)}]
-   - technique : from et to (positions), pos (l'ancien nom de position, gardé pour le reste de l'app), src:{v, c, n} */
+/* ============================== POSITIONS ET FICHES (2.68 → 2.73) ==============================
+   Ce qui reste de la « progression » depuis la 2.73 : ton jeu (jeu.js) se construit à partir de ce que tu écris et de tes cours.
+   Le sparring express, les chantiers, l'objectif du mois, « à tester au prochain cours » et les statuts prouvés en sparring
+   sont retirés (les données déjà notées restent dans les sauvegardes, l'app ne les affiche plus).
+   Ici : les 14 positions (pour deviner d'où part une fiche ou une situation), le lien fiche → technique,
+   et la séance positionnelle d'une situation de ton jeu.
+   Une technique : {id, n, note, video, from, to (positions), pos (ancien nom), src:{v, c, n} (sa fiche), srcR (une réaction d'une fiche), jeu:1 (née d'une branche)} */
 
 /* ---------- Les positions : de la soumission (en haut) à la plus mauvaise (en bas) ---------- */
 const NODES = [
@@ -65,194 +61,45 @@ function techs(){
   if (ch) persist(); return T;
 }
 
-/* ---------- Là où ça coince (sparring express) ---------- */
-const KO = [
-  ["sol", "Mis au sol", "debout", {dep:"Debout, face à face, prises libres", toi:"ne pas tomber : sprawl, cadre, retrouver les prises", lui:"t'amener au sol"}],
-  ["passe", "Garde passée", "garde", {dep:"Toi en garde ouverte, lui debout ou à genoux", toi:"garder : cadres, pieds sur les hanches, recomposer", lui:"passer et tenir 3 secondes"}],
-  ["demi", "Écrasé en demi-garde", "demi", null],
-  ["cote", "Coincé sous le côté", "scote", null],
-  ["mont", "Coincé sous la montée", "smontee", null],
-  ["dos", "Dos pris", "sdos", null],
-  ["jambes", "Pris aux jambes", "jambes", {dep:"Lui en ashi garami sur une de tes jambes", toi:"cacher le talon, dégager la jambe ou passer", lui:"finir la clé"}],
-  ["passer", "Pas réussi à passer", "sagarde", null],
-  ["gardef", "Bloqué dans sa garde fermée", "sagarde", {dep:"Toi dans sa garde fermée", toi:"posture, ouvrir la garde, commencer à passer", lui:"casser ta posture, renverser ou soumettre"}],
-  ["finir", "Pas réussi à finir", "sub", null]
-];
-const KOK = Object.fromEntries(KO.map(([k, n, p, d]) => [k, {k, n, node:p, d:d || NODE[p].d}]));
-const SUBS = ["Étranglement arrière", "Guillotine", "Triangle", "Clé de bras", "Kimura", "D'Arce", "Col ou Ezékiel", "Clé de cheville", "Heel hook", "Autre"];
-const SUB2KO = {"Étranglement arrière":"dos", "Clé de cheville":"jambes", "Heel hook":"jambes"};
-
-/* ---------- Sparring : journaux et preuves ---------- */
-const spLogs = (from, to) => allLogs().filter(l => l.sp && S(l.kind)?.type === "combat" && (!from || l.date >= from) && (!to || l.date <= to));
-const spHas = sp => !!(sp && (sp.ok?.length || sp.ko?.length || sp.sub?.length || sp.subd?.length || sp.lvl));
-/* Une technique : les jours où elle a marché (sparring express ou « à tester » de sa fiche, un jour ne compte qu'une fois).
-   Prouvée : 2 jours dont un contre un partenaire au moins de ton niveau, ou 3 jours. Déclarée réussie avant le suivi : prouvée,
-   jamais « à reprendre » faute de preuve ; à reprendre seulement si sa dernière réussite notée date de plus de 6 semaines. */
-function tEv(t){
-  const from = addDays(today(), -41), D = new Map();
-  allLogs().forEach(l => { if (l.sp?.ok?.includes(t.id)) D.set(l.date, (D.get(l.date) || 0) | (l.sp.lvl === "+" || l.sp.lvl === "=" ? 2 : 1)); });
-  if (t.src) Object.entries(typeof vtRes === "function" ? vtRes() : {}).forEach(([d, r]) => { if (r.v === t.src.v && r.c === t.src.c && r.r === "ok") D.set(d, (D.get(d) || 0) | 1); });
-  const days = [...D.keys()].sort(), last = days[days.length - 1] || null, rec = days.filter(d => d >= from), ok = rec.length, strong = rec.filter(d => D.get(d) & 2).length;
-  const drill = allLogs().some(l => l.date >= from && l.techs?.includes(t.id));
-  const proven = ok >= 3 || (ok >= 2 && strong >= 1);
-  const lvl = proven ? "prouvee" : t.status === "sparring" ? (!last || last >= from ? "prouvee" : "rouille") : t.status === "drill" || drill || ok ? "drill" : "decouverte";
-  return {ok, strong, last, lvl, decl:t.status === "sparring" && !last};
-}
-const TLV = {prouvee:["Prouvée en sparring", "var(--tapis)"], drill:["En drill", "var(--cardio)"], decouverte:["Découverte", "var(--ink3)"], rouille:["À reprendre", "var(--warn)"]};
-const pgRusty = t => tEv(t).lvl === "rouille";
 const pl = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
-const evTxt = e => `${TLV[e.lvl][0]}${e.decl ? " (avant le suivi)" : ""}${e.ok ? ` · ${e.ok} jour${e.ok > 1 ? "s" : ""} en 6 semaines${e.strong ? `, dont ${e.strong} contre plus fort ou égal` : ""}` : ""}`;
 
-/* ---------- Chantiers : une situation (KO) ou une technique ("t:<id>") ---------- */
-const chOpen = () => (P().chant || []).filter(c => !c.closed);
-const chTech = c => c.k.startsWith("t:") ? techOf(c.k.slice(2)) : null;
-const chName = c => { const t = chTech(c); return t ? `Faire passer « ${t.n} »` : KOK[c.k]?.n || "Chantier"; };
-const chNode = c => { const t = chTech(c); return t ? t.from : KOK[c.k]?.node; };
-function chSuggest(){
-  if (chOpen().length >= 3) return null; const L = spLogs(addDays(today(), -20)), cnt = {};
-  L.forEach(l => { (l.sp.ko || []).forEach(k => (cnt[k] ||= new Set()).add(l.date)); (l.sp.subd || []).forEach(s => { const k = SUB2KO[s]; if (k) (cnt[k] ||= new Set()).add(l.date); }); });
-  const open = new Set(chOpen().map(c => c.k)), no = P().chNo || {};
-  const best = Object.entries(cnt).filter(([k, s]) => s.size >= 2 && !open.has(k) && KOK[k] && !(no[k] && no[k] > addDays(today(), -21))).sort((a, b) => b[1].size - a[1].size)[0];
-  return best ? {k:best[0], n:best[1].size} : null;
-}
-/* Sur 4 semaines contre les 4 d'avant : combien de séances notées où ça a coincé (ou où la technique a marché) */
-function chRate(c, end = today()){
-  const t = chTech(c), hit = l => t ? l.sp.ok?.includes(t.id) : (l.sp.ko?.includes(c.k) || (l.sp.subd || []).some(s => SUB2KO[s] === c.k));
-  const now = spLogs(addDays(end, -27), end).filter(l => spHas(l.sp)), was = spLogs(addDays(end, -55), addDays(end, -28)).filter(l => spHas(l.sp));
-  return {n:now.length, hit:now.filter(hit).length, pn:was.length, phit:was.filter(hit).length, good:!!t};
-}
-function chLine(c){
-  const r = chRate(c);
-  if (r.n < 2) return "Note tes sparrings pour le mesurer";
-  const now = r.hit / r.n, was = r.pn >= 2 ? r.phit / r.pn : null, d = was == null ? 0 : now - was;
-  const tr = was == null ? "" : Math.abs(d) <= .1 ? " · stable" : (d < 0) !== r.good ? " · ça s'améliore" : " · ça empire";
-  return `${r.good ? "Réussie" : "Coincé"} ${r.hit} séance${r.hit > 1 ? "s" : ""} sur ${r.n} ces 4 semaines${was != null ? ` (avant : ${r.phit} sur ${r.pn})` : ""}${tr}`;
-}
-const drlOf = k => (P().drl || []).filter(x => x.k === k).sort((a, b) => a.d < b.d ? -1 : 1);
-const drlLine = k => { const L = drlOf(k).slice(-3); return L.length ? "Séances positionnelles : " + L.map(x => `${x.ok}/${x.n}`).join(" → ") : ""; };
-const chDrill = c => chTech(c) ? "n:" + chTech(c).from : "ch:" + c.k;
-function chCard(c){
-  const r = chRate(c), better = r.pn >= 2 && r.n >= 3 && (r.good ? r.hit / r.n > r.phit / r.pn + .1 : r.hit / r.n < r.phit / r.pn - .1), dl = drlLine(chDrill(c));
-  return `<div class="pg-ch"><span class="eyebrow">Chantier depuis le ${esc(fmtDate(c.from, {day:"numeric", month:"long"}))}</span><b>${esc(chName(c))}</b><p class="small">${esc(chLine(c))}${dl ? `<br>${esc(dl)}` : ""}</p>
-    <div class="row pg-ch-a"><button class="btn sm sec" data-act="pg-drill" data-k="${esc(chDrill(c))}">Séance positionnelle</button><button class="linkbtn" data-act="pg-ch-close" data-k="${c.id}">${better ? "C'est réglé" : "Fermer"}</button></div></div>`;
-}
-
-/* ---------- Le cours que tu travailles ---------- */
+/* ---------- Les fiches ---------- */
 /* Un cours refait garde son ancien identifiant dans P().valias : on le retrouve quand même */
 const vidAny = id => vidOf(id) || VIDEOS.find(v => (P().valias || {})[v.id] === id) || null;
-const focusV = () => { const f = P().focus; return f ? vidAny(f.v) : null; };
 const ficheIdx = (v, src) => { const i = v.ch.findIndex(c => c.n === src.n); return i >= 0 ? i : v.ch[src.c] ? src.c : -1; };
 const techSrc = t => { const v = t?.src && vidAny(t.src.v); const i = v ? ficheIdx(v, t.src) : -1; return v && i >= 0 ? {v, i} : null; };
 const techOfFiche = (v, i) => techs().find(t => t.src && (t.src.v === v.id || (P().valias || {})[v.id] === t.src.v) && (t.src.n === v.ch[i]?.n || (!v.ch.some(c => c.n === t.src.n) && t.src.c === i)));
-function courseState(v){
-  const R = v.ch.map((c, i) => { const k = fkey(v, i), st = vkStatus(k), t = techOfFiche(v, i), e = t ? tEv(t) : null, vt = typeof vtStats === "function" ? vtStats(v.id, i) : {ok:0};
-    return {c, i, st, t, lvl:e?.lvl || (vt.ok >= 2 ? "prouvee" : st === "maitrise" ? "drill" : st === "apprendre" ? null : "decouverte"), node:t?.from || nodeFiche(c) || nodeGuess(v.n)}; });
-  return {R, seen:R.filter(x => x.st !== "apprendre").length, m:R.filter(x => x.st === "maitrise").length, pr:R.filter(x => x.lvl === "prouvee").length, n:R.length};
-}
-function courseDrill(v){
-  const R = courseState(v).R, cand = R.filter(x => x.st !== "apprendre" && x.lvl !== "prouvee"), L = cand.length ? cand : R.filter(x => x.lvl !== "prouvee");
-  if (!L.length) return null; const by = {};
-  L.forEach(x => (by[x.node || "garde"] ||= []).push(x));
-  const [node, F] = Object.entries(by).sort((a, b) => b[1].length - a[1].length)[0];
-  return {node, F:F.slice(0, 3), v};
-}
-/* Les fiches de l'École qui partent d'une position (celles du cours travaillé d'abord, puis celles déjà vues) */
+/* Les fiches de l'École qui partent d'une position (celles déjà vues d'abord) */
 function nodeFiches(node, max = 4){
-  const out = [], fv = focusV();
-  [fv, ...VIDEOS.filter(v => v !== fv)].filter(Boolean).forEach(v => v.ch.forEach((c, i) => { if (nodeFiche(c) === node && (v === fv || vkStatus(fkey(v, i)) !== "apprendre")) out.push([v.id, i, c.n]); }));
+  const out = []; VIDEOS.forEach(v => v.ch.forEach((c, i) => { if (nodeFiche(c) === node) out.push([v.id, i, c.n, vkStatus(fkey(v, i)) === "apprendre" ? 1 : 0]); }));
+  out.sort((a, b) => a[3] - b[3]);
   return out.slice(0, max);
 }
 
-/* ---------- Séances positionnelles : construites, puis notées ---------- */
+/* ---------- Séance positionnelle d'une situation (rien à noter après) ---------- */
 function drillVol(){ const e = typeof ygState === "function" ? ygState()?.etat : null; return e === "recup" ? "3 rounds de 2 min, sans forcer" : e === "allege" ? "4 rounds de 2 min" : "5 rounds de 3 min"; }
-const ord = {prouvee:0, drill:1, rouille:2, decouverte:3};
-const optsFrom = node => techs().filter(t => t.from === node).map(t => [t, tEv(t)]).sort((a, b) => ord[a[1].lvl] - ord[b[1].lvl]);
 function drillOf(id){
-  const [kind, key] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
-  if (kind === "ch") { const K = KOK[key]; if (!K) return null; return {id, t:K.n, why:"Ton chantier", node:K.node, ...K.d}; }
+  const kind = id.slice(0, id.indexOf(":")), key = id.slice(id.indexOf(":") + 1);
   if (kind === "j") return typeof jDrill === "function" ? jDrill(key) : null;
-  if (kind === "n") { const N = NODE[key]; if (!N) return null; return {id, t:N.n, why:"Depuis cette position", node:key, ...N.d}; }
-  if (kind === "c") { const v = vidAny(key), cd = v && courseDrill(v); if (!cd) return null; const N = NODE[cd.node] || NODE.garde;
-    return {id, t:`${N.n} · ${v.n}`, why:"Le cours que tu travailles", node:cd.node, ...N.d, toi:`placer ${cd.F.map(x => `« ${x.c.n} »`).join(" ou ")} ; sinon, ${N.d.toi}`,
-      test:cd.F.map(x => x.c.test).filter(Boolean)[0] || "", fiches:cd.F.map(x => [v.id, x.i, x.c.n])}; }
+  if (kind === "n") { const N = NODE[key]; return N ? {id, t:N.n, why:"Depuis cette position", node:key, ...N.d} : null; }
   return null;
 }
-function drills(){
-  const ids = [...chOpen().map(chDrill)], fv = focusV(); if (fv && courseDrill(fv)) ids.push("c:" + fv.id);
-  return [...new Set(ids)].map(drillOf).filter(Boolean);
-}
-function drillHtml(d, j){
-  const O = optsFrom(d.node).slice(0, 4), F = d.fiches || nodeFiches(d.node, 3), H0 = drlOf(d.id).slice(-3);
+function drillHtml(d){
+  const F = d.fiches || nodeFiches(d.node, 3);
   return `<div class="pg-dr"><span class="eyebrow">${esc(d.why)}</span><b>${esc(d.t)}</b>
     <dl><dt>Départ</dt><dd>${esc(d.dep)}</dd><dt>Toi</dt><dd>${esc(d.toi)}</dd><dt>Partenaire</dt><dd>${esc(d.lui)}</dd><dt>Volume</dt><dd>${esc(drillVol())}. À chaque fin d'action, on repart de la position.</dd></dl>
-    ${d.test ? `<p class="small"><b>À tenter :</b> ${esc(d.test)}</p>` : ""}
-    ${O.length ? `<p class="small pg-o"><b>Tes options d'ici :</b> ${O.map(([t, e]) => `<button class="linkbtn" data-act="tech-edit" data-k="${t.id}">${esc(t.n)}</button> <i style="--k:${TLV[e.lvl][1]}"></i>`).join(" · ")}</p>` : ""}
-    ${F.length ? `<div class="pg-fl"><span class="small">Fiches :</span>${F.map(([vid, i, n]) => `<button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(vid)}:${i}">${esc(n)}</button>`).join("")}</div>` : ""}
-    <div class="pg-log"><span class="small">Après la séance : sur combien de départs, combien de réussis ?</span>
-      <div class="row"><input class="input" id="drl-n-${j}" inputmode="numeric" placeholder="Départs" aria-label="Départs"><input class="input" id="drl-ok-${j}" inputmode="numeric" placeholder="Réussis" aria-label="Réussis"><button class="btn sm" data-act="pg-drl" data-k="${esc(d.id)}" data-v="${j}">Noter</button></div>
-      ${H0.length ? `<span class="small">Dernières fois : ${H0.map(x => `${x.ok}/${x.n} le ${esc(fmtDate(x.d, {day:"numeric", month:"short"}))}`).join(" · ")}</span>` : ""}</div></div>`;
+    ${F.length ? `<div class="pg-fl"><span class="small">Fiches :</span>${F.map(([vid, i, n]) => `<button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(vid)}:${i}">${esc(n)}</button>`).join("")}</div>` : ""}</div>`;
 }
 function drillSheet(id){
-  const D = id ? [drillOf(id)].filter(Boolean) : drills();
-  openSheet(`<h2>Séance${D.length > 1 ? "s" : ""} positionnelle${D.length > 1 ? "s" : ""}</h2><p class="small">Une position de départ, un but pour chacun, et on recommence. Note combien de départs tu as réussis : c'est la mesure la plus honnête de ta progression.</p>
-    ${D.length ? D.map(drillHtml).join("") : `<p class="small">Ouvre un chantier ou choisis un cours à travailler : les séances se construisent à partir de là.</p>`}`);
+  const d = id ? drillOf(id) : null;
+  openSheet(`<h2>Séance positionnelle</h2><p class="small">Une position de départ, un but pour chacun, et on recommence.</p>${d ? drillHtml(d) : `<p class="small">Ouvre une situation de ton jeu pour avoir sa séance.</p>`}`);
 }
 
-/* ---------- Ton travail en cours (Aujourd'hui, avant le cours, École, A-game) ---------- */
-function pgWork(where){
-  const C = chOpen(), v = focusV(), g = typeof goalNow === "function" ? goalNow() : null, T = typeof VT === "function" ? VT() : null, vtc = typeof vtCard === "function" ? vtCard(wday()) : "", L = drills();
-  if (!C.length && !v && !g && !T) return where === "before" ? `<div class="bc-sec pg-w0"><span class="eyebrow">Ton travail en cours</span><p class="small">Rien pour l'instant. Note ton sparring après le cours : quand une situation revient, Tako te propose d'en faire un chantier. Ou choisis un cours à travailler dans l'École.</p></div>` : "";
-  const tv = T && !vtc ? vidOf(T.v)?.ch[T.c] : null;
-  return `<div class="${where === "before" ? "bc-sec" : "card"} pg-w"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">Ton travail en cours</span><button class="linkbtn" data-act="tab" data-tab="jeu">Mon jeu</button></div>
-    ${C.map(c => `<div class="pg-q"><b>${esc(chName(c))}</b><span>${esc(chLine(c))}</span></div>`).join("")}
-    ${v ? `<button class="pg-q pg-qb" data-act="go" data-tab="ecole" data-sub="video:${esc(v.id)}"><b>Cours : ${esc(v.n)}</b><span>${(s => `${s.seen} fiche${s.seen > 1 ? "s" : ""} vue${s.seen > 1 ? "s" : ""} sur ${s.n} · ${pl(s.pr, "prouvée")} en sparring`)(courseState(v))}</span></button>` : ""}
-    ${vtc ? `<div class="pg-vt">${vtc}</div>` : tv?.test ? `<div class="pg-q"><b>À tester au prochain cours</b><span>${esc(tv.test)}</span></div>` : ""}
-    ${g && typeof goalCard === "function" ? `<div class="pg-g0">${goalCard(true)}</div>` : ""}
-    ${L.length ? `<button class="btn sm block sec" style="margin-top:8px" data-act="pg-drill">Séance${L.length > 1 ? "s" : ""} positionnelle${L.length > 1 ? "s" : ""} (${L.length})</button>` : ""}</div>`;
-}
-
-/* ---------- Sparring express ---------- */
-function spCard(x, d){
-  const sp = d.sp || {}, has = (a, v) => (sp[a] || []).includes(v), open = new Set(chOpen().map(c => c.k)), from = addDays(today(), -41);
-  if (x.mode === "technique" && !spHas(sp) && !state.spOpen) return `<button class="btn block line pg-sp0" data-act="pg-sp-open">Il y a eu du sparring ? Note-le</button>`;
-  const T = techs().filter(t => t.disc === "both" || t.disc === x.disc), fv = focusV(), score = t => (chOpen().some(c => c.k === "t:" + t.id) ? 8 : 0) + (fv && t.src?.v === fv.id ? 4 : 0)
-    + (allLogs().some(l => l.date >= from && l.sp?.ok?.includes(t.id)) ? 2 : 0) + ((d.techs || []).includes(t.id) ? 3 : 0) + (has("ok", t.id) ? 20 : 0);
-  const TS = T.map(t => [t, score(t)]).sort((a, b) => b[1] - a[1] || (a[0].updated < b[0].updated ? 1 : -1)).map(z => z[0]), shownT = state.spAll ? TS : TS.slice(0, 8);
-  const usedKo = new Set(spLogs(from).flatMap(l => l.sp.ko || [])), KS = [...KO].sort((a, b) => (has("ko", b[0]) * 4 + open.has(b[0]) * 2 + usedKo.has(b[0])) - (has("ko", a[0]) * 4 + open.has(a[0]) * 2 + usedKo.has(a[0]))), shownK = state.spKo ? KS : KS.slice(0, 6);
-  const chip = (a, v, l, on, mark) => `<button class="chip${mark ? " pg-mk" : ""}" data-act="pg-sp" data-f="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
-  const sug = chSuggest(), ns = (sp.sub || []).length, nd = (sp.subd || []).length;
-  return `<div class="card pg-sp"><h3 class="h3">Sparring</h3><p class="small">Quelques secondes après le cours : c'est ce qui mesure tes progrès.</p>
-    <div class="field"><label>Surtout contre</label>${seg("pg-lvl", sp.lvl || "", [["+", "Plus fort"], ["=", "Même niveau"], ["-", "Moins fort"]])}</div>
-    <div class="field"><label>Ça a marché</label>${TS.length ? `<div class="chips">${shownT.map(t => chip("ok", t.id, t.n, has("ok", t.id), chOpen().some(c => c.k === "t:" + t.id))).join("")}${TS.length > 8 && !state.spAll ? `<button class="chip" data-act="pg-sp-all">${TS.length - 8} autres</button>` : ""}<button class="chip" data-act="tech-new" data-v="link">${I.add}Technique</button></div>` : `<p class="small" style="margin:0">Ajoute tes techniques (depuis une fiche, ou ${`<button class="linkbtn" data-act="tech-new" data-v="link">ici</button>`}) pour les cocher quand elles marchent.</p>`}</div>
-    <div class="field"><label>Ça a coincé</label><div class="chips">${shownK.map(([k, n]) => chip("ko", k, n, has("ko", k), open.has(k))).join("")}${!state.spKo ? `<button class="chip" data-act="pg-sp-ko">Autres</button>` : ""}</div></div>
-    <details class="pg-subs"${ns + nd || state.pgSubs ? " open" : ""}><summary>Soumissions${ns + nd ? ` · ${ns} réussie${ns > 1 ? "s" : ""}, ${nd} subie${nd > 1 ? "s" : ""}` : ""}</summary>
-    <div class="field"><label>J'ai soumis avec</label><div class="chips">${SUBS.map(s => chip("sub", s, s, has("sub", s))).join("")}</div></div>
-    <div class="field"><label>Soumis par</label><div class="chips">${SUBS.map(s => chip("subd", s, s, has("subd", s))).join("")}</div></div></details>
-    ${sug ? `<div class="note pg-sug"><b>${esc(KOK[sug.k].n)}</b> : ${sug.n} séances en 3 semaines. En faire un chantier ? Tu auras une séance positionnelle pour ça, et la mesure semaine après semaine.
-      <div class="row" style="margin-top:8px"><button class="btn sm" data-act="pg-ch-new" data-k="${sug.k}">En faire un chantier</button><button class="linkbtn" data-act="pg-ch-no" data-k="${sug.k}">Pas maintenant</button></div></div>` : ""}</div>`;
-}
-function spToggle(x, f, v){
-  const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, sp = d.sp = {...(d.sp || {})};
-  if (f === "lvl") sp.lvl = sp.lvl === v ? "" : v;
-  else { const s = new Set(sp[f] || []); s.has(v) ? s.delete(v) : s.add(v); sp[f] = [...s]; }
-  putLog(d);
-  (f === "ok" ? [techOf(v)] : f === "lvl" ? (sp.ok || []).map(techOf) : []).forEach(t => { if (t && t.status !== "sparring" && tEv(t).lvl === "prouvee") { t.status = "sparring"; t.updated = today(); persist(); toast(`« ${t.n} » est prouvée en sparring.`); } });
-}
-
-/* ---------- École : « Je travaille ce cours », fiche → technique ---------- */
-function pgCourse(v){
-  if (P().focus?.v !== v.id && focusV() !== v) return `<button class="btn block line pg-fo" data-act="pg-focus" data-k="${esc(v.id)}">${I.bolt}Je travaille ce cours</button>`;
-  const s = courseState(v), cd = courseDrill(v), by = {};
-  s.R.forEach(x => (by[x.node || "?"] ||= []).push(x));
-  return `<div class="card pg-co"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">Tu travailles ce cours</span><button class="linkbtn" data-act="pg-focus" data-k="${esc(v.id)}">Arrêter</button></div>
-    <div class="pg-nums"><span><b>${s.seen}</b>vue${s.seen > 1 ? "s" : ""}</span><span><b>${s.m}</b>maîtrisée${s.m > 1 ? "s" : ""}</span><span><b>${s.pr}</b>prouvée${s.pr > 1 ? "s" : ""} en sparring</span><span><b>${s.n}</b>fiche${s.n > 1 ? "s" : ""}</span></div>
-    <div class="pg-pos">${Object.entries(by).map(([k, L]) => `<div><small>${esc(nodeN(k))}</small><span>${L.map(x => `<i title="${esc(x.c.n)}" style="--k:${x.lvl ? TLV[x.lvl][1] : "var(--line)"}"></i>`).join("")}</span></div>`).join("")}</div>
-    ${cd ? `<button class="btn sm block" style="margin-top:10px" data-act="pg-drill" data-k="c:${esc(v.id)}">Séance positionnelle : ${esc(nodeN(cd.node))}</button>` : `<p class="small">Toutes les fiches de ce cours sont prouvées en sparring. Choisis-en un autre.</p>`}</div>`;
-}
+/* ---------- Fiche → ton jeu ---------- */
 function pgFicheTech(v, i){
   const t = techOfFiche(v, i);
-  if (t) { const e = tEv(t), je = typeof jeu === "function" ? jeu().e.find(x => x.t === t.id) : null;
-    if (je) return `<button class="pg-ft" data-act="jx-go" data-k="${je.a}"><i style="--k:${TLV[e.lvl][1]}"></i><span><b>Dans ton jeu</b><small>${esc(jS(je.a)?.n || "")} → ${esc(jS(je.b)?.n || "")} · ${esc(TLV[e.lvl][0])}</small></span>${I.chev}</button>`;
+  if (t) { const je = typeof jeu === "function" ? jeu().e.find(x => x.t === t.id) : null;
+    if (je) return `<button class="pg-ft" data-act="jx-go" data-k="${je.a}"><i style="--k:var(--tapis)"></i><span><b>Dans ton jeu</b><small>Depuis « ${esc(jLbl(jS(je.a)))} »</small></span>${I.chev}</button>`;
     return `<button class="btn sm block sec pg-ft-add" data-act="jx-place" data-k="${t.id}">${I.add}Placer dans mon jeu</button>`; }
   return `<button class="btn sm block sec pg-ft-add" data-act="pg-fiche-tech" data-k="${esc(v.id)}" data-v="${i}">${I.add}Ajouter à mon jeu</button>`;
 }
@@ -271,33 +118,9 @@ function ficheToTech(vid, i){
   DB.techs.push(t); persist(); render(); if (typeof jPlaceSheet === "function") jPlaceSheet(t.id);
 }
 
-/* Combien de fois ça a coincé dans chaque position ces 4 semaines (KO et soumissions subies) */
-function koByNode(){ const o = {}; spLogs(addDays(today(), -27)).forEach(l => { (l.sp.ko || []).forEach(k => { const n = KOK[k]?.node; if (n) o[n] = (o[n] || 0) + 1; }); (l.sp.subd || []).forEach(s => { const n = KOK[SUB2KO[s]]?.node; if (n) o[n] = (o[n] || 0) + 1; }); }); return o; }
-function subStats(){
-  const from = addDays(today(), -55), a = {}, b = {}; spLogs(from).forEach(l => { (l.sp.sub || []).forEach(s => a[s] = (a[s] || 0) + 1); (l.sp.subd || []).forEach(s => b[s] = (b[s] || 0) + 1); });
-  const top = o => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, 3);
-  return {a:top(a), b:top(b)};
-}
 /* ---------- Actions ---------- */
 function pgAct(a, k, v, b){
-  const x = state.sub ? S(state.sub) : null;
-  if (a === "pg-sp") { if (!x) return true; if (b.closest(".pg-subs")) state.pgSubs = 1; spToggle(x, b.dataset.f, v); render(); }
-  else if (a === "pg-lvl") { if (!x) return true; spToggle(x, "lvl", v); render(); }
-  else if (a === "pg-sp-open") { state.spOpen = 1; render(); }
-  else if (a === "pg-sp-all") { state.spAll = 1; render(); }
-  else if (a === "pg-sp-ko") { state.spKo = 1; render(); }
-  else if (a === "pg-ch-new" || a === "pg-ch-tech") { const key = a === "pg-ch-tech" ? "t:" + k : k;
-    if (chOpen().some(c => c.k === key)) { toast("C'est déjà un chantier."); return true; }
-    if (chOpen().length >= 3) { toast("Trois chantiers à la fois, pas plus : ferme-en un d'abord."); return true; }
-    const c = {id:uid("ch"), k:key, from:today(), closed:null}; (P().chant ||= []).push(c); persist(); closeSheet(); render();
-    toast(`Chantier ouvert : ${chName(c)}. Sa séance positionnelle t'attend avant le cours.`, "Voir", () => drillSheet(chDrill(c)), 7000); }
-  else if (a === "pg-ch-no") { (P().chNo ||= {})[k] = today(); persist(); render(); }
-  else if (a === "pg-ch-close") { const c = (P().chant || []).find(z => z.id === k); if (c) { c.end = chLine(c); c.closed = today(); persist(); render(); toast(`Chantier fermé : ${chName(c)}.`); } }
-  else if (a === "pg-drill") drillSheet(k || null);
-  else if (a === "pg-drl") { const n = Math.round(num($("#drl-n-" + v)?.value) || 0), ok = Math.round(num($("#drl-ok-" + v)?.value) || 0);
-    if (!(n > 0) || ok < 0 || ok > n) { toast("Écris le nombre de départs, puis combien tu en as réussi."); return true; }
-    (P().drl ||= []).push({d:today(), k, n, ok}); P().drl = P().drl.slice(-200); persist(); const sc = $(".sheet")?.scrollTop; drillSheet(k); if ($(".sheet") && sc) $(".sheet").scrollTop = sc; render(); toast(`Noté : ${ok} sur ${n}.`); }
-  else if (a === "pg-focus") { const cur = focusV(); if (cur && (cur.id === k || P().focus?.v === k)) delete P().focus; else P().focus = {v:k, since:today()}; persist(); render(); if (P().focus) toast("C'est ton cours du moment : tes séances positionnelles en viennent, et tu vois où tu en es avant chaque cours."); }
+  if (a === "pg-drill") drillSheet(k || null);
   else if (a === "pg-fiche-tech") { if (typeof jPlaceSheet === "function") jPlaceSheet(null, [k, +v]); else ficheToTech(k, +v); }
   else return false;
   return true;

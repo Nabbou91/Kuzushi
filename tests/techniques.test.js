@@ -11,16 +11,17 @@ const v1 = {v:1, logs:{[d(2) + '_grappling']:{kind:'grappling', date:d(2), rpe:7
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   console.log('warm session:', await p.evaluate(() => !!S("avant-tapis") && S("avant-tapis").items.join(",")));
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="grappling"]'); await p.waitForTimeout(150);
-  await p.click('[data-act="tech-new"][data-v="link"]'); await p.fill('#tq-n', 'Guillotine bras dedans'); await p.click('[data-act="tech-from"][data-v="debout"]'); await p.click('[data-act="tech-to"][data-v="sub"]'); await p.click('[data-act="tech-status"][data-v="drill"]');
-  await p.fill('#tq-video', 'https://www.youtube.com/watch?v=abc'); await p.screenshot({path:OUT + '1-sheet.png'}); await p.click('[data-act="tech-save"]'); await p.waitForTimeout(150);
-  await p.evaluate(() => techSheet(DB.techs[0])); await p.waitForTimeout(150); await p.click('[data-act="pg-ch-tech"]'); await p.waitForTimeout(200);
-  const ch = await p.evaluate(() => [P().chant?.[0]?.k === 't:' + DB.techs[0].id, DB.techs[0].from, DB.techs[0].to, DB.techs[0].pos]); console.log('chantier technique', JSON.stringify(ch));
-  if (!ch[0] || ch[1] !== 'debout' || ch[2] !== 'sub' || ch[3] !== 'Debout') errs.push('FAIL chantier sur une technique ' + JSON.stringify(ch));
-  if (!/Faire passer « Guillotine bras dedans »/.test(await p.evaluate(() => document.querySelector('#view').innerText))) errs.push('FAIL travail en cours avant le cours');
+  /* 2.73 : la séance tapis n'a plus de « Techniques travaillées » ni de sparring express ; une technique se règle par sa fiche (nom, note, vidéo) */
+  if (await p.locator('[data-act="tech-link"], .pg-sp').count()) errs.push('FAIL techniques ou sparring encore sur la séance');
+  if (!/Tes dernières notes[\s\S]*perdu le menton/.test(await p.evaluate(() => document.querySelector('#view').innerText))) errs.push('FAIL avant le cours : dernières notes');
+  await p.evaluate(() => { DB.techs.push({id:'g1', n:'Guillotine bras dedans', pos:'Debout', disc:'both', status:'decouverte', review:false, created:'2026-12-01', updated:'2026-12-01', note:'', video:null}); techSheet(techOf('g1')); }); await p.waitForTimeout(150);
+  await p.fill('#tq-video', 'https://www.youtube.com/watch?v=abc'); await p.fill('#tq-note', 'Coude serré'); await p.screenshot({path:OUT + '1-sheet.png'});
+  await p.click('[data-act="tech-save"]'); await p.waitForTimeout(150);
+  const t = await p.evaluate(() => techOf('g1')); if (t.note !== 'Coude serré' || !/abc/.test(t.video) || t.n !== 'Guillotine bras dedans') errs.push('FAIL technique enregistrée ' + JSON.stringify(t));
   await p.screenshot({path:OUT + '2-tapis.png', fullPage:true}); await ov('tapis');
-  console.log('log techs:', await p.evaluate(() => getLog(today(), "grappling").techs.map(id => techOf(id).n)), );
   await p.click('[data-act="run"]'); await p.waitForTimeout(300); await p.screenshot({path:OUT + '3-warm.png'}); await p.click('#runner [data-act="run-close"] >> nth=0');
   await p.evaluate(() => go("seances", "techniques")); await p.waitForTimeout(150);
+  if (await p.evaluate(() => state.tab) !== 'jeu') errs.push('FAIL Mes techniques mène à Mon jeu');
   await p.screenshot({path:OUT + '4-techs.png', fullPage:true}); await ov('techs');
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(150);
   console.log('tip:', (await p.$$eval('.tips li', e => e.map(x => x.textContent))).find(t => t.includes('revoir')));

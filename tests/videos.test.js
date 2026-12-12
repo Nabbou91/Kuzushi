@@ -32,17 +32,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('[data-act="vp-close"]'); await p.waitForTimeout(200);
   await p.reload(); await p.waitForTimeout(800); await p.evaluate(() => go("ecole", "video:olivarez-outside")); await p.waitForTimeout(1200);
   if (!/Vidéo sur ce téléphone/.test(await p.textContent('.vloc'))) fail('fichier perdu après rechargement');
-  /* les fiches Whisper de ce cours n'ont pas de « À tenter en sparring » : on en donne un à la fiche pour tester le bouton */
+  /* 2.73 : « À tester au prochain cours » est retiré ; le point à tenter reste écrit sur la fiche, sans bouton */
   await p.evaluate(() => { VIDEOS.find(v => v.id === 'olivarez-outside').ch[7].test = 'Underhook puis knee cut dès qu\'il pousse'; render(); });
   await p.click('#vc7'); await p.waitForTimeout(300);
-  await p.click('[data-act="vt-set"]'); await p.waitForTimeout(300);
-  if (!/knee cut/.test(await p.evaluate(() => goalFor(today())?.t || ''))) fail('à tester');
-  await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(300);
-  if (!await p.locator('.vt').count()) fail('carte à tester absente');
-  await p.locator('.vt').screenshot({path:OUT + '2-jour.png'});
-  await p.click('.vt [data-act="vt-res"][data-v="ok"]'); await p.waitForTimeout(200);
-  const r = await p.evaluate(() => ({r:P().vres[today()], st:vtStats('olivarez-outside', 7), logs:daySess(3).filter(s => s.type === "combat").map(s => !!getLog(today(), s.id))}));
-  console.log(JSON.stringify(r)); if (r.r?.r !== 'ok' || r.st.ok !== 1 || r.logs.some(x => !x)) fail('résultat');
-  await p.evaluate(() => go("seances", "grappling")); await p.waitForTimeout(300); if (!await p.locator('.bc-sec .vt').count()) fail('à tester sur l\'écran du cours');
+  if (!/Underhook puis knee cut/.test(await p.evaluate(() => document.querySelector('#view').innerText)) || await p.locator('[data-act="vt-set"]').count()) fail('point à tenter sans bouton');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

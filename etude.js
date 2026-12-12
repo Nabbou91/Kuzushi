@@ -42,8 +42,7 @@ function renderFiche(id, i){
     ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "")}
     ${sec("Réactions de l'adversaire", li(c.react))}
     ${sec("Enchaînements", li(c.next))}</div>
-    ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p>
-      <button class="btn sm ${isT ? "line" : ""} block" data-act="vt-set" data-v="${v.id}" data-k="${i}">${isT ? "Ne plus tester" : "À tester au prochain cours"}</button></section>` : ""}
+    ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p></section>` : ""}
     ${typeof pgFicheTech === "function" ? `<section class="fs">${pgFicheTech(v, i)}</section>` : ""}
     <section class="fs fk-me"><h2>Où tu en es</h2><div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
       <details class="fk-more"${state.fkMore ? " open" : ""}><summary>Connaissance, mémorisation, pratique</summary>

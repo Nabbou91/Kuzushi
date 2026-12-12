@@ -228,7 +228,7 @@ function renderJour(){
   ${past || jh("kcal") ? "" : eatCard()}
   ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : blockNote() + compLine() + backupCard() + (testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""))}
   ${!past && !jh("revision") && typeof revCard === "function" && revCard(true) ? `<section class="sec">${revCard(true)}</section>` : ""}
-  ${typeof pgWork === "function" ? (w => w && !past ? `<section class="sec">${w}</section>` : "")(pgWork("jour")) : !jh("video") && vtCard(wday()) ? `<section class="sec">${vtCard(wday())}</section>` : ""}
+  ${!past && typeof jRevCard === "function" ? jRevCard("jour") : ""}
   ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
   ${jh("claude") ? "" : `<section class="sec"><button class="btn block line" data-act="coach">${I.claude}Demander à ${aiName()}</button></section>`}
   ${past ? "" : `<p class="small" style="text-align:center;margin-top:18px"><button class="pbtn" data-act="jour-cards">Choisir les cartes de cette page</button></p>`}`;
@@ -470,11 +470,9 @@ function renderCombat(x){
       <div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(d.rpe) === v}">${v}</button>`).join("")}</div>
       <div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div>
     <div class="field" style="margin-top:16px"><label>Thèmes travaillés</label><div class="chips">${allTags.map(t => `<button class="chip" data-act="tag" data-v="${esc(t)}" aria-pressed="${tags.includes(t)}">${esc(t)}</button>`).join("")}<button class="chip" data-act="tag-new">${I.add}Autre</button></div></div>
-    <div class="field" style="margin-top:16px"><label>Techniques travaillées</label><div class="chips">${techsFor(x).slice(0, 14).map(t => `<button class="chip" data-act="tech-link" data-k="${t.id}" aria-pressed="${(d.techs || []).includes(t.id)}">${esc(t.n)}</button>`).join("")}<button class="chip" data-act="tech-new" data-v="link">${I.add}Nouvelle</button></div></div>
     <div class="field" style="margin-top:16px"><label for="mnotes">Ce que tu as appris, ce qui a marché, ce qui a coincé</label><textarea id="mnotes" data-mf="notes" placeholder="Ex. : passage en toreando, contrôler les genoux avant de passer.">${esc(d.notes || "")}</textarea></div>
     ${getLog(wday(), x.id) ? `<p class="small">Enregistré automatiquement.</p>` : `<button class="btn block" style="margin-top:12px" data-act="mat-save">Enregistrer la séance</button>`}
   </div>
-  ${typeof spCard === "function" ? spCard(x, d) : ""}
   <section class="sec"><h2>Journal</h2>
     ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? " · RPE " + esc(j.rpe) : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}</span>${j.techs?.length ? `<p class="small" style="margin-top:2px">${esc(j.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
   </section>`;
@@ -990,13 +988,12 @@ function goalCard(compact){
     <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small" style="margin:0">${h} sur ${g.target}${done ? " · objectif atteint" : ""}${g.hits?.[today()] ? ` · ${g.hits[today()]} aujourd'hui` : ""}</span><button class="btn sm${done ? " sec" : ""}" data-act="goal-hit">${I.add}Réussi</button></div></div>`;
 }
 function beforeClass(x){
-  const notes = lastNotes(x), rv = toReview().filter(t => t.disc === "both" || t.disc === x.disc).slice(0, 4), warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name));
+  const notes = lastNotes(x), warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name));
   return `<div class="card" style="margin-top:12px"><h3 class="h3">Avant ce cours</h3>
     ${warm ? `<button class="btn sm block" style="margin-top:10px" data-act="run" data-k="${warm.id}">${I.play}${esc(warm.name)} · ${phasesDur(mobPhases(warm))} min</button>` : ""}
-    ${typeof pgWork === "function" ? pgWork("before") : vtCard(wday()) ? `<div class="bc-sec">${vtCard(wday())}</div>` : ""}
-    ${rv.length ? `<div class="bc-sec"><span class="eyebrow">À revoir</span>${rv.map(t => `<button class="bc-t" data-act="tech-edit" data-k="${t.id}"><i style="--k:${STATC[t.status]}"></i><b>${esc(t.n)}</b><span>${esc(typeof nodeN === "function" && t.from ? nodeN(t.from) : t.pos)}</span></button>`).join("")}</div>` : ""}
+    ${typeof jRevCard === "function" ? jRevCard("before") : ""}
     ${notes.length ? `<div class="bc-sec"><span class="eyebrow">Tes dernières notes</span>${notes.map(l => `<div class="bc-n"><span class="small" style="margin:0">${esc(fmtDate(l.date))} · ${esc(S(l.kind).name)}</span>${l.notes ? `<p>${esc(l.notes)}</p>` : ""}${l.techs?.length ? `<p class="small" style="margin-top:2px">${esc(l.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}</div>`).join("")}</div>` : `<p class="small">Tes notes des cours précédents s'afficheront ici, pour les relire avant de monter sur le tapis.</p>`}
-    ${typeof pgWork === "function" ? "" : `<div class="bc-sec">${goalCard(true)}</div>`}</div>`;
+    </div>`;
 }
 /* L'onglet École : accueil, cours, fiche, révision, import, analyse, techniques */
 function renderEcole(){
@@ -1031,14 +1028,8 @@ function techSheet(t, link, from){
   openSheet(`<h2>${t ? esc(t.n) : "Nouvelle technique"}</h2>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
       ${field("tq-n", "Nom", t?.n || "", `maxlength="60" placeholder="Ex. : triangle depuis la garde fermée"`)}
-      ${t && typeof jeu === "function" && jeu().e.some(e => e.t === t.id) ? (e => `<button class="pg-ft" data-act="jx-go" data-k="${e.a}"><i style="--k:var(--tapis)"></i><span><b>Dans ton jeu</b><small>${esc(jS(e.a)?.n || "")} → ${esc(jS(e.b)?.n || "")}</small></span>${I.chev}</button>`)(jeu().e.find(e => e.t === t.id)) : typeof NODES !== "undefined" ? `<div class="field"><label>Départ</label><div class="chips">${NODES.filter(([k]) => k !== "sub").map(([k, n]) => `<button class="chip" data-act="tech-from" data-v="${k}" aria-pressed="${z.from === k}">${n}</button>`).join("")}</div></div>
-      <div class="field"><label>Arrivée : où elle t'emmène</label><div class="chips">${NODES.map(([k, n]) => `<button class="chip" data-act="tech-to" data-v="${k}" aria-pressed="${z.to === k}">${n}</button>`).join("")}</div></div>` : `<div class="field"><label>Position</label><div class="chips">${CATALOG.POS.map(p => `<button class="chip" data-act="tech-pos" data-v="${p}" aria-pressed="${z.pos === p}">${p}</button>`).join("")}</div></div>`}
-      <div class="field"><label>Où</label>${seg("tech-disc", z.disc, [["jjb","Kimono"],["nogi","No-gi"],["both","Les deux"]])}</div>
-      <div class="field"><label>Où tu en es</label>${seg("tech-status", z.status, Object.entries(CATALOG.STAT).map(([k, l]) => [k, l.replace("Réussie en sparring", "En sparring")]))}</div>
-      <div class="field"><label>Avant le prochain cours</label>${seg("tech-review", z.review ? 1 : 0, [[1,"À revoir"],[0,"Pas besoin"]])}</div>
+      ${t && typeof jeu === "function" && jeu().e.some(e => e.t === t.id) ? (e => `<button class="pg-ft" data-act="jx-go" data-k="${e.a}"><i style="--k:var(--tapis)"></i><span><b>Dans ton jeu</b><small>Depuis « ${esc(jLbl(jS(e.a)))} »</small></span>${I.chev}</button>`)(jeu().e.find(e => e.t === t.id)) : ""}
       ${t?.src && vidOf(t.src.v) ? `<button class="btn sm block sec" data-act="go" data-tab="ecole" data-sub="fiche:${esc(t.src.v)}:${t.src.c}">${I.play}Ouvrir sa fiche · ${esc(vidOf(t.src.v).n.slice(0, 40))}</button>` : ""}
-      ${t && typeof tEv === "function" ? (e => `<p class="small" style="margin:0">${esc(evTxt(e))}. Elle est prouvée quand tu la réussis en sparring 2 jours, dont un contre plus fort ou égal (ou 3 jours).</p>
-      ${chOpen().some(c => c.k === "t:" + t.id) ? "" : `<button class="btn sm block sec" data-act="pg-ch-tech" data-k="${t.id}">${I.bolt}En faire un chantier : la faire passer en sparring</button>`}`)(tEv(t)) : ""}
       ${field("tq-video", "Lien vers une vidéo (optionnel)", t?.video || "", `inputmode="url" placeholder="https://…"`)}
       <div class="field"><label for="tq-note">Détails à retenir</label><textarea id="tq-note" placeholder="Ex. : couper l'angle, tirer la tête avant de fermer.">${esc(t?.note || "")}</textarea></div>
     </div>

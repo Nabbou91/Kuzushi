@@ -1,6 +1,6 @@
 // 2.70, revu en 2.72 : Mon jeu. Un onglet ; rien de pré-rempli à part le départ (« on checke ») ; une situation à la fois :
 // tes options, ses réactions (avec ta réponse sur la carte), la jauge de couverture ; le fil d'Ariane ; on reprend là où on
-// s'était arrêté ; la vue d'ensemble repliée ; une action sans arrivée porte sa suite ; une branche supprimée emporte sa technique.
+// s'était arrêté ; la vue d'ensemble repliée (2.73 : plus de sparring express) ; une action sans arrivée porte sa suite ; une branche supprimée emporte sa technique.
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-J';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -40,7 +40,6 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await add(g, 'moi', 'Triangle', 'Soumission');
   await at(g); const tg = await txt();
   if (!/→ Je recomposer la garde/.test(tg) || !/1 sur 1 de ses réactions ont une réponse/.test(tg)) fail('réponse sur la carte et jauge : ' + tg.slice(0, 500));
-  if (!/Triangle\s*jamais en sparring/.test(tg)) fail('badge de l\'option');
   const J = await p.evaluate(() => ({s:P().jeu.s.length, e:P().jeu.e.length, techs:DB.techs.map(t => t.n)}));
   if (J.s !== 4 || J.e !== 4 || J.techs.join() !== 'Tirer la garde,Recomposer la garde,Triangle') fail('jeu construit : ' + JSON.stringify(J));
   await shot('1-situation'); await ov('situation');
@@ -74,16 +73,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (!/Depuis ton jeu/.test(dr) || !/Recomposer la garde/i.test(dr)) fail('séance positionnelle du jeu : ' + dr.slice(0, 300));
   await p.evaluate(() => closeSheet());
 
-  // 7. Le sparring express propose les options du jeu ; cochées, elles comptent
-  const kind = await p.evaluate(() => sessions('combat')[0].id);
-  await p.evaluate(k => go('seances', k), kind); await p.waitForTimeout(300);
-  const chips = await p.$$eval('.pg-sp [data-f="ok"]', e => e.map(x => x.textContent));
-  if (!chips.includes('Triangle') || !chips.includes('Recomposer la garde')) fail('sparring : options du jeu ' + chips);
-  await p.click('.pg-sp [data-f="ok"]:text("Triangle")'); await p.waitForTimeout(200);
-  await p.click('.tabbar [data-tab="jeu"]'); await p.waitForTimeout(300); await at(g);
-  if (!/Triangle\s*1× en 6 sem\./.test(await txt())) fail('réussite sur la carte');
-
   // 8. Modifier une branche, puis la supprimer (la suite part avec, sauf ce qui reste relié)
+  await at(g);
   const e1 = await p.evaluate(() => P().jeu.e.find(e => e.n === 'passe en knee cut').id);
   await p.click(`.jc-ed[data-k="${e1}"]`); await p.waitForTimeout(250);
   await p.fill('#jq-n', 'Il passe en toreando'); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(250);
@@ -95,7 +86,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // 9. Une action sans arrivée : la suite s'accroche à l'action
   await add('start', 'moi', 'Je tire la garde assis', '');
   const x = await p.evaluate(() => P().jeu.s.find(s => s.x && s.n === 'tire la garde assis')?.id);
-  await at('start'); if (!/Tire la garde assis\s*jamais en sparring/.test(await txt())) fail('action sans arrivée : sa carte');
+  await at('start'); if (!/Tire la garde assis/.test(await txt())) fail('action sans arrivée : sa carte');
   await add(x, 'lui', 'Il se relève et recule', '');
   const y = await p.evaluate(() => P().jeu.s.find(s => s.x && s.n === 'se relève et recule')?.id);
   await at(x); if (!/Après « je tire la garde assis »/.test(await txt()) || !/S'il se relève et recule\s*Ta réponse \?/.test(await txt())) fail('après une action : ' + (await txt()).slice(0, 400));
