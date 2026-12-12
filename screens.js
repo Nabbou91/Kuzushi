@@ -61,7 +61,9 @@ function navBackSync(){
   const b = view()?.querySelector(".back"); if (!b || typeof IntersectionObserver !== "function") { nb.hidden = true; return; }
   nb.hidden = false; nb.innerHTML = `${I.back}<span>${esc(b.textContent.trim())}</span>`; nb.setAttribute("aria-label", "Revenir : " + b.textContent.trim());
   const top = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;
-  navBackSync.io = new IntersectionObserver(([en]) => nb.classList.toggle("on", !en.isIntersecting && en.boundingClientRect.top < innerHeight / 2), {root:$("#scroller") || null, rootMargin:`-${Math.round(top() + (document.body.classList.contains("studying") ? document.getElementById("vstudy")?.offsetHeight || 0 : 0))}px 0px 0px 0px`});
+  /* 2.66.1 : le bouton flottant apparaît dès que « Retour » n'est plus entièrement visible. À moitié sous la barre d'état,
+     il était presque intouchable : sur iPhone, cette zone appartient à iOS (toucher la barre remonte la page). */
+  navBackSync.io = new IntersectionObserver(([en]) => nb.classList.toggle("on", en.intersectionRatio < .98 && en.boundingClientRect.top < innerHeight / 2), {threshold:[0, .98, 1], root:$("#scroller") || null, rootMargin:`-${Math.round(top() + (document.body.classList.contains("studying") ? document.getElementById("vstudy")?.offsetHeight || 0 : 0))}px 0px 0px 0px`});
   navBackSync.io.observe(b);
 }
 function go(tab, sub = null){ const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); toTop(); enterFx(tabChange); }

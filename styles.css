@@ -1539,3 +1539,6 @@ body.vs-wide #navback,body.peeking #navback{display:none}
 .ghmin .h2row{display:flex;justify-content:space-between;align-items:center}.ghmin-n{margin:6px 0;font-size:15px}.ghmin-n b{font:700 24px var(--d)}
 /* 2.66 : rappel de sauvegarde */
 .bak-b{display:flex;gap:8px;margin-top:10px}.bak-b .btn{flex:1}
+/* 2.66.1 : « Retour » plus facile à toucher (zone élargie sans rien déplacer), bouton flottant un peu plus grand */
+.back::after{content:"";position:absolute;inset:-6px -14px -8px -10px}
+#navback{height:44px}#navback::after{content:"";position:absolute;inset:-6px -8px}

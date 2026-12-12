@@ -18,6 +18,9 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   // 1. bouton retour flottant : caché en haut, visible après défilement, et il ramène en arrière
   await p.evaluate(() => go('ecole', 'video:c-mine')); await p.waitForTimeout(500);
   const nb0 = await p.evaluate(() => document.getElementById('navback')?.classList.contains('on'));
+  // 2.66.1 : « Retour » à moitié sous le haut de l'écran (sous la barre d'état sur iPhone) : le bouton flottant prend le relais
+  await p.evaluate(() => { document.getElementById('scroller').scrollTop = 30; }); await p.waitForTimeout(400);
+  if (!await p.evaluate(() => document.getElementById('navback').classList.contains('on'))) fail('bouton flottant quand « Retour » est à moitié caché');
   await p.evaluate(() => { const s = document.getElementById('scroller'); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(400);
   const nb1 = await p.evaluate(() => { const n = document.getElementById('navback'); const r = n.getBoundingClientRect(); return {on:n.classList.contains('on'), txt:n.innerText, x:r.left, y:r.top, hit:document.elementFromPoint(r.left + 20, r.top + 20)?.closest('#navback') === n}; });
   console.log('bouton retour', nb0, JSON.stringify(nb1));

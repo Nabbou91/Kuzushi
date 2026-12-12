@@ -46,6 +46,10 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.66.1 — « Retour » plus facile à toucher, raccourci réparé.**
+  - Quand la page est un peu descendue, le bouton « Retour » passait à moitié sous la barre d'état, une zone que l'iPhone garde pour lui : il devenait presque intouchable. Le bouton flottant apparaît maintenant dès qu'il n'est plus entièrement visible, et les deux ont une zone de toucher plus grande. C'est le même bouton sur toutes les pages.
+  - Raccourci « Pour Tako » : le lien doit être entre guillemets dans l'action a-Shell (les liens YouTube contiennent « & », que a-Shell coupe). L'installation échoue clairement si le script n'est pas trouvé, au lieu d'enregistrer une page d'erreur.
+
 - **2.66.0 — Bibliothèque entre amis, minutes GitHub, rappel de sauvegarde.**
   - **Bibliothèque** (École › Bibliothèque) : les cours partagés par tes amis, chacun prend ceux qu'il veut, avec leurs fiches et leurs images. Tes amis n'ont besoin ni de compte ni de réglage : un lien d'invitation suffit (ouvert dans Safari, il explique comment le coller dans l'app). Tout est chiffré sur le téléphone avant d'aller dans le dépôt GitHub : sans le lien, personne ne lit rien. Partager demande une clé GitHub qui peut écrire dans ce dépôt. Partent les fiches et leurs images, jamais la vidéo, tes notes ni tes révisions. Un cours mis à jour est proposé à ceux qui l'ont pris, et leurs notes suivent. « Changer le code » coupe les anciens liens.
   - **Minutes GitHub du mois** (Profil › Claude pour les fiches) : ce que les analyses ont consommé sur les 2000 minutes gratuites, et combien de cours il reste à peu près.
