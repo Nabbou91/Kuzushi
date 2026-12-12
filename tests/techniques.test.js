@@ -11,12 +11,14 @@ const v1 = {v:1, logs:{[d(2) + '_grappling']:{kind:'grappling', date:d(2), rpe:7
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   console.log('warm session:', await p.evaluate(() => !!S("avant-tapis") && S("avant-tapis").items.join(",")));
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="grappling"]'); await p.waitForTimeout(150);
-  await p.click('[data-act="tech-new"][data-v="link"]'); await p.fill('#tq-n', 'Guillotine bras dedans'); await p.click('[data-act="tech-pos"][data-v="Debout"]'); await p.click('[data-act="tech-status"][data-v="drill"]');
+  await p.click('[data-act="tech-new"][data-v="link"]'); await p.fill('#tq-n', 'Guillotine bras dedans'); await p.click('[data-act="tech-from"][data-v="debout"]'); await p.click('[data-act="tech-to"][data-v="sub"]'); await p.click('[data-act="tech-status"][data-v="drill"]');
   await p.fill('#tq-video', 'https://www.youtube.com/watch?v=abc'); await p.screenshot({path:OUT + '1-sheet.png'}); await p.click('[data-act="tech-save"]'); await p.waitForTimeout(150);
-  await p.click('[data-act="goal-new"]'); await p.fill('#gq-t', 'Finir 3 triangles en sparring'); await p.click('[data-act="goal-target"][data-v="3"]'); await p.click('[data-act="goal-save"]');
-  await p.click('[data-act="goal-hit"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => techSheet(DB.techs[0])); await p.waitForTimeout(150); await p.click('[data-act="pg-ch-tech"]'); await p.waitForTimeout(200);
+  const ch = await p.evaluate(() => [P().chant?.[0]?.k === 't:' + DB.techs[0].id, DB.techs[0].from, DB.techs[0].to, DB.techs[0].pos]); console.log('chantier technique', JSON.stringify(ch));
+  if (!ch[0] || ch[1] !== 'debout' || ch[2] !== 'sub' || ch[3] !== 'Debout') errs.push('FAIL chantier sur une technique ' + JSON.stringify(ch));
+  if (!/Faire passer « Guillotine bras dedans »/.test(await p.evaluate(() => document.querySelector('#view').innerText))) errs.push('FAIL travail en cours avant le cours');
   await p.screenshot({path:OUT + '2-tapis.png', fullPage:true}); await ov('tapis');
-  console.log('log techs:', await p.evaluate(() => getLog(today(), "grappling").techs.map(id => techOf(id).n)), '| goal', await p.evaluate(() => goalHits(goalNow())));
+  console.log('log techs:', await p.evaluate(() => getLog(today(), "grappling").techs.map(id => techOf(id).n)), );
   await p.click('[data-act="run"]'); await p.waitForTimeout(300); await p.screenshot({path:OUT + '3-warm.png'}); await p.click('#runner [data-act="run-close"] >> nth=0');
   await p.evaluate(() => go("seances", "techniques")); await p.waitForTimeout(150);
   await p.screenshot({path:OUT + '4-techs.png', fullPage:true}); await ov('techs');

@@ -469,7 +469,8 @@ function onClick(e){
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
   if (a === "pain-zone") { sheetState.pain.zone = v; document.querySelectorAll('.body .hot').forEach(g => g.classList.toggle("on", g.dataset.v === v)); document.querySelectorAll('#pz .chip').forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === v))); return; }
-  if (a === "tech-pos" || a === "tech-disc" || a === "tech-status") { sheetState.tech[a.slice(5)] = v; setPressed(b); return; }
+  if (a === "tech-pos" || a === "tech-disc" || a === "tech-status" || a === "tech-from") { sheetState.tech[a.slice(5)] = v; setPressed(b); return; }
+  if (a === "tech-to") { const z = sheetState.tech; z.to = z.to === v ? "" : v; b.parentElement.querySelectorAll("[data-act=tech-to]").forEach(e => e.setAttribute("aria-pressed", e.dataset.v === z.to)); return; }
   if (a === "tech-review") { sheetState.tech.review = v === "1"; setPressed(b); return; }
   if (a === "goal-target") { sheetState.goal.target = +v; setPressed(b); return; }
   if (a === "swap-perm") { sheetState.swap.perm = v === "1"; setPressed(b); return; }
@@ -766,7 +767,7 @@ function onClick(e){
     case "tech-new": techSheet(null, v === "link" ? state.sub : null); setTimeout(() => $("#tq-n")?.focus(), 50); break;
     case "tech-edit": techSheet(techOf(k)); break;
     case "tech-save": { const z = sheetState.tech, n = String($("#tq-n")?.value || "").trim().slice(0, 60); if (!n) { toast("Donne un nom à la technique."); break; }
-      let t = z.id ? techOf(z.id) : null; const fields = {n, pos:z.pos, disc:z.disc, status:z.status, review:z.review, video:safeUrl($("#tq-video")?.value), note:String($("#tq-note")?.value || "").slice(0, 1000), updated:today()};
+      let t = z.id ? techOf(z.id) : null; const fields = {n, pos:typeof NODE2POS !== "undefined" ? NODE2POS[z.from] || z.pos : z.pos, ...(typeof NODE2POS !== "undefined" ? {from:z.from, to:z.to && z.to !== z.from ? z.to : null} : {}), disc:z.disc, status:z.status, review:z.review, video:safeUrl($("#tq-video")?.value), note:String($("#tq-note")?.value || "").slice(0, 1000), updated:today()};
       if (t) Object.assign(t, fields); else { t = {id:uid("tech"), created:today(), ...fields}; DB.techs.push(t); }
       if (z.link && S(z.link)) { const d = getLog(wday(), z.link) || {kind:z.link, date:wday()}; d.techs = [...new Set([...(d.techs || []), t.id])]; putLog(d); }
       if ($("#tq-video")?.value.trim() && !fields.video) toast("Lien ignoré : il doit commencer par https://"); else toast(z.id ? "Technique enregistrée." : "Technique ajoutée.");

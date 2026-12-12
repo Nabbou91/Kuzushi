@@ -1,4 +1,4 @@
-// 2.68 : la progression du combattant. Sparring express dans la séance tapis ; un KO qui revient propose un chantier,
+// 2.68, refaite en 2.69 : la progression du combattant. Sparring express dans la séance tapis ; un KO qui revient propose un chantier,
 // mesuré sur 4 semaines ; « Je travaille ce cours » et fiche → A-game ; séances positionnelles tirées des deux ;
 // une technique réussie 2 fois en 6 semaines passe seule en « réussie en sparring » ; la carte A-game par position.
 const { chromium, devices } = require('playwright');
@@ -38,43 +38,62 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('[data-act="pg-ch-new"][data-k="demi"]'); await p.waitForTimeout(300);
   const ch = await p.evaluate(() => P().chant); if (ch?.length !== 1 || ch[0].k !== 'demi') fail('chantier ouvert : ' + JSON.stringify(ch));
   await p.evaluate(() => closeSheet()); await p.evaluate(() => render()); await p.waitForTimeout(200);
-  const t2 = await txt(); if (!/Ce soir, observe/.test(t2) || !/3 séances sur 4 ces 4 semaines/.test(t2)) fail('avant le cours : chantier et sa mesure ' + (t2.match(/Ce soir[\s\S]{0,200}/) || [''])[0]);
+  const t2 = await txt(); if (!/Ton travail en cours/.test(t2) || !/Coincé 3 séances sur 4 ces 4 semaines/.test(t2)) fail('avant le cours : chantier et sa mesure ' + (t2.match(/Ton travail[\s\S]{0,200}/) || [''])[0]);
   await shot('1-tapis'); await ov('tapis');
 
   // 2. « Je travaille ce cours », puis une fiche dans l'A-game (position devinée)
   await p.evaluate(() => { vkSet(fkey(vidOf('demi-c'), 0), {st:'cours'}); vkSet(fkey(vidOf('demi-c'), 1), {st:'cours'}); go('ecole', 'video:demi-c'); }); await p.waitForTimeout(300);
   await p.click('[data-act="pg-focus"]'); await p.waitForTimeout(300);
   if (!await p.locator('.pg-co').count()) fail('carte « tu travailles ce cours »');
-  const co = await p.evaluate(() => document.querySelector('.pg-co').innerText); if (!/Demi-garde/.test(co) || !/Séance positionnelle : Demi-garde/.test(co)) fail('cours travaillé : ' + co);
+  const co = await p.evaluate(() => document.querySelector('.pg-co').innerText); if (!/Ma demi-garde/.test(co) || !/Séance positionnelle : Ma demi-garde/.test(co)) fail('cours travaillé : ' + co);
   await shot('2-cours'); await ov('cours');
   await p.evaluate(() => go('ecole', 'fiche:demi-c:0')); await p.waitForTimeout(300);
   await p.click('[data-act="pg-fiche-tech"]'); await p.waitForTimeout(300);
   const tech = await p.evaluate(() => DB.techs.find(t => t.src?.v === 'demi-c')); console.log('technique', JSON.stringify(tech));
-  if (!tech || tech.pos !== 'Demi-garde' || tech.disc !== 'nogi' || tech.src.c !== 0) fail('fiche → technique : ' + JSON.stringify(tech));
+  if (!tech || tech.from !== 'demi' || tech.to !== 'dos' || tech.pos !== 'Demi-garde' || tech.disc !== 'nogi' || tech.src.c !== 0) fail('fiche → technique : ' + JSON.stringify(tech));
   if (!await p.locator('.pg-ft').count()) fail('fiche : « Dans ton A-game »');
-  const knee = await p.evaluate(() => posFiche(vidOf('demi-c').ch[2])); if (knee !== 'Passage') fail('position devinée du knee cut : ' + knee);
+  const knee = await p.evaluate(() => nodeFiche(vidOf('demi-c').ch[2])); if (knee !== 'sademi') fail('position devinée du knee cut : ' + knee);
 
   // 3. Les séances positionnelles : le chantier et le cours
   await p.evaluate(() => drillSheet()); await p.waitForTimeout(200);
   const dr = await p.evaluate(() => document.querySelector('.sheet').innerText);
   if (!/Ton chantier/.test(dr) || !/Le cours que tu travailles/.test(dr) || !/Départ/.test(dr) || !/Renversement old school/.test(dr) || !/5 rounds de 3 min/.test(dr)) fail('séances positionnelles : ' + JSON.stringify([/Ton chantier/.test(dr), /Le cours que tu travailles/.test(dr), /Départ/.test(dr), /Renversement old school/.test(dr), /5 rounds de 3 min/.test(dr)]) + dr.slice(-400).replace(/\n/g, ' | '));
+  await p.fill('#drl-n-0', '10'); await p.fill('#drl-ok-0', '4'); await p.click('[data-act="pg-drl"][data-v="0"]'); await p.waitForTimeout(300);
+  const drl = await p.evaluate(() => P().drl); if (drl?.length !== 1 || drl[0].k !== 'ch:demi' || drl[0].n !== 10 || drl[0].ok !== 4) fail('séance notée : ' + JSON.stringify(drl));
+  if (!/4\/10/.test(await p.evaluate(() => document.querySelector('.sheet').innerText))) fail('séance notée affichée');
   await shot('3-seances'); await p.evaluate(() => closeSheet());
 
   // 4. Réussie 2 fois en 6 semaines : la technique passe seule en « réussie en sparring »
   await p.evaluate(([k, id]) => putLog({kind:k, date:addDays(today(), -3), rpe:6, sp:{ok:[id]}}), [kind, tech.id]);
   await p.evaluate(k => go('seances', k), kind); await p.waitForTimeout(300);
   await p.click(`[data-act="pg-sp"][data-f="ok"][data-v="${tech.id}"]`); await p.waitForTimeout(300);
-  const st = await p.evaluate(id => [techOf(id).status, tEv(techOf(id))], tech.id); if (st[0] !== 'sparring' || st[1].lvl !== 'prouvee' || st[1].ok !== 2) fail('promotion : ' + JSON.stringify(st));
+  const st = await p.evaluate(id => [techOf(id).status, tEv(techOf(id))], tech.id); if (st[0] !== 'sparring' || st[1].lvl !== 'prouvee' || st[1].ok !== 2 || st[1].strong !== 1) fail('promotion : ' + JSON.stringify(st));
 
-  // 5. L'A-game : par position, la technique prouvée, l'endroit où ça coince, les trous
+  // 4b. Les anciennes « réussies en sparring » restent prouvées ; un même jour ne compte qu'une fois
+  const old = await p.evaluate(k => { const t = {id:'vieille', n:'Vieille clé', pos:'Montée', disc:'both', status:'sparring', created:'2026-01-01', updated:'2026-01-01'}; DB.techs.push(t);
+    const d = getLog(wday(), k); P().vres = {[wday()]:{v:'demi-c', c:0, r:'ok'}}; techs(); return [tEv(t).lvl, toReview().some(x => x.id === 'vieille'), t.from, tEv(techOf(DB.techs.find(x => x.src?.v === 'demi-c').id)).ok]; }, kind);
+  if (old[0] !== 'prouvee' || old[1] || old[2] !== 'montee' || old[3] !== 2) fail('anciennes techniques / double comptage : ' + JSON.stringify(old));
+
+  // 5. L'A-game : le dessin, la technique prouvée, l'endroit où ça coince, les trous
   await p.evaluate(() => go('ecole', 'techniques')); await p.waitForTimeout(300);
   const ag = await txt();
-  if (!/Mon A-game/.test(ag) || !/Demi-garde\s*Coincé 3 fois en 4 semaines/.test(ag) || !/Sous-crochet et retour/.test(ag) || !/Prouvée en sparring · 2 fois/.test(ag) || !/ensuite : Prendre le dos/.test(ag) || !/Aucune option ici/.test(ag)) fail('A-game : ' + ag.slice(0, 900));
+  const g = await p.evaluate(() => ({n:document.querySelectorAll('.pg-g .pg-n').length, e:document.querySelectorAll('.pg-g path.pg-e.prouvee').length, ko:document.querySelector('.pg-n[data-k="demi"] .pg-kt')?.textContent}));
+  if (g.n !== 14 || g.e !== 2 || g.ko !== '3') fail('dessin : ' + JSON.stringify(g));
+  if (!/Mon A-game/.test(ag) || !/Tes trous/.test(ag) || !/Ma garde\s*Coincé 1 fois/.test(ag) || !/Sous-crochet et retour/.test(ag) || !/→ Son dos · Prouvée en sparring/.test(ag) || !/On te finit avec\s*Guillotine/.test(ag)) fail('A-game : ' + ag.slice(0, 1200));
+  await p.click('.pg-n[data-k="demi"]'); await p.waitForTimeout(300);
+  const ns = await p.evaluate(() => document.querySelector('.sheet').innerText); if (!/D'ici, tu peux/.test(ns) || !/Sous-crochet et retour/.test(ns) || !/Renversement old school/.test(ns)) fail('position : ' + ns.slice(0, 400));
+  await shot('4b-position'); await p.evaluate(() => closeSheet()); await p.waitForTimeout(200);
   await shot('4-agame'); await ov('A-game');
 
   // 6. Fermer le chantier
   await p.click('[data-act="pg-ch-close"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => chOpen().length) !== 0) fail('chantier fermé');
+  if (!/Chantiers réglés \(1\)/.test(await txt())) fail('historique des chantiers');
+
+  // 7. Aujourd'hui : le travail en cours
+  await p.evaluate(() => go('jour')); await p.waitForTimeout(300);
+  const j = await txt(); if (!/Ton travail en cours/.test(j) || !/Cours : Half guard system/.test(j)) fail('Aujourd\'hui : ' + (j.match(/Ton travail[\s\S]{0,200}/) || ['absent'])[0]);
+  await shot('5-jour'); await ov('jour');
 
   console.log(errs.length ? errs.join('\n') : 'progression OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
