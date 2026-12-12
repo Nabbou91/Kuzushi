@@ -224,7 +224,7 @@ function renderJour(){
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>`}
   ${past || jh("kcal") ? "" : eatCard()}
-  ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : blockNote() + compLine() + (backupDue() ? `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="donnees"><b>Sauvegarde :</b> ${DB.meta.lastBackup ? `la dernière date de ${Math.floor((Date.now() - DB.meta.lastBackup) / 864e5)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.</button>` : "") + (testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""))}
+  ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : blockNote() + compLine() + backupCard() + (testsDue() && sessions("salle").length ? `<button class="note notebtn" data-act="tests"><b>Tests athlète :</b> ${lastTest() ? "3 mois depuis les derniers" : "fais tes premiers tests"} (tractions, suspension, saut). 10 minutes à la fin d'une séance.</button>` : ""))}
   ${!past && !jh("revision") && typeof revCard === "function" && revCard(true) ? `<section class="sec">${revCard(true)}</section>` : ""}
   ${!jh("video") && vtCard(wday()) ? `<section class="sec">${vtCard(wday())}</section>` : ""}
   ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
@@ -1002,6 +1002,7 @@ function renderEcole(){
   if (s === "revision") return renderRevision();
   if (s === "import") return renderImport();
   if (s === "analyse") return renderAnalyse();
+  if (s === "biblio") return renderBiblio();
   if (s === "techniques") return renderTechs();
   if (s === "quiz") return renderQuiz();
   if (s.startsWith("edit:")) { const [, id, i] = s.split(":"); return renderEdit(id, i); }
@@ -1102,7 +1103,23 @@ function testsSheet(){
 }
 
 /* ============================== BILAN DU MOIS, PARTAGE ============================== */
-const backupDue = () => Object.keys(DB.logs).length >= 8 && (!DB.meta.lastBackup || Date.now() - DB.meta.lastBackup > 30 * 864e5);
+/* 2.66 : rappel de sauvegarde. Avec tes propres cours, la sauvegarde complète (vidéos, images, sources) tous les 30 jours :
+   ils ne sont que sur ce téléphone. Sinon la sauvegarde simple tous les 21 jours (l'app iPhone la fait seule chaque jour).
+   Pas le premier jour : on laisse 14 jours après le premier cours. « Plus tard » : une semaine. */
+function backupNeed(){
+  const M = DB.meta, D = 864e5, now = Date.now(); if (M.bakLater && now < M.bakLater) return null;
+  if (myCourses().length) { if (!M.bakFrom) { M.bakFrom = now; persist(); }
+    if (!M.lastFull ? now - M.bakFrom > 14 * D : now - M.lastFull > 30 * D) return "full"; }
+  if (Object.keys(DB.logs).length >= 8 && (!M.lastBackup || now - M.lastBackup > 21 * D)) return "plain";
+  return null;
+}
+const backupDue = () => !!backupNeed();
+function backupCard(){
+  const k = backupNeed(); if (!k) return ""; const d = t => Math.floor((Date.now() - t) / 864e5), M = DB.meta;
+  return `<div class="note bak"><b>Sauvegarde :</b> ${k === "full" ? `tes cours, leurs vidéos et leurs images ne sont que sur ce téléphone${M.lastFull ? ` (dernière sauvegarde complète il y a ${d(M.lastFull)} jours)` : ""}. Une sauvegarde complète les met à l'abri : garde le fichier dans iCloud Drive.`
+      : `${M.lastBackup ? `la dernière date de ${d(M.lastBackup)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.`}
+    <div class="bak-b"><button class="btn sm" data-act="${k === "full" ? "export-full" : "export"}">Sauvegarder maintenant</button><button class="btn sm line" data-act="bak-later">Plus tard</button></div></div>`;
+}
 function monthSheet(off = 0){
   const r = monthReport(off); state.monthOff = off;
   openSheet(`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="ibtn sm" data-act="month" data-v="${off - 1}" aria-label="Mois précédent">${I.back}</button><h2 style="text-transform:capitalize">${esc(r.label)}</h2><button class="ibtn sm" data-act="month" data-v="${off + 1}" aria-label="Mois suivant"${off >= 0 ? " disabled" : ""}>${I.chev}</button></div>

@@ -39,7 +39,8 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
     if (m) return route.fulfill({status:200, headers:{...cors, 'content-type':'image/jpeg'}, body:Buffer.alloc(4321, 7)});
     m = path.match(/^\/contents\/resultats\/([\w-]+)\.json$/);
     if (m) return M.res[m[1]] ? route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:JSON.stringify(M.res[m[1]])}) : json({message:'Not Found'}, 404);
-    if (path.startsWith('/actions/runs')) return json({workflow_runs:[]});
+    m = path.match(/^\/actions\/runs\/(\d+)\/jobs$/); if (m) { M.jobsAsk = (M.jobsAsk || 0) + 1; return json({jobs:(M.jobs || {})[m[1]] || []}); }
+    if (path.startsWith('/actions/runs')) return json({workflow_runs:M.runs || []});
     return json({message:'Not Found'}, 404);
   });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/40\d|Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
@@ -119,6 +120,16 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   if (!/GitHub refuse la clé/.test(e) || !/Vérifier la clé GitHub/.test(e) || /Gemini/.test(e)) fail('message de clé refusée : ' + e.slice(0, 300));
   await shot({path:OUT + '3-cle.png'}); await ov('clé');
   if (M.gem) fail(M.gem + ' appel(s) à Gemini');
+  // 2.66 : minutes GitHub du mois : chaque machine arrondie à la minute supérieure ; un run fini n'est pas redemandé
+  const T0 = '2026-12-05T10:00:00Z', at = s => new Date(Date.parse(T0) + s * 1000).toISOString();
+  M.key = GH; M.runs = [{id:1, status:'completed'}, {id:2, status:'in_progress'}];
+  M.jobs = {1:[{started_at:T0, completed_at:at(61)}, {started_at:T0, completed_at:at(30)}, {started_at:null, completed_at:null}], 2:[{started_at:T0, completed_at:at(125)}]};
+  await p.evaluate(() => { closeSheet(); gAbort(); ghMin.v = null; ghMin.at = 0; go('profil', 'fiches-claude'); }); await p.waitForFunction(() => ghMin.v && !ghMin.busy, null, {timeout:10000}).catch(() => fail('minutes jamais calculées'));
+  await p.waitForTimeout(200);
+  const MN = await p.evaluate(() => ({v:ghMin.v, txt:document.querySelector('.ghmin')?.innerText || ''})); console.log('minutes', JSON.stringify(MN));
+  if (MN.v?.tot !== 6 || !/6\s*sur 2000/.test(MN.txt) || !/Encore environ 23 cours/.test(MN.txt)) fail('minutes du mois : ' + JSON.stringify(MN));
+  const ja = M.jobsAsk; await p.evaluate(() => ghMinutes(true)); await p.waitForFunction(() => !ghMin.busy); if (M.jobsAsk - ja !== 1) fail('run fini redemandé : ' + (M.jobsAsk - ja));
+  await shot({path:OUT + '4-minutes.png'}); await ov('minutes');
   // 2.64 : le sens d'une ligne Whisper : « cite » doit être dans les phrases citées, et le côté doit être celui de l'instructeur
   const cit = await p.evaluate(() => { const T = {L1:{id:'L1', s:10, dit:'Put your right hand on his knee.', ens:1}};
     const ok = it => !!gCite({ids:['L1'], ...it}, T);

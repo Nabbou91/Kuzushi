@@ -1528,3 +1528,14 @@ body.vs-wide #navback,body.peeking #navback{display:none}
 /* 2.65 : pas-à-pas du raccourci « Pour Tako » */
 .racc{margin:6px 0 10px;padding-left:20px}.racc li{margin:6px 0}.racc ul{padding-left:16px;margin:4px 0}
 .racc-c{display:block;margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--s2);font:12px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;user-select:all}
+/* 2.66 : bibliothèque */
+.bib-l{display:grid;gap:10px}
+.bib-c{padding:14px}.bib-h{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.bib-h>span{min-width:0;display:grid;gap:2px}.bib-h small{color:var(--ink2);font-size:13px}.bib-h .btn{flex:none}
+.bib-d{margin:8px 0 0}.bib-x{margin-top:8px;font-size:13px}
+.bib-me{flex:none;font:600 13px var(--t);color:var(--ink2);padding:6px 10px;border-radius:12px;background:var(--s2)}
+.bib-sh .li{grid-template-columns:minmax(0,1fr) auto}
+/* 2.66 : minutes GitHub du mois */
+.ghmin .h2row{display:flex;justify-content:space-between;align-items:center}.ghmin-n{margin:6px 0;font-size:15px}.ghmin-n b{font:700 24px var(--d)}
+/* 2.66 : rappel de sauvegarde */
+.bak-b{display:flex;gap:8px;margin-top:10px}.bak-b .btn{flex:1}

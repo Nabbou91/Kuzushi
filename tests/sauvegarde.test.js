@@ -46,5 +46,17 @@ const v1 = {v:1, logs:{'2026-12-10_salle':{date:'2026-12-10', kind:'salle'}}, pr
   if (!/Restaurer cette sauvegarde \?/.test(await p.textContent('#scrim'))) fail('sauvegarde légère');
   await p.click('[data-act="import-go"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => P().courses.length) !== 3) fail('cours après sauvegarde légère');
+  /* 6. 2.66 : le rappel. Avec des cours : la sauvegarde complète, pas avant 14 jours, puis tous les 30 jours ; « Plus tard » = une semaine */
+  const card = async () => { await p.evaluate(() => { closeSheet(); go('jour', null); render(); }); await p.waitForTimeout(150); return p.evaluate(() => { const c = document.querySelector('.bak'); return c ? c.querySelector('[data-act^="export"]')?.dataset.act + ' | ' + c.innerText : ''; }); };
+  await p.evaluate(() => { const D = 864e5; Object.assign(DB.meta, {lastFull:null, bakLater:null, bakFrom:Date.now() - 3 * D, lastBackup:Date.now()}); persist(); });
+  if (await card()) fail('rappel dès les premiers jours');
+  await p.evaluate(() => { DB.meta.bakFrom = Date.now() - 20 * 864e5; persist(); });
+  const c1 = await card(); console.log('rappel', c1.slice(0, 120)); if (!/^export-full \| Sauvegarde : tes cours/.test(c1)) fail('rappel de sauvegarde complète : ' + c1);
+  await p.click('.bak [data-act="bak-later"]'); await p.waitForTimeout(200); if (await card()) fail('« Plus tard » ne cache pas le rappel');
+  await p.evaluate(() => { const D = 864e5; Object.assign(DB.meta, {bakLater:Date.now() - 1, lastFull:Date.now() - 10 * D}); persist(); }); if (await card()) fail('rappel alors que la sauvegarde complète date de 10 jours');
+  await p.evaluate(() => { const D = 864e5; DB.meta.lastFull = Date.now() - 31 * D; persist(); }); if (!/il y a 31 jours/.test(await card())) fail('rappel après 30 jours');
+  /* sans cours, avec des séances : la sauvegarde simple après 21 jours */
+  await p.evaluate(() => { const D = 864e5; P().courses = []; for (let i = 0; i < 9; i++) DB.logs['2026-11-0' + (i + 1)] = {s:'x'}; Object.assign(DB.meta, {lastBackup:Date.now() - 25 * D}); persist(); });
+  if (!/^export \| Sauvegarde : la dernière date de 25 jours/.test(await card())) fail('rappel de sauvegarde simple : ' + await card());
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

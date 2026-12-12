@@ -46,6 +46,11 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.66.0 — Bibliothèque entre amis, minutes GitHub, rappel de sauvegarde.**
+  - **Bibliothèque** (École › Bibliothèque) : les cours partagés par tes amis, chacun prend ceux qu'il veut, avec leurs fiches et leurs images. Tes amis n'ont besoin ni de compte ni de réglage : un lien d'invitation suffit (ouvert dans Safari, il explique comment le coller dans l'app). Tout est chiffré sur le téléphone avant d'aller dans le dépôt GitHub : sans le lien, personne ne lit rien. Partager demande une clé GitHub qui peut écrire dans ce dépôt. Partent les fiches et leurs images, jamais la vidéo, tes notes ni tes révisions. Un cours mis à jour est proposé à ceux qui l'ont pris, et leurs notes suivent. « Changer le code » coupe les anciens liens.
+  - **Minutes GitHub du mois** (Profil › Claude pour les fiches) : ce que les analyses ont consommé sur les 2000 minutes gratuites, et combien de cours il reste à peu près.
+  - **Rappel de sauvegarde** sur Aujourd'hui : avec tes propres cours, la sauvegarde complète (vidéos et images) tous les 30 jours ; sinon la sauvegarde simple tous les 21 jours. « Sauvegarder maintenant » ou « Plus tard » (une semaine).
+
 - **2.65.1 — Raccourci « Pour Tako » : installation corrigée.** a-Shell ne sait pas enchaîner deux commandes avec « && » : le pas-à-pas donne maintenant les deux commandes séparément, chacune avec son bouton « Copier ».
 
 - **2.65.0 — Fiches illustrées, raccourci « Pour Tako », vidéo à glisser.**

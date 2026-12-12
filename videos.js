@@ -93,7 +93,7 @@ function renderVideos(){
     ${VIDEOS.some(v => v.local) ? "" : `<p class="small" style="margin-top:10px">Ajoute un cours en choisissant sa vidéo sur ton téléphone : Whisper l'écoute et Claude en tire les fiches, sur ton GitHub.</p>`}
     ${A.length >= 4 ? `<button class="card qz-card" data-act="qz-open"><span class="ec-th">${I.check}</span><span><span class="eyebrow">S'entraîner</span><b>Devine la suite, que fais-tu, l'ordre</b><small>Trois exercices sur tes fiches, quand tu veux</small></span>${I.chev}</button>` : ""}
     ${typeof vkQuick === "function" ? vkQuick() : ""}
-    <section class="sec"><div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="techniques"><span class="ic" style="--k:var(--tapis)">${I.rules}</span><span><b>Mes techniques</b><span>Ce que tu apprends au cours, rangé par position</span></span><span class="chev">${I.chev}</span></button></div></section>`;
+    <section class="sec"><div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="biblio"><span class="ic" style="--k:var(--tapis)">${I.share}</span><span><b>Bibliothèque</b><span>${bibOn() ? "Les cours partagés par tes amis : prends ceux que tu veux" : "Rejoins ou crée une bibliothèque de cours entre amis"}</span></span><span class="chev">${I.chev}</span></button><button class="li" data-act="go" data-tab="ecole" data-sub="techniques"><span class="ic" style="--k:var(--tapis)">${I.rules}</span><span><b>Mes techniques</b><span>Ce que tu apprends au cours, rangé par position</span></span><span class="chev">${I.chev}</span></button></div></section>`;
   VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); });
 }
 /* Recherche : noms, positions, détails, erreurs et réactions des fiches, ta note sur chaque fiche, et « Mes techniques » */
@@ -136,6 +136,9 @@ function renderVideo(id){
     <button class="btn block" style="margin-top:12px" data-act="qz-open" data-k="${v.id}">${I.check}S'entraîner sur ce cours</button>
     ${v.src === "file" ? `<button class="btn block line" style="margin-top:8px" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}
     <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${v.ch.length - 1}">${I.add}Ajouter une fiche</button>
+    ${v.bib && bibNewer(v) ? `<div class="note">Une nouvelle version de ce cours est dans la bibliothèque. <button class="linkbtn" data-act="bib-take" data-k="${esc(v.bib.id)}">La prendre</button> (tes notes et révisions suivent).</div>` : ""}
+    ${v.local && !v.bib && bibOn() && clOn() ? `<button class="btn block line" style="margin-top:8px" data-act="bib-share" data-k="${v.id}">${I.share}${(P().bibOut || {})[v.id] ? "Mettre à jour dans la bibliothèque" : "Mettre dans la bibliothèque"}</button>` : ""}
+    ${v.bib?.from ? `<p class="small">Pris dans la bibliothèque, partagé par ${esc(v.bib.from)}.</p>` : ""}
     <div class="grid2" style="margin-top:12px">${v.local ? `<button class="btn sm sec" data-act="c-share" data-k="${v.id}">${I.share}Partager les fiches</button>` : "<span></span>"}<button class="btn sm line" data-act="c-del-ask" data-k="${v.id}">${I.trash}Supprimer le cours</button></div>
     ${v.local ? `<p class="small">Le partage envoie les fiches, jamais la vidéo : chaque partenaire choisit son propre fichier vidéo.</p>` : ""}
     <p class="small">Astuce : glisse une fiche vers la gauche pour la supprimer.</p>`;

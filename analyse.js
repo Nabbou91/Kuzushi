@@ -308,6 +308,34 @@ async function ghIllus(v){
   } catch {}
   illBusy[v.id] = false;
 }
+/* 2.66 : les minutes GitHub du mois sur le dépôt d'analyse. GitHub facture chaque machine à la minute supérieure : on
+   additionne, run par run, la durée de chaque machine (API Actions, lecture). Un run fini ne change plus : gardé sur ce téléphone. */
+const GH_FREE = 2000, ghMin = {at:0, busy:false, v:null, err:null};
+async function ghMinutes(force){
+  if (ghMin.busy || (!force && Date.now() - ghMin.at < 600000)) return; ghMin.busy = true; ghMin.err = null;
+  try {
+    const now = new Date(), mo = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`, K = "kuzushi.ghmin";
+    let C; try { C = JSON.parse(localStorage.getItem(K) || "{}"); } catch { C = {}; } if (C.mo !== mo) C = {mo, r:{}};
+    const runs = []; for (let pg = 1; pg <= 5; pg++) { const R = await ghApi(`actions/runs?per_page=100&page=${pg}&created=%3E%3D${mo}-01`); const w = R?.workflow_runs || []; runs.push(...w); if (w.length < 100) break; }
+    let tot = 0, run = false;
+    for (const r of runs) {
+      if (C.r[r.id] != null) { tot += C.r[r.id]; continue; }
+      const J = await ghApi(`actions/runs/${r.id}/jobs?per_page=100&filter=all`), m = (J?.jobs || []).reduce((s, j) => s + (j.started_at && j.completed_at ? Math.max(1, Math.ceil((Date.parse(j.completed_at) - Date.parse(j.started_at)) / 60000)) : 0), 0);
+      tot += m; if (r.status === "completed") C.r[r.id] = m; else run = true;
+    }
+    try { localStorage.setItem(K, JSON.stringify(C)); } catch {}
+    ghMin.v = {tot, run, n:runs.length}; ghMin.at = Date.now();
+  } catch (e) { ghMin.err = e.message || "Minutes illisibles."; }
+  ghMin.busy = false; if (state.tab === "profil" && state.sub === "fiches-claude") render();
+}
+function ghMinCard(){
+  if (!clCfg().token) return ""; if (!ghMin.v && !ghMin.err) ghMinutes();
+  const v = ghMin.v, per = P().illus === false ? 73 : 85, left = v ? Math.max(0, GH_FREE - v.tot) : 0, pc = v ? Math.min(1, v.tot / GH_FREE) : 0;
+  return `<div class="card ghmin"><div class="h2row"><b>Minutes GitHub ce mois-ci</b><button class="linkbtn" data-act="ghmin"${ghMin.busy ? " disabled" : ""}>${ghMin.busy ? "…" : "Actualiser"}</button></div>
+    ${ghMin.err ? `<p class="small">${esc(ghMin.err)}</p>` : !v ? `<p class="small">Calcul…</p>` : `<p class="ghmin-n"><b>${v.tot}</b> sur ${GH_FREE} minutes${v.run ? " (une analyse tourne)" : ""}</p>
+    <span class="ec-p"><i style="--p:${pc}"></i></span>
+    <p class="small" style="margin:6px 0 0">${left ? `Encore environ <b>${Math.floor(left / per)} cours</b> d'une heure ce mois-ci (${per} min chacun${P().illus === false ? "" : ", illustré"}).` : "Les minutes gratuites du mois sont épuisées : les analyses attendent le mois prochain, ou GitHub les facture si tu as mis un moyen de paiement."} Compté sur ce dépôt, depuis le 1er du mois ; GitHub recompte à sa date de facturation.</p>`}</div>`;
+}
 async function clCfgSave(){
   const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Le dépôt s'écrit compte/nom, par exemple Nabbou91/kuzushi-fiches.");
@@ -328,6 +356,7 @@ function renderClaudeCfg(){
       <button class="btn block" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
     <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, l'app ne peut pas analyser de nouveaux cours.</p>
+    ${ghMinCard()}
     <div class="list"><button class="li noic" data-act="cl-illus" aria-pressed="${P().illus !== false}"><span><b>Illustrer les fiches</b><span>Claude choisit pour chaque fiche l'image du cours qui montre la position. Environ 10 minutes GitHub de plus par heure de cours.</span></span><span class="tgl${P().illus !== false ? " on" : ""}" aria-hidden="true"></span></button></div>
     ${c.token ? `<section class="sec cl-gh"><h2>Fiches faites sur GitHub</h2><p class="small">Toutes les fiches que Claude a faites sur ton dépôt. Utile après une réinstallation, ou pour l'autre app du téléphone.</p>
       ${Array.isArray(clState.list) ? clState.list.length ? `<div class="list">${clState.list.map(x => `<div class="li"><span><b>${esc(x.t)}</b><span>${x.in ? "déjà dans l'app" : esc(x.id)}</span></span>${x.in ? "" : `<button class="btn sm" data-act="cl-imp" data-v="${esc(x.id)}"${clState.imp ? " disabled" : ""}>${clState.imp === x.id ? "…" : "Ajouter"}</button>`}</div>`).join("")}</div>` : `<p class="small">Aucune fiche sur le dépôt.</p>` : clState.list ? `<p class="small">${esc(clState.list)}</p>` : ""}
