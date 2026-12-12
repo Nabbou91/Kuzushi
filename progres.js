@@ -1,5 +1,5 @@
 "use strict";
-/* ============================== PROGRESSION DU COMBATTANT (2.68, refaite en 2.69) ==============================
+/* ============================== PROGRESSION DU COMBATTANT (2.68, refaite en 2.69 ; le jeu lui-même est dans jeu.js depuis 2.70) ==============================
    Un combat passe d'une position à l'autre : ton A-game est un dessin de 14 positions (dessus, dessous, debout), et
    chacune de tes techniques est une flèche d'une position de départ à une position d'arrivée.
    La boucle : sparring express → chantier (une situation où ça coince, ou une technique à faire passer) → séance
@@ -169,6 +169,7 @@ const optsFrom = node => techs().filter(t => t.from === node).map(t => [t, tEv(t
 function drillOf(id){
   const [kind, key] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
   if (kind === "ch") { const K = KOK[key]; if (!K) return null; return {id, t:K.n, why:"Ton chantier", node:K.node, ...K.d}; }
+  if (kind === "j") return typeof jDrill === "function" ? jDrill(key) : null;
   if (kind === "n") { const N = NODE[key]; if (!N) return null; return {id, t:N.n, why:"Depuis cette position", node:key, ...N.d}; }
   if (kind === "c") { const v = vidAny(key), cd = v && courseDrill(v); if (!cd) return null; const N = NODE[cd.node] || NODE.garde;
     return {id, t:`${N.n} · ${v.n}`, why:"Le cours que tu travailles", node:cd.node, ...N.d, toi:`placer ${cd.F.map(x => `« ${x.c.n} »`).join(" ou ")} ; sinon, ${N.d.toi}`,
@@ -201,7 +202,7 @@ function pgWork(where){
   const C = chOpen(), v = focusV(), g = typeof goalNow === "function" ? goalNow() : null, T = typeof VT === "function" ? VT() : null, vtc = typeof vtCard === "function" ? vtCard(wday()) : "", L = drills();
   if (!C.length && !v && !g && !T) return where === "before" ? `<div class="bc-sec pg-w0"><span class="eyebrow">Ton travail en cours</span><p class="small">Rien pour l'instant. Note ton sparring après le cours : quand une situation revient, Tako te propose d'en faire un chantier. Ou choisis un cours à travailler dans l'École.</p></div>` : "";
   const tv = T && !vtc ? vidOf(T.v)?.ch[T.c] : null;
-  return `<div class="${where === "before" ? "bc-sec" : "card"} pg-w"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">Ton travail en cours</span><button class="linkbtn" data-act="go" data-tab="ecole" data-sub="techniques">Mon A-game</button></div>
+  return `<div class="${where === "before" ? "bc-sec" : "card"} pg-w"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">Ton travail en cours</span><button class="linkbtn" data-act="tab" data-tab="jeu">Mon jeu</button></div>
     ${C.map(c => `<div class="pg-q"><b>${esc(chName(c))}</b><span>${esc(chLine(c))}</span></div>`).join("")}
     ${v ? `<button class="pg-q pg-qb" data-act="go" data-tab="ecole" data-sub="video:${esc(v.id)}"><b>Cours : ${esc(v.n)}</b><span>${(s => `${s.seen} fiche${s.seen > 1 ? "s" : ""} vue${s.seen > 1 ? "s" : ""} sur ${s.n} · ${pl(s.pr, "prouvée")} en sparring`)(courseState(v))}</span></button>` : ""}
     ${vtc ? `<div class="pg-vt">${vtc}</div>` : tv?.test ? `<div class="pg-q"><b>À tester au prochain cours</b><span>${esc(tv.test)}</span></div>` : ""}
@@ -249,41 +250,19 @@ function pgCourse(v){
 }
 function pgFicheTech(v, i){
   const t = techOfFiche(v, i);
-  if (t) { const e = tEv(t); return `<button class="pg-ft" data-act="tech-edit" data-k="${t.id}"><i style="--k:${TLV[e.lvl][1]}"></i><span><b>Dans ton A-game</b><small>${esc(nodeN(t.from))} → ${esc(nodeN(t.to))} · ${esc(TLV[e.lvl][0])}</small></span>${I.chev}</button>`; }
-  return `<button class="btn sm block sec pg-ft-add" data-act="pg-fiche-tech" data-k="${esc(v.id)}" data-v="${i}">${I.add}Ajouter à mon A-game</button>`;
+  if (t) { const e = tEv(t), je = typeof jeu === "function" ? jeu().e.find(x => x.t === t.id) : null;
+    if (je) return `<button class="pg-ft" data-act="jx-go" data-k="${je.a}"><i style="--k:${TLV[e.lvl][1]}"></i><span><b>Dans ton jeu</b><small>${esc(jS(je.a)?.n || "")} → ${esc(jS(je.b)?.n || "")} · ${esc(TLV[e.lvl][0])}</small></span>${I.chev}</button>`;
+    return `<button class="btn sm block sec pg-ft-add" data-act="jx-place" data-k="${t.id}">${I.add}Placer dans mon jeu</button>`; }
+  return `<button class="btn sm block sec pg-ft-add" data-act="pg-fiche-tech" data-k="${esc(v.id)}" data-v="${i}">${I.add}Ajouter à mon jeu</button>`;
 }
 function ficheToTech(vid, i){
   const v = vidOf(vid), c = v?.ch[i]; if (!c || techOfFiche(v, i)) return;
   const disc = /no.?gi|grappling/i.test(v.disc || "") ? "nogi" : /jjb|\bgi\b|kimono/i.test(v.disc || "") ? "jjb" : "both";
   const from = nodeFiche(c) || nodeGuess(v.n) || "garde", to = toGuess(c.n) || toGuess(c.idee) || (c.next?.length ? nodeGuess(c.next[0]) : null);
   const t = {id:uid("tech"), created:today(), updated:today(), n:String(c.n).slice(0, 60), from, to:to && to !== from ? to : null, pos:NODE2POS[from], disc, status:"decouverte", review:true, video:null, note:"", src:{v:v.id, c:i, n:c.n}};
-  DB.techs.push(t); persist(); render(); toast(`« ${t.n} » ajoutée : ${nodeN(t.from)} → ${nodeN(t.to)}.`, "Corriger", () => techSheet(t), 6000);
+  DB.techs.push(t); persist(); render(); if (typeof jPlaceSheet === "function") jPlaceSheet(t.id);
 }
 
-/* ---------- L'A-game : le dessin ---------- */
-const GW = 360, GX = {1:[180], 3:[62, 180, 298]}, gy = r => 26 + r * 66, NW = 106, NH = 34;
-function gPos(){ const P0 = {}, rows = {}; NODES.forEach(([k, , r]) => (rows[r] ||= []).push(k)); Object.entries(rows).forEach(([r, ks]) => ks.forEach((k, i) => { P0[k] = [(GX[ks.length] || GX[3])[i], gy(+r)]; })); return P0; }
-function gEdge(a, b, bend){
-  const [x1, y1] = a, [x2, y2] = b, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-  const cx = (x1 + x2) / 2 + nx * bend, cy = (y1 + y2) / 2 + ny * bend;
-  const cut = (x, y, tx, ty) => { const ux = tx - x, uy = ty - y, s = Math.min((NW / 2 + 3) / Math.abs(ux || 1e-6), (NH / 2 + 3) / Math.abs(uy || 1e-6)); return [x + ux * Math.min(s, 1), y + uy * Math.min(s, 1)]; };
-  const [sx, sy] = cut(x1, y1, cx, cy), [ex, ey] = cut(x2, y2, cx, cy);
-  return {d:`M${sx.toFixed(1)},${sy.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`, mx:(sx + 2 * cx + ex) / 4, my:(sy + 2 * cy + ey) / 4};
-}
-function agSvg(){
-  const T = techs(), Pn = gPos(), E = {}, ko = koByNode();
-  T.forEach(t => { if (!t.from || !t.to || t.from === t.to || !NODE[t.from] || !NODE[t.to]) return; const k = t.from + ">" + t.to, e = tEv(t); const x = E[k] ||= {a:t.from, b:t.to, n:0, lvl:"decouverte"}; x.n++; if (ord[e.lvl] < ord[x.lvl]) x.lvl = e.lvl; });
-  const exits = k => Object.values(E).filter(e => e.a === k), proven = k => exits(k).some(e => e.lvl === "prouvee");
-  const LC = {prouvee:"var(--tapis)", drill:"var(--cardio)", rouille:"var(--warn)", decouverte:"var(--ink3)"};
-  const edges = Object.values(E).map((e, i) => { const back = E[e.b + ">" + e.a], g = gEdge(Pn[e.a], Pn[e.b], back ? 16 : (i % 2 ? 12 : -12));
-    return `<path d="${g.d}" class="pg-e ${e.lvl}" style="stroke:${LC[e.lvl]}" marker-end="url(#pg-a-${e.lvl})"/>${e.n > 1 ? `<text x="${g.mx.toFixed(0)}" y="${(g.my + 4).toFixed(0)}" class="pg-en">${e.n}</text>` : ""}`; }).join("");
-  const nodes = NODES.map(([k, n, , s]) => { const [x, y] = Pn[k], st = k === "sub" ? "goal" : proven(k) ? "ok" : exits(k).length ? "some" : "none";
-    return `<g class="pg-n ${s} ${st}" data-act="pg-node" data-k="${k}" role="button" tabindex="0" aria-label="${esc(n)}"><rect x="${x - NW / 2}" y="${y - NH / 2}" width="${NW}" height="${NH}" rx="10"/><text x="${x}" y="${y + 4}">${esc(n)}</text>
-      ${ko[k] ? `<circle cx="${x + NW / 2 - 4}" cy="${y - NH / 2 + 2}" r="9" class="pg-kb"/><text x="${x + NW / 2 - 4}" y="${y - NH / 2 + 6}" class="pg-kt">${ko[k]}</text>` : ""}</g>`; }).join("");
-  const mk = Object.entries(LC).map(([k, c]) => `<marker id="pg-a-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${c}"/></marker>`).join("");
-  return `<svg class="pg-g" viewBox="0 0 ${GW} ${gy(5) + 26}" role="img" aria-label="Ton A-game : positions et techniques qui les relient"><defs>${mk}</defs>
-    <text x="4" y="${gy(1) - 22}" class="pg-zone">Dessus</text><text x="4" y="${gy(4) - 22}" class="pg-zone">Dessous</text>${edges}${nodes}</svg>`;
-}
 /* Combien de fois ça a coincé dans chaque position ces 4 semaines (KO et soumissions subies) */
 function koByNode(){ const o = {}; spLogs(addDays(today(), -27)).forEach(l => { (l.sp.ko || []).forEach(k => { const n = KOK[k]?.node; if (n) o[n] = (o[n] || 0) + 1; }); (l.sp.subd || []).forEach(s => { const n = KOK[SUB2KO[s]]?.node; if (n) o[n] = (o[n] || 0) + 1; }); }); return o; }
 function subStats(){
@@ -291,37 +270,6 @@ function subStats(){
   const top = o => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, 3);
   return {a:top(a), b:top(b)};
 }
-function renderAgame(){
-  const T = techs(), E = new Map(T.map(t => [t.id, tEv(t)])), ko = koByNode(), L = spLogs(addDays(today(), -27)).filter(l => spHas(l.sp));
-  const nP = [...E.values()].filter(e => e.lvl === "prouvee").length;
-  const holes = NODES.filter(([k]) => k !== "sub" && !T.some(t => t.from === k && t.to && E.get(t.id).lvl === "prouvee")).map(([k]) => k).sort((a, b) => (ko[b] || 0) - (ko[a] || 0)).filter(k => ko[k] || NODE[k].s === "bot" || NODE[k].s === "inf").slice(0, 4);
-  const ss = subStats(), closed = (P().chant || []).filter(c => c.closed).slice(-6).reverse();
-  const byFrom = NODES.map(([k]) => [k, T.filter(t => t.from === k).sort((a, b) => ord[E.get(a.id).lvl] - ord[E.get(b.id).lvl])]).filter(x => x[1].length);
-  view().innerHTML = backTo(state.tab, state.tab === "ecole" ? "École" : "Séances") + H("Mon A-game", "Ton jeu : d'une position à l'autre. Chaque flèche est une de tes techniques ; elle est verte quand tu la réussis en sparring.") + `
-    <div class="card pg-gc">${agSvg()}
-      <div class="pg-lg"><span><i style="--k:var(--tapis)"></i>Prouvée</span><span><i style="--k:var(--cardio)"></i>En drill</span><span><i style="--k:var(--ink3)"></i>Découverte</span><span><i class="ko"></i>Ça coince (4 sem.)</span></div>
-      <p class="small" style="margin:6px 0 0">Touche une position pour voir tes options, les fiches qui en partent et sa séance positionnelle.</p></div>
-    <div class="pg-nums card"><span><b>${nP}</b>prouvée${nP > 1 ? "s" : ""}</span><span><b>${T.length}</b>technique${T.length > 1 ? "s" : ""}</span><span><b>${T.filter(t => !t.to).length}</b>sans arrivée</span><span><b>${L.length}</b>sparring${L.length > 1 ? "s" : ""} noté${L.length > 1 ? "s" : ""} (4 sem.)</span></div>
-    ${holes.length ? `<section class="sec"><h2>Tes trous</h2><div class="list">${holes.map(k => `<button class="li noic" data-act="pg-node" data-k="${k}"><span><b>${esc(nodeN(k))}</b><span>${ko[k] ? `Coincé ${ko[k]} fois en 4 semaines · ` : ""}${optsFrom(k).length ? "aucune option prouvée" : "aucune option"}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div></section>` : ""}
-    <section class="sec">${pgWork("agame") || `<div class="card pg-w"><span class="eyebrow">Ton travail en cours</span><p class="small">Rien pour l'instant : note ton sparring, ou choisis un cours à travailler dans l'École.</p></div>`}
-      ${chOpen().length ? `<div style="margin-top:10px">${chOpen().map(c => `<div class="card">${chCard(c)}</div>`).join("")}</div>` : ""}
-      ${chSuggest() ? (s => `<div class="note pg-sug"><b>${esc(KOK[s.k].n)}</b> revient souvent (${s.n} séances en 3 semaines). <button class="linkbtn" data-act="pg-ch-new" data-k="${s.k}">En faire un chantier</button></div>`)(chSuggest()) : ""}</section>
-    ${ss.a.length || ss.b.length ? `<section class="sec"><h2>Soumissions (8 semaines)</h2><div class="card pg-ss"><div><span class="eyebrow">Tu finis avec</span>${ss.a.map(([s, n]) => `<p>${esc(s)} <b>${n}</b></p>`).join("") || `<p class="small">Rien de noté</p>`}</div><div><span class="eyebrow">On te finit avec</span>${ss.b.map(([s, n]) => `<p>${esc(s)} <b>${n}</b></p>`).join("") || `<p class="small">Rien de noté</p>`}</div></div></section>` : ""}
-    ${closed.length ? `<details class="sec pg-done"><summary>Chantiers réglés (${closed.length})</summary>${closed.map(c => `<div class="pg-q"><b>${esc(chName(c))}</b><span>Du ${esc(fmtDate(c.from, {day:"numeric", month:"short"}))} au ${esc(fmtDate(c.closed, {day:"numeric", month:"short"}))}${c.end ? " · " + esc(c.end) : ""}</span></div>`).join("")}</details>` : ""}
-    <section class="sec"><div class="h2row"><h2>Toutes tes techniques</h2><button class="btn sm sec" data-act="tech-new">${I.add}Nouvelle</button></div>
-      ${byFrom.length ? byFrom.map(([k, ts]) => `<h3 class="pg-h3">${esc(nodeN(k))}</h3><div class="list">${ts.map(t => { const e = E.get(t.id);
-        return swipe(`<button class="li" data-act="tech-edit" data-k="${t.id}"><span class="ic" style="--k:${TLV[e.lvl][1]}">${e.lvl === "prouvee" ? I.check : e.lvl === "drill" ? I.bolt : I.add}</span><span><b>${esc(t.n)}</b><span>→ ${esc(nodeN(t.to))} · ${esc(evTxt(e))}</span></span></button>`, "tech", t.id); }).join("")}</div>`).join("") : `<p class="small">Pas encore de technique. Ajoute-en depuis une fiche de l'École (« Ajouter à mon A-game ») ou ici.</p>`}</section>`;
-}
-function nodeSheet(k){
-  const N = NODE[k]; if (!N) return; const out = optsFrom(k), inn = techs().filter(t => t.to === k).map(t => [t, tEv(t)]), F = nodeFiches(k, 5), ko = koByNode()[k];
-  const row = ([t, e], dir) => `<button class="bc-t" data-act="tech-edit" data-k="${t.id}"><i style="--k:${TLV[e.lvl][1]}"></i><b>${esc(t.n)}</b><span>${dir === "out" ? "→ " + esc(nodeN(t.to)) : "depuis " + esc(nodeN(t.from))}</span></button>`;
-  openSheet(`<h2>${esc(N.n)}</h2>${ko ? `<p class="small pg-kol">Ça a coincé ici ${ko} fois ces 4 semaines.</p>` : ""}
-    <div class="bc-sec"><span class="eyebrow">D'ici, tu peux</span>${out.length ? out.map(z => row(z, "out")).join("") : `<p class="small">Aucune option : c'est une impasse dans ton jeu.</p>`}</div>
-    ${inn.length ? `<div class="bc-sec"><span class="eyebrow">Ce qui t'amène ici</span>${inn.map(z => row(z, "in")).join("")}</div>` : ""}
-    ${F.length ? `<div class="bc-sec"><span class="eyebrow">Fiches de l'École</span><div class="pg-fl">${F.map(([vid, i, n]) => `<button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(vid)}:${i}">${esc(n)}</button>`).join("")}</div></div>` : ""}
-    <div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="pg-tech-from" data-k="${k}">${I.add}Technique d'ici</button>${k !== "sub" ? `<button class="btn sm" data-act="pg-drill" data-k="n:${k}">Séance positionnelle</button>` : ""}</div>`);
-}
-
 /* ---------- Actions ---------- */
 function pgAct(a, k, v, b){
   const x = state.sub ? S(state.sub) : null;
@@ -343,8 +291,6 @@ function pgAct(a, k, v, b){
     (P().drl ||= []).push({d:today(), k, n, ok}); P().drl = P().drl.slice(-200); persist(); const sc = $(".sheet")?.scrollTop; drillSheet(k); if ($(".sheet") && sc) $(".sheet").scrollTop = sc; render(); toast(`Noté : ${ok} sur ${n}.`); }
   else if (a === "pg-focus") { const cur = focusV(); if (cur && (cur.id === k || P().focus?.v === k)) delete P().focus; else P().focus = {v:k, since:today()}; persist(); render(); if (P().focus) toast("C'est ton cours du moment : tes séances positionnelles en viennent, et tu vois où tu en es avant chaque cours."); }
   else if (a === "pg-fiche-tech") ficheToTech(k, +v);
-  else if (a === "pg-node") nodeSheet(k);
-  else if (a === "pg-tech-from") { closeSheet(); setTimeout(() => techSheet(null, null, k), 60); }
   else return false;
   return true;
 }

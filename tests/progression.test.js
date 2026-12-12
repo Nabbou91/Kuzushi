@@ -51,7 +51,9 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('[data-act="pg-fiche-tech"]'); await p.waitForTimeout(300);
   const tech = await p.evaluate(() => DB.techs.find(t => t.src?.v === 'demi-c')); console.log('technique', JSON.stringify(tech));
   if (!tech || tech.from !== 'demi' || tech.to !== 'dos' || tech.pos !== 'Demi-garde' || tech.disc !== 'nogi' || tech.src.c !== 0) fail('fiche → technique : ' + JSON.stringify(tech));
-  if (!await p.locator('.pg-ft').count()) fail('fiche : « Dans ton A-game »');
+  if (!/Placer « Sous-crochet et retour »/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || ''))) fail('fiche → jeu : placer la technique');
+  await p.evaluate(() => { closeSheet(); render(); }); await p.waitForTimeout(200);
+  if (!await p.locator('[data-act="jx-place"]').count()) fail('fiche : « Placer dans mon jeu »');
   const knee = await p.evaluate(() => nodeFiche(vidOf('demi-c').ch[2])); if (knee !== 'sademi') fail('position devinée du knee cut : ' + knee);
 
   // 3. Les séances positionnelles : le chantier et le cours
@@ -74,16 +76,11 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     const d = getLog(wday(), k); P().vres = {[wday()]:{v:'demi-c', c:0, r:'ok'}}; techs(); return [tEv(t).lvl, toReview().some(x => x.id === 'vieille'), t.from, tEv(techOf(DB.techs.find(x => x.src?.v === 'demi-c').id)).ok]; }, kind);
   if (old[0] !== 'prouvee' || old[1] || old[2] !== 'montee' || old[3] !== 2) fail('anciennes techniques / double comptage : ' + JSON.stringify(old));
 
-  // 5. L'A-game : le dessin, la technique prouvée, l'endroit où ça coince, les trous
+  // 5. Mon jeu : la technique pas encore placée, le bilan des soumissions
   await p.evaluate(() => go('ecole', 'techniques')); await p.waitForTimeout(300);
-  const ag = await txt();
-  const g = await p.evaluate(() => ({n:document.querySelectorAll('.pg-g .pg-n').length, e:document.querySelectorAll('.pg-g path.pg-e.prouvee').length, ko:document.querySelector('.pg-n[data-k="demi"] .pg-kt')?.textContent}));
-  if (g.n !== 14 || g.e !== 2 || g.ko !== '3') fail('dessin : ' + JSON.stringify(g));
-  if (!/Mon A-game/.test(ag) || !/Tes trous/.test(ag) || !/Ma garde\s*Coincé 1 fois/.test(ag) || !/Sous-crochet et retour/.test(ag) || !/→ Son dos · Prouvée en sparring/.test(ag) || !/On te finit avec\s*Guillotine/.test(ag)) fail('A-game : ' + ag.slice(0, 1200));
-  await p.click('.pg-n[data-k="demi"]'); await p.waitForTimeout(300);
-  const ns = await p.evaluate(() => document.querySelector('.sheet').innerText); if (!/D'ici, tu peux/.test(ns) || !/Sous-crochet et retour/.test(ns) || !/Renversement old school/.test(ns)) fail('position : ' + ns.slice(0, 400));
-  await shot('4b-position'); await p.evaluate(() => closeSheet()); await p.waitForTimeout(200);
-  await shot('4-agame'); await ov('A-game');
+  const ag = await txt(); const tab = await p.evaluate(() => state.tab);
+  if (tab !== 'jeu' || !/Mon jeu/.test(ag) || !/Pas encore dans ton jeu[\s\S]*Sous-crochet et retour/.test(ag) || !/On te finit avec\s*Guillotine/.test(ag)) fail('Mon jeu : ' + tab + ' ' + ag.slice(0, 900));
+  await shot('4-jeu'); await ov('jeu');
 
   // 6. Fermer le chantier
   await p.click('[data-act="pg-ch-close"]'); await p.waitForTimeout(200);

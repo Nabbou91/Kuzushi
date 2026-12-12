@@ -28,7 +28,7 @@ function frTypo(root){
     if (r !== v) n.nodeValue = r; }
 }
 /* 2.50 : quatre onglets. Progrès vit dans Entraînement, le profil derrière la pieuvre en haut à droite. */
-const TABS = [["jour","Aujourd'hui","tjour"],["seances","Entraînement","tseances"],["ecole","École","tecole"],["nutrition","Corps","tcorps"]];
+const TABS = [["jour","Aujourd'hui","tjour"],["seances","Entraînement","tseances"],["jeu","Mon jeu","tjeu"],["ecole","École","tecole"],["nutrition","Corps","tcorps"]];
 const TAB_OF = t => t === "progres" ? "seances" : t;
 function render(){
   if (state.onb) { document.body.classList.add("onb-on"); renderOnb(); frTypo(view()); return; }
@@ -39,10 +39,10 @@ function render(){
   if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
   document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === TAB_OF(t) ? "page" : "false")); { const bs = [...document.querySelectorAll(".tabbar button")], i = bs.findIndex(b => b.dataset.tab === TAB_OF(t)), tb = document.querySelector(".tabbar"); if (tb) { if (i >= 0) tb.style.setProperty("--ti", i); tb.classList.toggle("tb-none", i < 0); } }
   const nk = t + "/" + (state.sub || ""), pk = render.k; render.k = nk; if (pk === nk) NAV.last = null;
-  ({jour:renderJour, seances:renderSeances, ecole:renderEcole, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
+  ({jour:renderJour, seances:renderSeances, jeu:typeof renderJeu === "function" ? renderJeu : renderJour, ecole:renderEcole, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   /* Vitrine : sur les onglets principaux, un bouton pour contempler le fond. */
   const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child");
-  if (hd && !state.sub && !state.mode && ["jour", "seances", "ecole", "nutrition"].includes(t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages">${LOGO}</button>`);
+  if (hd && !state.sub && !state.mode && ["jour", "seances", "jeu", "ecole", "nutrition"].includes(t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages">${LOGO}</button>`);
   if (pk && pk !== nk) navFx(pk, nk);
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
@@ -243,7 +243,7 @@ function weekStrip(){
 function renderSeances(){
   const s = state.sub;
   if (s === "semaine") return renderSemaine();
-  if (s === "techniques") return typeof renderAgame === "function" ? renderAgame() : renderTechs();
+  if (s === "techniques") { if (typeof renderJeu === "function") { state.tab = "jeu"; state.sub = null; return render(); } return renderTechs(); }
   if (s === "videos") return renderVideos();
   if (s && s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
   if (s === "import") return renderImport();
@@ -255,7 +255,7 @@ function renderSeances(){
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Entraînement</h1></div><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button></header>
   ${pastBanner()}${typeof progCard === "function" ? progCard() : ""}${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
-    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="tab" data-tab="ecole">${I.ecole}École</button><button class="btn sm sec" data-act="go" data-tab="seances" data-sub="techniques">${I.rules}Mes techniques</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
+    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "salle" ? `<button class="btn sm sec" data-act="ai-program">${I.claude}Programme par ${aiName()}</button>` : ""}${k === "combat" ? `<button class="btn sm sec" data-act="tab" data-tab="ecole">${I.ecole}École</button><button class="btn sm sec" data-act="tab" data-tab="jeu">${I.tjeu}Mon jeu</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
     ${k === "mobilite" ? (rl => rl.length ? `<h3 class="sub-h">Routines toutes prêtes</h3><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div>` : "")(Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join()))) : ""}</section>`; }).join("")}
   ${DB.order.length ? `<p class="small" style="margin-top:22px;text-align:center">Glisse une séance vers la gauche pour la supprimer.</p>` : ""}`;
 }
@@ -665,7 +665,7 @@ function renderProfil(){
   setAccent(P().belt && P().belt !== "blanche" ? BELTS[P().belt][1] : "var(--salle)");
   const s = state.sub, p = P();
   if (!s) {
-    const pb = ["jour", "seances", "ecole", "nutrition"].includes(state.profBack) ? state.profBack : "jour";
+    const pb = ["jour", "seances", "jeu", "ecole", "nutrition"].includes(state.profBack) ? state.profBack : "jour";
     view().innerHTML = backTo(pb, {jour:"Aujourd'hui", seances:"Entraînement", ecole:"École", nutrition:"Corps"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Tako ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div></header>
     <h2 class="pgrp">Toi et ton entraînement</h2>
     <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
@@ -1006,7 +1006,7 @@ function renderEcole(){
   if (s === "import") return renderImport();
   if (s === "analyse") return renderAnalyse();
   if (s === "biblio") return renderBiblio();
-  if (s === "techniques") return typeof renderAgame === "function" ? renderAgame() : renderTechs();
+  if (s === "techniques") { if (typeof renderJeu === "function") { state.tab = "jeu"; state.sub = null; return render(); } return renderTechs(); }
   if (s === "quiz") return renderQuiz();
   if (s.startsWith("edit:")) { const [, id, i] = s.split(":"); return renderEdit(id, i); }
   if (s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
@@ -1030,7 +1030,7 @@ function techSheet(t, link, from){
   openSheet(`<h2>${t ? esc(t.n) : "Nouvelle technique"}</h2>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
       ${field("tq-n", "Nom", t?.n || "", `maxlength="60" placeholder="Ex. : triangle depuis la garde fermée"`)}
-      ${typeof NODES !== "undefined" ? `<div class="field"><label>Départ</label><div class="chips">${NODES.filter(([k]) => k !== "sub").map(([k, n]) => `<button class="chip" data-act="tech-from" data-v="${k}" aria-pressed="${z.from === k}">${n}</button>`).join("")}</div></div>
+      ${t && typeof jeu === "function" && jeu().e.some(e => e.t === t.id) ? (e => `<button class="pg-ft" data-act="jx-go" data-k="${e.a}"><i style="--k:var(--tapis)"></i><span><b>Dans ton jeu</b><small>${esc(jS(e.a)?.n || "")} → ${esc(jS(e.b)?.n || "")}</small></span>${I.chev}</button>`)(jeu().e.find(e => e.t === t.id)) : typeof NODES !== "undefined" ? `<div class="field"><label>Départ</label><div class="chips">${NODES.filter(([k]) => k !== "sub").map(([k, n]) => `<button class="chip" data-act="tech-from" data-v="${k}" aria-pressed="${z.from === k}">${n}</button>`).join("")}</div></div>
       <div class="field"><label>Arrivée : où elle t'emmène</label><div class="chips">${NODES.map(([k, n]) => `<button class="chip" data-act="tech-to" data-v="${k}" aria-pressed="${z.to === k}">${n}</button>`).join("")}</div></div>` : `<div class="field"><label>Position</label><div class="chips">${CATALOG.POS.map(p => `<button class="chip" data-act="tech-pos" data-v="${p}" aria-pressed="${z.pos === p}">${p}</button>`).join("")}</div></div>`}
       <div class="field"><label>Où</label>${seg("tech-disc", z.disc, [["jjb","Kimono"],["nogi","No-gi"],["both","Les deux"]])}</div>
       <div class="field"><label>Où tu en es</label>${seg("tech-status", z.status, Object.entries(CATALOG.STAT).map(([k, l]) => [k, l.replace("Réussie en sparring", "En sparring")]))}</div>

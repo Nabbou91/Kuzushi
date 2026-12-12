@@ -99,7 +99,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.screenshot({path:OUT + '1-seance.png'});
   // École : « Ajouter » est un vrai bouton, « Mes techniques » une ligne
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(300); await ov(p, 'école');
-  const ec = await p.evaluate(() => ({add:Math.round(document.querySelector('.h2row [data-act="c-add"]').getBoundingClientRect().height), tech:!!document.querySelector('.li[data-sub="techniques"]')}));
+  const ec = await p.evaluate(() => ({add:Math.round(document.querySelector('.h2row [data-act="c-add"]').getBoundingClientRect().height), tech:!!document.querySelector('.li[data-tab="jeu"]')}));
   if (ec.add < 40 || !ec.tech) fail('école ' + JSON.stringify(ec));
   // Yagura › Séries par muscle et Profil › Muscles prioritaires : plus de gainage
   await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(400);

@@ -93,7 +93,7 @@ function renderVideos(){
     ${VIDEOS.some(v => v.local) ? "" : `<p class="small" style="margin-top:10px">Ajoute un cours en choisissant sa vidéo sur ton téléphone : Whisper l'écoute et Claude en tire les fiches, sur ton GitHub.</p>`}
     ${A.length >= 4 ? `<button class="card qz-card" data-act="qz-open"><span class="ec-th">${I.check}</span><span><span class="eyebrow">S'entraîner</span><b>Devine la suite, que fais-tu, l'ordre</b><small>Trois exercices sur tes fiches, quand tu veux</small></span>${I.chev}</button>` : ""}
     ${typeof vkQuick === "function" ? vkQuick() : ""}
-    <section class="sec"><div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="biblio"><span class="ic" style="--k:var(--tapis)">${I.share}</span><span><b>Bibliothèque</b><span>${bibOn() ? "Les cours partagés par tes amis : prends ceux que tu veux" : "Rejoins ou crée une bibliothèque de cours entre amis"}</span></span><span class="chev">${I.chev}</span></button><button class="li" data-act="go" data-tab="ecole" data-sub="techniques"><span class="ic" style="--k:var(--tapis)">${I.rules}</span><span><b>Mes techniques</b><span>Ce que tu apprends au cours, rangé par position</span></span><span class="chev">${I.chev}</span></button></div></section>`;
+    <section class="sec"><div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="biblio"><span class="ic" style="--k:var(--tapis)">${I.share}</span><span><b>Bibliothèque</b><span>${bibOn() ? "Les cours partagés par tes amis : prends ceux que tu veux" : "Rejoins ou crée une bibliothèque de cours entre amis"}</span></span><span class="chev">${I.chev}</span></button><button class="li" data-act="tab" data-tab="jeu"><span class="ic" style="--k:var(--tapis)">${I.tjeu}</span><span><b>Mon jeu</b><span>Ton combat depuis le check : tes options, ses réactions, tes réponses</span></span><span class="chev">${I.chev}</span></button></div></section>`;
   VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); });
 }
 /* Recherche : noms, positions, détails, erreurs et réactions des fiches, ta note sur chaque fiche, et « Mes techniques » */
@@ -103,7 +103,7 @@ function ecSearch(q){
   allFiches().forEach(z => { const c = z.c, note = vk(z.k).note || "";
     const where = hit(c.n) ? "" : c.pos && hit(c.pos) ? c.pos : [...(c.det || []).map(d => d[0]), ...(c.err || []), ...(c.react || []), ...(c.next || []), ...(c.grip || []), ...(c.pourquoi || [])].find(hit) || (note && hit(note) ? "Ta note : " + note : null);
     if (where != null) out.push({t:c.n, s:where || `${z.v.n} · ${c.pos || ""}`, sub:`fiche:${z.v.id}:${z.i}`, top:where === "" ? 0 : 1}); });
-  (DB.techs || []).forEach(t => { if (hit(t.n) || t.note && hit(t.note) || t.pos && hit(t.pos)) out.push({t:t.n, s:"Mes techniques" + (t.pos ? " · " + t.pos : ""), tech:t.id, top:hit(t.n) ? 0 : 1}); });
+  (DB.techs || []).forEach(t => { if (hit(t.n) || t.note && hit(t.note) || t.pos && hit(t.pos)) out.push({t:t.n, s:"Mes techniques", tech:t.id, top:hit(t.n) ? 0 : 1}); });
   return out.sort((a, b) => a.top - b.top).slice(0, 30);
 }
 function ecSearchSheet(){
