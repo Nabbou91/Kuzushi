@@ -129,10 +129,10 @@ const field = (id, label, val, attrs = "", unit = "") => `<div class="field"><la
 /* ============================== AUJOURD'HUI ============================== */
 function blockNote(){
   const w = blockWeek();
-  if (P().reprise && w <= 2) return `<div class="note"><b>Reprise après une pause.</b> Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour progressif. Tako calcule tout.</div>`;
+  if (reprise() && w <= 2) return `<div class="note"><b>Reprise après une pause.</b> Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour progressif. Tako calcule tout.</div>`;
   if (w === 7) return `<div class="alert"><b>Semaine 7 : décharge.</b> Moitié des séries, charges −10 %. Tako ajuste tout seul.</div>`;
   if (w === 8) return `<div class="note"><b>Semaine 8 : bilan.</b> Poids et charges en hausse : continue jusqu'à la semaine 12. Sinon, demande à ${aiName()}.</div>`;
-  if (w > 12) return `<div class="note"><b>Bloc de 12 semaines terminé.</b> Lance le suivant depuis Profil → Mon profil.</div>`;
+  if (w === 12) return `<div class="note"><b>Semaine 12 : dernière du bloc.</b> Lundi, un nouveau bloc repart tout seul à la semaine 1, avec sa décharge en semaine 7.</div>`;
   return "";
 }
 function compLine(){
@@ -371,7 +371,7 @@ function renderSalle(x){
   <div class="seg" role="group" aria-label="Durée de la séance">${[[0,"Complète"],[1,"30 min"]].map(([v, l]) => `<button data-act="express" data-v="${v}" aria-pressed="${!!c.express === !!v}"${v ? ' aria-label="Express 30 min"' : ' aria-label="Séance complète"'}>${l}</button>`).join("")}</div></div>
   ${c.express ? `<p class="small">Express 30 min : les 3 premiers exercices de la séance, 3 séries maximum, 2 min de repos maximum.</p>` : ""}
   <div class="seg" style="margin-top:8px" role="group" aria-label="Forme du jour">${[["fatigue","Fatigué"],["normal","Normal"],["forme","En forme"]].map(([k, l]) => `<button data-act="forme" data-k="${k}" aria-pressed="${(c.forme || "normal") === k}">${l}</button>`).join("")}</div>
-  ${P().reprise && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
+  ${reprise() && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
   ${m.recup ? `<div class="alert yg-al"><b>Yagura · récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Yagura · affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> Moitié des séries, charges −10 %.</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Yagura · affûtage" : "Yagura · allégé") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
   <p class="small" style="margin-top:12px">${combatSameDay ? "Tapis le même jour : jamais l'échec, et 2-3 reps en réserve sur les gros mouvements." : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve."}</p>
   ${quickOn(c) ? quickList(x, c) : `<div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>`}
@@ -702,10 +702,10 @@ function renderProfil(){
         <div class="field"><label for="pf-coachNotes">À savoir pour l'IA (blessures, alimentation…)</label><textarea id="pf-coachNotes" data-pf="coachNotes" placeholder="Ex. : genou fragile, je mange halal.">${esc(p.coachNotes || "")}</textarea></div>
       </div><p class="small">Chaque champ est enregistré dès que tu le quittes.</p>
       <section class="sec"><h2>Reprise après une pause</h2><div class="card">
-        <p style="margin:0">${p.reprise ? `Reprise en cours depuis le ${esc(fmtDate(blockStart(), {day:"numeric", month:"long"}))} : semaine ${blockWeek()} du bloc.` : "Tu as arrêté quelques semaines ? Le bloc repart à la semaine 1 et les charges reprennent en douceur."}</p>
+        <p style="margin:0">${reprise() ? `Reprise en cours depuis le ${esc(fmtDate(blockStart(), {day:"numeric", month:"long"}))} : semaine ${blockWeek()} du bloc.` : "Tu as arrêté quelques semaines ? Le bloc repart à la semaine 1 et les charges reprennent en douceur."}</p>
         <p class="small">Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour par doubles paliers jusqu'à ton niveau.</p>
-        <button class="btn block" style="margin-top:12px" data-act="restart-block">${p.reprise ? "Recommencer encore à la semaine 1" : "Reprendre à la semaine 1"}</button>
-        ${p.reprise ? `<button class="btn block line" style="margin-top:8px" data-act="reprise-off">Arrêter le mode reprise</button>` : ""}
+        <button class="btn block" style="margin-top:12px" data-act="restart-block">${reprise() ? "Recommencer encore à la semaine 1" : "Reprendre à la semaine 1"}</button>
+        ${reprise() ? `<button class="btn block line" style="margin-top:8px" data-act="reprise-off">Arrêter le mode reprise</button>` : ""}
         <button class="btn block sec" style="margin-top:8px" data-act="new-block">Nouveau bloc, sans reprise</button>
       </div></section>`;
   }
@@ -799,7 +799,7 @@ function renderProfil(){
       <li><b>Jamais l'échec</b> les jours où il y a du tapis.</li>
       <li><b>Calories :</b> calculées chaque jour selon ton corps, tes séances et ton objectif, puis ajustées selon ta balance.</li>
       <li><b>Douleur :</b> une gêne qui revient, arrête la série une rep avant. Une douleur vive ou qui dure plus de 3-4 jours : médecin.</li></ol></div>
-      <section class="sec"><h2>Le bloc de 12 semaines</h2><div class="card"><div class="kv">${[["Semaines 1 à 6","Progression"],["Semaine 7","Décharge : moitié des séries, −10 %"],["Semaine 8","Bilan"],["Semaines 9 à 12","On continue si ça progresse"],["Cette semaine","Semaine " + Math.max(1, blockWeek())]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+      <section class="sec"><h2>Le bloc de 12 semaines</h2><div class="card"><div class="kv">${[["Semaines 1 à 6","Progression"],["Semaine 7","Décharge : moitié des séries, −10 %"],["Semaine 8","Bilan"],["Semaines 9 à 12","On continue si ça progresse"],["Ensuite","Le bloc suivant repart tout seul"],["Cette semaine","Semaine " + Math.max(1, blockWeek())]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
   }
   else if (s === "donnees") {
     const n = Object.keys(DB.logs).length, last = DB.meta.lastBackup ? fmtDate(ds(new Date(DB.meta.lastBackup)), {day:"numeric", month:"long", year:"numeric"}) : "jamais";

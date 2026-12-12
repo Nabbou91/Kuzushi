@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.58.0";
+const VERSION = "2.58.1";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -237,9 +237,14 @@ const dayIds = dow => (DB.week[dow] || []).filter(id => DB.sessions[id]);
 const daySess = dow => dayIds(dow).map(S);
 const hard = s => s.type === "combat" && !softCombat(s);
 const isRest = dow => !daySess(dow).some(s => s.type !== "mobilite");
-const blockStart = () => P().blockStart || mondayOf(DB.meta.created || today());
-const blockWeek = (d = wday()) => Math.floor(dayDiff(d, blockStart()) / 7) + 1;
-const inReprise = () => !!P().reprise && blockWeek() >= 1 && blockWeek() <= 6;
+/* 2.58.1 : le bloc de 12 semaines repart tout seul (semaine 1, puis la décharge en semaine 7, et ainsi de suite), même si on
+   oublie de le relancer : sinon, plus aucune décharge après la semaine 12. Le mode reprise ne vaut que pour le premier bloc. */
+const block0 = () => P().blockStart || mondayOf(DB.meta.created || today());
+const blockN = (d = wday()) => Math.max(0, Math.floor(dayDiff(d, block0()) / 84));
+const blockStart = (d = wday()) => addDays(block0(), 84 * blockN(d));
+const blockWeek = (d = wday()) => Math.floor(dayDiff(d, blockStart(d)) / 7) + 1;
+const reprise = () => !!P().reprise && blockN() === 0;
+const inReprise = () => reprise() && blockWeek() >= 1 && blockWeek() <= 6;
 const hrmax = () => num(P().hrmax) || (num(P().age) ? 220 - num(P().age) : 190);
 const dowsOf = id => ORDER.filter(d => dayIds(d).includes(id));
 function weekWarnings(){

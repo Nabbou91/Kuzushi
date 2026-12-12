@@ -33,7 +33,7 @@ function ygLoad3(){
 }
 /* Performances en recul : sur les gros mouvements chargés, deux séances de suite en baisse */
 function ygPerfDrop(){
-  if ((P().reprise && blockWeek() <= 2) || blockWeek() === 7 || blockWeek() === 8) return [];
+  if ((reprise() && blockWeek() <= 2) || blockWeek() === 7 || blockWeek() === 8) return [];
   const out = [];
   allExercises().filter(ex => !noLoad(ex) && ex.t !== "carry").forEach(ex => {
     const L = allLogs().filter(l => l.sets?.[ex.k] && dayDiff(today(), l.date) <= 28 && l.date < today()).sort((a, b) => a.date < b.date ? -1 : 1).map(l => bestOf(l, ex)).filter(Boolean);
@@ -269,7 +269,7 @@ function ygGauges(){
   out.push({n:"Fatigue accumulée", x:x2, lo:30, hi:60, v:x2 == null ? "Pas assez de bilans" : lab(x2, [30, "Faible", 62, "Normale", 78, "Élevée", "Trop haute"]), c:x2 >= 62 ? "var(--yg-allege)" : "var(--yg-pousse)", why:x2 == null ? "Il faut 4 bilans sur 7 jours." : `Forme moyenne 7 jours : ${f1(g.r7)}${pd ? ` · ${pd} charge${pd > 1 ? "s" : ""} en recul` : " · aucune charge en recul"}`});
   const mon = mondayOf(today()), m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0; let done = 0, plan = 0;
   for (let i = 0; i <= dayDiff(today(), mon); i++) { const d = addDays(mon, i); done += tot(m[d]); if (d < today()) plan += daySess(pd2(d)).reduce((a, s) => a + (num(s.dur) || 60) * RPE_DEF(s), 0); }
-  const x3 = plan > 0 ? clampG(60 * done / plan) : null, rep = P().reprise && blockWeek() <= 2;
+  const x3 = plan > 0 ? clampG(60 * done / plan) : null, rep = reprise() && blockWeek() <= 2;
   out.push({n:"Travail de la semaine", x:x3, lo:45, hi:75, v:x3 == null ? "Semaine qui commence" : x3 < 45 ? "En dessous" : x3 > 75 ? "Au-dessus" : "Dans le plan", c:"var(--yg-tiens)", why:x3 == null ? "Le compte démarre après ta première séance de la semaine." : `Charge faite : ${n0(done)} sur ${n0(plan)} prévue à ce jour${rep ? " · reprise : c'est voulu" : ""}`});
   const t = p.goal === "masse" ? num(p.rate) || .5 : p.goal === "seche" ? -(num(p.rate) || .5) : 0;
   const x4 = ws.d != null ? clampG(55 + (ws.d - t) * 60) : null;
@@ -284,7 +284,7 @@ const pd2 = d => pd(d).getDay();
 function ygCursors(){
   const st = ygState(), Y = YG(), dow = new Date().getDay(), D = ygDecisions(), w = blockWeek(), p = P(), on = t => D.some(d => d.type === t && d.on), cp = t => D.find(d => d.type === t && d.on && d.id.startsWith("comp-"));
   const tag = (t, auto) => Y.lock[t] ? "Toi" : auto ? "Auto" : "Plan";
-  const ch = p.reprise && w === 1 ? "70 %" : p.reprise && w === 2 ? "85 %" : w === 7 ? "−10 %" : "100 %";
+  const ch = reprise() && w === 1 ? "70 %" : reprise() && w === 2 ? "85 %" : w === 7 ? "−10 %" : "100 %";
   const dl = addDays(blockStart(), 42);
   return [
     {k:"salle", n:"Charges et séries", s:"Salle", v:cp("salle") ? (cp("salle").mode === "taper" ? "½ séries" : "−1 série") : on("salle") ? (st.etat === "recup" ? "½ séries, −10 %" : "−1 série") : on("plus") ? "+1 série" : ch, o:tag("salle", on("salle") || on("plus"))},
