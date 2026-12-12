@@ -1623,3 +1623,10 @@ span.vc-img i{position:absolute;inset:0;display:grid;place-items:center;font:700
 .jx-more summary{font:600 14px var(--t);color:var(--ink2);cursor:pointer;padding:4px 0}.jx-more .chips{margin-top:6px}
 .pg-lg i.lui{width:14px;height:0;border-top:2px dashed var(--warn);background:none}
 .jx-x>.jx-k{margin-top:0}
+.jx-fr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}.jx-fr .linkbtn{padding:8px 4px;font-size:13px;color:var(--ink3)}
+/* 2.71 : la carte d'un cours */
+.cr-pos{margin:0 0 2px 4px;font-size:13px;color:var(--ink3)}
+span.jx-en{display:block;cursor:default}
+.cr-in{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--tapis)}.cr-in svg{width:16px;height:16px}
+.jx-s>.jx-h>span.jx-sn{cursor:default}
+.cr-go{margin-top:10px}

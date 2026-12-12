@@ -1011,6 +1011,7 @@ function renderEcole(){
   if (s.startsWith("edit:")) { const [, id, i] = s.split(":"); return renderEdit(id, i); }
   if (s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
   if (s.startsWith("fiche:")) { const [, id, i] = s.split(":"); return renderFiche(id, i); }
+  if (s.startsWith("carte:") && typeof renderCarte === "function") return renderCarte(s.slice(6));
   state.sub = null; return renderVideos();
 }
 function renderTechs(){

@@ -255,6 +255,13 @@ function pgFicheTech(v, i){
     return `<button class="btn sm block sec pg-ft-add" data-act="jx-place" data-k="${t.id}">${I.add}Placer dans mon jeu</button>`; }
   return `<button class="btn sm block sec pg-ft-add" data-act="pg-fiche-tech" data-k="${esc(v.id)}" data-v="${i}">${I.add}Ajouter à mon jeu</button>`;
 }
+/* La technique d'une fiche (pas encore enregistrée) */
+function ficheTechObj(vid, i){
+  const v = vidOf(vid), c = v?.ch[i]; if (!c) return null;
+  const disc = /no.?gi|grappling/i.test(v.disc || "") ? "nogi" : /jjb|\bgi\b|kimono/i.test(v.disc || "") ? "jjb" : "both";
+  const from = nodeFiche(c) || nodeGuess(v.n) || "garde", to = toGuess(c.n) || toGuess(c.idee) || (c.next?.length ? nodeGuess(c.next[0]) : null);
+  return {id:uid("tech"), created:today(), updated:today(), n:String(c.n).slice(0, 60), from, to:to && to !== from ? to : null, pos:NODE2POS[from], disc, status:"decouverte", review:true, video:null, note:"", src:{v:v.id, c:i, n:c.n}};
+}
 function ficheToTech(vid, i){
   const v = vidOf(vid), c = v?.ch[i]; if (!c || techOfFiche(v, i)) return;
   const disc = /no.?gi|grappling/i.test(v.disc || "") ? "nogi" : /jjb|\bgi\b|kimono/i.test(v.disc || "") ? "jjb" : "both";
@@ -290,7 +297,7 @@ function pgAct(a, k, v, b){
     if (!(n > 0) || ok < 0 || ok > n) { toast("Écris le nombre de départs, puis combien tu en as réussi."); return true; }
     (P().drl ||= []).push({d:today(), k, n, ok}); P().drl = P().drl.slice(-200); persist(); const sc = $(".sheet")?.scrollTop; drillSheet(k); if ($(".sheet") && sc) $(".sheet").scrollTop = sc; render(); toast(`Noté : ${ok} sur ${n}.`); }
   else if (a === "pg-focus") { const cur = focusV(); if (cur && (cur.id === k || P().focus?.v === k)) delete P().focus; else P().focus = {v:k, since:today()}; persist(); render(); if (P().focus) toast("C'est ton cours du moment : tes séances positionnelles en viennent, et tu vois où tu en es avant chaque cours."); }
-  else if (a === "pg-fiche-tech") ficheToTech(k, +v);
+  else if (a === "pg-fiche-tech") { if (typeof jPlaceSheet === "function") jPlaceSheet(null, [k, +v]); else ficheToTech(k, +v); }
   else return false;
   return true;
 }

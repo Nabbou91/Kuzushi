@@ -49,11 +49,15 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await shot('2-cours'); await ov('cours');
   await p.evaluate(() => go('ecole', 'fiche:demi-c:0')); await p.waitForTimeout(300);
   await p.click('[data-act="pg-fiche-tech"]'); await p.waitForTimeout(300);
+  if (!/Placer « Sous-crochet et retour »/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || ''))) fail('fiche → jeu : placer la technique');
+  if (await p.evaluate(() => DB.techs.length)) fail('pas de technique avant d\'avoir placé');
+  await p.click('[data-act="jx-placeat"][data-k="start"]'); await p.waitForTimeout(300);
+  if (await p.inputValue('#jq-n') !== 'Sous-crochet et retour') fail('nom prérempli depuis la fiche');
+  await p.click('[data-act="jx-save"]'); await p.waitForTimeout(300);
   const tech = await p.evaluate(() => DB.techs.find(t => t.src?.v === 'demi-c')); console.log('technique', JSON.stringify(tech));
   if (!tech || tech.from !== 'demi' || tech.to !== 'dos' || tech.pos !== 'Demi-garde' || tech.disc !== 'nogi' || tech.src.c !== 0) fail('fiche → technique : ' + JSON.stringify(tech));
-  if (!/Placer « Sous-crochet et retour »/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || ''))) fail('fiche → jeu : placer la technique');
-  await p.evaluate(() => { closeSheet(); render(); }); await p.waitForTimeout(200);
-  if (!await p.locator('[data-act="jx-place"]').count()) fail('fiche : « Placer dans mon jeu »');
+  await p.evaluate(() => go('ecole', 'fiche:demi-c:0')); await p.waitForTimeout(300);
+  if (!/Dans ton jeu/.test(await p.evaluate(() => document.querySelector('.pg-ft')?.innerText || ''))) fail('fiche : « Dans ton jeu »');
   const knee = await p.evaluate(() => nodeFiche(vidOf('demi-c').ch[2])); if (knee !== 'sademi') fail('position devinée du knee cut : ' + knee);
 
   // 3. Les séances positionnelles : le chantier et le cours
@@ -79,7 +83,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // 5. Mon jeu : la technique pas encore placée, le bilan des soumissions
   await p.evaluate(() => go('ecole', 'techniques')); await p.waitForTimeout(300);
   const ag = await txt(); const tab = await p.evaluate(() => state.tab);
-  if (tab !== 'jeu' || !/Mon jeu/.test(ag) || !/Pas encore dans ton jeu[\s\S]*Sous-crochet et retour/.test(ag) || !/On te finit avec\s*Guillotine/.test(ag)) fail('Mon jeu : ' + tab + ' ' + ag.slice(0, 900));
+  if (tab !== 'jeu' || !/Mon jeu/.test(ag) || !/Sous-crochet et retour/.test(ag) || /Pas encore dans ton jeu[\s\S]*Sous-crochet/.test(ag) || !/On te finit avec\s*Guillotine/.test(ag)) fail('Mon jeu : ' + tab + ' ' + ag.slice(0, 900));
   await shot('4-jeu'); await ov('jeu');
 
   // 6. Fermer le chantier

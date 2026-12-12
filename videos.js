@@ -119,6 +119,7 @@ function renderVideo(id){
   const n = st => keys.filter(k => vkStatus(k) === st).length;
   view().innerHTML = backTo("ecole", "École") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min${v.disc ? " · " + esc(v.disc) : ""}</div><h1>${esc(v.n)}</h1></div></header>
     <p class="small" style="margin-top:-6px">${esc(v.d)}</p>
+    ${typeof renderCarte === "function" && v.ch.length > 1 ? `<button class="btn block sec cr-go" data-act="go" data-tab="ecole" data-sub="carte:${esc(v.id)}">${I.tjeu}Carte du cours : tout relié</button>` : ""}
     ${typeof pgCourse === "function" ? pgCourse(v) : ""}
     ${vLocalCard(v)}
     ${v.rel?.holes?.length && !v.chk ? `<div class="alert v-holes"><b>Passage${v.rel.holes.length > 1 ? "s" : ""} sans fiche : ${v.rel.holes.map(([a, b]) => `${mmss(a)} à ${mmss(b)}`).join(", ")}.</b> L'instructeur y enseigne, mais l'analyse n'en a rien gardé. ${v.src === "file" ? `<button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}</div>` : ""}
