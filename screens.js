@@ -1142,3 +1142,12 @@ function importShareSheet(o){
     ${o.seances.map(s => `<div class="card" style="margin-top:10px"><b>${esc(s.name)}</b><p class="small">${esc((s.ex || []).map(e => e.n).join(", "))}</p></div>`).join("")}
     <button class="btn block" style="margin-top:12px" data-act="share-import">Ajouter à mes séances</button>`);
 }
+
+/* 2.67.3 : si un écran plante (par exemple des fichiers de deux versions mélangés juste après une mise à jour), on le dit
+   au lieu d'afficher une page à moitié vide, avec un bouton qui recharge l'app proprement. L'erreur reste en console. */
+{ const r0 = render;
+  render = function(){ try { return r0.apply(this, arguments); }
+    catch (e) { console.error(e); const v = view(); if (!v) return;
+      v.innerHTML = `${state.sub ? backTo(state.tab, "Retour") : ""}<div class="card" style="margin-top:12px"><b>Cette page n'a pas pu s'afficher</b>
+        <p class="small" style="margin:6px 0 10px">Souvent, c'est une mise à jour arrivée à moitié. Recharger l'app règle ça ; tes données ne bougent pas.</p>
+        <button class="btn block" data-act="hard-reload">Recharger l'app</button><p class="small" style="margin-top:8px;opacity:.7">${esc(String(e?.message || e).slice(0, 160))} · ${VERSION}</p></div>`; } }; }

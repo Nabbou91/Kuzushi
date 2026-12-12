@@ -20,9 +20,9 @@ On Windows, `npm test` needs a POSIX shell (Git Bash), because the script is a b
 
 ## Releasing a version
 
-Every shipped change bumps the version in **both** `sw.js` (`VERSION`, which names the offline cache and makes installed apps offer "Recharger") and `core.js` (`VERSION`, which is displayed). The two must match. Add a release-notes entry at the top of the "Notes de version" list in `README.md`. Commit messages follow `X.Y.Z : <résumé en français>`. Pushing to `main` deploys.
+Every shipped change bumps the version in `sw.js` (`VERSION`, which names the offline cache and makes installed apps offer "Recharger"), `core.js` (`VERSION`, which is displayed) **and every `?v=` in `index.html`** (scripts and stylesheet, since 2.67.3: without it the CDN or the native app's HTTP cache can mix files from two versions). All must match; `tests/version.test.js` checks it. Add a release-notes entry at the top of the "Notes de version" list in `README.md`. Commit messages follow `X.Y.Z : <résumé en français>`. Pushing to `main` deploys.
 
-If you add a new top-level script or asset, add it to `ASSETS` in `sw.js` **and** to a `<script defer>` tag in `index.html`. Otherwise it won't work offline.
+If you add a new top-level script or asset, add it to `ASSETS` in `sw.js` **and** to a `<script src="x.js?v=VERSION" defer>` tag in `index.html`. Otherwise it won't work offline.
 
 ## Architecture
 

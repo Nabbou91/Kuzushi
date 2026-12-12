@@ -46,6 +46,8 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.67.3 — Plus de parties de l'app qui disparaissent après une mise à jour.** Juste après une mise en ligne, le téléphone pouvait encore recevoir quelques anciens fichiers à côté des nouveaux (le serveur de GitHub et le cache mettent quelques minutes à suivre, et l'app AltStore n'a pas le cache hors ligne de la version Safari). Ce mélange cassait certains écrans, comme la Bibliothèque. Chaque fichier est maintenant demandé avec son numéro de version, donc toujours tous de la même. Et si un écran plante quand même, il le dit, avec un bouton « Recharger l'app » (tes données ne bougent pas).
+
 - **2.67.2 — Raccourci « Pour Tako » : la commande doit tenir sur une ligne** (un retour à la ligne avant le lien l'empêchait d'arriver au script) ; en secours, le script prend le lien copié.
 
 - **2.67.1 — Raccourci « Pour Tako » : le lien est trouvé même entouré de texte ou sans guillemets.** S'il n'y a vraiment pas de lien, le script affiche ce qu'il a reçu et dit quoi régler dans le raccourci.

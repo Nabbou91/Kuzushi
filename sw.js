@@ -1,6 +1,6 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.67.2";
+const VERSION = "2.67.3";
 const CACHE = "kuzushi-" + VERSION;
 const ASSETS = [
   "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "cours.js", "analyse.js", "biblio.js", "edition.js", "quiz.js", "screens.js", "app.js", "native.js", "manifest.webmanifest",
@@ -9,8 +9,13 @@ const ASSETS = [
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/favicon-32.png", "icons/logo-256.png"
 ];
+/* 2.67.3 : chaque fichier est demandé avec ?v=VERSION, comme dans index.html. Sans ça, juste après une mise en ligne, le
+   serveur de GitHub (et le cache du navigateur, dans l'app native qui n'a pas de service worker) pouvait encore donner
+   d'anciens fichiers à côté des nouveaux : un mélange de versions qui faisait disparaître des parties de l'app. */
+const vurl = u => /\.(js|css)$/.test(u) ? u + "?v=" + VERSION : u;
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: "reload"})))));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => fetch(new Request(vurl(u), {cache: "reload"})).then(r => {
+    if (!r.ok) throw new Error(u + " : " + r.status); return c.put(u, r); })))));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("kuzushi-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
