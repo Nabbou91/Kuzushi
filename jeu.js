@@ -140,7 +140,7 @@ function jSitView(){
 /* La vue d'ensemble (2.74, refaite en 2.75) : un arbre dessiné, de haut en bas. Une carte par situation ; une action sans arrivée est sa propre carte.
    Cartes teintées (vert : tes options, orange : ses réactions, foncé : le départ), flèches, + sous chaque carte, branches repliables,
    plein écran, pincement pour zoomer. Deux branches qui arrivent au même endroit : une seule carte, deux traits. */
-const JW = 176, JH = 86, JGX = 18, JGY = 62;
+const JW = 176, JH = 98, JGX = 18, JGY = 62;
 function jAllView(){
   const T = jTree(), kids = {}, pos = {}, F = state.jxFold ||= new Set();
   Object.entries(T.home).forEach(([b, eid]) => { if (!eid) return; const e = jE(eid); (kids[e.a] ||= []).push(e); });
