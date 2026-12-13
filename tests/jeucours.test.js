@@ -1,5 +1,4 @@
-// 2.73 : dans Mon jeu, ce que tes cours montrent d'ici (des fiches et des réactions précises, jamais un cours entier),
-// le ▶ sur une option venue d'un cours, l'avancement de sa fiche comme badge, et la révision de ton jeu.
+// 2.73-2.74 : le ▶ sur une option venue d'un cours, l'avancement de sa fiche comme badge, l'arbre dessiné et la révision de ton jeu.
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-JC';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -25,40 +24,24 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // une situation « Ma demi-garde » sous le check (créée comme dans l'app : une action et son arrivée)
   await p.evaluate(() => { const j = jeu(); j.s.push({id:'dg', n:'Ma demi-garde', note:''}); j.e.push({id:'e0', a:'start', b:'dg', w:'moi', n:'tire la demi-garde'}); persist(); });
   await at('dg');
-
-  // 1. Les propositions : des fiches qui partent d'ici et des réactions, jamais le cours entier
-  let t = await txt();
-  if (!/Dans tes cours/.test(t) || !/Je Sous-crochet et retour[\s\S]*Half guard system/.test(t) || !/Je Renversement old school/.test(t)) fail('fiches proposées : ' + t.slice(0, 600));
-  if (/Passage knee cut/.test(t)) fail('une fiche qui part d\'ailleurs est proposée');
-  if (!/S'il recule la hanche\s*→ Je passe au renversement old school/.test(t)) fail('réaction proposée');
-  if (await p.locator('.sg .jc-pl').count() < 2) fail('▶ sur les propositions');
-  try { await p.screenshot({path:OUT + '1-propositions.png', fullPage:true}); } catch {} await ov('propositions');
-
-  // 2. Ajouter une fiche : elle devient une option, quitte les propositions, garde son ▶ et l'avancement de sa fiche
-  await p.click('.sg-add[data-v="demi-c:0"]'); await p.waitForTimeout(250);
-  const e = await p.evaluate(() => { const e = P().jeu.e.find(x => x.n === 'Sous-crochet et retour'); return e && {w:e.w, src:techOf(e.t)?.src?.v, x:P().jeu.s.find(s => s.id === e.b)?.x}; });
-  if (!e || e.w !== 'moi' || e.src !== 'demi-c' || e.x !== 1) fail('fiche ajoutée ' + JSON.stringify(e));
-  t = await txt();
-  if (await p.locator('.sg-add[data-v="demi-c:0"]').count()) fail('encore proposée après ajout');
-  if (!/Sous-crochet et retour\s*à apprendre/.test(t)) fail('badge : avancement de la fiche ' + t.slice(0, 300));
+  if (/Dans tes cours/.test(await txt())) fail('« Dans tes cours » retiré de Mon jeu (2.74)');
+  // 1. Une option venue d'une fiche : ▶ pour revoir le passage, et l'avancement de sa fiche comme badge
+  await p.evaluate(() => { const t = ficheTechObj('demi-c', 0); t.jeu = 1; DB.techs.push(t); const j = jeu(); j.s.push({id:'x1', n:'Sous-crochet et retour', note:'', x:1}); j.e.push({id:'e1', a:'dg', b:'x1', w:'moi', n:'Sous-crochet et retour', t:t.id});
+    j.s.push({id:'cf', n:'cherche le crossface', note:'', x:1}); j.e.push({id:'e9', a:'dg', b:'cf', w:'lui', n:'cherche le crossface'}); j.s.push({id:'x2', n:'reprends le cadre', note:'', x:1}); j.e.push({id:'e10', a:'cf', b:'x2', w:'moi', n:'reprends le cadre'}); persist(); render(); });
+  await p.waitForTimeout(200);
+  if (!/Sous-crochet et retour\s*à apprendre/.test(await txt())) fail('badge : avancement de la fiche');
   if (!await p.locator('.jc .jc-pl').count()) fail('▶ sur l\'option');
-  await p.click('.jc .jc-pl'); await p.waitForTimeout(300); await p.evaluate(() => { document.querySelector('[data-act="vp-close"]')?.click(); closeSheet(); }); await p.waitForTimeout(200);
   await p.evaluate(() => { const k = fkey(vidOf('demi-c'), 0); VK()[k] = {...vk(k), know:2, prac:2}; persist(); render(); }); await p.waitForTimeout(200);
   if (!/Sous-crochet et retour\s*maîtrisé/.test(await txt())) fail('badge maîtrisé');
+  try { await p.screenshot({path:OUT + '1-options.png', fullPage:true}); } catch {} await ov('options');
 
-  // 3. Ajouter une réaction avec sa réponse, puis l'annuler
-  await p.click('.sg-add[data-v="demi-c:0:0"]'); await p.waitForTimeout(250);
-  const r = await p.evaluate(() => { const e = P().jeu.e.find(x => x.w === 'lui' && /recule la hanche/.test(x.n)); return e && jOut(e.b).map(x => x.n); });
-  if (!r || !/renversement old school/i.test(r.join())) fail('réaction et réponse ' + JSON.stringify(r));
-  await p.click('#toast button, .toast button'); await p.waitForTimeout(250);
-  if (await p.evaluate(() => P().jeu.e.some(x => /recule la hanche/.test(x.n)))) fail('annuler l\'ajout');
-
-  // 4. Après une de ses actions : les réponses de tes cours à cette action
-  await p.evaluate(() => { const j = jeu(); j.s.push({id:'cf', n:'cherche le crossface', note:'', x:1}); j.e.push({id:'e9', a:'dg', b:'cf', w:'lui', n:'cherche le crossface'}); j.s.push({id:'et', n:'écrase ta tête', note:'', x:1}); j.e.push({id:'e8', a:'dg', b:'et', w:'lui', n:'écrase ta tête'}); persist(); });
-  await at('et'); t = await txt();
-  if (!/Je reprends le cadre/.test(t)) fail('réponse du cours à son action : ' + t.slice(0, 400));
-  await p.click('.sg-add[data-act="jx-suga"]'); await p.waitForTimeout(250);
-  if (!await p.evaluate(() => jOut('et').some(x => x.w === 'moi' && /reprends le cadre/.test(x.n) && techOf(x.t)?.srcR?.v === 'demi-c'))) fail('réponse ajoutée depuis le cours');
+  // 2. L'arbre : cartes reliées, recentré sur où tu en es
+  await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jt-c').count() !== 5 || await p.locator('.jt-c.at').count() !== 1 || await p.locator('.jt-l').count() !== 4) fail('arbre : ' + await p.locator('.jt-c').count());
+  await p.click('[data-act="jx-zoom"][data-v="-1"]'); await p.waitForTimeout(200); if (await p.evaluate(() => state.jxZoom) !== 0.8) fail('zoom');
+  try { await p.screenshot({path:OUT + '2-arbre.png'}); } catch {} await ov('arbre');
+  await p.click('.jt-c[data-k="cf"]'); await p.waitForTimeout(250); if (await p.evaluate(() => state.jxView + P().jeuAt) !== 'sitcf') fail('ouvrir une carte');
+  await at('dg');
 
   // 5. Réviser ton jeu : depuis Mon jeu, une question, ta réponse, je savais → plus due avant 2 jours
   await at('dg');

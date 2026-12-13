@@ -58,10 +58,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const sl = await sid('Single leg'); await add(sl, 'lui', 'Il sprawl', 'Front headlock subi');
   if (!/Sans réponse[\s\S]*Front headlock subi/.test(await txt())) fail('sans réponse');
 
-  // 5. La vue d'ensemble : une ligne par situation, un point par option
+  // 5. La vue d'ensemble : un arbre dessiné, une carte par situation, un trait par branche
   await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(250);
   const rows = await p.$$eval('.jo-r', e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
-  if (rows.length !== 6 || !rows.some(r => /Front headlock subi sans réponse/.test(r)) || !rows.some(r => /Soumission fin/.test(r)) || await p.locator('.jo-r').first().locator('.jo-d i').count() !== 2) fail('vue d\'ensemble : ' + JSON.stringify(rows));
+  const ln = await p.$$eval('.jt-l', e => e.map(x => x.getAttribute('class')));
+  if (rows.length !== 6 || !rows.some(r => /Front headlock subi \? ta réponse/.test(r)) || !rows.some(r => /Soumission fin/.test(r)) || !ln.some(c => / moi/.test(c)) || !ln.some(c => / lui/.test(c)) || ln.length < 5) fail('arbre : ' + JSON.stringify(rows) + JSON.stringify(ln));
   await shot('2-ensemble'); await ov('ensemble');
   await p.click(`.jo-r[data-k="${c}"]`); await p.waitForTimeout(250);
   if (await here() !== c || await p.evaluate(() => state.jxView) !== 'sit') fail('ouvrir depuis la vue d\'ensemble');
