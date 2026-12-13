@@ -35,12 +35,33 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (!/Sous-crochet et retour\s*maîtrisé/.test(await txt())) fail('badge maîtrisé');
   try { await p.screenshot({path:OUT + '1-options.png', fullPage:true}); } catch {} await ov('options');
 
-  // 2. L'arbre : cartes reliées, recentré sur où tu en es
-  await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(300);
-  if (await p.locator('.jt-c').count() !== 5 || await p.locator('.jt-c.at').count() !== 1 || await p.locator('.jt-l').count() !== 4) fail('arbre : ' + await p.locator('.jt-c').count());
-  await p.click('[data-act="jx-zoom"][data-v="-1"]'); await p.waitForTimeout(200); if (await p.evaluate(() => state.jxZoom) !== 0.8) fail('zoom');
+  // 2. L'arbre : cartes reliées avec flèches, recentré sur où tu en es, repliable, plein écran, + sous les cartes
+  await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(400);
+  if (await p.locator('.jt-c').count() !== 5 || await p.locator('.jt-w.at').count() !== 1 || await p.locator('.jt-l[marker-end]').count() !== 4) fail('arbre : ' + await p.locator('.jt-c').count());
+  if (!/3 options · 1 réaction/.test(await txt())) fail('résumé de l\'arbre ' + (await txt()).slice(-200));
   try { await p.screenshot({path:OUT + '2-arbre.png'}); } catch {} await ov('arbre');
-  await p.click('.jt-c[data-k="cf"]'); await p.waitForTimeout(250); if (await p.evaluate(() => state.jxView + P().jeuAt) !== 'sitcf') fail('ouvrir une carte');
+  await p.click('.jt-f[data-k="dg"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jt-c').count() !== 2 || !/\+3/.test(await p.textContent('.jt-f[data-k="dg"]'))) fail('replier une branche');
+  await p.click('.jt-f[data-k="dg"]'); await p.waitForTimeout(300); if (await p.locator('.jt-c').count() !== 5) fail('déplier');
+  await p.click('[data-act="jx-full"]'); await p.waitForTimeout(300);
+  if (!await p.locator('.jt.full').count()) fail('plein écran');
+  try { await p.screenshot({path:OUT + '3-plein.png'}); } catch {} await ov('plein');
+  await p.click('.jt-plus[data-k="cf"]'); await p.waitForTimeout(250); await p.click('.sheet [data-act="jx-add"][data-v="moi"]'); await p.waitForTimeout(300);
+  await p.fill('#jq-n', 'Je sors la tête'); await p.click('[data-act="jx-save"][data-v="again"]'); await p.waitForTimeout(350);
+  if (!await p.locator('#jq-n').count()) fail('enregistrer et en ajouter une autre : la fiche reste');
+  await p.fill('#jq-n', 'Je fais le cadre'); await p.click('[data-act="jx-save"]:not([data-v])'); await p.waitForTimeout(300);
+  if (await p.evaluate(() => jOut('cf').filter(e => e.w === 'moi').length) !== 3) fail('deux options d\'affilée');
+  await p.click('.jt-c[data-k="cf"]'); await p.waitForTimeout(250); if (await p.evaluate(() => state.jxView + jeu().at + !!state.jxFull) !== 'sitcffalse') fail('ouvrir une carte');
+
+  // 3. Plusieurs jeux : créer, changer, renommer, supprimer puis annuler
+  await p.click('[data-act="jx-gnew"]'); await p.waitForTimeout(200); await p.fill('#jg-n', 'Debout'); await p.fill('#jg-r', 'Face à face en no-gi'); await p.click('[data-act="jx-gsave"]'); await p.waitForTimeout(300);
+  let t2 = await txt(); if (!/Face à face en no-gi/.test(t2) || /Ma demi-garde/.test(t2)) fail('nouveau jeu vide ' + t2.slice(0, 300));
+  if (await p.locator('.jg-c[aria-pressed="true"]').textContent() !== 'Debout') fail('nouveau jeu sélectionné');
+  await p.click('.jg-c:text("Mon jeu")'); await p.waitForTimeout(300); if (!await p.evaluate(() => jeu().s.some(s => s.id === 'dg') && jeu().at === 'cf')) fail('revenir au premier jeu, là où on était');
+  await p.click('.jg-c:text("Debout")'); await p.waitForTimeout(200); await p.click('[data-act="jx-gedit"]'); await p.waitForTimeout(200); await p.click('[data-act="jx-gdel"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jg-c[data-act="jx-game"]').count() !== 1) fail('supprimer un jeu');
+  await p.click('#toast button, .toast button'); await p.waitForTimeout(300); if (await p.locator('.jg-c[data-act="jx-game"]').count() !== 2) fail('annuler la suppression');
+  await p.click('.jg-c:text("Mon jeu")'); await p.waitForTimeout(200);
   await at('dg');
 
   // 5. Réviser ton jeu : depuis Mon jeu, une question, ta réponse, je savais → plus due avant 2 jours

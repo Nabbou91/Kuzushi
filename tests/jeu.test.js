@@ -40,7 +40,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await add(g, 'moi', 'Triangle', 'Soumission');
   await at(g); const tg = await txt();
   if (!/→ Je recomposer la garde/.test(tg) || !/1 sur 1 de ses réactions ont une réponse/.test(tg)) fail('réponse sur la carte et jauge : ' + tg.slice(0, 500));
-  const J = await p.evaluate(() => ({s:P().jeu.s.length, e:P().jeu.e.length, techs:DB.techs.map(t => t.n)}));
+  const J = await p.evaluate(() => ({s:jeu().s.length, e:jeu().e.length, techs:DB.techs.map(t => t.n)}));
   if (J.s !== 4 || J.e !== 4 || J.techs.join() !== 'Tirer la garde,Recomposer la garde,Triangle') fail('jeu construit : ' + JSON.stringify(J));
   await shot('1-situation'); await ov('situation');
 
@@ -62,7 +62,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(250);
   const rows = await p.$$eval('.jo-r', e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
   const ln = await p.$$eval('.jt-l', e => e.map(x => x.getAttribute('class')));
-  if (rows.length !== 6 || !rows.some(r => /Front headlock subi \? ta réponse/.test(r)) || !rows.some(r => /Soumission fin/.test(r)) || !ln.some(c => / moi/.test(c)) || !ln.some(c => / lui/.test(c)) || ln.length < 5) fail('arbre : ' + JSON.stringify(rows) + JSON.stringify(ln));
+  if (rows.length !== 6 || !rows.some(r => /Front headlock subi.*\? ta réponse/.test(r)) || !rows.some(r => /Soumission.*fin/.test(r)) || !ln.some(c => / moi/.test(c)) || !ln.some(c => / lui/.test(c)) || ln.length < 5) fail('arbre : ' + JSON.stringify(rows) + JSON.stringify(ln));
   await shot('2-ensemble'); await ov('ensemble');
   await p.click(`.jo-r[data-k="${c}"]`); await p.waitForTimeout(250);
   if (await here() !== c || await p.evaluate(() => state.jxView) !== 'sit') fail('ouvrir depuis la vue d\'ensemble');
@@ -76,38 +76,38 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
 
   // 8. Modifier une branche, puis la supprimer (la suite part avec, sauf ce qui reste relié)
   await at(g);
-  const e1 = await p.evaluate(() => P().jeu.e.find(e => e.n === 'passe en knee cut').id);
+  const e1 = await p.evaluate(() => jeu().e.find(e => e.n === 'passe en knee cut').id);
   await p.click(`.jc-ed[data-k="${e1}"]`); await p.waitForTimeout(250);
   await p.fill('#jq-n', 'Il passe en toreando'); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(250);
   if (!/S'il passe en toreando/.test(await txt())) fail('branche modifiée');
   await p.click(`.jc-ed[data-k="${e1}"]`); await p.waitForTimeout(250); await p.click('[data-act="jx-del"]'); await p.waitForTimeout(250);
-  const J2 = await p.evaluate(() => ({s:P().jeu.s.map(s => s.n), e:P().jeu.e.length}));
+  const J2 = await p.evaluate(() => ({s:jeu().s.map(s => s.n), e:jeu().e.length}));
   if (J2.s.includes('Sous le côté') || !J2.s.includes('Ma garde') || J2.e !== 4) fail('suppression : ' + JSON.stringify(J2));
 
   // 9. Une action sans arrivée : la suite s'accroche à l'action
   await add('start', 'moi', 'Je tire la garde assis', '');
-  const x = await p.evaluate(() => P().jeu.s.find(s => s.x && s.n === 'tire la garde assis')?.id);
+  const x = await p.evaluate(() => jeu().s.find(s => s.x && s.n === 'tire la garde assis')?.id);
   await at('start'); if (!/Tire la garde assis/.test(await txt())) fail('action sans arrivée : sa carte');
   await add(x, 'lui', 'Il se relève et recule', '');
-  const y = await p.evaluate(() => P().jeu.s.find(s => s.x && s.n === 'se relève et recule')?.id);
+  const y = await p.evaluate(() => jeu().s.find(s => s.x && s.n === 'se relève et recule')?.id);
   await at(x); if (!/Après « je tire la garde assis »/.test(await txt()) || !/S'il se relève et recule\s*Ta réponse \?/.test(await txt())) fail('après une action : ' + (await txt()).slice(0, 400));
   await at('start'); if (!/Tire la garde assis[\s\S]*puis 1 suite/.test(await txt())) fail('« puis 1 suite »');
   await add(y, 'moi', 'Je le suis en single leg', '');
-  const e2 = await p.evaluate(() => P().jeu.e.find(e => e.n === 'tire la garde assis').id);
+  const e2 = await p.evaluate(() => jeu().e.find(e => e.n === 'tire la garde assis').id);
   await at('start'); await p.click(`.jc-ed[data-k="${e2}"]`); await p.waitForTimeout(250);
   await p.fill('#jq-b', 'Ma garde'); await p.click('[data-act="jx-save"]'); await p.waitForTimeout(300);
-  const J3 = await p.evaluate(e2 => { const e = P().jeu.e.find(z => z.id === e2), b = jS(e.b); return {b:b.n, x:!!b.x, kids:jOut(b.id).map(z => z.n)}; }, e2);
+  const J3 = await p.evaluate(e2 => { const e = jeu().e.find(z => z.id === e2), b = jS(e.b); return {b:b.n, x:!!b.x, kids:jOut(b.id).map(z => z.n)}; }, e2);
   if (J3.b !== 'Ma garde' || J3.x || !J3.kids.includes('se relève et recule') || !J3.kids.includes('Triangle')) fail('arrivée ajoutée après coup : ' + JSON.stringify(J3));
 
   // 10. Une branche ajoutée par erreur puis supprimée : sa technique part avec (et « Annuler » remet tout)
   const nT = await p.evaluate(() => DB.techs.length);
   await add('start', 'moi', 'Je fais une erreur', '');
   if (await p.evaluate(() => DB.techs.some(t => t.n === 'Fais une erreur')) !== true) fail('« Je » en trop retiré du nom');
-  const eErr = await p.evaluate(() => P().jeu.e.find(e => e.n === 'fais une erreur').id);
+  const eErr = await p.evaluate(() => jeu().e.find(e => e.n === 'fais une erreur').id);
   await at('start'); await p.click(`.jc-ed[data-k="${eErr}"]`); await p.waitForTimeout(250); await p.click('[data-act="jx-del"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => DB.techs.length) !== nT || /Pas encore dans ton jeu/.test(await txt())) fail('technique de la branche supprimée');
   await p.click('#toast button'); await p.waitForTimeout(300);
-  if (await p.evaluate(() => DB.techs.some(t => t.n === 'Fais une erreur') && P().jeu.e.some(e => e.n === 'fais une erreur')) !== true) fail('annuler remet la branche et sa technique');
+  if (await p.evaluate(() => DB.techs.some(t => t.n === 'Fais une erreur') && jeu().e.some(e => e.n === 'fais une erreur')) !== true) fail('annuler remet la branche et sa technique');
   // une technique à la main, pas placée : « Ignorer »
   await p.evaluate(() => { DB.techs.push({id:'main', n:'Kimura de la garde', pos:'Garde fermée', disc:'both', status:'drill', review:true, created:'2026-12-01', updated:'2026-12-01', note:''}); render(); });
   if (!/Pas encore dans ton jeu[\s\S]*Kimura de la garde/.test(await txt())) fail('technique à placer');
@@ -115,9 +115,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (/Pas encore dans ton jeu/.test(await txt()) || !await p.evaluate(() => !!techOf('main'))) fail('ignorer sans supprimer');
 
   // 11. Rechargé : tout est là, et on reprend au même endroit
-  const before = await p.evaluate(() => [P().jeu.e.length, jHere().id]);
+  const before = await p.evaluate(() => [jeu().e.length, jHere().id]);
   await p.reload(); await p.waitForTimeout(700);
-  if (JSON.stringify(await p.evaluate(() => [P().jeu?.e?.length, jHere().id])) !== JSON.stringify(before)) fail('après rechargement');
+  if (JSON.stringify(await p.evaluate(() => [jeu().e.length, jHere().id])) !== JSON.stringify(before)) fail('après rechargement');
 
   console.log(errs.length ? errs.join('\n') : 'jeu OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

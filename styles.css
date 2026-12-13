@@ -1696,16 +1696,40 @@ div.bc-sec .jr-c{background:var(--s2)}
 .jr-sit{margin:6px 0 0;color:var(--ink2);font-size:14px}.jr-q{margin:4px 0 0;font-size:22px;line-height:1.25}
 .jr-a{display:flex;flex-direction:column;gap:6px;margin-top:14px}
 .jr-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px 12px;border-radius:12px;background:var(--s2);font-size:16px}.jr-r small{color:var(--ink3);font-size:13px}
-/* 2.74 : la vue d'ensemble dessinée en arbre */
-.jt-tb{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}.jt-tb .btn{min-width:44px}
-.jt{margin-top:8px;overflow:auto;max-height:68vh;border-radius:16px;background:var(--s1);border:1px solid var(--line);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.jt-in{position:relative}.jt-in svg{position:absolute;inset:0}
-.jt-l{fill:none;stroke-width:2.2}.jt-l.moi{stroke:var(--tapis)}.jt-l.lui{stroke:var(--warn);stroke-dasharray:6 5}.jt-l.ln{opacity:.6;stroke-width:1.6}
-.jo-r.jt-c{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:1px;width:156px;height:64px;min-height:0;padding:6px 10px;margin:0;border:0;border-left:4px solid var(--k);border-radius:12px;background:var(--s2);color:var(--ink);text-align:left;font:inherit;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12);overflow:hidden}
-.jt-c b{font-size:13.5px;line-height:1.2;font-weight:650;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.jt-c b em{font-style:normal;color:var(--tapis);font-weight:750}.jt-c.lui b em{color:var(--warn)}
-.jt-c.x b{font-weight:550}.jt-c.lui{background:color-mix(in srgb,var(--warn) 10%,var(--s2))}
-.jt-c small{font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jt-c i{font-style:normal;font-size:11px;font-weight:650}.jt-q{color:#d33}.jt-e{color:var(--tapis)}.jt-n{color:var(--ink3)}
-.jt-c.q{outline:2px dashed #d33;outline-offset:-2px}
-.jt-c.at{box-shadow:0 0 0 3px var(--c)}
+/* 2.75 : plusieurs jeux */
+.jg{display:flex;gap:6px;overflow-x:auto;margin:2px -2px 12px;padding:2px;scrollbar-width:none}.jg::-webkit-scrollbar{display:none}
+.jg-c{flex:none;height:38px;padding:0 15px;border-radius:19px;border:1px solid var(--line2);background:var(--s1);color:var(--ink2);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.jg-c[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.jg-add{width:38px;padding:0;display:grid;place-items:center;color:var(--ink3)}.jg-add svg{width:16px;height:16px}
+/* 2.75 : l'arbre */
+.jt-tb{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:10px}.jt-ti{margin-right:auto;font-size:17px}
+.jt{margin-top:8px;overflow:auto;height:62vh;border-radius:18px;border:1px solid var(--line);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;
+  background:var(--s1) radial-gradient(circle,color-mix(in srgb,var(--ink) 13%,transparent) 1px,transparent 1.4px) 0 0/22px 22px}
+.jt.full{position:fixed;inset:calc(env(safe-area-inset-top) + 58px) 0 0 0;height:auto;margin:0;border-radius:0;border:0;z-index:300}
+.jt-tb:has(+.jt.full){position:fixed;top:env(safe-area-inset-top);left:0;right:0;z-index:301;margin:0;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.jt-in{position:relative}.jt-in svg{position:absolute;inset:0;overflow:visible}
+.jt-l{fill:none;stroke-width:2.4;stroke-linecap:round}.jt-l.moi{stroke:var(--tapis)}.jt-l.lui{stroke:var(--warn);stroke-dasharray:7 6}.jt-l.ln{opacity:.55;stroke-width:1.8}
+.jt-ah.moi{fill:var(--tapis)}.jt-ah.lui{fill:var(--warn)}
+.jt-w{position:absolute;width:176px;height:86px;animation:jtIn .35s ease-out both;animation-delay:calc(var(--i) * 18ms)}
+@keyframes jtIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+.jo-r.jt-c{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;width:100%;height:100%;min-height:0;padding:8px 11px;margin:0;border:1.5px solid color-mix(in srgb,var(--k) 45%,transparent);border-radius:14px;
+  background:color-mix(in srgb,var(--k) 13%,var(--s2));color:var(--ink);text-align:left;font:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10);overflow:hidden;transition:transform .12s}
+.jo-r.jt-c:active{transform:scale(.97)}
+.jt-c.sit{border-radius:26px;padding:8px 16px;border-width:2px;background:var(--s2);border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.jt-c.root{background:var(--ink);color:var(--bg);border-color:var(--ink)}.jt-c.root small{color:var(--bg)}
+.jt-c b{font-size:15px;line-height:1.22;font-weight:650;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.jt-c.sit b{font-weight:750;-webkit-line-clamp:2}
+.jt-c small{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.jt-c i{font-style:normal}
+.jt-p{font-size:10.5px;font-weight:750;letter-spacing:.03em;text-transform:uppercase;padding:1px 7px;border-radius:7px;background:var(--s1);color:var(--ink2)}
+.jt-p.moi{background:var(--tapis);color:#fff}.jt-p.lui{background:var(--warn);color:#fff}.jt-p.r{background:var(--bg);color:var(--ink)}
+.jt-q,.jt-e,.jt-n{font-size:11.5px;font-weight:700}.jt-q{color:#d33}.jt-e{color:var(--tapis)}.jt-n{color:var(--ink3)}
+.jt-c.q{border:2px dashed #d33;animation:jtQ 2.4s ease-in-out infinite}
+@keyframes jtQ{50%{box-shadow:0 0 0 5px color-mix(in srgb,#d33 18%,transparent)}}
+.jt-w.at .jt-c{box-shadow:0 0 0 3px var(--c),0 4px 14px rgba(0,0,0,.18)}
+.jt-plus{position:absolute;left:10px;bottom:-14px;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line2);background:var(--bg);color:var(--ink2);display:grid;place-items:center;cursor:pointer;z-index:2;padding:0}
+.jt-plus svg{width:14px;height:14px}
+.jt-f{position:absolute;right:6px;bottom:-14px;height:24px;min-width:28px;padding:0 7px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--ink2);font:inherit;font-size:12px;font-weight:700;cursor:pointer;z-index:2}
+.jt-sum{margin:8px 2px 0;font-size:13px;color:var(--ink3)}.jt-sum b{color:#d33}
+@media (prefers-reduced-motion:reduce){.jt-w,.jt-c.q{animation:none}}
+body.jt-full .tabbar,body.jt-full .navback{display:none}

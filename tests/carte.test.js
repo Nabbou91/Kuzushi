@@ -41,7 +41,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // 3. Une réaction dans mon jeu : « s'il … » puis ma réponse, depuis le check
   await p.click('.cr-add[data-v="0:0"]'); await p.waitForTimeout(250);
   await p.click('[data-act="jx-reactat"][data-k="start"]'); await p.waitForTimeout(300);
-  const R = await p.evaluate(() => { const e = P().jeu.e.find(e => e.a === 'start'); const n = jOut(e.b); return [e.w, e.n, n[0]?.w, n[0]?.n, DB.techs.find(t => t.id === n[0]?.t)?.srcR?.c]; });
+  const R = await p.evaluate(() => { const e = jeu().e.find(e => e.a === 'start'); const n = jOut(e.b); return [e.w, e.n, n[0]?.w, n[0]?.n, DB.techs.find(t => t.id === n[0]?.t)?.srcR?.c]; });
   if (JSON.stringify(R) !== JSON.stringify(['lui', 'recule la hanche', 'moi', 'passe au renversement old school', 0])) fail('réaction ajoutée au jeu : ' + JSON.stringify(R));
 
   // 4. La technique dans mon jeu, puis « Dans ton jeu » ; « Toute la fiche » ouvre la fiche

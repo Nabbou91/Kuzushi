@@ -14,9 +14,17 @@ const JROOT = "start";
 const JEND = /soumission|soumettre|finir|finish|tap|victoire|points/i;
 const JSUG = ["Debout, on checke", "Il tire la garde", "Je tire la garde", "Front headlock", "Single leg", "Double leg", "Sa garde", "Sa garde fermée", "Sa demi-garde",
   "Ma garde", "Ma garde fermée", "Ma demi-garde", "Butterfly", "Jambes emmêlées", "Côté", "Montée", "Son dos", "Sous le côté", "Sous la montée", "Dos pris", "Soumission"];
+/* Plusieurs jeux (2.75) : P().jeux = {id: {n, s, e, at}}, P().jeuId le jeu ouvert. L'ancien P().jeu devient « Mon jeu ». */
+function jGames(){
+  const p = P();
+  if (!p.jeux || typeof p.jeux !== "object") { p.jeux = {}; const o = p.jeu; p.jeux.g1 = {n:"Mon jeu", s:Array.isArray(o?.s) ? o.s : [], e:Array.isArray(o?.e) ? o.e : [], at:p.jeuAt || null}; p.jeuId = "g1"; delete p.jeu; delete p.jeuAt; }
+  if (!Object.keys(p.jeux).length) p.jeux.g1 = {n:"Mon jeu", s:[], e:[]};
+  if (!p.jeux[p.jeuId]) p.jeuId = Object.keys(p.jeux)[0];
+  return p.jeux;
+}
 function jeu(){
-  const p = P(); let j = p.jeu;
-  if (!j || !Array.isArray(j.s) || !Array.isArray(j.e)) j = p.jeu = {s:[], e:[]};
+  const j = jGames()[P().jeuId];
+  if (!Array.isArray(j.s)) j.s = []; if (!Array.isArray(j.e)) j.e = [];
   if (!j.s.some(s => s.id === JROOT)) j.s.unshift({id:JROOT, n:"Début du combat : on checke", note:""});
   return j;
 }
@@ -31,7 +39,7 @@ const jImp = s => s.id !== JROOT && !jEnd(s) && !jOut(s.id).some(e => e.w === "m
 const jNorm = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
 const jFind = n => jeu().s.find(s => !s.x && jNorm(s.n) === jNorm(n)) || null;
 const jTechOf = e => e.t ? techOf(e.t) : null;
-const jPlaced = id => jeu().e.some(e => e.t === id);
+const jPlaced = id => Object.values(jGames()).some(g => (g.e || []).some(e => e.t === id));
 /* L'arbre : chaque situation s'affiche en entier là où on l'atteint le plus tôt ; ailleurs, un lien vers elle */
 function jTree(){
   const home = {[JROOT]:null}, depth = {[JROOT]:0}, q = [JROOT];
@@ -43,8 +51,8 @@ function jPrune(){
   const j = jeu(), {home} = jTree();
   j.s = j.s.filter(s => s.id in home); j.e = j.e.filter(e => (e.a in home) && (e.b in home));
 }
-const jSnap = () => JSON.stringify({j:jeu(), t:DB.techs || []});
-const jUndo = snap => () => { const o = JSON.parse(snap); P().jeu = o.j; DB.techs = o.t; persist(); render(); };
+const jSnap = () => JSON.stringify({g:jGames(), id:P().jeuId, t:DB.techs || []});
+const jUndo = snap => () => { const o = JSON.parse(snap); P().jeux = o.g; P().jeuId = o.id; DB.techs = o.t; persist(); render(); };
 /* Une technique née d'une branche du jeu, qui n'est plus dans le jeu et n'a rien d'à elle (sparring, séance, chantier, note, vidéo) : elle part avec.
    « jeu:1 » la marque depuis 2.70.2 ; avant, on la reconnaît : review:false, sans source, sans note ni vidéo, créée depuis la 2.70. */
 function jGc(){
@@ -93,7 +101,7 @@ function jPathTo(id){
   return [JROOT, ...p];
 }
 function jHere(){
-  let id = P().jeuAt; if (!id || !jS(id)) id = JROOT;
+  let id = jeu().at; if (!id || !jS(id)) id = JROOT;
   let path = state.jxPath; if (!path || path[path.length - 1] !== id || path.some(x => !jS(x))) path = state.jxPath = jPathTo(id);
   return {id, path};
 }
@@ -102,7 +110,7 @@ function jGoTo(id, dir){
   if (i >= 0) { path = path.slice(0, i + 1); dir ||= "back"; }
   else if (jOut(cur.id).some(e => e.b === id)) { path = [...path, id]; dir ||= "fwd"; }
   else { path = jPathTo(id); dir ||= "fwd"; }
-  state.jxPath = path; state.jxDir = dir; state.jxView = "sit"; P().jeuAt = id; persist();
+  state.jxPath = path; state.jxDir = dir; state.jxView = "sit"; state.jxFull = false; jeu().at = id; persist();
 }
 function jCard(e){
   const lv = jLvl(e), b = jS(e.b), bd = jBadge(e);
@@ -129,40 +137,68 @@ function jSitView(){
     ${his.map(jCard).join("") || `<p class="jv-s jv-e">Qu'est-ce qu'il peut faire ici ? Prévois-le.</p>`}
     <button class="btn sm block line jv-add" data-act="jx-add" data-k="${id}" data-v="lui">${I.add}Une réaction</button>`}</div>`;
 }
-/* La vue d'ensemble : l'arbre replié, une ligne par situation, un point par option */
-/* La vue d'ensemble (2.74) : un arbre dessiné, de haut en bas. Une carte par situation ; une action sans arrivée est sa propre carte.
-   Traits verts pleins : tes options ; orange en pointillés : ses réactions. Deux branches qui arrivent au même endroit : une seule carte, deux traits. */
-const JW = 156, JH = 64, JGX = 14, JGY = 44;
+/* La vue d'ensemble (2.74, refaite en 2.75) : un arbre dessiné, de haut en bas. Une carte par situation ; une action sans arrivée est sa propre carte.
+   Cartes teintées (vert : tes options, orange : ses réactions, foncé : le départ), flèches, + sous chaque carte, branches repliables,
+   plein écran, pincement pour zoomer. Deux branches qui arrivent au même endroit : une seule carte, deux traits. */
+const JW = 176, JH = 86, JGX = 18, JGY = 62;
 function jAllView(){
-  const T = jTree(), kids = {}, pos = {};
+  const T = jTree(), kids = {}, pos = {}, F = state.jxFold ||= new Set();
   Object.entries(T.home).forEach(([b, eid]) => { if (!eid) return; const e = jE(eid); (kids[e.a] ||= []).push(e); });
   Object.values(kids).forEach(L => L.sort((a, b) => (a.w === "lui") - (b.w === "lui")));
+  const under = id => (kids[id] || []).reduce((n, e) => n + 1 + under(e.b), 0);
   let x = 0, maxD = 0;
-  const place = (id, d) => { maxD = Math.max(maxD, d); const K = kids[id] || [];
-    if (!K.length) { pos[id] = {x:x, d}; x++; return; }
+  const place = (id, d) => { maxD = Math.max(maxD, d); const K = F.has(id) ? [] : kids[id] || [];
+    if (!K.length) { pos[id] = {x, d}; x++; return; }
     K.forEach(e => place(e.b, d + 1)); pos[id] = {x:(pos[K[0].b].x + pos[K[K.length - 1].b].x) / 2, d}; };
   place(JROOT, 0);
-  const W = Math.max(1, x) * (JW + JGX) + JGX, Hh = (maxD + 1) * (JH + JGY) + JGY;
-  const cx = id => JGX + pos[id].x * (JW + JGX), cy = id => JGY / 2 + pos[id].d * (JH + JGY);
-  const lines = jeu().e.filter(e => pos[e.a] && pos[e.b]).map(e => {
-    const x1 = cx(e.a) + JW / 2, y1 = cy(e.a) + JH, x2 = cx(e.b) + JW / 2, y2 = cy(e.b), m = (y1 + y2) / 2, home = T.home[e.b] === e.id;
-    const d = home || y2 > y1 ? `M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}` : `M${x1},${y1} C${x1},${y1 + 60} ${x2 + JW / 2 + 30},${y2 + JH / 2} ${x2 + JW},${y2 + JH / 2}`;
-    return `<path d="${d}" class="jt-l ${e.w}${home ? "" : " ln"}"/>`; }).join("");
-  const at = P().jeuAt;
-  const cards = Object.keys(pos).map(id => { const s = jS(id), ein = T.home[id] ? jE(T.home[id]) : null, imp = jImp(s), end = jEnd(s);
+  const W = Math.max(1, x) * (JW + JGX) + JGX, Hh = (maxD + 1) * (JH + JGY) + 24;
+  const cx = id => JGX + pos[id].x * (JW + JGX), cy = id => 18 + pos[id].d * (JH + JGY);
+  const lines = jeu().e.filter(e => pos[e.a] && pos[e.b] && !F.has(e.a)).map(e => {
+    const x1 = cx(e.a) + JW / 2, y1 = cy(e.a) + JH, x2 = cx(e.b) + JW / 2, y2 = cy(e.b) - 3, m = (y1 + y2) / 2, home = T.home[e.b] === e.id;
+    const d = y2 > y1 ? `M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}` : `M${x1},${y1} C${x1},${y1 + 70} ${x2 + JW + 40},${y2 + JH / 2} ${x2 + JW + 3},${y2 + JH / 2}`;
+    return `<path d="${d}" class="jt-l ${e.w}${home ? "" : " ln"}" marker-end="url(#jt-a-${e.w})"/>`; }).join("");
+  const at = jeu().at;
+  const cards = Object.keys(pos).map((id, n) => { const s = jS(id), ein = T.home[id] ? jE(T.home[id]) : null, imp = jImp(s), end = jEnd(s), tag = jTag(s);
     const k = ein?.w === "moi" ? JLC[jLvl(ein)] : ein?.w === "lui" ? "var(--warn)" : "var(--ink)";
+    const pill = id === JROOT ? `<i class="jt-p r">Départ</i>` : s.x ? `<i class="jt-p ${ein?.w}">${ein?.w === "lui" ? "S'il" : "Je"}</i>` : `<i class="jt-p s">${esc(tag || "situation")}</i>`;
     const via = ein && !s.x ? `<small>${ein.w === "lui" ? "s'il" : "je"} ${esc(ein.n)}</small>` : "";
-    const nm = s.x ? `<b><em>${ein?.w === "lui" ? "S'il" : "Je"}</em> ${esc(ein?.w === "lui" ? s.n : jLow(s.n))}</b>` : `<b>${esc(s.n)}</b>`;
-    const more = jIn(id).length > 1 ? `<i class="jt-n">${jIn(id).length} chemins</i>` : "";
-    return `<button class="jo-r jt-c${s.x ? " x" : ""}${ein?.w === "lui" ? " lui" : ""}${imp ? " q" : ""}${end ? " end" : ""}${id === at ? " at" : ""}" style="left:${cx(id)}px;top:${cy(id)}px;--k:${k}" data-act="jx-go" data-k="${id}">${via}${nm}${imp ? `<i class="jt-q">? ta réponse</i>` : end ? `<i class="jt-e">fin</i>` : more}</button>`; }).join("");
-  return `<div class="jt-tb"><button class="btn sm sec" data-act="jx-zoom" data-v="-1" aria-label="Dézoomer">−</button><button class="btn sm sec" data-act="jx-zoom" data-v="1" aria-label="Zoomer">+</button><button class="btn sm sec" data-act="jx-zoom" data-v="0">Recentrer</button></div>
-    <div class="jt" id="jt"><div class="jt-in" style="width:${W}px;height:${Hh}px;zoom:${state.jxZoom || 1}"><svg width="${W}" height="${Hh}" aria-hidden="true">${lines}</svg>${cards}</div></div>
-    <div class="pg-lg"><span><i style="--k:var(--tapis)"></i>Mes options</span><span><i style="--k:var(--warn)"></i>Ses réactions</span><span><i style="--k:var(--bad, #d33)"></i>Sans réponse</span></div>`;
+    const nm = s.x ? (ein?.w === "lui" ? s.n : jLow(s.n)) : s.n, nk = (kids[id] || []).length, hid = F.has(id) ? under(id) : 0;
+    return `<div class="jt-w${id === at ? " at" : ""}" style="left:${cx(id)}px;top:${cy(id)}px;--i:${Math.min(n, 30)}">
+      <button class="jo-r jt-c${s.x ? " x" : " sit"}${ein?.w ? " " + ein.w : ""}${id === JROOT ? " root" : ""}${imp ? " q" : ""}${end ? " end" : ""}" style="--k:${k}" data-act="jx-go" data-k="${id}">${pill}${via}<b>${esc(jCap(nm))}</b>${imp ? `<i class="jt-q">? ta réponse</i>` : end ? `<i class="jt-e">fin</i>` : jIn(id).length > 1 ? `<i class="jt-n">${jIn(id).length} chemins</i>` : ""}</button>
+      ${end ? "" : `<button class="jt-plus" data-act="jx-tadd" data-k="${id}" aria-label="Ajouter depuis ici">${I.add}</button>`}
+      ${nk ? `<button class="jt-f" data-act="jx-fold" data-k="${id}" aria-label="${hid ? "Déplier" : "Replier"}">${hid ? `+${hid} ▸` : "▾"}</button>` : ""}</div>`; }).join("");
+  const j = jeu(), nO = j.e.filter(e => e.w === "moi").length, nR = j.e.filter(e => e.w === "lui").length, nQ = j.s.filter(jImp).length;
+  const full = !!state.jxFull;
+  return `<div class="jt-tb">${full ? `<b class="jt-ti">${esc(jGames()[P().jeuId].n)}</b>` : ""}<button class="btn sm sec" data-act="jx-zoom" data-v="0">Recentrer</button><button class="btn sm sec" data-act="jx-full">${full ? "Fermer" : "Plein écran"}</button></div>
+    <div class="jt${full ? " full" : ""}" id="jt"><div class="jt-in" style="width:${W}px;height:${Hh}px;zoom:${state.jxZoom || 1}"><svg width="${W}" height="${Hh}" aria-hidden="true"><defs>${["moi", "lui"].map(w => `<marker id="jt-a-${w}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="jt-ah ${w}"/></marker>`).join("")}</defs>${lines}</svg>${cards}</div></div>
+    <p class="jt-sum">${pl(nO, "option")} · ${pl(nR, "réaction")}${nQ ? ` · <b>${nQ} sans réponse</b>` : ""} · pince pour zoomer</p>`;
 }
-/* Recentrer l'arbre sur la situation où tu en es */
+/* Recentrer l'arbre sur la situation où tu en es ; pincer pour zoomer (ou Ctrl + molette) */
 function jTreeFocus(){
-  const box = $("#jt"), c = box && (box.querySelector(".jt-c.at") || box.querySelector(".jt-c")); if (!box || !c) return;
-  const z = state.jxZoom || 1; box.scrollLeft = Math.max(0, (c.offsetLeft + JW / 2) * z - box.clientWidth / 2); box.scrollTop = Math.max(0, c.offsetTop * z - 40);
+  const box = $("#jt"), c = box && (box.querySelector(".jt-w.at") || box.querySelector(".jt-w")); if (!box || !c) return;
+  const inn = box.firstElementChild, z0 = () => state.jxZoom || 1;
+  box.scrollLeft = Math.max(0, (c.offsetLeft + JW / 2) * z0() - box.clientWidth / 2); box.scrollTop = Math.max(0, c.offsetTop * z0() - 60);
+  let d0 = 0, zs = 1;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const setZ = z => { z = Math.min(1.6, Math.max(.4, z)); const r = z / z0(); const cxs = box.scrollLeft + box.clientWidth / 2, cys = box.scrollTop + box.clientHeight / 2;
+    state.jxZoom = z; inn.style.zoom = z; box.scrollLeft = cxs * r - box.clientWidth / 2; box.scrollTop = cys * r - box.clientHeight / 2; };
+  box.addEventListener("touchstart", e => { if (e.touches.length === 2) { d0 = dist(e.touches); zs = z0(); } }, {passive:true});
+  box.addEventListener("touchmove", e => { if (e.touches.length === 2 && d0) { e.preventDefault(); setZ(zs * dist(e.touches) / d0); } }, {passive:false});
+  box.addEventListener("touchend", () => { d0 = 0; });
+  box.addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); setZ(z0() * (e.deltaY < 0 ? 1.1 : .9)); } }, {passive:false});
+}
+/* Le choix du jeu : une puce par jeu, + pour en créer un, ⋯ pour renommer ou supprimer */
+function jGameBar(){
+  const G = jGames(), cur = P().jeuId;
+  return `<div class="jg">${Object.entries(G).map(([id, g]) => `<button class="jg-c" data-act="jx-game" data-k="${id}" aria-pressed="${id === cur}">${esc(g.n)}</button>`).join("")}<button class="jg-c jg-add" data-act="jx-gnew" aria-label="Nouveau jeu">${I.add}</button><button class="jg-c jg-add" data-act="jx-gedit" aria-label="Renommer ou supprimer ce jeu">${I.pencil}</button></div>`;
+}
+function jGameSheet(id){
+  const g = id ? jGames()[id] : null;
+  openSheet(`<h2>${g ? "Ce jeu" : "Nouveau jeu"}</h2><p class="small">${g ? "" : "Un autre arbre, qui part de son propre départ : en gi, en no-gi, ton jeu de garde, ton jeu debout…"}</p>
+    <div style="margin-top:12px">${field("jg-n", "Nom", g?.n || "", `maxlength="30" placeholder="Ex. : No-gi, Jeu de garde, Debout"`)}</div>
+    ${g ? "" : field("jg-r", "Le départ", "", `maxlength="50" placeholder="Début du combat : on checke"`)}
+    <button class="btn block" style="margin-top:14px" data-act="jx-gsave" data-k="${id || ""}">${g ? "Renommer" : "Créer"}</button>
+    ${g && Object.keys(jGames()).length > 1 ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-gdel" data-k="${id}">${I.trash}Supprimer ce jeu</button>` : ""}`);
 }
 function renderJeu(){
   if (jGc()) persist();
@@ -171,6 +207,7 @@ function renderJeu(){
   const free = (DB.techs || []).filter(t => !jPlaced(t.id) && !t.nojeu);
   const nS = j.s.filter(s => !s.x).length;
   view().innerHTML = H("Mon jeu", j.e.length ? `${pl(nS, "situation")} · ${pl(mineN, "option")} · ${imps.length} sans réponse` : "Ton combat depuis le check : tes options, ses réactions, tes réponses.") + `
+    ${jGameBar()}
     ${jRevCard("jeu")}
     <div class="jv-sw">${seg("jx-view", v, [["sit", "Une situation"], ["all", "Vue d'ensemble"]])}</div>
     ${v === "sit" ? jSitView() : jAllView()}
@@ -197,6 +234,7 @@ function jEdgeSheet(a, w, eid, tech, fiche){
       ${e && w === "moi" && t0 ? (f => `<p class="small" style="margin:0">${f ? `De la fiche « ${esc(f.v.ch[f.i].n)} » · ${esc(VST[vkStatus(fkey(f.v, f.i))][0].toLowerCase())}. <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(f.v.id)}:${f.i}">Ouvrir la fiche</button>` : `<button class="linkbtn" data-act="tech-edit" data-k="${t0.id}">Note et vidéo de la technique</button>`}</p>`)(jFiche(t0)) : ""}
     </div>
     <button class="btn block" style="margin-top:14px" data-act="jx-save">Enregistrer</button>
+    ${e ? "" : `<button class="btn block sec" style="margin-top:8px" data-act="jx-save" data-v="again">${I.add}Enregistrer et ${w === "lui" ? "ajouter une autre réaction" : "ajouter une autre option"}</button>`}
     ${e ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-del" data-k="${e.id}">${I.trash}Supprimer cette branche</button>` : ""}`);
 }
 function jSitSheet(id){
@@ -261,6 +299,7 @@ function jAct(a, k, v, b){
         t = {id:uid("tech"), created:today(), updated:today(), n:jCap(n), from:fr, to, pos:typeof NODE2POS !== "undefined" ? NODE2POS[fr] || "Debout" : "Debout", disc:"both", status:"decouverte", review:false, video:null, note:"", jeu:1}; DB.techs.push(t); }
       e.t = t.id; }
     jPrune(); jGc(); persist(); closeSheet(); render();
+    if (v === "again") { jEdgeSheet(z.a, z.w); setTimeout(() => $("#jq-n")?.focus(), 50); toast(`« ${n} » ajouté. ${z.w === "lui" ? "Une autre réaction ?" : "Une autre option ?"}`, "Annuler", () => { closeSheet(); jUndo(snap)(); }, 4000); return true; }
     toast(z.id ? "Branche modifiée." : !jEnd(dest) && !jOut(dest.id).length ? (z.w === "lui" ? "Ajouté. Et là, ta réponse ?" : "Ajouté. Et s'il réagit ?") : "Branche ajoutée.", "Annuler", jUndo(snap), 5000); }
   else if (a === "jx-del") { const snap = jSnap(); j.e = j.e.filter(e => e.id !== k); jPrune(); jGc(); persist(); closeSheet(); render(); toast("Branche supprimée.", "Annuler", jUndo(snap), 6000); }
   else if (a === "jx-ssave") { const s = jS(k), n = String($("#jq-sn")?.value || "").trim().slice(0, 50); if (!s) return true;
@@ -268,7 +307,18 @@ function jAct(a, k, v, b){
     s.note = String($("#jq-note")?.value || "").slice(0, 600); persist(); closeSheet(); render(); }
   else if (a === "jx-sdel") { const snap = jSnap(); j.e = j.e.filter(e => e.b !== k && e.a !== k); j.s = j.s.filter(s => s.id !== k); jPrune(); jGc(); persist(); closeSheet(); render(); toast("Situation supprimée.", "Annuler", jUndo(snap), 6000); }
   else if (a === "jx-place") jPlaceSheet(k);
-  else if (a === "jx-zoom") { const z = state.jxZoom || 1; state.jxZoom = +v ? Math.min(1.4, Math.max(.5, Math.round((z + .2 * +v) * 10) / 10)) : 1; render(); }
+  else if (a === "jx-game") { P().jeuId = k; state.jxPath = null; persist(); render(); }
+  else if (a === "jx-gnew") jGameSheet(null);
+  else if (a === "jx-gedit") jGameSheet(P().jeuId);
+  else if (a === "jx-gsave") { const n = String($("#jg-n")?.value || "").trim().slice(0, 30); if (!n) { toast("Donne un nom à ce jeu."); return true; }
+    if (k) jGames()[k].n = n;
+    else { const id = uid("g"), r = String($("#jg-r")?.value || "").trim().slice(0, 50); jGames()[id] = {n, s:[{id:JROOT, n:r || "Début du combat : on checke", note:""}], e:[]}; P().jeuId = id; state.jxPath = null; }
+    persist(); closeSheet(); render(); }
+  else if (a === "jx-gdel") { const snap = jSnap(), n = jGames()[k]?.n; delete P().jeux[k]; P().jeuId = Object.keys(P().jeux)[0]; state.jxPath = null; jGc(); persist(); closeSheet(); render(); toast(`« ${n} » supprimé.`, "Annuler", jUndo(snap), 8000); }
+  else if (a === "jx-zoom") { const z = state.jxZoom || 1; state.jxZoom = +v ? Math.min(1.6, Math.max(.4, Math.round((z + .2 * +v) * 10) / 10)) : 1; render(); }
+  else if (a === "jx-full") { state.jxFull = !state.jxFull; render(); }
+  else if (a === "jx-fold") { const F = state.jxFold ||= new Set(); F.has(k) ? F.delete(k) : F.add(k); render(); }
+  else if (a === "jx-tadd") { const s = jS(k); openSheet(`<h2>Depuis « ${esc(jLbl(s))} »</h2><div class="grid2" style="margin-top:14px"><button class="btn" data-act="jx-add" data-k="${k}" data-v="moi">${I.add}Une option</button><button class="btn sec" data-act="jx-add" data-k="${k}" data-v="lui">${I.add}Une réaction</button></div>`); }
   else if (a === "jx-rev") { const L = jRevDue().sort(() => Math.random() - .5).slice(0, 12); sheetState.jr = {L, i:0, ok:0, shown:false}; jRevSheet(); }
   else if (a === "jx-rshow") { if (sheetState.jr) { sheetState.jr.shown = true; jRevSheet(); } }
   else if (a === "jx-rok" || a === "jx-rko") jRevMark(a === "jx-rok");
