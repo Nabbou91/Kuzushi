@@ -257,6 +257,26 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     return {pages:(s.match(/\/Type \/Page\b/g) || []).length, ellipsis:/\.\.\./.test(s), cut:/Suite du plan/.test(s), som:/Sommaire/.test(s), links:(s.match(/\/Subtype \/Link/g) || []).length};
   });
   if (MP.pages < 4 || !MP.ellipsis || !MP.cut || !MP.som || MP.links < 18) fail('PDF grand plan : plusieurs pages, titre coupé, repères de coupe, sommaire et liens ' + JSON.stringify(MP));
+  // 2.88 : « Tout déplier » ouvre toutes les étapes et toutes leurs branches ; « Plein écran » remplit l'écran
+  const NBR = await p.evaluate(() => vidOf('olivarez-outside').ch.reduce((a, c) => a + (c.next || []).map(crTx).filter(Boolean).length + (c.react || []).map(crTx).filter(x => x && crSplit(x).lui).length, 0));
+  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(400);
+  let AL = await p.evaluate(() => ({steps:document.querySelectorAll('.cf-allstep').length, more:document.querySelectorAll('.cf-more').length, br:document.querySelectorAll('.cf-b').length, btn:document.querySelector('[data-act="crf-all"]')?.innerText || '', map:!!document.getElementById('jt'), detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth}));
+  if (AL.steps !== FL.n || AL.br !== NBR || AL.more !== 0 || !/Tout replier/.test(AL.btn) || !AL.map || AL.detail || AL.sw > 390) fail('tout déplier : ' + JSON.stringify(AL));
+  await shot('2-tout-deplier');
+  await p.click('[data-act="crf-full"]'); await p.waitForTimeout(500);
+  const FS = await p.evaluate(() => { const m = document.querySelector('.cf-map.full'), r = m?.getBoundingClientRect(); return {full:!!m, body:document.body.classList.contains('jt-full'), bar:!!document.querySelector('.cf-fsbar'), foot:!!document.querySelector('.cf-fsfoot'), top:Math.round(r?.top || 0), left:Math.round(r?.left || 0), w:Math.round(r?.width || 0), h:Math.round(r?.height || 0), sw:document.documentElement.scrollWidth}; });
+  if (!FS.full || !FS.body || !FS.bar || !FS.foot || FS.top > 70 || FS.left !== 0 || FS.w !== 390 || FS.h < 600 || FS.sw > 390) fail('plein écran du plan : ' + JSON.stringify(FS));
+  await shot('2-plein-ecran');
+  await p.click('#jt .cf-box[data-k="Adversaire sur le dos"]'); await p.waitForTimeout(350);
+  const F2 = await p.evaluate(() => ({full:!!document.querySelector('.cf-map.full'), sel:document.querySelector('.cf-fsfoot b')?.textContent || '', btn:document.querySelector('.cf-fsfoot [data-act="crf-fsdone"]')?.innerText || ''}));
+  if (!F2.full || F2.sel !== 'Adversaire sur le dos' || !/Voir les options/.test(F2.btn)) fail('choisir une boîte en plein écran : ' + JSON.stringify(F2));
+  await p.click('[data-act="crf-fsdone"]'); await p.waitForTimeout(450);
+  const F3 = await p.evaluate(() => ({full:!!document.querySelector('.cf-map.full'), body:document.body.classList.contains('jt-full'), steps:document.querySelectorAll('.cf-allstep').length, detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth}));
+  if (F3.full || F3.body || F3.steps !== 0 || !F3.detail || F3.sw > 390) fail('quitter le plein écran : ' + JSON.stringify(F3));
+  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(400);
+  if (await p.locator('.cf-allstep').count() !== FL.n || await p.locator('#cf-detail').count() !== 0) fail('tout déplier à nouveau');
+  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(400);
+  if (await p.locator('.cf-allstep').count() !== 0 || await p.locator('#cf-detail').count() !== 1) fail('tout replier');
   await ov('ancien-plan');
   // 2.87 : le plan rouvre sur la dernière étape choisie
   await p.click('.back[data-act="crf-close"]'); await p.waitForTimeout(350);

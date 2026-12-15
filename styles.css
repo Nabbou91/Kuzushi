@@ -1791,9 +1791,9 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 
 /* ---------- 2.82 · le plan d'un cours lisible sur téléphone : situations et options en liste verticale ---------- */
 .cf-sum{margin:4px 2px 12px;font-size:13px;line-height:1.4;color:var(--ink3)}
-.cf-mapbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 6px}
-.cf-mapbar>span{font-size:12px;font-weight:600;color:var(--ink3)}
-.cf-map{position:relative;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:18px;background:var(--s1);background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 9%,transparent) 1px,transparent 0);background-size:18px 18px;box-shadow:var(--sh);touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}
+.cf-mapbar{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:10px 2px 6px}
+.cf-mapbar>span{flex:none;min-width:0;font-size:12px;font-weight:600;color:var(--ink3)}
+.cf-map{position:relative;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:18px;background:var(--s1);background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 9%,transparent) 1px,transparent 0);background-size:18px 18px;box-shadow:var(--sh);touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .cf-map::-webkit-scrollbar{display:none}
 .cf-map-in{position:relative}
 .cf-map svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
@@ -1877,8 +1877,8 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
   .cf-c4{--c:#6ccfc9;--c-t:#7fd8d2}.cf-c5{--c:#ff8a75;--c-t:#ffa08f}.cf-c6{--c:#f2cb4c;--c-t:#f2cb4c}.cf-c7{--c:#c9a3ff;--c-t:#d6b8ff}
 }
 .cf-num{font-variant-numeric:tabular-nums;margin-right:4px;opacity:.85}
-.cf-mapbar-b{display:flex;gap:6px;flex:none}
-.cf-mapbar .btn.sm{height:40px;padding:0 12px;font-size:14px}
+.cf-mapbar-b{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-start;min-width:0}
+.cf-mapbar .btn.sm{height:40px;padding:0 8px;font-size:13px}
 .cf-detail-b{padding:0 14px 10px}
 .cf-detail-b .btn.sm,.cf-stepfoot .btn.sm{height:40px;padding:0 12px;font-size:14px}
 .cf-nexts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px 2px;border-bottom:1px solid var(--line)}
@@ -1891,4 +1891,23 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 .cf-stepnav .btn[disabled]{opacity:.38}
 .cf-stepfoot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:2px 14px 12px}
 .cf-stepfoot .btn{flex:1;min-width:0}
+/* 2.88 : plan déplié, flowchart plein écran, allègement Safari */
+.cf-map.full{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 56px) 0 0 0;height:auto;z-index:300;border:0;border-radius:0;background-color:var(--solid);overflow:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 70px);overscroll-behavior:contain}
+.cf-fsbar{position:fixed;top:0;left:0;right:0;z-index:301;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px));background:var(--solid);border-bottom:1px solid var(--line)}
+.cf-fsbar .cf-fs-t{flex:1;min-width:0;font:700 15px/1.2 var(--h);font-stretch:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-fsbar .btn.sm{height:40px;padding:0 10px;font-size:13px;flex:none}
+.cf-fsfoot{position:fixed;left:0;right:0;bottom:0;z-index:301;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(12px,env(safe-area-inset-left,0px));background:var(--solid);border-top:1px solid var(--line)}
+.cf-fsfoot>span{display:flex;align-items:baseline;gap:5px;min-width:0;font-size:13px;color:var(--ink3)}
+.cf-fsfoot b{font-size:15px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-fsfoot .btn.sm{height:40px;padding:0 14px;font-size:14px;flex:none}
+.cf-allstep{margin-top:12px}
+.cf-allstep .cf-detail-h{border-bottom:1px solid var(--line);padding-bottom:10px}
+.cf-allstep .cf-opts{padding-top:4px}
+.cf-allfoot{margin-top:14px}
+/* Safari (iOS et macOS) : flous plus légers sur les scènes animées. */
+html.sf body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.tabbar,.note,.alert,.btn.sec,.btn.line,.chip,.pill,.hint-card,.goal.card,.tips){-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+html.sf body.bg-on .sheet{-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+html.sf body.bg-on .runner{-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html.sf .tabbar{-webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%)}
 

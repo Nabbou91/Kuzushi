@@ -1,6 +1,10 @@
 /* Kuzushi · actions, minuteurs, montre, démarrage */
 "use strict";
 
+/* 2.88 : Safari (iOS et macOS) : une classe sur <html> allège les flous et le fond, sans changer les autres navigateurs. */
+const SAFARI = /applewebkit/i.test(navigator.userAgent) && /safari/i.test(navigator.userAgent) && !/(crios|fxios|chrome|chromium|android|edg)/i.test(navigator.userAgent);
+if (SAFARI) document.documentElement.classList.add("sf");
+
 /* ============================== APPLE WATCH ============================== */
 function parseShortcut(txt){
   const pts = []; let kcal = null;
@@ -268,7 +272,10 @@ function nRest(sec){ const L = CP("LocalNotifications"); if (!L) return; nAsk();
 /* iOS (app installée) : la fenêtre que voit la page s'arrête une soixantaine de points avant le bas de l'écran.
    On mesure l'écart et on prolonge le fond et le défilement jusqu'en bas, pour éviter la bande unie sous la barre. */
 function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width), g = sa ? Math.round(sh - innerHeight) : 0;
-  const gap = g > 0 && g < 140 ? g : 0; document.documentElement.style.setProperty("--vgap", gap + "px");
+  const gap = g > 0 && g < 140 ? g : 0, sig = gap + "|" + sa;
+  /* Safari renvoie un resize à chaque fois que sa barre d'adresse se replie : sans ce garde-fou, la page refaisait le fond à chaque fois. */
+  if (fitGap.sig === sig) return; fitGap.sig = sig;
+  document.documentElement.style.setProperty("--vgap", gap + "px");
   /* iOS (bug WebKit 301994) laisse une bande de 59 points sous la page dans l'app de l'écran d'accueil. Seul le fond de la
      page (html) s'y dessine : bg.js y prolonge la scène, la barre d'onglets reste flottante au-dessus. */
   document.body?.classList.toggle("band", gap > 0); document.body?.classList.toggle("sbar", sa && !NATIVE); if (typeof bgBand === "function") bgBand(); }

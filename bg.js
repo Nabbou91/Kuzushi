@@ -390,16 +390,21 @@ function bgMount(){
   BGX.gl = null; BGX.img = null; BGX.id = null; BGX.drawnStill = false;
   if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) return;
   const cv = document.createElement("canvas"); cv.className = "bgc"; host.prepend(cv);
-  const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = host.clientHeight || innerHeight;
+  /* 2.88 : Safari (iPhone 3x) dessinait le fond en 2x la largeur de l'écran : 1,5x suffit et allège la puce graphique. */
+  const d = Math.min(innerWidth >= 700 ? 2 : 1.5, devicePixelRatio || 1), W = innerWidth, H = host.clientHeight || innerHeight;
   if (p.id === "image") { cv.width = W * d; cv.height = H * d; BGX.s = stage(cv, W, H); BGX.s.d = d; BGX.s.ctx.setTransform(d, 0, 0, d, 0, 0);
     const im = new Image(); im.onload = () => { BGX.img = im; BGX.tone = imgTone(im); applyTone(); }; im.src = p.img; }
   else { const k = BGS[p.id]?.img ? d : d * .5; cv.width = Math.round(W * k); cv.height = Math.round(H * k); BGX.gl = glScene(cv, p.id); if (!BGX.gl) { cv.remove(); return; } BGX.id = p.id; BGX.s = {cv, W, H}; BGX.t = bgT0(); BGX.tone = null;
     if (BGS[p.id].img) bgImg(BGS[p.id].img).then(im => { if (BGX.id === p.id) { BGX.tone = imgTone(im); applyTone(); } }).catch(() => {}); }
   document.body.classList.add("bg-on"); document.body.classList.toggle("bg-img", p.id === "image"); applyTone();
-  addEventListener("resize", bgResize);
+  /* 2.88 : un seul écouteur de redimensionnement, même après plusieurs changements de fond. */
+  if (!bgMount.on) { bgMount.on = 1; addEventListener("resize", bgResize); }
   BGX.run = true; BGX.last = performance.now(); BGX.raf = requestAnimationFrame(bgLoop);
 }
-function bgResize(){ if (!BGX.s) return; clearTimeout(bgResize.t); bgResize.t = setTimeout(bgMount, 200); }
+function bgResize(){ if (!BGX.s) return; const W = innerWidth, H = document.querySelector("#aura")?.clientHeight || innerHeight;
+  /* Safari change la hauteur de la fenêtre quand sa barre d'adresse se replie : on ne reconstruit le fond que pour un vrai changement. */
+  if (bgResize.w != null && W === bgResize.w && Math.abs(H - bgResize.h) < 120) { bgResize.h = H; return; }
+  bgResize.w = W; bgResize.h = H; clearTimeout(bgResize.t); bgResize.t = setTimeout(() => { bgResize.w = null; bgMount(); }, 200); }
 function imgTone(im){ try { const c = document.createElement("canvas"); c.width = 24; c.height = 12; const x = c.getContext("2d"); x.drawImage(im, 0, 0, im.width, im.height * .3, 0, 0, 24, 12); const d = x.getImageData(0, 0, 24, 12).data; let L = 0; for (let i = 0; i < d.length; i += 4) L += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return L / (d.length / 4) > 140 ? "light" : "dark"; } catch { return "dark"; } }
 function applyTone(){
   const p = bgPrefs(), sc = BGS[BGX.id], tone = sc?.tone || BGX.tone || "dark", top = sc?.top || (tone === "light" ? "#e9e5df" : "#14161c");
@@ -434,11 +439,13 @@ function bgTop(){ try { const a = bgAvg(bgPix(0, .015) || []); if (a && typeof s
 function bgFoot(){ try { const a = bgAvg(bgPix(.98, .02) || []); if (a) document.documentElement.style.backgroundColor = `rgb(${a.join(",")})`; } catch {} }
 function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);
-  if (document.hidden || BGX.hold) { BGX.last = now; return; }
+  /* 2.88 : rien à dessiner quand un plein écran opaque (arbre ou plan) couvre le fond. */
+  if (document.hidden || BGX.hold || document.body?.classList.contains("jt-full")) { BGX.last = now; return; }
   const el = now - BGX.last; if (el < 32) return; const dt = Math.min(.08, el / 1000) * BGX.slow; BGX.last = now; BGX.t += dt;
   if (calmBg()) { if (!BGX.drawnStill && (!BGX.gl || BGX.gl.ready())) { bgFrame(BGX.t); BGX.drawnStill = true; bgFoot(); bgBand(); bgTop(); } return; }
   bgFrame(BGX.t);
-  if (now - (BGX.footAt || 0) > 4000) { BGX.footAt = now; bgFoot(); bgBand(); bgTop(); }
+  /* Les relevés de pixels (coûteux sur Safari) sont espacés : la couleur du bas change lentement. */
+  if (now - (BGX.footAt || 0) > 12000) { BGX.footAt = now; bgFoot(); bgBand(); bgTop(); }
 }
 const calmBg = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Pendant une séance de salle : le fond ralentit et pâlit. */
