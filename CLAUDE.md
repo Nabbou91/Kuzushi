@@ -11,12 +11,18 @@ Kuzushi (displayed as "Tako" since 2.50.1) is a French-language training-log PWA
 ```sh
 npm install && npx playwright install chromium   # once
 npm run serve          # python3 -m http.server 8791. The tests expect the app at http://localhost:8791
-npm test               # every tests/*.test.js, in light then dark mode (bash loop; stops at the first failure)
+npm test               # every tests/*.test.js, several at once (tests/run-tests.js); checks the server first
+npm test -- plancours  # only the tests whose name matches — run this during development (~30 s)
+npm test -- jeu carte  # several filters at once
+JOBS=4 npm test        # cap the parallelism (default: up to 8)
+CS=dark npm test       # force one theme for every test
 ```
 
-Run a single test (with the server running): `CS=light node tests/quiz.test.js` (or `CS=dark`). `BASE=<url>` points tests at another server. Screenshots go to `tests/shots/` (gitignored). CI (`.github/workflows/tests.yml`) runs the same thing on every push or PR to `main` and uploads the screenshots.
+`npm test` is plain Node (`tests/run-tests.js`): it runs on any shell, including PowerShell/cmd on Windows and the CI runner. It launches several tests at once (independent Playwright browsers, no shared state), checks that the server answers first (clear error instead of 88 failures), kills a test stuck for more than 6 min, and prints the full log of each failing test only. Screenshots go to `tests/shots/` (gitignored). CI (`.github/workflows/tests.yml`) runs `npm test` on every push or PR to `main` and uploads the screenshots.
 
-On Windows, `npm test` needs a POSIX shell (Git Bash), because the script is a bash `for` loop.
+**Theme matrix.** Not every test needs both themes. `VISUAL` in `tests/run-tests.js` lists the tests that check appearance (rendering, captures in both themes): those run light *and* dark. Every other test checks logic and data only, and runs light only. To move a test from one list to the other, change its name in `VISUAL`. During development, run only the tests your change touches: `npm test -- <name>`.
+
+Run a single test (with the server running): `CS=light node tests/quiz.test.js` (or `CS=dark`). `BASE=<url>` points tests at another server.
 
 ## Releasing a version
 
@@ -75,3 +81,11 @@ Errors whose code is in `GTRANS` (`net`, `ghnet`, `slow`) are not failures. `gRu
 ## Tests
 
 Each `tests/*.test.js` is a standalone Node script, with no test runner. It launches Chromium through Playwright with an iPhone 13 viewport (390×844), `colorScheme` from `CS`, service workers blocked, a frozen clock (`ctx.clock.setSystemTime`) and the `Europe/Paris` timezone. It seeds `localStorage["kuzushi.v1"]` with an init script, then drives the UI by clicking `[data-act=…]` selectors and/or calling app globals inside `page.evaluate` (`DB`, `render()`, `ygState()`…). Failures are pushed to an `errs` array, together with page errors, console errors and horizontal overflow (`scrollWidth > 390`). The script sets `process.exitCode` from that array. Network calls to GitHub and YouTube are mocked with `ctx.route(...)`; `tests/github.test.js` and `tests/claudegh.test.js` hold a fake GitHub API (blobs, refs, contents, Actions runs) for the analysis pipeline.
+
+**Traps that cost a full suite run when hit** (check before pushing):
+- The literal string « Dans tes cours » is banned: `jeucours.test.js` fails on it (removed in 2.74 at the user's request). Use « Plans de cours » or anything else.
+- `version.test.js` compares `VERSION` in `sw.js` and `core.js` against every `?v=` in `index.html` — bump all three together.
+- `ergonomie.test.js` asserts `.fs > h2` headings and touch-target sizes; `jeu.test.js` pins texts like « Début du combat : on checke » and `.jo-r` counts.
+- New top-level scripts must be added to `ASSETS` in `sw.js` **and** a `?v=` tag in `index.html`, or `version.test.js`/offline checks break.
+
+Workflow that keeps iterations fast: run only the touched tests while developing (`npm test -- <name>`, both themes for a `VISUAL` test), and the full `npm test` once at the end.

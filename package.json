@@ -4,7 +4,7 @@
   "description": "Tests de bout en bout de Kuzushi (Playwright, iPhone, clair et sombre).",
   "scripts": {
     "serve": "python3 -m http.server 8791",
-    "test": "for t in tests/*.test.js; do for cs in light dark; do echo \"== $t ($cs)\"; CS=$cs node $t || exit 1; done; done"
+    "test": "node tests/run-tests.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"
