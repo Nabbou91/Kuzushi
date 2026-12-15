@@ -908,7 +908,12 @@ else {
   const L_ = daySess(new Date().getDay()).filter(s => !sessDone(s)), next = started || (P().launch === "seance" || /^#seance$/.test(location.hash) ? L_.find(s => s.type !== "mobilite") || L_[0] : null);
   if (/^#seance$/.test(location.hash)) history.replaceState(null, "", location.pathname);
   if (next) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
-  render(); setTimeout(() => enterFx(false), $("#intro") ? 1150 : 0);
+  /* 2.87 : un lien partagé « #plan=cours:étape » ouvre le plan sur cette étape. */
+  const planLink = typeof crfHash === "function" ? crfHash() : null;
+  let openedLink = false;
+  if (planLink) { history.replaceState(null, "", location.pathname); openedLink = crfOpen(planLink.id, {step: planLink.step}); if (!openedLink) toast("Ce lien pointe vers un cours que tu n'as pas."); }
+  if (!openedLink) render();
+  setTimeout(() => enterFx(false), $("#intro") ? 1150 : 0);
   if (incoming) importShareSheet(incoming);
 }
 registerSW();

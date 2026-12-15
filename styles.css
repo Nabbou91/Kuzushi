@@ -1869,4 +1869,26 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 .cf-out>span{font-size:10px;font-weight:750;letter-spacing:.03em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--tapis) 14%,var(--bg));color:var(--tapis)}
 .cf-out b{font-weight:650;color:var(--ink)}
 .cf-next-hint{padding:0 14px 12px;font-size:12px;line-height:1.35;color:var(--ink3)}
+/* 2.87 : une couleur par étape, numéros des cases, pas à pas, partage d'une étape */
+.cf-c0{--c:#1c8550;--c-t:#166b40}.cf-c1{--c:#5856d6;--c-t:#4f4dc9}.cf-c2{--c:#bd5707;--c-t:#a95107}.cf-c3{--c:#bf3c74;--c-t:#ad3468}
+.cf-c4{--c:#11807a;--c-t:#0f716b}.cf-c5{--c:#b8361f;--c-t:#a02e1a}.cf-c6{--c:#946f00;--c-t:#856300}.cf-c7{--c:#7a3fb0;--c-t:#6a359b}
+@media (prefers-color-scheme:dark){
+  .cf-c0{--c:#78d39b;--c-t:#86dba7}.cf-c1{--c:#93a5ff;--c-t:#a6b4ff}.cf-c2{--c:#f0b77c;--c-t:#f3c290}.cf-c3{--c:#f2a0c4;--c-t:#f5b2cf}
+  .cf-c4{--c:#6ccfc9;--c-t:#7fd8d2}.cf-c5{--c:#ff8a75;--c-t:#ffa08f}.cf-c6{--c:#f2cb4c;--c-t:#f2cb4c}.cf-c7{--c:#c9a3ff;--c-t:#d6b8ff}
+}
+.cf-num{font-variant-numeric:tabular-nums;margin-right:4px;opacity:.85}
+.cf-mapbar-b{display:flex;gap:6px;flex:none}
+.cf-mapbar .btn.sm{height:38px;padding:0 12px;font-size:14px}
+.cf-detail-b{padding:0 14px 10px}
+.cf-detail-b .btn.sm,.cf-stepfoot .btn.sm{height:40px;padding:0 12px;font-size:14px}
+.cf-nexts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px 2px;border-bottom:1px solid var(--line)}
+.cf-nexts>span{font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);margin-right:2px}
+.cf-chip{border:1.5px solid color-mix(in srgb,var(--c) 45%,var(--line2));background:color-mix(in srgb,var(--c) 9%,var(--bg));color:var(--c-t);border-radius:999px;padding:7px 12px;font:650 13px/1.2 var(--t);text-align:left;max-width:100%;overflow-wrap:anywhere}
+.cf-step .cf-detail-h{border-bottom:0;padding-bottom:4px}
+.cf-step .cf-case+.cf-case{border-top:1px dashed var(--line)}
+.cf-stepnav{display:flex;gap:8px;padding:4px 12px 10px}
+.cf-stepnav .btn{flex:1;min-width:0}
+.cf-stepnav .btn[disabled]{opacity:.38}
+.cf-stepfoot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:0 12px 12px}
+.cf-stepfoot .btn{flex:1;min-width:0}
 

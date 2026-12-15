@@ -226,20 +226,51 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (await p.locator('.cf-box.lnk-src, .cf-box.lnk-dst').count()) fail('choisir une boîte enlève la mise en évidence du lien');
   const DT2 = await txt();
   if (!/Régler ses prises sur tes jambes/.test(DT2) || !/Pas croisé sur la jambe du dessous/.test(DT2) || !/Knee cut sur la jambe du dessous/.test(DT2) || !/Adversaire sur le dos, la jambe tendue/.test(DT2)) fail('options de l\'étape « sur le dos » : ' + DT2.slice(0, 700));
-  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), tj:(s.match(/\) Tj ET/g) || []).length, curves:(s.match(/ c /g) || []).length, box:/MediaBox \[0 0 595\.28 841\.89\]/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s), leg:/Lien vers une étape déjà placée/.test(s), appx:/Annexe/.test(s), sil:/S'il : /.test(s), ens:/Ensuite : /.test(s), fin:/Aucune réaction ni suite\./.test(s)}; });
-  if (DP.bytes < 10000 || DP.pages !== 1 + FL.n || DP.tj < FL.n * 2 || DP.curves < FL.n * 4 || !DP.box || !DP.title || !DP.dos || !DP.option) fail('PDF du cours de Dorian : flowchart dessiné + une page d\'annexe par étape ' + JSON.stringify(DP));
+  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), tj:(s.match(/\) Tj ET/g) || []).length, curves:(s.match(/ c /g) || []).length, box:/MediaBox \[0 0 595\.28 841\.89\]/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s), leg:/Lien vers une étape déjà placée/.test(s), appx:/Annexe/.test(s), sil:/S'il : /.test(s), ens:/Ensuite : /.test(s), fin:/Aucune réaction ni suite\./.test(s), som:/Sommaire/.test(s), liens:/Liens entre étapes/.test(s), link:(s.match(/\/Subtype \/Link/g) || []).length, dest:(s.match(/\/Dest \[/g) || []).length, badArrow:/p\. \d+ \? p\./.test(s), arrow:/p\. \d+ -> p\./.test(s), num:/1\. Garde assise adverse/.test(s)}; });
+  // 2.87 : sommaire + annexe sur deux colonnes + liste des liens = moins de pages qu'une page par étape
+  if (DP.bytes < 10000 || DP.pages < 4 || DP.pages > FL.n || DP.tj < FL.n * 2 || DP.curves < FL.n * 4 || !DP.box || !DP.title || !DP.dos || !DP.option) fail('PDF du cours de Dorian : flowchart dessiné + annexe compacte sur deux colonnes ' + JSON.stringify(DP));
   if (!DP.leg || !DP.appx || !DP.sil || !DP.ens) fail('PDF du cours de Dorian : légende et annexe (options, réactions, suites) ' + JSON.stringify(DP));
+  if (!DP.som || !DP.liens || !DP.num || !DP.arrow || DP.badArrow) fail('PDF du cours de Dorian : sommaire, liste des liens et flèches lisibles ' + JSON.stringify(DP));
+  if (DP.link < FL.n * 3 || DP.dest < FL.n || DP.link !== DP.dest) fail('PDF : liens cliquables (boîtes, pointillés, sommaire, annexe) ' + JSON.stringify(DP));
   if (DP.note) fail('PDF du cours de Dorian : la fiche « Pourquoi… » ne doit pas être une case ' + JSON.stringify(DP));
+  // 2.87 : numéros et couleurs par étape sur les boîtes, pas à pas, partage, position retenue
+  const NU = await p.evaluate(() => ({nums:[...document.querySelectorAll('.cf-box .cf-num')].map(x => +x.textContent).sort((a, b) => a - b), rootNum:document.querySelector('.cf-box.root .cf-num')?.textContent, cls:document.querySelector('.cf-box.root')?.className || '', share:crfShareUrl(vidOf('olivarez-outside'), 4), hash:crfHash()}));
+  if (NU.nums.length !== FL.n || NU.nums.some((n, i) => n !== i + 1) || NU.rootNum !== '1') fail('numéros des boîtes : ' + JSON.stringify(NU));
+  if (!/cf-c0/.test(NU.cls) || !/#plan=olivarez-outside:4$/.test(NU.share)) fail('couleur/partage : ' + JSON.stringify(NU));
+  await p.click('[data-act="crf-stepmode"]'); await p.waitForTimeout(350);
+  let SM = await p.evaluate(() => ({map:!!document.getElementById('jt'), k:document.querySelector('.cf-step .cf-detail-k')?.textContent || '', n:document.querySelectorAll('.cf-f').length, sw:document.documentElement.scrollWidth}));
+  if (SM.map || !/Étape 2 sur 12/.test(SM.k) || SM.n !== 6 || SM.sw > 390) fail('pas à pas : ' + JSON.stringify(SM));
+  await shot('2-pasapas');
+  await p.locator('.cf-stepnav [data-act="crf-step"]').last().click(); await p.waitForTimeout(350);
+  SM = await p.evaluate(() => ({k:document.querySelector('.cf-step .cf-detail-k')?.textContent || '', n:document.querySelectorAll('.cf-f').length, sw:document.documentElement.scrollWidth}));
+  if (!/Étape 3 sur 12/.test(SM.k) || SM.n !== 2 || SM.sw > 390) fail('pas à pas suivant : ' + JSON.stringify(SM));
+  await ov('pasapas');
+  await p.click('[data-act="crf-stepmode"]'); await p.waitForTimeout(350);
+  if (!await p.locator('#jt').count() || !await p.locator('.cf-box.sel[data-k="Contrôle des tibias"]').count()) fail('retour au plan sur l\'étape choisie');
+  await p.click('.cf-box[data-k="Adversaire sur le dos"]'); await p.waitForTimeout(300);
   const NF = await p.evaluate(() => crfFlow({n:'Test note', ch:[{n:'Pourquoi ceci', pos:'Position note'}, {n:'Action A', pos:'Position action', next:[]}]}).stages.map(g => g.base));
   if (NF.includes('Position note')) fail('une note seule ne doit pas devenir une boîte : ' + JSON.stringify(NF));
   const MP = await p.evaluate(() => {
     const ch = Array.from({length:18}, (_, i) => ({n:'Étape ' + (i + 1), pos:'Étape ' + (i + 1), next:i < 17 ? ['Suite : Étape ' + (i + 2)] : []}));
     const b = crfPdf({n:('Plan de cours très long '.repeat(8)).trim(), ch});
     let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
-    return {pages:(s.match(/\/Type \/Page\b/g) || []).length, ellipsis:/\.\.\./.test(s)};
+    return {pages:(s.match(/\/Type \/Page\b/g) || []).length, ellipsis:/\.\.\./.test(s), cut:/Suite du plan/.test(s), som:/Sommaire/.test(s), links:(s.match(/\/Subtype \/Link/g) || []).length};
   });
-  if (MP.pages < 2 || !MP.ellipsis) fail('PDF grand plan : plusieurs pages et titre coupé attendus ' + JSON.stringify(MP));
+  if (MP.pages < 4 || !MP.ellipsis || !MP.cut || !MP.som || MP.links < 18) fail('PDF grand plan : plusieurs pages, titre coupé, repères de coupe, sommaire et liens ' + JSON.stringify(MP));
   await ov('ancien-plan');
+  // 2.87 : le plan rouvre sur la dernière étape choisie
+  await p.click('.back[data-act="crf-close"]'); await p.waitForTimeout(350);
+  await p.click('[data-act="crf-open"][data-k="olivarez-outside"]'); await p.waitForTimeout(450);
+  if (!await p.locator('.cf-box.sel[data-k="Adversaire sur le dos"]').count()) fail('le plan rouvre sur la dernière étape choisie');
+  // 2.87 : un lien #plan=cours:étape ouvre le plan sur cette étape, en pas à pas
+  const ctx2 = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
+  await ctx2.clock.setSystemTime(new Date('2026-12-10T19:00:00+01:00'));
+  await ctx2.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify({...v1, prof:{...v1.prof, courses:[DOR]}}))}); }`);
+  const p2 = await ctx2.newPage(); p2.on('pageerror', e => errs.push(e.message));
+  await p2.goto((process.env.BASE || 'http://localhost:8791') + '/#plan=olivarez-outside:5'); await p2.waitForTimeout(900);
+  const PL = await p2.evaluate(() => ({tab:state.tab, crf:state.crf, step:state.crfStep, k:document.querySelector('.cf-step .cf-detail-k')?.textContent || '', hash:location.hash, sw:document.documentElement.scrollWidth}));
+  if (PL.tab !== 'jeu' || PL.crf !== 'olivarez-outside' || PL.step !== 5 || !/Étape 6 sur 12/.test(PL.k) || PL.hash || PL.sw > 390) fail('lien #plan : ' + JSON.stringify(PL));
+  await ctx2.close();
 
   console.log(errs.length ? errs.join('\n') : 'plancours OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
