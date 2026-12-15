@@ -1805,3 +1805,40 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
   #crprint .crp-r em{font-style:normal;font-weight:700}
   #crprint .crp-ft{font-size:10.5px;color:#888;margin-top:10px}
 }
+
+/* ---------- 2.82 · le plan d'un cours lisible sur téléphone : situations et options en liste verticale ---------- */
+.cf-sum{margin:4px 2px 12px;font-size:13px;line-height:1.4;color:var(--ink3)}
+.cf-plan{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.cf-s{border:1.5px solid var(--line);border-radius:18px;background:var(--s1);overflow:hidden}
+.cf-s.open{border-color:color-mix(in srgb,var(--c) 48%,var(--line))}
+.cf-sh{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-height:56px}
+.cf-sh:active{background:var(--s2)}
+.cf-sp{font-size:10.5px;font-weight:750;letter-spacing:.03em;text-transform:uppercase;padding:3px 8px;border-radius:8px;background:var(--tapis);color:#fff;white-space:nowrap}
+.cf-s:first-child .cf-sp{background:var(--c)}
+.cf-sn{font-size:16px;line-height:1.28;font-weight:650;overflow-wrap:anywhere}
+.cf-sc{font-size:12px;font-weight:600;color:var(--ink3);white-space:nowrap}
+.cf-opts{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+.cf-f{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+.cf-f.open{border-color:color-mix(in srgb,var(--c) 38%,var(--line))}
+.cf-fh{display:flex;align-items:center;gap:6px;padding-right:6px}
+.cf-go{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start;border:0;background:none;color:var(--ink);text-align:left;font:inherit;padding:10px 4px 10px 12px;cursor:pointer}
+.cf-go:active{background:var(--s2)}
+.cf-go b{font-size:15.5px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}
+.cf-meta{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink3)}
+.cf-time{font-variant-numeric:tabular-nums;font-weight:650}
+.cf-st{font-weight:600}
+.cf-plus{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line2);background:var(--solid);color:var(--ink2);display:grid;place-items:center;padding:0}
+.cf-plus svg{width:17px;height:17px}
+.cf-more{display:block;width:100%;border:0;border-top:1px solid var(--line);background:var(--s2);color:var(--ink2);font:600 13px/1.3 var(--t);text-align:left;padding:10px 12px;cursor:pointer}
+.cf-br{border-top:1px solid var(--line);padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb,var(--s2) 55%,var(--bg))}
+.cf-b{display:flex;flex-direction:column;gap:5px;padding-left:10px;border-left:2.5px solid color-mix(in srgb,var(--warn) 55%,transparent)}
+.cf-b.cf-nx{border-left-color:color-mix(in srgb,var(--tapis) 55%,transparent)}
+.cf-line{display:flex;gap:7px;align-items:flex-start;font-size:14.5px;line-height:1.38;color:var(--ink);overflow-wrap:anywhere}
+.cf-tag{flex:none;font-size:10.5px;font-weight:750;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:7px;margin-top:1px}
+.cf-tag.lui{background:var(--warn);color:#fff}
+.cf-tag.moi{background:var(--tapis);color:#fff}
+.cf-miss{font-size:13px;font-style:italic;color:var(--ink3)}
+.cf-ref,.cf-add{align-self:flex-start;border:0;background:none;padding:2px 0;color:var(--ink3);font:600 13px/1.3 var(--t);text-decoration:underline;cursor:pointer;text-align:left}
+.cf-add{display:inline-flex;align-items:center;gap:4px;color:var(--tapis)}
+.cf-add svg{width:13px;height:13px}
+

@@ -207,7 +207,7 @@ function jGameSheet(id){
 function renderJeu(){
   if (jGc()) persist();
   /* 2.77 : le plan d'un cours (son flowchart) ouvre par-dessus l'arbre, jusqu'au retour */
-  if (state.crf) { const cv = vidOf(state.crf); if (cv && (cv.ch || []).length) return crfView(cv); state.crf = null; }
+  if (state.crf) { const cv = vidOf(state.crf); if (cv && (cv.ch || []).length) return crfPlanView(cv); state.crf = null; }
   if (state.jxView === "all") requestAnimationFrame(jTreeFocus);
   if (typeof vSync === "function") vSync();
   const j = jeu(), v = state.jxView === "all" ? "all" : "sit", mineN = j.e.filter(e => e.w === "moi").length, imps = j.s.filter(jImp);
@@ -590,6 +590,50 @@ function crfView(v){
     <section class="sec"><h2>Réviser sur papier</h2><p class="small">Le plan en version imprimable : l'ouverture d'impression de l'appareil propose « Enregistrer en PDF ».</p><button class="btn block sec" data-act="crf-print">Feuille PDF / Imprimer</button></section>`;
   jTreeFocus(state.crfFocus); state.crfFocus = null;
 }
+/* Le plan lisible (2.82) : une liste verticale, par situation de départ. Les options d'un même départ sont des cartes
+   lisibles les unes sous les autres ; chaque carte ouvre ses réactions et sa suite. Rien à zoomer, rien à pincer. */
+function crfPlanView(v){
+  const S = crSitNames(v), O = state.crfOpen ||= new Set(), firstSit = crSitId(S[0] || "Départ");
+  const groups = [], gm = new Map();
+  S.forEach((label, i) => { const id = crSitId(label); if (!gm.has(id)) { const g = {id, label, items:[]}; gm.set(id, g); groups.push(g); } gm.get(id).items.push(i); });
+  const nR = crRxN(v), nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
+  const fiche = i => {
+    const c = v.ch[i], oid = "cf:" + i, open = O.has(oid), st = VST[vkStatus(fkey(v, i))];
+    const R = (c.react || []).map((tx, r) => ({tx: crTx(tx), r})).filter(x => x.tx && crSplit(x.tx).lui);
+    const N = (c.next || []).map(crTx).filter(Boolean), nb = R.length + N.length;
+    return `<article class="cf-f${open ? " open" : ""}" id="cf-f${i}">
+      <div class="cf-fh">
+        <button class="cf-go" data-act="crf-go" data-v="${i}"><span class="cf-meta"><span class="cf-time">${mmss(c.t || 0)}</span><span class="cf-st" style="color:${st[1]}">${st[0].toLowerCase()}</span></span><b>${esc(c.n)}</b></button>
+        <button class="cf-plus" data-act="jx-placef" data-k="${esc(v.id)}" data-v="${i}" aria-label="Ajouter cette fiche à mon jeu">${I.add}</button>
+      </div>
+      ${nb ? `<button class="cf-more" data-act="crf-fold" data-k="${oid}" aria-expanded="${open}">${open ? "Masquer" : "Voir"} les réactions et la suite (${nb})</button>` : ""}
+      ${open ? `<div class="cf-br">
+        ${R.map(({tx, r}) => { const z = crSplit(tx), j = crRef(v, i, tx);
+          return `<div class="cf-b">
+            <div class="cf-line"><span class="cf-tag lui">S'il</span><span>${esc(z.lui)}</span></div>
+            ${z.moi ? `<div class="cf-line"><span class="cf-tag moi">Je</span><span>${esc(z.moi)}</span></div>` : `<div class="cf-line cf-miss">Ta réponse n'est pas dite dans cette fiche.</div>`}
+            ${j >= 0 ? `<button class="cf-ref" data-act="crf-go" data-v="${j}">Fiche « ${esc(v.ch[j].n)} »</button>` : ""}
+            <button class="cf-add" data-act="jx-react" data-k="${esc(v.id)}" data-v="${i}:${r}">${I.add}Dans mon jeu</button>
+          </div>`; }).join("")}
+        ${N.map(tx => { const j = crRef(v, i, tx);
+          return `<div class="cf-b cf-nx"><div class="cf-line"><span class="cf-tag moi">Ensuite</span><span>${esc(tx)}</span></div>
+            ${j >= 0 ? `<button class="cf-ref" data-act="crf-go" data-v="${j}">Fiche « ${esc(v.ch[j].n)} »</button>` : ""}</div>`; }).join("")}
+      </div>` : ""}
+    </article>`;
+  };
+  const situation = g => {
+    const open = O.has(g.id);
+    return `<section class="cf-s${open ? " open" : ""}">
+      <button class="cf-sh" data-act="crf-fold" data-k="${g.id}" aria-expanded="${open}"><span class="cf-sp">${g.id === firstSit ? "Départ" : "Situation"}</span><span class="cf-sn">${esc(g.label)}</span><span class="cf-sc">${pl(g.items.length, "option")}</span></button>
+      ${open ? `<div class="cf-opts">${g.items.map(fiche).join("")}</div>` : ""}
+    </section>`;
+  };
+  view().innerHTML = `<button class="back" data-act="crf-close">${I.back}Mon jeu</button>` + H(esc(v.n), `Plan du cours · ${pl(v.ch.length, "fiche")} · ${pl(nR, "réaction")} · ${pl(nN, "enchaînement")}`) + `
+    <p class="cf-sum">${pl(groups.length, "situation")} de départ · touche une situation pour ouvrir ses options, puis « Voir les réactions et la suite ».</p>
+    <div class="cf-plan" id="jt">${groups.map(situation).join("")}</div>
+    <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque situation de départ devient une situation, chaque fiche ton option (les options d'un même départ restent côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
+    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF est créé sur ton téléphone, par situation et avec les réactions. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p><button class="btn block sec" data-act="crf-print">Télécharger le PDF</button></section>`;
+}
 /* Les fiches d'un cours dans ton jeu : les positions en situations, les fiches en options (leur technique), les réactions
    en « s'il… » puis la réponse. `o.chap` limite à un chapitre, `o.rx === false` n'ajoute pas les réactions.
    Ce qui existe déjà ne bouge pas ; un deuxième export n'ajoute rien en double. */
@@ -656,6 +700,96 @@ function crfPrint(v){
   const old = document.title; document.title = `${v.n} · plan Tako`;
   try { window.print(); } catch {} finally { document.title = old; }
 }
+/* Un vrai PDF écrit sur le téléphone : aucune impression navigateur, aucun service extérieur. */
+function crfPdf(v){
+  const W = 595.28, H = 841.89, M = 46, BOT = 46, MAXW = W - 2 * M;
+  const MAP = {"’":"'", "‘":"'", "“":'"', "”":'"', "–":"-", "—":"-", "…":"...", "œ":"oe", "Œ":"OE", "\u00a0":" ", "\u202f":" "};
+  const txt = s => String(s ?? "").replace(/[’‘“”–—…œŒ\u00a0\u202f]/g, c => MAP[c] || " ").replace(/[^\x00-\xff]/g, "?");
+  const escPdf = s => txt(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  const enc = s => { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; };
+  const pages = []; let ops = [], y = 0;
+  const newPage = () => { if (ops.length) pages.push(ops); ops = []; y = H - M; };
+  const need = h => { if (y - h < BOT) newPage(); };
+  const gap = h => { y -= h; };
+  const wrap = (s, size, bold, maxW) => {
+    const t = txt(s).replace(/\s+/g, " ").trim(), cw = size * (bold ? .56 : .52), words = t.split(" "), out = []; let cur = "";
+    const pushWord = w => { const z = cur ? cur + " " + w : w; if (z.length * cw > maxW && cur) { out.push(cur); cur = w; } else cur = z; };
+    words.forEach(w => { if (w.length * cw > maxW) { if (cur) { out.push(cur); cur = ""; } for (let i = 0; i < w.length; i += Math.max(1, Math.floor(maxW / cw))) out.push(w.slice(i, i + Math.floor(maxW / cw))); } else pushWord(w); });
+    if (cur || !out.length) out.push(cur); return out;
+  };
+  const T = (s, o = {}) => {
+    const size = o.size || 10, bold = !!o.bold, font = bold ? "F2" : "F1", ind = o.indent || 0, lh = size * 1.35;
+    wrap(s, size, bold, MAXW - ind).forEach(line => {
+      if (y - lh < BOT) newPage();
+      ops.push(`BT /${font} ${size} Tf 1 0 0 1 ${(M + ind).toFixed(2)} ${y.toFixed(2)} Tm (${escPdf(line)}) Tj ET`);
+      y -= lh;
+    });
+    y -= (o.after ?? 3);
+  };
+  const groups = [], gm = new Map();
+  crSitNames(v).forEach((label, i) => { const id = crSitId(label); if (!gm.has(id)) { const g = {label, items:[]}; gm.set(id, g); groups.push(g); } gm.get(id).items.push(i); });
+  const nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
+  newPage();
+  T(v.n || "Plan de cours", {size: 19, bold: true, after: 4});
+  T(`Plan de révision · ${pl(v.ch.length, "fiche")} · ${pl(groups.length, "situation")} · ${pl(crRxN(v), "réaction")} · ${pl(nN, "enchaînement")}`, {size: 9.5, after: 12});
+  groups.forEach((g, gi) => {
+    need(36); gap(2);
+    T(`${gi === 0 ? "Départ" : "Situation"} — ${g.label}`, {size: 13, bold: true, after: 3});
+    g.items.forEach(i => {
+      const c = v.ch[i], st = VST[vkStatus(fkey(v, i))][0].toLowerCase();
+      T(`${i + 1}. ${c.n}`, {size: 11, bold: true, indent: 6, after: 1});
+      T(`${mmss(c.t || 0)} · ${st}${c.pos ? " · départ : " + c.pos : ""}`, {size: 8.5, indent: 16, after: 2});
+      (c.react || []).map(crTx).filter(Boolean).filter(tx => crSplit(tx).lui).forEach(tx => {
+        const z = crSplit(tx), r = crRef(v, i, tx);
+        T(`S'il ${z.lui}${z.moi ? " → Je " + z.moi : ""}${r >= 0 && r !== i ? " → fiche « " + v.ch[r].n + " »" : ""}`, {size: 9.2, indent: 16, after: 1});
+      });
+      (c.next || []).map(crTx).filter(Boolean).forEach(tx => {
+        const r = crRef(v, i, tx);
+        T(`Ensuite : ${tx}${r >= 0 && r !== i ? " → fiche « " + v.ch[r].n + " »" : ""}`, {size: 9.2, indent: 16, after: 1});
+      });
+      gap(3);
+    });
+  });
+  if (ops.length) pages.push(ops);
+  const objs = [
+    `<< /Type /Catalog /Pages 2 0 R >>`, "",
+    `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`,
+    `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>`
+  ];
+  const pageIds = [];
+  pages.forEach(po => {
+    const stream = po.join("\n"), cid = objs.length + 1;
+    objs.push(`<< /Length ${enc(stream).length} >>\nstream\n${stream}\nendstream`);
+    const pid = objs.length + 1;
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cid} 0 R >>`);
+    pageIds.push(pid);
+  });
+  objs[1] = `<< /Type /Pages /Kids [${pageIds.map(i => `${i} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+  const chunks = []; let len = 0;
+  const push = s => { const b = enc(s); chunks.push(b); len += b.length; };
+  push("%PDF-1.4\n"); push("%" + String.fromCharCode(0xE2, 0xE3, 0xCF, 0xD3) + "\n");
+  const offsets = [0];
+  objs.forEach((o, i) => { offsets.push(len); push(`${i + 1} 0 obj\n${o}\nendobj\n`); });
+  const xref = len;
+  let x = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) x += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  push(x + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out = new Uint8Array(len); let p = 0; chunks.forEach(b => { out.set(b, p); p += b.length; }); return out;
+}
+const crfPdfName = v => (String(v?.n || "plan").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 48) || "plan") + ".pdf";
+function crfPdfDownload(blob, name){
+  try { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; a.rel = "noopener"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+  catch (e) { toast("Impossible de créer le PDF : " + (e?.message || e)); }
+}
+function crfPdfGo(v){
+  const blob = new Blob([crfPdf(v)], {type: "application/pdf"}), name = crfPdfName(v);
+  let file = null; try { file = new File([blob], name, {type: "application/pdf"}); } catch {}
+  if (file && navigator.canShare && navigator.canShare({files: [file]})) {
+    navigator.share({files: [file], title: v.n || "Plan de cours"}).catch(e => { if (e?.name !== "AbortError") crfPdfDownload(blob, name); });
+    return;
+  }
+  crfPdfDownload(blob, name);
+}
 function crfSheet(){
   const v = vidOf(state.crf); if (!v) return;
   const chaps = [...new Set(v.ch.map(c => String(c.chap || "").trim()).filter(Boolean))];
@@ -670,9 +804,9 @@ function crfSheet(){
     <button class="btn block" style="margin-top:14px" data-act="crf-jeu-go">${I.add}Placer</button>`);
 }
 function crfAct(a, k, v, b){
-  if (a === "crf-open") { const cv = vidOf(k); if (!cv?.ch?.length) return true; state.crf = k; state.jxFull = false; state.jxZoom = 1; const g = crfGraph(cv), sits = new Set(g.E.filter(e => e.sit).map(e => e.b)); state.crfOpen = new Set(sits.size === 1 ? [g.firstSit] : []); state.crfFocus = null; render(); $("#scroller")?.scrollTo({top:0}); return true; }
+  if (a === "crf-open") { const cv = vidOf(k); if (!cv?.ch?.length) return true; state.crf = k; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set([crSitId(crSitNames(cv)[0] || "Départ")]); render(); $("#scroller")?.scrollTo({top:0}); return true; }
   else if (a === "crf-close") { state.crf = null; state.jxFull = false; state.crfOpen = new Set(); render(); return true; }
-  else if (a === "crf-fold") { const O = state.crfOpen ||= new Set(); O.has(k) ? O.delete(k) : O.add(k); state.crfFocus = k; render(); return true; }
+  else if (a === "crf-fold") { const O = state.crfOpen ||= new Set(); O.has(k) ? O.delete(k) : O.add(k); render(); return true; }
   else if (a === "crf-go") { state.jxFull = false; go("ecole", "fiche:" + state.crf + ":" + (+v || 0)); return true; }
   else if (a === "crf-jeu") { crfSheet(); return true; }
   else if (a === "crf-jeu-go") {
@@ -680,7 +814,7 @@ function crfAct(a, k, v, b){
     const rx = document.getElementById("crf-rx")?.checked !== false;
     closeSheet(); const cv = vidOf(state.crf); if (cv) crfToJeu(cv, {chap, rx}); return true;
   }
-  else if (a === "crf-print") { const cv = vidOf(state.crf); if (cv) crfPrint(cv); return true; }
+  else if (a === "crf-print") { const cv = vidOf(state.crf); if (cv) crfPdfGo(cv); return true; }
   return false;
 }
 
