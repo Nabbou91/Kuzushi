@@ -1789,48 +1789,32 @@ div.bc-sec .jr-c{background:var(--s2)}
 @media (prefers-reduced-motion:reduce){.jt-w,.jt-c.q{animation:none}}
 body.jt-full .tabbar,body.jt-full .navback{display:none}
 
-/* ---------- 2.77 · le plan d'un cours dans Mon jeu : sa feuille imprimable (PDF de l'appareil) ---------- */
-#crprint{display:none}
-@page{margin:14mm}
-@media print{
-  body>*:not(#crprint){display:none!important}
-  #crprint{display:block;color:#111;background:#fff;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-  #crprint h1{font-size:19px;margin:0 0 2px;color:#000}
-  #crprint .crp-sub{margin:0 0 10px;font-size:11.5px;color:#555}
-  #crprint ol{list-style:none;margin:0;padding:0}
-  #crprint li{break-inside:avoid;page-break-inside:avoid;padding:7px 0;border-bottom:1px solid #e2e2e2}
-  #crprint li b{font-size:14px;color:#000}
-  #crprint .crp-t{font-size:11px;color:#666;margin-left:6px}
-  #crprint .crp-r{font-size:12px;color:#222;margin:3px 0 0 12px}
-  #crprint .crp-r em{font-style:normal;font-weight:700}
-  #crprint .crp-ft{font-size:10.5px;color:#888;margin-top:10px}
-}
-
 /* ---------- 2.82 · le plan d'un cours lisible sur téléphone : situations et options en liste verticale ---------- */
 .cf-sum{margin:4px 2px 12px;font-size:13px;line-height:1.4;color:var(--ink3)}
 .cf-mapbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 6px}
 .cf-mapbar>span{font-size:12px;font-weight:600;color:var(--ink3)}
-.cf-map{position:relative;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:18px;background:var(--s1);background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 9%,transparent) 1px,transparent 0);background-size:18px 18px;box-shadow:var(--sh);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+.cf-map{position:relative;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:18px;background:var(--s1);background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 9%,transparent) 1px,transparent 0);background-size:18px 18px;box-shadow:var(--sh);touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}
 .cf-map::-webkit-scrollbar{display:none}
 .cf-map-in{position:relative}
 .cf-map svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
 .cf-edge{fill:none;stroke:color-mix(in srgb,var(--c) 48%,var(--line2));stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cf-edge.multi{stroke-width:2.2}
+.cf-edge.extra{stroke-dasharray:5 4;opacity:.75}
 .cf-ah{fill:color-mix(in srgb,var(--c) 55%,var(--line2))}
 .cf-box{position:absolute;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:8px 10px 8px 13px;border:1.5px solid var(--line2);border-radius:14px;background:var(--s1);color:var(--ink);text-align:left;font:inherit;box-shadow:0 6px 16px -12px rgba(10,14,30,.35);cursor:pointer;overflow:hidden}
 .cf-box::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:color-mix(in srgb,var(--c) 55%,var(--line2))}
-.cf-box.root{background:linear-gradient(145deg,color-mix(in srgb,var(--c) 92%,#1b2538),color-mix(in srgb,var(--c) 62%,#1b2538));border-color:transparent;color:#fff;box-shadow:0 12px 24px -14px color-mix(in srgb,var(--c) 55%,transparent)}
+.cf-box.root{background:linear-gradient(145deg,color-mix(in srgb,var(--c) 58%,#1b2538),color-mix(in srgb,var(--c) 40%,#1b2538));border-color:transparent;color:#fff;box-shadow:0 12px 24px -14px color-mix(in srgb,var(--c) 55%,transparent)}
 .cf-box.root::before{background:rgba(255,255,255,.35)}
 .cf-box.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 8px 20px -12px rgba(10,14,30,.4);border-color:var(--c)}
 .cf-box.root.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 45%,transparent),0 12px 24px -14px color-mix(in srgb,var(--c) 55%,transparent)}
 .cf-box-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
-.cf-badge{font-size:9px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 14%,var(--bg));color:var(--c-t);white-space:nowrap}
-.cf-box.root .cf-badge{background:rgba(255,255,255,.18);color:#fff}
-.cf-count{font-size:10px;font-weight:600;color:var(--ink3);white-space:nowrap}
-.cf-box.root .cf-count{color:rgba(255,255,255,.72)}
+.cf-badge{font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 14%,var(--bg));color:var(--c-t);white-space:nowrap}
+.cf-box.root .cf-badge{background:rgba(0,0,0,.28);color:#fff}
+.cf-count{font-size:10.5px;font-weight:600;color:var(--ink3);white-space:nowrap}
+.cf-box.root .cf-count{color:#fff}
 .cf-box b{font-size:14px;line-height:1.22;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.cf-box-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cf-box.root .cf-box-foot{color:rgba(255,255,255,.72)}
+.cf-box-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-box.root .cf-box-foot{color:#fff}
 .cf-box-foot i{font-style:normal;font-size:14px;line-height:1}
 .cf-opts{padding:6px 12px 12px;display:flex;flex-direction:column;gap:10px}
 .cf-f{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
@@ -1864,7 +1848,7 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 .cf-detail-k{display:block;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:var(--c-t)}
 .cf-detail-h h2{margin:2px 0 0;font:750 20px/1.15 var(--h);font-stretch:88%}
 .cf-detail-h p{margin:3px 0 0;font-size:12px;color:var(--ink3)}
-.cf-detail-x{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:var(--s2);color:var(--ink2);font:400 22px/1 var(--t);cursor:pointer}
+.cf-detail-x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--s2);color:var(--ink2);font:400 24px/1 var(--t);cursor:pointer}
 .cf-detail .cf-case-h{padding-top:10px}
 .cf-detail .cf-opts{padding-top:4px}
 .cf-case + .cf-case{border-top:1px dashed var(--line);margin-top:2px;padding-top:4px}

@@ -129,7 +129,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     const buf = fs.readFileSync(await dl.path()), s = buf.toString('latin1');
     if (!s.startsWith('%PDF-1.4') || !s.trimEnd().endsWith('%%EOF') || !/\/Type \/Page\b/.test(s)) fail('PDF invalide : ' + s.slice(0, 120));
     if (!/Half guard system/.test(s) || !/Plan du cours/.test(s) || !/Sous-crochet et retour/.test(s) || !/Renversement old school/.test(s)) fail('contenu du PDF absent : ' + s.slice(0, 500));
-    if (!/\bre\b/.test(s) || !/\bB\b/.test(s) || !/\bm\b/.test(s)) fail('PDF : le flowchart dessiné est absent');
+    const tj = (s.match(/\) Tj ET/g) || []).length, curves = (s.match(/ c /g) || []).length;
+    if (!/\bB\b/.test(s) || tj < 6 || curves < 8) fail('PDF : le flowchart dessiné est absent');
     if (!/\.pdf$/i.test(dl.suggestedFilename())) fail('nom du PDF : ' + dl.suggestedFilename());
     console.log('pdf', buf.length, 'octets', dl.suggestedFilename());
   }
@@ -158,6 +159,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const FL = await p.evaluate(() => {
     const v = vidOf('olivarez-outside'), f = crfFlow(v);
     return {root:f.root, n:f.stages.length, kids:f.children, steps:crfFlowList(f).map(x => [x.g.base, x.parent]),
+      edgeCount:[...f.edges.values()].reduce((a, m) => a + m.size, 0),
+      extra:(() => { let n = 0; f.edges.forEach((m, a) => m.forEach((_, b) => { if (!(f.children[a] || []).includes(b)) n++; })); return n; })(),
       rootOpts:(f.stageMap.get(f.root)?.items || []).length,
       back:f.children['Adversaire sur le dos'] || [],
       rootDests:Object.keys(f.dests).filter(i => f.B[i] === f.root).map(i => f.dests[i])};
@@ -169,9 +172,14 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (FL.n < 8 || FL.n >= 28) fail('parcours : étapes regroupées au lieu de 28 départs séparés : ' + FL.n);
   if (FL.rootOpts !== 7) fail('parcours : 7 actions depuis la garde assise (la fiche « Pourquoi… » n\'est pas une option) : ' + FL.rootOpts);
   await p.click('[data-act="crf-open"][data-k="olivarez-outside"]'); await p.waitForTimeout(500);
+  await p.evaluate(() => { document.getElementById('jt').scrollLeft = 120; }); await p.waitForTimeout(80);
+  await p.evaluate(() => document.querySelector('.cf-box.root').click()); await p.waitForTimeout(320);
+  if (await p.evaluate(() => Math.round(document.getElementById('jt').scrollLeft)) < 100) fail('le plan garde sa position horizontale quand on touche une boîte');
   if (await p.locator('.cf-box').count() !== FL.n) fail('ancien cours : une boîte par étape');
   if (await p.locator('.cf-box.root').count() !== 1) fail('ancien cours : une seule boîte de départ');
-  if (await p.locator('.cf-edge').count() !== FL.n - 1) fail('ancien cours : une flèche par suite');
+  if (await p.locator('.cf-edge').count() !== FL.edgeCount) fail('ancien cours : une flèche par lien');
+  if (await p.locator('.cf-edge.extra').count() !== FL.extra) fail('ancien cours : liens hors arbre dessinés');
+  if (!FL.extra) fail('ancien cours : le cours de Dorian doit avoir des liens hors arbre à dessiner');
   if (await p.locator('.cf-f').count() !== 7) fail('ancien cours : les 7 actions de la garde assise, sans la fiche « Pourquoi… »');
   const DT = await txt();
   if (/Pourquoi le mettre sur le dos/.test(DT)) fail('ancien cours : la fiche d\'explication ne doit pas être une case');
@@ -184,16 +192,25 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     const boxes = [...document.querySelectorAll('.cf-box')].map(x => ({k:x.dataset.k, r:x.getBoundingClientRect()}));
     const kids = ['Contrôle des tibias', "Jambes en l'air", 'Toreando', 'Nord-sud'].map(k => boxes.find(b => b.k === k)?.r).filter(Boolean);
     const map = document.getElementById('jt');
-    return {n:boxes.length, rootTop:Math.round(root.top), kidsTop:[...new Set(kids.map(r => Math.round(r.top)))], kidsLeft:[...new Set(kids.map(r => Math.round(r.left)))], edges:document.querySelectorAll('.cf-edge').length, mapW:map.scrollWidth, clientW:map.clientWidth, sw:document.documentElement.scrollWidth};
+    return {n:boxes.length, rootTop:Math.round(root.top), kidsTop:[...new Set(kids.map(r => Math.round(r.top)))], kidsLeft:[...new Set(kids.map(r => Math.round(r.left)))], edges:document.querySelectorAll('.cf-edge').length, extra:document.querySelectorAll('.cf-edge.extra').length, mapW:map.scrollWidth, clientW:map.clientWidth, sw:document.documentElement.scrollWidth};
   });
-  if (FC.n !== FL.n || FC.edges !== FL.n - 1 || FC.kidsTop.length !== 1 || FC.kidsLeft.length !== 4 || FC.kidsTop[0] <= FC.rootTop || FC.mapW <= FC.clientW || FC.sw > 390) fail('flowchart : les 4 passages sont côte à côte sous « sur le dos » ' + JSON.stringify(FC));
+  if (FC.n !== FL.n || FC.edges !== FL.edgeCount || FC.extra !== FL.extra || FC.kidsTop.length !== 1 || FC.kidsLeft.length !== 4 || FC.kidsTop[0] <= FC.rootTop || FC.mapW <= FC.clientW || FC.sw > 390) fail('flowchart : les 4 passages sont côte à côte sous « sur le dos » ' + JSON.stringify(FC));
   await p.click('.cf-box[data-k="Adversaire sur le dos"]'); await p.waitForTimeout(350);
   if (await p.locator('.cf-f').count() !== 6) fail('choisir « sur le dos » montre ses 6 options');
   const DT2 = await txt();
   if (!/Régler ses prises sur tes jambes/.test(DT2) || !/Pas croisé sur la jambe du dessous/.test(DT2) || !/Knee cut sur la jambe du dessous/.test(DT2) || !/Adversaire sur le dos, la jambe tendue/.test(DT2)) fail('options de l\'étape « sur le dos » : ' + DT2.slice(0, 700));
-  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), draw:/\bre\b/.test(s) && /\bB\b/.test(s) && /\bm\b/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s)}; });
-  if (DP.bytes < 10000 || DP.pages < 1 || !DP.draw || !DP.title || !DP.dos || !DP.option) fail('PDF du cours de Dorian : flowchart dessiné ' + JSON.stringify(DP));
+  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), tj:(s.match(/\) Tj ET/g) || []).length, curves:(s.match(/ c /g) || []).length, box:/MediaBox \[0 0 595\.28 841\.89\]/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s)}; });
+  if (DP.bytes < 10000 || DP.pages !== 1 || DP.tj < FL.n * 2 || DP.curves < FL.n * 4 || !DP.box || !DP.title || !DP.dos || !DP.option) fail('PDF du cours de Dorian : flowchart dessiné ' + JSON.stringify(DP));
   if (DP.note) fail('PDF du cours de Dorian : la fiche « Pourquoi… » ne doit pas être une case ' + JSON.stringify(DP));
+  const NF = await p.evaluate(() => crfFlow({n:'Test note', ch:[{n:'Pourquoi ceci', pos:'Position note'}, {n:'Action A', pos:'Position action', next:[]}]}).stages.map(g => g.base));
+  if (NF.includes('Position note')) fail('une note seule ne doit pas devenir une boîte : ' + JSON.stringify(NF));
+  const MP = await p.evaluate(() => {
+    const ch = Array.from({length:18}, (_, i) => ({n:'Étape ' + (i + 1), pos:'Étape ' + (i + 1), next:i < 17 ? ['Suite : Étape ' + (i + 2)] : []}));
+    const b = crfPdf({n:('Plan de cours très long '.repeat(8)).trim(), ch});
+    let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return {pages:(s.match(/\/Type \/Page\b/g) || []).length, ellipsis:/\.\.\./.test(s)};
+  });
+  if (MP.pages < 2 || !MP.ellipsis) fail('PDF grand plan : plusieurs pages et titre coupé attendus ' + JSON.stringify(MP));
   await ov('ancien-plan');
 
   console.log(errs.length ? errs.join('\n') : 'plancours OK');
