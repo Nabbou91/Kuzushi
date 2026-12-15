@@ -139,17 +139,28 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('.back[data-act="crf-close"]'); await p.waitForTimeout(400);
   if (await p.locator('#jt').count() || !/Plans de cours/.test(await txt())) fail('refermer le plan');
 
-  // 10. Un ancien cours aux positions descriptives : les chapitres deviennent les situations, sans chaîne chronologique
+  // 10. Un ancien cours aux positions descriptives : les situations viennent des « pos », pas des chapitres, et aucune suite chronologique n'est inventée
   const DOR = require('./fixtures/dorian-course.json');
   await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, DOR); await p.waitForTimeout(300);
-  const DG = await p.evaluate(() => { const v = vidOf('olivarez-outside'), g = crfGraph(v), names = crSitNames(v); return {S:new Set(g.E.filter(e => e.sit).map(e => e.b)).size, first:names[0], same:names[0] === names[1], chain:g.E.some(e => e.a === 'cf:0' && e.b === 'cf:1')}; });
-  if (DG.S !== 7 || !DG.same || DG.chain) fail('ancien cours : situations par chapitre sans chaîne ' + JSON.stringify(DG));
+  const DG = await p.evaluate(() => {
+    const v = vidOf('olivarez-outside'), g = crfGraph(v), names = crSitNames(v);
+    const sits = new Set(g.E.filter(e => e.sit).map(e => e.b));
+    const direct = g.E.filter(e => /^cf:\d+$/.test(e.a) && /^cf:\d+$/.test(e.b));
+    const allowed = new Set();
+    v.ch.forEach((c, i) => [...(c.next || []), ...(c.react || [])].forEach(tx => { const r = crRef(v, i, tx); if (r >= 0 && r !== i) allowed.add('cf:' + i + '>cf:' + r); }));
+    return {S:sits.size, first:names[0], same:names[0] === names[1], cross:names[13] === names[18], split:new Set([names[8], names[9], names[11]]).size,
+      chain:g.E.some(e => e.a === 'cf:0' && e.b === 'cf:1'), spine:g.E.some(e => e.sp), bad:direct.filter(e => !allowed.has(e.a + '>' + e.b)).map(e => e.a + '>' + e.b),
+      opts:v.ch.every((c, i) => g.E.some(e => e.a === e.b || (e.opt && e.b === 'cf:' + i && g.home['cf:' + i] === e)))};
+  });
+  if (DG.S <= 7 || DG.first !== 'Garde assise adverse' || !DG.same || !DG.cross || DG.split < 2 || DG.chain || DG.spine || DG.bad.length)
+    fail('ancien cours : situations par pos sans chaîne ' + JSON.stringify(DG));
+  if (!DG.opts) fail('ancien cours : chaque fiche doit être une option depuis sa situation');
   await p.click('[data-act="crf-open"][data-k="olivarez-outside"]'); await p.waitForTimeout(500);
   const DT = await txt();
-  if (!/Garde assise : la mettre sur le dos/.test(DT) || !/Dépasser la jambe du dessous/.test(DT) || /Posture face à la garde assise/.test(DT)) fail('ancien cours : situations repliées ' + DT.slice(0, 400));
+  if (!/Garde assise adverse/.test(DT) || !/Garde assise adverse, la tête en avant/.test(DT) || /Garde assise : la mettre sur le dos/.test(DT) || /Posture face à la garde assise/.test(DT)) fail('ancien cours : situations fines repliées ' + DT.slice(0, 500));
   await p.click('.jt-c.sitn.first'); await p.waitForTimeout(350);
   const DT2 = await txt();
-  if (!/Posture face à la garde assise/.test(DT2) || !/Gérer la distance/.test(DT2)) fail('ancien cours : options parallèles du départ ' + DT2.slice(0, 400));
+  if (!/Posture face à la garde assise/.test(DT2) || !/Gérer la distance/.test(DT2) || !/Une cheville et l'épaule/.test(DT2) || /Menace de guillotine/.test(DT2)) fail('ancien cours : options parallèles du départ ' + DT2.slice(0, 500));
   await ov('ancien-plan');
 
   console.log(errs.length ? errs.join('\n') : 'plancours OK');

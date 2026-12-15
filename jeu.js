@@ -381,11 +381,13 @@ function crPosLabel(n){
   return jCap(s);
 }
 /* Une autre fiche du cours nommée dans un texte (son nom, ou ses mots principaux) */
+const crFlat = s => jNorm(s).replace(/[^a-z0-9]+/g, " ").trim();
 function crRef(v, i, tx){
-  const t = jNorm(tx); let best = -1, sc = 0;
-  v.ch.forEach((c, j) => { if (j === i) return; const n = jNorm(c.n); if (n.length > 3 && t.includes(n)) { if (n.length + 100 > sc) { best = j; sc = n.length + 100; } return; }
-    const W = n.split(/[^a-z0-9]+/).filter(w => w.length > 3 && !/^(depuis|contre|avec|dans|pour|sous|garde|position)$/.test(w)); const hit = W.filter(w => t.includes(w)).length;
-    if (W.length && hit >= Math.min(2, W.length) && hit * 10 > sc) { best = j; sc = hit * 10; } });
+  const t = " " + crFlat(tx) + " "; let best = -1, sc = 0;
+  v.ch.forEach((c, j) => { if (j === i) return; const n = crFlat(c.n); if (n.length > 3 && t.includes(n)) { if (n.length + 100 > sc) { best = j; sc = n.length + 100; } return; }
+    /* Sans le titre exact, il faut au moins deux mots utiles du titre, entiers (pas « pass » dans « passage »). */
+    const W = [...new Set(n.split(" ").filter(w => w.length > 3 && !/^(depuis|contre|avec|dans|pour|sous|vers|garde|position|cette|comme|quand|alors|apres|avant)$/.test(w)))];
+    if (W.length >= 2 && W.every(w => t.includes(" " + w + " ")) && W.length * 10 > sc) { best = j; sc = W.length * 10; } });
   return best;
 }
 const crTx = z => Array.isArray(z) ? z[0] : z;
@@ -424,18 +426,62 @@ function renderCarte(id){
    Touche une situation : elle montre ses options ; touche une fiche : + la place dans ton jeu (les feuilles existantes).
    Deux sorties : tout exporter dans ton jeu, ou la feuille imprimable (PDF de l'appareil) pour réviser. */
 /* Le nom de la situation de départ d'une fiche. Les nouvelles fiches ont un « pos » court, réutilisé mot pour mot
-   pour toutes les fiches qui partent du même endroit. Les anciennes fiches ont souvent une phrase différente par
-   fiche : dans ce cas, le chapitre devient la situation (elles restent des options parallèles, sans fausse suite). */
+   pour toutes les fiches qui partent du même endroit. Les anciennes fiches ont souvent une phrase descriptive par
+   fiche : on reconnaît la situation de départ dans ce texte (même base + même détail), pour que les vraies sorties
+   parallèles se regroupent sans chaîner les fiches dans l'ordre de la vidéo. */
+const SIT_BASES = [
+  [/\b(?:garde\s+assis(?:e)?(?:\s+sur\s+les\s+fesses)?|adversaire(?:\s+est|\s*,\s*qui\s+est)?\s+assis)/i, "Garde assise adverse"],
+  [/\b(?:demi-garde)/i, "Demi-garde"],
+  [/\b(?:garde\s+ferm[ée]e)/i, "Sa garde fermée"],
+  [/\b(?:nord-sud)/i, "Nord-sud"],
+  [/\b(?:headquarters)/i, "Headquarters"],
+  [/\b(?:toreando)/i, "Toreando"],
+  [/\b(?:jambes?\s+en\s+l['’]air)/i, "Jambes en l'air"],
+  [/\b(?:stack)/i, "Stack"],
+  [/\b(?:(?:l['’]adversaire\s+est|adversaire|il\s+est)\s+invers[ée]|il\s+(?:commence|arrive)\s+[àa]\s+s['’]inverser|s['’]inverser)/i, "Adversaire inversé"],
+  [/\b(?:chevilles?\s+(?:sont\s+)?(?:contr[oô]l[ée]es?|plaqu[ée]es?)|tu\s+contr[oô]les\s+ses\s+chevilles|contr[oô]le\s+ses\s+chevilles)/i, "Chevilles contrôlées"],
+  [/\b(?:tu\s+contr[oô]les\s+ses\s+tibias|contr[oô]le\s+ses\s+tibias|contr[oô]le\s+des\s+tibias)/i, "Contrôle des tibias"],
+  [/\b(?:back\s*step)/i, "Back step"],
+  [/\b(?:leg\s*drag)/i, "Leg drag"],
+  [/\b(?:(?:l['’]adversaire\s+est\s+|adversaire\s+|il\s+est\s+)?sur\s+le\s+dos)/i, "Adversaire sur le dos"],
+  [/\b(?:adversaire.*?veut\s+se\s+relever)/i, "Adversaire veut se relever"],
+  [/\b(?:debout)/i, "Debout"]
+];
+/* Ce qui suit la position reconnue : un détail court qui distingue deux départs (tête en avant, jambe tendue…). */
+function crSitQual(q){
+  q = String(q || "").replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").replace(/^[\s,;.:–—-]+/, "");
+  q = q.split(/[;,]/).map(x => x.trim()).find(Boolean) || "";
+  q = q.replace(/^(?:et|ou|mais|puis|alors|donc|qui|que|où|quand|si|pour)\s+/i, "");
+  return q.replace(/\s+/g, " ").replace(/[\s,;.:–—-]+$/, "").trim();
+}
+function crSitLegacy(raw){
+  const s = String(raw || "").replace(/\s+/g, " ").trim();
+  if (!s) return null;
+  for (const [re, base] of SIT_BASES) {
+    const m = s.match(re); if (!m) continue;
+    const q = crSitQual(s.slice(m.index + m[0].length));
+    const full = q ? `${base}, ${q}` : base;
+    const cut = full.length > 56 ? full.slice(0, 56).replace(/\s+\S*$/, "") + "…" : full;
+    return cut.replace(/^./, c => c.toUpperCase());
+  }
+  let lab = s.split(/\s*;\s*/)[0].split(/,\s*(?:\bou\b|\bet\b|\bmais\b|\bpuis\b|\btu\b|\bil\b|\belle\b|\bqui\b|\bque\b|\boù\b|\bla\s+t[êe]te\b|\ble\s+buste\b|\bles\s+jambes\b|\ble\s+genou\b|\bles\s+bras\b)/i)[0].replace(/[.!?]+$/, "").trim();
+  if (lab.length > 56) { const c = lab.slice(0, 56), k = c.lastIndexOf(" "); lab = (k > 24 ? c.slice(0, k) : c).trim() + "…"; }
+  return lab.replace(/^./, c => c.toUpperCase());
+}
 function crSitNames(v){
   const n = v.ch.length, raw = v.ch.map(c => String(c.pos || "").trim());
   const base = raw.map(s => s ? crPosLabel(s).split(/\s*[,;(]\s*/)[0].replace(/…$/, "").trim() : "");
   const chs = [...new Set(v.ch.map(c => String(c.chap || "").trim()).filter(Boolean))];
   const distinct = new Set(raw.filter(Boolean).map(jNorm)).size;
   const legacy = chs.length > 0 && distinct >= Math.ceil(n * 0.8);
-  return v.ch.map((c, i) => {
-    if (legacy && c.chap) return crPosLabel(c.chap);
-    return base[i] || crPosLabel(c.chap || c.pos || v.n || "Départ");
+  if (!legacy) return v.ch.map((c, i) => base[i] || crPosLabel(c.chap || c.pos || v.n || "Départ"));
+  /* Une fiche sans « pos » reprend la position voisine de son chapitre (elle reste dans le même bloc). */
+  const filled = raw.slice(), chOf = i => String(v.ch[i].chap || "").trim();
+  filled.forEach((s, i) => { if (s) return;
+    for (let j = i - 1; j >= 0 && chOf(j) === chOf(i); j--) if (filled[j]) { filled[i] = filled[j]; return; }
+    for (let j = i + 1; j < n && chOf(j) === chOf(i); j++) if (filled[j]) { filled[i] = filled[j]; return; }
   });
+  return v.ch.map((c, i) => filled[i] ? crSitLegacy(filled[i]) : crPosLabel(c.chap || c.pos || v.n || "Départ"));
 }
 const crSitKey = s => jNorm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sit";
 const crSitId = s => "cf:sit:" + crSitKey(s);
