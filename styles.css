@@ -1892,22 +1892,76 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 .cf-stepfoot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:2px 14px 12px}
 .cf-stepfoot .btn{flex:1;min-width:0}
 /* 2.88 : plan déplié, flowchart plein écran, allègement Safari */
-.cf-map.full{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 56px) 0 0 0;height:auto;z-index:300;border:0;border-radius:0;background-color:var(--solid);overflow:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 70px);overscroll-behavior:contain}
+.cf-map.full{position:fixed;inset:calc(env(safe-area-inset-top,0px) + 56px) 0 0 0;height:auto;z-index:300;border:0;border-radius:0;background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 10%,transparent) 1px,transparent 0);overflow:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 132px);overscroll-behavior:contain}
+@supports (height:100dvh){.cf-map.full{bottom:auto;height:calc(100dvh - env(safe-area-inset-top,0px) - 56px)}}
+/* 2.89 : en plein écran avec un fond animé, on garde les couleurs du thème et le haut de la scène (plus de page blanche). */
+body.bg-on .cf-map.full{background-color:var(--pop);background-image:linear-gradient(180deg,color-mix(in srgb,var(--scene-top,var(--pop)) 55%,var(--pop)),var(--pop) 55%)}
 .cf-fsbar{position:fixed;top:0;left:0;right:0;z-index:301;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px));background:var(--solid);border-bottom:1px solid var(--line)}
 .cf-fsbar .cf-fs-t{flex:1;min-width:0;font:700 15px/1.2 var(--h);font-stretch:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cf-fsbar .btn.sm{height:40px;padding:0 10px;font-size:13px;flex:none}
-.cf-fsfoot{position:fixed;left:0;right:0;bottom:0;z-index:301;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(12px,env(safe-area-inset-left,0px));background:var(--solid);border-top:1px solid var(--line)}
-.cf-fsfoot>span{display:flex;align-items:baseline;gap:5px;min-width:0;font-size:13px;color:var(--ink3)}
-.cf-fsfoot b{font-size:15px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cf-fsfoot .btn.sm{height:40px;padding:0 14px;font-size:14px;flex:none}
-.cf-allstep{margin-top:12px}
-.cf-allstep .cf-detail-h{border-bottom:1px solid var(--line);padding-bottom:10px}
-.cf-allstep .cf-opts{padding-top:4px}
+.cf-fsfoot{position:fixed;left:0;right:0;bottom:0;z-index:301;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(12px,env(safe-area-inset-left,0px));background:var(--solid);border-top:1px solid var(--line)}
+body.bg-on .cf-fsbar,body.bg-on .cf-fsfoot{background:color-mix(in srgb,var(--pop) 90%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.cf-fsf1{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.cf-fsf1>span{display:flex;align-items:baseline;gap:5px;min-width:0;font-size:13px;color:var(--ink3)}
+.cf-fsf1 b{font-size:15px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-fsfoot .btn.sm{height:40px;padding:0 12px;font-size:14px;flex:none}
+.cf-fsf2{display:flex;align-items:center;gap:6px}
+.cf-fsf2 .btn.sm{flex:1;min-width:0;padding:0 8px;font-size:13px}
+.cf-fsf2 .cf-zoomrow{flex:none}
 .cf-allfoot{margin-top:14px}
-/* Safari (iOS et macOS) : flous plus légers sur les scènes animées. */
-html.sf body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.tabbar,.note,.alert,.btn.sec,.btn.line,.chip,.pill,.hint-card,.goal.card,.tips){-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
-html.sf body.bg-on .sheet{-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
-html.sf body.bg-on .runner{-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+/* 2.89 : zoom, recherche, plan déplié dans le flowchart, marques « à revoir » / « faite », choix du PDF */
+.cf-map-in{transform-origin:0 0}
+.cf-zoomrow{display:inline-flex;gap:4px;align-items:center;flex:none}
+.cf-zoomrow .btn.sm{height:40px;min-width:40px;padding:0 9px;font-size:14px;flex:none}
+.cf-zoomrow .cf-zp{min-width:62px;font-variant-numeric:tabular-nums}
+.cf-tools{display:flex;gap:6px;align-items:center;margin:0 2px 8px}
+.cf-search{flex:1;min-width:0;height:40px;font-size:14px}
+.cf-res{margin:0 2px 10px;border:1px solid var(--line);border-radius:14px;background:var(--s1);box-shadow:var(--sh);overflow:hidden;max-height:300px;overflow-y:auto}
+.cf-resi{display:flex;flex-direction:column;gap:2px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;padding:10px 12px;cursor:pointer}
+.cf-resi:active{background:var(--s2)}
+.cf-resk{font-size:11px;font-weight:650;color:var(--ink3)}
+.cf-resi b{font-size:14.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.cf-steps{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 8px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:sticky;top:0;z-index:5;background:var(--solid)}
+body.bg-on .cf-steps{background:color-mix(in srgb,var(--pop) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.cf-steps::-webkit-scrollbar{display:none}
+.cf-steps .cf-chip{flex:none;white-space:nowrap;max-width:none}
+.cf-allmap{height:auto;min-height:50vh}
+.cf-allmap.full{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px)}
+.cf-xbox{position:absolute;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line2));border-radius:18px;background:var(--s1);box-shadow:var(--sh)}
+/* Sur un fond animé, le plan déplié reste lisible : les boîtes et les fiches prennent une couleur presque opaque. */
+body.bg-on .cf-xbox{background:color-mix(in srgb,var(--s1) 45%,var(--solid))}
+body.bg-on .cf-xbox .cf-f{background:color-mix(in srgb,var(--s1) 30%,var(--solid))}
+body.bg-on .cf-xbox .cf-br{background:color-mix(in srgb,var(--s1) 55%,var(--solid))}
+body.bg-on .cf-xbox .cf-xh{background:color-mix(in srgb,var(--c) 9%,var(--solid))}
+.cf-xbox.root{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent),var(--sh)}
+.cf-xh{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:11px 12px 9px;border-bottom:1px solid var(--line);border-left:4px solid var(--c);border-radius:16px 16px 0 0;background:color-mix(in srgb,var(--c) 8%,var(--s1))}
+.cf-xh>div{min-width:0}
+.cf-xh h2{margin:2px 0 0;font:750 18px/1.15 var(--h);font-stretch:88%;overflow-wrap:anywhere}
+.cf-xcount{flex:none;font-size:11.5px;font-weight:600;color:var(--ink3);white-space:nowrap;padding-top:2px}
+.cf-xbox .cf-opts{padding:8px 10px 12px;gap:8px}
+.cf-xbox .cf-case+.cf-case{border-top:1px dashed var(--line);margin-top:2px;padding-top:4px}
+.cf-xbox .cf-case-h{padding:8px 4px 6px}
+.cf-xbox .cf-fh .cf-go b{font-size:14.5px}
+.cf-allmap.full .cf-xbox{max-height:none}
+.cf-mkb{display:flex;gap:6px;padding:0 12px 8px}
+.cf-mk{min-height:34px;border:1.5px solid var(--line2);border-radius:999px;background:var(--s2);color:var(--ink2);font:600 12px/1.2 var(--t);padding:0 12px;cursor:pointer}
+.cf-mk.on.rev{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,var(--bg));color:var(--warn-ink)}
+.cf-mk.on.done{border-color:var(--tapis);background:color-mix(in srgb,var(--tapis) 14%,var(--bg));color:var(--tapis-t)}
+.cf-mkbadge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:7px;white-space:nowrap}
+.cf-mkbadge.rev{background:color-mix(in srgb,var(--warn) 16%,var(--bg));color:var(--warn-ink)}
+.cf-mkbadge.done{background:color-mix(in srgb,var(--tapis) 16%,var(--bg));color:var(--tapis-t)}
+.cf-hi{outline:3px solid var(--c,var(--acc));outline-offset:3px;border-radius:14px}
+.cf-pdfmodes{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.cf-pdfmodes .chip[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc-t)}
+.cf-pdfmodes .chip[disabled]{opacity:.45}
+.cf-pdfprev{min-height:18px;margin:4px 0 8px}
+@media (orientation:landscape) and (max-height:520px){.cf-fsbar .cf-fs-t{display:none}.cf-fsfoot{gap:4px;padding-top:6px}.cf-map.full{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}}
+/* 2.89 : Safari (iOS et macOS) : les grandes listes et cartes deviennent opaques (plus de flou coûteux sur la puce),
+   seules les feuilles, la barre d'onglets et la barre de lecture gardent un flou léger. */
+html.sf body.bg-on.bg-light{--s1:rgba(255,255,255,.88)}
+html.sf body.bg-on.bg-dark{--s1:rgba(14,17,26,.86)}
+html.sf body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.note,.alert,.btn.sec,.btn.line,.chip,.pill,.hint-card,.goal.card,.tips,.tabbar){-webkit-backdrop-filter:none;backdrop-filter:none}
+html.sf body.bg-on .sheet{-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+html.sf body.bg-on .runner{-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
 html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-html.sf .tabbar{-webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%)}
 

@@ -716,7 +716,8 @@ function crfGraph(v){
 function crfMapCenter(){
   const box = document.getElementById("jt"); if (!box) return;
   const root = box.querySelector(".cf-box.root") || box.querySelector(".cf-box"); if (!root) return;
-  box.scrollLeft = Math.max(0, root.offsetLeft + root.offsetWidth / 2 - box.clientWidth / 2);
+  const z = +state.crfZoom || 1;
+  box.scrollLeft = Math.max(0, (root.offsetLeft + root.offsetWidth / 2) * z - box.clientWidth / 2);
   box.scrollTop = 0;
 }
 /* 2.87 : lien vers une étape, position retenue d'une visite à l'autre, mode pas à pas. */
@@ -731,7 +732,7 @@ function crfOpen(id, o = {}){
   const fl = crfFlow(cv), steps = crfFlowList(fl), saved = crfPosRead(id);
   const step = o.step != null ? +o.step : (saved && saved.step != null && steps[saved.step] ? saved.step : null);
   state.tab = "jeu"; state.sub = null;
-  state.crf = id; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false;
+  state.crf = id; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfMode = "full";
   state.crfStep = step != null && steps[step] ? step : null;
   state.crfStage = o.stage != null ? o.stage : (state.crfStep != null ? steps[state.crfStep].g.base : (saved && fl.stageMap.has(saved.stage) ? saved.stage : undefined));
   state.crfCenter = state.crfStep == null && !(saved && typeof saved.scroll === "number");
@@ -739,8 +740,101 @@ function crfOpen(id, o = {}){
   render(); $("#scroller")?.scrollTo({top:0});
   return true;
 }
+/* 2.89 : le plan se zoome (boutons et pincement), se cherche, et chaque fiche peut être marquée « à revoir » ou « faite ». */
+function crfMarksRead(id){ try { return (JSON.parse(localStorage.getItem("kuzushi.crfm") || "{}"))[id] || {}; } catch { return {}; } }
+function crfMarksSave(id, o){ try { const all = JSON.parse(localStorage.getItem("kuzushi.crfm") || "{}"); all[id] = o; const ks = Object.keys(all); if (ks.length > 40) ks.slice(0, ks.length - 40).forEach(k => delete all[k]); localStorage.setItem("kuzushi.crfm", JSON.stringify(all)); } catch {} }
+function crfApplyZoom(box, z){
+  const inn = box?.querySelector(".cf-map-in"), fit = box?.querySelector(".cf-map-fit"); if (!inn || !fit) return;
+  z = z || 1; inn.style.transform = z === 1 ? "" : `scale(${z})`;
+  fit.style.width = Math.ceil(inn.offsetWidth * z) + "px"; fit.style.height = Math.ceil(inn.offsetHeight * z) + "px";
+}
+function crfMapFind(box, base){ return box ? [...box.querySelectorAll(".cf-xbox,.cf-box")].find(el => el.dataset.k === base) || null : null; }
+function crfCenterOn(box, el, z, y){ if (!box || !el) return; z = z || 1;
+  box.scrollLeft = Math.max(0, (el.offsetLeft + el.offsetWidth / 2) * z - box.clientWidth / 2);
+  if (y) box.scrollTop = Math.max(0, (el.offsetTop + el.offsetHeight / 2) * z - box.clientHeight / 2); }
+/* Le plan déplié : chaque étape est une grande boîte qui montre toutes ses options, réactions et suites.
+   La hauteur des boîtes est mesurée après l'affichage, puis les flèches sont tracées. */
+function crfAllLayout(box, z, extras){
+  const inner = box?.querySelector(".cf-map-in"); if (!inner || !box.isConnected) return;
+  const els = [...inner.querySelectorAll(".cf-xbox")]; if (!els.length) return;
+  const meta = els.map(el => ({el, base:el.dataset.k, depth:+el.dataset.depth || 0, parent:el.dataset.parent || null, x:0, y:0, w:el.offsetWidth, h:el.offsetHeight}));
+  const mm = new Map(meta.map(m => [m.base, m])), kidOf = new Map();
+  meta.forEach(m => { if (m.parent && mm.has(m.parent)) { if (!kidOf.has(m.parent)) kidOf.set(m.parent, []); kidOf.get(m.parent).push(m.base); } });
+  const PX = 24, GX = 30, VGY = 50, TOP = 22;
+  let cursor = PX;
+  const place = b => { const m = mm.get(b), kids = kidOf.get(b) || []; let x;
+    if (!kids.length) { x = cursor; cursor += m.w + GX; } else { const xs = kids.map(place); x = (xs[0] + xs[xs.length - 1]) / 2; }
+    m.x = x; return x; };
+  meta.filter(m => !m.parent || !mm.has(m.parent)).forEach(m => place(m.base));
+  const rowH = []; meta.forEach(m => { rowH[m.depth] = Math.max(rowH[m.depth] || 0, m.h); });
+  const rowY = []; let yy = TOP; for (let d = 0; d < rowH.length; d++) { rowY[d] = yy; yy += (rowH[d] || 0) + VGY; }
+  meta.forEach(m => { m.y = rowY[m.depth] || TOP; m.el.style.left = Math.round(m.x) + "px"; m.el.style.top = Math.round(m.y) + "px"; });
+  const W = Math.max(1, cursor - GX + PX), H = Math.max(1, yy - VGY + 34);
+  inner.style.width = W + "px"; inner.style.height = H + "px";
+  const svg = inner.querySelector("svg.cf-allsvg");
+  if (svg) {
+    svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let d = "";
+    kidOf.forEach((kids, pb) => { const p = mm.get(pb); if (!p) return;
+      kids.forEach(kb => { const k = mm.get(kb); if (!k) return;
+        const x1 = p.x + p.w / 2, y1 = p.y + p.h, x2 = k.x + k.w / 2, y2 = k.y - 3, mid = (y1 + y2) / 2;
+        d += `<path d="${kids.length > 1 ? `M${x1},${y1} V${mid} H${x2} V${y2}` : `M${x1},${y1} V${y2}`}" class="cf-edge${kids.length > 1 ? " multi" : ""}" marker-end="url(#cf-ah)"/>`; }); });
+    (extras || []).forEach((e, xi) => { const a = mm.get(e.from), b = mm.get(e.to); if (!a || !b) return;
+      const right = b.x >= a.x, lane = right ? W - 9 - (xi % 3) * 5 : 9 + (xi % 3) * 5;
+      const cs = rowY[a.depth] + rowH[a.depth] + VGY / 2, ct = rowY[b.depth] - VGY / 2;
+      const sx = a.x + a.w / 2, tx = b.x + b.w / 2, pts = [[sx, a.y + a.h], [sx, cs], [lane, cs], [lane, ct], [tx, ct], [tx, b.y - 3]];
+      d += `<path d="M${pts.map(q => q.map(v2 => Math.round(v2)).join(",")).join(" L")}" class="cf-edge extra" marker-end="url(#cf-ah)"/>`; });
+    svg.innerHTML = `<defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>` + d;
+  }
+  crfApplyZoom(box, z);
+  if (state.crfZoomPos) { const p = state.crfZoomPos; state.crfZoomPos = null; box.scrollLeft = Math.max(0, p.x * z - box.clientWidth / 2); box.scrollTop = Math.max(0, p.y * z - box.clientHeight / 2); }
+  else if (state.crfBoxCenter) { state.crfBoxCenter = false; crfCenterOn(box, crfMapFind(box, state.crfStage) || crfMapFind(box, meta[0].base), z, !!state.jxFull); }
+  else if (state.crfCenter) { state.crfCenter = false; box.scrollTop = 0; const r = crfMapFind(box, meta[0].base); if (r) box.scrollLeft = Math.max(0, (r.offsetLeft + r.offsetWidth / 2) * z - box.clientWidth / 2); }
+  else { box.scrollLeft = state.crfScroll || 0; box.scrollTop = state.crfScrollY || 0; }
+}
+function crfPinch(box){
+  let p0 = null; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+  box.addEventListener("touchstart", e => { if (e.touches.length === 2) { const z = +state.crfZoom || 1; p0 = {d:dist(e.touches), z, cx:(box.scrollLeft + box.clientWidth / 2) / z, cy:(box.scrollTop + box.clientHeight / 2) / z}; } }, {passive:true});
+  box.addEventListener("touchmove", e => { if (e.touches.length === 2 && p0) { e.preventDefault(); const z = Math.max(.45, Math.min(2.5, p0.z * dist(e.touches) / p0.d));
+    const inn = box.querySelector(".cf-map-in"), fit = box.querySelector(".cf-map-fit"); if (inn && fit) { inn.style.transform = `scale(${z})`; fit.style.width = Math.ceil(inn.offsetWidth * z) + "px"; fit.style.height = Math.ceil(inn.offsetHeight * z) + "px"; box.dataset.pz = z; box.scrollLeft = Math.max(0, p0.cx * z - box.clientWidth / 2); box.scrollTop = Math.max(0, p0.cy * z - box.clientHeight / 2); } } }, {passive:false});
+  const end = e => { if (p0 && e.touches.length < 2) { const z = +(box.dataset.pz || p0.z), pos = {x:p0.cx, y:p0.cy}; delete box.dataset.pz; p0 = null;
+    if (Math.abs(z - (+state.crfZoom || 1)) > .01) { state.crfZoom = z; state.crfZoomPos = pos; render(); } } };
+  box.addEventListener("touchend", end, {passive:true}); box.addEventListener("touchcancel", end, {passive:true});
+  box.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); const cur = +state.crfZoom || 1, z = Math.max(.45, Math.min(2.5, cur * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    if (Math.abs(z - cur) < .001) return; state.crfZoom = z; state.crfZoomPos = {x:(box.scrollLeft + box.clientWidth / 2) / cur, y:(box.scrollTop + box.clientHeight / 2) / cur}; render(); }, {passive:false});
+}
+function crfSearchHits(v, fl, q){
+  const nq = String(q || "").trim().toLowerCase(); if (nq.length < 2) return [];
+  const steps = crfFlowList(fl), out = [], seen = new Set();
+  const add = o => { if (out.length < 40 && !seen.has(o.key)) { seen.add(o.key); out.push(o); } };
+  const has = s => String(s || "").toLowerCase().includes(nq);
+  steps.forEach((st, si) => { const g = st.g;
+    if (has(g.base)) add({key:"s" + si, si, base:g.base, i:null, kind:"Étape", txt:g.base});
+    g.items.forEach(i => { const c = v.ch[i];
+      if (has(c.n)) add({key:"f" + i, si, base:g.base, i, kind:"Option", txt:c.n});
+      (c.react || []).map(crTx).filter(Boolean).forEach((tx, r) => { if (has(tx)) add({key:"r" + i + "_" + r, si, base:g.base, i, kind:"Réaction", txt:tx}); });
+      (c.next || []).map(crTx).filter(Boolean).forEach((tx, r) => { if (has(tx)) add({key:"n" + i + "_" + r, si, base:g.base, i, kind:"Suite", txt:tx}); });
+    }); });
+  return out;
+}
+function crfSearchDraw(v){
+  const el = document.getElementById("cf-res"); if (!el) return;
+  const q = state.crfSearch || ""; if (String(q).trim().length < 2) { el.innerHTML = ""; el.hidden = true; return; }
+  const hits = crfSearchHits(v, crfFlow(v), q); el.hidden = false;
+  el.innerHTML = hits.length ? hits.map(h => `<button class="cf-resi" data-act="crf-jump" data-k="${esc(h.base)}" data-v="${h.i == null ? "" : h.i}"><span class="cf-resk">${h.kind} · ${esc(h.base)}</span><b>${esc(h.txt)}</b></button>`).join("")
+    : `<p class="small" style="margin:8px 10px">Aucun résultat pour « ${esc(q)} ».</p>`;
+}
+function crfPdfPreview(v, mode){
+  const k = [v.id, mode, JSON.stringify(crfMarksRead(v.id)), v.ch?.length].join("|"), c = crfPdfPreview.c ||= {};
+  if (c.k === k) return c.t;
+  const m = {}; try { crfPdf(v, {mode, meta:m}); } catch { return ""; }
+  c.k = k; c.t = `Aperçu : ${pl(m.pages, "page")} · ${m.plan} de plan` + (m.som ? ` · sommaire` : "") + (m.annex ? ` · ${m.annex} d'annexe` : "") + (m.links ? ` · ${m.links} de liens` : "");
+  return c.t;
+}
 function crfPlanView(v){
   const fl = crfFlow(v), steps = crfFlowList(fl), O = state.crfOpen ||= new Set(), all = !!state.crfAll, full = !!state.jxFull;
+  const z = Math.max(.45, Math.min(2.5, +state.crfZoom || 1)), marks = crfMarksRead(v.id);
+  const pdfMode = state.crfPdfMode === "plan" || state.crfPdfMode === "steps" ? state.crfPdfMode : "full";
   if (state.crfStage === undefined) state.crfStage = fl.root;
   const nR = crRxN(v), nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
   const nOpt = steps.reduce((a, x) => a + x.g.items.length, 0), nSit = new Set(fl.S).size;
@@ -750,14 +844,15 @@ function crfPlanView(v){
   const selBase = stepIx != null ? steps[stepIx].g.base : state.crfStage;
   const sel = selBase ? fl.stageMap.get(selBase) : null;
   const fiche = (i, force) => {
-    const c = v.ch[i], oid = "cf:" + i, open = force || O.has(oid), st = VST[vkStatus(fkey(v, i))];
+    const c = v.ch[i], oid = "cf:" + i, open = force || O.has(oid), st = VST[vkStatus(fkey(v, i))], mk = marks[i];
     const R = (c.react || []).map((tx, r) => ({tx: crTx(tx), r})).filter(x => x.tx && crSplit(x.tx).lui);
     const N = (c.next || []).map(crTx).filter(Boolean), nb = R.length + N.length, DS = fl.dests[i] || [];
     return `<article class="cf-f${open ? " open" : ""}" id="cf-f${i}">
       <div class="cf-fh">
-        <button class="cf-go" data-act="crf-go" data-v="${i}"><span class="cf-meta"><span class="cf-time">${mmss(c.t || 0)}</span><span class="cf-st" style="color:${st[1]}">${st[0].toLowerCase()}</span></span><b>${esc(c.n)}</b></button>
+        <button class="cf-go" data-act="crf-go" data-v="${i}"><span class="cf-meta"><span class="cf-time">${mmss(c.t || 0)}</span><span class="cf-st" style="color:${st[1]}">${st[0].toLowerCase()}</span>${mk ? `<span class="cf-mkbadge ${mk}">${mk === "rev" ? "À revoir" : "Faite"}</span>` : ""}</span><b>${esc(c.n)}</b></button>
         <button class="cf-plus" data-act="jx-placef" data-k="${esc(v.id)}" data-v="${i}" aria-label="Ajouter cette fiche à mon jeu">${I.add}</button>
       </div>
+      ${(open || force || !nb) ? `<div class="cf-mkb"><button class="cf-mk ${mk === "rev" ? "on rev" : ""}" data-act="crf-mark" data-v="${i}:rev" aria-pressed="${mk === "rev"}">À revoir</button><button class="cf-mk ${mk === "done" ? "on done" : ""}" data-act="crf-mark" data-v="${i}:done" aria-pressed="${mk === "done"}">Faite</button></div>` : ""}
       ${DS.length ? `<div class="cf-out"><span>Suite</span> → ${DS.map(b => `<b>${esc(b)}</b>`).join(" ou ")}</div>` : ""}
       ${nb && !force ? `<button class="cf-more" data-act="crf-fold" data-k="${oid}" aria-expanded="${open}">${open ? "Masquer" : "Voir"} les réactions et la suite (${nb})</button>` : ""}
       ${open ? `<div class="cf-br">
@@ -778,7 +873,7 @@ function crfPlanView(v){
   const nodes = lay.nodes.map(n => {
     const g = n.g, si = siOf.get(g.base) || 0, isRoot = g.base === fl.root, kids = outN(g.base), lk = LK ? (LK.a === g.base ? " lnk-src" : LK.b === g.base ? " lnk-dst" : "") : "";
     return `<button class="cf-box cf-c${si % 8}${isRoot ? " root" : ""}${g.base === state.crfStage && stepIx == null ? " sel" : ""}${lk}" data-act="crf-pick" data-k="${esc(g.base)}" style="left:${n.x}px;top:${n.y}px;width:${lay.W}px;height:${lay.H}px" aria-pressed="${g.base === state.crfStage}">
-      <span class="cf-box-top"><i class="cf-badge"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : (n.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}</span></span>
+      <span class="cf-box-top"><i class="cf-badge"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : (n.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}${(() => { const r = g.items.filter(i2 => marks[i2] === "rev").length, dn = g.items.filter(i2 => marks[i2] === "done").length; return (r ? ` · ${r} à revoir` : "") + (dn ? ` · ${dn} faite${dn > 1 ? "s" : ""}` : ""); })()}</span></span>
       <b>${esc(g.base)}</b>
       <span class="cf-box-foot"><span>${kids ? pl(kids, "suite") : "Fin de branche"}</span><i>›</i></span>
     </button>`;
@@ -799,14 +894,6 @@ function crfPlanView(v){
     <div class="cf-detail-h"><div><span class="cf-detail-k">${sel.base === fl.root ? "Départ" : "Étape"} ${(siOf.get(sel.base) || 0) + 1} sur ${steps.length}</span><h2>${esc(sel.base)}</h2><p>${pl(sel.items.length, "option")}${outN(sel.base) ? ` · ${pl(outN(sel.base), "suite")}` : ""}</p></div><button class="cf-detail-x" data-act="crf-pick" data-k="" aria-label="Fermer les options">×</button></div>
     <div class="cf-detail-b"><button class="btn sm sec" data-act="crf-share" data-v="${siOf.get(sel.base) || 0}">${I.share}Partager cette étape</button></div>
     ${casesOf(sel)}</section>` : `<p class="cf-hint">Touche une boîte du plan pour ouvrir ses options.</p>`;
-  /* 2.88 : « Tout déplier » montre sous le flowchart toutes les étapes, toutes leurs options et toutes leurs branches. */
-  const allBlock = all ? steps.map((st, si) => {
-    const g = st.g;
-    return `<section class="cf-detail cf-step cf-allstep cf-c${si % 8}" id="cf-st-${si}">
-      <div class="cf-detail-h"><div><span class="cf-detail-k"><span class="cf-num">${si + 1}</span>Étape ${si + 1} sur ${steps.length}</span><h2>${esc(g.base)}</h2><p>${pl(g.items.length, "option")}${outN(g.base) ? ` · ${pl(outN(g.base), "suite")}` : ""}</p></div></div>
-      ${casesOf(g, true)}
-    </section>`;
-  }).join("") + `<section class="cf-allfoot"><button class="btn block sec" data-act="crf-print">Télécharger le PDF de tout le plan</button></section>` : "";
   const stG = stepIx != null ? steps[stepIx] : null;
   const stepPanel = stG ? (() => {
     const g = stG.g, si = stepIx, nexts = (fl.children[g.base] || []).filter(b => fl.stageMap.has(b) && siOf.has(b));
@@ -823,27 +910,74 @@ function crfPlanView(v){
     </section>`;
   })() : "";
   const mapHint = [LK ? `Pointillés : de « ${esc(LK.a)} » vers « ${esc(LK.b)} ».` : "", lay.extraEdges.length ? "Les pointillés relient une étape déjà placée : touche-en un pour voir son départ et son arrivée." : ""].filter(Boolean).join(" ");
+    const zoomRow = `<span class="cf-zoomrow"><button class="btn sm sec" data-act="crf-zoom" data-v="out" aria-label="Dézoomer">−</button><button class="btn sm sec cf-zp" data-act="crf-zoom" data-v="reset" aria-label="Revenir à 100 %">${Math.round(z * 100)} %</button><button class="btn sm sec" data-act="crf-zoom" data-v="in" aria-label="Zoomer">+</button></span>`;
   const fsBar = full ? `<div class="cf-fsbar"><button class="btn sm sec" data-act="crf-full">${I.back}Quitter</button><b class="cf-fs-t">${esc(v.n || "Plan de cours")}</b><button class="btn sm sec" data-act="crf-center">Recentrer</button><button class="btn sm sec" data-act="crf-print">PDF</button></div>` : "";
-  const fsFoot = full ? `<div class="cf-fsfoot">${sel ? `<span><span class="cf-num">${(siOf.get(sel.base) || 0) + 1}</span><b>${esc(sel.base)}</b></span><button class="btn sm" data-act="crf-fsdone">Voir les options</button>` : `<span>Touche une étape pour ouvrir ses options.</span>`}</div>` : "";
-  const mapBlock = stepIx == null ? `${fsBar}<div class="cf-map${full ? " full" : ""}" id="jt"><div class="cf-map-in" style="width:${lay.width}px;height:${lay.height}px">
-      <svg width="${lay.width}" height="${lay.height}" aria-hidden="true"><defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>${edges}</svg>${nodes}
-    </div></div>
+  const selIx = sel ? (siOf.get(sel.base) || 0) : null;
+  const fsFoot = full ? `<div class="cf-fsfoot">
+    <div class="cf-fsf1">${sel ? `<span><span class="cf-num">${selIx + 1}</span><b>${esc(sel.base)}</b></span><button class="btn sm" data-act="crf-fsdone">Voir les options</button>` : `<span>Touche une étape pour ouvrir ses options.</span>`}</div>
+    <div class="cf-fsf2"><button class="btn sm sec" data-act="crf-fstep" data-v="${selIx != null && selIx > 0 ? selIx - 1 : ""}"${selIx == null || selIx === 0 ? " disabled" : ""}>${I.back}Précédent</button><button class="btn sm sec" data-act="crf-fstep" data-v="${selIx != null && selIx < steps.length - 1 ? selIx + 1 : ""}"${selIx == null || selIx >= steps.length - 1 ? " disabled" : ""}>Suivant${I.chev}</button>${zoomRow}</div>
+  </div>` : "";
+  const legendHtml = `<p class="cf-legend"><span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Suite</span>${lay.extraEdges.length ? `<span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg dash" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Lien vers une étape déjà placée</span>` : ""}</p>`;
+  const gMarker = `<defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>`;
+  let mapBlock;
+  if (stepIx == null && all) {
+    /* 2.89 : « Tout déplier » déplie le flowchart lui-même. Chaque étape devient une grande boîte qui montre tout, sans toucher. */
+    const XW = 292;
+    mapBlock = `${fsBar}<div class="cf-steps" id="cf-steps">${steps.map((st, si) => `<button class="cf-chip cf-c${si % 8}" data-act="crf-jump" data-k="${esc(st.g.base)}"><span class="cf-num">${si + 1}</span>${esc(st.g.base)}</button>`).join("")}</div>
+    <div class="cf-map cf-allmap${full ? " full" : ""}" id="jt"><div class="cf-map-fit"><div class="cf-map-in" style="width:${XW + 48}px">
+      <svg class="cf-allsvg" width="10" height="10" aria-hidden="true">${gMarker}</svg>
+      ${steps.map((st, si) => { const g = st.g, isRoot = g.base === fl.root, rev = g.items.filter(i2 => marks[i2] === "rev").length, dn = g.items.filter(i2 => marks[i2] === "done").length;
+        return `<section class="cf-xbox cf-c${si % 8}${isRoot ? " root" : ""}" data-k="${esc(g.base)}" data-depth="${st.depth}" data-parent="${esc(st.parent || "")}" id="cf-xb-${si}" style="left:0;top:0;width:${XW}px">
+          <div class="cf-xh"><div><span class="cf-detail-k"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : (st.parent === fl.root ? "Étape" : "Suite")}</span><h2>${esc(g.base)}</h2></div><span class="cf-xcount">${pl(g.items.length, "option")}${rev ? ` · ${rev} à revoir` : ""}${dn ? ` · ${dn} faite${dn > 1 ? "s" : ""}` : ""}</span></div>
+          ${casesOf(g, true)}
+        </section>`; }).join("")}
+    </div></div></div>
+    ${mapHint ? `<p class="cf-hint">${mapHint}</p>` : ""}${legendHtml}
+    <section class="cf-allfoot"><button class="btn block sec" data-act="crf-print">Télécharger le PDF de tout le plan</button></section>${fsFoot}`;
+  } else if (stepIx == null) {
+    mapBlock = `${fsBar}<div class="cf-map${full ? " full" : ""}" id="jt"><div class="cf-map-fit"><div class="cf-map-in" style="width:${lay.width}px;height:${lay.height}px;${z !== 1 ? `transform:scale(${z})` : ""}">
+      <svg width="${lay.width}" height="${lay.height}" aria-hidden="true">${gMarker}${edges}</svg>${nodes}
+    </div></div></div>
     ${mapHint ? `<p class="cf-hint">${mapHint}</p>` : ""}
-    <p class="cf-legend"><span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Suite</span>${lay.extraEdges.length ? `<span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg dash" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Lien vers une étape déjà placée</span>` : ""}</p>
-    ${detail}${allBlock}${fsFoot}` : `${stepPanel}`;
-  view().innerHTML = `<button class="back" data-act="crf-close">${I.back}Mon jeu</button>` + H(esc(v.n), `Plan du cours · ${pl(v.ch.length, "fiche")} · ${pl(nR, "réaction")} · ${pl(nN, "enchaînement")}`) + `
+    ${legendHtml}
+    ${detail}${fsFoot}`;
+  } else mapBlock = stepPanel;
+  const nRev = steps.filter(st => st.g.items.some(i2 => marks[i2] === "rev")).length;
+  const pdfModes = `<div class="cf-pdfmodes" role="group" aria-label="Ce que contient le PDF">
+      <button class="chip" data-act="crf-pdfmode" data-v="full" aria-pressed="${pdfMode === "full"}">Tout le plan</button>
+      <button class="chip" data-act="crf-pdfmode" data-v="plan" aria-pressed="${pdfMode === "plan"}">Plan seul</button>
+      <button class="chip" data-act="crf-pdfmode" data-v="steps" aria-pressed="${pdfMode === "steps"}"${nRev ? "" : " disabled"}>Étapes à revoir${nRev ? ` (${nRev})` : ""}</button>
+    </div>`;
+  view().innerHTML = `<button class="back" data-act="crf-close">${I.back}Mon jeu</button>` + H(esc(v.n), `Plan du cours · ${pl(v.ch.length, "fiche")} · ${pl(nR, "réaction")} · ${pl(nN, "enchaînement")}`) + ` 
     <p class="cf-sum">${pl(steps.length, "étape")} reliée${steps.length > 1 ? "s" : ""} par leurs résultats · ${pl(nSit, "situation")} de départ · ${pl(nOpt, "option")}.</p>
-    <div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : all ? "Tout le plan est déplié sous le flowchart" : "Glisse ↔ pour voir les branches"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-all" aria-pressed="${all}">${all ? "Tout replier" : "Tout déplier"}</button><button class="btn sm sec" data-act="crf-full">Plein écran</button><button class="btn sm sec" data-act="crf-center">Recentrer</button>` : ""}</span></div>
+    <div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : all ? "Tout le plan est déplié dans le flowchart" : "Glisse ↔ pour voir les branches, pince pour zoomer"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-all" aria-pressed="${all}">${all ? "Tout replier" : "Tout déplier"}</button><button class="btn sm sec" data-act="crf-full">Plein écran</button><button class="btn sm sec" data-act="crf-center">Recentrer</button>` : ""}</span></div>
+    ${stepIx == null ? `<div class="cf-tools"><input class="input cf-search" id="cf-search" type="search" placeholder="Chercher une étape, une option, une réaction" value="${esc(state.crfSearch || "")}" autocomplete="off">${zoomRow}</div><div id="cf-res" class="cf-res" hidden></div>` : ""}
     ${mapBlock}
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque étape reliée devient une situation, chaque fiche ton option (les options d'un même départ restent côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
-    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF reprend le plan entier : le même flowchart qu'en plein écran, puis toutes les options, réactions et suites de chaque étape, comme dans « Tout déplier ». Il ajoute un sommaire et des liens cliquables. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p><button class="btn block sec" data-act="crf-print">Télécharger le PDF</button></section>`;
+    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF reprend le flowchart du plan, puis toutes les options, réactions et suites de chaque étape. Il ajoute un sommaire, des signets, des liens cliquables et, à l'annexe, un lien pour revenir au plan. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p>${pdfModes}<p class="small cf-pdfprev" id="cf-pdfprev"></p><button class="btn block sec" data-act="crf-print" data-k="${pdfMode}">Télécharger le PDF</button></section>`;
   const box = $("#jt");
   if (box) {
+    if (all) crfAllLayout(box, z, lay.extraEdges.map(e => ({from:e.from, to:e.to})));
+    else {
+      crfApplyZoom(box, z);
+      if (state.crfZoomPos) { const p = state.crfZoomPos; state.crfZoomPos = null; box.scrollLeft = Math.max(0, p.x * z - box.clientWidth / 2); box.scrollTop = Math.max(0, p.y * z - box.clientHeight / 2); }
+      else if (state.crfCenter) { state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; crfMapCenter(); state.crfScroll = box.scrollLeft; state.crfScrollY = box.scrollTop; }
+      else { box.scrollLeft = state.crfScroll || 0; box.scrollTop = state.crfScrollY || 0; }
+      if (full && state.crfBoxCenter) { state.crfBoxCenter = false; crfCenterOn(box, crfMapFind(box, selBase) || box.querySelector(".cf-box.root") || box.querySelector(".cf-box"), z, true); state.crfScroll = box.scrollLeft; state.crfScrollY = box.scrollTop; }
+    }
     box.addEventListener("scroll", () => { state.crfScroll = box.scrollLeft; state.crfScrollY = box.scrollTop; clearTimeout(state.crfScrollT); state.crfScrollT = setTimeout(() => crfPosSave(v.id, {scroll:state.crfScroll, scrollY:state.crfScrollY}), 200); }, {passive:true});
-    if (state.crfCenter) { state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; requestAnimationFrame(() => { if (box.isConnected) { crfMapCenter(); state.crfScroll = box.scrollLeft; state.crfScrollY = box.scrollTop; } }); }
-    else { box.scrollLeft = state.crfScroll || 0; box.scrollTop = state.crfScrollY || 0; }
-    if (full && state.crfBoxCenter) { state.crfBoxCenter = false; requestAnimationFrame(() => { if (box.isConnected) { const target = [...box.querySelectorAll(".cf-box")].find(el => el.dataset.k === selBase) || box.querySelector(".cf-box.root") || box.querySelector(".cf-box"); if (target) { box.scrollLeft = Math.max(0, target.offsetLeft + target.offsetWidth / 2 - box.clientWidth / 2); box.scrollTop = Math.max(0, target.offsetTop + target.offsetHeight / 2 - box.clientHeight / 2); state.crfScroll = box.scrollLeft; state.crfScrollY = box.scrollTop; } } }); }
+    crfPinch(box);
+    const se = $("#cf-search");
+    if (se) { se.addEventListener("input", () => { state.crfSearch = se.value; crfSearchDraw(v); }); crfSearchDraw(v); }
+    if (state.crfJump) { const j = state.crfJump; state.crfJump = null;
+      if (all) { const tb = crfMapFind(box, j.base); if (full) crfCenterOn(box, tb, z, true); else if (tb) scroller().scrollTop += tb.getBoundingClientRect().top - 132; }
+      const fe = j.i != null ? box.querySelector("#cf-f" + j.i) : null, hi = fe || crfMapFind(box, j.base);
+      if (fe) fe.scrollIntoView({block:"nearest"});
+      if (hi) { hi.classList.add("cf-hi"); setTimeout(() => hi.classList.remove("cf-hi"), 1800); if (j.i != null && all && !full) { const tb = crfMapFind(box, j.base); if (tb) scroller().scrollTop += tb.getBoundingClientRect().top - 132; } }
+    }
   }
+  const pv = $("#cf-pdfprev");
+  if (pv) requestAnimationFrame(() => { const t = crfPdfPreview(v, pdfMode), e2 = $("#cf-pdfprev"); if (e2 && e2.isConnected) e2.textContent = t; });
 }
 /* Les fiches d'un cours dans ton jeu : les positions en situations, les fiches en options (leur technique), les réactions
    en « s'il… » puis la réponse. `o.chap` limite à un chapitre, `o.rx === false` n'ajoute pas les réactions.
@@ -899,7 +1033,8 @@ function crfToJeu(v, o = {}){
 /* Un vrai PDF écrit sur le téléphone : aucune impression navigateur, aucun service extérieur.
    2.87 : sommaire, liens cliquables, annexe compacte sur deux colonnes, repères de coupe et liste des liens. */
 const CRF_COLS = [[.11,.52,.31],[.345,.337,.839],[.741,.341,.027],[.749,.235,.455],[.067,.502,.478],[.722,.212,.122],[.58,.435,0],[.478,.247,.69]];
-function crfPdf(v){
+function crfPdf(v, opt = {}){
+  const mode = opt.mode === "plan" || opt.mode === "steps" ? opt.mode : "full", META = opt.meta || null, marks = crfMarksRead(v.id);
   const MAP = {"’":"'", "‘":"'", "“":'"', "”":'"', "–":"-", "—":"-", "…":"...", "œ":"oe", "Œ":"OE", "→":"->", "←":"<-", "\u00a0":" ", "\u202f":" "};
   const txt = s => String(s ?? "").replace(/[’‘“”–—…œŒ→←\u00a0\u202f]/g, c => MAP[c] || " ").replace(/[^\x00-\xff]/g, "?");
   const escPdf = s => txt(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
@@ -981,7 +1116,9 @@ function crfPdf(v){
   /* 1. Sommaire (juste après le plan) : une ligne par étape, cliquable, avec le numéro de page de son annexe. */
   const rowH = 22, somY0 = H - M - 56;
   const rowsPerPage = Math.max(1, Math.floor((somY0 - (M + BOT + 18)) / rowH));
-  const somCount = Math.max(1, Math.ceil(steps.length / rowsPerPage));
+  const allPL = steps.map((st, si) => ({st, si})), revPL = allPL.filter(({st}) => st.g.items.some(i => marks[i] === "rev"));
+  const planOnly = mode === "plan", PL = planOnly ? [] : (mode === "steps" && revPL.length ? revPL : allPL);
+  const somCount = planOnly ? 0 : Math.max(1, Math.ceil(PL.length / rowsPerPage));
   const annexBase = mainCount + somCount;
   /* 2. L'annexe compacte : deux colonnes par page ; une étape trop longue continue avec « (suite 2) ». */
   const CG = 18, colW = (W - 2 * M - CG) / 2, colX = [M, M + colW + CG], colBot = M + BOT + 4;
@@ -995,12 +1132,16 @@ function crfPdf(v){
     const title = `${si + 1}. ${g.base}` + (part > 1 ? ` (suite ${part - 1})` : "");
     const TL = lines(title, 15.5, true, W - 2 * M - 82, 2), topY = H - M - 16;
     TL.forEach((ln, i) => text(ops, ln, M, topY - i * 18.5, 15.5, true, col));
-    const sub = `Annexe · étape ${si + 1}/${steps.length} · ${pl(g.items.length, "option")} · ${pl(fl.edges.get(g.base)?.size || 0, "suite")}`;
+    pg.annots.push({toBase:g.base, rect:[M - 3, topY - 13 - (TL.length - 1) * 18.5, M + Math.max(...TL.map(ln => tw(ln, 15.5, true))) + 3, topY + 5]});
+    const sub = `Annexe · étape ${si + 1}/${PL.length} · ${pl(g.items.length, "option")} · ${pl(fl.edges.get(g.base)?.size || 0, "suite")}`;
     const hy = topY - 15 - (TL.length - 1) * 18.5;
     text(ops, sub, M, hy, 8.6, false, MUTED);
     const somTxt = "Sommaire p. " + (mainCount + 1), sx = W - M - tw(somTxt, 8.2, false);
     text(ops, somTxt, sx, hy, 8.2, false, ACCENT);
     pg.annots.push({to: mainCount, rect: [sx - 3, hy - 3, W - M, hy + 10]});
+    const plTxt = "Plan p. 1", px = sx - tw(plTxt, 8.2, false) - 12;
+    text(ops, plTxt, px, hy, 8.2, false, ACCENT);
+    pg.annots.push({toBase:g.base, rect: [px - 3, hy - 3, px + tw(plTxt, 8.2, false) + 3, hy + 10]});
     const ly = hy - 9;
     ops.push(`${rgb(BORDER)} RG .7 w ${M.toFixed(2)} ${ly.toFixed(2)} m ${(W - M).toFixed(2)} ${ly.toFixed(2)} l S`);
     pg.late.push((ops2, total, idx) => {
@@ -1011,7 +1152,7 @@ function crfPdf(v){
     });
     return {pg, top:ly - 21, part};
   };
-  steps.forEach((st, si) => {
+  PL.forEach(({st, si}) => {
     const g = st.g, blocks = [];
     const bl = (s, size, bold, color, indent, lh, linkSi) => wrap(s, size, bold, colW - indent).map(t => ({t, size, bold, color, indent, lh, linkSi:linkSi ?? null}));
     const tgtOf = (i, tx, fromBase) => {
@@ -1022,7 +1163,7 @@ function crfPdf(v){
       if (g.cases.length > 1) blocks.push({lines:bl(cs.label, 10.2, true, colOf(g.base), 0, 13.2), gap:1, keepNext:true});
       cs.items.forEach(i => {
         const c = v.ch[i], L = [];
-        L.push(...bl("- " + c.n, 9.6, true, INK, 2, 12));
+        L.push(...bl("- " + c.n + (marks[i] === "rev" ? "  [À revoir]" : marks[i] === "done" ? "  [Faite]" : ""), 9.6, true, INK, 2, 12));
         const DS = (fl.dests[i] || []).filter(b => siOf.has(b));
         if (DS.length) L.push(...bl("Suite : " + DS.join(" ou "), 8.5, false, MUTED, 13, 10.8, siOf.get(DS[0])));
         const R = (c.react || []).map(crTx).filter(Boolean), N = (c.next || []).map(crTx).filter(Boolean);
@@ -1061,7 +1202,7 @@ function crfPdf(v){
   });
   const annexCount = annexPages.length;
   /* 3. La liste des liens entre étapes (pointillés du plan). */
-  const linkRows = lay.extraEdges.map(e => ({si:siOf.get(e.from), di:siOf.get(e.to)}));
+  const linkRows = lay.extraEdges.map(e => ({si:siOf.get(e.from), di:siOf.get(e.to)})).filter(r => annexStart[r.si] != null && annexStart[r.di] != null);
   const linkTop = H - M - 56, linkRowH = 30;
   const linkPer = Math.max(1, Math.floor((linkTop - (M + BOT + 18)) / linkRowH));
   const linksBase = annexBase + annexCount, linkCount = linkRows.length ? Math.ceil(linkRows.length / linkPer) : 0;
@@ -1075,8 +1216,8 @@ function crfPdf(v){
     text(ops, p === 0 ? `Plan du cours · ${pl(steps.length, "étape")} · touche une ligne pour ouvrir l'annexe de l'étape` : "Suite du sommaire", M, H - M - 32, 9, false, MUTED);
     let y = somY0;
     for (let r = 0; r < rowsPerPage; r++) {
-      const si = p * rowsPerPage + r, st = steps[si]; if (!st) break;
-      const g = st.g, c = colOf(g.base), pgNo = annexBase + annexStart[si] + 1, yb = y - 11;
+      const row = PL[p * rowsPerPage + r]; if (!row) break;
+      const {st, si} = row, g = st.g, c = colOf(g.base), pgNo = annexBase + annexStart[si] + 1, yb = y - 11;
       rr(ops, M, yb - 2, 5, 11, 2, c, null);
       text(ops, `${si + 1}.`, M + 11, yb, 10, true, c);
       text(ops, lines(g.base, 10, true, W - 2 * M - 40 - 90, 1)[0] || "", M + 40, yb, 10, true, INK);
@@ -1193,7 +1334,7 @@ function crfPdf(v){
         if (toP.size) cut.push("Vers " + [...toP.entries()].map(([p, s]) => `p. ${p + 1} : ${[...s].join(", ")}`).join(" · "));
         if (cut.length) text(ops2, lines("Suite du plan · " + cut.join("  |  "), 7.2, false, W - 2 * M, 1)[0] || "", M, M + 32, 7.2, false, ACCENT);
       }
-      const footL = total > 1 ? `Plan en ${total} pages · sommaire p. ${mainCount + 1} · annexe p. ${annexBase + 1} à ${annexBase + annexCount}${linkCount ? ` · liens p. ${linksBase + 1}` : ""}` : "Chaque boîte est une étape. Les flèches suivent le résultat des actions.";
+      const footL = planOnly ? (total > 1 ? `Plan en ${total} pages` : "Chaque boîte est une étape. Les flèches suivent le résultat des actions.") : total > 1 ? `Plan en ${total} pages · sommaire p. ${mainCount + 1} · annexe p. ${annexBase + 1} à ${annexBase + annexCount}${linkCount ? ` · liens p. ${linksBase + 1}` : ""}` : "Chaque boîte est une étape. Les flèches suivent le résultat des actions.";
       text(ops2, footL, M, M + 8, 7.5, false, MUTED);
       const footR = "Tako · plan du cours";
       text(ops2, footR, W - M - tw(footR, 7.5, false), M + 8, 7.5, false, MUTED);
@@ -1206,11 +1347,11 @@ function crfPdf(v){
   const annotsObjs = [], pageAnnotIds = pages.map(() => []);
   pages.forEach((pg, pi) => {
     pg.annots.forEach(a => {
-      const tgt = a.to != null ? a.to : (a.toStep != null && annexStart[a.toStep] != null ? annexBase + annexStart[a.toStep] : null);
+      const tgt = a.to != null ? a.to : (a.toStep != null && annexStart[a.toStep] != null ? annexBase + annexStart[a.toStep] : (a.toBase != null && pageOfBase.has(a.toBase) ? pageOfBase.get(a.toBase) : null));
       if (tgt == null || tgt < 0 || tgt >= pages_n) return;
       const r = a.rect, x1 = Math.max(0, Math.min(r[0], r[2])), y1 = Math.max(0, Math.min(r[1], r[3])), x2 = Math.min(W, Math.max(r[0], r[2])), y2 = Math.min(H, Math.max(r[1], r[3]));
       if (x2 - x1 < 2 || y2 - y1 < 2) return;
-      const id = 6 + pages_n * 2 + annotsObjs.length;
+      const id = 5 + pages_n * 2 + annotsObjs.length;
       annotsObjs.push(`<< /Type /Annot /Subtype /Link /Rect [${x1.toFixed(2)} ${y1.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}] /Border [0 0 0] /Dest [${6 + tgt * 2} 0 R /Fit] >>`);
       pageAnnotIds[pi].push(id);
     });
@@ -1227,7 +1368,21 @@ function crfPdf(v){
     objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cid} 0 R${an} >>`);
   });
   annotsObjs.forEach(a => objs.push(a));
+  /* 2.89 : signets du PDF (titre, sommaire, chaque étape) et titre du document. */
+  const u16 = s => "<FEFF" + Array.from({length:String(s).length}, (_, i) => String(s).charCodeAt(i).toString(16).toUpperCase().padStart(4, "0")).join("") + ">";
+  const ol = [{t:"Plan du cours", p:0}];
+  pageDefs.forEach((_, i) => { if (i) ol.push({t:`Plan du cours · page ${i + 1}`, p:i}); });
+  if (somCount) ol.push({t:"Sommaire", p:mainCount});
+  PL.forEach(({st, si}) => { if (annexStart[si] != null) ol.push({t:`${si + 1}. ${st.g.base}`, p:annexBase + annexStart[si]}); });
+  if (linkCount) ol.push({t:"Liens entre étapes", p:linksBase});
+  const rootId = objs.length + 1, ids = ol.map((_, i) => rootId + 1 + i);
+  objs.push(`<< /Type /Outlines /First ${ids[0]} 0 R /Last ${ids[ids.length - 1]} 0 R /Count ${ol.length} >>`);
+  ol.forEach((o, i) => objs.push(`<< /Title ${u16(o.t)} /Parent ${rootId} 0 R /Dest [${6 + o.p * 2} 0 R /Fit]${i ? ` /Prev ${ids[i - 1]} 0 R` : ""}${i < ol.length - 1 ? ` /Next ${ids[i + 1]} 0 R` : ""} >>`));
+  const infoId = objs.length + 1;
+  objs.push(`<< /Title ${u16(v.n || "Plan de cours")} /Producer (Tako) /Creator (Tako) >>`);
+  objs[0] = `<< /Type /Catalog /Pages 2 0 R /Outlines ${rootId} 0 R /PageMode /UseOutlines >>`;
   objs[1] = `<< /Type /Pages /Kids [${pages.map((_, i) => `${6 + i * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`;
+  if (META) { META.pages = pages.length; META.plan = mainCount; META.som = somCount; META.annex = annexCount; META.links = linkCount; }
   const chunks = []; let len = 0;
   const push = s => { const b = enc(s); chunks.push(b); len += b.length; };
   push("%PDF-1.4\n"); push("%" + String.fromCharCode(0xE2, 0xE3, 0xCF, 0xD3) + "\n");
@@ -1236,7 +1391,7 @@ function crfPdf(v){
   const xref = len;
   let x = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
   for (let i = 1; i < offsets.length; i++) x += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
-  push(x + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  push(x + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info ${infoId} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   const out = new Uint8Array(len); let p = 0; chunks.forEach(b => { out.set(b, p); p += b.length; }); return out;
 }
 const crfPdfName = v => (String(v?.n || "plan").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 48) || "plan") + ".pdf";
@@ -1244,8 +1399,8 @@ function crfPdfDownload(blob, name){
   try { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; a.rel = "noopener"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
   catch (e) { toast("Impossible de créer le PDF : " + (e?.message || e)); }
 }
-function crfPdfGo(v){
-  const blob = new Blob([crfPdf(v)], {type: "application/pdf"}), name = crfPdfName(v);
+function crfPdfGo(v, mode){
+  const blob = new Blob([crfPdf(v, {mode:mode || "full"})], {type: "application/pdf"}), name = crfPdfName(v);
   let file = null; try { file = new File([blob], name, {type: "application/pdf"}); } catch {}
   if (file && navigator.canShare && navigator.canShare({files: [file]})) {
     navigator.share({files: [file], title: v.n || "Plan de cours"}).catch(e => { if (e?.name !== "AbortError") crfPdfDownload(blob, name); });
@@ -1268,10 +1423,10 @@ function crfSheet(){
 }
 function crfAct(a, k, v, b){
   if (a === "crf-open") { return crfOpen(k), true; }
-  else if (a === "crf-close") { const cvid = state.crf; if (cvid) crfPosSave(cvid, {stage:state.crfStage || undefined, step:state.crfStep != null ? state.crfStep : null, scroll:state.crfScroll || 0, scrollY:state.crfScrollY || 0}); state.crf = null; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; state.crfStep = null; state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; render(); return true; }
-  else if (a === "crf-pick") { state.crfStage = k || null; state.crfStep = null; state.crfLink = null; if (state.crf) crfPosSave(state.crf, {stage:k || undefined, step:null}); render(); requestAnimationFrame(() => { if (state.crfAll && k) { const cv = vidOf(state.crf), sis = cv ? crfFlowList(crfFlow(cv)) : [], si = sis.findIndex(st => st.g.base === k), el = si >= 0 ? document.getElementById("cf-st-" + si) : null; if (el) scroller().scrollTop += el.getBoundingClientRect().top - 64; } else if (!state.jxFull) { const d = k ? $("#cf-detail") : $("#jt"); if (d) scroller().scrollTop += d.getBoundingClientRect().top - 64; } }); return true; }
+  else if (a === "crf-close") { const cvid = state.crf; if (cvid) crfPosSave(cvid, {stage:state.crfStage || undefined, step:state.crfStep != null ? state.crfStep : null, scroll:state.crfScroll || 0, scrollY:state.crfScrollY || 0}); state.crf = null; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; state.crfStep = null; state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; render(); return true; }
+  else if (a === "crf-pick") { state.crfStage = k || null; state.crfStep = null; state.crfLink = null; if (state.crf) crfPosSave(state.crf, {stage:k || undefined, step:null}); render(); requestAnimationFrame(() => { const b = $("#jt"), zz = +state.crfZoom || 1; if (state.crfAll && k && b) { const tb = crfMapFind(b, k); if (tb) { crfCenterOn(b, tb, zz, !!state.jxFull); if (!state.jxFull) scroller().scrollTop += tb.getBoundingClientRect().top - 132; state.crfScroll = b.scrollLeft; state.crfScrollY = b.scrollTop; } } else if (!state.jxFull) { const d = k ? $("#cf-detail") : $("#jt"); if (d) scroller().scrollTop += d.getBoundingClientRect().top - 64; } }); return true; }
   else if (a === "crf-link") { const cur = state.crfLink; state.crfLink = cur && cur.a === k && cur.b === v ? null : {a:k, b:v}; render(); return true; }
-  else if (a === "crf-center") { crfMapCenter(); state.crfScroll = $("#jt")?.scrollLeft || 0; if (state.crf) crfPosSave(state.crf, {scroll:state.crfScroll}); return true; }
+  else if (a === "crf-center") { if (state.crfAll) { state.crfBoxCenter = true; render(); return true; } crfMapCenter(); state.crfScroll = $("#jt")?.scrollLeft || 0; if (state.crf) crfPosSave(state.crf, {scroll:state.crfScroll}); return true; }
   else if (a === "crf-step") {
     const cv = vidOf(state.crf); if (!cv) return true;
     const fl = crfFlow(cv), steps = crfFlowList(fl), ix = v === "" || v == null ? null : Math.max(0, Math.min(steps.length - 1, +v || 0));
@@ -1293,8 +1448,13 @@ function crfAct(a, k, v, b){
     }
     state.crfLink = null; render(); $("#scroller")?.scrollTo({top:0}); return true;
   }
-  else if (a === "crf-all") { state.crfAll = !state.crfAll; state.crfStep = null; state.crfLink = null; state.jxFull = false; render(); return true; }
+  else if (a === "crf-all") { state.crfAll = !state.crfAll; state.crfStep = null; state.crfLink = null; state.jxFull = false; state.crfCenter = state.crfAll; state.crfBoxCenter = state.crfAll; state.crfScroll = 0; state.crfScrollY = 0; state.crfZoomPos = null; render(); return true; }
   else if (a === "crf-full") { state.jxFull = !state.jxFull; state.crfBoxCenter = state.jxFull; render(); return true; }
+  else if (a === "crf-zoom") { const cur = +state.crfZoom || 1, zz = v === "in" ? Math.min(2.5, cur * 1.25) : v === "out" ? Math.max(.45, cur / 1.25) : 1; if (Math.abs(zz - cur) < .001) return true; const b = $("#jt"); if (b) state.crfZoomPos = {x:(b.scrollLeft + b.clientWidth / 2) / cur, y:(b.scrollTop + b.clientHeight / 2) / cur}; state.crfZoom = zz; render(); return true; }
+  else if (a === "crf-mark") { const cv = vidOf(state.crf); if (!cv) return true; const [is, st] = String(v || "").split(":"), i = +is; if (!(i >= 0)) return true; const m = crfMarksRead(cv.id), old = m[i]; if (old === st) delete m[i]; else m[i] = st; crfMarksSave(cv.id, m); crfPdfPreview.c = {}; render(); return true; }
+  else if (a === "crf-pdfmode") { state.crfPdfMode = v === "plan" || v === "steps" ? v : "full"; render(); return true; }
+  else if (a === "crf-fstep") { const cv = vidOf(state.crf); if (!cv) return true; const steps = crfFlowList(crfFlow(cv)), ix = v === "" || v == null ? null : Math.max(0, Math.min(steps.length - 1, +v || 0)); if (ix == null || !steps[ix]) return true; state.crfStage = steps[ix].g.base; state.crfBoxCenter = true; state.crfJump = {base:state.crfStage, i:null}; crfPosSave(cv.id, {stage:state.crfStage}); render(); return true; }
+  else if (a === "crf-jump") { const cv = vidOf(state.crf); if (!cv) return true; const steps = crfFlowList(crfFlow(cv)); if (!steps.some(st => st.g.base === k)) return true; const fi = v !== "" && v != null ? +v : null; state.crfStage = k; state.crfStep = null; state.crfLink = null; state.crfSearch = ""; if (fi != null && !state.crfAll) state.crfOpen.add(fi); state.crfBoxCenter = true; state.crfJump = {base:k, i:fi}; crfPosSave(cv.id, {stage:k, step:null}); render(); return true; }
   else if (a === "crf-fsdone") { state.jxFull = false; state.crfAll = false; render(); requestAnimationFrame(() => { const d = $("#cf-detail"); if (d) scroller().scrollTop += d.getBoundingClientRect().top - 64; }); return true; }
   else if (a === "crf-share") {
     const cv = vidOf(state.crf); if (!cv) return true;
@@ -1312,7 +1472,7 @@ function crfAct(a, k, v, b){
     const rx = document.getElementById("crf-rx")?.checked !== false;
     closeSheet(); const cv = vidOf(state.crf); if (cv) crfToJeu(cv, {chap, rx}); return true;
   }
-  else if (a === "crf-print") { const cv = vidOf(state.crf); if (cv) crfPdfGo(cv); return true; }
+  else if (a === "crf-print") { const cv = vidOf(state.crf); if (cv) crfPdfGo(cv, state.crfPdfMode || "full"); return true; }
   return false;
 }
 

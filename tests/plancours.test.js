@@ -226,12 +226,12 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (await p.locator('.cf-box.lnk-src, .cf-box.lnk-dst').count()) fail('choisir une boîte enlève la mise en évidence du lien');
   const DT2 = await txt();
   if (!/Régler ses prises sur tes jambes/.test(DT2) || !/Pas croisé sur la jambe du dessous/.test(DT2) || !/Knee cut sur la jambe du dessous/.test(DT2) || !/Adversaire sur le dos, la jambe tendue/.test(DT2)) fail('options de l\'étape « sur le dos » : ' + DT2.slice(0, 700));
-  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), tj:(s.match(/\) Tj ET/g) || []).length, curves:(s.match(/ c /g) || []).length, box:/MediaBox \[0 0 595\.28 841\.89\]/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s), leg:/Lien vers une étape déjà placée/.test(s), appx:/Annexe/.test(s), sil:/S'il : /.test(s), ens:/Ensuite : /.test(s), fin:/Aucune réaction ni suite\./.test(s), som:/Sommaire/.test(s), liens:/Liens entre étapes/.test(s), link:(s.match(/\/Subtype \/Link/g) || []).length, dest:(s.match(/\/Dest \[/g) || []).length, badArrow:/p\. \d+ \? p\./.test(s), arrow:/p\. \d+ -> p\./.test(s), num:/1\. Garde assise adverse/.test(s)}; });
+  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), tj:(s.match(/\) Tj ET/g) || []).length, curves:(s.match(/ c /g) || []).length, box:/MediaBox \[0 0 595\.28 841\.89\]/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s), leg:/Lien vers une étape déjà placée/.test(s), appx:/Annexe/.test(s), sil:/S'il : /.test(s), ens:/Ensuite : /.test(s), fin:/Aucune réaction ni suite\./.test(s), som:/Sommaire/.test(s), liens:/Liens entre étapes/.test(s), link:(s.match(/\/Subtype \/Link/g) || []).length, dest:(s.match(/\/Dest \[/g) || []).length, badArrow:/p\. \d+ \? p\./.test(s), arrow:/p\. \d+ -> p\./.test(s), num:/1\. Garde assise adverse/.test(s), outl:/\/Type \/Outlines/.test(s)}; });
   // 2.87 : sommaire + annexe sur deux colonnes + liste des liens = moins de pages qu'une page par étape
   if (DP.bytes < 10000 || DP.pages < 4 || DP.pages > FL.n || DP.tj < FL.n * 2 || DP.curves < FL.n * 4 || !DP.box || !DP.title || !DP.dos || !DP.option) fail('PDF du cours de Dorian : flowchart dessiné + annexe compacte sur deux colonnes ' + JSON.stringify(DP));
   if (!DP.leg || !DP.appx || !DP.sil || !DP.ens) fail('PDF du cours de Dorian : légende et annexe (options, réactions, suites) ' + JSON.stringify(DP));
   if (!DP.som || !DP.liens || !DP.num || !DP.arrow || DP.badArrow) fail('PDF du cours de Dorian : sommaire, liste des liens et flèches lisibles ' + JSON.stringify(DP));
-  if (DP.link < FL.n * 3 || DP.dest < FL.n || DP.link !== DP.dest) fail('PDF : liens cliquables (boîtes, pointillés, sommaire, annexe) ' + JSON.stringify(DP));
+  if (DP.link < FL.n * 3 || DP.dest < DP.link || !DP.outl) fail('PDF : liens cliquables (boîtes, pointillés, sommaire, annexe) et signets ' + JSON.stringify(DP));
   if (DP.note) fail('PDF du cours de Dorian : la fiche « Pourquoi… » ne doit pas être une case ' + JSON.stringify(DP));
   // 2.87 : numéros et couleurs par étape sur les boîtes, pas à pas, partage, position retenue
   const NU = await p.evaluate(() => ({nums:[...document.querySelectorAll('.cf-box .cf-num')].map(x => +x.textContent).sort((a, b) => a - b), rootNum:document.querySelector('.cf-box.root .cf-num')?.textContent, cls:document.querySelector('.cf-box.root')?.className || '', share:crfShareUrl(vidOf('olivarez-outside'), 4), hash:crfHash()}));
@@ -257,26 +257,85 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     return {pages:(s.match(/\/Type \/Page\b/g) || []).length, ellipsis:/\.\.\./.test(s), cut:/Suite du plan/.test(s), som:/Sommaire/.test(s), links:(s.match(/\/Subtype \/Link/g) || []).length};
   });
   if (MP.pages < 4 || !MP.ellipsis || !MP.cut || !MP.som || MP.links < 18) fail('PDF grand plan : plusieurs pages, titre coupé, repères de coupe, sommaire et liens ' + JSON.stringify(MP));
-  // 2.88 : « Tout déplier » ouvre toutes les étapes et toutes leurs branches ; « Plein écran » remplit l'écran
+  // 2.89 : « Tout déplier » déplie le flowchart lui-même : toutes les étapes, options, réactions et suites visibles sans toucher
   const NBR = await p.evaluate(() => vidOf('olivarez-outside').ch.reduce((a, c) => a + (c.next || []).map(crTx).filter(Boolean).length + (c.react || []).map(crTx).filter(x => x && crSplit(x).lui).length, 0));
-  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(400);
-  let AL = await p.evaluate(() => ({steps:document.querySelectorAll('.cf-allstep').length, more:document.querySelectorAll('.cf-more').length, br:document.querySelectorAll('.cf-b').length, btn:document.querySelector('[data-act="crf-all"]')?.innerText || '', map:!!document.getElementById('jt'), detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth}));
-  if (AL.steps !== FL.n || AL.br !== NBR || AL.more !== 0 || !/Tout replier/.test(AL.btn) || !AL.map || AL.detail || AL.sw > 390) fail('tout déplier : ' + JSON.stringify(AL));
-  await shot('2-tout-deplier');
-  await p.click('[data-act="crf-full"]'); await p.waitForTimeout(500);
-  const FS = await p.evaluate(() => { const m = document.querySelector('.cf-map.full'), r = m?.getBoundingClientRect(); return {full:!!m, body:document.body.classList.contains('jt-full'), bar:!!document.querySelector('.cf-fsbar'), foot:!!document.querySelector('.cf-fsfoot'), top:Math.round(r?.top || 0), left:Math.round(r?.left || 0), w:Math.round(r?.width || 0), h:Math.round(r?.height || 0), sw:document.documentElement.scrollWidth}; });
-  if (!FS.full || !FS.body || !FS.bar || !FS.foot || FS.top > 70 || FS.left !== 0 || FS.w !== 390 || FS.h < 600 || FS.sw > 390) fail('plein écran du plan : ' + JSON.stringify(FS));
+  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(700);
+  let AL = await p.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.cf-xbox')], rs = boxes.map(b => b.getBoundingClientRect());
+    const overlap = rs.some((a, i) => rs.some((c, j) => i < j && a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - 2 && c.top < a.bottom - 2));
+    const v = vidOf('olivarez-outside'), f = crfFlow(v), items = crfFlowList(f).reduce((a, x) => a + x.g.items.length, 0);
+    let tree = 0, ext = 0; f.stages.forEach(st => { const kids = (f.children[st.base] || []).filter(k => f.stageMap.has(k)); tree += kids.length; const m = f.edges.get(st.base); if (m) m.forEach((_, b) => { if (f.stageMap.has(b) && !kids.includes(b)) ext++; }); });
+    return {tree, ext, steps:boxes.length, items, f:document.querySelectorAll('.cf-xbox .cf-f').length, more:document.querySelectorAll('.cf-more').length, br:document.querySelectorAll('.cf-xbox .cf-b').length, btn:document.querySelector('[data-act="crf-all"]')?.innerText || '', map:!!document.querySelector('.cf-allmap'), detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth, overlap, vis:rs.every(r => r.width > 200 && r.height > 100), edges:document.querySelectorAll('.cf-allmap .cf-edge').length, extra:document.querySelectorAll('.cf-allmap .cf-edge.extra').length, chips:document.querySelectorAll('.cf-steps .cf-chip').length, allFits:boxes.every(b => { const inner = b.closest('.cf-map-in').getBoundingClientRect(), r = b.getBoundingClientRect(); return r.left >= inner.left - 1 && r.right <= inner.right + 1; })};
+  });
+  if (AL.steps !== FL.n || AL.chips !== FL.n || AL.items !== AL.f || AL.more !== 0 || AL.br !== NBR || !/Tout replier/.test(AL.btn) || !AL.map || AL.detail || AL.sw > 390 || AL.overlap || !AL.vis || AL.edges - AL.extra !== AL.tree || AL.extra !== AL.ext || AL.extra < 1 || !AL.allFits) fail('tout déplier dans le flowchart : ' + JSON.stringify(AL));
+  await shot('2-tout-deplier'); await ov('tout-deplier');
+  // la recherche trouve une étape et y saute
+  await p.fill('#cf-search', 'tibias'); await p.waitForTimeout(350);
+  const SR = await p.evaluate(() => ({n:document.querySelectorAll('#cf-res .cf-resi').length, hidden:document.getElementById('cf-res')?.hidden, first:document.querySelector('#cf-res .cf-resi')?.innerText || ''}));
+  if (!SR.n || SR.hidden || !/Contrôle des tibias/.test(SR.first)) fail('recherche dans le plan : ' + JSON.stringify(SR));
+  await p.locator('#cf-res .cf-resi').first().click(); await p.waitForTimeout(650);
+  const SJ = await p.evaluate(() => ({stage:state.crfStage, q:state.crfSearch, res:document.getElementById('cf-res')?.hidden, hi:!!document.querySelector('.cf-hi'), all:state.crfAll}));
+  if (SJ.stage !== 'Contrôle des tibias' || SJ.q !== '' || !SJ.res || !SJ.hi || !SJ.all) fail('saut vers une étape depuis la recherche : ' + JSON.stringify(SJ));
+  await shot('2-all-recherche'); await ov('recherche');
+  // zoom : boutons + pincement à deux doigts
+  const Z0 = await p.evaluate(() => document.querySelector('.cf-map-in').style.transform);
+  await p.locator('.cf-tools [data-act="crf-zoom"][data-v="in"]').click(); await p.waitForTimeout(400);
+  const Z1 = await p.evaluate(() => ({t:document.querySelector('.cf-map-in').style.transform, pct:document.querySelector('.cf-zoomrow .cf-zp')?.innerText, fit:parseInt(document.querySelector('.cf-map-fit').style.width), inner:document.querySelector('.cf-map-in').offsetWidth}));
+  if (Z0 || Z1.t !== 'scale(1.25)' || Z1.pct !== '125 %' || Z1.fit < Z1.inner) fail('zoom avant : ' + JSON.stringify({Z0, Z1}));
+  await p.locator('.cf-tools [data-act="crf-zoom"][data-v="out"]').click(); await p.locator('.cf-tools [data-act="crf-zoom"][data-v="out"]').click(); await p.waitForTimeout(400);
+  const Z2 = await p.evaluate(() => ({t:document.querySelector('.cf-map-in').style.transform, pct:document.querySelector('.cf-zoomrow .cf-zp')?.innerText}));
+  if (Z2.t !== 'scale(0.8)' || Z2.pct !== '80 %') fail('dézoomer : ' + JSON.stringify(Z2));
+  await p.locator('.cf-tools [data-act="crf-zoom"][data-v="reset"]').click(); await p.waitForTimeout(350);
+  await p.evaluate(() => { const b = document.getElementById('jt'); const t = (x, y, id) => ({clientX:x, clientY:y, identifier:id}); const ev = (type, ts) => { const e = new Event(type, {bubbles:true, cancelable:true}); Object.defineProperty(e, 'touches', {value:ts}); b.dispatchEvent(e); };
+    ev('touchstart', [t(100, 300, 1), t(200, 300, 2)]); ev('touchmove', [t(70, 300, 1), t(230, 300, 2)]); ev('touchend', []); });
+  await p.waitForTimeout(500);
+  const Z3 = await p.evaluate(() => ({z:state.crfZoom, t:document.querySelector('.cf-map-in').style.transform}));
+  if (!(Z3.z > 1.4) || !/scale\(/.test(Z3.t)) fail('pincement pour zoomer : ' + JSON.stringify(Z3));
+  await p.locator('.cf-tools [data-act="crf-zoom"][data-v="reset"]').click(); await p.waitForTimeout(350);
+  // plein écran depuis le plan déplié : Précédent / Suivant, zoom, « Voir les options »
+  await p.click('[data-act="crf-full"]'); await p.waitForTimeout(550);
+  const FS = await p.evaluate(() => { const m = document.querySelector('.cf-map.full'), r = m?.getBoundingClientRect(), cs = m ? getComputedStyle(m) : null; return {full:!!m, all:!!document.querySelector('.cf-allmap.full'), body:document.body.classList.contains('jt-full'), bar:!!document.querySelector('.cf-fsbar'), foot:!!document.querySelector('.cf-fsfoot'), top:Math.round(r?.top || 0), left:Math.round(r?.left || 0), w:Math.round(r?.width || 0), h:Math.round(r?.height || 0), bg:cs?.backgroundColor || '', sw:document.documentElement.scrollWidth, fsf2:document.querySelector('.cf-fsf2')?.innerText || ''}; });
+  if (!FS.full || !FS.all || !FS.body || !FS.bar || !FS.foot || FS.top > 70 || FS.left !== 0 || FS.w !== 390 || FS.h < 600 || FS.sw > 390 || /255, 255, 255/.test(FS.bg) || !/Précédent/.test(FS.fsf2) || !/Suivant/.test(FS.fsf2) || !/100 %/.test(FS.fsf2)) fail('plein écran du plan : ' + JSON.stringify(FS));
   await shot('2-plein-ecran');
-  await p.click('#jt .cf-box[data-k="Adversaire sur le dos"]'); await p.waitForTimeout(350);
-  const F2 = await p.evaluate(() => ({full:!!document.querySelector('.cf-map.full'), sel:document.querySelector('.cf-fsfoot b')?.textContent || '', btn:document.querySelector('.cf-fsfoot [data-act="crf-fsdone"]')?.innerText || ''}));
-  if (!F2.full || F2.sel !== 'Adversaire sur le dos' || !/Voir les options/.test(F2.btn)) fail('choisir une boîte en plein écran : ' + JSON.stringify(F2));
-  await p.click('[data-act="crf-fsdone"]'); await p.waitForTimeout(450);
-  const F3 = await p.evaluate(() => ({full:!!document.querySelector('.cf-map.full'), body:document.body.classList.contains('jt-full'), steps:document.querySelectorAll('.cf-allstep').length, detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth}));
-  if (F3.full || F3.body || F3.steps !== 0 || !F3.detail || F3.sw > 390) fail('quitter le plein écran : ' + JSON.stringify(F3));
-  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(400);
-  if (await p.locator('.cf-allstep').count() !== FL.n || await p.locator('#cf-detail').count() !== 0) fail('tout déplier à nouveau');
-  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(400);
-  if (await p.locator('.cf-allstep').count() !== 0 || await p.locator('#cf-detail').count() !== 1) fail('tout replier');
+  const before = await p.evaluate(() => state.crfStage);
+  await p.locator('.cf-fsf2 [data-act="crf-fstep"]').last().click(); await p.waitForTimeout(450);
+  const F2 = await p.evaluate(() => ({full:!!document.querySelector('.cf-map.full'), sel:document.querySelector('.cf-fsf1 b')?.textContent || '', btn:document.querySelector('.cf-fsf1 [data-act="crf-fsdone"]')?.innerText || '', stage:state.crfStage, sw:document.documentElement.scrollWidth}));
+  if (!F2.full || F2.sel !== F2.stage || F2.stage === before || !/Voir les options/.test(F2.btn) || F2.sw > 390) fail('étape suivante en plein écran : ' + JSON.stringify({before, F2}));
+  await p.locator('.cf-fsf2 [data-act="crf-zoom"][data-v="in"]').click(); await p.waitForTimeout(400);
+  const FZ = await p.evaluate(() => ({z:state.crfZoom, t:document.querySelector('.cf-map-in').style.transform, full:!!document.querySelector('.cf-map.full')}));
+  if (FZ.z !== 1.25 || FZ.t !== 'scale(1.25)' || !FZ.full) fail('zoom en plein écran : ' + JSON.stringify(FZ));
+  await p.locator('.cf-fsf2 [data-act="crf-zoom"][data-v="reset"]').click(); await p.waitForTimeout(350);
+  await p.click('.cf-fsf1 [data-act="crf-fsdone"]'); await p.waitForTimeout(500);
+  const F3 = await p.evaluate(() => ({full:!!document.querySelector('.cf-map.full'), body:document.body.classList.contains('jt-full'), all:state.crfAll, detail:document.querySelector('#cf-detail h2')?.textContent || '', sel:state.crfStage, sw:document.documentElement.scrollWidth}));
+  if (F3.full || F3.body || F3.all || F3.detail !== F3.sel || F3.sw > 390) fail('quitter le plein écran : ' + JSON.stringify(F3));
+  // 2.89 : marque « à revoir » sur une fiche, puis PDF à la carte (aperçu, signets, titre, liens, étapes à revoir)
+  const mkMore = p.locator('#cf-detail .cf-f').first().locator('.cf-more');
+  if (await mkMore.count()) { await mkMore.click(); await p.waitForTimeout(350); }
+  const mk0 = await p.evaluate(() => document.querySelector('#cf-detail .cf-mkb [data-act="crf-mark"][data-v$=":rev"]')?.dataset.v || '');
+  if (!mk0) fail('bouton « à revoir » absent sur une fiche ouverte');
+  else { await p.locator(`#cf-detail .cf-mkb [data-act="crf-mark"][data-v="${mk0}"]`).click(); await p.waitForTimeout(500); }
+  const PM = await p.evaluate(() => ({mark:JSON.parse(localStorage.getItem('kuzushi.crfm') || '{}')['olivarez-outside'] || {}, badge:document.querySelectorAll('#cf-detail .cf-mkbadge.rev').length, prev:document.getElementById('cf-pdfprev')?.textContent || '', stepsBtn:!document.querySelector('[data-act="crf-pdfmode"][data-v="steps"]')?.disabled}));
+  if (Object.keys(PM.mark).length !== 1 || !PM.badge || !/Aperçu : \d+ pages?/.test(PM.prev) || !PM.stepsBtn) fail('marque « à revoir » : ' + JSON.stringify(PM));
+  const PDFM = await p.evaluate(() => { const v = vidOf('olivarez-outside'), o = {}; for (const mode of ['full', 'plan', 'steps']) { const m = {}; const b = crfPdf(v, {mode, meta:m}); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); const ids = new Set([...s.matchAll(/(\d+) 0 obj/g)].map(x => +x[1])); const an = [...s.matchAll(/\/Annots \[([^\]]*)\]/g)].flatMap(x => [...x[1].matchAll(/(\d+) 0 R/g)].map(y => +y[1])); o[mode] = {...m, rev:/\[À revoir\]/.test(s), outlines:(s.match(/\/Type \/Outlines/g) || []).length, titles:(s.match(/\/Title <FEFF/g) || []).length, info:/\/Producer \(Tako\)/.test(s), back:mode === 'full' ? /Plan p\. 1/.test(s) : true, ann:an.length, missing:an.filter(i => !ids.has(i)).length, destMissing:[...s.matchAll(/\/Dest \[(\d+) 0 R/g)].map(x => +x[1]).filter(i => !ids.has(i)).length}; } return o; });
+  if (!PDFM.full.outlines || PDFM.full.titles < FL.n + 2 || !PDFM.full.info || !PDFM.full.back || PDFM.full.missing || PDFM.full.destMissing) fail('PDF : signets, titre, liens vers le plan et liens valides ' + JSON.stringify(PDFM.full));
+  if (!(PDFM.plan.pages < PDFM.full.pages) || PDFM.plan.som || PDFM.plan.annex || PDFM.plan.links) fail('PDF plan seul : ' + JSON.stringify(PDFM.plan));
+  if (!PDFM.full.rev || !PDFM.steps.rev || !(PDFM.steps.pages < PDFM.full.pages) || PDFM.steps.annex < 1) fail('PDF étapes à revoir : ' + JSON.stringify(PDFM.steps));
+  await p.click('[data-act="crf-pdfmode"][data-v="plan"]'); await p.waitForTimeout(500);
+  const PVP = await p.evaluate(() => ({p:state.crfPdfMode, prev:document.getElementById('cf-pdfprev')?.textContent || ''}));
+  if (PVP.p !== 'plan' || !/Aperçu : 1 page/.test(PVP.prev)) fail('aperçu du PDF plan seul : ' + JSON.stringify(PVP));
+  await p.click('[data-act="crf-pdfmode"][data-v="full"]'); await p.waitForTimeout(400);
+  // le plan normal : plein écran avec un fond de page (pas blanc), puis « Tout déplier » / « Tout replier »
+  if (await p.locator('.cf-xbox, .cf-allmap').count()) fail('quitter le plan déplié remet le flowchart normal');
+  if (await p.locator('.cf-box').count() !== FL.n) fail('le flowchart normal a toutes ses boîtes');
+  await p.click('[data-act="crf-full"]'); await p.waitForTimeout(500);
+  const BF = await p.evaluate(() => { const m = document.querySelector('.cf-map.full'), cs = m ? getComputedStyle(m) : null; return {full:!!m, all:!!document.querySelector('.cf-allmap.full'), bg:cs?.backgroundColor || '', top:Math.round(m?.getBoundingClientRect().top || 0), sw:document.documentElement.scrollWidth}; });
+  if (!BF.full || BF.all || /255, 255, 255/.test(BF.bg) || BF.top > 70 || BF.sw > 390) fail('plein écran du plan normal : ' + JSON.stringify(BF));
+  await p.click('.cf-fsbar [data-act="crf-full"]'); await p.waitForTimeout(450);
+  await p.click('.cf-box[data-k="Adversaire sur le dos"]'); await p.waitForTimeout(350);
+  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(600);
+  if (await p.locator('.cf-allmap .cf-xbox').count() !== FL.n) fail('tout déplier à nouveau');
+  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(500);
+  if (await p.locator('.cf-allmap, .cf-xbox').count() || await p.locator('.cf-box').count() !== FL.n) fail('tout replier');
   await ov('ancien-plan');
   // 2.87 : le plan rouvre sur la dernière étape choisie
   await p.click('.back[data-act="crf-close"]'); await p.waitForTimeout(350);
