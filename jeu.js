@@ -615,7 +615,7 @@ function crfFlowList(f){ return f.steps || []; }
 /* La place de chaque étape dans le flowchart : les feuilles sont côte à côte, un parent se centre au-dessus
    de ses suites. Le même calcul sert à l'écran et au PDF. */
 function crfLayout(fl, o = {}){
-  const W = o.w || 164, H = o.h || 96, GX = o.gx || 18, GY = o.gy || 36, PAD = o.pad || 18;
+  const W = o.w || 164, H = o.h || 96, GX = o.gx || 18, GY = o.gy || 36, PAD = o.pad || 18, OFF = PAD * 2;
   const roots = (fl.steps || []).filter(s => !s.parent).map(s => s.g.base);
   const pos = new Map(); let cursor = 0, maxD = 0;
   const place = (base, depth, parent) => {
@@ -628,7 +628,9 @@ function crfLayout(fl, o = {}){
     return x;
   };
   roots.forEach((r, i) => { if (i) cursor += GX * 2; place(r, 0, null); });
-  const width = Math.max(1, cursor - GX) + PAD * 2, height = PAD * 2 + (maxD + 1) * H + maxD * GY;
+  /* Marge à gauche et à droite : les liens hors arbre contournent le plan par ces voies sans toucher les boîtes. */
+  pos.forEach(p => { p.x += OFF; });
+  const width = Math.max(1, cursor - GX) + OFF * 2, height = PAD * 2 + (maxD + 1) * H + maxD * GY;
   const nodes = [...pos.entries()].map(([base, p]) => ({base, ...p, g:fl.stageMap.get(base)}));
   const edges = [];
   pos.forEach((p, base) => {
@@ -641,19 +643,35 @@ function crfLayout(fl, o = {}){
     if (!pos.has(a)) return;
     m.forEach((_, b) => { if (pos.has(b) && !(fl.children[a] || []).includes(b)) extraEdges.push({from:a, to:b}); });
   });
-  return {W, H, GX, GY, PAD, width, height, nodes, edges, extraEdges, pos};
+  return {W, H, GX, GY, PAD, OFF, maxD, width, height, nodes, edges, extraEdges, pos};
 }
-/* Le trajet d'une flèche hors arbre : une courbe douce vers le bas, ou un contour par le côté pour un retour. */
-function crfLinkGeom(a, b, lay){
+/* Le trajet d'une flèche hors arbre : un chemin à angles droits. Il passe par le vide entre deux rangées,
+   et par une voie sur le côté du plan quand les étapes sont loin. Il ne traverse jamais une boîte. */
+function crfLinkGeom(a, b, lay, idx = 0){
   const p = lay.pos.get(a), q = lay.pos.get(b); if (!p || !q) return null;
-  const {W, H, GX, PAD} = lay;
-  if (q.depth > p.depth) {
-    const x1 = p.x + W / 2, y1 = p.y + H, x2 = q.x + W / 2, y2 = q.y, dy = Math.max(18, (y2 - y1) * .45);
-    return {x1, y1, c1x:x1, c1y:y1 + dy, c2x:x2, c2y:y2 - dy, x2, y2};
+  const {W, H, GY, PAD, width, maxD} = lay, OFF = lay.OFF || PAD * 2;
+  const rowTop = d => PAD + d * (H + GY);
+  const corridor = d => rowTop(d) + H + GY / 2;   /* milieu du vide entre la rangée d et la rangée d + 1 */
+  const dp = p.depth, dq = q.depth, dir = q.x >= p.x ? 1 : -1;
+  const sx = p.x + W / 2, tx = q.x + W / 2, k = W * .3, pts = [];
+  const add = (x, y) => { const l = pts[pts.length - 1]; if (!l || Math.abs(l[0] - x) > .01 || Math.abs(l[1] - y) > .01) pts.push([x, y]); };
+  if (dp === dq || Math.abs(dp - dq) === 1) {
+    let c;
+    if (dp === dq) {
+      if (dp > 0) { c = corridor(dp - 1); add(sx + dir * k, p.y); add(sx + dir * k, c); add(tx - dir * k, c); add(tx - dir * k, q.y); }
+      else { c = corridor(0); add(sx + dir * k, p.y + H); add(sx + dir * k, c); add(tx - dir * k, c); add(tx - dir * k, q.y + H); }
+    } else if (dp === dq + 1) {
+      c = corridor(dq); add(sx + dir * k, p.y); add(sx + dir * k, c); add(tx - dir * k, c); add(tx - dir * k, q.y + H);
+    } else {
+      c = corridor(dp); add(sx + dir * k, p.y + H); add(sx + dir * k, c); add(tx - dir * k, c); add(tx - dir * k, q.y);
+    }
+  } else {
+    const lane = dir > 0 ? width - OFF / 2 - (idx % 3) * 6 : OFF / 2 + (idx % 3) * 6;
+    let cs, sy; if (dp < maxD) { cs = corridor(dp); sy = p.y + H; } else { cs = corridor(dp - 1); sy = p.y; }
+    let ct, ty; if (dq > 0) { ct = corridor(dq - 1); ty = q.y; } else { ct = corridor(dq); ty = q.y + H; }
+    add(sx + dir * k, sy); add(sx + dir * k, cs); add(lane, cs); add(lane, ct); add(tx + dir * k, ct); add(tx + dir * k, ty);
   }
-  const right = q.x >= p.x, off = Math.min(GX, PAD - 2);
-  const sx = right ? Math.max(p.x, q.x) + W + off : Math.min(p.x, q.x) - off;
-  return {x1:right ? p.x + W : p.x, y1:p.y + H / 2, c1x:sx, c1y:p.y + H / 2, c2x:sx, c2y:q.y + H / 2, x2:right ? q.x + W : q.x, y2:q.y + H / 2};
+  return pts.length > 1 ? {pts} : null;
 }
 function crfGraph(v){
   const N = new Map(), E = [], branch = [], S = crSitNames(v), seen = new Set();
@@ -732,9 +750,10 @@ function crfPlanView(v){
       </div>` : ""}
     </article>`;
   };
+  const LK = state.crfLink && fl.stageMap.get(state.crfLink.a) && fl.stageMap.get(state.crfLink.b) ? state.crfLink : null;
   const nodes = lay.nodes.map(n => {
-    const g = n.g, isRoot = g.base === fl.root, kids = outN(g.base);
-    return `<button class="cf-box${isRoot ? " root" : ""}${g.base === state.crfStage ? " sel" : ""}" data-act="crf-pick" data-k="${esc(g.base)}" style="left:${n.x}px;top:${n.y}px;width:${lay.W}px;height:${lay.H}px" aria-pressed="${g.base === state.crfStage}">
+    const g = n.g, isRoot = g.base === fl.root, kids = outN(g.base), lk = LK ? (LK.a === g.base ? " lnk-src" : LK.b === g.base ? " lnk-dst" : "") : "";
+    return `<button class="cf-box${isRoot ? " root" : ""}${g.base === state.crfStage ? " sel" : ""}${lk}" data-act="crf-pick" data-k="${esc(g.base)}" style="left:${n.x}px;top:${n.y}px;width:${lay.W}px;height:${lay.H}px" aria-pressed="${g.base === state.crfStage}">
       <span class="cf-box-top"><i class="cf-badge">${isRoot ? "Départ" : (n.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}</span></span>
       <b>${esc(g.base)}</b>
       <span class="cf-box-foot"><span>${kids ? pl(kids, "suite") : "Fin de branche"}</span><i>›</i></span>
@@ -743,9 +762,10 @@ function crfPlanView(v){
   const edges = lay.edges.map(e => {
     const mid = (e.y1 + e.y2) / 2, d = e.multi ? `M${e.x1},${e.y1} V${mid} H${e.x2} V${e.y2 - 3}` : `M${e.x1},${e.y1} V${e.y2 - 3}`;
     return `<path d="${d}" class="cf-edge${e.multi ? " multi" : ""}" marker-end="url(#cf-ah)"/>`;
-  }).join("") + lay.extraEdges.map(e => {
-    const g = crfLinkGeom(e.from, e.to, lay); if (!g) return "";
-    return `<path d="M${g.x1},${g.y1} C${g.c1x},${g.c1y} ${g.c2x},${g.c2y} ${g.x2},${g.y2}" class="cf-edge extra" marker-end="url(#cf-ah)"/>`;
+  }).join("") + lay.extraEdges.map((e, xi) => {
+    const g = crfLinkGeom(e.from, e.to, lay, xi); if (!g) return "";
+    const d = "M" + g.pts.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" L"), on = LK && LK.a === e.from && LK.b === e.to;
+    return `<path d="${d}" class="cf-edge extra${on ? " on" : ""}" marker-end="url(#cf-ah)"/><path d="${d}" class="cf-hit" data-act="crf-link" data-k="${esc(e.from)}" data-v="${esc(e.to)}"/>`;
   }).join("");
   const cases = sel ? sel.cases.map(cs => {
     const multiCase = sel.cases.length > 1;
@@ -760,10 +780,11 @@ function crfPlanView(v){
     <div class="cf-map" id="jt"><div class="cf-map-in" style="width:${lay.width}px;height:${lay.height}px">
       <svg width="${lay.width}" height="${lay.height}" aria-hidden="true"><defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>${edges}</svg>${nodes}
     </div></div>
-    <p class="cf-hint">${lay.extraEdges.length ? "Les pointillés relient une étape déjà placée. " : ""}Glisse pour voir les branches. Touche une boîte pour ouvrir ses options.</p>
+    <p class="cf-hint">${LK ? `Pointillés : de « ${esc(LK.a)} » vers « ${esc(LK.b)} ». ` : ""}${lay.extraEdges.length ? "Les pointillés relient une étape déjà placée : touche-en un pour voir son départ et son arrivée. " : ""}Glisse pour voir les branches. Touche une boîte pour ouvrir ses options.</p>
+    <p class="cf-legend"><span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Suite</span>${lay.extraEdges.length ? `<span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg dash" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Lien vers une étape déjà placée</span>` : ""}</p>
     ${detail}
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque étape reliée devient une situation, chaque fiche ton option (les options d'un même départ restent côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
-    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF est un flowchart dessiné : les mêmes boîtes et les mêmes flèches, avec le nombre d'options et les premières options de chaque étape. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p><button class="btn block sec" data-act="crf-print">Télécharger le PDF</button></section>`;
+    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF est un flowchart dessiné : les mêmes boîtes et les mêmes flèches, avec le nombre d'options et les premières options de chaque étape. Une annexe reprend ensuite toutes les options, réactions et suites de chaque étape. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p><button class="btn block sec" data-act="crf-print">Télécharger le PDF</button></section>`;
   const box = $("#jt");
   if (box) {
     box.addEventListener("scroll", () => { state.crfScroll = box.scrollLeft; }, {passive:true});
@@ -830,7 +851,7 @@ function crfPdf(v){
   const enc = s => { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; };
   const fl = crfFlow(v), steps = crfFlowList(fl), lay = crfLayout(fl, {w:130, h:78, gx:10, gy:22, pad:16});
   const nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
-  const M = 34, BOT = 22, A4P = [595.28, 841.89], A4L = [841.89, 595.28], MIN_SCALE = .8;
+  const M = 34, BOT = 30, A4P = [595.28, 841.89], A4L = [841.89, 595.28], MIN_SCALE = .8;
   const INK = [.12, .14, .2], MUTED = [.42, .45, .52], ACCENT = [.11, .52, .31], BORDER = [.82, .84, .88], WHITE = [1, 1, 1], BADGE = [.9, .96, .92], BADGEINK = [.08, .38, .23], ROOTBADGE = [.08, .32, .21], EDGE = [.55, .6, .66];
   const rgb = c => c.map(x => x.toFixed(3)).join(" ");
   const text = (arr, s, x, y, size, bold, color) => { arr.push(`${rgb(color)} rg BT /${bold ? "F2" : "F1"} ${size.toFixed(2)} Tf 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm (${escPdf(s)}) Tj ET`); };
@@ -850,6 +871,19 @@ function crfPdf(v){
     const k = .5522847498 * r;
     arr.push(`${rgb(fill)} rg`); if (stroke) arr.push(`${rgb(stroke)} RG ${lw} w`);
     arr.push(`${(x + r).toFixed(2)} ${y.toFixed(2)} m ${(x + w - r).toFixed(2)} ${y.toFixed(2)} l ${(x + w - r + k).toFixed(2)} ${y.toFixed(2)} ${(x + w).toFixed(2)} ${(y + r - k).toFixed(2)} ${(x + w).toFixed(2)} ${(y + r).toFixed(2)} c ${(x + w).toFixed(2)} ${(y + h - r).toFixed(2)} l ${(x + w).toFixed(2)} ${(y + h - r + k).toFixed(2)} ${(x + w - r + k).toFixed(2)} ${(y + h).toFixed(2)} ${(x + w - r).toFixed(2)} ${(y + h).toFixed(2)} c ${(x + r).toFixed(2)} ${(y + h).toFixed(2)} l ${(x + r - k).toFixed(2)} ${(y + h).toFixed(2)} ${x.toFixed(2)} ${(y + h - r + k).toFixed(2)} ${x.toFixed(2)} ${(y + h - r).toFixed(2)} c ${x.toFixed(2)} ${(y + r).toFixed(2)} l ${x.toFixed(2)} ${(y + r - k).toFixed(2)} ${(x + r - k).toFixed(2)} ${y.toFixed(2)} ${(x + r).toFixed(2)} ${y.toFixed(2)} c h ${stroke ? "B" : "f"}`);
+  };
+  /* Légende sous le plan : trait plein = suite, trait pointillé = lien vers une étape déjà placée. */
+  const legend = ops => {
+    const y = M + 19.5;
+    ops.push(`${rgb(EDGE)} RG 1.3 w 1 J ${M.toFixed(2)} ${y.toFixed(2)} m ${(M + 18).toFixed(2)} ${y.toFixed(2)} l S`);
+    ops.push(`${rgb(EDGE)} rg ${(M + 16).toFixed(2)} ${(y - 2.4).toFixed(2)} m ${(M + 21).toFixed(2)} ${y.toFixed(2)} l ${(M + 16).toFixed(2)} ${(y + 2.4).toFixed(2)} l f`);
+    text(ops, "Suite", M + 25, y - 2.6, 7.6, false, MUTED);
+    const x = M + 25 + tw("Suite", 7.6, false) + 16;
+    if (lay.extraEdges.length) {
+      ops.push(`${rgb(EDGE)} RG 1.3 w 1 J [3 2.4] 0 d ${x.toFixed(2)} ${y.toFixed(2)} m ${(x + 18).toFixed(2)} ${y.toFixed(2)} l S [] 0 d`);
+      ops.push(`${rgb(EDGE)} rg ${(x + 16).toFixed(2)} ${(y - 2.4).toFixed(2)} m ${(x + 21).toFixed(2)} ${y.toFixed(2)} l ${(x + 16).toFixed(2)} ${(y + 2.4).toFixed(2)} l f`);
+      text(ops, "Lien vers une étape déjà placée", x + 25, y - 2.6, 7.6, false, MUTED);
+    }
   };
   const titleP = lines(v.n || "Plan de cours", 17, true, A4P[0] - 2 * M, 2), titleL = lines(v.n || "Plan de cours", 17, true, A4L[0] - 2 * M, 2);
   const topOf = T => 58 + (T.length - 1) * 20;
@@ -886,8 +920,53 @@ function crfPdf(v){
     for (let r = 0; r < P.rows; r++) for (let c = 0; c < P.cols; c++) { const L = grid.get(r + ":" + c); if (L?.length) pageDefs.push(makePage(L, false)); }
     if (!pageDefs.length) pageDefs = [makePage(lay.nodes, true)];
   }
-  const totalPages = pageDefs.length;
-  const pages = pageDefs.map((pg, idx) => {
+  const mainCount = pageDefs.length;
+  /* L'annexe : une page par étape, avec toutes ses options, ses réactions et ses suites. Une étape trop longue
+     continue sur la page suivante avec « (suite 2) ». */
+  const buildAppendix = (startIdx, total) => {
+    const out = [], bottom = M + BOT + 4, footR = "Tako · plan généré depuis les fiches du cours";
+    steps.forEach((st, si) => {
+      const g = st.g; let part = 0, pg;
+      const newPage = () => {
+        part++;
+        const ops = [], title = g.base + (part > 1 ? ` (suite ${part - 1})` : ""), TL = lines(title, 16, true, W - 2 * M, 2), topY = H - M - 16;
+        ops.push(`1 1 1 rg 0 0 ${W} ${H} re f`);
+        TL.forEach((ln, i) => text(ops, ln, M, topY - i * 19, 16, true, INK));
+        const sub = `Annexe · étape ${si + 1}/${steps.length} · ${pl(g.items.length, "option")} · ${pl(fl.edges.get(g.base)?.size || 0, "suite")} · page ${startIdx + out.length + 1}/${total}`;
+        text(ops, sub, M, topY - 15 - (TL.length - 1) * 19, 8.6, false, MUTED);
+        const ly = topY - 24 - (TL.length - 1) * 19;
+        ops.push(`${rgb(BORDER)} RG .7 w ${M.toFixed(2)} ${ly.toFixed(2)} m ${(W - M).toFixed(2)} ${ly.toFixed(2)} l S`);
+        text(ops, "Annexe · toutes les options, réactions et suites de chaque étape", M, M + 8, 7.4, false, MUTED);
+        text(ops, footR, W - M - tw(footR, 7.4, false), M + 8, 7.4, false, MUTED);
+        out.push(ops);
+        return {ops, y: topY - 38 - (TL.length - 1) * 19};
+      };
+      pg = newPage();
+      const need = h => { if (pg.y - h < bottom) pg = newPage(); };
+      const put = (s, size, bold, color, indent, lh) => {
+        wrap(s, size, bold, W - 2 * M - indent).forEach(ln => { need(lh); text(pg.ops, ln, M + indent, pg.y, size, bold, color); pg.y -= lh; });
+      };
+      g.cases.forEach(cs => {
+        if (g.cases.length > 1) { need(24); put(cs.label, 10.4, true, ACCENT, 0, 13.5); pg.y -= 1; }
+        cs.items.forEach(i => {
+          const c = v.ch[i];
+          need(28);
+          put("- " + c.n, 9.8, true, INK, 2, 12.5);
+          const DS = fl.dests[i] || [];
+          if (DS.length) put("Suite : " + DS.join(" ou "), 8.6, false, MUTED, 14, 11);
+          const R = (c.react || []).map(crTx).filter(Boolean), N = (c.next || []).map(crTx).filter(Boolean);
+          R.forEach(tx => { const z = crSplit(tx); if (z.lui) put("S'il : " + z.lui, 8.8, false, INK, 14, 11.2); put(z.moi ? "Je : " + z.moi : "Ta réponse n'est pas dite dans cette fiche.", 8.8, false, z.moi ? INK : MUTED, 20, 11.2); });
+          N.forEach(tx => put("Ensuite : " + tx, 8.8, false, INK, 14, 11.2));
+          if (!R.length && !N.length) put("Aucune réaction ni suite.", 8.6, false, MUTED, 14, 11);
+          pg.y -= 4;
+        });
+      });
+    });
+    return out;
+  };
+  let appx = buildAppendix(mainCount, 0);
+  const totalPages = mainCount + appx.length;
+  const mainOps = pageDefs.map((pg, idx) => {
     const ops = [];
     ops.push(`1 1 1 rg 0 0 ${W} ${H} re f`);
     const sub = `Plan du cours · ${pl(v.ch.length, "fiche")} · ${pl(steps.length, "étape")} · ${pl(crRxN(v), "réaction")} · ${pl(nN, "enchaînement")}${totalPages > 1 ? ` · page ${idx + 1}/${totalPages}` : ""}`;
@@ -905,12 +984,13 @@ function crfPdf(v){
       const aw = Math.max(2.2, 3.2 * scale), tip = y2 + 1.4 * scale, base = y2 + 7 * scale;
       ops.push(`${rgb(EDGE)} rg ${x2.toFixed(2)} ${tip.toFixed(2)} m ${(x2 - aw).toFixed(2)} ${base.toFixed(2)} l ${(x2 + aw).toFixed(2)} ${base.toFixed(2)} l f`);
     });
-    lay.extraEdges.forEach(e => {
+    lay.extraEdges.forEach((e, xi) => {
       if (!on.has(e.from) || !on.has(e.to)) return;
-      const g = crfLinkGeom(e.from, e.to, lay); if (!g) return;
-      const x1 = X(g.x1), y1 = Y(g.y1), c1x = X(g.c1x), c1y = Y(g.c1y), c2x = X(g.c2x), c2y = Y(g.c2y), x2 = X(g.x2), y2 = Y(g.y2), lw = Math.max(.8, 1.15 * scale);
-      ops.push(`${rgb(EDGE)} RG ${lw.toFixed(2)} w 1 J 1 j [${(3 * scale).toFixed(2)} ${(2.2 * scale).toFixed(2)}] 0 d ${x1.toFixed(2)} ${y1.toFixed(2)} m ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)} c S [] 0 d`);
-      const dx = x2 - c2x, dy = y2 - c2y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, aw = Math.max(2.2, 3 * scale), al = Math.max(5, 7 * scale);
+      const g = crfLinkGeom(e.from, e.to, lay, xi); if (!g) return;
+      const P = g.pts.map(q => [X(q[0]), Y(q[1])]), lw = Math.max(.8, 1.15 * scale);
+      ops.push(`${rgb(EDGE)} RG ${lw.toFixed(2)} w 1 J 1 j [${(3 * scale).toFixed(2)} ${(2.2 * scale).toFixed(2)}] 0 d ${P[0][0].toFixed(2)} ${P[0][1].toFixed(2)} m ` + P.slice(1).map(q => `${q[0].toFixed(2)} ${q[1].toFixed(2)} l`).join(" ") + ` S [] 0 d`);
+      const [ax, ay] = P[P.length - 2], [x2, y2] = P[P.length - 1];
+      const dx = x2 - ax, dy = y2 - ay, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, aw = Math.max(2.2, 3 * scale), al = Math.max(5, 7 * scale);
       const bx = x2 - ux * al, by = y2 - uy * al, px = -uy * aw, py = ux * aw;
       ops.push(`${rgb(EDGE)} rg ${x2.toFixed(2)} ${y2.toFixed(2)} m ${(bx + px).toFixed(2)} ${(by + py).toFixed(2)} l ${(bx - px).toFixed(2)} ${(by - py).toFixed(2)} l f`);
     });
@@ -934,11 +1014,14 @@ function crfPdf(v){
       const foot = kids ? `${kids} suite${kids > 1 ? "s" : ""}` : "Fin de branche";
       text(ops, foot, x + pad, y + pad + 2 * scale, 6.2 * scale, false, isRoot ? WHITE : MUTED);
     });
+    legend(ops);
     const footR = "Tako · plan généré depuis les fiches du cours";
-    text(ops, totalPages > 1 ? `Plan en ${totalPages} pages · liens entre pages non tracés.` : "Chaque boîte est une étape. Les flèches suivent le résultat des actions.", M, M + 8, 7.5, false, MUTED);
+    text(ops, totalPages > 1 ? `Plan en ${totalPages} pages · liens entre pages non tracés · options et réactions : annexe p. ${mainCount + 1} à ${totalPages}.` : "Chaque boîte est une étape. Les flèches suivent le résultat des actions.", M, M + 8, 7.5, false, MUTED);
     text(ops, footR, W - M - tw(footR, 7.5, false), M + 8, 7.5, false, MUTED);
     return ops;
   });
+  appx = buildAppendix(mainCount, totalPages);
+  const pages = [...mainOps, ...appx];
   const objs = [
     `<< /Type /Catalog /Pages 2 0 R >>`, "",
     `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`,
@@ -992,9 +1075,10 @@ function crfSheet(){
     <button class="btn block" style="margin-top:14px" data-act="crf-jeu-go">${I.add}Placer</button>`);
 }
 function crfAct(a, k, v, b){
-  if (a === "crf-open") { const cv = vidOf(k); if (!cv?.ch?.length) return true; state.crf = k; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfStage = undefined; state.crfCenter = true; state.crfScroll = 0; render(); $("#scroller")?.scrollTo({top:0}); return true; }
-  else if (a === "crf-close") { state.crf = null; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; state.crfCenter = false; state.crfScroll = 0; render(); return true; }
-  else if (a === "crf-pick") { state.crfStage = k || null; render(); requestAnimationFrame(() => { const d = k ? $("#cf-detail") : $("#jt"); if (d) scroller().scrollTop += d.getBoundingClientRect().top - 64; }); return true; }
+  if (a === "crf-open") { const cv = vidOf(k); if (!cv?.ch?.length) return true; state.crf = k; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfStage = undefined; state.crfCenter = true; state.crfScroll = 0; state.crfLink = null; render(); $("#scroller")?.scrollTo({top:0}); return true; }
+  else if (a === "crf-close") { state.crf = null; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; state.crfCenter = false; state.crfScroll = 0; state.crfLink = null; render(); return true; }
+  else if (a === "crf-pick") { state.crfStage = k || null; state.crfLink = null; render(); requestAnimationFrame(() => { const d = k ? $("#cf-detail") : $("#jt"); if (d) scroller().scrollTop += d.getBoundingClientRect().top - 64; }); return true; }
+  else if (a === "crf-link") { const cur = state.crfLink; state.crfLink = cur && cur.a === k && cur.b === v ? null : {a:k, b:v}; render(); return true; }
   else if (a === "crf-center") { crfMapCenter(); state.crfScroll = $("#jt")?.scrollLeft || 0; return true; }
   else if (a === "crf-fold") { const O = state.crfOpen ||= new Set(); O.has(k) ? O.delete(k) : O.add(k); render(); return true; }
   else if (a === "crf-go") { state.jxFull = false; go("ecole", "fiche:" + state.crf + ":" + (+v || 0)); return true; }

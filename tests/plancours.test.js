@@ -195,12 +195,40 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     return {n:boxes.length, rootTop:Math.round(root.top), kidsTop:[...new Set(kids.map(r => Math.round(r.top)))], kidsLeft:[...new Set(kids.map(r => Math.round(r.left)))], edges:document.querySelectorAll('.cf-edge').length, extra:document.querySelectorAll('.cf-edge.extra').length, mapW:map.scrollWidth, clientW:map.clientWidth, sw:document.documentElement.scrollWidth};
   });
   if (FC.n !== FL.n || FC.edges !== FL.edgeCount || FC.extra !== FL.extra || FC.kidsTop.length !== 1 || FC.kidsLeft.length !== 4 || FC.kidsTop[0] <= FC.rootTop || FC.mapW <= FC.clientW || FC.sw > 390) fail('flowchart : les 4 passages sont côte à côte sous « sur le dos » ' + JSON.stringify(FC));
+  // 2.86 : les pointillés contournent les boîtes, une légende les explique, et toucher un pointillé montre départ et arrivée
+  const LK = await p.evaluate(() => {
+    const v = vidOf('olivarez-outside'), fl = crfFlow(v), lay = crfLayout(fl);
+    let bad = 0, n = 0;
+    lay.extraEdges.forEach((e, xi) => {
+      const g = crfLinkGeom(e.from, e.to, lay, xi); if (!g) { bad++; return; }
+      if (g.pts.length < 3 || g.pts.some(q => !isFinite(q[0]) || !isFinite(q[1]))) bad++;
+      for (let k = 1; k < g.pts.length; k++) {
+        const [x1, y1] = g.pts[k - 1], [x2, y2] = g.pts[k], m = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 2));
+        for (let t = 0; t <= m; t++) {
+          const x = x1 + (x2 - x1) * t / m, y = y1 + (y2 - y1) * t / m;
+          if (lay.nodes.some(o => (o.base === e.from || o.base === e.to) ? (x > o.x + .5 && x < o.x + lay.W - .5 && y > o.y + .5 && y < o.y + lay.H - .5) : (x >= o.x - 1 && x <= o.x + lay.W + 1 && y >= o.y - 1 && y <= o.y + lay.H + 1))) bad++;
+        }
+      }
+      n++;
+    });
+    return {bad, n, hits:document.querySelectorAll('.cf-hit').length, leg:document.querySelector('.cf-legend')?.innerText || ''};
+  });
+  if (LK.bad || LK.n !== FL.extra) fail('liens hors arbre : contournent les boîtes sans les traverser ' + JSON.stringify(LK));
+  if (LK.hits !== FL.extra) fail('un lien à toucher par pointillé : ' + JSON.stringify(LK));
+  if (!/Suite/.test(LK.leg) || !/Lien vers une étape déjà placée/.test(LK.leg)) fail('légende du plan : ' + LK.leg);
+  await p.evaluate(() => document.querySelector('.cf-hit').dispatchEvent(new MouseEvent('click', {bubbles:true}))); await p.waitForTimeout(350);
+  const TL = await p.evaluate(() => ({src:document.querySelectorAll('.cf-box.lnk-src').length, dst:document.querySelectorAll('.cf-box.lnk-dst').length, on:document.querySelectorAll('.cf-edge.extra.on').length, hint:document.querySelector('.cf-hint')?.innerText || ''}));
+  if (TL.src !== 1 || TL.dst !== 1 || TL.on !== 1 || !/Pointillés : de « .+ » vers « .+ »/.test(TL.hint)) fail('toucher un pointillé montre départ et arrivée : ' + JSON.stringify(TL));
+  await p.evaluate(() => document.querySelector('.cf-hit').dispatchEvent(new MouseEvent('click', {bubbles:true}))); await p.waitForTimeout(300);
+  if (await p.locator('.cf-box.lnk-src').count()) fail('toucher le même pointillé enlève la mise en évidence');
   await p.click('.cf-box[data-k="Adversaire sur le dos"]'); await p.waitForTimeout(350);
   if (await p.locator('.cf-f').count() !== 6) fail('choisir « sur le dos » montre ses 6 options');
+  if (await p.locator('.cf-box.lnk-src, .cf-box.lnk-dst').count()) fail('choisir une boîte enlève la mise en évidence du lien');
   const DT2 = await txt();
   if (!/Régler ses prises sur tes jambes/.test(DT2) || !/Pas croisé sur la jambe du dessous/.test(DT2) || !/Knee cut sur la jambe du dessous/.test(DT2) || !/Adversaire sur le dos, la jambe tendue/.test(DT2)) fail('options de l\'étape « sur le dos » : ' + DT2.slice(0, 700));
-  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), tj:(s.match(/\) Tj ET/g) || []).length, curves:(s.match(/ c /g) || []).length, box:/MediaBox \[0 0 595\.28 841\.89\]/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s)}; });
-  if (DP.bytes < 10000 || DP.pages !== 1 || DP.tj < FL.n * 2 || DP.curves < FL.n * 4 || !DP.box || !DP.title || !DP.dos || !DP.option) fail('PDF du cours de Dorian : flowchart dessiné ' + JSON.stringify(DP));
+  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), tj:(s.match(/\) Tj ET/g) || []).length, curves:(s.match(/ c /g) || []).length, box:/MediaBox \[0 0 595\.28 841\.89\]/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s), leg:/Lien vers une étape déjà placée/.test(s), appx:/Annexe/.test(s), sil:/S'il : /.test(s), ens:/Ensuite : /.test(s), fin:/Aucune réaction ni suite\./.test(s)}; });
+  if (DP.bytes < 10000 || DP.pages !== 1 + FL.n || DP.tj < FL.n * 2 || DP.curves < FL.n * 4 || !DP.box || !DP.title || !DP.dos || !DP.option) fail('PDF du cours de Dorian : flowchart dessiné + une page d\'annexe par étape ' + JSON.stringify(DP));
+  if (!DP.leg || !DP.appx || !DP.sil || !DP.ens) fail('PDF du cours de Dorian : légende et annexe (options, réactions, suites) ' + JSON.stringify(DP));
   if (DP.note) fail('PDF du cours de Dorian : la fiche « Pourquoi… » ne doit pas être une case ' + JSON.stringify(DP));
   const NF = await p.evaluate(() => crfFlow({n:'Test note', ch:[{n:'Pourquoi ceci', pos:'Position note'}, {n:'Action A', pos:'Position action', next:[]}]}).stages.map(g => g.base));
   if (NF.includes('Position note')) fail('une note seule ne doit pas devenir une boîte : ' + JSON.stringify(NF));

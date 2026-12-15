@@ -1800,6 +1800,14 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 .cf-edge{fill:none;stroke:color-mix(in srgb,var(--c) 48%,var(--line2));stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cf-edge.multi{stroke-width:2.2}
 .cf-edge.extra{stroke-dasharray:5 4;opacity:.75}
+.cf-edge.extra.on{opacity:1;stroke-width:3;stroke:var(--c)}
+.cf-hit{fill:none;stroke:transparent;stroke-width:18;stroke-linecap:round;pointer-events:stroke;cursor:pointer}
+.cf-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px 0;font-size:12px;line-height:1.3;color:var(--ink3)}
+.cf-legend span{display:inline-flex;align-items:center;gap:6px}
+.cf-legend svg{width:26px;height:8px;flex:none}
+.cf-leg{fill:none;stroke:color-mix(in srgb,var(--c) 48%,var(--line2));stroke-width:2;stroke-linecap:round}
+.cf-leg.dash{stroke-dasharray:4 3}
+.cf-leg-ah{fill:color-mix(in srgb,var(--c) 55%,var(--line2))}
 .cf-ah{fill:color-mix(in srgb,var(--c) 55%,var(--line2))}
 .cf-box{position:absolute;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:8px 10px 8px 13px;border:1.5px solid var(--line2);border-radius:14px;background:var(--s1);color:var(--ink);text-align:left;font:inherit;box-shadow:0 6px 16px -12px rgba(10,14,30,.35);cursor:pointer;overflow:hidden}
 .cf-box::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:color-mix(in srgb,var(--c) 55%,var(--line2))}
@@ -1807,6 +1815,8 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 .cf-box.root::before{background:rgba(255,255,255,.35)}
 .cf-box.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 8px 20px -12px rgba(10,14,30,.4);border-color:var(--c)}
 .cf-box.root.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 45%,transparent),0 12px 24px -14px color-mix(in srgb,var(--c) 55%,transparent)}
+.cf-box.lnk-src,.cf-box.root.lnk-src{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 46%,transparent),0 8px 18px -12px rgba(10,14,30,.4)}
+.cf-box.lnk-dst,.cf-box.root.lnk-dst{border-color:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 46%,transparent),0 8px 18px -12px rgba(10,14,30,.4)}
 .cf-box-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .cf-badge{font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 14%,var(--bg));color:var(--c-t);white-space:nowrap}
 .cf-box.root .cf-badge{background:rgba(0,0,0,.28);color:#fff}
