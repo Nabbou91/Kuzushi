@@ -48,8 +48,29 @@ function ficheMigrate(a, b){
   if (typeof capTried === "object") { delete capTried[b.id]; delete capRan[b.id]; }
 }
 /* Lecture d'un fichier de fiches : contrôle de forme, rien n'est deviné. Renvoie {course} ou {err}. */
+/* Format « resultats » du dépôt kuzushi-fiches → cours Tako (mêmes rubriques, étapes datées). */
+function resultatVersCours(o){
+  const GLS = ["ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi"], GL1 = ["idee", "pos", "test"];
+  const ch = (Array.isArray(o.ch) ? o.ch : []).map(c => {
+    const g = {t:c.t, n:c.n, ...(c.chap ? {chap:String(c.chap).slice(0, 60)} : {})}, det = [];
+    (Array.isArray(c.l) ? c.l : []).forEach(x => {
+      const r = String(x?.r || "etape"), tx = String(x?.texte || "").trim(); if (!tx) return;
+      if (r === "vu") { if (Number.isFinite(+x.s)) det.push([tx, Math.round(+x.s), "vu"]); return; }
+      if (r === "etape") { det.push([tx, Number.isFinite(+x.s) ? Math.round(+x.s) : (Number.isFinite(+c.t) ? Math.max(0, Math.round(+c.t)) : null)]); return; }
+      if (GL1.includes(r)) { if (!g[r]) g[r] = tx; return; }
+      if (GLS.includes(r)) (g[r] ||= []).push(tx);
+    });
+    g.det = det.filter(d => d[1] != null).sort((a, b) => a[1] - b[1]);
+    return g;
+  }).filter(c => c.n && c.t != null && c.det.length);
+  const termes = (Array.isArray(o.termes) ? o.termes : []).map(x => Array.isArray(x) ? [x[0], x[1]] : x?.terme ? [x.terme, x.fr || x.terme] : null).filter(x => x && x[0] && x[1]);
+  return {kuzushi:"cours", v:1, valide:!!o.valide, ...o, n:o.n || o.titre, ...(termes.length ? {termes} : {}), ch};
+}
 function courseParse(txt){
   let o; try { o = JSON.parse(String(txt).replace(/^﻿/, "").replace(/^```(json)?\s*|\s*```\s*$/g, "")); } catch { return {err:"Ce n'est pas un fichier de fiches lisible (JSON invalide)."}; }
+  /* Les fiches écrites ailleurs (dépôt kuzushi-fiches, IA locale, Ollama) arrivent au format resultats/<id>.json :
+     {n,a,lang,disc,d,termes,ch:[{t,n,chap,l:[{r,texte,ids,cite}]}]}. On les range comme un cours Tako. */
+  if (o && o.kuzushi !== "cours" && Array.isArray(o.ch) && o.ch.some(c => Array.isArray(c?.l))) o = resultatVersCours(o);
   if (o && o.kuzushi !== "cours") return {err:"Ce fichier n'est pas un cours Tako (il manque \"kuzushi\": \"cours\")."};
   const str = (x, n = 300) => typeof x === "string" ? x.trim().slice(0, n) : "", sec = x => Number.isFinite(+x) && +x >= 0 ? Math.round(+x) : null;
   const SRC = x => { x = String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return x.startsWith("vu") ? "vu" : x.startsWith("ded") ? "deduit" : null; };
@@ -95,14 +116,26 @@ function courseAddSheet(){
   /* 2.58 : une seule façon d'analyser un cours : sa vidéo, en fichier, part sur ton GitHub (Whisper écoute, Claude écrit) */
   openSheet(`<h2>Ajouter un cours</h2>
     <h3 class="ca-or" style="margin-top:6px">Vidéo du cours</h3>
-    <p class="small">Choisis le fichier vidéo : il reste sur ton téléphone (lecture hors ligne) et part sur ton GitHub, de préférence en wifi. Là-bas, Whisper écoute tout le cours et Claude écrit les fiches. Une fois l'envoi fini, tu peux fermer l'app.</p>
+    <p class="small">Choisis le fichier vidéo : il reste sur ton téléphone (lecture hors ligne) et part sur ton GitHub, de préférence en wifi. Là-bas, Whisper écoute tout le cours et Claude écrit les fiches (une IA de secours prend le relais si son quota est épuisé). Une fois l'envoi fini, tu peux fermer l'app.</p>
     ${cl ? `<div class="field" style="margin-top:8px"><label for="g-lang">Langue de l'instructeur</label><select class="input" id="g-lang" data-glang="1">${[["en-US", "Anglais"], ["fr-FR", "Français"], ["pt-BR", "Portugais"], ["es-ES", "Espagnol"], ["zh-CN", "Chinois"], ["ja-JP", "Japonais"], ["ru-RU", "Russe"]].map(([v, l]) => `<option value="${v}"${gLang() === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
     <label class="btn block" style="margin-top:8px">${I.upload}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-gfile="1" hidden></label>`
       : `<div class="note g-nocl-note"><b>Claude n'est pas branché sur ce téléphone.</b> C'est lui qui fait les fiches, sur ton dépôt GitHub privé : <button class="linkbtn" data-act="go" data-tab="profil" data-sub="fiches-claude">brancher Claude</button> (ta clé GitHub).</div>`}
     <p class="small g-fst" id="g-fst" role="status" hidden></p>
     <p class="small">Tu n'as qu'un lien (YouTube, Bilibili…) ? GitHub ne peut pas le télécharger : ton téléphone le fait avec <button class="linkbtn" data-act="racc">le raccourci « Pour Tako »</button>.</p>
     <h3 class="ca-or">Fiches partagées par un pote</h3>
-    <label class="btn block line" style="margin-top:8px">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>`);
+    <label class="btn block line" style="margin-top:8px">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>
+    <button class="btn block line" style="margin-top:8px" data-act="c-paste">Coller les fiches d'une IA</button>`);
+}
+/* Une réponse d'IA collée (ou un fichier de fiches) : même contrôle qu'un fichier importé, puis validation avant publication. */
+function coursePasteSheet(){
+  openSheet(`<h2>Coller les fiches d'une IA</h2>
+    <p class="small">Colle ici la réponse de l'IA (un JSON qui commence par « { ») ou un fichier de fiches Tako. Tako reconnaît les deux formats, puis te montre les fiches avant de publier.</p>
+    <textarea id="c-paste" placeholder="Colle la réponse ici" spellcheck="false" style="height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px"></textarea>
+    <button class="btn block" style="margin-top:10px" data-act="c-paste-go">Vérifier ces fiches</button>
+    <p class="small" id="c-paste-msg"></p>`);
+}
+function coursePasteGo(){
+  const err = courseOpen($("#c-paste")?.value || ""), el = $("#c-paste-msg"); if (err && el) el.textContent = err;
 }
 /* Après lecture : un cours déjà validé (partagé par un partenaire) s'ajoute tel quel ; sinon, écran de validation. */
 function courseOpen(txt){

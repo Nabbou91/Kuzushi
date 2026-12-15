@@ -527,6 +527,8 @@ function onClick(e){
     case "fk-go": fkGo(v); break;
     case "fk-step": fkStep(+v); break;
     case "c-add": courseAddSheet(); break;
+    case "c-paste": coursePasteSheet(); break;
+    case "c-paste-go": coursePasteGo(); break;
     case "prog-see": progSheet(); break;
     case "prog-apply": progApply(); break;
     case "prog-undo": progUndo(); break;
@@ -550,6 +552,10 @@ function onClick(e){
     case "ed-del-go": closeSheet(); editDelete(k, +v); break;
     case "g-retry": gState.err = null; gState.wait = null; gState.rn = 0; gRun(); render(); break;
     case "g-abort": gAbort(); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
+    case "gm-prep": gMainPrep(); break;
+    case "gm-copy": gmCopy(); break;
+    case "gm-use": gmUse(); break;
+    case "gm-pub": gmPub(); break;
     case "cl-cfg-save": clCfgSave(); break;
     case "cl-list": clList(); break;
     case "cl-imp": clImport(v); break;
@@ -816,7 +822,7 @@ function onChange(e){
   if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }
   if (t.dataset.glang) { try { localStorage.setItem(GLANG, t.value); } catch {} return; }
   if (t.dataset.gfile) { const f = t.files?.[0]; t.value = ""; if (f) gNewFile(f); return; }
-  if (t.dataset.cfile) { const f = t.files?.[0]; t.value = ""; if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Il faut le fichier envoyé par « Partager les fiches » depuis la page d\'un cours dans Tako.</p>`); }); return; }
+  if (t.dataset.cfile) { const f = t.files?.[0]; t.value = ""; if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Il faut un fichier de fiches Tako (partagé depuis un cours) ou un résultat d'analyse (resultats/&lt;id&gt;.json).</p>`); }); return; }
   if (t.dataset.vfile) { const f = t.files?.[0], id = t.dataset.vfile; t.value = ""; if (f) vSave(id, f); return; }
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }

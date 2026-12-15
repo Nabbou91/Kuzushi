@@ -1,9 +1,25 @@
 # kuzushi-fiches (privé)
 
-Boîte aux lettres entre l'app Kuzushi et Claude Code. L'app envoie la vidéo d'un cours (branche `envoi/<id>`) et dépose `demandes/<id>.json` ; l'action **Écoute** la transcrit avec Whisper et écrit les phrases dans la demande ; l'action **Fiches** fait écrire les fiches par Claude Code avec l'abonnement Claude (secret `CLAUDE_CODE_OAUTH_TOKEN`), les contrôle avec `verifie.js`, et les dépose dans `resultats/<id>.json`, que l'app récupère.
+Boîte aux lettres entre l'app Kuzushi et l'IA qui écrit les fiches. L'app envoie la vidéo d'un cours (branche `envoi/<id>`) et dépose `demandes/<id>.json` ; l'action **Écoute** la transcrit avec Whisper et écrit les phrases dans la demande ; l'action **Fiches** fait écrire les fiches par Claude Code avec l'abonnement Claude (secret `CLAUDE_CODE_OAUTH_TOKEN`), les contrôle avec `verifie.js`, et les dépose dans `resultats/<id>.json`, que l'app récupère.
+
+## Quand le quota de Claude est épuisé
+
+L'action **Fiches** ne s'arrête plus sur un échec de Claude : `gemini.js` prend le relais pour les demandes qui n'ont pas encore de fiches valides. Gemini reçoit les mêmes règles (`CLAUDE.md`, `comprendre.md`, `lexique.md`, `carte.md`) et la même demande, écrit `resultats/<id>.json`, puis `verifie.js` contrôle et Gemini corrige les problèmes signalés (jusqu'à trois passages). Claude reste prioritaire : si ses fiches sont valides, Gemini ne les touche pas.
+
+Pour l'activer, ajouter le secret **`GEMINI_API_KEY`** (clé gratuite sur [AI Studio](https://aistudio.google.com/apikey)). Sans ce secret, seules les fiches de Claude sont produites, comme avant. La variable de dépôt `GEMINI_MODEL` permet de choisir le modèle (par défaut `gemini-2.5-flash`, ou plusieurs modèles séparés par des virgules).
 
 Privé : les transcriptions de cours ne doivent pas être publiques.
 
-## Installation (copie de secours)
+## Fiches faites chez soi (sans quota, sans GitHub)
 
-Ce dossier est le contenu du dépôt privé `kuzushi-fiches`. Les fichiers `fiches.yml` et `ecoute.yml` vont dans `.github/workflows/` de ce dépôt (ici il est rangé à part pour ne pas tourner dans le dépôt public de l'app). Les dossiers `demandes/` et `resultats/` doivent exister. `CLAUDE.md`, `comprendre.md`, `carte.md`, `lexique.md` et `verifie.js` vont à la racine du dépôt (`carte.md` et `lexique.md` sont générés depuis `lexique.js` de l'app).
+Le transcript de Whisper est déjà dans `demandes/<id>.json`. `local.js` permet de tout faire de son côté :
+
+- `node local.js texte <id>` → `exports/<id>-transcription.txt` : le cours horodaté, lisible.
+- `node local.js prompt <id>` → `prompts/<id>.md` : tout le nécessaire (règles, lexique entendu, demande) à coller dans n'importe quelle IA, même gratuite. `--chunks` le découpe pour une IA à petit contexte.
+- `node local.js ollama <id> [modele]` → écrit les fiches avec **Ollama** sur l'ordinateur (aucune clé, aucun réseau), puis lance `verifie.js`.
+- `node local.js fusion <id>` → réunit les réponses `resultats/<id>-01.json`, `-02`… écrites à la main ou par une autre IA.
+- `node local.js check <id>` → `node verifie.js <id>`.
+- `node local.js export <id>` → `exports/kuzushi-cours-<id>.json`, le fichier à ouvrir dans Tako : **École → Ajouter un cours → Importer un fichier de fiches** (AirDrop, mail, Fichiers). Le cours s'ajoute directement, sans passer par GitHub.
+
+`prompts/` et `exports/` contiennent le cours : ils sont dans `.gitignore`. Sur un téléphone, un modèle local d'une heure de cours n'est pas réaliste : on génère sur l'ordinateur (ou avec une IA en ligne par copier-coller), puis on envoie le fichier exporté au téléphone. Le secours Gemini ci-dessous reste la solution automatique quand Claude est à court de quota.
+

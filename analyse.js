@@ -95,7 +95,10 @@ function gAssemble(J){
     const det = [], retire = [], seen = new Set(), dup = t => { const k = gWords(t).join(" ") || t; if (seen.has(k)) return true; seen.add(k); return false; };
     gArr(f.det).forEach(d => { const tx = String(d?.texte || "").trim().slice(0, 300); if (!tx || dup(tx)) return;
       if (d.source === "vu") { const s = Number.isFinite(+d.seconde) ? Math.round(+d.seconde) : null;
-        if (s == null || s < Math.max(0, ea - 5) || s > Math.min(eb + 5, dur ? dur + 2 : 1e9)) retire.push([tx, s, "seconde hors de la vidéo"]); else { det.push([tx, s, "vu"]); items.push({fi, s, texte:tx}); } return; }
+        if (s == null) retire.push([tx, null, "seconde manquante"]);
+        else if (Array.isArray(J.vu) && !J.vu.some(v => Number.isFinite(+v?.s) && Math.abs(+v.s - s) <= 5)) retire.push([tx, s, "aucune note visuelle à cette seconde"]);
+        else if (s < Math.max(0, ea - 5) || s > Math.min(eb + 5, dur ? dur + 2 : 1e9)) retire.push([tx, s, "seconde hors de la vidéo"]);
+        else { det.push([tx, s, "vu"]); items.push({fi, s, texte:tx}); } return; }
       const c = gCite(d, T); if (!c) { retire.push([tx, null, "ne reprend aucune phrase dite"]); return; }
       /* 2.56 : une ligne retenue par une seule des deux extractions reste (elle cite des phrases dites et en reprend les mots) :
          la jeter faisait perdre des consignes justes */
@@ -122,7 +125,7 @@ function gHolesC(J, ch){ const C = gCitable(J), dur = J.dur || Math.max(0, ...C.
   return H; }
 /* ---------- La boucle : envoi, attente de GitHub, contrôle, publication ---------- */
 async function gRun(){
-  if (gState.busy || !gJob()) return; gState.busy = true; gState.err = null; gState.code = null; gState.wait = null; clearTimeout(gState.rt);
+  if (gState.busy || !gJob()) return; gState.busy = true; gState.halt = false; gState.err = null; gState.code = null; gState.wait = null; clearTimeout(gState.rt);
   try { const J = gJob(); J.req ||= {}; J.t0 ||= Date.now(); gSave(J); await gGh(); }
   catch (e) {
     if (GTRANS.has(e.code) && gState.rn < 8) { gState.rn++; const ms = gDelay(gState.rn); gState.wait = {msg:e.message, at:Date.now() + ms, off:navigator.onLine === false}; gState.code = e.code; gState.rt = setTimeout(gResume, ms); }
@@ -136,10 +139,11 @@ async function gPublish(){
   let id = J.reid || J.fid || J.draft.id;
   if (side) { id = J.reid + "-r" + Date.now().toString(36).slice(-5); (P().valias ||= {})[id] = J.reid; persist(); }
   const n = k => J.draft.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
-  const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:"claude", ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
-  const c = {...J.draft, id, by:"claude", jid:J.req.cl.jid, raw:true, rel, src:"file", ...(J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper",
+  const par = J.byMain ? "main" : "claude";
+  const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:par, ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
+  const c = {...J.draft, id, by:par, jid:J.req.cl.jid, raw:true, rel, src:"file", ...(J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper" + (J.byMain ? ", fiches faites à la main" : ""),
     ...(side ? {n:`${J.draft.n || old.n} (nouvelle analyse)`.slice(0, 120), side:J.reid} : old ? {was:[...(old.was || []), old.jid].filter(Boolean)} : {})};
-  await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
+  await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:Array.isArray(J.vu) ? J.vu : []}, at:today()}, "raw").catch(() => {});
   gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
   gSave(null); courseSave(c, side ? undefined : old || VIDEOS.find(v => v.id === c.id)); ghIllus(c).finally(() => typeof bibSweep === "function" && bibSweep());
   if (state.tab === "ecole" && state.sub === "analyse") go("ecole", "video:" + c.id);
@@ -185,14 +189,14 @@ async function gClaudeStep(){
   let t = null; try { t = await ghApi(`contents/resultats/${q.jid}.json`, {raw:true, ok404:true}); } catch (e) { if (e.code === "ghkey") throw e; return; }
   if (t != null) { const o = gJson(t), c = o && !o.erreur && gFrom3(o);
     if (!c) return gNoCl(J, o?.erreur || "réponse de Claude illisible");
-    J = gJob(); J.fa = {0:c}; J.fb = {}; J.eN = 1; J.byCl = 1; J.req.cl = {...J.req.cl, st:"done", at:Date.now()}; gSave(J); return; }
+    J = gJob(); if (!J) return; J.fa = {0:c}; J.fb = {}; J.eN = 1; J.byCl = 1; J.req.cl = {...J.req.cl, st:"done", at:Date.now()}; gSave(J); return; }
   /* Pas encore là : l'action tourne-t-elle, a-t-elle échoué ? (toutes les 2 min) */
   if (Date.now() - (q.runChk || q.at) > 4 * wait) {
     let runs = null; try { runs = await ghApi("actions/runs?per_page=20"); } catch (e) { if (e.code === "ghkey") throw e; }
     const mine = (runs?.workflow_runs || []).filter(r => (String(r.head_commit?.message || "").includes(q.jid) || String(r.display_title || "").includes(q.jid)) && !(Date.parse(r.created_at || "") < q.at - 120000));
     /* 2.57 : deux actions par demande (Écoute et Fiches) : une seule en échec suffit à le dire */
     const run = mine.find(r => r.status === "completed" && !["success", "skipped", "neutral"].includes(r.conclusion)) || mine.find(r => r.status !== "completed") || mine[0];
-    J = gJob(); J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
+    J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
     if (run?.status === "completed" && run.conclusion !== "success" && Date.now() - Date.parse(run.updated_at || 0) > 60000) return gNoCl(J, `l'action GitHub a échoué (${run.conclusion})`);
   }
   if (Date.now() - q.at > 180 * 60e3) return gNoCl(gJob(), "pas de réponse de Claude en 3 h");
@@ -238,14 +242,15 @@ async function gGhAgain(){
 }
 async function gGh(){
   for (;;) {
-    let J = gJob(); if (!J) return;
+    let J = gJob(); if (!J || gState.halt) return;
     if (!clOn()) throw new GemErr("Claude n'est pas branché sur ce téléphone (la clé GitHub manque, par exemple après une réinstallation). Branche-le dans Profil › Claude pour les fiches, puis touche « Réessayer ».", "clnone");
     if (J.clStop) throw new GemErr(`Claude n'a pas pu faire les fiches (${J.clErr || "raison inconnue"}).`, "clfail");
     if (!J.up?.done) { await gGhSend(); continue; }
     if (J.req.cl?.st === "send") { await gGhAgain(); continue; }
-    if (!J.byCl) { await gClaudeStep(); J = gJob(); if (J.byCl || J.clStop) continue; gSay(""); await gWaitMs(3000); continue; }
+    if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop) continue; gSay(""); await gWaitMs(3000); continue; }
     if (!J.tr) { /* les phrases entendues par Whisper, écrites dans la demande sur GitHub */
       const D = gJson(await ghApi(`contents/demandes/${J.req.cl.jid}.json`, {raw:true, to:120000}) || "");
+      if (!gJob() || gState.halt) return;
       if (!D?.lignes?.length) { gNoCl(J, "les phrases de l'écoute sont introuvables sur GitHub"); continue; }
       const tr = D.lignes.filter(x => x?.id && Number.isFinite(+x.s) && String(x.dit || "").trim()).map(x => ({id:x.id, s:+x.s, dit:String(x.dit), fr:String(x.fr || ""), ens:true, st:"ok"}));
       gSave({...gJob(), tr, dur:D.duree || null, trN:{ok:tr.length, all:tr.length}}); continue; }
@@ -392,11 +397,262 @@ function renderAnalyse(){
       <div class="ga-bar${S.some(x => x.s === "run") && !gState.err ? " live" : ""}"><i style="transform:scaleX(${gState.err ? 0 : gPct(J)})"></i></div>
       <ol class="ga-steps">${S.map(x => `<li class="${x.s}"><span class="ga-ic">${ic[x.s]}</span><span>${esc(x.n)}${x.up ? `<small>${upTxt(x.up)}</small><span class="ga-up"><i style="width:${(x.up.off / x.up.size * 100).toFixed(1)}%"></i></span>` : x.s === "run" && x.since ? `<small>${x.note ? esc(x.note) + " · " : ""}depuis <b data-since="${x.since}">${gAgo(x.since)}</b></small>` : x.s === "err" && x.why ? `<small>${esc(x.why)}</small>` : ""}</span></li>`).join("")}</ol>
       ${gState.wait && !gState.err ? `<p class="small ga-wait">${esc(gState.wait.msg)} Rien n'est perdu : l'analyse reprend toute seule <b>${gWaitTxt()}</b>.</p><button class="btn block sec" data-act="g-retry">Reprendre maintenant</button>` : ""}
-      ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p>${code === "clfail" ? btn("", "g-clretry", "Redemander à Claude") : btn("", "g-retry", "Réessayer")}${code === "clnone" ? btn(" sec", "go", "Brancher Claude", ' data-tab="profil" data-sub="fiches-claude"') : /^gh/.test(code) ? btn(" sec", "go", "Vérifier la clé GitHub", ' data-tab="profil" data-sub="fiches-claude"') : ""}`
+      ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p>${code === "clfail" ? btn("", "g-clretry", "Redemander à Claude") : btn("", "g-retry", "Réessayer")}${code === "clfail" && J.up?.done ? btn(" sec", "gm-prep", "Faire les fiches sur mon téléphone") : ""}${code === "clnone" ? btn(" sec", "go", "Brancher Claude", ' data-tab="profil" data-sub="fiches-claude"') : /^gh/.test(code) ? btn(" sec", "go", "Vérifier la clé GitHub", ' data-tab="profil" data-sub="fiches-claude"') : ""}`
         : `<p class="small ga-last">${gGhLast(J)}</p>`}
       <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
     ${gQueue().length ? `<section class="sec"><h2>À suivre</h2><div class="list ga-q">${gQueue().map((x, i) => `<div class="li"><span class="ic">${I.play}</span><span><b>${esc(gQLabel(x))}</b><span>${i === 0 ? "juste après" : `dans ${i + 1}`}</span></span><button class="linkbtn" data-act="g-q-del" data-v="${i}" aria-label="Retirer de la file">Retirer</button></div>`).join("")}</div></section>` : ""}
-    <p class="small">La vidéo part sur ton dépôt GitHub privé. Là-bas, Whisper écoute tout le cours (une dizaine de minutes pour une heure), puis Claude écrit les fiches en citant ce que dit l'instructeur, et se relit. L'app recontrôle chaque ligne : elle doit citer une phrase vraiment dite. Une fois la vidéo envoyée, tu peux fermer l'app : tout continue sur GitHub, et les fiches arrivent à la prochaine ouverture.</p>`;
+    ${J.up?.done && J.req?.cl?.jid && !J.draft && !J.byCl ? `<section class="sec gm-main"><h2>Faire les fiches sur le téléphone</h2>
+      <p class="small">Claude reste le plus rapide quand il a du quota. Sinon, Tako prépare tout le texte du cours (règles, informations, vocabulaire du JJB gi et no-gi, notes visuelles, phrases de Whisper) : copie-le dans l'IA de ton téléphone (Claude, ChatGPT…), puis colle sa réponse ici. Tako contrôle chaque ligne et publie.</p>
+      <button class="btn block sec" data-act="gm-prep">Préparer le texte pour l'IA</button></section>` : ""}
+    <p class="small">La vidéo part sur ton dépôt GitHub privé. Là-bas, Whisper écoute tout le cours (une dizaine de minutes pour une heure), puis Claude écrit les fiches en citant ce que dit l'instructeur, et se relit (une IA de secours prend le relais si son quota est épuisé). L'app recontrôle chaque ligne : elle doit citer une phrase vraiment dite. Une fois la vidéo envoyée, tu peux fermer l'app : tout continue sur GitHub, et les fiches arrivent à la prochaine ouverture.</p>`;
+}
+/* ============================== LES FICHES Faites SUR LE TÉLÉPHONE ==============================
+   Quand Claude n'a plus de quota (ou qu'on préfère une autre IA), Tako prépare ici tout le texte du cours : les règles,
+   le vocabulaire du lexique entendu dans le cours (gi et no-gi) et les phrases de Whisper. On le colle dans l'IA de son
+   téléphone (Claude, ChatGPT…), puis on colle sa réponse : l'app recontrôle chaque ligne (« la parole fait foi ») et publie. */
+const GMAIN_REGLE = `Tu es un excellent professeur de grappling (JJB gi et no-gi, lutte) et tu écris les fiches de révision de l'app Tako.
+Tu écris toutes les fiches en français (tutoiement, phrases courtes et claires), sauf les noms de techniques et de positions, qui restent en anglais.
+Tu réponds UNIQUEMENT par un objet JSON valide : aucun commentaire, aucune balise Markdown, aucun texte avant ou après.
+
+=== LA RÈGLE D'OR : LA PAROLE FAIT FOI ===
+Chaque ligne de fiche reprend une ou plusieurs phrases du cours et cite leurs identifiants dans "ids" (exemple : "L12 L13").
+Reformule clairement, à l'impératif pour un geste, en gardant les mots des phrases citées. N'ajoute RIEN : aucun détail,
+aucune connaissance de JJB qui ne soit pas dans les phrases citées. Si une phrase est douteuse, ne l'utilise pas.
+Chaque ligne porte aussi "cite" : les mots EXACTS de l'instructeur, recopiés en anglais depuis "dit" (au moins 3 mots,
+sans rien changer), qui disent ce que dit ta ligne. C'est la preuve : Tako vérifie que "cite" est dans les phrases citées.
+
+=== LES RÔLES ===
+On écrit du point de vue de celui qui fait la technique. « je », « tu », « you », « on » = celui qui fait.
+« il », « he », « him », « my partner », « the opponent » = le partenaire. Dessus/dessous, passeur/joueur de garde :
+ne jamais inverser les rôles. Si on ne sait pas qui fait quoi, on n'écrit pas la ligne.
+
+=== LES CÔTÉS ===
+Gauche et droite exactement comme il les dit. Near/far = le côté du partenaire le plus proche ou le plus éloigné.
+Inside/outside = entre ses bras ou ses jambes, ou à l'extérieur. Garde le possessif exact (« sa jambe droite » n'est pas
+« ma jambe droite »). Ne corrige jamais un côté et ne le déduis pas de l'image.
+
+=== CE QUI EST UN ENSEIGNEMENT ===
+À garder : les gestes (mains, pieds, genoux, hanches, tête), leur ordre, leur direction, le timing, la pression ; les principes ;
+les raisons (« parce que », « so that », « because ») ; les erreurs (« ne fais pas », « don't », « a common mistake ») ; les
+réactions du partenaire (« s'il… », « if he… ») ; les suites (« de là », « then I can »).
+À jeter : l'introduction, la publicité, les remerciements, les anecdotes, les hésitations et reprises, une démonstration ratée,
+ce que fait le partenaire pour aider, les généralités (« c'est une super technique »).
+Un « don't » n'est pas une étape : il va en "err" (ou "ctrl"), jamais en "etape" inversée.
+Une question n'est pas une affirmation : seule la réponse est l'enseignement.
+
+=== CHOISIR LA RUBRIQUE (r) ===
+"etape" = un geste, dans l'ordre (au moins une par fiche). "idee" = le but, en une phrase (une seule par fiche).
+"pos" = la position de départ (une seule par fiche). "grip" = prises et contrôles (collar tie, underhook…).
+"appui" = pieds, appuis, déplacements. "ctrl" = ce sur quoi il insiste (« le plus important », « always »).
+"err" = une erreur à éviter. "react" = « S'il <ce qu'il fait> : <ce que tu fais> ». "next" = où l'on va ensuite.
+"instr" = un autre conseil. "pourquoi" = la raison qu'il donne. "test" = un point à tenter au sparring (une seule par fiche).
+Une phrase qui contient un geste et sa raison peut donner deux lignes, chacune citant la même phrase.
+
+=== CE QUI EST VU À L'IMAGE (notes visuelles) ===
+Quand des notes visuelles sont fournies plus bas, tu peux ajouter une ligne "vu" pour un détail utile montré à l'image : reprends
+une de ces notes sans rien inventer, avec "ids":"" et "s" égal à sa seconde. N'écris aucune ligne "vu" si aucune note visuelle n'est fournie.
+
+=== LES NOMS DE TECHNIQUES (gi et no-gi) ===
+Les noms de techniques et de positions ne se traduisent pas : « headquarters », jamais « quartier général » ; « weave »,
+jamais « tissage » ; « leg drag », « knee cut », « toreando », « smash pass », « body lock ». Ils s'écrivent comme dans le
+vocabulaire du cours donné plus bas (colonne « écrire »). Un terme absent qui sonne comme un nom de technique reste en anglais.
+Pour une action traduite, garde l'anglais entre parenthèses : « enjamber (step over) ».
+Le gi permet les prises au col, aux manches et au revers ; le no-gi utilise underhooks, collar ties, poignets et le corps.
+Garde cette différence quand l'instructeur la dit, sans jamais l'ajouter de toi-même.
+
+=== UNE BONNE FICHE ===
+Une fiche = une technique, une situation ou une idée enseignée d'un bloc. "t" = la seconde de début de la fiche.
+Noms courts, tous différents. "chap" regroupe les fiches d'un même chapitre.
+Une fiche doit permettre de refaire la technique sans revoir la vidéo : reprends tous les détails dits, un par ligne, dans
+l'ordre d'exécution. Ne résume pas, ne fusionne pas deux consignes.
+Fais TOUT le cours, du début à la fin (en général 20 à 40 fiches pour une heure). Chaque passage de 5 minutes où l'instructeur
+enseigne doit avoir au moins une fiche qui cite ses phrases.
+
+=== LE FORMAT EXACT ===
+{"n":"titre du cours","a":"instructeur","lang":"langue parlée","disc":"no-gi","d":"ce que le cours apprend, en une ou deux phrases",
+ "termes":[{"terme":"knee cut","fr":"passage en coupe du genou"}],
+ "ch":[{"t":125,"n":"nom de la fiche","chap":"chapitre","l":[
+   {"r":"idee","texte":"objectif, en une phrase","ids":"L12","cite":"mots exacts de L12"},
+   {"r":"pos","texte":"position de départ","ids":"L12","cite":"mots exacts de L12"},
+   {"r":"etape","texte":"une étape","ids":"L13 L14","cite":"mots exacts de L13 ou L14"},
+   {"r":"grip","texte":"…","ids":"L15","cite":"mots exacts de L15"},
+   {"r":"err","texte":"…","ids":"L20","cite":"mots exacts de L20"},
+   {"r":"vu","texte":"détail montré sans être dit","ids":"","s":131}]}]}
+"l" ne contient que des lignes de fiche ; chaque ligne a "r", "texte", "ids" et "cite".
+Exception : une ligne "vu" a "ids":"" et "s" (sa seconde), sans "cite" ; elle n'apparaît que si des notes visuelles sont fournies.
+"termes" : seulement les termes que l'instructeur emploie vraiment dans ce cours.
+
+=== EXEMPLE DE FORME (ne recopie pas ces phrases) ===
+Phrase L12 [1:20] : "Grab the pants low, near the ankle."
+Lignes possibles :
+{"r":"idee","texte":"Tenir le pantalon bas, près de la cheville","ids":"L12","cite":"Grab the pants low"}
+{"r":"etape","texte":"Saisis le pantalon en bas, près de la cheville","ids":"L12","cite":"near the ankle"}
+Ici "idee" donne le but et "etape" le geste : deux lignes qui citent la même phrase, chacune avec un morceau exact de la phrase.
+
+=== SI LE COURS EST LONG (RÉPONSE EN PLUSIEURS MORCEAUX) ===
+Réponds par un seul objet JSON si tout le cours tient dans ta réponse. S'il est long (plus de 300 phrases) ou si tu risques d'être coupé,
+fais-le en 2 à 4 morceaux : chaque morceau est un objet JSON valide, dans un message séparé (ou l'un après l'autre).
+- Morceau 1 : {"partie":1,"total":N,"n":"titre du cours","a":"instructeur","lang":"langue","disc":"no-gi","d":"ce que le cours apprend","termes":[...],"ch":[...]}
+- Morceaux suivants : {"partie":2,"total":N,"ch":[...]} (répète "termes" s'il y en a d'autres).
+Chaque fiche n'apparaît qu'une fois, dans l'ordre du cours. Ne coupe jamais un objet JSON au milieu. Fais des lignes courtes et concises.
+Si on te dit « suite », envoie le morceau suivant.
+
+=== AVANT DE RÉPONDRE ===
+Relis chaque ligne contre ses phrases citées : le sens, le côté, le rôle, la négation. Corrige ou retire.
+Puis réponds par le JSON seul, en français.`;
+
+let gMan = null;
+const gLangFr = c => { const l = String(c || "").toLowerCase().slice(0, 2), M = {fr:"français", en:"anglais", es:"espagnol", pt:"portugais", it:"italien", de:"allemand", ja:"japonais", ko:"coréen", zh:"chinois", ru:"russe", ar:"arabe", nl:"néerlandais", pl:"polonais", tr:"turc"}; return M[l] || ""; };
+/* Toutes les réponses JSON collées, séparées ou non par du texte ou des balises Markdown (une ou plusieurs parties). */
+const gJsonAll = t => {
+  const s = String(t || ""), out = [], Q = '"', B = String.fromCharCode(92);
+  let i = 0;
+  while (i < s.length) {
+    const a = s.indexOf("{", i); if (a < 0) break;
+    let d = 0, q = false, esc = false, b = -1;
+    for (let k = a; k < s.length; k++) {
+      const c = s[k];
+      if (q) { if (esc) esc = false; else if (c === B) esc = true; else if (c === Q) q = false; }
+      else if (c === Q) q = true; else if (c === "{") d++; else if (c === "}") { d--; if (d === 0) { b = k; break; } }
+    }
+    if (b < 0) { out.push({_err:"coupe"}); break; }
+    let o = null; try { o = JSON.parse(s.slice(a, b + 1)); } catch {}
+    out.push(o && typeof o === "object" ? o : {_err:"illisible"});
+    i = b + 1;
+  }
+  return out;
+};
+/* Réunit les morceaux d'une même réponse (en-tête du premier, fiches et termes de tous, sans doublon de terme). */
+function gMainFuse(list){
+  const L = list.filter(o => o && typeof o === "object"); if (!L.length) return {};
+  if (L.length === 1) return L[0];
+  const o = {};
+  ["n", "a", "lang", "disc", "d"].forEach(k => { const z = L.find(x => x[k] != null && x[k] !== ""); if (z) o[k] = z[k]; });
+  const tm = new Map();
+  L.forEach(x => (Array.isArray(x.termes) ? x.termes : []).forEach(t => {
+    const k = String(t?.terme ?? (Array.isArray(t) ? t[0] : t) ?? "").toLowerCase();
+    if (k && !tm.has(k)) tm.set(k, t); }));
+  if (tm.size) o.termes = [...tm.values()];
+  o.ch = L.flatMap(x => Array.isArray(x.ch) ? x.ch : []);
+  return o;
+}
+function gMainPrompt(D, tr){
+  const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  const lex = (Array.isArray(D?.lexique) ? D.lexique : []).filter(x => x && x.terme).map(x =>
+    `- ${x.terme}${x.ecrire && x.ecrire !== x.terme ? ` → écrire « ${x.ecrire} »` : ""}${x.sens ? ` : ${x.sens}` : ""}${x.rubrique ? ` (${x.rubrique})` : ""}${x.aussi ? ` [aussi : ${x.aussi}]` : ""}`);
+  const lignes = tr.map(x => `${x.id} [${mm(x.s)}] ${x.dit}${x.fr ? `\n   (traduction) ${x.fr}` : ""}`).join("\n");
+  const carnet = (Array.isArray(D?.carnet) ? D.carnet : []).map(x => `- ${x}`).join("\n");
+  const dur = Number.isFinite(+D?.duree) && +D.duree > 0 ? Math.round(+D.duree) : null;
+  const lf = gLangFr(D?.langue);
+  const vu = (Array.isArray(D?.vu) ? D.vu : []).filter(x => x && Number.isFinite(+x.s) && String(x.texte || "").trim()).map(x =>
+    `- [${mm(+x.s)} = ${Math.round(+x.s)} s] ${x.texte}`);
+  return `# Fiches du cours « ${D?.titre || "cours"} »\n\n${GMAIN_REGLE}\n\n` +
+    `=== INFORMATIONS SUR LE COURS ===\nTitre : ${D?.titre || "non précisé"}\nSource : ${D?.source || "fichier vidéo"}\n` +
+    `Langue parlée : ${D?.langue ? (lf ? `${lf} (${D.langue})` : D.langue) : "non précisée"} → écris la langue en français dans "lang".\n` +
+    `Durée de la vidéo : ${dur ? `${mm(dur)} (${dur} s)` : "non précisée"} → "t" et "s" sont des secondes entières${dur ? `, entre 0 et ${dur}` : ""} ; les temps des phrases et des notes sont en minutes:secondes.\n` +
+    `Instructeur : non fourni ; n'invente aucun nom, écris "Instructeur non nommé" dans "a" s'il n'est pas nommé dans le cours.\n` +
+    `Discipline : écris "no-gi" ou "gi" dans "disc" seulement si le cours le dit clairement ; sinon ne mets pas "disc".\n\n` +
+    `=== LE VOCABULAIRE DE CE COURS (lexique du dépôt, gi et no-gi) ===\n${lex.length ? lex.join("\n") : "(aucun terme particulier relevé : garde les noms de techniques en anglais)"}\n\n` +
+    (vu.length ? `=== NOTES VISUELLES (ce que montre l'image, à ne pas confondre avec ce qui est dit) ===\n${vu.join("\n")}\n\n` : "") +
+    (carnet ? `=== ERREURS DÉJÀ SIGNALÉES (ne pas les refaire) ===\n${carnet}\n\n` : "") +
+    `=== LE COURS, PHRASE PAR PHRASE (transcription Whisper) ===\n${lignes}\n\n` +
+    `=== RÉPONDS MAINTENANT ===\nUn seul objet JSON (ou des morceaux numérotés si le cours est long), tout le cours, du début à la fin, en français.`;
+}
+/* Les IA oublient parfois "ids" mais recopient "cite" : on retrouve la phrase exacte. */
+function gMainIds(o, tr){
+  const T = tr.map(x => ({id:x.id, d:gPlat(x.dit + " " + (x.fr || ""))}));
+  const fill = it => {
+    if (!it || typeof it !== "object") return;
+    const ids = String(Array.isArray(it.ids) ? it.ids.join(" ") : it.ids || "").match(/L\d+/g);
+    if (ids && ids.length) return;
+    const c = gPlat(it.cite || ""); if (c.length < 8) return;
+    const L = T.filter(x => x.d.includes(c)); if (L.length) it.ids = L.slice(0, 2).map(x => x.id).join(" ");
+  };
+  (Array.isArray(o?.ch) ? o.ch : []).forEach(f => {
+    (Array.isArray(f?.l) ? f.l : []).forEach(fill); (Array.isArray(f?.det) ? f.det : []).forEach(fill);
+    GLS.forEach(r => gArr(f?.[r]).forEach(fill)); GL1.forEach(r => { if (f?.[r]) fill(f[r]); });
+  });
+}
+async function gMainPrep(){
+  const J = gJob(), q = J?.req?.cl;
+  if (!J || !q?.jid) return toast("La vidéo n'est pas encore partie sur GitHub.");
+  if (!J.up?.done) return toast("Attends la fin de l'envoi de la vidéo.");
+  if (!clOn()) return toast("Branche d'abord GitHub (Profil › Claude pour les fiches) : Tako y lit les phrases de Whisper.");
+  let D = null;
+  try { D = gJson(await ghApi(`contents/demandes/${q.jid}.json`, {raw:true, ok404:true, to:120000}) || ""); }
+  catch (e) { return toast(e.message); }
+  const tr = (D?.lignes || []).filter(x => x?.id && Number.isFinite(+x.s) && String(x.dit || "").trim())
+    .map(x => ({id:x.id, s:+x.s, dit:String(x.dit), fr:String(x.fr || ""), ens:true, st:"ok"}));
+  if (!tr.length) return toast("L'écoute Whisper n'a pas encore écrit les phrases du cours. Reviens dans quelques minutes.");
+  gMan = {jid:q.jid, D, tr};
+  openSheet(`<h2>Faire les fiches sur le téléphone</h2>
+    <p class="small"><b>1.</b> Copie ce texte et envoie-le à l'IA de ton téléphone (Claude, ChatGPT…). Il contient les règles, le vocabulaire du cours, les informations du cours, les notes visuelles s'il y en a et chaque phrase de l'instructeur.</p>
+    <textarea id="gm-prompt" readonly spellcheck="false" style="height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px"></textarea>
+    <button class="btn block" style="margin-top:8px" data-act="gm-copy">Copier le texte</button>
+    <p class="small" style="margin-top:16px"><b>2.</b> Colle ici la réponse de l'IA (elle commence par « { »). Si elle est en plusieurs morceaux, colle-les ici (ou l'un après l'autre : Tako garde les morceaux reçus). Tako vérifie que chaque ligne cite le cours, puis publie.</p>
+    <textarea id="gm-rep" placeholder="Colle la réponse de l'IA (ou son premier morceau)" spellcheck="false" style="height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px"></textarea>
+    <button class="btn block" style="margin-top:8px" data-act="gm-use">Vérifier ces fiches</button>
+    <p class="small" id="gm-msg"></p>`);
+  const t = $("#gm-prompt"); if (t) t.value = gMainPrompt(D, tr);
+}
+function gmCopy(){
+  const t = $("#gm-prompt")?.value || "", bon = () => toast("Texte copié : colle-le dans l'IA de ton téléphone.");
+  try { navigator.clipboard.writeText(t).then(bon, () => gmCopyMain(t)); } catch { gmCopyMain(t); }
+}
+function gmCopyMain(){
+  const a = $("#gm-prompt"); if (!a) return;
+  a.focus(); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {}
+  toast(ok ? "Texte copié : colle-le dans l'IA de ton téléphone." : "Sélectionne tout le texte, puis copie-le à la main.");
+}
+function gmUse(){
+  const msg = t => { const el = $("#gm-msg"); if (el) el.textContent = t; toast(t); };
+  if (!gMan) return msg("Ferme cette feuille et touche de nouveau « Préparer le texte pour l'IA ».");
+  const objs = gJsonAll($("#gm-rep")?.value || "");
+  if (objs.some(o => o && o._err)) return msg("La réponse est coupée ou illisible (JSON incomplet). Copie toute la réponse de l'IA, ou demande-lui de la refaire en plusieurs morceaux comme indiqué dans le texte.");
+  const withCh = objs.filter(o => o && Array.isArray(o.ch));
+  if (!withCh.length) {
+    const e = objs.find(o => o && o.erreur);
+    return msg(e ? "L'IA a répondu par une erreur : " + e.erreur : "Je ne trouve pas de fiches (le champ « ch ») dans cette réponse. Copie toute la réponse de l'IA.");
+  }
+  const num = o => Math.max(0, Math.round(+((o.partie ?? o.morceau) || 0)));
+  const parts = withCh.filter(o => num(o) > 0);
+  let o;
+  if (parts.length) {
+    gMan.parts ||= {}; gMan.total ||= 0;
+    const total = Math.max(gMan.total, ...withCh.map(p => +(p.total || 0) || 0));
+    if (total) gMan.total = total;
+    parts.forEach(p => { gMan.parts[num(p)] = p; });
+    const got = Object.keys(gMan.parts).map(Number).sort((a, b) => a - b);
+    const N = gMan.total || Math.max(...got);
+    if (N > 1 && got.length < N) {
+      const miss = []; for (let k = 1; k <= N; k++) if (!gMan.parts[k]) miss.push(k);
+      return msg(`Morceau${got.length > 1 ? "x" : ""} ${got.join(", ")} reçu${got.length > 1 ? "s" : ""} sur ${N}. Copie-colle le morceau ${miss[0]} dans la case, puis touche de nouveau « Vérifier ces fiches ».`);
+    }
+    o = gMainFuse(got.map(k => gMan.parts[k]));
+  } else {
+    gMan.parts = {}; gMan.total = 0;
+    o = gMainFuse(withCh);
+  }
+  if (o.erreur) return msg("L'IA a répondu par une erreur : " + o.erreur);
+  gMainIds(o, gMan.tr);
+  const c0 = gFrom3(o); if (!c0) return msg("Cette réponse n'a pas de fiches (le champ « ch »).");
+  const a = gAssemble({tr:gMan.tr, dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], fa:{0:c0}, eN:1});
+  if (!a || a.err) return msg("Aucune fiche n'a passé les contrôles : chaque ligne doit citer des phrases du cours dans « ids » et recopier ses mots exacts dans « cite ». Redemande à l'IA en suivant le format du texte copié.");
+  const lines = a.course.ch.reduce((s, f) => s + (f.det?.length || 0) + GLS.reduce((m, k) => m + (f[k]?.length || 0), 0) + GL1.reduce((m, k) => m + (f[k] ? 1 : 0), 0), 0);
+  const ret = a.course.ch.reduce((s, f) => s + (f.retire?.length || 0), 0);
+  gMan.course = a.course; gMan.holes = a.holes;
+  closeSheet();
+  openSheet(`<h2>Publier ces fiches ?</h2>
+    <p class="small">${a.course.ch.length} fiche${a.course.ch.length > 1 ? "s" : ""}, ${lines} ligne${lines > 1 ? "s" : ""} vérifiée${lines > 1 ? "s" : ""}${ret ? `, ${ret} ligne${ret > 1 ? "s" : ""} retirée${ret > 1 ? "s" : ""} (elle${ret > 1 ? "s ne citaient" : " ne citait"} pas le cours)` : ""}.</p>
+    <button class="btn block" style="margin-top:10px" data-act="gm-pub">Publier</button>`);
+}
+async function gmPub(){
+  if (!gMan?.course) return;
+  const J0 = gJob(); if (!J0) { closeSheet(); return toast("L'analyse a été abandonnée : ces fiches ne peuvent plus être publiées ici."); }
+  gState.halt = true;
+  const J = {...J0, tr:gMan.tr, dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], draft:gMan.course, holes:gMan.holes, byMain:1};
+  delete J.clStop; delete J.clErr;
+  gSave(J); closeSheet(); await gPublish();
 }
 /* ---------- File d'attente ----------
    Plusieurs vidéos à analyser : elles passent l'une après l'autre, toutes seules. Une vidéo choisie est gardée tout de suite

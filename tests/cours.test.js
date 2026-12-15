@@ -62,6 +62,28 @@ const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test
   await p.locator('input[data-cfile]').setInputFiles(__dirname + '/shots/cours-partage.json'); await p.waitForTimeout(600);
   const R = await p.evaluate(id => ({sub:state.sub, n:(P().courses || []).length, note:vk(fkey(vidOf(id), 0)).note}), C.id);
   console.log('réimport', JSON.stringify(R)); if (R.sub !== 'video:' + C.id || R.n !== 1 || R.note !== 'ma note') fail('réimport du fichier partagé');
+  // un résultat écrit ailleurs (IA locale, dépôt kuzushi-fiches) s'importe aussi : ses lignes deviennent des étapes datées
+  await p.evaluate(() => { closeSheet(); go("seances", "videos"); }); await p.click('[data-act="c-add"] >> nth=0'); await p.waitForSelector('input[data-cfile]', {state:'attached'});
+  const RES = {n:"Cours importé d'ailleurs", a:"Coach", lang:"anglais", disc:"no-gi", d:"Un cours écrit à la maison.", ch:[
+    {t:0, n:"Fiche importée", chap:"Chapitre importé", l:[
+      {r:"idee", texte:"Objectif importé", ids:"L1", cite:"at the start"},
+      {r:"etape", texte:"Première étape importée", ids:"L1", cite:"at the start"},
+      {r:"err", texte:"Erreur importée", ids:"L2", cite:"don't do that"}]}]};
+  await imp('resultat', JSON.stringify(RES)); await p.waitForTimeout(300);
+  if (await p.evaluate(() => state.sub) !== 'import') fail('résultat importé : écran de validation');
+  if (!/1 fiches proposées/.test(await p.textContent('.screen'))) fail('résultat importé : compte des fiches');
+  await p.click('[data-act="c-pub"]'); await p.waitForTimeout(400);
+  const RI = await p.evaluate(() => P().courses.find(c => c.n === "Cours importé d'ailleurs"));
+  if (!RI || RI.ch.length !== 1 || RI.ch[0].det[0][1] !== 0 || !RI.ch[0].err || RI.ch[0].chap !== 'Chapitre importé') fail('résultat importé : ' + JSON.stringify(RI && RI.ch[0]));
+  // 2.79 : la même réponse d'IA, collée depuis le téléphone (au lieu d'un fichier), passe par le même contrôle
+  await p.evaluate(() => { closeSheet(); go("seances", "videos"); }); await p.click('[data-act="c-add"] >> nth=0'); await p.waitForTimeout(200);
+  await p.click('[data-act="c-paste"]'); await p.waitForSelector('#c-paste', {timeout:5000}).catch(() => fail('bouton « Coller les fiches d\'une IA » absent'));
+  await p.fill('#c-paste', JSON.stringify({...RES, n:"Cours collé"})); await p.click('[data-act="c-paste-go"]'); await p.waitForTimeout(300);
+  if (await p.evaluate(() => state.sub) !== 'import') fail('fiches collées : écran de validation');
+  if (!/1 fiches proposées/.test(await p.textContent('.screen'))) fail('fiches collées : compte des fiches');
+  await p.click('[data-act="c-pub"]'); await p.waitForTimeout(400);
+  const RC = await p.evaluate(() => P().courses.find(c => c.n === "Cours collé"));
+  if (!RC || RC.ch.length !== 1 || RC.ch[0].det[0][1] !== 0) fail('fiches collées : ' + JSON.stringify(RC && RC.ch[0]));
   // un cours livré avec l'app change de fiches à une mise à jour : la progression suit le moment de la vidéo
   const UP = await p.evaluate(() => { const v = VIDEOS.find(x => x.id === 'olivarez-outside'), f = v.ch[2], oldN = 'Ancien nom de fiche';
     P().vsnap['olivarez-outside'] = v.ch.map((c, i) => [i === 2 ? oldN : c.n, c.t]); vkSet('olivarez-outside/' + slug(oldN), {note:'progression gardée', st:'retravailler'});

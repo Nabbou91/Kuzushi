@@ -5,10 +5,10 @@ const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-PL';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'file', lang:'anglais', disc:'no-gi', d:'Un cours.', ch:[
-  {t:0, n:'Sous-crochet et retour', pos:'Demi-garde dessous, sous-crochet', det:[['Premier détail', 2]],
+  {t:0, n:'Sous-crochet et retour', chap:'Demi-garde', pos:'Demi-garde dessous, sous-crochet', det:[['Premier détail', 2]],
     react:["S'il recule la hanche : passe au renversement old school", "Si l'adversaire écrase ta tête, reprends le cadre", "Il cherche le crossface"], next:['Prendre le dos']},
-  {t:60, n:'Renversement old school', pos:'Demi-garde dessous', det:[['Second détail', 61]]},
-  {t:120, n:'Passage knee cut', pos:'Face à la demi-garde', det:[['Troisième', 121]], next:['Finir en montée']}]};
+  {t:60, n:'Renversement old school', chap:'Demi-garde', pos:'Demi-garde dessous', det:[['Second détail', 61]]},
+  {t:120, n:'Passage knee cut', chap:'Passage', pos:'Face à la demi-garde', det:[['Troisième', 121]], next:['Finir en montée']}]};
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
@@ -29,28 +29,38 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (!await p.locator('[data-act="crf-open"][data-k="demi-c"]').count()) fail('le cours dans la liste');
   await shot('1-liste'); await ov('liste');
 
-  // 2. Ouvrir le plan : la colonne vertébrale des fiches, ses réactions, les renvois
+  // 2. Ouvrir le plan : la colonne vertébrale des fiches reste seule ; les branches s'ouvrent à la demande
   await p.click('[data-act="crf-open"][data-k="demi-c"]'); await p.waitForTimeout(500);
   t = await txt();
   if (!/Half guard system/.test(t) || !/Plan du cours · 3 fiches · 3 réactions · 2 enchaînements/.test(t)) fail('en-tête du plan : ' + t.slice(0, 300));
-  const C = await p.locator('.jt-c').count(), L = await p.locator('.jt-l').count(), LN = await p.locator('.jt-l.ln').count();
-  if (C !== 11 || L !== 11 || LN !== 1) fail(`arbre : ${C} cartes (11), ${L} traits (11), ${LN} trait de renvoi (1)`);
+  let C = await p.locator('.jt-c').count();
+  if (C !== 4) fail(`arbre replié : ${C} cartes au lieu de 4 (départ + 3 fiches)`);
   if (await p.locator('.jt-w.at').count() !== 1) fail('le départ est le nœud actif');
-  t = await txt();
-  if (!/recule la hanche/.test(t) || !/ta réponse/.test(t) || !/Prendre le dos/.test(t)) fail('réactions et enchaînements sur l\'arbre : ' + t.slice(0, 500));
-  if (await p.locator('.jt-plus[data-act="jx-placef"]').count() !== 3 || await p.locator('.jt-plus[data-act="jx-react"]').count() !== 3) fail('un + par fiche et par réaction');
+  if (!/\+7 ▸/.test(await p.textContent('.jt-f[data-k="cf:0"]'))) fail('le nombre de branches de la première fiche');
+  if (await p.locator('.jt-plus[data-act="jx-placef"]').count() !== 3) fail('un + par fiche');
+  if (await p.locator('.jt-plus[data-act="jx-react"]').count()) fail('les réactions restent repliées');
   await shot('2-plan'); await ov('plan');
 
-  // 3. Replier le départ, déplier ; plein écran puis Fermer
-  await p.click('.jt-f[data-k="cf:root"]'); await p.waitForTimeout(300);
-  if (await p.locator('.jt-c').count() !== 1 || !/\+10/.test(await p.textContent('.jt-f[data-k="cf:root"]'))) fail('replier tout depuis le départ');
-  await p.click('.jt-f[data-k="cf:root"]'); await p.waitForTimeout(300);
-  if (await p.locator('.jt-c').count() !== 11) fail('déplier');
-  await p.click('[data-act="jx-full"]'); await p.waitForTimeout(300);
+  // 2 bis. Ouvrir les branches d'une fiche : ses réactions et son enchaînement apparaissent
+  await p.click('.jt-f[data-k="cf:0"]'); await p.waitForTimeout(350);
+  C = await p.locator('.jt-c').count();
+  if (C !== 10) fail(`arbre ouvert : ${C} cartes au lieu de 10`);
+  t = await txt();
+  if (!/recule la hanche/.test(t) || !/ta réponse/.test(t) || !/Prendre le dos/.test(t)) fail('réactions et enchaînements : ' + t.slice(0, 500));
+  if (await p.locator('.jt-plus[data-act="jx-react"]').count() !== 3) fail('un + par réaction');
+  await shot('2-branches'); await ov('branches');
+  await p.click('.jt-f[data-k="cf:0"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jt-c').count() !== 4) fail('refermer les branches');
+
+  // 3. Plein écran puis Fermer (le plan reste compact et se recentre)
+  await p.click('[data-act="jx-full"]'); await p.waitForTimeout(400);
   if (!await p.locator('.jt.full').count() || !await p.evaluate(() => document.body.classList.contains('jt-full'))) fail('plein écran du plan');
+  const SC = await p.evaluate(() => { const j = document.getElementById('jt'), a = j.querySelector('.jt-w.at')?.getBoundingClientRect(); return a && a.top >= 0 && a.bottom <= innerHeight; });
+  if (!SC) fail('le départ est visible en plein écran');
   await shot('3-plein'); await ov('plein');
   await p.click('[data-act="jx-full"]'); await p.waitForTimeout(300);
   if (await p.locator('.jt.full').count()) fail('fermer le plein écran');
+
 
   // 4. Toucher une fiche : elle s'ouvre ; revenir au plan
   await p.click('.jt-c[data-act="crf-go"][data-v="0"]'); await p.waitForTimeout(400);
@@ -67,6 +77,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (!await p.locator('#jt').count()) fail('on reste dans le plan');
 
   // 6. « + » sur une réaction : « s'il… » puis la réponse, depuis le check
+  await p.click('.jt-f[data-k="cf:0"]'); await p.waitForTimeout(350);
   await p.click('.jt-plus[data-act="jx-react"][data-v="0:0"]'); await p.waitForTimeout(300);
   await p.click('[data-act="jx-reactat"][data-k="start"]'); await p.waitForTimeout(400);
   const rl = await p.evaluate(() => { const e = jeu().e.find(e => e.w === 'lui'); return e && [e.n, jOut(e.b)[0]?.n]; });
@@ -76,7 +87,10 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // 7. Tout exporter dans le jeu : positions en situations, fiches en options, réactions en « s'il → je »
   const e0 = await p.evaluate(() => jeu().e.length);
   await p.click('[data-act="crf-jeu"]'); await p.waitForTimeout(300);
-  await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
+  const SH = await p.evaluate(() => ({chaps:[...document.querySelectorAll('#crf-chap option')].map(o => o.textContent), sel:document.getElementById('crf-chap')?.value, rx:!!document.getElementById('crf-rx')}));
+  if (SH.chaps.length !== 3 || !/Demi-garde \(2 fiches\)/.test(SH.chaps[0]) || !/Tout le cours \(3 fiches\)/.test(SH.chaps[2]) || SH.sel !== 'Demi-garde') fail('choix des fiches : ' + JSON.stringify(SH));
+  if (!SH.rx) fail('case des réactions');
+  await p.selectOption('#crf-chap', ''); await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
   const R = await p.evaluate(e0 => ({d:jeu().e.length - e0, sit:!!jFind('Face à la demi-garde'), toast:document.querySelector('#toast')?.innerText || ''}), e0);
   if (R.d !== 9) fail('export : ' + R.d + ' branches au lieu de 9');
   if (!R.sit) fail('export : la position de la dernière fiche devient une situation');
@@ -84,7 +98,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await shot('4-export'); await ov('export');
   // un second export n'ajoute rien en double
   await p.click('[data-act="crf-jeu"]'); await p.waitForTimeout(300);
-  await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
+  await p.selectOption('#crf-chap', ''); await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
   const R2 = await p.evaluate(() => ({d:jeu().e.length, toast:document.querySelector('#toast')?.innerText || ''}));
   if (R2.d !== e0 + 9 || !/déjà dans ton jeu/.test(R2.toast)) fail('deuxième export : ' + JSON.stringify(R2));
 

@@ -24,7 +24,9 @@ const TRAD = [[/quartier[- ]g[ée]n[ée]ral/i, "headquarters"], [/\btissage\b/i,
 const noms = new Set();
 /* Noms de techniques gardés en anglais (ceux du lexique de la demande qui s'écrivent comme on les dit), sans les mots trop courants, et leurs autres noms */
 const BANAL = new Set(["base", "angle", "points", "sparring", "option", "frames", "frame", "tori", "switch", "snap", "position", "posture", "distance"]);
-const TECH = (D.lexique || []).filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ecrire.toLowerCase() === String(x.terme || "").toLowerCase() && !BANAL.has(x.ecrire.toLowerCase())).map(x => [x.ecrire.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, ""), String(x.aussi || "").toLowerCase().split(/[,;/]/).map(s => s.trim()).filter(Boolean)]);
+/* Les plus anciennes demandes ont un `lexique` en texte libre : on ne peut pas en tirer les noms à surveiller, mais il ne doit pas faire échouer le contrôle. */
+const LEX = Array.isArray(D.lexique) ? D.lexique : [];
+const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ecrire.toLowerCase() === String(x.terme || "").toLowerCase() && !BANAL.has(x.ecrire.toLowerCase())).map(x => [x.ecrire.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, ""), String(x.aussi || "").toLowerCase().split(/[,;/]/).map(s => s.trim()).filter(Boolean)]);
 (R.ch || []).forEach((f, i) => {
   const nom = `Fiche ${i + 1} « ${f.n || "?"} »`;
   if (!Number.isInteger(f.t) || f.t < 0) P.push(`${nom} : "t" doit être une seconde entière.`);
