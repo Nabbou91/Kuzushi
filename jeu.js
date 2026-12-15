@@ -220,7 +220,7 @@ function renderJeu(){
     <div class="jv-sw">${seg("jx-view", v, [["sit", "Une situation"], ["all", "Vue d'ensemble"]])}</div>
     ${v === "sit" ? jSitView() : jAllView()}
     ${v === "sit" && imps.length ? `<section class="sec"><h2>Sans réponse</h2><div class="chips">${imps.slice(0, 8).map(s => `<button class="chip" data-act="jx-go" data-k="${s.id}">${esc(jLbl(s))}</button>`).join("")}</div></section>` : ""}
-    ${plans.length ? `<section class="sec"><h2>Plans de cours</h2><p class="small">Chaque cours relié par situation de départ : les options côte à côte, les réactions et les vraies suites. Touche un plan pour l'ouvrir.</p><div class="list">${plans.map(x => `<button class="li" data-act="crf-open" data-k="${esc(x.id)}"><span class="ic" style="--k:var(--c)">${I.tjeu}</span><span><b>${esc(x.n)}</b><span>${pl(x.ch.length, "fiche")} · ${pl(x.ch.reduce((a, c) => a + (c.react?.length || 0), 0), "réaction")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div></section>` : ""}
+    ${plans.length ? `<section class="sec"><h2>Plans de cours</h2><p class="small">Chaque cours relié par situation de départ : les options côte à côte, les réactions et les vraies suites. Touche un plan pour l'ouvrir.</p><div class="list">${plans.map(x => `<button class="li" data-act="crf-open" data-k="${esc(x.id)}"><span class="ic" style="--k:var(--c)">${I.tjeu}</span><span><b>${esc(x.n)}</b><span>${pl(x.ch.length, "fiche")} · ${pl(crRxN(x), "réaction")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div></section>` : ""}
     ${free.length ? `<section class="sec"><h2>Pas encore dans ton jeu</h2><p class="small">Tes techniques (de l'École ou ajoutées à la main). Place-les : depuis quelle situation ?</p><div class="list">${free.slice(0, 30).map(t => `<div class="jx-fr"><button class="li noic" data-act="jx-place" data-k="${t.id}"><span><b>${esc(t.n)}</b><span>${esc(t.src ? "De l'École" : "Ajoutée à la main")}</span></span><span class="chev">${I.chev}</span></button><button class="linkbtn" data-act="jx-nojeu" data-k="${t.id}">Ignorer</button></div>`).join("")}</div></section>` : ""}`;
 }
 
@@ -804,24 +804,25 @@ function crfPlanView(v){
     const prevIx = si > 0 ? si - 1 : null, nextIx = si < steps.length - 1 ? si + 1 : null;
     return `<section class="cf-detail cf-step" id="cf-detail">
       <div class="cf-detail-h"><div><span class="cf-detail-k">Étape ${si + 1} sur ${steps.length}</span><h2>${esc(g.base)}</h2><p>${pl(g.items.length, "option")}${outN(g.base) ? ` · ${pl(outN(g.base), "suite")}` : ""}</p></div></div>
-      ${nexts.length ? `<div class="cf-nexts"><span>Ensuite</span>${nexts.map(b => `<button class="cf-chip cf-c${(siOf.get(b) || 0) % 8}" data-act="crf-step" data-v="${siOf.get(b)}">${esc(b)} ›</button>`).join("")}</div>` : ""}
-      ${casesOf(g)}
       <div class="cf-stepnav">
         <button class="btn sec" data-act="crf-step" data-v="${prevIx == null ? "" : prevIx}"${prevIx == null ? " disabled" : ""}>${I.back}Précédent</button>
         <button class="btn" data-act="crf-step" data-v="${nextIx == null ? "" : nextIx}"${nextIx == null ? " disabled" : ""}>Suivant${I.chev}</button>
       </div>
-      <div class="cf-stepfoot"><button class="btn sm sec" data-act="crf-share" data-v="${si}">${I.share}Partager</button><button class="btn sm sec" data-act="crf-stepmode">Voir sur le plan</button></div>
+      ${nexts.length ? `<div class="cf-nexts"><span>Ensuite</span>${nexts.map(b => `<button class="cf-chip cf-c${(siOf.get(b) || 0) % 8}" data-act="crf-step" data-v="${siOf.get(b)}">${esc(b)} ›</button>`).join("")}</div>` : ""}
+      ${casesOf(g)}
+      <div class="cf-stepfoot"><button class="btn sm sec" data-act="crf-share" data-v="${si}">${I.share}Partager cette étape</button></div>
     </section>`;
   })() : "";
+  const mapHint = [LK ? `Pointillés : de « ${esc(LK.a)} » vers « ${esc(LK.b)} ».` : "", lay.extraEdges.length ? "Les pointillés relient une étape déjà placée : touche-en un pour voir son départ et son arrivée." : ""].filter(Boolean).join(" ");
   const mapBlock = stepIx == null ? `<div class="cf-map" id="jt"><div class="cf-map-in" style="width:${lay.width}px;height:${lay.height}px">
       <svg width="${lay.width}" height="${lay.height}" aria-hidden="true"><defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>${edges}</svg>${nodes}
     </div></div>
-    <p class="cf-hint">${LK ? `Pointillés : de « ${esc(LK.a)} » vers « ${esc(LK.b)} ». ` : ""}${lay.extraEdges.length ? "Les pointillés relient une étape déjà placée : touche-en un pour voir son départ et son arrivée. " : ""}Glisse pour voir les branches. Touche une boîte pour ouvrir ses options.</p>
+    ${mapHint ? `<p class="cf-hint">${mapHint}</p>` : ""}
     <p class="cf-legend"><span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Suite</span>${lay.extraEdges.length ? `<span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg dash" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Lien vers une étape déjà placée</span>` : ""}</p>
     ${detail}` : `${stepPanel}`;
   view().innerHTML = `<button class="back" data-act="crf-close">${I.back}Mon jeu</button>` + H(esc(v.n), `Plan du cours · ${pl(v.ch.length, "fiche")} · ${pl(nR, "réaction")} · ${pl(nN, "enchaînement")}`) + `
-    <p class="cf-sum">${pl(steps.length, "étape")} reliée${steps.length > 1 ? "s" : ""} par leurs résultats · ${pl(nSit, "situation")} de départ · ${pl(nOpt, "option")} · touche une boîte pour voir ses options.</p>
-    <div class="cf-mapbar"><span>${stepIx != null ? `Étape ${stepIx + 1} sur ${steps.length}` : "Glisse ↔ pour voir les branches"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-center">Recentrer</button>` : ""}</span></div>
+    <p class="cf-sum">${pl(steps.length, "étape")} reliée${steps.length > 1 ? "s" : ""} par leurs résultats · ${pl(nSit, "situation")} de départ · ${pl(nOpt, "option")}.</p>
+    <div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : "Glisse ↔ pour voir les branches"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-center">Recentrer</button>` : ""}</span></div>
     ${mapBlock}
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque étape reliée devient une situation, chaque fiche ton option (les options d'un même départ restent côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
     <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF est un flowchart dessiné : les mêmes boîtes et les mêmes flèches, avec le nombre d'options et les premières options de chaque étape. Une annexe reprend ensuite toutes les options, réactions et suites de chaque étape. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p><button class="btn block sec" data-act="crf-print">Télécharger le PDF</button></section>`;
