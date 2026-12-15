@@ -1808,16 +1808,31 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 
 /* ---------- 2.82 · le plan d'un cours lisible sur téléphone : situations et options en liste verticale ---------- */
 .cf-sum{margin:4px 2px 12px;font-size:13px;line-height:1.4;color:var(--ink3)}
-.cf-plan{display:flex;flex-direction:column;gap:10px;margin-top:4px}
-.cf-s{border:1.5px solid var(--line);border-radius:18px;background:var(--s1);overflow:hidden}
-.cf-s.open{border-color:color-mix(in srgb,var(--c) 48%,var(--line))}
-.cf-sh{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-height:56px}
-.cf-sh:active{background:var(--s2)}
-.cf-sp{font-size:10.5px;font-weight:750;letter-spacing:.03em;text-transform:uppercase;padding:3px 8px;border-radius:8px;background:var(--tapis);color:#fff;white-space:nowrap}
-.cf-s:first-child .cf-sp{background:var(--c)}
-.cf-sn{font-size:16px;line-height:1.28;font-weight:650;overflow-wrap:anywhere}
-.cf-sc{font-size:12px;font-weight:600;color:var(--ink3);white-space:nowrap}
-.cf-opts{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+.cf-mapbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 6px}
+.cf-mapbar>span{font-size:12px;font-weight:600;color:var(--ink3)}
+.cf-map{position:relative;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:18px;background:var(--s1);background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 9%,transparent) 1px,transparent 0);background-size:18px 18px;box-shadow:var(--sh);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+.cf-map::-webkit-scrollbar{display:none}
+.cf-map-in{position:relative}
+.cf-map svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.cf-edge{fill:none;stroke:color-mix(in srgb,var(--c) 48%,var(--line2));stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cf-edge.multi{stroke-width:2.2}
+.cf-ah{fill:color-mix(in srgb,var(--c) 55%,var(--line2))}
+.cf-box{position:absolute;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:8px 10px 8px 13px;border:1.5px solid var(--line2);border-radius:14px;background:var(--s1);color:var(--ink);text-align:left;font:inherit;box-shadow:0 6px 16px -12px rgba(10,14,30,.35);cursor:pointer;overflow:hidden}
+.cf-box::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:color-mix(in srgb,var(--c) 55%,var(--line2))}
+.cf-box.root{background:linear-gradient(145deg,color-mix(in srgb,var(--c) 92%,#1b2538),color-mix(in srgb,var(--c) 62%,#1b2538));border-color:transparent;color:#fff;box-shadow:0 12px 24px -14px color-mix(in srgb,var(--c) 55%,transparent)}
+.cf-box.root::before{background:rgba(255,255,255,.35)}
+.cf-box.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 8px 20px -12px rgba(10,14,30,.4);border-color:var(--c)}
+.cf-box.root.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 45%,transparent),0 12px 24px -14px color-mix(in srgb,var(--c) 55%,transparent)}
+.cf-box-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.cf-badge{font-size:9px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 14%,var(--bg));color:var(--c-t);white-space:nowrap}
+.cf-box.root .cf-badge{background:rgba(255,255,255,.18);color:#fff}
+.cf-count{font-size:10px;font-weight:600;color:var(--ink3);white-space:nowrap}
+.cf-box.root .cf-count{color:rgba(255,255,255,.72)}
+.cf-box b{font-size:14px;line-height:1.22;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cf-box-foot{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-box.root .cf-box-foot{color:rgba(255,255,255,.72)}
+.cf-box-foot i{font-style:normal;font-size:14px;line-height:1}
+.cf-opts{padding:6px 12px 12px;display:flex;flex-direction:column;gap:10px}
 .cf-f{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
 .cf-f.open{border-color:color-mix(in srgb,var(--c) 38%,var(--line))}
 .cf-fh{display:flex;align-items:center;gap:6px;padding-right:6px}
@@ -1842,12 +1857,16 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 .cf-add{display:inline-flex;align-items:center;gap:4px;color:var(--tapis)}
 .cf-add svg{width:13px;height:13px}
 /* 2.83 : les étapes sont reliées par leurs résultats ; les explications ne sont plus des cases */
-.cf-step{display:flex;flex-direction:column;gap:4px}
-.cf-childstep{margin-left:calc(var(--cf-d,1) * 8px)}
-.cf-link{display:flex;align-items:center;gap:6px;margin:2px 4px 0;font:650 12.5px/1.3 var(--t);color:var(--ink3)}
-.cf-arrow{color:var(--c);font-size:15px;line-height:1;text-transform:none}
-.cf-root .cf-sp{background:var(--c)}
-.cf-stage-body{padding-top:2px}
+/* 2.85 : le plan est un vrai flowchart dessiné ; le détail de l'étape choisie se lit sous le plan. */
+.cf-hint{margin:8px 2px 0;font-size:12px;line-height:1.4;color:var(--ink3)}
+.cf-detail{margin-top:16px;border:1.5px solid var(--line2);border-radius:18px;background:var(--s1);box-shadow:var(--sh);overflow:hidden}
+.cf-detail-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.cf-detail-k{display:block;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:var(--c-t)}
+.cf-detail-h h2{margin:2px 0 0;font:750 20px/1.15 var(--h);font-stretch:88%}
+.cf-detail-h p{margin:3px 0 0;font-size:12px;color:var(--ink3)}
+.cf-detail-x{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:var(--s2);color:var(--ink2);font:400 22px/1 var(--t);cursor:pointer}
+.cf-detail .cf-case-h{padding-top:10px}
+.cf-detail .cf-opts{padding-top:4px}
 .cf-case + .cf-case{border-top:1px dashed var(--line);margin-top:2px;padding-top:4px}
 .cf-case-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:6px 14px 8px;font-size:13px;font-weight:650;line-height:1.3;color:var(--ink2)}
 .cf-case-h span:first-child{min-width:0;overflow-wrap:anywhere}

@@ -614,6 +614,32 @@ function crfFlow(v){
   return {meta, S, B, stages, stageMap, bases, root, edges, dests, children, steps};
 }
 function crfFlowList(f){ return f.steps || []; }
+/* La place de chaque étape dans le flowchart : les feuilles sont côte à côte, un parent se centre au-dessus
+   de ses suites. Le même calcul sert à l'écran et au PDF. */
+function crfLayout(fl, o = {}){
+  const W = o.w || 164, H = o.h || 92, GX = o.gx || 18, GY = o.gy || 36, PAD = o.pad || 18;
+  const roots = (fl.steps || []).filter(s => !s.parent).map(s => s.g.base);
+  const pos = new Map(); let cursor = 0, maxD = 0;
+  const place = (base, depth, parent) => {
+    const kids = (fl.children[base] || []).filter(b => fl.stageMap.has(b));
+    let x;
+    if (!kids.length) { x = cursor; cursor += W + GX; }
+    else { const xs = kids.map(k => place(k, depth + 1, base)); x = (xs[0] + xs[xs.length - 1]) / 2; }
+    pos.set(base, {x, y:PAD + depth * (H + GY), depth, parent});
+    maxD = Math.max(maxD, depth);
+    return x;
+  };
+  roots.forEach((r, i) => { if (i) cursor += GX * 2; place(r, 0, null); });
+  const width = Math.max(1, cursor - GX) + PAD * 2, height = PAD * 2 + (maxD + 1) * H + maxD * GY;
+  const nodes = [...pos.entries()].map(([base, p]) => ({base, ...p, g:fl.stageMap.get(base)}));
+  const edges = [];
+  pos.forEach((p, base) => {
+    const kids = fl.children[base] || [];
+    kids.forEach(k => { const q = pos.get(k); if (!q) return;
+      edges.push({from:base, to:k, x1:p.x + W / 2, y1:p.y + H, x2:q.x + W / 2, y2:q.y, multi:kids.length > 1}); });
+  });
+  return {W, H, GX, GY, PAD, width, height, nodes, edges, pos};
+}
 function crfGraph(v){
   const N = new Map(), E = [], branch = [], S = crSitNames(v), seen = new Set();
   const add = (id, o) => { if (!N.has(id)) N.set(id, {id, ...o}); return N.get(id); };
@@ -718,12 +744,19 @@ function crfView(v){
     <section class="sec"><h2>Réviser sur papier</h2><p class="small">Le plan en version imprimable : l'ouverture d'impression de l'appareil propose « Enregistrer en PDF ».</p><button class="btn block sec" data-act="crf-print">Feuille PDF / Imprimer</button></section>`;
   jTreeFocus(state.crfFocus); state.crfFocus = null;
 }
-/* Le plan lisible (2.82) : une liste verticale, par situation de départ. Les options d'un même départ sont des cartes
-   lisibles les unes sous les autres ; chaque carte ouvre ses réactions et sa suite. Rien à zoomer, rien à pincer. */
+/* Le plan en vrai flowchart (2.85) : des boîtes placées en arbre, des flèches qui se séparent, et un panneau
+   sous le plan pour les options de l'étape choisie. Le même dessin sert au PDF. */
+function crfMapCenter(){
+  const box = document.getElementById("jt"); if (!box) return;
+  const root = box.querySelector(".cf-box.root") || box.querySelector(".cf-box"); if (!root) return;
+  box.scrollLeft = Math.max(0, root.offsetLeft + root.offsetWidth / 2 - box.clientWidth / 2);
+}
 function crfPlanView(v){
   const fl = crfFlow(v), steps = crfFlowList(fl), O = state.crfOpen ||= new Set();
   const nR = crRxN(v), nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
   const nOpt = steps.reduce((a, x) => a + x.g.items.length, 0), nSit = new Set(fl.S).size;
+  const lay = crfLayout(fl);
+  const sel = state.crfStage ? fl.stageMap.get(state.crfStage) : null;
   const fiche = i => {
     const c = v.ch[i], oid = "cf:" + i, open = O.has(oid), st = VST[vkStatus(fkey(v, i))];
     const R = (c.react || []).map((tx, r) => ({tx: crTx(tx), r})).filter(x => x.tx && crSplit(x.tx).lui);
@@ -749,25 +782,36 @@ function crfPlanView(v){
       </div>` : ""}
     </article>`;
   };
-  const stageView = ({g, depth, parent}) => {
-    const open = O.has(g.id), isRoot = g.base === fl.root, kids = fl.children[g.base] || [], d = Math.min(depth, 2);
-    const cases = g.cases.map(cs => {
-      const multi = g.cases.length > 1;
-      return `<div class="cf-case">${multi ? `<div class="cf-case-h"><span>${esc(cs.label)}</span><span>${pl(cs.items.length, "option")}</span></div>` : ""}<div class="cf-opts">${cs.items.map(fiche).join("")}</div></div>`;
-    }).join("");
-    const link = parent ? `<div class="cf-link" style="--cf-d:${d}"><span class="cf-arrow">↓</span><span>Suite de « ${esc(parent)} »</span></div>` : "";
-    const kidsLine = kids.length ? `<div class="cf-next-hint"${open ? "" : ` style="--cf-d:${d}"`}>Ensuite : ${kids.map(esc).join(" · ")}</div>` : "";
-    return `<div class="cf-step${depth ? " cf-childstep" : ""}" style="--cf-d:${d}">${link}
-      <section class="cf-s${open ? " open" : ""}${isRoot ? " cf-root" : ""}" data-b="${esc(g.base)}">
-        <button class="cf-sh" data-act="crf-fold" data-k="${g.id}" aria-expanded="${open}"><span class="cf-sp">${isRoot ? "Départ" : (parent === fl.root ? "Étape" : "Suite")}</span><span class="cf-sn">${esc(g.base)}</span><span class="cf-sc">${pl(g.items.length, "option")}</span></button>
-        ${open ? `<div class="cf-stage-body">${cases}${kidsLine}</div>` : kidsLine}
-      </section></div>`;
-  };
+  const nodes = lay.nodes.map(n => {
+    const g = n.g, isRoot = g.base === fl.root, kids = (fl.children[g.base] || []).length;
+    return `<button class="cf-box${isRoot ? " root" : ""}${g.base === state.crfStage ? " sel" : ""}" data-act="crf-pick" data-k="${esc(g.base)}" style="left:${n.x}px;top:${n.y}px;width:${lay.W}px;height:${lay.H}px" aria-pressed="${g.base === state.crfStage}">
+      <span class="cf-box-top"><i class="cf-badge">${isRoot ? "Départ" : (n.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}</span></span>
+      <b>${esc(g.base)}</b>
+      <span class="cf-box-foot"><span>${kids ? pl(kids, "suite") : "Fin de branche"}</span><i>›</i></span>
+    </button>`;
+  }).join("");
+  const edges = lay.edges.map(e => {
+    const mid = (e.y1 + e.y2) / 2, d = e.multi ? `M${e.x1},${e.y1} V${mid} H${e.x2} V${e.y2 - 3}` : `M${e.x1},${e.y1} V${e.y2 - 3}`;
+    return `<path d="${d}" class="cf-edge${e.multi ? " multi" : ""}" marker-end="url(#cf-ah)"/>`;
+  }).join("");
+  const cases = sel ? sel.cases.map(cs => {
+    const multiCase = sel.cases.length > 1;
+    return `<div class="cf-case">${multiCase ? `<div class="cf-case-h"><span>${esc(cs.label)}</span><span>${pl(cs.items.length, "option")}</span></div>` : ""}<div class="cf-opts">${cs.items.map(fiche).join("")}</div></div>`;
+  }).join("") : "";
+  const detail = sel ? `<section class="cf-detail" id="cf-detail">
+    <div class="cf-detail-h"><div><span class="cf-detail-k">${sel.base === fl.root ? "Départ" : "Étape"}</span><h2>${esc(sel.base)}</h2><p>${pl(sel.items.length, "option")}${(fl.children[sel.base] || []).length ? ` · ${pl((fl.children[sel.base] || []).length, "suite")}` : ""}</p></div><button class="cf-detail-x" data-act="crf-pick" data-k="" aria-label="Fermer les options">×</button></div>
+    ${cases}</section>` : `<p class="cf-hint">Touche une boîte du plan pour ouvrir ses options.</p>`;
   view().innerHTML = `<button class="back" data-act="crf-close">${I.back}Mon jeu</button>` + H(esc(v.n), `Plan du cours · ${pl(v.ch.length, "fiche")} · ${pl(nR, "réaction")} · ${pl(nN, "enchaînement")}`) + `
-    <p class="cf-sum">${pl(steps.length, "étape")} reliée${steps.length > 1 ? "s" : ""} par leurs résultats · ${pl(nSit, "situation")} de départ · ${pl(nOpt, "option")} · touche une étape pour ouvrir ses options, puis « Voir les réactions et la suite ».</p>
-    <div class="cf-plan" id="jt">${steps.map(stageView).join("")}</div>
+    <p class="cf-sum">${pl(steps.length, "étape")} reliée${steps.length > 1 ? "s" : ""} par leurs résultats · ${pl(nSit, "situation")} de départ · ${pl(nOpt, "option")} · touche une boîte pour voir ses options.</p>
+    <div class="cf-mapbar"><span>Glisse ↔ pour voir les branches</span><button class="btn sm sec" data-act="crf-center">Recentrer</button></div>
+    <div class="cf-map" id="jt"><div class="cf-map-in" style="width:${lay.width}px;height:${lay.height}px">
+      <svg width="${lay.width}" height="${lay.height}" aria-hidden="true"><defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>${edges}</svg>${nodes}
+    </div></div>
+    <p class="cf-hint">Glisse pour voir les branches. Touche une boîte pour ouvrir ses options.</p>
+    ${detail}
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque étape reliée devient une situation, chaque fiche ton option (les options d'un même départ restent côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
-    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF est créé sur ton téléphone, par étape et avec les réactions. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p><button class="btn block sec" data-act="crf-print">Télécharger le PDF</button></section>`;
+    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF est un flowchart dessiné : les mêmes boîtes et les mêmes flèches, avec les options de chaque étape. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p><button class="btn block sec" data-act="crf-print">Télécharger le PDF</button></section>`;
+  requestAnimationFrame(crfMapCenter); setTimeout(crfMapCenter, 160);
 }
 /* Les fiches d'un cours dans ton jeu : les positions en situations, les fiches en options (leur technique), les réactions
    en « s'il… » puis la réponse. `o.chap` limite à un chapitre, `o.rx === false` n'ajoute pas les réactions.
@@ -837,62 +881,72 @@ function crfPrint(v){
 }
 /* Un vrai PDF écrit sur le téléphone : aucune impression navigateur, aucun service extérieur. */
 function crfPdf(v){
-  const W = 595.28, H = 841.89, M = 46, BOT = 46, MAXW = W - 2 * M;
   const MAP = {"’":"'", "‘":"'", "“":'"', "”":'"', "–":"-", "—":"-", "…":"...", "œ":"oe", "Œ":"OE", "\u00a0":" ", "\u202f":" "};
   const txt = s => String(s ?? "").replace(/[’‘“”–—…œŒ\u00a0\u202f]/g, c => MAP[c] || " ").replace(/[^\x00-\xff]/g, "?");
   const escPdf = s => txt(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
   const enc = s => { const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; };
-  const pages = []; let ops = [], y = 0;
-  const newPage = () => { if (ops.length) pages.push(ops); ops = []; y = H - M; };
-  const need = h => { if (y - h < BOT) newPage(); };
-  const gap = h => { y -= h; };
+  const fl = crfFlow(v), steps = crfFlowList(fl), lay = crfLayout(fl, {w:130, h:78, gx:10, gy:22, pad:16});
+  const nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
+  const M = 34, TOP = 58, BOT = 22, A4P = [595.28, 841.89], A4L = [841.89, 595.28];
+  const fit = ([pw, ph]) => Math.min(1, (pw - 2 * M) / lay.width, (ph - M - TOP - BOT) / lay.height);
+  const fp = fit(A4P), fls = fit(A4L), [W, H] = fls > fp ? A4L : A4P, scale = Math.max(fp, fls);
+  const INK = [.12, .14, .2], MUTED = [.42, .45, .52], ACCENT = [.11, .52, .31], BORDER = [.82, .84, .88], WHITE = [1, 1, 1], BADGE = [.9, .96, .92], ROOTBADGE = [.25, .62, .42], EDGE = [.55, .6, .66];
+  const rgb = c => c.map(x => x.toFixed(3)).join(" ");
+  const ops = [];
+  const text = (s, x, y, size, bold, color) => { ops.push(`${rgb(color)} rg BT /${bold ? "F2" : "F1"} ${size.toFixed(2)} Tf 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm (${escPdf(s)}) Tj ET`); };
+  const tw = (s, size, bold) => txt(s).length * size * (bold ? .56 : .52);
   const wrap = (s, size, bold, maxW) => {
     const t = txt(s).replace(/\s+/g, " ").trim(), cw = size * (bold ? .56 : .52), words = t.split(" "), out = []; let cur = "";
     const pushWord = w => { const z = cur ? cur + " " + w : w; if (z.length * cw > maxW && cur) { out.push(cur); cur = w; } else cur = z; };
     words.forEach(w => { if (w.length * cw > maxW) { if (cur) { out.push(cur); cur = ""; } for (let i = 0; i < w.length; i += Math.max(1, Math.floor(maxW / cw))) out.push(w.slice(i, i + Math.floor(maxW / cw))); } else pushWord(w); });
     if (cur || !out.length) out.push(cur); return out;
   };
-  const T = (s, o = {}) => {
-    const size = o.size || 10, bold = !!o.bold, font = bold ? "F2" : "F1", ind = o.indent || 0, lh = size * 1.35;
-    wrap(s, size, bold, MAXW - ind).forEach(line => {
-      if (y - lh < BOT) newPage();
-      ops.push(`BT /${font} ${size} Tf 1 0 0 1 ${(M + ind).toFixed(2)} ${y.toFixed(2)} Tm (${escPdf(line)}) Tj ET`);
-      y -= lh;
-    });
-    y -= (o.after ?? 3);
+  const lines = (s, size, bold, maxW, maxLines) => {
+    let L = wrap(s, size, bold, maxW);
+    if (L.length > maxLines) { L = L.slice(0, maxLines); L[maxLines - 1] = L[maxLines - 1].replace(/\s+\S*$/, "") + "..."; }
+    return L;
   };
-  const fl = crfFlow(v), steps = crfFlowList(fl);
-  const nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
-  newPage();
-  T(v.n || "Plan de cours", {size: 19, bold: true, after: 4});
-  T(`Plan de révision · ${pl(v.ch.length, "fiche")} · ${pl(steps.length, "étape")} · ${pl(crRxN(v), "réaction")} · ${pl(nN, "enchaînement")}`, {size: 9.5, after: 12});
-  steps.forEach(({g, depth, parent}) => {
-    need(36); gap(2);
-    const d = Math.min(depth, 2) * 8;
-    if (parent) T(`↓ Suite de « ${parent} »`, {size: 8.5, indent: d, after: 1});
-    T(`${parent ? "Étape" : "Départ"} — ${g.base}`, {size: 13, bold: true, indent: d, after: 3});
-    g.cases.forEach(cs => {
-      const ci = d + 6;
-      if (g.cases.length > 1) T(cs.label, {size: 10.5, bold: true, indent: ci, after: 1});
-      cs.items.forEach(i => {
-      const c = v.ch[i], st = VST[vkStatus(fkey(v, i))][0].toLowerCase();
-      T(`${i + 1}. ${c.n}`, {size: 11, bold: true, indent: ci + 6, after: 1});
-      T(`${mmss(c.t || 0)} · ${st}${c.pos ? " · départ : " + c.pos : ""}`, {size: 8.5, indent: ci + 14, after: 2});
-      (c.react || []).map(crTx).filter(Boolean).filter(tx => crSplit(tx).lui).forEach(tx => {
-        const z = crSplit(tx), r = crRef(v, i, tx);
-        T(`S'il ${z.lui}${z.moi ? " → Je " + z.moi : ""}${r >= 0 && r !== i ? " → fiche « " + v.ch[r].n + " »" : ""}`, {size: 9.2, indent: 16, after: 1});
-      });
-      (c.next || []).map(crTx).filter(Boolean).forEach(tx => {
-        const r = crRef(v, i, tx);
-        T(`Ensuite : ${tx}${r >= 0 && r !== i ? " → fiche « " + v.ch[r].n + " »" : ""}`, {size: 9.2, indent: 16, after: 1});
-      });
-      const ds = fl.dests[i] || [];
-      if (ds.length) T(`Suite : ${ds.join(" ou ")}`, {size: 9, indent: ci + 14, after: 1});
-      gap(3);
-      });
-    });
+  const rr = (x, y, w, h, r, fill, stroke, lw = 1) => {
+    const k = .5522847498 * r;
+    ops.push(`${rgb(fill)} rg`); if (stroke) ops.push(`${rgb(stroke)} RG ${lw} w`);
+    ops.push(`${(x + r).toFixed(2)} ${y.toFixed(2)} m ${(x + w - r).toFixed(2)} ${y.toFixed(2)} l ${(x + w - r + k).toFixed(2)} ${y.toFixed(2)} ${(x + w).toFixed(2)} ${(y + r - k).toFixed(2)} ${(x + w).toFixed(2)} ${(y + r).toFixed(2)} c ${(x + w).toFixed(2)} ${(y + h - r).toFixed(2)} l ${(x + w).toFixed(2)} ${(y + h - r + k).toFixed(2)} ${(x + w - r + k).toFixed(2)} ${(y + h).toFixed(2)} ${(x + w - r).toFixed(2)} ${(y + h).toFixed(2)} c ${(x + r).toFixed(2)} ${(y + h).toFixed(2)} l ${(x + r - k).toFixed(2)} ${(y + h).toFixed(2)} ${x.toFixed(2)} ${(y + h - r + k).toFixed(2)} ${x.toFixed(2)} ${(y + h - r).toFixed(2)} c ${x.toFixed(2)} ${(y + r).toFixed(2)} l ${x.toFixed(2)} ${(y + r - k).toFixed(2)} ${(x + r - k).toFixed(2)} ${y.toFixed(2)} ${(x + r).toFixed(2)} ${y.toFixed(2)} c h ${stroke ? "B" : "f"}`);
+  };
+  ops.push(`1 1 1 rg 0 0 ${W} ${H} re f`);
+  text(v.n || "Plan de cours", M, H - M - 16, 17, true, INK);
+  text(`Plan du cours · ${pl(v.ch.length, "fiche")} · ${pl(steps.length, "étape")} · ${pl(crRxN(v), "réaction")} · ${pl(nN, "enchaînement")}`, M, H - M - 32, 9, false, MUTED);
+  const ox = M + Math.max(0, (W - 2 * M - lay.width * scale) / 2), oy = H - M - TOP;
+  const X = x => ox + x * scale, Y = y => oy - y * scale;
+  lay.edges.forEach(e => {
+    const x1 = X(e.x1), y1 = Y(e.y1), x2 = X(e.x2), y2 = Y(e.y2), mid = (y1 + y2) / 2, lw = Math.max(.8, 1.35 * scale);
+    ops.push(`${rgb(EDGE)} RG ${lw.toFixed(2)} w 1 J 1 j`);
+    if (e.multi) ops.push(`${x1.toFixed(2)} ${y1.toFixed(2)} m ${x1.toFixed(2)} ${mid.toFixed(2)} l ${x2.toFixed(2)} ${mid.toFixed(2)} l ${x2.toFixed(2)} ${(y2 + 6 * scale).toFixed(2)} l S`);
+    else ops.push(`${x1.toFixed(2)} ${y1.toFixed(2)} m ${x1.toFixed(2)} ${(y2 + 6 * scale).toFixed(2)} l S`);
+    const aw = Math.max(2.2, 3.2 * scale), tip = y2 + 1.4 * scale, base = y2 + 7 * scale;
+    ops.push(`${rgb(EDGE)} rg ${x2.toFixed(2)} ${tip.toFixed(2)} m ${(x2 - aw).toFixed(2)} ${base.toFixed(2)} l ${(x2 + aw).toFixed(2)} ${base.toFixed(2)} l f`);
   });
-  if (ops.length) pages.push(ops);
+  lay.nodes.forEach(n => {
+    const g = n.g, isRoot = g.base === fl.root, kids = (fl.children[g.base] || []).length;
+    const x = X(n.x), y = Y(n.y + lay.H), w = lay.W * scale, h = lay.H * scale, r = 8 * scale, pad = 7 * scale;
+    rr(x, y, w, h, r, isRoot ? ACCENT : WHITE, isRoot ? null : BORDER, 1);
+    if (!isRoot) ops.push(`${rgb(ACCENT)} rg ${(x + 1).toFixed(2)} ${(y + 1).toFixed(2)} ${(3 * scale).toFixed(2)} ${(h - 2).toFixed(2)} re f`);
+    const badge = isRoot ? "DÉPART" : (n.parent === fl.root ? "ÉTAPE" : "SUITE"), bs = 6.2 * scale, bh = 10 * scale;
+    const bw = Math.max(24 * scale, tw(badge, bs, true) + 8 * scale);
+    rr(x + pad, y + h - pad - bh, bw, bh, 3 * scale, isRoot ? ROOTBADGE : BADGE, null);
+    text(badge, x + pad + 4 * scale, y + h - pad - bh + 3 * scale, bs, true, isRoot ? WHITE : ACCENT);
+    const cnt = `${g.items.length} option${g.items.length > 1 ? "s" : ""}`, cs = 6.2 * scale;
+    text(cnt, x + w - pad - tw(cnt, cs, false), y + h - pad - 7 * scale, cs, false, isRoot ? WHITE : MUTED);
+    const TL = lines(g.base, 9.2 * scale, true, w - 2 * pad, 2), ty = y + h - pad - bh - 4 * scale - 7 * scale;
+    TL.forEach((ln, i) => text(ln, x + pad, ty - i * 10.5 * scale, 9.2 * scale, true, isRoot ? WHITE : INK));
+    const OL = [];
+    for (const i of g.items) { if (OL.length >= 2) break; const L = lines(v.ch[i].n, 6.2 * scale, false, w - 2 * pad, 1); if (L[0]) OL.push(L[0]); }
+    const oy2 = ty - TL.length * 10.5 * scale - 2 * scale;
+    OL.forEach((ln, i) => text(ln, x + pad, oy2 - i * 7.5 * scale, 6.2 * scale, false, isRoot ? WHITE : MUTED));
+    const foot = kids ? `${kids} suite${kids > 1 ? "s" : ""}` : "Fin de branche";
+    text(foot, x + pad, y + pad + 2 * scale, 6.2 * scale, false, isRoot ? WHITE : MUTED);
+  });
+  text("Chaque boîte est une étape. Les flèches suivent le résultat des actions.", M, M + 8, 7.5, false, MUTED);
+  text("Tako · plan généré depuis les fiches du cours", W - M - 150, M + 8, 7.5, false, MUTED);
+  const pages = [ops];
   const objs = [
     `<< /Type /Catalog /Pages 2 0 R >>`, "",
     `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`,
@@ -946,8 +1000,10 @@ function crfSheet(){
     <button class="btn block" style="margin-top:14px" data-act="crf-jeu-go">${I.add}Placer</button>`);
 }
 function crfAct(a, k, v, b){
-  if (a === "crf-open") { const cv = vidOf(k); if (!cv?.ch?.length) return true; state.crf = k; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set([crfFirstSit(cv)]); render(); $("#scroller")?.scrollTo({top:0}); return true; }
-  else if (a === "crf-close") { state.crf = null; state.jxFull = false; state.crfOpen = new Set(); render(); return true; }
+  if (a === "crf-open") { const cv = vidOf(k); if (!cv?.ch?.length) return true; state.crf = k; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfStage = crfFlow(cv).root; render(); $("#scroller")?.scrollTo({top:0}); return true; }
+  else if (a === "crf-close") { state.crf = null; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; render(); return true; }
+  else if (a === "crf-pick") { state.crfStage = k || null; render(); requestAnimationFrame(() => { const d = k ? $("#cf-detail") : $("#jt"); if (d) scroller().scrollTop += d.getBoundingClientRect().top - 64; }); return true; }
+  else if (a === "crf-center") { crfMapCenter(); return true; }
   else if (a === "crf-fold") { const O = state.crfOpen ||= new Set(); O.has(k) ? O.delete(k) : O.add(k); render(); return true; }
   else if (a === "crf-go") { state.jxFull = false; go("ecole", "fiche:" + state.crf + ":" + (+v || 0)); return true; }
   else if (a === "crf-jeu") { crfSheet(); return true; }
