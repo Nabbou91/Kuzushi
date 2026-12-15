@@ -37,7 +37,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (await p.locator('.cf-s').count() !== 2) fail('deux situations attendues');
   if (await p.locator('.cf-s.open').count() !== 1) fail('le départ doit être ouvert par défaut');
   if (await p.locator('.cf-f').count() !== 2) fail('le départ ouvert montre ses 2 options parallèles');
-  if (!/Départ/.test(await p.textContent('.cf-s:nth-child(1) .cf-sp')) || !/1 option/.test(await p.textContent('.cf-s:nth-child(2) .cf-sc'))) fail('en-têtes des situations');
+  if (!/Départ/.test(await p.textContent('.cf-s[data-b="Demi-garde dessous"] .cf-sp')) || !/1 option/.test(await p.textContent('.cf-s[data-b="Face à la demi-garde"] .cf-sc'))) fail('en-têtes des situations');
   if (!/Sous-crochet et retour/.test(t) || !/Renversement old school/.test(t) || /Passage knee cut/.test(t)) fail('options parallèles du départ : ' + t.slice(0, 400));
   if (await p.locator('.cf-plus[data-act="jx-placef"]').count() !== 2) fail('une option visible par fiche du départ');
   if (await p.locator('.cf-add[data-act="jx-react"]').count()) fail('les réactions restent repliées');
@@ -47,9 +47,9 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (GR.home['cf:1']?.a !== 'cf:sit:demi-garde-dessous') fail('la deuxième fiche part de la même situation : ' + JSON.stringify(GR.home['cf:1']));
   if (!GR.E.some(e => e.a === 'cf:a0_0' && e.b === 'cf:1')) fail('une réaction qui nomme une fiche y renvoie');
   if (!/Voir les réactions et la suite \(4\)/.test(await p.textContent('.cf-more[data-k="cf:0"]'))) fail('le nombre de branches de la première fiche');
-  await p.click('.cf-sh[data-k="cf:sit:demi-garde-dessous"]'); await p.waitForTimeout(250);
+  await p.click('.cf-sh[data-k="cf:st:demi-garde-dessous"]'); await p.waitForTimeout(250);
   if (await p.locator('.cf-f').count() !== 0) fail('replier le départ cache ses options');
-  await p.click('.cf-sh[data-k="cf:sit:demi-garde-dessous"]'); await p.waitForTimeout(250);
+  await p.click('.cf-sh[data-k="cf:st:demi-garde-dessous"]'); await p.waitForTimeout(250);
   if (await p.locator('.cf-f').count() !== 2) fail('rouvrir le départ montre ses options');
   await shot('2-plan'); await ov('plan');
 
@@ -63,9 +63,9 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('.cf-more[data-k="cf:0"]'); await p.waitForTimeout(300);
   if (await p.locator('.cf-b').count() !== 0) fail('refermer les branches');
   // ouvrir la seconde situation : son option apparaît, puis se replie
-  await p.click('.cf-sh[data-k="cf:sit:face-a-la-demi-garde"]'); await p.waitForTimeout(300);
+  await p.click('.cf-sh[data-k="cf:st:face-a-la-demi-garde"]'); await p.waitForTimeout(300);
   if (await p.locator('.cf-f').count() !== 3 || await p.locator('.cf-plus[data-act="jx-placef"]').count() !== 3) fail('options de la seconde situation');
-  await p.click('.cf-sh[data-k="cf:sit:face-a-la-demi-garde"]'); await p.waitForTimeout(250);
+  await p.click('.cf-sh[data-k="cf:st:face-a-la-demi-garde"]'); await p.waitForTimeout(250);
 
   // 3. Lisible sur téléphone : pas de débordement horizontal, titres assez grands
   const LAY = await p.evaluate(() => { const plan = document.getElementById('jt'), cards = [...document.querySelectorAll('.cf-f, .cf-s')]; return {sw:document.documentElement.scrollWidth, maxRight:Math.max(...cards.map(c => c.getBoundingClientRect().right)), fs:parseFloat(getComputedStyle(document.querySelector('.cf-go b')).fontSize)}; });
@@ -146,17 +146,35 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (DG.S <= 7 || DG.first !== 'Garde assise adverse' || !DG.same || !DG.cross || DG.split < 2 || DG.chain || DG.spine || DG.bad.length)
     fail('ancien cours : situations par pos sans chaîne ' + JSON.stringify(DG));
   if (!DG.opts) fail('ancien cours : chaque fiche doit être une option depuis sa situation');
+  const FL = await p.evaluate(() => {
+    const v = vidOf('olivarez-outside'), f = crfFlow(v);
+    return {root:f.root, n:f.stages.length, kids:f.children, steps:crfFlowList(f).map(x => [x.g.base, x.parent]),
+      rootOpts:(f.stageMap.get(f.root)?.items || []).length,
+      back:f.children['Adversaire sur le dos'] || [],
+      rootDests:Object.keys(f.dests).filter(i => f.B[i] === f.root).map(i => f.dests[i])};
+  });
+  if (FL.root !== 'Garde assise adverse') fail('parcours : le départ est la garde assise ' + JSON.stringify(FL));
+  if (JSON.stringify(FL.kids[FL.root]) !== JSON.stringify(['Adversaire sur le dos'])) fail('parcours : la garde assise mène seulement à l\'étape « sur le dos » ' + JSON.stringify(FL.kids[FL.root]));
+  if (!FL.back.includes('Toreando') || !FL.back.includes('Nord-sud') || !FL.back.includes("Jambes en l'air")) fail('parcours : les passages partent de « sur le dos » ' + JSON.stringify(FL.back));
+  if (!FL.steps.some(([b, p]) => b === 'Toreando' && p === 'Adversaire sur le dos') || !FL.steps.some(([b, p]) => b === 'Adversaire inversé' && p === 'Toreando')) fail('parcours : étapes reliées ' + JSON.stringify(FL.steps));
+  if (FL.n < 8 || FL.n >= 28) fail('parcours : étapes regroupées au lieu de 28 départs séparés : ' + FL.n);
+  if (FL.rootOpts !== 7) fail('parcours : 7 actions depuis la garde assise (la fiche « Pourquoi… » n\'est pas une option) : ' + FL.rootOpts);
   await p.click('[data-act="crf-open"][data-k="olivarez-outside"]'); await p.waitForTimeout(500);
-  if (await p.locator('.cf-s').count() !== DG.S) fail('ancien cours : toutes les situations dans la liste');
-  if (await p.locator('.cf-f').count() !== 6) fail('ancien cours : 6 options parallèles pour Garde assise adverse');
+  if (await p.locator('.cf-s').count() !== FL.n) fail('ancien cours : une carte par étape');
+  if (await p.locator('.cf-f').count() !== 7) fail('ancien cours : les 7 actions de la garde assise, sans la fiche « Pourquoi… »');
   const DT = await txt();
-  if (!/Garde assise adverse/.test(DT) || !/Garde assise adverse, la tête en avant/.test(DT) || /Garde assise : la mettre sur le dos/.test(DT) || !/Posture face à la garde assise/.test(DT) || !/Gérer la distance/.test(DT) || !/Une cheville et l'épaule/.test(DT) || /Menace de guillotine/.test(DT)) fail('ancien cours : situations fines ' + DT.slice(0, 500));
-  await p.click('.cf-s:nth-child(2) .cf-sh'); await p.waitForTimeout(350);
-  if (await p.locator('.cf-f').count() !== 7) fail('ancien cours : la deuxième situation ouvre sa propre option');
+  if (/Pourquoi le mettre sur le dos/.test(DT)) fail('ancien cours : la fiche d\'explication ne doit pas être une case');
+  if (!/Garde assise adverse, la tête en avant/.test(DT) || /Garde assise : la mettre sur le dos/.test(DT) || !/Posture face à la garde assise/.test(DT) || !/Gérer la distance/.test(DT) || !/Une cheville et l'épaule/.test(DT) || !/Menace de guillotine/.test(DT)) fail('ancien cours : situations fines dans l\'étape de départ ' + DT.slice(0, 500));
+  if (/Régler ses prises sur tes jambes/.test(DT)) fail('les passages « sur le dos » restent repliés au départ');
+  if (!/Suite de « Garde assise adverse »/.test(DT) || !/Adversaire sur le dos/.test(DT)) fail('flèche visible vers « sur le dos » : ' + DT.slice(0, 500));
+  if (!await p.locator('.cf-out').count()) fail('les fiches qui changent de position annoncent leur suite');
+  await p.click('.cf-sh[data-k="cf:st:adversaire-sur-le-dos"]'); await p.waitForTimeout(350);
+  if (await p.locator('.cf-f').count() !== 13) fail('ouvrir « sur le dos » montre ses 6 options en plus du départ');
   const DT2 = await txt();
-  if (!/Menace de guillotine/.test(DT2)) fail('ancien cours : option de la situation tête en avant ' + DT2.slice(0, 500));
-  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length}; });
+  if (!/Régler ses prises sur tes jambes/.test(DT2) || !/Pas croisé sur la jambe du dessous/.test(DT2) || !/Knee cut sur la jambe du dessous/.test(DT2) || !/Adversaire sur le dos, la jambe tendue/.test(DT2)) fail('options de l\'étape « sur le dos » : ' + DT2.slice(0, 700));
+  const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), suite:/Suite de/.test(s)}; });
   if (DP.bytes < 10000 || DP.pages < 2) fail('PDF du cours de Dorian : ' + JSON.stringify(DP));
+  if (DP.note || !DP.suite) fail('PDF du cours de Dorian : étapes reliées sans la fiche « Pourquoi… » ' + JSON.stringify(DP));
   await ov('ancien-plan');
 
   console.log(errs.length ? errs.join('\n') : 'plancours OK');

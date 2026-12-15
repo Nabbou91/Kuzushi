@@ -461,6 +461,8 @@ la même situation, elle a le même « pos », et pas de « next » entre elles.
 - Chaque réaction différente de l'adversaire est une ligne « react » séparée. Si ta réponse est une autre fiche, recopie son titre
 exact dans cette ligne « react ». N'utilise pas « next » pour une réaction de l'adversaire.
 - Ne relie jamais deux fiches seulement parce qu'elles viennent l'une après l'autre dans la vidéo.
+- Le plan relie les étapes par leurs résultats : quand une fiche fait changer de position (par exemple, depuis « Garde assise adverse », tu mets l'adversaire sur le dos), écris dans « next » une ligne qui commence par « Suite : <position d'arrivée> » en recopiant exactement le « pos » des fiches qui continuent depuis cette position (exemple : « Suite : Adversaire sur le dos »). Ces fiches ont ce même « pos » : elles continuent depuis la nouvelle position, elles ne repartent pas du début.
+- Une fiche est une action ou une technique concrète que tu peux choisir. N'en fais pas une fiche ni une option pour une explication (« Pourquoi… », « Objectif… », « Principe… », « À retenir ») : mets cette explication dans « idee », « pourquoi » ou « instr » de l'action concernée.
 
 === CE QUI EST VU À L'IMAGE (notes visuelles) ===
 Quand des notes visuelles sont fournies plus bas, tu peux ajouter une ligne "vu" pour un détail utile montré à l'image : reprends
