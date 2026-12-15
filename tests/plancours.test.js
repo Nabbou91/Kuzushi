@@ -21,6 +21,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   const txt = () => p.evaluate(() => document.querySelector('#view').innerText);
   const shot = async n => { try { await p.screenshot({path:OUT + n + '.png', fullPage:true, timeout:15000}); } catch {} };
+  /* 2.90 : « Retour » recule d'un cran ; on l'utilise jusqu'à refermer le plan. */
+  const closePlan = async () => { for (let i = 0; i < 40; i++) { const b = p.locator('#view .back[data-act="crf-back"], #view .back[data-act="crf-close"]'); if (!await b.count() || !await p.locator('#jt, .cf-step').count()) break; await b.first().evaluate(el => el.click()); await p.waitForTimeout(160); } };
   await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, COURSE); await p.waitForTimeout(300);
 
   // 1. La section « Plans de cours » (sans reprendre la suggestion retirée en 2.74)
@@ -137,7 +139,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await ov('pdf');
 
   // 9. Retour : le plan se referme sur la liste
-  await p.click('.back[data-act="crf-close"]'); await p.waitForTimeout(400);
+  await closePlan(); await p.waitForTimeout(300);
   if (await p.locator('#jt').count() || !/Plans de cours/.test(await txt())) fail('refermer le plan');
 
   // 10. Un ancien cours aux positions descriptives : les situations viennent des « pos », pas des chapitres, et aucune suite chronologique n'est inventée
@@ -258,8 +260,22 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   });
   if (MP.pages < 4 || !MP.ellipsis || !MP.cut || !MP.som || MP.links < 18) fail('PDF grand plan : plusieurs pages, titre coupé, repères de coupe, sommaire et liens ' + JSON.stringify(MP));
   // 2.89 : « Tout déplier » déplie le flowchart lui-même : toutes les étapes, options, réactions et suites visibles sans toucher
-  const NBR = await p.evaluate(() => vidOf('olivarez-outside').ch.reduce((a, c) => a + (c.next || []).map(crTx).filter(Boolean).length + (c.react || []).map(crTx).filter(x => x && crSplit(x).lui).length, 0));
+  // 2.90 : en mode déplié, TOUT est écrit : chaque réaction (même sans « s'il »), chaque suite, et le texte entier de la fiche.
+  const NBR = await p.evaluate(() => vidOf('olivarez-outside').ch.reduce((a, c) => a + (c.next || []).map(crTx).filter(Boolean).length + (c.react || []).map(crTx).filter(Boolean).length, 0));
   await p.click('[data-act="crf-all"]'); await p.waitForTimeout(700);
+  const ALLT = await p.evaluate(() => {
+    const v = vidOf('olivarez-outside'), T = document.getElementById('view').innerText.replace(/\s+/g, ' ');
+    const norm = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+    const miss = {react:[], next:[], txt:[]};
+    v.ch.forEach((c, i) => { if (crfIsNote(c)) return; const box = document.querySelector('#cf-f' + i); if (!box) { miss.txt.push('fiche ' + i + ' absente'); return; }
+      (c.react || []).forEach(tx => { const z = crSplit(crTx(tx)); const t = z.lui || norm(crTx(tx)); if (!norm(t) || !box.innerText.replace(/\s+/g, ' ').includes(norm(t))) miss.react.push(i + ':' + t); });
+      (c.next || []).forEach(tx => { if (!box.innerText.replace(/\s+/g, ' ').includes(norm(crTx(tx)))) miss.next.push(i + ':' + norm(crTx(tx))); });
+      [c.idee, c.test, ...(c.pourquoi || []), ...(c.err || []), ...(c.ctrl || []), ...(c.grip || []), ...(c.appui || []), ...(c.instr || []), ...((c.steps || c.det || []).map(x => Array.isArray(x) ? x[0] : x))].filter(x => norm(x).length > 2).forEach(x => { if (!box.innerText.replace(/\s+/g, ' ').includes(norm(x).slice(0, 60))) miss.txt.push(i + ':' + norm(x).slice(0, 40)); });
+    });
+    return {miss, full:document.querySelectorAll('.cf-xbox .cf-full').length, fs:document.querySelectorAll('.cf-xbox .cf-fs').length, more:document.querySelectorAll('.cf-more').length, from:document.querySelectorAll('.cf-xfrom').length, next:document.querySelectorAll('.cf-xnext').length, steps:crfFlowList(crfFlow(v)).length};
+  });
+  if (ALLT.miss.react.length || ALLT.miss.next.length || ALLT.miss.txt.length || !ALLT.full || !ALLT.fs || ALLT.more) fail('tout déplier : tout le texte doit être écrit ' + JSON.stringify(ALLT));
+  if (ALLT.from !== ALLT.steps - 1 || ALLT.next < 1) fail('tout déplier : les suites des étapes sont écrites ' + JSON.stringify(ALLT));
   let AL = await p.evaluate(() => {
     const boxes = [...document.querySelectorAll('.cf-xbox')], rs = boxes.map(b => b.getBoundingClientRect());
     const overlap = rs.some((a, i) => rs.some((c, j) => i < j && a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - 2 && c.top < a.bottom - 2));
@@ -338,7 +354,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (await p.locator('.cf-allmap, .cf-xbox').count() || await p.locator('.cf-box').count() !== FL.n) fail('tout replier');
   await ov('ancien-plan');
   // 2.87 : le plan rouvre sur la dernière étape choisie
-  await p.click('.back[data-act="crf-close"]'); await p.waitForTimeout(350);
+  await closePlan(); await p.waitForTimeout(300);
   await p.click('[data-act="crf-open"][data-k="olivarez-outside"]'); await p.waitForTimeout(450);
   if (!await p.locator('.cf-box.sel[data-k="Adversaire sur le dos"]').count()) fail('le plan rouvre sur la dernière étape choisie');
   // 2.87 : un lien #plan=cours:étape ouvre le plan sur cette étape, en pas à pas
@@ -350,6 +366,63 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const PL = await p2.evaluate(() => ({tab:state.tab, crf:state.crf, step:state.crfStep, k:document.querySelector('.cf-step .cf-detail-k')?.textContent || '', hash:location.hash, sw:document.documentElement.scrollWidth}));
   if (PL.tab !== 'jeu' || PL.crf !== 'olivarez-outside' || PL.step !== 5 || !/Étape 6 sur 12/.test(PL.k) || PL.hash || PL.sw > 390) fail('lien #plan : ' + JSON.stringify(PL));
   await ctx2.close();
+
+  // 2.90 : « Retour » recule d'un cran dans le plan (boîte choisie, action de la suite, plein écran…) au lieu de sortir.
+  await p.waitForTimeout(300);
+  if (await p.evaluate(() => state.crf) !== 'olivarez-outside') { await closePlan(); await p.click('[data-act="crf-open"][data-k="olivarez-outside"]'); await p.waitForTimeout(450); }
+  const B0 = await p.evaluate(() => state.crfStage);
+  await p.click('.cf-box[data-k="Toreando"]'); await p.waitForTimeout(350);
+  const B1 = await p.evaluate(() => ({stage:state.crfStage, back:document.querySelector('#view .back')?.dataset.act, label:document.querySelector('#view .back')?.innerText || ''}));
+  await p.click('.back[data-act="crf-back"]'); await p.waitForTimeout(400);
+  const B2 = await p.evaluate(() => ({stage:state.crfStage, plan:!!document.getElementById('jt'), hist:(state.crfHist || []).length}));
+  if (B1.stage !== 'Toreando' || B1.back !== 'crf-back' || !/Retour/.test(B1.label) || B2.stage !== B0 || !B2.plan) fail('retour : la boîte choisie revient au cran d\'avant sans quitter le plan ' + JSON.stringify({B0, B1, B2}));
+  await p.click('[data-act="crf-stepmode"]'); await p.waitForTimeout(400);
+  const S0 = await p.evaluate(() => state.crfStep);
+  await p.locator('.cf-stepnav [data-act="crf-step"]').last().click(); await p.waitForTimeout(350);
+  const S1 = await p.evaluate(() => state.crfStep);
+  await p.click('.back[data-act="crf-back"]'); await p.waitForTimeout(400);
+  const S2 = await p.evaluate(() => ({step:state.crfStep, crf:state.crf}));
+  if (!(S1 === S0 + 1) || S2.step !== S0 || S2.crf !== 'olivarez-outside') fail('retour : suivre une suite puis revenir ramène à l\'étape d\'avant ' + JSON.stringify({S0, S1, S2}));
+  await p.click('.back[data-act="crf-back"]'); await p.waitForTimeout(400);
+  if (await p.evaluate(() => state.crfStep) != null || !await p.locator('#jt').count()) fail('retour : un cran de plus revient au plan');
+  /* une fiche ouverte depuis le plan (renvoi « Fiche … ») revient au plan d'un cran, pas à l'accueil. */
+  await p.click('[data-act="crf-all"]'); await p.waitForTimeout(600);
+  const refBtn = p.locator('#cf-detail .cf-ref, .cf-xbox .cf-ref').first();
+  if (!await refBtn.count()) fail('un renvoi « Fiche … » dans le plan déplié');
+  else {
+    await refBtn.click(); await p.waitForTimeout(500);
+    const R1 = await p.evaluate(() => ({sub:state.sub || '', back:document.querySelector('#view .back')?.dataset.act || ''}));
+    await p.click('#view .back[data-act="crf-go-back"]'); await p.waitForTimeout(500);
+    const R2 = await p.evaluate(() => ({tab:state.tab, crf:state.crf, all:state.crfAll, plan:!!document.querySelector('.cf-allmap'), sub:state.sub}));
+    if (!/^fiche:olivarez-outside:/.test(R1.sub) || R1.back !== 'crf-go-back' || R2.tab !== 'jeu' || R2.crf !== 'olivarez-outside' || !R2.all || !R2.plan || R2.sub) fail('retour d\'une fiche au plan : ' + JSON.stringify({R1, R2}));
+  }
+  // 2.90 : PDF « Fiches complètes » (bouton, aperçu, contenu) et police non latine intégrée.
+  const PF0 = await p.evaluate(() => { const v = vidOf('olivarez-outside'); const f = (o) => { const m = {}; const b = crfPdf(v, {...o, meta:m}); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {pages:m.pages, bytes:b.length, obj:/\(Objectif\) Tj/.test(s), etapes:/tapes et d\xE9tails/.test(s) || /\(tapes/.test(s), err:/\(\xC0 \xE9viter\)/.test(s), font:/\/FontFile2/.test(s), annex:m.annex}; }; return {off:f({}), on:f({full:true})}; });
+  if (!(PF0.on.pages > PF0.off.pages) || !PF0.on.obj || !PF0.on.etapes || !PF0.on.err || PF0.off.obj || PF0.off.font || PF0.on.font) fail('PDF fiches complètes (et police seulement si besoin) : ' + JSON.stringify(PF0));
+  await p.click('[data-act="crf-pdffull"]'); await p.waitForTimeout(450);
+  const PF1 = await p.evaluate(() => ({on:state.crfPdfFull, prev:document.getElementById('cf-pdfprev')?.textContent || '', pressed:document.querySelector('[data-act="crf-pdffull"]')?.getAttribute('aria-pressed')}));
+  if (!PF1.on || PF1.pressed !== 'true' || !/fiches complètes/.test(PF1.prev)) fail('bouton Fiches complètes : ' + JSON.stringify(PF1));
+  const FJ = await p.evaluate(async () => {
+    const v = {id:'jp-c', n:'Cours 柔道 崩し', a:'Coach', dur:60, ch:[{t:0, n:'崩し 投げ', pos:'Garde 立ち', idee:'Pousser 崩し', det:[['Tirer 袖', 5]], react:["S'il 引く : tourner"], next:['Finir 投げ'], err:['Ne pas 力む'], pourquoi:['Le 軸 est cassé'], grip:['Manche 袖'], test:'Placer 崩し'}]};
+    const pre = crfPdfHasNL(v), ok = await crfFontLoad(), m = {}, b = crfPdf(v, {meta:m}), s0 = crfPdf({id:'lat', n:'Cours latin', ch:[{t:0, n:'Prise', pos:'Garde'}]});
+    let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    let sl = ''; for (let i = 0; i < s0.length; i++) sl += String.fromCharCode(s0[i]);
+    return {pre, ok, ready:CRF_F.ready, size:CRF_F.cmap.size, bytes:b.length, pages:m.pages, jp:crfFontGid(0x67d4) > 0, t0:/\/Subtype \/Type0/.test(s), base:/\/BaseFont \/NotoSansJP/.test(s), cid:/\/CIDFontType2/.test(s), file:/\/FontFile2/.test(s), tou:/\/ToUnicode/.test(s), f3:/\/F3 \d+ 0 R/.test(s) && !/@F3@/.test(s), hex:/Tm <[0-9A-F]{4,}> Tj/.test(s), bf:/beginbfchar/.test(s), w:/\/W \[/.test(s), qmark:/\(\?\) Tj/.test(s), latFont:/\/FontFile2/.test(sl)};
+  });
+  if (!FJ.pre || !FJ.ok || !FJ.ready || FJ.size < 5000 || !FJ.jp || !FJ.t0 || !FJ.base || !FJ.cid || !FJ.file || !FJ.tou || !FJ.f3 || !FJ.hex || !FJ.bf || !FJ.w || FJ.qmark || FJ.latFont) fail('PDF non latin (police intégrée) : ' + JSON.stringify(FJ));
+  /* 2.90 : les marques suivent la répétition espacée : ratée → À revoir, maîtrisée ou réussie → Faite. */
+  const AM = await p.evaluate(() => {
+    const v = vidOf('olivarez-outside'), k0 = fkey(v, 0), k1 = fkey(v, 1), res = {};
+    vkSetStatus(k0, 'retravailler'); res.st1 = crfMarksRead(v.id)[0];
+    vkSetStatus(k0, 'maitrise'); res.st2 = crfMarksRead(v.id)[0];
+    state.qz = {items:[{k:k1, vid:v.id, i:1, type:'sit', q:'?', sub:'', opts:[{t:'a', ok:false}], why:''}], at:0, pick:null, res:[], ord:[], scope:'tout', id:null};
+    qzPick(0); res.qzBad = crfMarksRead(v.id)[1];
+    state.qz = {items:[{k:k1, vid:v.id, i:1, type:'sit', q:'?', sub:'', opts:[{t:'a', ok:true}], why:''}], at:0, pick:null, res:[], ord:[], scope:'tout', id:null};
+    qzPick(0); qzNext(); res.qzOk = crfMarksRead(v.id)[1];
+    state.qz = null; return res;
+  });
+  if (AM.st1 !== 'rev' || AM.st2 !== 'done' || AM.qzBad !== 'rev' || AM.qzOk !== 'done') fail('marques liées à la révision : ' + JSON.stringify(AM));
+  await closePlan();
 
   console.log(errs.length ? errs.join('\n') : 'plancours OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

@@ -1964,4 +1964,19 @@ html.sf body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.note,
 html.sf body.bg-on .sheet{-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
 html.sf body.bg-on .runner{-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
 html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* 2.90 : plan déplié, tout le texte des fiches est écrit dans les boîtes (objectif, étapes, erreurs, réactions, suites). */
+.cf-xfrom{margin:3px 0 0;font:600 11.5px/1.3 var(--t);color:var(--ink2)}
+.cf-full{display:flex;flex-direction:column;gap:7px;padding:8px 12px 10px;border-top:1px solid var(--line);background:var(--bg)}
+.cf-fs>span{display:block;font:700 10.5px/1.3 var(--t);letter-spacing:.02em;color:var(--ink3);text-transform:uppercase;margin-bottom:2px}
+.cf-fs p{margin:0;font:500 13px/1.45 var(--t);color:var(--ink)}
+.cf-fs ul,.cf-fs ol{margin:0;padding-left:17px;font:500 13px/1.45 var(--t);color:var(--ink)}
+.cf-fs li+li{margin-top:3px}
+.cf-b.cf-raw{border-left-color:var(--line2)}
+.cf-xnext{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px 11px;border-top:1px solid var(--line);font:600 11.5px/1.3 var(--t);color:var(--ink2)}
+.cf-xnext span{text-transform:uppercase;letter-spacing:.02em;color:var(--ink3);font-size:10.5px}
+.cf-xnext b{font-weight:650;color:var(--ink)}
+body.bg-on .cf-xbox .cf-full{background:color-mix(in srgb,var(--s1) 30%,var(--solid))}
+/* 2.90 : Safari, le plan déplié (12 boîtes, 36 fiches entières) reste fluide : chaque boîte isole son rendu, sans ombre coûteuse. */
+html.sf .cf-allmap .cf-xbox{contain:layout style paint;box-shadow:none}
+html.sf .cf-allmap .cf-xbox.root{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
 

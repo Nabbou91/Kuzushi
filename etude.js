@@ -13,7 +13,7 @@ const vkSet = (k, patch) => { const x = VK()[k] = {...vk(k), ...patch}; persist(
 const VST = {apprendre:["À apprendre", "var(--ink3)"], cours:["En cours", "var(--cardio)"], retravailler:["À retravailler", "var(--warn)"], maitrise:["Maîtrisé", "var(--tapis)"]};
 /* 2.49 : ouvrir une fiche ne la rend pas « en cours » ; il faut la travailler (statut choisi, connaissance, pratique, exercice réussi) */
 function vkStatus(k){ const x = vk(k); if (x.st) return x.st; if (x.know === 2 && x.prac === 2) return "maitrise"; return x.know || x.prac ? "cours" : "apprendre"; }
-function vkSetStatus(k, st){ const x = vk(k), h = [...(x.h || []), [today(), st]].slice(-30); vkSet(k, {st, h, ...(x.stAt ? {} : {stAt:today()})}); }
+function vkSetStatus(k, st){ const x = vk(k), h = [...(x.h || []), [today(), st]].slice(-30); vkSet(k, {st, h, ...(x.stAt ? {} : {stAt:today()})}); if (typeof crfAutoMark === "function" && (st === "maitrise" || st === "retravailler")) crfAutoMark(k, st === "maitrise" ? "done" : "rev"); }
 /* Extrait : du début de la fiche au début de la suivante, sauf réglage à la main */
 function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e = v.ch[i + 1]?.t ?? v.dur; return [o?.[0] ?? c.t, o?.[1] ?? e]; }
 
@@ -41,7 +41,9 @@ function renderFiche(id, i){
   /* Révision : ce que cette fiche attend, et un toucher pour la revoir */
   const rq = typeof revQueue === "function" ? revQueue().length : 0, rd = typeof srDue === "function" ? srDue(k) : null;
   const rev = rq ? `${rq} fiche${rq > 1 ? "s" : ""} à réviser aujourd'hui` : rd ? `Prochaine révision : ${fmtDate(rd, {day:"numeric", month:"short"})}` : "Révision du jour";
-  view().innerHTML = backTo("ecole", esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n), "video:" + v.id) + `
+  /* 2.90 : une fiche ouverte depuis le plan y revient d'un cran (au lieu du cours ou de l'accueil). */
+  const fromPlan = !!state.crf && !!state.crfFrom && state.crf === v.id;
+  view().innerHTML = (fromPlan ? `<button class="back" data-act="crf-go-back">${I.back}Retour au plan</button>` : backTo("ecole", esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n), "video:" + v.id)) + `
     <header class="top fiche-h" style="padding-top:2px"><div><div class="eyebrow">${c.chap ? esc(c.chap) + " · " : ""}Fiche ${i + 1} sur ${v.ch.length} · ${mmss(s)} à ${mmss(e)}</div><h1>${esc(c.n)}</h1></div>
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
     <nav class="fkenav" id="fkenav" aria-label="Parties de la fiche"><button class="fk-back" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="Revenir : ${esc(v.n)}">${I.back}</button>

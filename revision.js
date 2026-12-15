@@ -21,6 +21,7 @@ function revGrade(k, g){
   iv = Math.min(iv, IV_MAX);
   const log = [...(x.rl || []), [today(), g]].slice(-40);
   vkSet(k, {sr:{due:addDays(today(), iv), iv, n:(sr.n || 0) + 1, last:today(), g}, rl:log});
+  if (typeof crfAutoMark === "function") { if (g === 0) crfAutoMark(k, "rev"); else if (g === 2) crfAutoMark(k, "done"); }
   const days = (P().revDays ||= {}); days[today()] = (days[today()] || 0) + 1; persist();
 }
 /* Ce que la fiche dit de la mémorisation : fragile, en place, solide */

@@ -587,8 +587,8 @@ function onClick(e){
     case "rev-again": state.qz = null; go("ecole", "revision"); break;
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;
-    case "fk-know": vkSet(k, {know:+v}); render(); break;
-    case "fk-prac": vkSet(k, {prac:+v}); render(); break;
+    case "fk-know": vkSet(k, {know:+v}); if (typeof crfAutoMark === "function" && vkStatus(k) === "maitrise") crfAutoMark(k, "done"); render(); break;
+    case "fk-prac": vkSet(k, {prac:+v}); if (typeof crfAutoMark === "function" && vkStatus(k) === "maitrise") crfAutoMark(k, "done"); render(); break;
     case "vf": state.vf = v || null; render(); break;
     case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": case "vs-side": case "vs-rot": case "vs-mir": case "vs-fr": case "vs-pip": vsAct(a, v); break;
     case "n-update": nUpdateSheet(); break;
