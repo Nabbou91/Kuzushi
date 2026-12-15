@@ -1927,21 +1927,23 @@ body.bg-on .cf-steps{background:color-mix(in srgb,var(--pop) 94%,transparent);-w
 .cf-steps .cf-chip{flex:none;white-space:nowrap;max-width:none}
 .cf-allmap{height:auto;min-height:50vh}
 .cf-allmap.full{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px)}
-.cf-xbox{position:absolute;border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line2));border-radius:18px;background:var(--s1);box-shadow:var(--sh)}
-/* Sur un fond animé, le plan déplié reste lisible : les boîtes et les fiches prennent une couleur presque opaque. */
+/* 2.91 : le plan déplié garde de petites cases de la taille du plan, avec juste le nom des actions. */
+.cf-xbox{position:absolute;display:flex;flex-direction:column;gap:4px;padding:8px 9px 8px 13px;border:1.5px solid var(--line2);border-radius:14px;background:var(--s1);color:var(--ink);box-shadow:0 6px 16px -12px rgba(10,14,30,.35);overflow:hidden}
+.cf-xbox::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:color-mix(in srgb,var(--c) 55%,var(--line2))}
+/* Sur un fond animé, le plan déplié reste lisible : les cases prennent une couleur presque opaque. */
 body.bg-on .cf-xbox{background:color-mix(in srgb,var(--s1) 45%,var(--solid))}
-body.bg-on .cf-xbox .cf-f{background:color-mix(in srgb,var(--s1) 30%,var(--solid))}
-body.bg-on .cf-xbox .cf-br{background:color-mix(in srgb,var(--s1) 55%,var(--solid))}
-body.bg-on .cf-xbox .cf-xh{background:color-mix(in srgb,var(--c) 9%,var(--solid))}
-.cf-xbox.root{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent),var(--sh)}
-.cf-xh{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:11px 12px 9px;border-bottom:1px solid var(--line);border-left:4px solid var(--c);border-radius:16px 16px 0 0;background:color-mix(in srgb,var(--c) 8%,var(--s1))}
-.cf-xh>div{min-width:0}
-.cf-xh h2{margin:2px 0 0;font:750 18px/1.15 var(--h);font-stretch:88%;overflow-wrap:anywhere}
-.cf-xcount{flex:none;font-size:11.5px;font-weight:600;color:var(--ink3);white-space:nowrap;padding-top:2px}
-.cf-xbox .cf-opts{padding:8px 10px 12px;gap:8px}
-.cf-xbox .cf-case+.cf-case{border-top:1px dashed var(--line);margin-top:2px;padding-top:4px}
-.cf-xbox .cf-case-h{padding:8px 4px 6px}
-.cf-xbox .cf-fh .cf-go b{font-size:14.5px}
+.cf-xbox.root{background:linear-gradient(145deg,color-mix(in srgb,var(--c) 58%,#1b2538),color-mix(in srgb,var(--c) 40%,#1b2538));border-color:transparent;color:#fff;box-shadow:0 12px 24px -14px color-mix(in srgb,var(--c) 55%,transparent)}
+.cf-xbox.root::before{background:rgba(255,255,255,.35)}
+.cf-xbox.root .cf-badge{background:rgba(0,0,0,.28);color:#fff}
+.cf-xbox.root .cf-count{color:#fff}
+.cf-xh{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cf-xh .cf-box-top{gap:4px}
+.cf-xt{font-size:14px;line-height:1.22;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cf-xopts{display:flex;flex-direction:column;gap:3px;padding-top:5px;border-top:1px solid var(--line);min-width:0}
+.cf-xbox.root .cf-xopts{border-top-color:rgba(255,255,255,.22)}
+.cf-xopt{display:-webkit-box;width:100%;min-height:24px;padding:4px 6px;border:0;border-radius:6px;background:color-mix(in srgb,var(--c) 8%,var(--bg));color:var(--ink);font:600 11px/1.3 var(--t);text-align:left;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;cursor:pointer}
+.cf-xopt:active{background:color-mix(in srgb,var(--c) 18%,var(--bg))}
+.cf-xbox.root .cf-xopt{background:rgba(0,0,0,.2);color:#fff}
 .cf-allmap.full .cf-xbox{max-height:none}
 .cf-mkb{display:flex;gap:6px;padding:0 12px 8px}
 .cf-mk{min-height:34px;border:1.5px solid var(--line2);border-radius:999px;background:var(--s2);color:var(--ink2);font:600 12px/1.2 var(--t);padding:0 12px;cursor:pointer}
@@ -1964,19 +1966,9 @@ html.sf body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.note,
 html.sf body.bg-on .sheet{-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
 html.sf body.bg-on .runner{-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
 html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-/* 2.90 : plan déplié, tout le texte des fiches est écrit dans les boîtes (objectif, étapes, erreurs, réactions, suites). */
-.cf-xfrom{margin:3px 0 0;font:600 11.5px/1.3 var(--t);color:var(--ink2)}
-.cf-full{display:flex;flex-direction:column;gap:7px;padding:8px 12px 10px;border-top:1px solid var(--line);background:var(--bg)}
-.cf-fs>span{display:block;font:700 10.5px/1.3 var(--t);letter-spacing:.02em;color:var(--ink3);text-transform:uppercase;margin-bottom:2px}
-.cf-fs p{margin:0;font:500 13px/1.45 var(--t);color:var(--ink)}
-.cf-fs ul,.cf-fs ol{margin:0;padding-left:17px;font:500 13px/1.45 var(--t);color:var(--ink)}
-.cf-fs li+li{margin-top:3px}
+/* 2.91 : plan déplié, chaque case reste petite et montre juste le nom de ses actions. */
 .cf-b.cf-raw{border-left-color:var(--line2)}
-.cf-xnext{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px 11px;border-top:1px solid var(--line);font:600 11.5px/1.3 var(--t);color:var(--ink2)}
-.cf-xnext span{text-transform:uppercase;letter-spacing:.02em;color:var(--ink3);font-size:10.5px}
-.cf-xnext b{font-weight:650;color:var(--ink)}
-body.bg-on .cf-xbox .cf-full{background:color-mix(in srgb,var(--s1) 30%,var(--solid))}
-/* 2.90 : Safari, le plan déplié (12 boîtes, 36 fiches entières) reste fluide : chaque boîte isole son rendu, sans ombre coûteuse. */
+/* 2.90 : Safari, le plan déplié reste fluide : chaque boîte isole son rendu, sans ombre coûteuse. */
 html.sf .cf-allmap .cf-xbox{contain:layout style paint;box-shadow:none}
 html.sf .cf-allmap .cf-xbox.root{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
 

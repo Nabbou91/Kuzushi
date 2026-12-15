@@ -857,36 +857,19 @@ function crfPlanView(v){
   const stepIx = Number.isInteger(state.crfStep) && steps[state.crfStep] ? state.crfStep : null;
   const selBase = stepIx != null ? steps[stepIx].g.base : state.crfStage;
   const sel = selBase ? fl.stageMap.get(selBase) : null;
-  /* 2.90 : mode déplié, le texte entier de chaque fiche est écrit dans sa boîte (objectif, étapes, erreurs, pourquoi…). */
-  const crList = arr => (arr || []).map(x => Array.isArray(x) ? x[0] : x).filter(x => String(x || "").trim());
-  const fullBlock = c => {
-    const stp = crList(c.steps || c.det), parts = [];
-    const sec = (t, body) => { if (body) parts.push(`<div class="cf-fs"><span>${t}</span>${body}</div>`); };
-    if (c.idee) sec("Objectif", `<p>${esc(c.idee)}</p>`);
-    if (c.pos) sec("Position de départ", `<p>${esc(c.pos)}</p>`);
-    if (stp.length) sec(c.steps ? "Étapes" : "Étapes et détails", `<ol>${stp.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`);
-    if (c.pourquoi?.length) sec("Pourquoi ça marche", `<ul>${c.pourquoi.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
-    if (c.ctrl?.length) sec("Points de contrôle", `<ul>${c.ctrl.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
-    if (c.grip?.length) sec("Prises et contrôles", `<ul>${c.grip.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
-    if (c.appui?.length) sec("Appuis et déplacements", `<ul>${c.appui.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
-    if (c.instr?.length) sec("Détails de l'instructeur", `<ul>${c.instr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
-    if (c.err?.length) sec("À éviter", `<ul>${c.err.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`);
-    if (c.test) sec("À tenter en sparring", `<p>${esc(c.test)}</p>`);
-    return parts.length ? `<div class="cf-full">${parts.join("")}</div>` : "";
-  };
-  const fiche = (i, force) => {
-    const c = v.ch[i], oid = "cf:" + i, open = force || O.has(oid), st = VST[vkStatus(fkey(v, i))], mk = marks[i];
-    const R = (c.react || []).map((tx, r) => ({tx, r})).filter(x => x.tx && (force || crSplit(crTx(x.tx)).lui));
+  /* 2.91 : mode déplié, chaque boîte reste petite comme une case du plan et ne montre que le nom de ses actions. */
+  const fiche = (i) => {
+    const c = v.ch[i], oid = "cf:" + i, open = O.has(oid), st = VST[vkStatus(fkey(v, i))], mk = marks[i];
+    const R = (c.react || []).map((tx, r) => ({tx, r})).filter(x => x.tx && crSplit(crTx(x.tx)).lui);
     const N = (c.next || []).map(crTx).filter(Boolean), nb = R.length + N.length, DS = fl.dests[i] || [];
     return `<article class="cf-f${open ? " open" : ""}" id="cf-f${i}">
       <div class="cf-fh">
         <button class="cf-go" data-act="crf-go" data-v="${i}"><span class="cf-meta"><span class="cf-time">${mmss(c.t || 0)}</span><span class="cf-st" style="color:${st[1]}">${st[0].toLowerCase()}</span>${mk ? `<span class="cf-mkbadge ${mk}">${mk === "rev" ? "À revoir" : "Faite"}</span>` : ""}</span><b>${esc(c.n)}</b></button>
         <button class="cf-plus" data-act="jx-placef" data-k="${esc(v.id)}" data-v="${i}" aria-label="Ajouter cette fiche à mon jeu">${I.add}</button>
       </div>
-      ${(open || force || !nb) ? `<div class="cf-mkb"><button class="cf-mk ${mk === "rev" ? "on rev" : ""}" data-act="crf-mark" data-v="${i}:rev" aria-pressed="${mk === "rev"}">À revoir</button><button class="cf-mk ${mk === "done" ? "on done" : ""}" data-act="crf-mark" data-v="${i}:done" aria-pressed="${mk === "done"}">Faite</button></div>` : ""}
-      ${force ? fullBlock(c) : ""}
+      ${(open || !nb) ? `<div class="cf-mkb"><button class="cf-mk ${mk === "rev" ? "on rev" : ""}" data-act="crf-mark" data-v="${i}:rev" aria-pressed="${mk === "rev"}">À revoir</button><button class="cf-mk ${mk === "done" ? "on done" : ""}" data-act="crf-mark" data-v="${i}:done" aria-pressed="${mk === "done"}">Faite</button></div>` : ""}
       ${DS.length ? `<div class="cf-out"><span>Suite</span> → ${DS.map(b => `<b>${esc(b)}</b>`).join(" ou ")}</div>` : ""}
-      ${nb && !force ? `<button class="cf-more" data-act="crf-fold" data-k="${oid}" aria-expanded="${open}">${open ? "Masquer" : "Voir"} les réactions et la suite (${nb})</button>` : ""}
+      ${nb ? `<button class="cf-more" data-act="crf-fold" data-k="${oid}" aria-expanded="${open}">${open ? "Masquer" : "Voir"} les réactions et la suite (${nb})</button>` : ""}
       ${open ? `<div class="cf-br">
         ${R.map(({tx, r}) => { const z = crSplit(crTx(tx)), j = crRef(v, i, tx);
           if (!z.lui) return `<div class="cf-b cf-raw"><div class="cf-line"><span class="cf-tag lui">Réaction</span><span>${esc(crTx(tx))}</span></div>${j >= 0 ? `<button class="cf-ref" data-act="crf-go" data-v="${j}">Fiche « ${esc(v.ch[j].n)} »</button>` : ""}</div>`;
@@ -919,9 +902,9 @@ function crfPlanView(v){
     const d = "M" + g.pts.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" L"), on = LK && LK.a === e.from && LK.b === e.to;
     return `<path d="${d}" class="cf-edge extra${on ? " on" : ""}" marker-end="url(#cf-ah)"/><path d="${d}" class="cf-hit" data-act="crf-link" data-k="${esc(e.from)}" data-v="${esc(e.to)}"/>`;
   }).join("");
-  const casesOf = (g, force) => !g ? "" : g.cases.map(cs => {
+  const casesOf = g => !g ? "" : g.cases.map(cs => {
     const multiCase = g.cases.length > 1;
-    return `<div class="cf-case">${multiCase ? `<div class="cf-case-h"><span>${esc(cs.label)}</span><span>${pl(cs.items.length, "option")}</span></div>` : ""}<div class="cf-opts">${cs.items.map(ix => fiche(ix, force)).join("")}</div></div>`;
+    return `<div class="cf-case">${multiCase ? `<div class="cf-case-h"><span>${esc(cs.label)}</span><span>${pl(cs.items.length, "option")}</span></div>` : ""}<div class="cf-opts">${cs.items.map(ix => fiche(ix)).join("")}</div></div>`;
   }).join("");
   const detail = all ? "" : sel ? `<section class="cf-detail" id="cf-detail">
     <div class="cf-detail-h"><div><span class="cf-detail-k">${sel.base === fl.root ? "Départ" : "Étape"} ${(siOf.get(sel.base) || 0) + 1} sur ${steps.length}</span><h2>${esc(sel.base)}</h2><p>${pl(sel.items.length, "option")}${outN(sel.base) ? ` · ${pl(outN(sel.base), "suite")}` : ""}</p></div><button class="cf-detail-x" data-act="crf-pick" data-k="" aria-label="Fermer les options">×</button></div>
@@ -954,16 +937,18 @@ function crfPlanView(v){
   const gMarker = `<defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>`;
   let mapBlock;
   if (stepIx == null && all) {
-    /* 2.89 : « Tout déplier » déplie le flowchart lui-même. Chaque étape devient une grande boîte qui montre tout, sans toucher. */
-    const XW = 292;
+    /* 2.91 : « Tout déplier » déplie le flowchart lui-même avec de petites cases de la taille du plan.
+       Chaque case montre juste le nom de ses actions ; en toucher une ouvre sa fiche. */
+    const XW = 164;
+    const xOpts = g => { const its = g.cases.flatMap(cs => cs.items);
+      return its.length ? `<div class="cf-xopts">${its.map(ix => `<button class="cf-xopt" data-act="crf-go" data-v="${ix}" aria-label="Ouvrir la fiche : ${esc(v.ch[ix].n)}">${esc(v.ch[ix].n)}</button>`).join("")}</div>` : ""; };
     mapBlock = `${fsBar}<div class="cf-steps" id="cf-steps">${steps.map((st, si) => `<button class="cf-chip cf-c${si % 8}" data-act="crf-jump" data-k="${esc(st.g.base)}"><span class="cf-num">${si + 1}</span>${esc(st.g.base)}</button>`).join("")}</div>
     <div class="cf-map cf-allmap${full ? " full" : ""}" id="jt"><div class="cf-map-fit"><div class="cf-map-in" style="width:${XW + 48}px">
       <svg class="cf-allsvg" width="10" height="10" aria-hidden="true">${gMarker}</svg>
       ${steps.map((st, si) => { const g = st.g, isRoot = g.base === fl.root, rev = g.items.filter(i2 => marks[i2] === "rev").length, dn = g.items.filter(i2 => marks[i2] === "done").length;
         return `<section class="cf-xbox cf-c${si % 8}${isRoot ? " root" : ""}" data-k="${esc(g.base)}" data-depth="${st.depth}" data-parent="${esc(st.parent || "")}" id="cf-xb-${si}" style="left:0;top:0;width:${XW}px">
-          <div class="cf-xh"><div><span class="cf-detail-k"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : (st.parent === fl.root ? "Étape" : "Suite")}</span><h2>${esc(g.base)}</h2>${st.parent ? `<p class="cf-xfrom">Suite de « ${esc(st.parent)} »</p>` : ""}</div><span class="cf-xcount">${pl(g.items.length, "option")}${rev ? ` · ${rev} à revoir` : ""}${dn ? ` · ${dn} faite${dn > 1 ? "s" : ""}` : ""}</span></div>
-          ${casesOf(g, true)}
-          ${(() => { const kids = (fl.children[g.base] || []).filter(b => fl.stageMap.has(b)); return kids.length ? `<div class="cf-xnext"><span>Ensuite</span>${kids.map(b => `<b>→ ${esc(b)}</b>`).join("")}</div>` : ""; })()}
+          <div class="cf-xh"><span class="cf-box-top"><i class="cf-badge"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : (st.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}${rev ? ` · ${rev} à revoir` : ""}${dn ? ` · ${dn} faite${dn > 1 ? "s" : ""}` : ""}</span></span><b class="cf-xt">${esc(g.base)}</b></div>
+          ${xOpts(g)}
         </section>`; }).join("")}
     </div></div></div>
     ${mapHint ? `<p class="cf-hint">${mapHint}</p>` : ""}${legendHtml}

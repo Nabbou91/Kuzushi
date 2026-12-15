@@ -259,31 +259,29 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     return {pages:(s.match(/\/Type \/Page\b/g) || []).length, ellipsis:/\.\.\./.test(s), cut:/Suite du plan/.test(s), som:/Sommaire/.test(s), links:(s.match(/\/Subtype \/Link/g) || []).length};
   });
   if (MP.pages < 4 || !MP.ellipsis || !MP.cut || !MP.som || MP.links < 18) fail('PDF grand plan : plusieurs pages, titre coupé, repères de coupe, sommaire et liens ' + JSON.stringify(MP));
-  // 2.89 : « Tout déplier » déplie le flowchart lui-même : toutes les étapes, options, réactions et suites visibles sans toucher
-  // 2.90 : en mode déplié, TOUT est écrit : chaque réaction (même sans « s'il »), chaque suite, et le texte entier de la fiche.
-  const NBR = await p.evaluate(() => vidOf('olivarez-outside').ch.reduce((a, c) => a + (c.next || []).map(crTx).filter(Boolean).length + (c.react || []).map(crTx).filter(Boolean).length, 0));
+  // 2.89 : « Tout déplier » déplie le flowchart lui-même : toutes les étapes et leurs actions visibles sans toucher.
+  // 2.91 : chaque case reste petite comme une case du plan et montre juste le nom de ses actions, pas le pavé des fiches.
   await p.click('[data-act="crf-all"]'); await p.waitForTimeout(700);
   const ALLT = await p.evaluate(() => {
-    const v = vidOf('olivarez-outside'), T = document.getElementById('view').innerText.replace(/\s+/g, ' ');
-    const norm = s => String(s ?? '').replace(/\s+/g, ' ').trim();
-    const miss = {react:[], next:[], txt:[]};
-    v.ch.forEach((c, i) => { if (crfIsNote(c)) return; const box = document.querySelector('#cf-f' + i); if (!box) { miss.txt.push('fiche ' + i + ' absente'); return; }
-      (c.react || []).forEach(tx => { const z = crSplit(crTx(tx)); const t = z.lui || norm(crTx(tx)); if (!norm(t) || !box.innerText.replace(/\s+/g, ' ').includes(norm(t))) miss.react.push(i + ':' + t); });
-      (c.next || []).forEach(tx => { if (!box.innerText.replace(/\s+/g, ' ').includes(norm(crTx(tx)))) miss.next.push(i + ':' + norm(crTx(tx))); });
-      [c.idee, c.test, ...(c.pourquoi || []), ...(c.err || []), ...(c.ctrl || []), ...(c.grip || []), ...(c.appui || []), ...(c.instr || []), ...((c.steps || c.det || []).map(x => Array.isArray(x) ? x[0] : x))].filter(x => norm(x).length > 2).forEach(x => { if (!box.innerText.replace(/\s+/g, ' ').includes(norm(x).slice(0, 60))) miss.txt.push(i + ':' + norm(x).slice(0, 40)); });
+    const v = vidOf('olivarez-outside'), steps = crfFlowList(crfFlow(v)), norm = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+    const miss = [], cnt = [];
+    steps.forEach(st => { const box = [...document.querySelectorAll('.cf-xbox')].find(b => b.dataset.k === st.g.base); if (!box) { miss.push('boîte ' + st.g.base); return; }
+      const opts = [...box.querySelectorAll('.cf-xopt')];
+      if (opts.length !== st.g.items.length) cnt.push(st.g.base + ' ' + opts.length + '/' + st.g.items.length);
+      st.g.items.forEach(i => { if (!opts.some(b => b.dataset.v == i && norm(b.innerText) === norm(v.ch[i].n))) miss.push(st.g.base + ':' + v.ch[i].n); });
     });
-    return {miss, full:document.querySelectorAll('.cf-xbox .cf-full').length, fs:document.querySelectorAll('.cf-xbox .cf-fs').length, more:document.querySelectorAll('.cf-more').length, from:document.querySelectorAll('.cf-xfrom').length, next:document.querySelectorAll('.cf-xnext').length, steps:crfFlowList(crfFlow(v)).length};
+    const bx = [...document.querySelectorAll('.cf-xbox')], rs = bx.map(b => b.getBoundingClientRect());
+    return {miss, cnt, steps:steps.length, n:bx.length, full:document.querySelectorAll('.cf-xbox .cf-full,.cf-xbox .cf-f,.cf-xbox .cf-b,.cf-xbox .cf-br,.cf-more,.cf-xbox .cf-fs,.cf-xbox .cf-xnext').length, wMax:Math.max(...rs.map(r => r.width)), hMax:Math.max(...rs.map(r => r.height))};
   });
-  if (ALLT.miss.react.length || ALLT.miss.next.length || ALLT.miss.txt.length || !ALLT.full || !ALLT.fs || ALLT.more) fail('tout déplier : tout le texte doit être écrit ' + JSON.stringify(ALLT));
-  if (ALLT.from !== ALLT.steps - 1 || ALLT.next < 1) fail('tout déplier : les suites des étapes sont écrites ' + JSON.stringify(ALLT));
+  if (ALLT.miss.length || ALLT.cnt.length || ALLT.full || ALLT.n !== ALLT.steps || !ALLT.wMax || ALLT.wMax > 190 || ALLT.hMax > 360) fail('tout déplier : petites cases avec juste le nom des actions ' + JSON.stringify(ALLT));
   let AL = await p.evaluate(() => {
     const boxes = [...document.querySelectorAll('.cf-xbox')], rs = boxes.map(b => b.getBoundingClientRect());
     const overlap = rs.some((a, i) => rs.some((c, j) => i < j && a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - 2 && c.top < a.bottom - 2));
     const v = vidOf('olivarez-outside'), f = crfFlow(v), items = crfFlowList(f).reduce((a, x) => a + x.g.items.length, 0);
     let tree = 0, ext = 0; f.stages.forEach(st => { const kids = (f.children[st.base] || []).filter(k => f.stageMap.has(k)); tree += kids.length; const m = f.edges.get(st.base); if (m) m.forEach((_, b) => { if (f.stageMap.has(b) && !kids.includes(b)) ext++; }); });
-    return {tree, ext, steps:boxes.length, items, f:document.querySelectorAll('.cf-xbox .cf-f').length, more:document.querySelectorAll('.cf-more').length, br:document.querySelectorAll('.cf-xbox .cf-b').length, btn:document.querySelector('[data-act="crf-all"]')?.innerText || '', map:!!document.querySelector('.cf-allmap'), detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth, overlap, vis:rs.every(r => r.width > 200 && r.height > 100), edges:document.querySelectorAll('.cf-allmap .cf-edge').length, extra:document.querySelectorAll('.cf-allmap .cf-edge.extra').length, chips:document.querySelectorAll('.cf-steps .cf-chip').length, allFits:boxes.every(b => { const inner = b.closest('.cf-map-in').getBoundingClientRect(), r = b.getBoundingClientRect(); return r.left >= inner.left - 1 && r.right <= inner.right + 1; })};
+    return {tree, ext, steps:boxes.length, items, xopt:document.querySelectorAll('.cf-xbox .cf-xopt').length, more:document.querySelectorAll('.cf-more').length, br:document.querySelectorAll('.cf-xbox .cf-b,.cf-xbox .cf-f').length, btn:document.querySelector('[data-act="crf-all"]')?.innerText || '', map:!!document.querySelector('.cf-allmap'), detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth, overlap, vis:rs.every(r => r.width >= 160 && r.height >= 80 && r.height <= 360), edges:document.querySelectorAll('.cf-allmap .cf-edge').length, extra:document.querySelectorAll('.cf-allmap .cf-edge.extra').length, chips:document.querySelectorAll('.cf-steps .cf-chip').length, allFits:boxes.every(b => { const inner = b.closest('.cf-map-in').getBoundingClientRect(), r = b.getBoundingClientRect(); return r.left >= inner.left - 1 && r.right <= inner.right + 1; })};
   });
-  if (AL.steps !== FL.n || AL.chips !== FL.n || AL.items !== AL.f || AL.more !== 0 || AL.br !== NBR || !/Tout replier/.test(AL.btn) || !AL.map || AL.detail || AL.sw > 390 || AL.overlap || !AL.vis || AL.edges - AL.extra !== AL.tree || AL.extra !== AL.ext || AL.extra < 1 || !AL.allFits) fail('tout déplier dans le flowchart : ' + JSON.stringify(AL));
+  if (AL.steps !== FL.n || AL.chips !== FL.n || AL.items !== AL.xopt || AL.more !== 0 || AL.br !== 0 || !/Tout replier/.test(AL.btn) || !AL.map || AL.detail || AL.sw > 390 || AL.overlap || !AL.vis || AL.edges - AL.extra !== AL.tree || AL.extra !== AL.ext || AL.extra < 1 || !AL.allFits) fail('tout déplier dans le flowchart : ' + JSON.stringify(AL));
   await shot('2-tout-deplier'); await ov('tout-deplier');
   // la recherche trouve une étape et y saute
   await p.fill('#cf-search', 'tibias'); await p.waitForTimeout(350);
@@ -387,8 +385,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (await p.evaluate(() => state.crfStep) != null || !await p.locator('#jt').count()) fail('retour : un cran de plus revient au plan');
   /* une fiche ouverte depuis le plan (renvoi « Fiche … ») revient au plan d'un cran, pas à l'accueil. */
   await p.click('[data-act="crf-all"]'); await p.waitForTimeout(600);
-  const refBtn = p.locator('#cf-detail .cf-ref, .cf-xbox .cf-ref').first();
-  if (!await refBtn.count()) fail('un renvoi « Fiche … » dans le plan déplié');
+  const refBtn = p.locator('.cf-xbox .cf-xopt').first();
+  if (!await refBtn.count()) fail('une action à ouvrir dans le plan déplié');
   else {
     await refBtn.click(); await p.waitForTimeout(500);
     const R1 = await p.evaluate(() => ({sub:state.sub || '', back:document.querySelector('#view .back')?.dataset.act || ''}));
