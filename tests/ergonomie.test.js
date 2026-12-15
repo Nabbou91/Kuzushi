@@ -2,7 +2,8 @@
 // sommeil entièrement visible, ligne d'aliment touchable, fiche : contenu d'abord, puis « Où tu en es »
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-G';
-const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
+const DORIAN = require('./fixtures/dorian-course.json');
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[DORIAN]}, meta:{onboarded:true, hideInstall:true}};
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const mk = async standalone => {
@@ -52,6 +53,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await drag(p, 6, 420, 230, 426); await p.waitForTimeout(500);
   const back = await p.evaluate(() => ({sub:state.sub, tf:document.getElementById('view').style.transform}));
   console.log('bord gauche', JSON.stringify(back)); if (back.sub !== null || back.tf) fail('retour par le bord gauche');
+  // guide pour les amis : accessible depuis Profil, lisible dans l'app
+  await p.evaluate(() => go('profil')); await p.waitForTimeout(200);
+  await p.click('[data-act="go"][data-sub="guide"]'); await p.waitForTimeout(300);
+  const guide = await p.evaluate(() => document.querySelector('#view').innerText);
+  if (!/Guide pour les amis/.test(guide) || !/Installer l'app/.test(guide) || !/Bibliothèque/.test(guide) || !/Sauvegarde/.test(guide)) fail('guide pour les amis absent'); await ov(p, 'guide');
   // le bord gauche part d'une ligne qu'on peut glisser pour supprimer (douleurs) : le retour passe quand même, rien n'est supprimé
   await p.evaluate(() => { (DB.pains ||= []).push({id:"pain-t", zone:"genou", side:"gauche", start:today(), end:null, lv:{[today()]:3}}); persist(); go('profil', 'corps'); }); await p.waitForTimeout(400);
   const rowY = await p.evaluate(() => { const r = document.querySelector('.sw .li').getBoundingClientRect(); return r.top + r.height / 2; });

@@ -7,7 +7,7 @@ const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-B';
 const CODE = 'TestCode23456789abcdefgh';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const GH = 'github_pat_' + 'A1b2'.repeat(10), BIB = 'u/tako-biblio';
-const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'file', lang:'anglais', d:'Un cours.', ch:[{t:0, n:'Entrée', det:[['Premier détail', 2]]}, {t:30, n:'Passage', det:[['Second détail', 31]]}]};
+const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'bilibili', bv:'BV17GyWztEkx', lang:'anglais', d:'Un cours.', ch:[{t:0, n:'Entrée', det:[['Premier détail', 2]]}, {t:30, n:'Passage', det:[['Second détail', 31]]}]};
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const cors = {'Access-Control-Allow-Origin':'*', 'Access-Control-Allow-Headers':'*', 'Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS'};
@@ -32,7 +32,7 @@ const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'f
     if (path === '/git/ref/heads/main') return G.head ? json({object:{sha:G.head}}) : json({message:'Git Repository is empty.'}, 409);
     m = path.match(/^\/git\/commits\/(\w+)$/); if (m) return json({tree:{sha:G.commits.get(m[1])}});
     if (path === '/git/trees/main') return json({tree:[...G.files.keys()].map(p => ({path:p, type:'blob'}))});
-    if (path === '/git/blobs') { const s = sha(); G.blobs.set(s, Buffer.from(body().content, 'base64')); return json({sha:s}, 201); }
+    if (path === '/git/blobs') { if (G.failBlob) { G.failBlob--; return json({message:'boom'}, 500); } const s = sha(); G.blobs.set(s, Buffer.from(body().content, 'base64')); return json({sha:s}, 201); }
     if (path === '/git/trees') { const o = body(), t = new Map(G.trees.get(o.base_tree)); for (const e of o.tree) { if (e.sha === null) { if (!t.has(e.path)) return json({message:'path not found'}, 422); t.delete(e.path); } else t.set(e.path, G.blobs.get(e.sha)); }
       const s = sha(); G.trees.set(s, t); return json({sha:s}, 201); }
     if (path === '/git/commits') { const o = body(), s = sha(); G.commits.set(s, o.tree); G.parent = G.parent || {}; G.parent[s] = o.parents[0]; return json({sha:s}, 201); }
@@ -64,6 +64,7 @@ const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'f
 
   // 1. Le propriétaire : son cours (avec une image) part tout seul dans la bibliothèque, chiffré
   const A = await mk(true, '', {name:'Nassim'});
+  if (await A.evaluate(() => VIDEOS.length)) fail('cours encore livré avec l\'app : ' + await A.evaluate(() => VIDEOS.map(v => v.id)));
   await A.evaluate(async c => { courseSave(c); vSync(); await VDB.put(fkey(vidOf(c.id), 0), new Blob([new Uint8Array(3000).fill(9)], {type:'image/jpeg'}), 'cap'); }, COURSE);
   await A.evaluate(() => go('ecole', null)); await A.waitForTimeout(300);
   if (!await A.locator('[data-sub="biblio"]').count()) fail('entrée « Bibliothèque » dans l\'École');
@@ -82,13 +83,13 @@ const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'f
   const F = await mk(false);
   await F.evaluate(() => go('ecole', 'biblio')); await F.waitForTimeout(1500);
   const F1 = await F.evaluate(() => document.querySelector('#view').innerText);
-  if (!/Mon cours secret/.test(F1) || !/Partagé par Nassim/.test(F1)) fail('ami : bibliothèque visible d\'office ' + F1.slice(0, 300));
+  if (!/Mon cours secret/.test(F1) || !/Partagé par Nassim/.test(F1) || !/vidéo Bilibili/.test(F1)) fail('ami : bibliothèque visible d\'office ' + F1.slice(0, 300));
   if (/Tes cours dans la bibliothèque/.test(F1)) fail('ami sans clé : pas de partage');
   await shot(F, {path:OUT + '2-ami.png'}); await ov(F, 'ami');
   await F.click('[data-act="bib-take"][data-k="mon-cours"]'); await idle(F); await F.waitForTimeout(300);
-  const T = await F.evaluate(async () => { const v = vidOf('mon-cours'), b0 = v && await VDB.get(fkey(v, 0), 'cap'); return {n:v?.n, nf:v?.ch.length, bib:v?.bib, img:b0?.size || 0, d:v?.ch[1]?.det?.[0]?.[0]}; });
+  const T = await F.evaluate(async () => { const v = vidOf('mon-cours'), b0 = v && await VDB.get(fkey(v, 0), 'cap'); return {n:v?.n, nf:v?.ch.length, bib:v?.bib, img:b0?.size || 0, d:v?.ch[1]?.det?.[0]?.[0], url:vidUrl(v)}; });
   console.log('pris', JSON.stringify(T));
-  if (T.n !== 'Mon cours secret' || T.nf !== 2 || T.img !== 3000 || T.bib?.from !== 'Nassim' || T.d !== 'Second détail') fail('cours pris chez l\'ami : ' + JSON.stringify(T));
+  if (T.n !== 'Mon cours secret' || T.nf !== 2 || T.img !== 3000 || T.bib?.from !== 'Nassim' || T.d !== 'Second détail' || !/bilibili\.com\/video\/BV17GyWztEkx/.test(T.url || '')) fail('cours pris chez l\'ami : ' + JSON.stringify(T));
   if (!/Pris/.test(await F.evaluate(() => document.querySelector('.bib-l')?.innerText || ''))) fail('bouton « Pris »');
 
   // 3. Le propriétaire corrige son cours : la mise à jour repart toute seule ; l'ami la prend, sa note suit
@@ -123,6 +124,16 @@ const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'f
   // 6. Le lien d'une autre bibliothèque avec un mauvais code est refusé
   const W = await mk(false, '#club=u/tako-biblio:mauvaiscode12345'); await W.waitForTimeout(1200);
   if (!/ne correspond pas/.test(await W.evaluate(() => document.querySelector('#view').innerText))) fail('mauvais code non signalé');
+  // 7. Un envoi qui échoue ne reste pas « Envoi en cours » : l'erreur s'affiche et « Réessayer l'envoi » termine
+  const E = await mk(true, '', {name:'Nassim'});
+  await E.evaluate(c => { courseSave({...c, id:'cours-echec', n:'Cours échec'}); vSync(); }, COURSE);
+  await E.evaluate(() => go('ecole', 'video:cours-echec')); await E.waitForTimeout(300);
+  G.failBlob = 1; await sweep(E); await idle(E); await E.waitForTimeout(500);
+  const ER = await E.evaluate(() => ({busy:!!bibState.busy, sweep:!!bibState.sweep, txt:document.querySelector('#view').innerText, retry:!!document.querySelector('[data-act="bib-retry"]')}));
+  if (ER.busy || ER.sweep || !/Échec de l'envoi/.test(ER.txt) || /Envoi en cours/.test(ER.txt) || !ER.retry) fail('échec d\'envoi : ' + JSON.stringify(ER).slice(0, 400));
+  await E.click('[data-act="bib-retry"]');
+  await E.waitForFunction(() => (P().bibOut || {})['cours-echec'] && !bibState.busy && !bibState.sweep, null, {timeout:15000}).catch(() => fail('Réessayer l\'envoi ne termine pas'));
+  if (!G_has(G, 'c/cours-echec.bin')) fail('cours non envoyé après Réessayer');
   console.log('commits', G.commitsN);
 
   console.log(errs.length ? errs.join('\n') : 'biblio OK');

@@ -14,7 +14,7 @@ const BIB_K = "kuzushi.club", BIB_DEF = {repo:"Nabbou91/tako-biblio", code:"UNG6
 const bibCfg = () => { let o; try { o = JSON.parse(localStorage.getItem(BIB_K) || "null"); } catch {} return o?.off ? {} : o?.repo ? o : {...(window.BIBDEF || BIB_DEF)}; };
 const bibSet = o => { try { o ? localStorage.setItem(BIB_K, JSON.stringify(o)) : localStorage.removeItem(BIB_K); } catch {} bibState.key = null; bibState.list = null; };
 const bibOn = () => !!(bibCfg().repo && bibCfg().code);
-const bibState = {list:null, err:null, busy:null, key:null, q:"", loading:false, werr:null, can:null, sweep:0};
+const bibState = {list:null, err:null, busy:null, key:null, q:"", loading:false, werr:null, can:null, sweep:0, fail:{}};
 const bibLink = () => { const c = bibCfg(); return `${location.origin}${location.pathname.replace(/index\.html$/, "")}#club=${c.repo}:${c.code}`; };
 const BIB_RE = /club=([\w.-]+\/[\w.-]+):([A-Za-z0-9]{12,64})/;
 
@@ -145,10 +145,12 @@ async function bibCanWrite(){
 /* Envoie les cours de ce téléphone qui ne sont pas (ou plus) à jour dans la bibliothèque, un par un */
 async function bibSweep(){
   if (bibState.sweep || bibState.busy || !bibOn() || typeof clOn !== "function" || !clOn() || navigator.onLine === false) return;
-  const todo = () => bibOwn().filter(v => !bibNo(v.id) && (P().bibOut || {})[v.id]?.sig !== bibSig(v));
-  if (!todo().length) return; bibState.sweep = 1; let nw = 0;
-  try { if (!await bibCanWrite()) return;
-    for (const v of todo()) { const was = !!(P().bibOut || {})[v.id]; if (!await bibShare(v.id, true)) break; if (!was) nw++; }
+  const todoL = bibOwn().filter(v => !bibNo(v.id) && (P().bibOut || {})[v.id]?.sig !== bibSig(v));
+  if (!todoL.length) return; bibState.sweep = 1; let nw = 0;
+  try { const can = await bibCanWrite();
+    if (can !== true) { if (can == null) { const msg = "GitHub ne répond pas (connexion ?)."; (bibState.fail ||= {}); todoL.forEach(v => { bibState.fail[v.id] = msg; }); toast("Envoi dans la bibliothèque impossible : " + msg, null, null, 9000); }
+      if (state.tab === "ecole") render(); return; }
+    for (const v of todoL) { const was = !!(P().bibOut || {})[v.id]; if (!await bibShare(v.id, true)) break; if (!was) nw++; }
     if (nw) toast(nw > 1 ? `${nw} de tes cours sont dans la bibliothèque.` : "Ton cours est dans la bibliothèque : tes amis peuvent le prendre.", "Voir", () => go("ecole", "biblio"), 6000);
   } finally { bibState.sweep = 0; }
 }
@@ -156,7 +158,9 @@ async function bibShare(id, quiet){
   const v = vidOf(id); if (!v || bibState.busy) return false;
   if (!quiet && !P().name) return bibNameSheet(id), false;
   const imgs = []; for (let i = 0; i < v.ch.length; i++) { const b = await VDB.get(fkey(v, i), "cap").catch(() => null); if (b?.size) imgs.push([i, b]); }
+  (bibState.fail ||= {}); delete bibState.fail[id];
   bibState.busy = {what:"Envoi", n:0, tot:imgs.length + 2}; render();
+  let ok = false;
   try {
     const key = await bibKeyGet(), bid = slug(v.id).slice(0, 60) || "cours", ver = Date.now(), mine = (P().bibOut ||= {});
     const base = bibPayload(v), course = {...base, img:imgs.map(([i]) => i), by:P().name, ver};
@@ -164,16 +168,21 @@ async function bibShare(id, quiet){
     const cu8 = await bibSeal(key, course);
     await bibCommit(async () => {
       const A = await bibIndexNow(key), old = A.find(x => x.id === bid), L = A.filter(x => x.id !== bid);
-      L.unshift({id:bid, n:v.n, a:v.a, dur:v.dur, nf:v.ch.length, ni:imgs.length, d:String(v.d || "").slice(0, 200), disc:v.disc || "", by:P().name, at:today(), ver, ...(old ? {maj:1} : {})});
+      L.unshift({id:bid, n:v.n, a:v.a, dur:v.dur, nf:v.ch.length, ni:imgs.length, d:String(v.d || "").slice(0, 200), disc:v.disc || "", by:P().name, at:today(), ver, ...(old ? {maj:1} : {}), ...(v.yt || v.src === "bilibili" ? {vid:v.yt ? "YouTube" : "Bilibili"} : {})});
       /* une mise à jour : les images d'avant qui n'ont plus de fiche sont retirées */
       const stale = old ? (await bibFiles(bid)).filter(p => /\/\d+\.bin$/.test(p) && !pics.some(f => f.path === p)).map(path => ({path, u8:null})) : [];
       return [...pics, {path:`c/${bid}.bin`, u8:cu8}, {path:"index.bin", u8:await bibSeal(key, {v:1, c:L})}, ...stale];
     }, `${mine[v.id] ? "mise à jour" : "partage"} : ${v.n}`.slice(0, 100));
     mine[v.id] = {id:bid, ver, sig:bibSig(v)}; if (P().bibNo) delete P().bibNo[v.id]; persist(); bibState.list = null; bibLoad(true);
+    ok = true;
     if (!quiet) toast(`« ${v.n} » est dans la bibliothèque, avec ${imgs.length} image${imgs.length > 1 ? "s" : ""}.`);
-    bibState.busy = null; render(); return true;
-  } catch (e) { if (e.code === "ghkey") { bibState.can = false; bibState.werr = BIB_WERR(); } if (!quiet || e.code === "ghkey") toast(e.code === "ghkey" ? bibState.werr : e.message || "Partage impossible.", null, null, 9000); }
-  bibState.busy = null; render(); return false;
+  } catch (e) {
+    if (e.code === "ghkey") { bibState.can = false; bibState.werr = BIB_WERR(); }
+    const msg = e.code === "ghkey" ? bibState.werr : (e.message || "Partage impossible.");
+    (bibState.fail ||= {})[id] = msg;
+    toast(msg, null, null, 9000);
+  } finally { bibState.busy = null; render(); }
+  return ok;
 }
 async function bibUnshare(bid){
   if (bibState.busy) return; bibState.busy = {what:"Retrait", n:0, tot:1}; render();
@@ -248,9 +257,9 @@ function renderBiblio(){
   }
   if (can && bibState.can == null && !bibState.sweep) bibSweep();
   if (!bibState.list && !bibState.err) bibLoad();
-  const q = norm(bibState.q || ""), L = (bibState.list || []).filter(e => !q || norm(`${e.n} ${e.a} ${e.by} ${e.disc}`).includes(q));
-  const row = e => { const m = bibMine(e.id), up = m && bibNewer(m), mine = Object.values(P().bibOut || {}).some(x => x.id === e.id), busy = B?.id === e.id;
-    return `<div class="card bib-c"><div class="bib-h"><span><b>${esc(e.n)}</b><small>${esc(e.a || "")}${e.dur ? ` · ${Math.round(e.dur / 60)} min` : ""} · ${e.nf} fiches${e.ni ? ` · ${e.ni} image${e.ni > 1 ? "s" : ""}` : ""}</small><small>Partagé par ${esc(e.by || "un ami")}, le ${esc(fmtDate(e.at, {day:"numeric", month:"long"}))}${e.maj ? " · mis à jour" : ""}</small></span>
+    const q = norm(bibState.q || ""), L = (bibState.list || []).filter(e => !q || norm(`${e.n} ${e.a} ${e.by} ${e.disc}`).includes(q));
+    const row = e => { const m = bibMine(e.id), up = m && bibNewer(m), mine = Object.values(P().bibOut || {}).some(x => x.id === e.id), busy = B?.id === e.id;
+    return `<div class="card bib-c"><div class="bib-h"><span><b>${esc(e.n)}</b><small>${esc(e.a || "")}${e.dur ? ` · ${Math.round(e.dur / 60)} min` : ""} · ${e.nf} fiches${e.ni ? ` · ${e.ni} image${e.ni > 1 ? "s" : ""}` : ""}${e.vid ? ` · vidéo ${esc(e.vid)}` : ""}</small><small>Partagé par ${esc(e.by || "un ami")}, le ${esc(fmtDate(e.at, {day:"numeric", month:"long"}))}${e.maj ? " · mis à jour" : ""}</small></span>
       ${busy ? `<span class="btn sm" id="bib-prog">…</span>` : mine ? `<span class="bib-me">Le tien</span>` : m && !up ? `<button class="btn sm line" data-act="go" data-tab="ecole" data-sub="video:${esc(m.id)}">${I.check}Pris</button>` : `<button class="btn sm" data-act="bib-take" data-k="${esc(e.id)}"${B ? " disabled" : ""}>${up ? "Mettre à jour" : "Prendre"}</button>`}</div>
       ${e.d ? `<p class="small bib-d">${esc(e.d)}</p>` : ""}${mine && can ? `<button class="linkbtn bib-x" data-act="bib-unshare" data-k="${esc(e.id)}">Retirer de la bibliothèque</button>` : ""}</div>`; };
   const mineList = can ? bibOwn() : [];
@@ -271,9 +280,9 @@ function renderBiblio(){
   $("#bib-q")?.addEventListener("input", ev => { bibState.q = ev.target.value; const cur = ev.target.selectionStart; render(); const i = $("#bib-q"); if (i) { i.focus(); try { i.setSelectionRange(cur, cur); } catch {} } });
 }
 /* La ligne d'un de tes cours, avec son interrupteur (page du cours et écran Bibliothèque) */
-function bibRow(v){ const on = !bibNo(v.id), s = (P().bibOut || {})[v.id];
-  const st = !on ? "Pas dans la bibliothèque" : s && s.sig === bibSig(v) ? "Dans la bibliothèque : tes amis peuvent le prendre" : bibState.werr ? "En attente : ta clé GitHub ne peut pas écrire dans la bibliothèque" : s ? "Mise à jour en cours d'envoi" : "Envoi en cours";
-  return `<button class="li noic" data-act="bib-tgl" data-k="${esc(v.id)}" aria-pressed="${on}"${bibState.busy ? " disabled" : ""}><span><b>${esc(v.n)}</b><span>${st}</span></span><span class="tgl${on ? " on" : ""}" aria-hidden="true"></span></button>`; }
+function bibRow(v){ const on = !bibNo(v.id), s = (P().bibOut || {})[v.id], fail = (bibState.fail || {})[v.id];
+  const st = !on ? "Pas dans la bibliothèque" : fail ? `Échec de l'envoi : ${fail}` : s && s.sig === bibSig(v) ? "Dans la bibliothèque : tes amis peuvent le prendre" : bibState.werr ? "En attente : ta clé GitHub ne peut pas écrire dans la bibliothèque" : s ? "Mise à jour en cours d'envoi" : "Envoi en cours";
+  return `<button class="li noic" data-act="bib-tgl" data-k="${esc(v.id)}" aria-pressed="${on}"${bibState.busy ? " disabled" : ""}><span><b>${esc(v.n)}</b><span>${esc(st)}</span></span><span class="tgl${on ? " on" : ""}" aria-hidden="true"></span></button>${fail ? `<button class="btn sm line block" style="margin:6px 0 0" data-act="bib-retry" data-k="${esc(v.id)}">Réessayer l'envoi</button>` : ""}`; }
 function bibAct(a, k){
   if (a === "bib-join") bibJoin($("#bib-join")?.value);
   else if (a === "bib-create") bibCreate($("#bib-repo")?.value);
@@ -284,6 +293,7 @@ function bibAct(a, k){
   else if (a === "bib-paste") { try { navigator.clipboard.readText().then(t => BIB_RE.test(t) ? bibJoin(t) : toast("Pas de lien d'invitation dans le presse-papier : copie-le d'abord, ou colle-le dans le champ."), () => toast("Colle le lien dans le champ en dessous.")); } catch { toast("Colle le lien dans le champ en dessous."); } }
   else if (a === "bib-copy") { try { navigator.clipboard.writeText(k).then(() => toast("Lien copié : colle-le dans l'app."), () => toast(k, null, null, 15000)); } catch { toast(k, null, null, 15000); } }
   else if (a === "bib-reload") { bibState.list = null; bibState.err = null; bibState.key = null; bibLoad(true); render(); }
+  else if (a === "bib-retry") { if (bibState.fail) delete bibState.fail[k]; bibState.can = null; bibState.werr = null; render(); bibSweep(); }
   else if (a === "bib-tgl") bibToggle(k);
   else if (a === "bib-back") { bibSet(null); bibLoad(true); render(); }
   else if (a === "bib-recheck") { bibState.can = null; bibState.werr = null; render(); bibSweep(); }

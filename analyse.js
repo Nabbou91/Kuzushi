@@ -707,7 +707,7 @@ function gMigrate(){
   let yt = 0; const fix = j => !j || j.gh ? j : j.fid && !j.yt ? {fid:j.fid, name:j.name || "Fichier vidéo", size:j.size, at:j.at || Date.now(), ...(j.reid ? {reid:j.reid} : {}), lang:j.lang || gLang(), gh:1} : (yt++, null);
   const J = gJob(); if (J && !J.gh) gSave(J.published ? null : fix(J));
   const q = gQueue(); if (q.some(x => !x.gh)) gQSet(q.map(fix).filter(Boolean));
-  let ch = false; (P().courses || []).forEach(c => { if (c.chk) { delete c.chk; ch = true; } }); if (ch) { persist(); vSync(); }
+  let ch = false; (P().courses || []).forEach(c => { if (c.chk) { delete c.chk; ch = true; } }); if (ch) { P().courses = [...P().courses]; persist(); vSync(); }
   ["kuzushi.gemini", "kuzushi.gemex", "kuzushi.gemseul"].forEach(k => { try { localStorage.removeItem(k); } catch {} });
   if (yt) setTimeout(() => toast(`${yt > 1 ? `${yt} analyses de liens YouTube arrêtées` : "L'analyse d'un lien YouTube est arrêtée"} : Gemini n'est plus utilisé et YouTube bloque GitHub. Télécharge la vidéo, puis ajoute-la comme fichier.`, null, null, 12000), 1200);
 }

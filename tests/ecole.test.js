@@ -1,9 +1,9 @@
-// Onglet École : un cours analysé, sa source,
-// correction d'une fiche livrée avec l'app puis retour à l'original, source d'une fiche
+// Onglet École : un cours analysé, sa source, correction d'une fiche à la main, source d'une fiche
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-S';
-const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
+const DORIAN = require('./fixtures/dorian-course.json');
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[DORIAN]}, meta:{onboarded:true, hideInstall:true}};
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris', permissions:['clipboard-read', 'clipboard-write'] });
@@ -33,18 +33,14 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // « Refaire l'analyse » pour un cours tiré d'un fichier
   await p.evaluate(id => go("ecole", "video:" + id), C.c.id); await p.waitForTimeout(300);
   if (await p.locator('[data-act="cl-open"]').count() || !await p.locator('[data-act="g-redo"]').count()) fail('boutons de la page du cours');
-  // correction à la main d'une fiche livrée avec l'app, puis retour à l'original
+  // correction à la main d'une fiche, la note suit
   await p.evaluate(() => { vkSet(fkey(vidOf('olivarez-outside'), 2), {note:'note olivarez'}); go("ecole", "fiche:olivarez-outside:2"); }); await p.waitForTimeout(300);
   await p.click('[data-sub="edit:olivarez-outside:2"]'); await p.waitForSelector('#ed-n'); await p.waitForTimeout(600); await shot({path:OUT + '3-corriger.png'}); await ov('corriger');
   await p.fill('#ed-n', 'Penché en avant'); await p.fill('#ed-det', 'pas de temps ici'); await p.click('[data-act="ed-save"]'); await p.waitForTimeout(150);
   if (!/pas de temps/.test(await p.textContent('#ed-err'))) fail('ligne sans temps acceptée');
   const det = await p.inputValue('#ed-det').catch(() => ''); await p.fill('#ed-det', '4:10 Nuque, puis front headlock serré\n4:30 Il se rejette en arrière (vu)');
   await p.click('[data-act="ed-save"]'); await p.waitForTimeout(400);
-  const E = await p.evaluate(() => { const v = vidOf('olivarez-outside'), i = v.ch.findIndex(c => c.n === 'Penché en avant'); return {over:v.over, i, det:v.ch[i]?.det, note:vk(fkey(v, i)).note, sub:state.sub}; });
-  console.log('correction', JSON.stringify(E)); if (!E.over || E.i < 0 || E.det?.[1]?.[2] !== 'vu' || E.det?.[0]?.[1] !== 250 || E.note !== 'note olivarez') fail('correction d\'une fiche livrée');
-  await p.evaluate(() => go("ecole", "video:olivarez-outside")); await p.waitForTimeout(300);
-  await p.click('[data-act="c-del-ask"]'); await p.click('[data-act="c-del"]'); await p.waitForTimeout(300);
-  const R = await p.evaluate(() => ({over:vidOf('olivarez-outside').over, n:vidOf('olivarez-outside').ch[2].n, courses:(P().courses || []).length}));
-  console.log('retour', JSON.stringify(R)); if (R.over || R.n === 'Penché en avant') fail('retour aux fiches d\'origine');
+  const E = await p.evaluate(() => { const v = vidOf('olivarez-outside'), i = v.ch.findIndex(c => c.n === 'Penché en avant'); return {i, det:v.ch[i]?.det, note:vk(fkey(v, i)).note, sub:state.sub}; });
+  console.log('correction', JSON.stringify(E)); if (E.i < 0 || E.det?.[1]?.[2] !== 'vu' || E.det?.[0]?.[1] !== 250 || E.note !== 'note olivarez') fail('correction d\'une fiche');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

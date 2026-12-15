@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.79.0";
+const VERSION = "2.80.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -142,7 +142,7 @@ function migrate1(o){
   const kcal = num(p.kcal);
   db.prof = {...PDEF, name:p.name || "", age:p.age ?? null, height:p.height ?? null, startW:p.startW ?? null, startD:p.startD ?? null, goalW:p.goalW ?? null,
     goal:"masse", rate:0.5, kcalManual:kcal && kcal !== 3500 ? kcal : null, protManual:num(p.prot) && num(p.prot) !== 145 ? num(p.prot) : null,
-    hrmax:p.hrmax ?? null, blockStart:p.blockStart || "2026-11-09", reprise:!!p.reprise, coachNotes:p.coachNotes || "", weights:p.weights || {}, comp:p.comp || null};
+    hrmax:p.hrmax ?? null, blockStart:p.blockStart || "2026-11-09", reprise:!!p.reprise, coachNotes:p.coachNotes || "", weights:p.weights || {}, comp:p.comp || null, ...(Array.isArray(p.courses) ? {courses:p.courses} : {})};
   db.logs = o.logs || {};
   Object.values(db.logs).forEach(l => { if (l.kind === "cardio" && !l.date) l.date = today(); });
   db.meta = {...(o.meta || {}), onboarded:true, migratedFrom:1, created:p.startD || "2026-11-09"};

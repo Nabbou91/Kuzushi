@@ -1,5 +1,5 @@
 // 2.56.1 — revenir en arrière et supprimer : bouton retour flottant quand on a défilé, geste depuis le bord gauche (app installée),
-// cours livré avec l'app retiré puis rétabli, cours et fiches supprimés en glissant vers la gauche, avec « Annuler »
+// cours et fiches supprimés en glissant vers la gauche, avec « Annuler »
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-R';
 const course = {id:"c-mine", n:"Mon cours", a:"Test", dur:600, lang:"anglais", d:"Cours de test.", ch:[0, 1, 2, 3, 4, 5].map(i => ({t:i * 60, n:"Fiche " + i, pos:"Debout", idee:"Idée " + i, det:[["Détail " + i, i * 60 + 5]]}))};
@@ -47,17 +47,8 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   await p.evaluate(() => go('ecole', 'fiche:c-mine:5')); await p.waitForTimeout(400);
   await p.click('[data-act="fk-rm-ask"]'); await p.click('[data-act="fk-rm"]'); await p.waitForTimeout(400);
   if (await p.evaluate(() => vidOf('c-mine').ch.length) !== 5 || await p.evaluate(() => state.sub) !== 'video:c-mine') fail('fiche supprimée depuis sa page');
-  // 5. un cours livré avec l'app : supprimé (masqué), puis rétabli
-  const built = await p.evaluate(() => VIDEOS.find(v => !v.local)?.id); if (!built) fail('cours livré absent');
-  await p.evaluate(id => go('ecole', 'video:' + id), built); await p.waitForTimeout(500);
-  await p.click('[data-act="c-del-ask"]'); await p.click('[data-act="c-rm"]'); await p.waitForTimeout(500);
-  const gone = await p.evaluate(id => ({v:!!vidOf(id), sub:state.sub, list:!!document.querySelector(`[data-sub="video:${id}"]`), unhide:!!document.querySelector('[data-act="c-unhide"]'), fiches:allFiches().some(z => z.v.id === id)}), built);
-  console.log('cours livré retiré', JSON.stringify(gone)); if (gone.v || gone.list || !gone.unhide || gone.fiches || gone.sub) fail('cours livré retiré');
-  await p.reload(); await p.waitForTimeout(900);
-  if (await p.evaluate(id => !!vidOf(id), built)) fail('cours livré revenu après réouverture');
-  await p.evaluate(() => go('ecole', null)); await p.waitForTimeout(300); await p.click('[data-act="c-unhide"]'); await p.waitForTimeout(300);
-  if (!await p.evaluate(id => !!vidOf(id), built)) fail('cours rétabli');
-  // 6. un cours glissé vers la gauche dans l'École
+  // 5. un cours glissé vers la gauche dans l'École
+  await p.evaluate(() => go('ecole', null)); await p.waitForTimeout(300);
   const yc = await p.evaluate(() => { const e = document.querySelector('[data-sub="video:c-mine"]'); e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
   await touch([[330, yc], [310, yc], [270, yc], [220, yc], [200, yc]]); await p.waitForTimeout(400);
   try { await p.screenshot({path:OUT + '3-glisser-cours.png'}); } catch {}
