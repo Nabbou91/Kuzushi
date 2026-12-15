@@ -1,0 +1,110 @@
+// 2.77 : le plan d'un cours dans Mon jeu — la section « Plans de cours », l'arbre dessiné du cours (fiches dans
+// leur ordre, réactions, enchaînements, renvois), toucher une fiche, « + » pour la placer, l'export du plan dans
+// le jeu (annulable, sans doublon) et la feuille imprimable (PDF de l'appareil).
+const { chromium, devices } = require('playwright');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-PL';
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
+const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'file', lang:'anglais', disc:'no-gi', d:'Un cours.', ch:[
+  {t:0, n:'Sous-crochet et retour', pos:'Demi-garde dessous, sous-crochet', det:[['Premier détail', 2]],
+    react:["S'il recule la hanche : passe au renversement old school", "Si l'adversaire écrase ta tête, reprends le cadre", "Il cherche le crossface"], next:['Prendre le dos']},
+  {t:60, n:'Renversement old school', pos:'Demi-garde dessous', det:[['Second détail', 61]]},
+  {t:120, n:'Passage knee cut', pos:'Face à la demi-garde', det:[['Troisième', 121]], next:['Finir en montée']}]};
+(async () => {
+  const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
+  const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
+  await ctx.clock.setSystemTime(new Date('2026-12-10T19:00:00+01:00'));
+  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+  await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(700);
+  await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; });
+  const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
+  const txt = () => p.evaluate(() => document.querySelector('#view').innerText);
+  const shot = async n => { try { await p.screenshot({path:OUT + n + '.png', fullPage:true, timeout:15000}); } catch {} };
+  await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, COURSE); await p.waitForTimeout(300);
+
+  // 1. La section « Plans de cours » (sans reprendre la suggestion retirée en 2.74)
+  let t = await txt();
+  if (!/Plans de cours/.test(t)) fail('section Plans de cours : ' + t.slice(0, 400));
+  if (/Dans tes cours/.test(t)) fail('« Dans tes cours » ne doit pas revenir');
+  if (!await p.locator('[data-act="crf-open"][data-k="demi-c"]').count()) fail('le cours dans la liste');
+  await shot('1-liste'); await ov('liste');
+
+  // 2. Ouvrir le plan : la colonne vertébrale des fiches, ses réactions, les renvois
+  await p.click('[data-act="crf-open"][data-k="demi-c"]'); await p.waitForTimeout(500);
+  t = await txt();
+  if (!/Half guard system/.test(t) || !/Plan du cours · 3 fiches · 3 réactions · 2 enchaînements/.test(t)) fail('en-tête du plan : ' + t.slice(0, 300));
+  const C = await p.locator('.jt-c').count(), L = await p.locator('.jt-l').count(), LN = await p.locator('.jt-l.ln').count();
+  if (C !== 11 || L !== 11 || LN !== 1) fail(`arbre : ${C} cartes (11), ${L} traits (11), ${LN} trait de renvoi (1)`);
+  if (await p.locator('.jt-w.at').count() !== 1) fail('le départ est le nœud actif');
+  t = await txt();
+  if (!/recule la hanche/.test(t) || !/ta réponse/.test(t) || !/Prendre le dos/.test(t)) fail('réactions et enchaînements sur l\'arbre : ' + t.slice(0, 500));
+  if (await p.locator('.jt-plus[data-act="jx-placef"]').count() !== 3 || await p.locator('.jt-plus[data-act="jx-react"]').count() !== 3) fail('un + par fiche et par réaction');
+  await shot('2-plan'); await ov('plan');
+
+  // 3. Replier le départ, déplier ; plein écran puis Fermer
+  await p.click('.jt-f[data-k="cf:root"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jt-c').count() !== 1 || !/\+10/.test(await p.textContent('.jt-f[data-k="cf:root"]'))) fail('replier tout depuis le départ');
+  await p.click('.jt-f[data-k="cf:root"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jt-c').count() !== 11) fail('déplier');
+  await p.click('[data-act="jx-full"]'); await p.waitForTimeout(300);
+  if (!await p.locator('.jt.full').count() || !await p.evaluate(() => document.body.classList.contains('jt-full'))) fail('plein écran du plan');
+  await shot('3-plein'); await ov('plein');
+  await p.click('[data-act="jx-full"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jt.full').count()) fail('fermer le plein écran');
+
+  // 4. Toucher une fiche : elle s'ouvre ; revenir au plan
+  await p.click('.jt-c[data-act="crf-go"][data-v="0"]'); await p.waitForTimeout(400);
+  if (await p.evaluate(() => state.sub) !== 'fiche:demi-c:0') fail('ouvrir la fiche depuis le plan');
+  await p.evaluate(() => go('jeu')); await p.waitForTimeout(400);
+  if (!await p.locator('#jt').count()) fail('le plan est toujours ouvert au retour');
+
+  // 5. « + » sur une fiche : la feuille de placement, depuis le check
+  await p.click('.jt-plus[data-act="jx-placef"][data-v="0"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="jx-placeat"][data-k="start"]'); await p.waitForTimeout(300);
+  await p.fill('#jq-b', ''); await p.click('[data-act="jx-save"]:not([data-v])'); await p.waitForTimeout(350);
+  const placed = await p.evaluate(() => { const t = DB.techs.find(t => t.src && t.src.c === 0); return !!(t && jPlaced(t.id)); });
+  if (!placed) fail('la fiche est placée dans le jeu');
+  if (!await p.locator('#jt').count()) fail('on reste dans le plan');
+
+  // 6. « + » sur une réaction : « s'il… » puis la réponse, depuis le check
+  await p.click('.jt-plus[data-act="jx-react"][data-v="0:0"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="jx-reactat"][data-k="start"]'); await p.waitForTimeout(400);
+  const rl = await p.evaluate(() => { const e = jeu().e.find(e => e.w === 'lui'); return e && [e.n, jOut(e.b)[0]?.n]; });
+  if (JSON.stringify(rl) !== JSON.stringify(['recule la hanche', 'passe au renversement old school'])) fail('réaction ajoutée : ' + JSON.stringify(rl));
+  if (!await p.locator('#jt').count()) fail('on reste dans le plan après la réaction');
+
+  // 7. Tout exporter dans le jeu : positions en situations, fiches en options, réactions en « s'il → je »
+  const e0 = await p.evaluate(() => jeu().e.length);
+  await p.click('[data-act="crf-jeu"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
+  const R = await p.evaluate(e0 => ({d:jeu().e.length - e0, sit:!!jFind('Face à la demi-garde'), toast:document.querySelector('#toast')?.innerText || ''}), e0);
+  if (R.d !== 9) fail('export : ' + R.d + ' branches au lieu de 9');
+  if (!R.sit) fail('export : la position de la dernière fiche devient une situation');
+  if (!/9 branches ajoutées/.test(R.toast)) fail('export : ' + R.toast);
+  await shot('4-export'); await ov('export');
+  // un second export n'ajoute rien en double
+  await p.click('[data-act="crf-jeu"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
+  const R2 = await p.evaluate(() => ({d:jeu().e.length, toast:document.querySelector('#toast')?.innerText || ''}));
+  if (R2.d !== e0 + 9 || !/déjà dans ton jeu/.test(R2.toast)) fail('deuxième export : ' + JSON.stringify(R2));
+
+  // 8. La feuille imprimable : le plan en plan de révision (le PDF de l'appareil)
+  await p.evaluate(() => { window.print = () => { window.__pr = (window.__pr || 0) + 1; }; });
+  await p.click('[data-act="crf-print"]'); await p.waitForTimeout(300);
+  const PR = await p.evaluate(() => ({n:window.__pr || 0, t:document.getElementById('crprint')?.textContent || '', title:document.title}));
+  if (PR.n !== 1) fail('impression lancée');
+  if (!/Half guard system/.test(PR.t) || !/Prendre le dos/.test(PR.t) || !/S'il recule la hanche → Je passe au renversement old school/.test(PR.t) || !/→ fiche « Renversement old school »/.test(PR.t)) fail('feuille : ' + PR.t.slice(0, 400));
+  if (PR.title !== 'Tako') fail('le titre de la page revient : ' + PR.title);
+  await p.emulateMedia({media:'print'}); await p.waitForTimeout(200);
+  const PM = await p.evaluate(() => [getComputedStyle(document.getElementById('crprint')).display, getComputedStyle(document.getElementById('scroller')).display]);
+  if (PM[0] !== 'block' || PM[1] !== 'none') fail('impression : le plan s\'affiche, l\'app se cache : ' + JSON.stringify(PM));
+  await shot('5-papier');
+  await p.emulateMedia({media:'screen'}); await p.waitForTimeout(200);
+
+  // 9. Retour : le plan se referme sur la liste
+  await p.click('.back[data-act="crf-close"]'); await p.waitForTimeout(400);
+  if (await p.locator('#jt').count() || !/Plans de cours/.test(await txt())) fail('refermer le plan');
+
+  console.log(errs.length ? errs.join('\n') : 'plancours OK');
+  process.exitCode = errs.length ? 1 : 0; await b.close();
+})();

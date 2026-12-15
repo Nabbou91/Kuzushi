@@ -33,7 +33,7 @@ const TAB_OF = t => t === "progres" ? "seances" : t;
 function render(){
   if (state.onb) { document.body.classList.add("onb-on"); renderOnb(); frTypo(view()); return; }
   document.body.classList.remove("onb-on");
-  document.body.classList.toggle("jt-full", state.tab === "jeu" && !state.sub && state.jxView === "all" && !!state.jxFull);
+  document.body.classList.toggle("jt-full", state.tab === "jeu" && !state.sub && (state.jxView === "all" || !!state.crf) && !!state.jxFull);
   /* L'école a son onglet depuis la 2.37 : les anciens chemins (Séances › Mes vidéos, Aujourd'hui › révision) y mènent. */
   if ((state.tab === "seances" && /^(videos$|video:|fiche:|import$|analyse$)/.test(state.sub || "")) || (state.tab === "jour" && state.sub === "revision")) { state.tab = "ecole"; if (state.sub === "videos") state.sub = null; }
   const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t; if (typeof timerMini === "function") timerMini();
@@ -51,6 +51,8 @@ function render(){
   if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
   navBackSync();
+  /* la barre de la fiche se recolle et se resynchronise sur le nouvel écran */
+  if (typeof fkSpy === "function") fkSpy();
 }
 /* 2.56.1 : le bouton retour reste à portée de pouce. Dès que le lien « ‹ … » du haut de l'écran sort de la vue (on a défilé),
    un bouton flottant le remplace en haut à gauche (sous la vidéo quand une fiche joue son extrait). */

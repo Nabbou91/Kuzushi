@@ -23,33 +23,52 @@ function renderFiche(id, i){
   if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
   const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id] || !!v.yt, T = VT(), isT = T && T.v === v.id && T.c === i;
   const pr = vtStats(v.id, i), cap = vThumb(v);
-  const sec = (t, body) => body ? `<section class="fs"><h2>${t}</h2>${body}</section>` : "";
+  const sec = (t, body, cls = "", id = "") => body ? `<section class="fs${cls}"${id ? ` id="${id}"` : ""}><h2>${t}</h2>${body}</section>` : "";
   const li = a => a?.length ? `<ul class="fs-l">${a.map(z => `<li>${esc(z)}</li>`).join("")}</ul>` : "";
+  const KN = [[0, "Non"], [1, "À peu près"], [2, "Oui"]], PR = [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]];
+  const lab = (A, n) => (A.find(z => z[0] === (n || 0)) || A[0])[1];
+  const steps = c.steps || c.det || [], mt = typeof memText === "function" ? memText(k) : null;
+  /* Les repères (contrôles, prises, appuis, détails de l'instructeur) : le secondaire, réuni sous un même trait */
+  const rep = [sec("Points de contrôle", li(c.ctrl), "", "fk-ctrl"), sec("Prises et contrôles", li(c.grip), "", "fk-grip"),
+    sec("Appuis et déplacements", li(c.appui), "", "fk-appui"), sec("Détails de l'instructeur", li(c.instr), "", "fk-instr")].filter(Boolean).join("");
+  /* Navigation interne : les parties de la fiche, dans l'ordre où on les lit (une seule à la fois se lit à l'écran) */
+  const hist = !!(x.h?.length || x.rl?.length);
+  const tabs = [["fk-obj", "Objectif"], (c.steps || c.det) && ["fk-steps", "Étapes"], c.err?.length && ["fk-err", "Erreurs"],
+    c.react?.length && ["fk-react", "Réactions"], c.next?.length && ["fk-next", "Enchaînements"], ["fk-me", "Où tu en es"],
+    ["fk-note", "Ma note"], hist && ["fk-hist", "Historique"]].filter(Boolean);
+  /* Maîtrise : les trois valeurs se lisent repliées, le réglage s'ouvre d'un toucher sur la même ligne */
+  const lvl = `<span class="fk-lvl"><span><b>Connaissance</b><small>${lab(KN, x.know)}</small></span><span><b>Mémorisation</b><small>${mt ? esc(mt.split(" · ")[0]) : "Pas encore"}</small></span><span><b>Pratique</b><small>${lab(PR, x.prac)}</small></span></span>`;
+  /* Révision : ce que cette fiche attend, et un toucher pour la revoir */
+  const rq = typeof revQueue === "function" ? revQueue().length : 0, rd = typeof srDue === "function" ? srDue(k) : null;
+  const rev = rq ? `${rq} fiche${rq > 1 ? "s" : ""} à réviser aujourd'hui` : rd ? `Prochaine révision : ${fmtDate(rd, {day:"numeric", month:"short"})}` : "Révision du jour";
   view().innerHTML = backTo("ecole", esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n), "video:" + v.id) + `
     <header class="top fiche-h" style="padding-top:2px"><div><div class="eyebrow">${c.chap ? esc(c.chap) + " · " : ""}Fiche ${i + 1} sur ${v.ch.length} · ${mmss(s)} à ${mmss(e)}</div><h1>${esc(c.n)}</h1></div>
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
+    <nav class="fkenav" id="fkenav" aria-label="Parties de la fiche"><button class="fk-back" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="Revenir : ${esc(v.n)}">${I.back}</button>
+      <span class="fk-tabs">${tabs.map(([id2, l]) => `<button class="fk-tab" data-act="fk-go" data-v="${id2}" aria-current="false">${l}</button>`).join("")}</span></nav>
     ${has ? "" : vLocalCard(v, true)}
     ${v.chk ? `<div class="note fk-chk">Vérification automatique en cours : des détails peuvent encore être retirés. Les exercices attendent la fin.</div>` : ""}
     ${cap && !has ? `<img class="fk-cap" src="${cap}" alt="" onerror="this.remove()">` : ""}
-    <div class="fk-card">${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "").replace('class="fs"', 'class="fs fs-obj"')}
-    ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "")}
-    ${sec("Pourquoi ça marche", li(c.pourquoi)).replace('class="fs"', 'class="fs fs-why"')}
-    ${sec(c.steps ? "Étapes" : "Étapes et détails", `<ul class="vc-d">${(c.steps || c.det).map(([tx, t, src]) => `<li><button data-act="fk-at" data-k="${v.id}" data-v="${t}"><span>${esc(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>`)}
-    ${sec("Points de contrôle", li(c.ctrl))}
-    ${sec("Prises et contrôles", li(c.grip))}
-    ${sec("Appuis et déplacements", li(c.appui))}
-    ${sec("Détails de l'instructeur", li(c.instr))}
-    ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "")}
-    ${sec("Réactions de l'adversaire", li(c.react))}
-    ${sec("Enchaînements", li(c.next))}</div>
-    ${c.test ? `<section class="fs vc-tst"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p></section>` : ""}
+    <div class="fk-card">${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "", " fs-obj", "fk-obj")}
+    ${sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "", "", "fk-pos")}
+    ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>${c.steps ? "Étapes" : "Étapes et détails"}</h2>${steps.length ? `
+      <div class="fk-stepbar" id="fk-stepbar" data-k="${esc(k)}" data-vid="${esc(v.id)}"><button class="fk-stepb" data-act="fk-step" data-v="-1" aria-label="Étape précédente">${I.back}</button>
+        <span class="fk-stepnow">Étape 1 sur ${steps.length} · ${mmss(steps[0][1])}</span><button class="fk-stepb" data-act="fk-step" data-v="1" aria-label="Étape suivante">${I.chev}</button></div>` : ""}
+      <ul class="vc-d fk-stepl">${steps.map(([tx, t, src], n) => `<li data-t="${t}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${esc(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul></section>` : ""}
+    ${sec("Pourquoi ça marche", li(c.pourquoi), " fs-why", "fk-why")}
+    ${rep ? `<div class="fk-sec2">${rep}</div>` : ""}
+    ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map(z => `<p>${esc(z)}</p>`).join("")}</div>` : "", " fs-err", "fk-err")}
+    ${sec("Réactions de l'adversaire", li(c.react), " fs-react", "fk-react")}
+    ${sec("Enchaînements", li(c.next), " fs-next", "fk-next")}</div>
+    ${c.test ? `<section class="fs vc-tst" id="fk-test"><h2>À tenter en sparring</h2><p>${esc(c.test)}</p></section>` : ""}
     ${typeof pgFicheTech === "function" ? `<section class="fs">${pgFicheTech(v, i)}</section>` : ""}
-    <section class="fs fk-me"><h2>Où tu en es</h2><div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
-      <details class="fk-more"${state.fkMore ? " open" : ""}><summary>Connaissance, mémorisation, pratique</summary>
-      <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, [[0, "Non"], [1, "À peu près"], [2, "Oui"]], `data-k="${esc(k)}"`)}</div>
-      <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${typeof memText === "function" && memText(k) ? esc(memText(k)) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
-      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]], `data-k="${esc(k)}"`)}</div></details></div></section>
-    <section class="fs fk-notes"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
+    <section class="fs fk-me" id="fk-me"><h2>Où tu en es</h2><div class="card fk-st"><div class="chips">${Object.entries(VST).map(([sk, [l]]) => `<button class="chip" data-act="fk-st" data-k="${esc(k)}" data-v="${sk}" aria-pressed="${st === sk}">${l}</button>`).join("")}</div>
+      <details class="fk-more"${state.fkMore ? " open" : ""}><summary>${lvl}</summary>
+      <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, KN, `data-k="${esc(k)}"`)}</div>
+      <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${mt ? esc(mt) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
+      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, PR, `data-k="${esc(k)}"`)}</div></details>
+      <button class="fk-rev" data-act="go" data-tab="ecole" data-sub="revision"><span>${rev}</span>${I.chev}</button></div></section>
+    <section class="fs fk-notes" id="fk-note"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
     ${c.retire?.length ? `<details class="fs fk-ret"><summary>Retiré par la vérification (${c.retire.length})</summary><ul class="fs-l">${c.retire.map(([tx, t, r]) => `<li><s>${esc(tx)}</s>${r ? ` <small>${esc(r)}</small>` : ""}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul></details>` : ""}
     ${fkHist(x)}
     <div class="fk-nav">${i > 0 ? `<button class="btn sec" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i - 1}">${I.back}<span>${esc(v.ch[i - 1].n)}</span></button>` : "<span></span>"}
@@ -57,7 +76,83 @@ function renderFiche(id, i){
     <div class="grid2 fk-tools"><button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:${i}">${I.pencil}Corriger</button>${v.raw ? `<button class="btn sm sec" data-act="fk-src" data-k="${v.id}" data-v="${i}">${I.info}Voir la source</button>` : `<button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Fiche après</button>`}</div>
     <button class="linkbtn fk-rm" data-act="fk-rm-ask" data-k="${v.id}" data-v="${i}">Supprimer cette fiche</button>
     <p class="small">${v.rel?.ecoute === "whisper" ? "Fiche écrite par Claude à partir de ce que dit l'instructeur (écoute Whisper)" : v.by === "claude" ? "Fiche rédigée par Claude à partir de la source de Gemini" : v.raw ? "Fiche écrite par Gemini à partir de la vidéo" : `Fiche écrite à partir des sous-titres (${esc(v.lang)})`}${v.edited ? ", corrigée à la main" : ""}.</p>`;
-  vLocalCheck(v.id); capLoad(v);
+  vLocalCheck(v.id); capLoad(v); fkSpy();
+}
+
+/* ---------- Navigation dans la fiche (2.76) ----------
+   Une barre collante sous le lecteur : le retour au cours, les parties de la fiche à portée de pouce, et la partie
+   qu'on lit en ce moment qui se souligne pendant qu'on défile. Une seule barre d'étapes, liée au lecteur :
+   « précédent / suivante » amène au temps de l'étape, et la liste se met à jour avec la vidéo. */
+const FK = {nav:null, secs:[], cur:null, scroll:null, steps:[], lis:[], step:-1, holdT:null};
+function fkStick(){
+  /* la barre se colle exactement là où commence le texte : sous le lecteur, sous la barre d'état, ou au bord en paysage */
+  const s = document.getElementById("view");
+  return s ? parseFloat(getComputedStyle(s).paddingTop) || 0 : 0;
+}
+function fkSpyNow(){
+  const nav = FK.nav; if (!nav || !nav.isConnected) return;
+  const stick = fkStick(), r = nav.getBoundingClientRect();
+  document.body.classList.toggle("fk-stuck", r.top <= stick + 1);
+  if (!FK.secs.length) return;
+  const line = stick + r.height + 24; let act = null;
+  for (const s of FK.secs) if (s.el.getBoundingClientRect().top <= line) act = s;
+  /* en bas de fiche, c'est la dernière partie qui se lit */
+  const sc = FK.scroll;
+  if (sc && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) act = FK.secs[FK.secs.length - 1];
+  act ||= FK.secs[0]; if (act === FK.cur) return;
+  if (FK.cur) FK.cur.b.setAttribute("aria-current", "false");
+  FK.cur = act; act.b.setAttribute("aria-current", "true");
+  /* la puce active reste visible dans la barre (qui défile horizontalement) */
+  const strip = act.b.parentElement, sr = strip.getBoundingClientRect(), br = act.b.getBoundingClientRect();
+  if (br.left < sr.left + 4 || br.right > sr.right - 4) strip.scrollLeft += br.left - sr.left - 12;
+}
+/* Appelé à chaque rendu : la fiche a changé de partie, on repart à zéro */
+function fkSpy(){
+  if (FK.scroll) FK.scroll.removeEventListener("scroll", fkSpyNow);
+  Object.assign(FK, {nav:null, secs:[], cur:null, scroll:null, steps:[], lis:[], step:-1, holdT:null});
+  document.body.classList.remove("fk-stuck");
+  const nav = document.getElementById("fkenav"); if (!nav) return;
+  FK.nav = nav;
+  FK.secs = [...nav.querySelectorAll(".fk-tab")].map(b => ({b, el:document.getElementById(b.dataset.v)})).filter(s => s.el);
+  const lis = [...document.querySelectorAll("#fk-steps .fk-stepl > li")];
+  FK.lis = lis; FK.steps = lis.map(li => +li.dataset.t);
+  FK.scroll = document.getElementById("scroller");
+  FK.scroll?.addEventListener("scroll", fkSpyNow, {passive:true});
+  fkSpyNow(); fkStepPaint();
+}
+function fkStepPaint(){
+  const bar = document.getElementById("fk-stepbar"); if (!bar || !FK.steps.length) return;
+  const N = FK.steps.length, cur = FK.step < 0 ? 0 : Math.min(FK.step, N - 1), now = bar.querySelector(".fk-stepnow");
+  if (now) now.textContent = `Étape ${cur + 1} sur ${N} · ${mmss(FK.steps[cur])}`;
+  bar.querySelector('[data-v="-1"]')?.classList.toggle("off", cur <= 0);
+  bar.querySelector('[data-v="1"]')?.classList.toggle("off", cur >= N - 1);
+  FK.lis.forEach((li, i) => li.classList.toggle("on", i === FK.step));
+}
+/* Une étape choisie (barre ou liste) reste la bonne tant que la vidéo n'en a pas quitté le voisinage */
+function fkStepPick(n){
+  if (!FK.steps.length) return;
+  FK.step = clamp(n, 0, FK.steps.length - 1); FK.holdT = Math.max(0, FK.steps[FK.step] - 2); fkStepPaint();
+}
+function fkStepSync(t){
+  if (!FK.steps.length) return;
+  if (FK.holdT != null && Math.abs(t - FK.holdT) < 1.5) return;
+  FK.holdT = null;
+  let idx = -1; for (let i = 0; i < FK.steps.length; i++) if (FK.steps[i] <= t + .25) idx = i;
+  if (idx !== FK.step) { FK.step = idx; fkStepPaint(); }
+}
+function fkStep(d){
+  const bar = document.getElementById("fk-stepbar"); if (!bar || !FK.steps.length) return;
+  const cur = FK.step < 0 ? 0 : FK.step, n = clamp(cur + d, 0, FK.steps.length - 1);
+  fkStepPick(n); fkAt(bar.dataset.vid, FK.steps[n]);
+}
+/* Aller à une partie de la fiche : la barre reste collée au-dessus de ce qu'on va lire */
+function fkGo(id){
+  const el = document.getElementById(id); if (!el) return;
+  if (el.tagName === "DETAILS" && !el.open) el.open = true;
+  const sc = document.getElementById("scroller"), nav = document.getElementById("fkenav"); if (!sc) return;
+  const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - fkStick() - (nav?.offsetHeight || 0) - 16;
+  sc.scrollTo({top:Math.max(0, y), behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  setTimeout(fkSpyNow, 340);
 }
 
 /* ---------- Lecteur de l'extrait ----------
@@ -73,7 +168,9 @@ const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:fa
 /* Petite fenêtre (image dans l'image) : seulement pour une vidéo du téléphone ; YouTube l'interdit dans un lecteur intégré */
 const vsPipOk = vd => !!vd && vd.tagName === "VIDEO" && (typeof vd.webkitSupportsPresentationMode === "function" ? vd.webkitSupportsPresentationMode("picture-in-picture") : !!document.pictureInPictureEnabled);
 const vsRoute = () => { const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
-function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide"); if (typeof nOrient === "function") nOrient(); }
+function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide");
+  /* la hauteur du lecteur ne doit pas rester écrite : la barre de la fiche et le retour flottant s'y appuieraient pour rien */
+  document.documentElement.style.removeProperty("--vs-h"); if (typeof nOrient === "function") nOrient(); }
 async function vStudySync(){
   const r = vsRoute(); if (!r || !r.v) return vsClose();
   const blob = await vBlob(r.v.id), r2 = vsRoute(); if (!r2 || r2.v !== r.v || r2.i !== r.i) return;
@@ -163,6 +260,7 @@ function vsDraw(){
   const [a, b] = vsRange(), t = VS.drag ? VS.dragT : vd.currentTime, f = clamp((t - a) / Math.max(.1, b - a), 0, 1);
   el.style.setProperty("--f", f);
   const tx = mmss(Math.floor(t)); if (el._t !== tx) { el._t = tx; el.querySelector(".vs-t").textContent = tx; el.querySelector(".vs-scrub")?.setAttribute("aria-valuetext", tx); }
+  fkStepSync(t);
 }
 function vsScrubBind(sc){
   if (!sc) return; let was = false, last = 0;
@@ -357,7 +455,7 @@ function vkWorked(){
 function fkHist(x){
   const G = ["difficile", "moyen", "facile"], L = [...(x.h || []).map(([d, st]) => [d, `Statut : ${VST[st]?.[0].toLowerCase() || st}`]), ...(x.rl || []).map(([d, g]) => [d, `Révision : ${G[g]}`])].sort((a, b) => a[0] < b[0] ? 1 : -1);
   if (!L.length) return "";
-  return `<details class="fs fk-hist"><summary>Historique · ${L.length}</summary><ul>${L.slice(0, 20).map(([d, t]) => `<li><span>${esc(fmtDate(d, {day:"numeric", month:"short"}))}</span>${esc(t)}</li>`).join("")}</ul></details>`;
+  return `<details class="fs fk-hist" id="fk-hist"><summary>Historique · ${L.length}</summary><ul>${L.slice(0, 20).map(([d, t]) => `<li><span>${esc(fmtDate(d, {day:"numeric", month:"short"}))}</span>${esc(t)}</li>`).join("")}</ul></details>`;
 }
 /* Dans l'École : les favoris de tous les cours, et les fiches étudiées récemment */
 function vkQuick(){

@@ -464,6 +464,7 @@ function onClick(e){
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("jx-") && typeof jAct === "function" && jAct(a, k, v, b)) return;
+  if (a.startsWith("crf-") && typeof crfAct === "function" && crfAct(a, k, v, b)) return;
   if (a === "cr-tg" && state.crOpen) { const S0 = state.crOpen.s, i = +k; S0.has(i) ? S0.delete(i) : S0.add(i); render(); return; }
   if (a === "cr-all" && state.crOpen) { const v0 = vidOf(state.crOpen.v); state.crOpen.s = new Set(v === "1" && v0 ? v0.ch.map((_, i) => i) : []); render(); return; }
   if (a === "cr-go" && state.crOpen) { state.crOpen.s.add(+k); state.crFocus = +k; render(); return; }
@@ -522,7 +523,9 @@ function onClick(e){
       toast("Bilan enregistré."); break; }
     /* vidéos */
     case "v-at": vAt(k, +v); break;
-    case "fk-at": fkAt(k, +v); break;
+    case "fk-at": { const li = b.closest("#fk-steps li"); if (li) fkStepPick([...li.parentElement.children].indexOf(li)); fkAt(k, +v); break; }
+    case "fk-go": fkGo(v); break;
+    case "fk-step": fkStep(+v); break;
     case "c-add": courseAddSheet(); break;
     case "prog-see": progSheet(); break;
     case "prog-apply": progApply(); break;
