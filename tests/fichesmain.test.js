@@ -56,6 +56,8 @@ const REPONSE = {n:"Cours fait sur le téléphone", a:"Coach Test", lang:"anglai
   await p.evaluate(() => { closeSheet(); go("ecole", "analyse"); render(); }); await p.waitForTimeout(300);
   const btn = await p.locator('[data-act="gm-prep"]').count(); if (!btn) fail('bouton « Préparer le texte pour l\'IA » absent');
   await p.click('[data-act="gm-prep"]'); await p.waitForSelector('#gm-prompt', {timeout:15000}).catch(() => fail('feuille du texte pour l\'IA absente'));
+  const fzs = await p.evaluate(() => ['gm-prompt', 'gm-rep'].map(id => { const e = document.getElementById(id); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; }));
+  if (fzs.some(x => !(x >= 16))) fail('champs IA trop petits pour iOS : ' + JSON.stringify(fzs));
   const pr = await p.inputValue('#gm-prompt');
   console.log('prompt', pr.length, 'caractères');
   if (!/LA PAROLE FAIT FOI/.test(pr)) fail('règles absentes du texte');

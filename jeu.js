@@ -174,8 +174,8 @@ function jAllView(){
     <p class="jt-sum">${pl(nO, "option")} · ${pl(nR, "réaction")}${nQ ? ` · <b>${nQ} sans réponse</b>` : ""} · pince pour zoomer</p>`;
 }
 /* Recentrer l'arbre sur la situation où tu en es ; pincer pour zoomer (ou Ctrl + molette) */
-function jTreeFocus(){
-  const box = $("#jt"), c = box && (box.querySelector(".jt-w.at") || box.querySelector(".jt-w")); if (!box || !c) return;
+function jTreeFocus(fid){
+  const box = $("#jt"), c = box && ((fid && box.querySelector(`.jt-w[data-id="${fid}"]`)) || box.querySelector(".jt-w.at") || box.querySelector(".jt-w")); if (!box || !c) return;
   const inn = box.firstElementChild, z0 = () => state.jxZoom || 1;
   /* iOS : après un passage en plein écran, la taille du cadre n'est pas encore connue au premier passage.
      On recentre donc aussi juste après, sinon l'écran reste sur une zone vide (tout blanc). */
@@ -220,7 +220,7 @@ function renderJeu(){
     <div class="jv-sw">${seg("jx-view", v, [["sit", "Une situation"], ["all", "Vue d'ensemble"]])}</div>
     ${v === "sit" ? jSitView() : jAllView()}
     ${v === "sit" && imps.length ? `<section class="sec"><h2>Sans réponse</h2><div class="chips">${imps.slice(0, 8).map(s => `<button class="chip" data-act="jx-go" data-k="${s.id}">${esc(jLbl(s))}</button>`).join("")}</div></section>` : ""}
-    ${plans.length ? `<section class="sec"><h2>Plans de cours</h2><p class="small">Chaque cours relié comme un arbre : les fiches dans leur ordre, ses réactions, tes réponses. Touche un plan pour l'ouvrir.</p><div class="list">${plans.map(x => `<button class="li" data-act="crf-open" data-k="${esc(x.id)}"><span class="ic" style="--k:var(--c)">${I.tjeu}</span><span><b>${esc(x.n)}</b><span>${pl(x.ch.length, "fiche")} · ${pl(x.ch.reduce((a, c) => a + (c.react?.length || 0), 0), "réaction")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div></section>` : ""}
+    ${plans.length ? `<section class="sec"><h2>Plans de cours</h2><p class="small">Chaque cours relié par situation de départ : les options côte à côte, les réactions et les vraies suites. Touche un plan pour l'ouvrir.</p><div class="list">${plans.map(x => `<button class="li" data-act="crf-open" data-k="${esc(x.id)}"><span class="ic" style="--k:var(--c)">${I.tjeu}</span><span><b>${esc(x.n)}</b><span>${pl(x.ch.length, "fiche")} · ${pl(x.ch.reduce((a, c) => a + (c.react?.length || 0), 0), "réaction")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div></section>` : ""}
     ${free.length ? `<section class="sec"><h2>Pas encore dans ton jeu</h2><p class="small">Tes techniques (de l'École ou ajoutées à la main). Place-les : depuis quelle situation ?</p><div class="list">${free.slice(0, 30).map(t => `<div class="jx-fr"><button class="li noic" data-act="jx-place" data-k="${t.id}"><span><b>${esc(t.n)}</b><span>${esc(t.src ? "De l'École" : "Ajoutée à la main")}</span></span><span class="chev">${I.chev}</span></button><button class="linkbtn" data-act="jx-nojeu" data-k="${t.id}">Ignorer</button></div>`).join("")}</div></section>` : ""}`;
 }
 
@@ -416,21 +416,43 @@ function renderCarte(id){
     ${G.map(g => `<section class="cr-g"><h2 class="cr-gh"><span>${esc(g.n)}</span>${(t => t ? `<span class="jv-tag">${t}</span>` : "")(NODE[g.k] ? (NODE[g.k].s === "dom" || NODE[g.k].s === "top" ? "dessus" : NODE[g.k].s === "bot" || NODE[g.k].s === "inf" ? "dessous" : g.k === "debout" ? "debout" : "") : "")}</h2>${g.L.map(fiche).join("")}</section>`).join("")}`;
   if (state.crFocus != null) { const i = state.crFocus; state.crFocus = null; requestAnimationFrame(() => { const el = document.getElementById("cr-f" + i); el?.scrollIntoView({block:"start", behavior:"smooth"}); el?.classList.add("cr-fl"); setTimeout(() => el?.classList.remove("cr-fl"), 1500); }); }
 }
-/* ============================== LE PLAN D'UN COURS DANS MON JEU (2.77) ==============================
-   Le flowchart de chaque cours, dessiné avec le même moteur d'arbre que la vue d'ensemble : la colonne vertébrale
-   des fiches dans leur ordre, les réactions de l'adversaire en branches orange (« s'il… » → « je… »), les
-   enchaînements, et un renvoi quand une réaction ou un enchaînement nomme une autre fiche (crRef).
-   Touche une fiche : elle s'ouvre ; + la place dans ton jeu (les feuilles existantes). Deux sorties :
-   tout exporter dans ton jeu, ou la feuille imprimable (PDF de l'appareil) pour réviser. Tout se recalcule
-   depuis les fiches — rien à saisir, rien à payer. */
+/* ============================== LE PLAN D'UN COURS DANS MON JEU (2.77, revu 2.81) ==============================
+   Le flowchart de chaque cours, dessiné avec le même moteur d'arbre que la vue d'ensemble. Le cours est un ensemble
+   de situations de départ ; une fiche est une option depuis sa situation. Plusieurs fiches du même départ sont donc
+   des branches parallèles, jamais une chaîne dans l'ordre de la vidéo. Seules les réactions de l'adversaire
+   (« s'il… » → « je… ») et les vraies suites (`next` qui nomme une autre fiche) relient les fiches.
+   Touche une situation : elle montre ses options ; touche une fiche : + la place dans ton jeu (les feuilles existantes).
+   Deux sorties : tout exporter dans ton jeu, ou la feuille imprimable (PDF de l'appareil) pour réviser. */
+/* Le nom de la situation de départ d'une fiche. Les nouvelles fiches ont un « pos » court, réutilisé mot pour mot
+   pour toutes les fiches qui partent du même endroit. Les anciennes fiches ont souvent une phrase différente par
+   fiche : dans ce cas, le chapitre devient la situation (elles restent des options parallèles, sans fausse suite). */
+function crSitNames(v){
+  const n = v.ch.length, raw = v.ch.map(c => String(c.pos || "").trim());
+  const base = raw.map(s => s ? crPosLabel(s).split(/\s*[,;(]\s*/)[0].replace(/…$/, "").trim() : "");
+  const chs = [...new Set(v.ch.map(c => String(c.chap || "").trim()).filter(Boolean))];
+  const distinct = new Set(raw.filter(Boolean).map(jNorm)).size;
+  const legacy = chs.length > 0 && distinct >= Math.ceil(n * 0.8);
+  return v.ch.map((c, i) => {
+    if (legacy && c.chap) return crPosLabel(c.chap);
+    return base[i] || crPosLabel(c.chap || c.pos || v.n || "Départ");
+  });
+}
+const crSitKey = s => jNorm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sit";
+const crSitId = s => "cf:sit:" + crSitKey(s);
+function crfFirstSit(v){ return crSitId(crSitNames(v)[0] || "Départ"); }
 function crfGraph(v){
-  const N = new Map(), spine = [], branch = [];
+  const N = new Map(), E = [], branch = [], S = crSitNames(v), seen = new Set();
   const add = (id, o) => { if (!N.has(id)) N.set(id, {id, ...o}); return N.get(id); };
-  add("cf:root", {n: v.ch[0]?.pos || v.n, kind:"root"});
+  add("cf:root", {n: v.n || "Cours", kind:"root"});
+  S.forEach(label => {
+    const id = crSitId(label); if (seen.has(id)) return; seen.add(id);
+    add(id, {n: label, kind:"sit"});
+    E.push({id:"st:" + id, a:"cf:root", b:id, w:"moi", n:"", sit:1});
+  });
   v.ch.forEach((c, i) => {
-    const id = "cf:" + i;
+    const id = "cf:" + i, sid = crSitId(S[i]);
     add(id, {n: c.n, kind:"fiche", i, t: c.t});
-    spine.push({id:"sp" + i, a: i ? "cf:" + (i - 1) : "cf:root", b:id, w:"moi", n:"", sp:1});
+    branch.push({id:"op" + i, a:sid, b:id, w:"moi", n:"", opt:1});
     (c.next || []).map(crTx).filter(Boolean).forEach((tx, x) => {
       const r = crRef(v, i, tx), to = r >= 0 && r !== i ? "cf:" + r : "cf:n" + i + "_" + x;
       if (to.startsWith("cf:n")) add(to, {n: tx, kind:"act", src:i});
@@ -449,31 +471,33 @@ function crfGraph(v){
       } else if (r >= 0 && r !== i) branch.push({id:"rf" + i + "_" + x, a:rid, b:"cf:" + r, w:"lui", n:"", br:1});
     });
   });
-  /* Le départ d'abord : la colonne vertébrale prend chaque fiche (une seule carte, deux traits), puis les branches */
+  const all = [...E, ...branch];
   const home = {"cf:root": null};
-  const walk = L => { const q = ["cf:root"], seen = new Set(q);
-    while (q.length) { const a = q.shift(); L.forEach(e => { if (e.a !== a || !N.has(e.b) || seen.has(e.b)) return;
-      seen.add(e.b); if (!(e.b in home)) home[e.b] = e; q.push(e.b); }); } };
-  walk(spine); walk([...spine, ...branch]);
-  return {N, E:[...spine, ...branch], home};
+  const q = ["cf:root"], seenN = new Set(q);
+  while (q.length) { const a = q.shift(); all.forEach(e => { if (e.a !== a || !N.has(e.b) || seenN.has(e.b)) return;
+    seenN.add(e.b); if (!(e.b in home)) home[e.b] = e; q.push(e.b); }); }
+  return {N, E: all, home, firstSit: S.length ? crSitId(S[0]) : "cf:root"};
 }
 function crfView(v){
-  const {N, E, home} = crfGraph(v), O = state.crfOpen ||= new Set();
+  const {N, E, home, firstSit} = crfGraph(v), O = state.crfOpen ||= new Set();
   const kids = {}, allKids = {};
   E.forEach(e => (allKids[e.a] ||= []).push(e));
   Object.entries(home).forEach(([b, e]) => { if (!e) return;
-    /* La colonne vertébrale (les fiches dans l'ordre) est toujours visible. Les réactions et enchaînements d'une
-       fiche ne s'ouvrent qu'à la demande : sans ça, un cours d'une heure fait un arbre de 70 cartes sur 6 000 px. */
+    /* Les situations sont toujours visibles. Les options d'une situation et les branches d'une fiche ne s'ouvrent
+       qu'à la demande : sans ça, un cours d'une heure fait un arbre de 70 cartes sur 6 000 px. */
+    if (e.opt && !O.has(e.a)) return;
     if (e.br && /^cf:\d+$/.test(e.a) && !O.has(e.a)) return;
     (kids[e.a] ||= []).push(e); });
   Object.values(kids).forEach(L => L.sort((a, b) => (a.w === "lui") - (b.w === "lui")));
   const nb = (id, seen) => { seen ||= new Set(); if (seen.has(id)) return 0; seen.add(id);
-    return (allKids[id] || []).filter(e => e.br).reduce((n, e) => n + 1 + nb(e.b, seen), 0); };
+    return (allKids[id] || []).filter(e => home[e.b] === e).reduce((n, e) => n + 1 + nb(e.b, seen), 0); };
   const pos = {}; let x = 0, maxD = 0;
   const place = (id, d) => { maxD = Math.max(maxD, d); const K = kids[id] || [];
     if (!K.length) { pos[id] = {x, d}; x++; return; }
     K.forEach(e => place(e.b, d + 1)); pos[id] = {x:(pos[K[0].b].x + pos[K[K.length - 1].b].x) / 2, d}; };
   place("cf:root", 0);
+  /* Le cours reste au-dessus de son départ (la première situation), même quand les autres situations sont à droite */
+  if (pos[firstSit]) pos["cf:root"].x = pos[firstSit].x;
   const W = Math.max(1, x) * (JW + JGX) + JGX, Hh = (maxD + 1) * (JH + JGY) + 24;
   const cx = id => JGX + pos[id].x * (JW + JGX), cy = id => 18 + pos[id].d * (JH + JGY);
   const lines = E.filter(e => pos[e.a] && pos[e.b]).map(e => {
@@ -481,9 +505,16 @@ function crfView(v){
     const d = y2 > y1 ? `M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}` : `M${x1},${y1} C${x1},${y1 + 70} ${x2 + JW + 40},${y2 + JH / 2} ${x2 + JW + 3},${y2 + JH / 2}`;
     return `<path d="${d}" class="jt-l ${e.w}${isHome ? "" : " ln"}" marker-end="url(#jt-a-${e.w})"/>`; }).join("");
   const cards = Object.keys(pos).map((id, n) => {
-    const nd = N.get(id), ein = home[id], nk = (kids[id] || []).length, fiche = nd.kind === "fiche", open = O.has(id), bn = fiche ? nb(id) : 0;
+    const nd = N.get(id), ein = home[id], nk = (kids[id] || []).length, fiche = nd.kind === "fiche", open = O.has(id), bn = (fiche || nd.kind === "sit") ? nb(id) : 0;
     let cls, pill, body, act = "", plus = "", fold = "";
-    if (nd.kind === "root") { cls = "root at"; pill = `<i class="jt-p r">Départ</i>`; body = `<b>${esc(nd.n)}</b>`; }
+    if (nd.kind === "root") { cls = "root at"; pill = `<i class="jt-p r">Cours</i>`; body = `<b>${esc(nd.n)}</b>`; }
+    else if (nd.kind === "sit") {
+      cls = "sit sitn" + (id === firstSit ? " first" : "");
+      pill = `<i class="jt-p s">${id === firstSit ? "Départ" : "Situation"}</i>`;
+      body = `<b>${esc(nd.n)}</b>`;
+      act = `data-act="crf-fold" data-k="${id}" aria-label="${open ? "Replier" : "Déplier"}"`;
+      if (bn) fold = `<button class="jt-f" data-act="crf-fold" data-k="${id}" aria-label="${open ? "Replier" : "Déplier"}">${open ? "▾" : `+${bn} ▸`}</button>`;
+    }
     else if (fiche) {
       const st = vkStatus(fkey(v, nd.i));
       cls = "sit" + (ein ? " " + ein.w : "");
@@ -499,7 +530,7 @@ function crfView(v){
       plus = `<button class="jt-plus" data-act="jx-react" data-k="${esc(v.id)}" data-v="${nd.src}:${nd.r}" aria-label="Ajouter cette réaction à mon jeu">${I.add}</button>`; }
     else if (nd.kind === "ans") { cls = "x moi"; pill = `<i class="jt-p moi">Je</i>`; body = `<b>${esc(nd.n)}</b>`; act = `data-act="crf-go" data-v="${nd.src}"`; }
     else { cls = "x moi"; pill = `<i class="jt-p moi">Ensuite</i>`; body = `<b>${esc(nd.n)}</b>`; act = `data-act="crf-go" data-v="${nd.src}"`; }
-    return `<div class="jt-w${id === "cf:root" ? " at" : ""}" style="left:${cx(id)}px;top:${cy(id)}px;--i:${Math.min(n, 30)}">
+    return `<div class="jt-w${id === "cf:root" ? " at" : ""}${id === firstSit ? " first" : ""}" data-id="${esc(id)}" style="left:${cx(id)}px;top:${cy(id)}px;--i:${Math.min(n, 30)}">
       <button class="jo-r jt-c ${cls}" ${act || 'style="cursor:default"'}>${pill}${body}</button>
       ${plus}
       ${fold}</div>`; }).join("");
@@ -509,35 +540,40 @@ function crfView(v){
     <div class="jt-tb"><button class="btn sm sec" data-act="jx-zoom" data-v="0">Recentrer</button><button class="btn sm sec" data-act="jx-full">${full ? "Fermer" : "Plein écran"}</button></div>
     <div class="jt${full ? " full" : ""}" id="jt"><div class="jt-in" style="width:${W}px;height:${Hh}px;zoom:${state.jxZoom || 1}"><svg width="${W}" height="${Hh}" aria-hidden="true"><defs>${["moi", "lui"].map(w => `<marker id="jt-a-${w}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="jt-ah ${w}"/></marker>`).join("")}</defs>${lines}</svg>${cards}</div></div>
     <p class="jt-sum">${pl(v.ch.length, "fiche")} · ${pl(nR, "réaction")} · ${pl(nN, "enchaînement")} · touche +N pour ouvrir les branches · pince pour zoomer</p>
-    <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">La position de départ devient une situation, chaque fiche ton option, chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
+    <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque situation de départ devient une situation, chaque fiche ton option (les options d'un même départ sont côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
     <section class="sec"><h2>Réviser sur papier</h2><p class="small">Le plan en version imprimable : l'ouverture d'impression de l'appareil propose « Enregistrer en PDF ».</p><button class="btn block sec" data-act="crf-print">Feuille PDF / Imprimer</button></section>`;
-  jTreeFocus();
+  jTreeFocus(state.crfFocus); state.crfFocus = null;
 }
 /* Les fiches d'un cours dans ton jeu : les positions en situations, les fiches en options (leur technique), les réactions
    en « s'il… » puis la réponse. `o.chap` limite à un chapitre, `o.rx === false` n'ajoute pas les réactions.
    Ce qui existe déjà ne bouge pas ; un deuxième export n'ajoute rien en double. */
 function crfToJeu(v, o = {}){
   const j = jeu(), snap = jSnap(), gn = jGames()[P().jeuId].n;
-  /* Un « pos » de fiche est souvent une phrase entière : on en fait un nom de situation court, toujours le même,
-     pour que deux fiches du même départ se rejoignent au lieu de créer deux situations jumelles. */
+  /* Chaque fiche part de sa situation (`pos`), comme dans le plan. Plusieurs fiches du même départ deviennent
+     des options côte à côte. On ne relie jamais une fiche à la fiche suivante de la vidéo par simple ordre. */
   const posName = n => crPosLabel(n).slice(0, 60);
   const mk = n => { const nm = posName(n), f = jeu().s.find(s => !s.x && jNorm(s.n) === jNorm(nm)); if (f) return f;
     const s = {id:uid("js"), n:nm, note:""}; j.s.push(s); return s; };
   const dup = (a, n, w) => j.e.some(e => e.a === a && e.w === w && jNorm(e.n) === jNorm(n));
   const S = v.ch.map((c, i) => i).filter(i => !o.chap || String(v.ch[i].chap || "").trim() === o.chap);
   if (!S.length) return 0;
-  let last = null; const posOf = {}; S.forEach(i => { if (v.ch[i].pos) last = v.ch[i].pos; posOf[i] = last; });
+  const SIT = crSitNames(v), sitOf = {};
+  S.forEach(i => { sitOf[i] = mk(SIT[i] || v.n || "Départ"); });
   let ne = 0;
-  const firstPos = v.ch[S[0]]?.pos || posOf[S[0]] || "";
-  if (firstPos) { const s0 = mk(firstPos); if (s0.id !== JROOT && !jIn(s0.id).length) { j.e.push({id:uid("je"), a:JROOT, b:s0.id, w:"moi", n:jCap(posName(firstPos))}); ne++; } }
+  [...new Set(S.map(i => sitOf[i].id))].forEach(sid => {
+    if (sid === JROOT || jIn(sid).length) return;
+    const s0 = jS(sid); j.e.push({id:uid("je"), a:JROOT, b:sid, w:"moi", n:jCap(s0?.n || "Départ")}); ne++;
+  });
   S.forEach((i, k) => {
-    const c = v.ch[i], from = posOf[i] ? mk(posOf[i]) : jS(JROOT), nm = String(c.n).slice(0, 60);
+    const c = v.ch[i], from = sitOf[i] || mk(SIT[i] || "Départ"), nm = String(c.n).slice(0, 60);
     if (!dup(from.id, nm, "moi")) {
-      const ni = S[k + 1], here = posOf[i] || "";
-      const nextPos = ni != null ? (v.ch[ni].pos || posOf[ni] || "") : "";
-      let to;
-      if (nextPos && nextPos !== here) to = mk(nextPos);
-      else { to = {id:uid("js"), n:nm, note:"", x:1}; j.s.push(to); }
+      /* Une suite ne se crée que si `next` nomme vraiment une autre fiche d'une autre situation. */
+      let to = null;
+      for (const tx of (c.next || []).map(crTx).filter(Boolean)) {
+        const r = crRef(v, i, tx), ts = r >= 0 && r !== i ? sitOf[r] : null;
+        if (ts && ts.id !== from.id) { to = ts; break; }
+      }
+      if (!to) { to = {id:uid("js"), n:nm, note:"", x:1}; j.s.push(to); }
       let t = typeof techOfFiche === "function" ? techOfFiche(v, i) : null;
       if (!t && typeof ficheTechObj === "function") { t = ficheTechObj(v, i); if (t) DB.techs.push(t); }
       j.e.push({id:uid("je"), a:from.id, b:to.id, w:"moi", n:nm, ...(t ? {t:t.id} : {})});
@@ -579,7 +615,7 @@ function crfSheet(){
   const chaps = [...new Set(v.ch.map(c => String(c.chap || "").trim()).filter(Boolean))];
   const nRx = crRxN(v);
   openSheet(`<h2>Placer dans « ${esc(jGames()[P().jeuId].n)} » ?</h2>
-    <p class="small">La position de départ devient une situation, la fiche devient ton option, et chaque réaction devient « s'il… → je… ». Les techniques déjà placées ne bougent pas.</p>
+    <p class="small">La situation de départ devient une situation, chaque fiche ton option (plusieurs options d'un même départ restent côte à côte), et chaque réaction devient « s'il… → je… ». Les techniques déjà placées ne bougent pas.</p>
     ${chaps.length > 1 ? `<div class="field" style="margin-top:12px"><label for="crf-chap">Quelles fiches</label><select class="input" id="crf-chap">
       ${chaps.map((c, i) => `<option value="${esc(c)}"${i === 0 ? " selected" : ""}>${esc(c)} (${pl(v.ch.filter(x => String(x.chap || "").trim() === c).length, "fiche")})</option>`).join("")}
       <option value="">Tout le cours (${pl(v.ch.length, "fiche")})</option>
@@ -588,9 +624,9 @@ function crfSheet(){
     <button class="btn block" style="margin-top:14px" data-act="crf-jeu-go">${I.add}Placer</button>`);
 }
 function crfAct(a, k, v, b){
-  if (a === "crf-open") { if (!vidOf(k)?.ch?.length) return true; state.crf = k; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); render(); $("#scroller")?.scrollTo({top:0}); return true; }
+  if (a === "crf-open") { const cv = vidOf(k); if (!cv?.ch?.length) return true; state.crf = k; state.jxFull = false; state.jxZoom = 1; const g = crfGraph(cv), sits = new Set(g.E.filter(e => e.sit).map(e => e.b)); state.crfOpen = new Set(sits.size === 1 ? [g.firstSit] : []); state.crfFocus = null; render(); $("#scroller")?.scrollTo({top:0}); return true; }
   else if (a === "crf-close") { state.crf = null; state.jxFull = false; state.crfOpen = new Set(); render(); return true; }
-  else if (a === "crf-fold") { const O = state.crfOpen ||= new Set(); O.has(k) ? O.delete(k) : O.add(k); render(); return true; }
+  else if (a === "crf-fold") { const O = state.crfOpen ||= new Set(); O.has(k) ? O.delete(k) : O.add(k); state.crfFocus = k; render(); return true; }
   else if (a === "crf-go") { state.jxFull = false; go("ecole", "fiche:" + state.crf + ":" + (+v || 0)); return true; }
   else if (a === "crf-jeu") { crfSheet(); return true; }
   else if (a === "crf-jeu-go") {

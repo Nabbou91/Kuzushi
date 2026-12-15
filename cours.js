@@ -130,7 +130,7 @@ function courseAddSheet(){
 function coursePasteSheet(){
   openSheet(`<h2>Coller les fiches d'une IA</h2>
     <p class="small">Colle ici la réponse de l'IA (un JSON qui commence par « { ») ou un fichier de fiches Tako. Tako reconnaît les deux formats, puis te montre les fiches avant de publier.</p>
-    <textarea id="c-paste" placeholder="Colle la réponse ici" spellcheck="false" style="height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px"></textarea>
+    <textarea id="c-paste" placeholder="Colle la réponse ici" spellcheck="false" style="height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
     <button class="btn block" style="margin-top:10px" data-act="c-paste-go">Vérifier ces fiches</button>
     <p class="small" id="c-paste-msg"></p>`);
 }

@@ -56,6 +56,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg)}
 body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--t);font-feature-settings:"cv11" 1;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);background:var(--bar);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);z-index:40}
 button,input,textarea,select{font:inherit;color:inherit}
+/* iOS zoome sur un champ dont le texte fait moins de 16 px : les zones de collage gardent 16 px */
+textarea{font-size:16px}
 button,.btn{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :focus-visible{outline:2px solid var(--c-t);outline-offset:2px}
 a{color:var(--c-t)}
@@ -1767,6 +1769,8 @@ div.bc-sec .jr-c{background:var(--s2)}
   background:color-mix(in srgb,var(--k) 13%,var(--s2));color:var(--ink);text-align:left;font:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.10);overflow:hidden;transition:transform .12s}
 .jo-r.jt-c:active{transform:scale(.97)}
 .jt-c.sit{border-radius:26px;padding:8px 16px;border-width:2px;background:var(--s2);border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.jt-c.sitn{border-radius:22px;border-width:2.5px;border-color:color-mix(in srgb,var(--c) 45%,var(--line2));background:color-mix(in srgb,var(--c) 8%,var(--s2))}
+.jt-c.sitn.first{border-color:var(--c)}
 .jt-c.root{background:#1f2537;color:#fff;border-color:rgba(255,255,255,.28)}.jt-c.root small{color:rgba(255,255,255,.7)}
 .jt-c b{font-size:15px;line-height:1.22;font-weight:650;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .jt-c.sit b{font-weight:750;-webkit-line-clamp:2}

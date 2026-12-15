@@ -442,11 +442,25 @@ Une question n'est pas une affirmation : seule la réponse est l'enseignement.
 
 === CHOISIR LA RUBRIQUE (r) ===
 "etape" = un geste, dans l'ordre (au moins une par fiche). "idee" = le but, en une phrase (une seule par fiche).
-"pos" = la position de départ (une seule par fiche). "grip" = prises et contrôles (collar tie, underhook…).
+"pos" = la situation de départ, en quelques mots (une seule par fiche, ex. « Garde assise adverse », « Nord-sud »).
+"grip" = prises et contrôles (collar tie, underhook…).
 "appui" = pieds, appuis, déplacements. "ctrl" = ce sur quoi il insiste (« le plus important », « always »).
-"err" = une erreur à éviter. "react" = « S'il <ce qu'il fait> : <ce que tu fais> ». "next" = où l'on va ensuite.
+"err" = une erreur à éviter. "react" = « S'il <ce qu'il fait> : <ce que tu fais> ». "next" = une vraie suite de cette fiche.
 "instr" = un autre conseil. "pourquoi" = la raison qu'il donne. "test" = un point à tenter au sparring (une seule par fiche).
 Une phrase qui contient un geste et sa raison peut donner deux lignes, chacune citant la même phrase.
+
+=== LE PLAN : DES SITUATIONS ET DES OPTIONS, PAS L'ORDRE DE LA VIDÉO ===
+Tako dessine un plan de cours à partir de tes fiches. Une fiche est une option qui part de sa situation de départ (« pos »).
+- Écris « pos » comme un nom court et réutilisable. Toutes les fiches qui commencent au même endroit doivent avoir
+exactement le même « pos » (mêmes mots). Ne mets pas les détails du déroulement dans « pos » : ils vont dans les lignes de la fiche.
+- Plusieurs fiches avec le même « pos » sont des options parallèles (par exemple cinq sorties différentes du début du combat).
+Elles ne s'enchaînent pas : ne mets pas l'une dans le « next » de l'autre, même si elles se suivent dans la vidéo.
+- « next » sert seulement pour une vraie suite : ce que TU fais après cette fiche, ou une autre fiche qui continue la même séquence.
+Si c'est une autre fiche, recopie son titre exact dans « next ». Si la technique suivante dans la vidéo est une autre option depuis
+la même situation, elle a le même « pos », et pas de « next » entre elles.
+- Chaque réaction différente de l'adversaire est une ligne « react » séparée. Si ta réponse est une autre fiche, recopie son titre
+exact dans cette ligne « react ». N'utilise pas « next » pour une réaction de l'adversaire.
+- Ne relie jamais deux fiches seulement parce qu'elles viennent l'une après l'autre dans la vidéo.
 
 === CE QUI EST VU À L'IMAGE (notes visuelles) ===
 Quand des notes visuelles sont fournies plus bas, tu peux ajouter une ligne "vu" pour un détail utile montré à l'image : reprends
@@ -462,7 +476,8 @@ Garde cette différence quand l'instructeur la dit, sans jamais l'ajouter de toi
 
 === UNE BONNE FICHE ===
 Une fiche = une technique, une situation ou une idée enseignée d'un bloc. "t" = la seconde de début de la fiche.
-Noms courts, tous différents. "chap" regroupe les fiches d'un même chapitre.
+Noms courts, tous différents. "chap" regroupe les fiches d'un même chapitre (pas une flèche du plan).
+Le plan du cours ne suit pas l'ordre de la vidéo : il suit les situations de départ et les vraies suites.
 Une fiche doit permettre de refaire la technique sans revoir la vidéo : reprends tous les détails dits, un par ligne, dans
 l'ordre d'exécution. Ne résume pas, ne fusionne pas deux consignes.
 Fais TOUT le cours, du début à la fin (en général 20 à 40 fiches pour une heure). Chaque passage de 5 minutes où l'instructeur
@@ -587,10 +602,10 @@ async function gMainPrep(){
   gMan = {jid:q.jid, D, tr};
   openSheet(`<h2>Faire les fiches sur le téléphone</h2>
     <p class="small"><b>1.</b> Copie ce texte et envoie-le à l'IA de ton téléphone (Claude, ChatGPT…). Il contient les règles, le vocabulaire du cours, les informations du cours, les notes visuelles s'il y en a et chaque phrase de l'instructeur.</p>
-    <textarea id="gm-prompt" readonly spellcheck="false" style="height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px"></textarea>
+    <textarea id="gm-prompt" readonly spellcheck="false" style="height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
     <button class="btn block" style="margin-top:8px" data-act="gm-copy">Copier le texte</button>
     <p class="small" style="margin-top:16px"><b>2.</b> Colle ici la réponse de l'IA (elle commence par « { »). Si elle est en plusieurs morceaux, colle-les ici (ou l'un après l'autre : Tako garde les morceaux reçus). Tako vérifie que chaque ligne cite le cours, puis publie.</p>
-    <textarea id="gm-rep" placeholder="Colle la réponse de l'IA (ou son premier morceau)" spellcheck="false" style="height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px"></textarea>
+    <textarea id="gm-rep" placeholder="Colle la réponse de l'IA (ou son premier morceau)" spellcheck="false" style="height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
     <button class="btn block" style="margin-top:8px" data-act="gm-use">Vérifier ces fiches</button>
     <p class="small" id="gm-msg"></p>`);
   const t = $("#gm-prompt"); if (t) t.value = gMainPrompt(D, tr);
