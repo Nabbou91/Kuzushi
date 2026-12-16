@@ -1,4 +1,4 @@
-// Fond d'écran (2.62.1 : plus de scènes dessinées en code) : l'Ensō, l'image perso, un ancien fond qui revient à l'Ensō, lisibilité, ralenti pendant la salle
+// Fond d'écran (2.93 : illustrations animées en WebP animé) : l'Ensō, l'image perso, un ancien fond qui revient à l'Ensō, lisibilité, ralenti pendant la salle
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-F';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -17,10 +17,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   for (const id of ids) {
     await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.click(`[data-act="bg-set"][data-v="${id}"]`);
     await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(1600); await p.screenshot({path:OUT + '1-' + id + '.png'});
-    /* la scène est dessinée (pas un aplat) et bouge */
-    const px = () => p.evaluate(() => { const d = bgPix(0, 1); let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; s += v; s2 += v * v; n++; } return {sd:Math.sqrt(s2 / n - (s / n) ** 2), sig:Array.from(d.slice(0, 400)).join()}; });
-    const a = await px(); await p.waitForTimeout(700); const b2 = await px();
-    if (!(await p.evaluate(() => !!BGX.gl)) || a.sd < 3 || a.sig === b2.sig) errs.push(`scène ${id} : ${JSON.stringify({gl:await p.evaluate(() => !!BGX.gl), sd:a.sd, bouge:a.sig !== b2.sig})}`);
+    /* la scène est un WebP animé chargé, dessinée (pas un aplat) et le fichier a plusieurs images */
+    await p.waitForFunction(() => !!(BGX.img && BGX.el && BGX.el.complete), null, {timeout:8000}).catch(() => {});
+    const px = await p.evaluate(() => { const d = bgPix(0, 1); let s = 0, s2 = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; s += v; s2 += v * v; n++; } return {sd:Math.sqrt(s2 / n - (s / n) ** 2)}; });
+    const anim = await p.evaluate(async () => { try { const buf = await (await fetch(BGX.el.src)).arrayBuffer(); const dec = new ImageDecoder({data: buf, type:'image/webp'}); await dec.tracks.ready; const t = dec.tracks.selectedTrack; return {animated:!!t.animated, frames:t.frameCount}; } catch (e) { return {err:String(e)}; } });
+    if (!(await p.evaluate(() => !!(BGX.img && BGX.el))) || px.sd < 3 || !anim.animated || !(anim.frames > 1)) errs.push(`scène ${id} : ${JSON.stringify({el:await p.evaluate(() => !!(BGX.img && BGX.el)), sd:px.sd, anim})}`);
   }
   console.log('scenes ok:', ids.length, '| tone', await p.evaluate(() => document.body.className));
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]');
@@ -32,6 +33,6 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const fps = await p.evaluate(() => new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 1000) requestAnimationFrame(f); else r(n); }; requestAnimationFrame(f); }));
   console.log('raf/s', fps);
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.click('[data-act="bg-set"][data-v="aucun"]'); await p.waitForTimeout(200);
-  console.log('off:', await p.evaluate(() => !document.querySelector('canvas.bgc') && !document.body.classList.contains('bg-on')));
+  console.log('off:', await p.evaluate(() => !document.querySelector('#aura .bgc') && !document.body.classList.contains('bg-on')));
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

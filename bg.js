@@ -1,5 +1,5 @@
 /* Tako · la tour Yagura (peinture) et les fonds d'écran animés.
-   La tour est dessinée sur canvas ; les fonds sont calculés par la puce graphique (WebGL). */
+   La tour est dessinée sur canvas ; les fonds sont des illustrations animées (WebP animé) ou l'image de l'utilisateur. */
 "use strict";
 const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
 const lin = (ctx, x0, y0, x1, y1, st) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
@@ -197,211 +197,61 @@ const YAGURA = {
 /* La peinture de la tour sert à la page Yagura (et à sa carte du jour), pas aux fonds d'écran. */
 const TOUR = YAGURA.yagura;
 
-/* ============================== FONDS : ESTAMPES ANIMÉES (2.63) ==============================
-   De vraies estampes de Hiroshige et Hokusai (domaine public, The Metropolitan Museum of Art, licence CC0),
-   rangées dans fonds/. La puce graphique (WebGL) les anime en direct : l'estampe glisse lentement et suit
-   l'inclinaison du téléphone, et chaque scène a sa vie (feux d'artifice, neige, pluie, eau qui coule, lune,
-   feux follets). 30 images/s au plus, arrêt quand l'app est en arrière-plan, image fixe si l'iPhone demande
-   de réduire les animations. Sans WebGL, le fond par défaut reste. */
-const GLSL_BASE = `precision highp float;
-uniform vec2 uR; uniform float uT; uniform vec2 uTilt; uniform sampler2D uI; uniform vec2 uIS;
-/* Les couleurs de Tako (celles de la tour Yagura) : nuit, or, vermillon, indigo, lavande, papier */
-const vec3 NUIT = vec3(.071, .094, .204), OR = vec3(.851, .643, .255), OR2 = vec3(.941, .773, .42);
-const vec3 VERM = vec3(.812, .247, .173), LAV = vec3(.576, .647, 1.), PAPIER = vec3(.96, .95, .92);
-float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-vec2 h22(vec2 p){ float n = h21(p); return vec2(n, h21(p + n)); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f);
-  return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
-float fbm(vec2 p){ float a = .5, s = 0.; mat2 m = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 4; i++) { s += a * vn(p); p = m * p; a *= .5; } return s; }
-mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-float lum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
-/* Où lire l'estampe : elle couvre l'écran, avec un peu de marge pour glisser lentement (plusieurs minutes
-   pour un aller) et pour suivre l'inclinaison du téléphone. q va de 0 à 1, y vers le bas comme l'image. */
-vec2 iUV(vec2 uv, float z){
-  float ar = uR.x / uR.y, ia = uIS.x / uIS.y;
-  vec2 s = (ar > ia ? vec2(1., ia / ar) : vec2(ar / ia, 1.)) / z;
-  vec2 pan = clamp(vec2(sin(uT * .021), sin(uT * .016 + 1.3)) * .85 + uTilt * vec2(.3, -.3), -1., 1.);
-  return .5 + pan * (1. - s) * .5 + (vec2(uv.x, 1. - uv.y) - .5) * s; }
-vec3 tex(vec2 q){ return texture2D(uI, clamp(q, .001, .999)).rgb; }
-/* L'eau qui frémit : on lit l'estampe un peu de côté, en lignes horizontales qui ondulent */
-vec2 ripple(vec2 ip, float t, float a){ return vec2(a * sin(ip.y * 230. + t * 1.3 + 6. * vn(ip * vec2(6., 30.) + t * .12)), 0.); }
-/* Neige, sur trois plans (le plus proche tombe plus vite, en plus gros flocons) */
-float snow(vec2 p, float t){ float s = 0.;
-  for (int i = 0; i < 3; i++) { float fi = float(i), k = 13. + fi * 10.;
-    vec2 g = p * k + vec2(t * (.3 - fi * .06), t * (1.5 - fi * .4)); vec2 id = floor(g), f = fract(g) - .5;
-    vec2 o = h22(id + fi * 17.) - .5; o.x += .22 * sin(t * (.7 + o.y) + id.y * 1.7);
-    float r = .05 + .07 * h21(id + 3. + fi);
-    s += smoothstep(r, r * .25, length(f - o * .55)) * step(.5, h21(id + 9. + fi)) * (.95 - fi * .25); }
-  return min(s, 1.); }
-/* Pluie : traits fins et presque droits, comme ceux de l'estampe */
-float rain(vec2 p, float t){ float s = 0.;
-  for (int i = 0; i < 2; i++) { float fi = float(i); vec2 r = rot(.05 + fi * .02) * p;
-    vec2 g = vec2(r.x * (120. + fi * 80.), r.y * (2.6 + fi) + t * (6.5 - fi * 2.)); vec2 id = floor(g), f = fract(g);
-    float o = h21(vec2(id.x, id.y + fi * 13.)), len = .3 + .45 * h21(id + 2.);
-    s += step(.45, h21(vec2(id.x * 1.7, id.y + 5. + fi))) * smoothstep(.16, .0, abs(f.x - .5 - (o - .5) * .5))
-       * smoothstep(1. - len, 1. - len + .12, f.y) * smoothstep(1., .9, f.y) * (.8 - fi * .3); }
-  return min(s, 1.); }
-/* Un halo qui respire autour d'un point (la lune, une lanterne) */
-float halo(vec2 ip, vec2 c, float r){ float d = length(ip - c) / r; return exp(-d * d); }
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip);
-void main(){ vec2 uv = gl_FragCoord.xy / uR; vec2 p = (gl_FragCoord.xy - .5 * uR) / uR.y;
-  vec2 q = iUV(uv, 1.07), ip = q * vec2(uIS.x / uIS.y, 1.); vec3 c = scene(uv, p, q, ip);
-  c *= 1. - .16 * pow(length(uv - .5) * 1.25, 2.6);
-  c += (h21(gl_FragCoord.xy + fract(uT)) - .5) / 255.; gl_FragColor = vec4(c, 1.); }
-`;
+/* ============================== FONDS : ILLUSTRATIONS ANIMÉES (2.93) ==============================
+   Onze illustrations existantes (style anime, portrait, trouvées sur le web), animées en boucle par une IA hébergée
+   (Wan 2.2 et MiniMax H3), puis converties en WebP animé dans fonds/. Une vignette fixe .jpg sert au choix du fond.
+   Le navigateur fait bouger le WebP tout seul ; Tako pose une fine copie <img> dans #aura et lit ses pixels pour la
+   couleur de la barre d'état, le reflet de la bande iOS et les tests. Si l'iPhone demande de réduire les animations,
+   la vignette fixe s'affiche à la place. Sans fond choisi, l'Ensō reste le fond par défaut. */
 const BGS = {
-  ryogoku:{n:"Feux d'artifice à Ryōgoku", by:"Hiroshige, 1858", img:"fonds/ryogoku.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  float w = smoothstep(.6, .64, q.y), sky = 1. - smoothstep(.5, .6, q.y);
-  vec3 c = tex(q + ripple(ip, t, .0022) * w);
-  /* les gerbes de l'estampe scintillent */
-  c += smoothstep(.42, .7, lum(c)) * sky * (.5 + .5 * sin(t * 3.1 + vn(ip * 45.) * 22.)) * .32 * OR2;
-  /* de nouvelles gerbes éclatent, retombent et s'éteignent */
-  vec3 add = vec3(0.); float fl = 0.;
-  for (int k = 0; k < 3; k++) { float fk = float(k), ph = (t + fk * 2.4) / 7.2, id = floor(ph); ph = fract(ph);
-    vec2 h = h22(vec2(id, fk * 7.)); vec2 c0 = vec2(mix(.1, .56, h.x), mix(.1, .4, h.y));
-    vec2 v = ip - c0 - vec2(0., ph * ph * .045); float R = .1 * (.7 + .5 * h.y) * (1. - pow(1. - ph, 3.));
-    float r = length(v), a = atan(v.y, v.x), n = 22. + floor(h.x * 10.);
-    float ra = (fract(a / 6.2832 * n + h.y * 5.) - .5) / n * 6.2832 * r;
-    float ray = exp(-pow(ra / .0016, 2.)), head = exp(-pow((r - R) / .006, 2.)), tail = smoothstep(R * .35, R, r) * step(r, R);
-    float life = pow(1. - ph, 1.7) * smoothstep(0., .03, ph);
-    vec3 col = mix(OR2, mix(VERM, OR2, .45), step(.55, h.x));
-    add += col * ray * (head * 1.7 + tail * .45) * life * (.75 + .25 * sin(r * 320. - t * 24.));
-    add += mix(OR2, vec3(1.), .5) * exp(-r * r * 9000.) * exp(-ph * 14.) * 1.5;
-    fl += life * exp(-ph * 5.); }
-  c += add * sky;
-  c += OR2 * .05 * fl * (sky + w * .7);
-  c += OR2 * w * pow(vn(vec2(ip.x * 60., ip.y * 420. - t * .4)), 12.) * (.25 + .6 * fl);
-  return c; }`},
-  asakusa:{n:"Asakusa sous la neige", by:"Hiroshige, 1856", img:"fonds/asakusa.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  vec3 c = tex(q);
-  /* la grande lanterne rougeoie doucement */
-  float red = smoothstep(.12, .3, c.r - c.b) * (1. - smoothstep(.3, .4, q.y)) * step(.2, q.x);
-  c *= 1. + red * (.05 + .05 * sin(t * .7));
-  float s = snow(p, t); c = mix(c, PAPIER, s * .92);
-  return c; }`},
-  ohashi:{n:"Averse sur le pont Ōhashi", by:"Hiroshige, 1857", img:"fonds/ohashi.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  float riv = smoothstep(.36, .4, q.y) * (1. - smoothstep(.56, .62, q.y)) + smoothstep(.9, .94, q.y);
-  vec3 c = tex(q);
-  /* des gouttes font des ronds sur le fleuve */
-  vec2 g = ip * vec2(40., 120.), id = floor(g), f = fract(g) - .5; float ph = fract(t * .8 + h21(id) * 7.);
-  float ring = smoothstep(.06, 0., abs(length(f * vec2(1., .33) * 2.2) - ph * .9)) * (1. - ph) * step(.6, h21(id + 4.));
-  c += ring * riv * .18 * PAPIER;
-  /* les rafales assombrissent le ciel, la pluie tombe */
-  c *= 1. - .14 * smoothstep(.45, .75, fbm(vec2(p.x * 2. + t * .18, p.y * 1.2 + t * .05)));
-  c = mix(c, vec3(.84, .87, .86), rain(p, t) * .38);
-  return c; }`},
-  oji:{n:"Feux follets d'Ōji", by:"Hiroshige, 1857", img:"fonds/oji.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  vec3 c = tex(q); float L = lum(c), sky = 1. - smoothstep(.38, .5, q.y);
-  /* les étoiles scintillent */
-  c += smoothstep(.5, .78, L) * sky * (.5 + .5 * sin(t * 2.3 + h21(floor(ip * 260.)) * 30.)) * .35 * PAPIER;
-  /* les flammes des renards vacillent */
-  float fx = smoothstep(.5, .72, L) * smoothstep(.55, .62, q.y);
-  c += fx * (vn(vec2(ip.x * 40., t * 3.5)) - .35) * .38 * OR2;
-  /* les feux follets dérivent et palpitent */
-  for (int k = 0; k < 9; k++) { float fk = float(k); vec2 h = h22(vec2(fk, 3.));
-    vec2 c0 = vec2(mix(.14, .42, h.x), mix(.6, .86, h.y)) + vec2(.012 * sin(t * (.35 + h.y * .3) + fk), -.015 * fract(t * .03 + h.x) + .006 * sin(t * .5 + fk * 2.));
-    float fl = .55 + .45 * vn(vec2(t * 4. + fk * 9., fk)), d = length(ip - c0);
-    c += mix(OR2, VERM, .25 + .25 * h.x) * (exp(-d * d * 30000.) * 1.2 + exp(-d * d * 900.) * .22) * fl; }
-  /* une brume basse traverse le champ */
-  float m = smoothstep(.5, .62, q.y) * (1. - smoothstep(.8, .96, q.y));
-  c = mix(c, vec3(.56, .63, .7), smoothstep(.45, .8, fbm(vec2(ip.x * 3. - t * .035, ip.y * 9.))) * m * .22);
-  return c; }`},
-  fukagawa:{n:"L'aigle de Fukagawa", by:"Hiroshige, 1857", img:"fonds/fukagawa.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  /* l'aigle plane : il monte et descend à peine sur le vent */
-  vec2 off = vec2(sin(t * .45) * .0025, sin(t * .31 + 1.) * .004) * (1. - smoothstep(.42, .6, q.y));
-  float w = smoothstep(.84, .88, q.y);
-  vec3 c = tex(q - off + ripple(ip, t, .0018) * w);
-  c = mix(c, PAPIER, snow(p, t) * .9);
-  return c; }`},
-  kirifuri:{n:"Cascade de Kirifuri", by:"Hokusai, 1832", img:"fonds/kirifuri.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  vec3 c0 = tex(q); float mn = min(c0.r, min(c0.g, c0.b));
-  /* l'eau : les filets blancs et bleus de la chute (pas le feuillage) */
-  float wm = max(smoothstep(.6, .76, mn), smoothstep(.06, .18, c0.b - c0.r) * smoothstep(.55, .35, c0.g)) * (1. - smoothstep(.8, .9, q.x)) * (1. - smoothstep(.9, .97, q.y));
-  float n = vn(vec2(ip.x * 70., ip.y * 7. - t * 1.2));
-  vec3 c = tex(q + vec2(0., (n - .5) * .009) * wm);
-  c += wm * pow(vn(vec2(ip.x * 110., ip.y * 4.5 - t * 2.)), 5.) * .32;
-  /* l'écume monte au pied de la chute */
-  float sp = smoothstep(.72, .95, q.y) * smoothstep(.45, .8, fbm(vec2(ip.x * 5., ip.y * 5. + t * .14)));
-  c = mix(c, PAPIER, sp * .32);
-  return c; }`},
-  oies:{n:"Oies sous la pleine lune", by:"Hiroshige, vers 1833", img:"fonds/oies.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  float w = smoothstep(.55, .6, q.y);
-  vec3 c = tex(q + ripple(ip, t, .0016) * w);
-  float blue = smoothstep(.1, .25, c.b - c.r);
-  c += OR2 * .07 * halo(ip, vec2(.21, .27), .3) * (.6 + .4 * sin(t * .4)) * (1. - blue);
-  /* de fins nuages passent devant la lune */
-  c = mix(c, PAPIER, smoothstep(.56, .82, fbm(vec2(ip.x * 4. - t * .02, ip.y * 14.))) * .2 * (1. - smoothstep(.45, .6, q.y)));
-  return c; }`},
-  gorge:{n:"Gorge sous la neige", by:"Hiroshige, vers 1842", img:"fonds/gorge.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  vec3 c0 = tex(q); float w = smoothstep(.08, .2, c0.b - c0.r) * smoothstep(.5, .58, q.y);
-  vec3 c = tex(q + ripple(ip, t, .0018) * w);
-  c = mix(c, PAPIER, snow(p, t) * .9);
-  return c; }`},
-  saruhashi:{n:"Le pont du Singe sous la lune", by:"Hiroshige, vers 1842", img:"fonds/saruhashi.jpg", fs:`
-vec3 scene(vec2 uv, vec2 p, vec2 q, vec2 ip){ float t = uT;
-  vec3 c0 = tex(q); float w = smoothstep(.08, .2, c0.b - c0.r) * smoothstep(.62, .68, q.y);
-  /* la rivière file vers le bas, l'écume scintille */
-  vec3 c = tex(q + vec2(.0015 * sin(ip.y * 160. - t * 2.2 + 5. * vn(ip * 12. - vec2(0., t * .3))), 0.) * w);
-  c += w * smoothstep(.75, 1., lum(c0)) * (.5 + .5 * sin(t * 2.5 + vn(ip * 60.) * 20.)) * .15;
-  /* la lune luit, une brume passe à mi-hauteur */
-  c += mix(OR2, PAPIER, .5) * .14 * halo(ip, vec2(.212, .39), .06) * (.7 + .3 * sin(t * .5));
-  c = mix(c, PAPIER * .9, smoothstep(.5, .8, fbm(vec2(ip.x * 5. - t * .03, ip.y * 18.))) * smoothstep(.46, .54, q.y) * (1. - smoothstep(.6, .66, q.y)) * .3);
-  return c; }`},
+  toit:{n:"Toits au crépuscule", by:"Illustration animée", img:"fonds/toit.webp", mini:"fonds/toit.jpg", tone:"dark", top:"#1f2740"},
+  cerisiers:{n:"Cerisiers sous le ciel bleu", by:"Illustration animée", img:"fonds/cerisiers.webp", mini:"fonds/cerisiers.jpg", tone:"light", top:"#3f6fa8"},
+  fenetre:{n:"Fenêtre sur la ville, lune", by:"Illustration animée", img:"fonds/fenetre.webp", mini:"fonds/fenetre.jpg", tone:"dark", top:"#161a34"},
+  montagne:{n:"Montagnes sous la Voie lactée", by:"Illustration animée", img:"fonds/montagne.webp", mini:"fonds/montagne.jpg", tone:"dark", top:"#1b2030"},
+  chat:{n:"Chat et étoile filante", by:"Illustration animée", img:"fonds/chat.webp", mini:"fonds/chat.jpg", tone:"dark", top:"#141b30"},
+  cote:{n:"Route côtière en fleurs", by:"Illustration animée", img:"fonds/cote.webp", mini:"fonds/cote.jpg", tone:"light", top:"#5d9bd6"},
+  lune:{n:"Ville sous la pleine lune", by:"Illustration animée", img:"fonds/lune.webp", mini:"fonds/lune.jpg", tone:"dark", top:"#141a2e"},
+  ruelle:{n:"Ruelle au soleil couchant", by:"Illustration animée", img:"fonds/ruelle.webp", mini:"fonds/ruelle.jpg", tone:"dark", top:"#3a2f47"},
+  sakura:{n:"Cerisiers au crépuscule", by:"Illustration animée", img:"fonds/sakura.webp", mini:"fonds/sakura.jpg", tone:"dark", top:"#3b2a4d"},
+  gare:{n:"Gare au couchant", by:"Illustration animée", img:"fonds/gare.webp", mini:"fonds/gare.jpg", tone:"dark", top:"#4a3350"},
+  neon:{n:"Ruelle néon et chat", by:"Illustration animée", img:"fonds/neon.webp", mini:"fonds/neon.jpg", tone:"dark", top:"#2a1f4a"},
 };
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
-/* Un fond qui n'existe plus revient à l'Ensō par défaut */
+/* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à l'Ensō par défaut */
 const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:"aucun"}; return p; };
 function bgSave(p){ try { localStorage.setItem(BGK, JSON.stringify(p)); return true; } catch { return false; } }
 function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}}; s.layer = (k, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = W * d; o.height = H * d; const x = o.getContext("2d"); x.scale(d, d); fn(x, W, H); s.cache[k] = o; } return s.cache[k]; }; s.spr = (k, w, h, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = Math.ceil(w * d); o.height = Math.ceil(h * d); const x = o.getContext("2d"); x.scale(d, d); fn(x, w, h); s.cache[k] = o; } return s.cache[k]; }; return s; }
-/* Un programme WebGL par scène, compilé à la demande. Les vignettes partagent un seul contexte : chaque dessin reprend son propre programme. */
-function glScene(cv, id){
-  const gl = cv.getContext("webgl", {preserveDrawingBuffer:true, antialias:false, depth:false, alpha:false, powerPreference:"low-power"}); if (!gl) return null;
-  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(o)); return null; } return o; };
-  const vs = sh(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }"), fs = sh(gl.FRAGMENT_SHADER, GLSL_BASE + BGS[id].fs); if (!vs || !fs) return null;
-  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
-  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const a = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  const uR = gl.getUniformLocation(pr, "uR"), uT = gl.getUniformLocation(pr, "uT"), uTilt = gl.getUniformLocation(pr, "uTilt"), uIS = gl.getUniformLocation(pr, "uIS");
-  /* L'estampe devient une texture dès qu'elle est chargée ; avant, l'écran garde la couleur de fond */
-  let tx = null, isz = null; const src = BGS[id].img;
-  if (src) bgImg(src).then(im => { tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); isz = [im.naturalWidth, im.naturalHeight]; }).catch(() => {});
-  return {gl, ready:() => !src || !!tx, draw(t, tilt){ if (src && !tx) return; gl.useProgram(pr); if (tx) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform2f(uIS, isz[0], isz[1]); } gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, t); gl.uniform2f(uTilt, tilt?.x || 0, tilt?.y || 0); gl.drawArrays(gl.TRIANGLES, 0, 3); }};
-}
-/* Les estampes, chargées une fois (le service worker les garde ensuite hors ligne) */
+/* Les images, chargées une fois (le service worker les garde ensuite hors ligne) */
 const bgImg = src => (bgImg.m ||= {})[src] ||= new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete bgImg.m[src]; ko(); }; i.src = src; });
-const BGX = {s:null, gl:null, id:null, img:null, raf:0, last:0, t:0, slow:1, run:false};
+const BGX = {s:null, el:null, id:null, img:null, raf:0, last:0, t:0, slow:1, run:false};
 /* L'heure de départ change d'un jour à l'autre : la scène n'est jamais deux fois la même à l'ouverture */
 const bgT0 = () => (Date.now() / 1000) % 5000;
 function bgMount(){
   const p = bgPrefs(), host = document.getElementById("aura"); if (!host) return;
-  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector("canvas.bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";
-  BGX.gl = null; BGX.img = null; BGX.id = null; BGX.drawnStill = false;
+  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector(".bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";
+  BGX.s = null; BGX.el = null; BGX.img = null; BGX.id = null; BGX.tone = null; BGX.drawnStill = false; BGX.footAt = 0;
   if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) return;
-  const cv = document.createElement("canvas"); cv.className = "bgc"; host.prepend(cv);
-  /* 2.88 : Safari (iPhone 3x) dessinait le fond en 2x la largeur de l'écran : 1,5x suffit et allège la puce graphique. */
-  const d = Math.min(innerWidth >= 700 ? 2 : 1.5, devicePixelRatio || 1), W = innerWidth, H = host.clientHeight || innerHeight;
-  if (p.id === "image") { cv.width = W * d; cv.height = H * d; BGX.s = stage(cv, W, H); BGX.s.d = d; BGX.s.ctx.setTransform(d, 0, 0, d, 0, 0);
-    const im = new Image(); im.onload = () => { BGX.img = im; BGX.tone = imgTone(im); applyTone(); }; im.src = p.img; }
-  else { const k = BGS[p.id]?.img ? d : d * .5; cv.width = Math.round(W * k); cv.height = Math.round(H * k); BGX.gl = glScene(cv, p.id); if (!BGX.gl) { cv.remove(); return; } BGX.id = p.id; BGX.s = {cv, W, H}; BGX.t = bgT0(); BGX.tone = null;
-    if (BGS[p.id].img) bgImg(BGS[p.id].img).then(im => { if (BGX.id === p.id) { BGX.tone = imgTone(im); applyTone(); } }).catch(() => {}); }
+  const W = innerWidth, H = host.clientHeight || innerHeight;
+  if (p.id === "image") {
+    /* l'image de l'utilisateur : dessinée sur un canvas (mouvement lent, parallaxe ou fixe) */
+    const cv = document.createElement("canvas"); cv.className = "bgc"; host.prepend(cv);
+    const d = Math.min(innerWidth >= 700 ? 2 : 1.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; BGX.s = stage(cv, W, H); BGX.s.d = d; BGX.s.ctx.setTransform(d, 0, 0, d, 0, 0);
+    const im = new Image(); im.onload = () => { BGX.img = im; BGX.tone = imgTone(im); applyTone(); }; im.src = p.img;
+  } else {
+    const sc = BGS[p.id]; if (!sc) return;
+    /* illustration animée : un WebP animé que le navigateur fait bouger tout seul (vignette fixe si l'iPhone demande moins d'animations) */
+    const im = document.createElement("img"); im.className = "bgc scene"; im.alt = ""; im.decoding = "async";
+    im.onload = () => { if (BGX.el !== im) return; BGX.img = im; BGX.tone = sc.tone || imgTone(im); applyTone(); bgFoot(); bgBand(); bgTop(); };
+    im.src = calmBg() ? (sc.mini || sc.img) : sc.img; host.prepend(im);
+    BGX.el = im; BGX.id = p.id; BGX.tone = sc.tone || null;
+  }
   document.body.classList.add("bg-on"); document.body.classList.toggle("bg-img", p.id === "image"); applyTone();
   /* 2.88 : un seul écouteur de redimensionnement, même après plusieurs changements de fond. */
   if (!bgMount.on) { bgMount.on = 1; addEventListener("resize", bgResize); }
   BGX.run = true; BGX.last = performance.now(); BGX.raf = requestAnimationFrame(bgLoop);
 }
-function bgResize(){ if (!BGX.s) return; const W = innerWidth, H = document.querySelector("#aura")?.clientHeight || innerHeight;
+function bgResize(){ if (!BGX.s && !BGX.el) return; const W = innerWidth, H = document.querySelector("#aura")?.clientHeight || innerHeight;
   /* Safari change la hauteur de la fenêtre quand sa barre d'adresse se replie : on ne reconstruit le fond que pour un vrai changement. */
   if (bgResize.w != null && W === bgResize.w && Math.abs(H - bgResize.h) < 120) { bgResize.h = H; return; }
   bgResize.w = W; bgResize.h = H; clearTimeout(bgResize.t); bgResize.t = setTimeout(() => { bgResize.w = null; bgMount(); }, 200); }
@@ -410,28 +260,30 @@ function applyTone(){
   const p = bgPrefs(), sc = BGS[BGX.id], tone = sc?.tone || BGX.tone || "dark", top = sc?.top || (tone === "light" ? "#e9e5df" : "#14161c");
   document.body.classList.toggle("bg-dark", tone === "dark"); document.body.classList.toggle("bg-light", tone !== "dark");
   (typeof setTop === "function" ? setTop(top) : document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top))); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top;
-  document.body.style.setProperty("--glass", ({leger:.42, moyen:.6, fort:.78})[p.veil || "moyen"]);
+  document.body.style.setProperty("--glass", ({leger:.42, moyen:.6, fort:.78})[p.veil || "moyen"]); document.body.style.setProperty("--veil", ({leger:.45, moyen:.62, fort:.8})[p.veil || "moyen"]);
   const vit = ({grande:[46, 30], moyenne:[32, 18], aucune:[0, 0]})[p.vit || "grande"] || [46, 30]; document.body.style.setProperty("--vit-j", vit[0] + "vh"); document.body.style.setProperty("--vit-o", vit[1] + "vh");
 }
 function bgFrame(t){
-  if (BGX.gl) return BGX.gl.draw(t, BGX.tilt);
   const s = BGX.s, c = s?.ctx; if (!BGX.img || !c) return;
   const p = bgPrefs(), im = BGX.img, W = s.W, H = s.H, sc = Math.max(W / im.width, H / im.height) * (p.motion === "fixe" ? 1.02 : 1.14), k = p.motion === "lent" ? t / 70 : 0;
   const ox = p.motion === "parallaxe" ? (BGX.tilt?.x || 0) * 18 : Math.sin(k * Math.PI * 2) * W * .05, oy = p.motion === "parallaxe" ? (BGX.tilt?.y || 0) * 18 : Math.cos(k * Math.PI * 1.4) * H * .03, z = p.motion === "lent" ? 1 + .04 * Math.sin(k * Math.PI) : 1;
   const w = im.width * sc * z, h = im.height * sc * z; c.drawImage(im, (W - w) / 2 + ox, (H - h) / 2 + oy, w, h);
 }
-/* Lire des pixels du fond (WebGL ou image) : recopiés en petit dans un canvas ordinaire */
-function bgPix(y0, hFrac){ const cv = document.querySelector("#aura canvas.bgc"); if (!cv || !cv.width) return null;
+/* Le fond visible : un canvas (image perso) ou l'image WebP animée */
+function bgSrc(){ const el = document.querySelector("#aura .bgc"); if (!el) return null; const w = el.naturalWidth || el.width || 0, h = el.naturalHeight || el.height || 0; return w && h ? {el, w, h} : null; }
+/* Lire des pixels du fond : recopiés en petit dans un canvas ordinaire */
+function bgPix(y0, hFrac){ const b = bgSrc(); if (!b) return null;
   const w = 32, h = Math.max(1, Math.round(64 * hFrac)), t = bgPix.c ||= document.createElement("canvas"); t.width = w; t.height = h; const x = t.getContext("2d");
-  x.drawImage(cv, 0, Math.round(cv.height * y0), cv.width, Math.max(1, Math.round(cv.height * hFrac)), 0, 0, w, h); return x.getImageData(0, 0, w, h).data; }
+  try { x.drawImage(b.el, 0, Math.round(b.h * y0), b.w, Math.max(1, Math.round(b.h * hFrac)), 0, 0, w, h); } catch { return null; }
+  return x.getImageData(0, 0, w, h).data; }
 const bgAvg = d => { let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return n ? [r / n | 0, g / n | 0, b / n | 0] : null; };
 /* iOS (app installée) laisse une bande en bas de l'écran où la page ne peut pas dessiner : on y peint le bas de la scène, retourné comme un reflet */
 function bgBand(){
-  const el = document.documentElement, on = document.body?.classList.contains("band"), cv = document.querySelector("#aura canvas.bgc");
-  if (!on || !cv || !cv.width || !document.body.classList.contains("bg-on")) { el.style.backgroundImage = ""; if (on) el.style.backgroundColor = ""; return; }
+  const el = document.documentElement, on = document.body?.classList.contains("band"), b = bgSrc();
+  if (!on || !b || !document.body.classList.contains("bg-on")) { el.style.backgroundImage = ""; if (on) el.style.backgroundColor = ""; return; }
   const g = parseFloat(getComputedStyle(el).getPropertyValue("--vgap")) || 59;
-  try { const h = Math.max(2, Math.round(cv.height * g / innerHeight)), w = Math.min(cv.width, 240), t = document.createElement("canvas"); t.width = w; t.height = h;
-    const x = t.getContext("2d"); x.translate(0, h); x.scale(1, -1); x.drawImage(cv, 0, cv.height - h, cv.width, h, 0, 0, w, h);
+  try { const h = Math.max(2, Math.round(b.h * g / innerHeight)), w = Math.min(b.w, 240), t = document.createElement("canvas"); t.width = w; t.height = h;
+    const x = t.getContext("2d"); x.translate(0, h); x.scale(1, -1); x.drawImage(b.el, 0, b.h - h, b.w, h, 0, 0, w, h);
     el.style.backgroundImage = `url(${t.toDataURL("image/jpeg", .75)})`; el.style.backgroundRepeat = "no-repeat"; el.style.backgroundSize = `100% ${g + 2}px`; el.style.backgroundPosition = `0 ${innerHeight - 1}px`; } catch {}
 }
 /* La couleur réelle du haut de la scène, pour la barre d'état ; celle du bas, pour le fond de la page */
@@ -441,26 +293,21 @@ function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);
   /* 2.88 : rien à dessiner quand un plein écran opaque (arbre ou plan) couvre le fond. */
   if (document.hidden || BGX.hold || document.body?.classList.contains("jt-full")) { BGX.last = now; return; }
+  /* Illustration animée : le WebP bouge sans JavaScript. On rafraîchit seulement les couleurs du haut et du bas. */
+  if (BGX.id !== "image") { if (BGX.img && now - (BGX.footAt || 0) > 12000) { BGX.footAt = now; bgFoot(); bgBand(); bgTop(); } return; }
   const el = now - BGX.last; if (el < 32) return; const dt = Math.min(.08, el / 1000) * BGX.slow; BGX.last = now; BGX.t += dt;
-  if (calmBg()) { if (!BGX.drawnStill && (!BGX.gl || BGX.gl.ready())) { bgFrame(BGX.t); BGX.drawnStill = true; bgFoot(); bgBand(); bgTop(); } return; }
+  if (calmBg()) { if (!BGX.drawnStill && BGX.img) { bgFrame(BGX.t); BGX.drawnStill = true; bgFoot(); bgBand(); bgTop(); } return; }
   bgFrame(BGX.t);
   /* Les relevés de pixels (coûteux sur Safari) sont espacés : la couleur du bas change lentement. */
   if (now - (BGX.footAt || 0) > 12000) { BGX.footAt = now; bgFoot(); bgBand(); bgTop(); }
 }
 const calmBg = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/* Pendant une séance de salle : le fond ralentit et pâlit. */
+/* Pendant une séance de salle : le fond s'efface un peu. */
 function bgFocus(on){ BGX.slow = on ? .3 : 1; document.body.classList.toggle("bg-focus", !!on); }
-/* Vignettes du choix du fond : une seule petite toile WebGL dessine chaque scène, recopiée dans sa vignette.
-   Tant que la page « Fond d'écran » est ouverte, toutes les vignettes bougent (12 images/s, c'est léger). */
-function bgThumb(cv, id, t){ if (!BGS[id]) return;
-  if (BGS[id].img) { if (cv.dataset.done) return; cv.dataset.done = 1; bgImg(BGS[id].img).then(im => { const x = cv.getContext("2d"), k = Math.max(cv.width / im.naturalWidth, cv.height / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.imageSmoothingQuality = "high"; x.drawImage(im, (cv.width - w) / 2, (cv.height - h) / 2, w, h); }).catch(() => { delete cv.dataset.done; }); return; } const g = bgThumb.cv ||= document.createElement("canvas"); if (g.width !== 90) { g.width = 90; g.height = 160; }
-  const sc = (bgThumb.sc ||= {})[id] ||= glScene(g, id); if (!sc) return; sc.draw(t ?? 40 + id.length * 7); cv.getContext("2d").drawImage(g, 0, 0, cv.width, cv.height); }
-function bgThumbs(root){ cancelAnimationFrame(bgThumbs.raf); const t0 = performance.now(), base = bgT0();
-  const tick = now => { const cvs = [...root.querySelectorAll("canvas[data-thumb]")]; if (!cvs.length || !root.isConnected) return; bgThumbs.raf = requestAnimationFrame(tick);
-    if (document.hidden || now - (bgThumbs.last || 0) < 80) return; bgThumbs.last = now; const t = base + (now - t0) / 1000;
-    cvs.forEach(cv => { try { bgThumb(cv, cv.dataset.thumb, t); } catch {} }); };
-  if (calmBg()) root.querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} });
-  else bgThumbs.raf = requestAnimationFrame(tick); }
+/* Vignettes du choix du fond : la photo fixe (mini) de chaque scène, recopiée dans sa vignette. */
+function bgThumb(cv, id){ if (!BGS[id]) return; const src = BGS[id].mini || BGS[id].img; if (!src || cv.dataset.done) return; cv.dataset.done = 1;
+  bgImg(src).then(im => { const x = cv.getContext("2d"), k = Math.max(cv.width / im.naturalWidth, cv.height / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.imageSmoothingQuality = "high"; x.drawImage(im, (cv.width - w) / 2, (cv.height - h) / 2, w, h); }).catch(() => { delete cv.dataset.done; }); }
+function bgThumbs(root){ cancelAnimationFrame(bgThumbs.raf); const tick = () => { if (!root.isConnected) return; root.querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} }); }; tick(); }
 async function bgPickImage(file){
   const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
   const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
