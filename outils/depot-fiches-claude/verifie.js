@@ -67,5 +67,34 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
   const fin = Math.max(0, ...(D.lignes || []).map(x => x.s)) + 1, mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   for (let a = 0; a < fin; a += 300) { const Lw = (D.lignes || []).filter(x => x.s >= a && x.s < a + 300);
     if (Lw.length >= 8 && !Lw.some(x => cite.has(x.id))) P.push(`Passage ${mm(a)} à ${mm(a + 300)} : ${Lw.length} phrases (${Lw[0].id} à ${Lw[Lw.length - 1].id}) et aucune ligne de fiche ne les cite. Fais les fiches de ce passage, ou vérifie qu'il n'enseigne vraiment rien.`); } }
+/* 2.95 : les positions de départ prises dans la liste fermée, et les liens écrits (« Suite : <position> », titre exact d'une autre fiche). */
+{
+  const POS_FIX = ["garde assise adverse", "demi-garde", "sa garde fermee", "nord-sud", "headquarters", "toreando", "jambes en l'air", "stack", "adversaire inverse", "chevilles controlees", "controle des tibias", "back step", "leg drag", "adversaire sur le dos", "debout"];
+  const heads = [], titles = [];
+  (R.ch || []).forEach((f, i) => {
+    const nom = `Fiche ${i + 1} « ${f.n || "?"} »`;
+    const posT = (f.l || []).filter(x => x.r === "pos").map(x => String(x.texte || "").trim()).filter(Boolean);
+    if (!posT.length) { P.push(`${nom} : aucune ligne "pos" (position de départ prise dans la liste fermée).`); return; }
+    const p = plat(posT[0]), head = p.split(/[,;(:]/)[0].trim();
+    if (!POS_FIX.includes(head)) P.push(`${nom} : "pos" (« ${posT[0].slice(0, 60)} ») n'est pas dans la liste fermée des positions de départ.`);
+    else heads.push(head);
+    titles.push(plat(f.n || ""));
+  });
+  (R.ch || []).forEach((f, i) => {
+    const nom = `Fiche ${i + 1} « ${f.n || "?"} »`, own = plat(f.n || "");
+    (f.l || []).forEach(x => {
+      if (x.r !== "next" && x.r !== "react") return;
+      const t = String(x.texte || "").trim(), pt = plat(t);
+      if (own.length > 3 && pt.includes(own)) P.push(`${nom}, ligne « ${t.slice(0, 80)} » : la fiche se cite elle-même.`);
+      const m = t.match(/^\s*(?:→\s*)?Suite\s*:\s*(.+)$/i);
+      if (m) {
+        const want = plat(m[1]).split(/[.!?;(]/)[0].trim();
+        const okPos = heads.some(b => want === b || want.startsWith(b + " ") || want.startsWith(b + ","));
+        const okTitle = titles.some(n => n.length > 3 && (n === want || want.includes(n)));
+        if (!okPos && !okTitle) P.push(`${nom}, ligne « ${t.slice(0, 80)} » : « Suite : » ne nomme aucune position de départ ni aucune fiche du cours.`);
+      }
+    });
+  });
+}
 if (P.length) { console.log(`${P.length} problème(s) :\n- ` + P.join("\n- ")); process.exit(1); }
 console.log(`OK : ${R.ch.length} fiches, ${R.ch.reduce((s, f) => s + f.l.length, 0)} lignes, toutes appuyées sur ce que dit l'instructeur.`);

@@ -442,7 +442,7 @@ Une question n'est pas une affirmation : seule la réponse est l'enseignement.
 
 === CHOISIR LA RUBRIQUE (r) ===
 "etape" = un geste, dans l'ordre (au moins une par fiche). "idee" = le but, en une phrase (une seule par fiche).
-"pos" = la situation de départ, en quelques mots (une seule par fiche, ex. « Garde assise adverse », « Nord-sud »).
+"pos" = la position de départ, prise dans cette liste fermée : « Garde assise adverse », « Demi-garde », « Sa garde fermée », « Nord-sud », « Headquarters », « Toreando », « Jambes en l'air », « Stack », « Adversaire inversé », « Chevilles contrôlées », « Contrôle des tibias », « Back step », « Leg drag », « Adversaire sur le dos », « Debout » (une seule par fiche ; un détail court après une virgule est permis : « Adversaire sur le dos, la jambe tendue »).
 "grip" = prises et contrôles (collar tie, underhook…).
 "appui" = pieds, appuis, déplacements. "ctrl" = ce sur quoi il insiste (« le plus important », « always »).
 "err" = une erreur à éviter. "react" = « S'il <ce qu'il fait> : <ce que tu fais> ». "next" = une vraie suite de cette fiche.
@@ -451,8 +451,9 @@ Une phrase qui contient un geste et sa raison peut donner deux lignes, chacune c
 
 === LE PLAN : DES SITUATIONS ET DES OPTIONS, PAS L'ORDRE DE LA VIDÉO ===
 Tako dessine un plan de cours à partir de tes fiches. Une fiche est une option qui part de sa situation de départ (« pos »).
-- Écris « pos » comme un nom court et réutilisable. Toutes les fiches qui commencent au même endroit doivent avoir
-exactement le même « pos » (mêmes mots). Ne mets pas les détails du déroulement dans « pos » : ils vont dans les lignes de la fiche.
+- Écris « pos » avec un nom EXACT de la liste fermée ci-dessus (plus, si besoin, un détail court après une virgule).
+Toutes les fiches qui commencent au même endroit ont exactement le même début de « pos ». Ne mets pas les détails du
+déroulement dans « pos » : ils vont dans les lignes de la fiche.
 - Plusieurs fiches avec le même « pos » sont des options parallèles (par exemple cinq sorties différentes du début du combat).
 Elles ne s'enchaînent pas : ne mets pas l'une dans le « next » de l'autre, même si elles se suivent dans la vidéo.
 - « next » sert seulement pour une vraie suite : ce que TU fais après cette fiche, ou une autre fiche qui continue la même séquence.
@@ -461,7 +462,7 @@ la même situation, elle a le même « pos », et pas de « next » entre elles.
 - Chaque réaction différente de l'adversaire est une ligne « react » séparée. Si ta réponse est une autre fiche, recopie son titre
 exact dans cette ligne « react ». N'utilise pas « next » pour une réaction de l'adversaire.
 - Ne relie jamais deux fiches seulement parce qu'elles viennent l'une après l'autre dans la vidéo.
-- Le plan relie les étapes par leurs résultats : quand une fiche fait changer de position (par exemple, depuis « Garde assise adverse », tu mets l'adversaire sur le dos), écris dans « next » une ligne qui commence par « Suite : <position d'arrivée> » en recopiant exactement le « pos » des fiches qui continuent depuis cette position (exemple : « Suite : Adversaire sur le dos »). Ces fiches ont ce même « pos » : elles continuent depuis la nouvelle position, elles ne repartent pas du début.
+- Le plan relie les étapes par leurs résultats : quand une fiche fait changer de position (par exemple, depuis « Garde assise adverse », tu mets l'adversaire sur le dos), écris dans « next » une ligne qui commence par « Suite : <position d'arrivée> » en recopiant exactement un nom de la liste fermée (exemple : « Suite : Adversaire sur le dos »). Tako ne devine aucun lien : seuls « Suite : … » et le titre exact d'une autre fiche relient les cases. N'écris « Suite : » que si l'instructeur montre vraiment ce changement de position.
 - Une fiche est une action ou une technique concrète que tu peux choisir. N'en fais pas une fiche ni une option pour une explication (« Pourquoi… », « Objectif… », « Principe… », « À retenir ») : mets cette explication dans « idee », « pourquoi » ou « instr » de l'action concernée.
 
 === CE QUI EST VU À L'IMAGE (notes visuelles) ===

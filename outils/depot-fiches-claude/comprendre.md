@@ -68,6 +68,8 @@ Ne mets pas dans une fiche :
 | le but de la technique (une ligne) | `idee` |
 | la position de départ (une ligne) | `pos` |
 
+La ligne `pos` se prend dans la liste fermée des positions de départ : « Garde assise adverse », « Demi-garde », « Sa garde fermée », « Nord-sud », « Headquarters », « Toreando », « Jambes en l'air », « Stack », « Adversaire inversé », « Chevilles contrôlées », « Contrôle des tibias », « Back step », « Leg drag », « Adversaire sur le dos », « Debout ». Un détail court après une virgule est permis (« Adversaire sur le dos, la jambe tendue »). Les liens vers une autre position s'écrivent « Suite : <position> » ; une autre fiche se nomme par son titre exact. Tako ne devine plus les liens.
+
 Une phrase qui contient deux idées (un geste **et** sa raison) peut donner deux lignes, chacune avec sa rubrique, en citant la même phrase.
 
 ## 6. Les mots mal entendus

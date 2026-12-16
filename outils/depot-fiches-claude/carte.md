@@ -1,5 +1,7 @@
 # La carte des positions
 
+> **Positions de départ reconnues par le plan (liste fermée) :** Garde assise adverse, Demi-garde, Sa garde fermée, Nord-sud, Headquarters, Toreando, Jambes en l'air, Stack, Adversaire inversé, Chevilles contrôlées, Contrôle des tibias, Back step, Leg drag, Adversaire sur le dos, Debout. Écris `pos` avec l'un de ces noms exacts (plus un détail court après une virgule si besoin), et les liens avec « Suite : <position> » ou le titre exact d'une autre fiche.
+
 Généré depuis `lexique.js` de l'app Tako. Ne le modifie pas à la main.
 
 ## À quoi elle sert
