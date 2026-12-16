@@ -14,6 +14,7 @@ const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-1
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
+  await p.evaluate(() => { P().jourHide = []; persist(); render(); }); await p.waitForTimeout(150);
   await p.screenshot({path:OUT + '1-jour-avant.png'});
   for (const [f, v] of [['sleepH',5.5],['forme',3]]) await p.click(`[data-act="ck"][data-f="${f}"][data-v="${v}"]`);
   await p.click('[data-act="ck-edit"]'); await p.click('[data-act="ck"][data-f="forme"][data-v="2"]');

@@ -175,12 +175,12 @@ function installCard(){
   return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Tako sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
 /* Cartes d'Aujourd'hui que l'on peut masquer (le bilan du matin et la séance restent toujours) */
-const JOUR_CARDS = [["yagura","Yagura","Ce que la tour a réglé aujourd'hui"],["kcal","Calories du jour","Ton objectif de calories et de protéines"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Corps"]];
-/* 2.92 : les cartes rares sont rangées par défaut ; on les rallume dans « Choisir les cartes ». */
-const JH_OFF = ["video"];
+const JOUR_CARDS = [["yagura","Yagura","Ce que la tour a réglé aujourd'hui"],["kcal","Calories du jour","Ton objectif de calories et de protéines"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Corps"],["checkin","Ce matin","Sommeil, forme et douleurs au réveil"]];
+/* 2.97 : par défaut, Aujourd'hui garde la séance du jour, Reprendre et la révision. Les autres cartes se rallument dans « Choisir les cartes ». */
+const JH_OFF = ["video", "yagura", "kcal", "pesee", "checkin"];
 const jh = k => (P().jourHide || JH_OFF).includes(k);
 function jourCardsSheet(){
-  openSheet(`<h2>Cartes d'Aujourd'hui</h2><p class="small">Le bilan du matin et ta séance du jour restent toujours affichés.</p>
+  openSheet(`<h2>Cartes d'Aujourd'hui</h2><p class="small">La séance du jour, la carte Reprendre et la révision restent toujours affichées.</p>
     <div class="list" style="margin-top:12px">${JOUR_CARDS.map(([k, t, d]) => `<button class="li noic" data-act="jour-card" data-v="${k}" aria-pressed="${!jh(k)}"><span><b>${t}</b><span>${d}</span></span><span class="tgl${jh(k) ? "" : " on"}" aria-hidden="true"></span></button>`).join("")}</div>`);
 }
 /* 2.50 : la séance du jour en vedette — nom en grand, ce qui t'attend, le bouton dedans. */
@@ -220,7 +220,7 @@ function renderJour(){
   <header class="top jr-hero"><canvas class="jr-art" aria-hidden="true"></canvas><div class="jr-in"><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1><div class="jr-wk" title="Semaine ${Math.max(1, w)} du bloc de 12"><b>Semaine ${Math.max(1, w)}</b>sur 12<i aria-hidden="true" style="--p:${(clamp(Math.max(1, w) / 12, 0, 1) * 100).toFixed(1)}%"></i></div></div>
     </header>
   ${state.dayPick || past ? dayStrip() : ""}${pastBanner()}
-  ${past ? "" : installCard() + checkinCard() + painsCard()}
+  ${past ? "" : installCard() + (jh("checkin") ? "" : checkinCard()) + painsCard()}
   <section class="sec jr-prog"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="tbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
     ${!list.length ? `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`
       : state.reorder ? orderList(dow) + `<p class="small" style="margin-top:8px">L'ordre vaut pour tous les ${DAYN[dow].toLowerCase()}s. Il se règle aussi dans Séances → Ma semaine.</p>`
@@ -256,10 +256,9 @@ function renderSeances(){
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--salle)");
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
-  view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Entraînement</h1></div><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button></header>
+  view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Entraînement</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button></div></header>
   ${pastBanner()}${typeof progCard === "function" ? progCard() : ""}${weekStrip()}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
-    <div class="row mt"><button class="btn sm sec" data-act="new-sess" data-v="${k}">${I.add}${k === "salle" ? "Séance de salle" : k === "combat" ? "Séance de tapis" : k === "cardio" ? "Séance de cardio" : "Routine"}</button>${k === "combat" ? `<button class="btn sm sec" data-act="tab" data-tab="ecole">${I.ecole}École</button><button class="btn sm sec" data-act="tab" data-tab="jeu">${I.tjeu}Mon jeu</button>` : ""}${k === "salle" && L.length ? `<button class="btn sm sec" data-act="share" data-v="all">${I.share}Partager</button>` : ""}</div>
     ${k === "mobilite" ? (rl => rl.length ? `<h3 class="sub-h">Routines toutes prêtes</h3><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div>` : "")(Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join()))) : ""}</section>`; }).join("")}
   ${DB.order.length ? `<p class="small" style="margin-top:22px;text-align:center">Glisse une séance vers la gauche pour la supprimer.</p>` : ""}`;
 }
@@ -677,12 +676,13 @@ function renderProfil(){
     <h2 class="pgrp">Toi et ton entraînement</h2>
     <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("corps")}</div>
-    <h2 class="pgrp">Cours et montre</h2>
-    <div class="list">${PM("fiches-claude", "montre")}</div>
     <h2 class="pgrp">L'app</h2>
-    <div class="list">${PM("guide", "rappels", "fond", "regles", "donnees", "installer")}</div>
+    <div class="list">${PM("guide", "donnees", "installer", "fond", "rappels", "regles")}</div>
     ${typeof nProfileCard === "function" ? nProfileCard() : ""}
-    <button class="btn block line" style="margin-top:18px" data-act="onb-restart">Refaire la configuration</button>
+    <details class="pgrp-adv"><summary>Avancé</summary>
+      <div class="list">${PM("fiches-claude", "montre")}</div>
+      <button class="btn block line" style="margin-top:10px" data-act="onb-restart">Refaire la configuration</button>
+    </details>
     <p class="small" style="text-align:center;margin-top:14px">Tes données restent sur ce téléphone. Pense à faire une sauvegarde de temps en temps.</p>`;
     return;
   }
@@ -846,30 +846,31 @@ function renderOnb(){
   const o = state.onb, d = o.d, st = o.step, N = 5;
   const dots = `<div class="onb-dots">${Array.from({length:N}, (_, i) => `<i class="${i < st ? "f" : i === st ? "c" : ""}"></i>`).join("")}</div>`;
   const nav = (next = "Continuer") => `<div class="onb-nav">${st > 0 ? `<button class="btn sec" data-act="onb-prev">${I.back}</button>` : ""}<button class="btn block" data-act="onb-next">${next}</button></div>`;
+  const skip = `<button class="btn block line" style="margin-top:10px" data-act="onb-skip">Passer : je viens surtout pour les vidéos et les fiches</button>`;
   let body = "";
   if (st === 0) body = `<span style="width:84px;height:84px;display:block;margin:10px 0 6px">${LOGO}</span><h1 class="onb-h">Bienvenue dans Tako</h1>
     <p class="onb-p">Le carnet du JJB, du grappling et de la salle. Tes charges se règlent toutes seules, tes calories suivent ta semaine, et ton assistant IA t'aide à construire ton programme.</p>
     <div class="card" style="margin-top:16px"><div class="kv">${[["Combien de temps","2 minutes"],["Tes données","restent sur ton téléphone"],["Prix","gratuit"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div>
-    ${nav("Commencer")}<button class="btn block line" style="margin-top:10px" data-act="import">${I.upload}J'ai déjà une sauvegarde</button><input type="file" id="importIn" accept="application/json,.json" hidden>`;
+    ${nav("Commencer")}<button class="btn block line" style="margin-top:10px" data-act="import">${I.upload}J'ai déjà une sauvegarde</button>${skip}<input type="file" id="importIn" accept="application/json,.json" hidden>`;
   else if (st === 1) body = `<h1 class="onb-h">Toi</h1><p class="onb-p">Pour calculer tes calories et tes zones cardiaques.</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
       ${field("ob-name", "Prénom", d.name, `data-ob="name" maxlength="30" placeholder="Optionnel"`)}
       <div class="field"><label>Sexe</label>${seg("ob-set", d.sex, [["h","Homme"],["f","Femme"]], `data-f="sex"`)}</div>
       <div class="grid3">${field("ob-age", "Âge", d.age, `data-ob="age" inputmode="numeric"`, "ans")}${field("ob-h", "Taille", d.height, `data-ob="height" inputmode="numeric"`, "cm")}${field("ob-w", "Poids", d.w, `data-ob="w" inputmode="decimal"`, "kg")}</div>
       <div class="field"><label>En dehors du sport, tu es plutôt</label>${seg("ob-set", d.activity, [["assis","Assis"],["debout","Debout"],["physique","Physique"]], `data-f="activity"`)}</div>
-    </div>${nav()}`;
+    </div>${nav()}${skip}`;
   else if (st === 2) body = `<h1 class="onb-h">Ton objectif</h1><p class="onb-p">Tu pourras le changer quand tu veux dans l'onglet Corps.</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
       <div class="list">${[["masse","Prendre du muscle","Monter de catégorie ou gagner en puissance"],["seche","Perdre du gras","Descendre de catégorie en gardant la force"],["maintien","Rester à mon poids","Progresser sans changer de catégorie"],["perf","Performance","Compétition, le poids passe après"]].map(([k, t, s]) => `<button class="li" data-act="ob-set" data-f="goal" data-v="${k}"><span class="ic" style="--k:${d.goal === k ? "var(--c)" : "var(--s3)"}">${d.goal === k ? I.check : ""}</span><span><b>${t}</b><span>${s}</span></span><span></span></button>`).join("")}</div>
       ${d.goal === "masse" || d.goal === "seche" ? `<div class="field"><label>Rythme par semaine</label>${seg("ob-set", d.rate, [[.25,"0,25 kg"],[.5,"0,5 kg"],[.75,"0,75 kg"]], `data-f="rate"`)}</div>` : ""}
       ${field("ob-goalW", "Poids visé (optionnel)", d.goalW, `data-ob="goalW" inputmode="decimal"`, "kg")}
-    </div>${nav()}`;
+    </div>${nav()}${skip}`;
   else if (st === 3) body = `<h1 class="onb-h">Ton tapis</h1><p class="onb-p">JJB, no-gi ou les deux : choisis, puis place tes séances dans la semaine.</p>
     <div class="chips" style="margin-top:14px">${CATALOG.DISC.map(x => `<button class="chip" data-act="ob-disc" data-v="${x.id}" aria-pressed="${d.disc.includes(x.id)}">${esc(x.n)}</button>`).join("")}</div>
     <div class="card" style="margin-top:16px;padding-top:4px;padding-bottom:4px">${ORDER.map(dw => `<div class="wk"><div class="wkh"><b>${DAYN[dw]}</b></div><div class="chips">${[["salle","Salle"], ...d.disc.map(id => [id, CATALOG.DISC.find(x => x.id === id).n]), ["cardio","Cardio"]].map(([k, l]) => `<button class="chip" data-act="ob-day" data-d="${dw}" data-v="${k}" aria-pressed="${(d.week[dw] || []).includes(k)}">${esc(l)}</button>`).join("")}</div></div>`).join("")}</div>
     <p class="small">${d.week ? Object.values(d.week).flat().filter(x => x === "salle").length : 0} jour(s) de salle. Entre 2 et 3, c'est l'idéal avec du tapis.</p>
     ${d.disc.length ? `<div style="display:flex;flex-direction:column;gap:12px;margin-top:14px"><div class="field"><label>Tes cours commencent vers</label>${seg("ob-set", d.classStart || "19:00", CLS_START, `data-f="classStart"`)}</div>
-      <div class="field"><label>et finissent vers</label>${seg("ob-set", d.nClassEnd || "21:00", CLS_END, `data-f="nClassEnd"`)}</div></div>` : ""}${nav()}`;
+      <div class="field"><label>et finissent vers</label>${seg("ob-set", d.nClassEnd || "21:00", CLS_END, `data-f="nClassEnd"`)}</div></div>` : ""}${nav()}${skip}`;
   else if (st === 4) { const ns = Object.values(d.week).flat().filter(x => x === "salle").length;
     body = `<h1 class="onb-h">Ta salle</h1><p class="onb-p">${ns ? `Tako prépare ${ns} séance${ns > 1 ? "s" : ""} pensée${ns > 1 ? "s" : ""} pour le tapis. Tu pourras changer chaque exercice.` : "Pas de salle prévue : tu pourras en ajouter plus tard."}</p>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
@@ -880,7 +881,7 @@ function renderOnb(){
       <div class="field"><label>Ton assistant IA</label>${seg("ob-set", d.ai, [["claude","Claude"],["chatgpt","ChatGPT"]], `data-f="ai"`)}</div>
     </div>
     <div class="onb-nav"><button class="btn sec" data-act="onb-prev">${I.back}</button><button class="btn block" data-act="onb-finish">C'est parti</button></div>
-    ${ns ? `<button class="btn block line" style="margin-top:10px" data-act="onb-finish" data-v="ai">${I.claude}Faire mon programme avec ${AI[d.ai].n}</button>` : ""}`; }
+    ${ns ? `<button class="btn block line" style="margin-top:10px" data-act="onb-finish" data-v="ai">${I.claude}Faire mon programme avec ${AI[d.ai].n}</button>` : ""}${skip}`; }
   view().innerHTML = `<div class="onb">${st ? dots : ""}${body}</div>`;
 }
 

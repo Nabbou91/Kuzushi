@@ -10,6 +10,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(400);
+  await p.evaluate(() => { P().jourHide = []; persist(); render(); }); await p.waitForTimeout(150);
   // 10 jours de bilans normaux, une douleur à la côte
   await p.evaluate(() => { for (let i = 1; i <= 10; i++) DB.checkins[addDays(today(), -i)] = {sleepH:7.5, fresh:4, energy:4, stress:4};
     DB.pains.push({id:"p1", zone:"cotes", side:"gauche", start:"2026-12-06", end:null, lv:{"2026-12-06":3}}); persist(); render(); });

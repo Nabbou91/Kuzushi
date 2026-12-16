@@ -1980,3 +1980,10 @@ html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10p
 html.sf .cf-allmap .cf-xbox{contain:layout style paint;box-shadow:none}
 html.sf .cf-allmap .cf-xbox.root{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
 
+
+/* 2.97 : options rares rangées dans un tiroir replié (plan d'un cours, Profil) */
+.cf-adv{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}
+.cf-adv>summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--ink2);padding:8px 2px;line-height:1.4}
+.cf-adv>summary small{font-weight:500;color:var(--ink3)}
+.pgrp-adv{margin-top:22px}
+.pgrp-adv>summary{font:600 13px var(--t);color:var(--ink3);margin:0 4px 8px;cursor:pointer;list-style-position:inside;padding:6px 0}

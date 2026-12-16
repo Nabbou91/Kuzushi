@@ -379,7 +379,7 @@ function startOnb(){
     disc:[], week:emptyWeek(), level:p.level || "inter", equip:p.equip || "complete", likes:p.likes || "", dislikes:p.dislikes || "", ai:p.ai || "claude"}};
   render(); toTop();
 }
-function finishOnb(withAI){
+function finishOnb(withAI, quick){
   const d = state.onb.d, p = P(), nSalle = Object.values(d.week).flat().filter(x => x === "salle").length;
   Object.assign(p, {name:String(d.name || "").trim(), sex:d.sex, age:num(d.age), height:num(d.height), goal:d.goal, rate:num(d.rate) || .5, goalW:num(d.goalW), activity:d.activity, level:d.level, equip:d.equip, likes:d.likes, dislikes:d.dislikes, ai:d.ai, blockStart:mondayOf(today()), reprise:false, kcalAdj:0});
   if (d.disc.length) { p.classStart = d.classStart || "19:00"; p.nClassEnd = d.nClassEnd || "21:00"; }
@@ -405,7 +405,7 @@ function finishOnb(withAI){
   DB.meta.onboarded = true; DB.meta.created = DB.meta.created || today();
   state.onb = null; state.tab = "jour"; state.sub = null; persist();
   if (withAI && nSalle) { state.tab = "seances"; sheetState.ai = {replace:true}; aiSend(promptProgram(nSalle)); render(); openPaste("programme"); }
-  else { render(); toast("Ton programme est prêt."); if (incoming) importShareSheet(incoming); }
+  else { render(); toast(quick ? "C'est prêt. Tu peux tout régler plus tard dans Profil." : "Ton programme est prêt."); if (incoming) importShareSheet(incoming); }
   toTop();
 }
 
@@ -814,6 +814,9 @@ function onClick(e){
     case "ob-disc": { const d = state.onb.d, i = d.disc.indexOf(v); if (i >= 0) { d.disc.splice(i, 1); Object.values(d.week).forEach(arr => { const j = arr.indexOf(v); if (j >= 0) arr.splice(j, 1); }); } else d.disc.push(v); render(); break; }
     case "ob-day": { const arr = state.onb.d.week[b.dataset.d], i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); render(); break; }
     case "onb-finish": finishOnb(v === "ai"); break;
+    case "onb-skip": { const d = state.onb.d;
+      if (!num(d.age)) d.age = 25; if (!num(d.height)) d.height = 175; if (!num(d.w)) d.w = 70;
+      finishOnb(false, true); break; }
   }
 }
 function onInput(e){

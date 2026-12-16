@@ -11,16 +11,22 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
     await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(900); await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; }); return [ctx, p]; };
   const shot = async (p, n) => { try { await p.screenshot({path:OUT + n + '.png', timeout:15000}); } catch { console.log('capture ignorée'); } };
   let [ctx, p] = await mk(v1);
-  // Aujourd'hui : « Au programme » juste après le bilan du matin, avant Yagura et les calories
+  // 2.97 : Aujourd'hui garde par défaut la séance du jour, Reprendre et la révision ; les autres cartes sont masquées
+  const d0 = await p.evaluate(() => { const v = document.getElementById('view'), y = e => e ? e.getBoundingClientRect().top + document.getElementById('scroller').scrollTop : 1e9;
+    return {prog:y([...v.querySelectorAll('h2')].find(h => h.textContent === 'Au programme')), ecLast:!!v.querySelector('.ec-last'), yg:!!v.querySelector('.yg-card'), kcal:!!v.querySelector('.today'), ck:!!v.querySelector('.ck-q'), hide:(P().jourHide || JH_OFF).slice().sort()}; });
+  console.log('aujourd\'hui', JSON.stringify(d0));
+  if (d0.prog > 1e8 || d0.yg || d0.kcal || d0.ck || !['checkin','kcal','pesee','video','yagura'].every(k => d0.hide.includes(k))) fail('cartes par défaut ' + JSON.stringify(d0));
+  // les rallumer dans « Choisir les cartes » : « Au programme » reste au-dessus de Ce matin, Yagura et les calories
+  await p.click('[data-act="jour-cards"]'); await p.waitForTimeout(200); await shot(p, '1-cartes');
+  await p.click('[data-act="jour-card"][data-v="checkin"]'); await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('[data-act="jour-card"][data-v="yagura"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(200);
   const ord = await p.evaluate(() => { const v = document.getElementById('view'), y = e => e ? e.getBoundingClientRect().top + document.getElementById('scroller').scrollTop : 1e9;
     return {prog:y([...v.querySelectorAll('h2')].find(h => h.textContent === 'Au programme')), yg:y(v.querySelector('.yg-card, [data-sub="yagura"]')), kcal:y(v.querySelector('.today')), ck:y(v.querySelector('.ck-q, .checkin, [data-act="ck"]'))}; });
   console.log('ordre', JSON.stringify(ord));
   if (!(ord.prog < ord.yg && ord.prog < ord.kcal && ord.ck < ord.prog)) fail('séance pas en haut ' + JSON.stringify(ord));
   // masquer les calories et Yagura
-  await p.click('[data-act="jour-cards"]'); await p.waitForTimeout(200); await shot(p, '1-cartes');
-  await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('[data-act="jour-card"][data-v="yagura"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(200);
+  await p.click('[data-act="jour-cards"]'); await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('[data-act="jour-card"][data-v="yagura"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(200);
   const hid = await p.evaluate(() => ({kcal:!!document.querySelector('#view .today'), yg:!!document.querySelector('#view .yg-card'), saved:P().jourHide}));
-  if (hid.kcal || hid.yg || hid.saved.length !== 3 || !hid.saved.includes('kcal') || !hid.saved.includes('yagura')) fail('cartes masquées ' + JSON.stringify(hid));
+  if (hid.kcal || hid.yg || !hid.saved.includes('kcal') || !hid.saved.includes('yagura') || !hid.saved.includes('pesee')) fail('cartes masquées ' + JSON.stringify(hid));
   await p.click('[data-act="jour-cards"]'); await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(150);
   if (!await p.$('#view .today')) fail('carte remise');
   // Bilan : 0 séance de salle sur 2 → pas de « semaine dans le plan »
@@ -45,8 +51,8 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   await p.evaluate(() => document.querySelector('.finish').scrollIntoView({block:'start'})); await shot(p, '3-fin');
   // Profil en trois groupes, aucune entrée perdue
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(150); await p.click('[data-act="me"]'); await p.waitForTimeout(200);
-  const pg = await p.evaluate(() => ({g:[...document.querySelectorAll('.pgrp')].map(h => h.textContent), n:document.querySelectorAll('#view .li[data-sub]').length}));
-  if (pg.g.length !== 3 || pg.n < 9 || !/Cours et montre/.test(pg.g[1])) fail('profil en groupes ' + JSON.stringify(pg));
+  const pg = await p.evaluate(() => ({g:[...document.querySelectorAll('.pgrp')].map(h => h.textContent), n:document.querySelectorAll('#view .li[data-sub]').length, adv:!!document.querySelector('details.pgrp-adv > summary'), claudeInAdv:!!document.querySelector('details.pgrp-adv [data-sub="fiches-claude"]')}));
+  if (pg.g.length !== 2 || pg.n < 9 || !pg.adv || !pg.claudeInAdv) fail('profil en groupes ' + JSON.stringify(pg));
   // onglets : Séances garde sa séance ouverte ; retoucher l'onglet ramène à l'accueil
   await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => state.sub) !== 'puissance') fail('Séances n\'a pas gardé la séance ouverte : ' + await p.evaluate(() => state.sub));

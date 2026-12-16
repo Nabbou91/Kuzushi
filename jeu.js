@@ -797,7 +797,7 @@ function crfOpen(id, o = {}){
   const cv = vidOf(id); if (!cv?.ch?.length) return false;
   const fl = crfFlow(cv), steps = crfFlowList(fl), saved = crfPosRead(id);
   const step = o.step != null ? +o.step : (saved && saved.step != null && steps[saved.step] ? saved.step : null);
-  state.tab = "jeu"; state.sub = null; state.jxEdit = false;
+  state.tab = "jeu"; state.sub = null; state.jxEdit = false; state.crfAdv = false;
   state.crf = id; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfMode = "full"; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false;
   state.crfStep = step != null && steps[step] ? step : null;
   state.crfStage = o.stage != null ? o.stage : (state.crfStep != null ? steps[state.crfStep].g.base : (saved && fl.stageMap.has(saved.stage) ? saved.stage : undefined));
@@ -810,7 +810,7 @@ function crfOpen(id, o = {}){
 function crfSnap(){ return {stage:state.crfStage, step:state.crfStep ?? null, link:state.crfLink ? {...state.crfLink} : null, all:!!state.crfAll, full:!!state.jxFull, open:[...(state.crfOpen || [])], zoom:+state.crfZoom || 1, zoomPos:state.crfZoomPos ? {...state.crfZoomPos} : null, search:state.crfSearch || "", scroll:state.crfScroll || 0, scrollY:state.crfScrollY || 0, boxCenter:!!state.crfBoxCenter, center:!!state.crfCenter}; }
 function crfPush(){ state.crfHist ||= []; state.crfHist.push(crfSnap()); if (state.crfHist.length > 30) state.crfHist.shift(); }
 function crfPop(){ const h = state.crfHist || []; if (!h.length) return false; const s = h.pop(); Object.assign(state, {crfStage:s.stage, crfStep:s.step, crfLink:s.link, crfAll:s.all, jxFull:s.full, crfOpen:new Set(s.open), crfZoom:s.zoom, crfZoomPos:s.zoomPos, crfSearch:s.search, crfScroll:s.scroll, crfScrollY:s.scrollY, crfBoxCenter:s.boxCenter, crfCenter:s.center, crfJump:null}); render(); return true; }
-function crfClose(save = true){ const cvid = state.crf; if (cvid && save) crfPosSave(cvid, {stage:state.crfStage || undefined, step:state.crfStep != null ? state.crfStep : null, scroll:state.crfScroll || 0, scrollY:state.crfScrollY || 0}); state.crf = null; state.crfMoreOpen = false; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; state.crfStep = null; state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false; render(); }
+function crfClose(save = true){ const cvid = state.crf; if (cvid && save) crfPosSave(cvid, {stage:state.crfStage || undefined, step:state.crfStep != null ? state.crfStep : null, scroll:state.crfScroll || 0, scrollY:state.crfScrollY || 0}); state.crf = null; state.crfAdv = false; state.crfMoreOpen = false; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; state.crfStep = null; state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false; render(); }
 /* 2.90 : les marques du plan suivent la révision : ratée au quiz ou en révision → « À revoir », maîtrisée → « Faite ». */
 function crfAutoMark(k, st){
   if (!st || typeof fkey !== "function" || typeof VIDEOS === "undefined") return;
@@ -1048,10 +1048,14 @@ function crfPlanView(v){
     <div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : all ? "Tout le plan est déplié dans le flowchart" : "Glisse ↔ pour voir les branches, pince pour zoomer"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-all" aria-pressed="${all}">${all ? "Tout replier" : "Tout déplier"}</button><button class="btn sm sec" data-act="crf-full">Plein écran</button><button class="btn sm sec" data-act="crf-more" aria-label="Recentrer, zoom, PDF">…</button>` : ""}</span></div>
     ${stepIx == null ? `<div class="cf-tools"><input class="input cf-search" id="cf-search" type="search" placeholder="Chercher une étape, une option, une réaction" value="${esc(state.crfSearch || "")}" autocomplete="off"></div><div id="cf-res" class="cf-res" hidden></div>` : ""}
     ${mapBlock}
+    <details class="cf-adv"${state.crfAdv ? " open" : ""}><summary>Plus d'options <small>· valider le plan, l'envoyer dans ton jeu, PDF</small></summary>
     ${validHtml}
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque étape reliée devient une situation, chaque fiche ton option (les options d'un même départ restent côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
-    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF reprend le flowchart du plan, puis toutes les options, réactions et suites de chaque étape. Il ajoute un sommaire, des signets, des liens cliquables et, à l'annexe, un lien pour revenir au plan. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p>${pdfModes}<p class="small cf-pdfprev" id="cf-pdfprev"></p><button class="btn block sec" data-act="crf-print" data-k="${pdfMode}">Télécharger le PDF</button></section>`;
+    <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF reprend le flowchart du plan, puis toutes les options, réactions et suites de chaque étape. Il ajoute un sommaire, des signets, des liens cliquables et, à l'annexe, un lien pour revenir au plan. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p>${pdfModes}<p class="small cf-pdfprev" id="cf-pdfprev"></p><button class="btn block sec" data-act="crf-print" data-k="${pdfMode}">Télécharger le PDF</button></section>
+    </details>`;
   const box = $("#jt");
+  const advEl = view().querySelector(".cf-adv");
+  if (advEl) advEl.addEventListener("toggle", () => { state.crfAdv = advEl.open; });
   if (box) {
     if (all) crfAllLayout(box, z, lay.extraEdges.map(e => ({from:e.from, to:e.to})));
     else {

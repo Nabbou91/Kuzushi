@@ -25,6 +25,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const ov = async (p, n) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) fail('débordement ' + n); };
 
   const p = await mk(true);
+  await p.evaluate(() => { P().jourHide = []; persist(); render(); }); await p.waitForTimeout(150);
   // Aujourd'hui : les neuf durées de sommeil tiennent sur une ligne (2.50), 44 px, de la même largeur que la forme
   const ck = await p.evaluate(() => { const card = document.querySelector('.ck-grid').closest('.card').getBoundingClientRect();
     const S = [...document.querySelectorAll('[data-f="sleepH"]')].map(b => b.getBoundingClientRect()), F = [...document.querySelectorAll('[data-f="forme"]')].map(b => b.getBoundingClientRect());
@@ -68,7 +69,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // une fiche : retour au cours ; glisser au milieu de l'écran ne revient pas en arrière
   await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:2')); await p.waitForTimeout(400);
   await drag(p, 200, 420, 380, 426); await p.waitForTimeout(400);
-  if (await p.evaluate(() => state.sub) !== 'fiche:olivarez-outside:2') fail('glisser hors du bord : retour inattendu');
+  /* 2.96 : glisser sur le côté d'une fiche passe à la fiche voisine ; on reste dans les fiches du cours, pas de retour */
+  const sb = await p.evaluate(() => state.sub); if (!/^fiche:olivarez-outside:/.test(sb || '')) fail('glisser hors du bord : retour inattendu ' + sb);
+  await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:2')); await p.waitForTimeout(300);
   // fiche : le contenu d'abord, puis « Où tu en es » et la note ; la vidéo absente tient sur une ligne
   const fk = await p.evaluate(() => { const H = [...document.querySelectorAll('.fs > h2')].map(h => h.textContent); const mini = document.querySelector('.vloc-mini'); return {H, mini:mini ? Math.round(mini.getBoundingClientRect().height) : 0, file:!!document.querySelector('.vloc-mini input[data-vfile]')}; });
   console.log('fiche', JSON.stringify(fk));
@@ -98,8 +101,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.screenshot({path:OUT + '1-seance.png'});
   // École : « Ajouter » est un vrai bouton, « Mes techniques » une ligne
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(300); await ov(p, 'école');
-  const ec = await p.evaluate(() => ({add:Math.round(document.querySelector('.h2row [data-act="c-add"]').getBoundingClientRect().height), tech:!!document.querySelector('.li[data-tab="jeu"]')}));
-  if (ec.add < 40 || !ec.tech) fail('école ' + JSON.stringify(ec));
+  const ec = await p.evaluate(() => { const bb = document.querySelector('#view .li[data-sub="biblio"]'); return {add:Math.round(document.querySelector('.h2row [data-act="c-add"]').getBoundingClientRect().height), biblio:!!bb, top:!!bb && bb.getBoundingClientRect().top < document.querySelector('.h2row').getBoundingClientRect().top, jeu:!!document.querySelector('#view .li[data-tab="jeu"]')}; });
+  if (ec.add < 40 || !ec.biblio || !ec.top || ec.jeu) fail('école ' + JSON.stringify(ec));
   // Yagura › Séries par muscle et Profil › Muscles prioritaires : plus de gainage
   await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(400);
   const yg = await p.evaluate(() => ({n:document.querySelectorAll('.yg-mb').length, g:[...document.querySelectorAll('.yg-gh span')].some(x => /Gainage/.test(x.textContent))}));

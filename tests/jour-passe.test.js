@@ -32,7 +32,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('[data-act="rpe"][data-v="6"]'); await p.waitForTimeout(150);
   await p.screenshot({path:OUT + '3-tapis.png'});
   // pesée d'hier
-  await p.click('[data-act="tab"][data-tab="jour"]'); await p.fill('#wIn', '71.2'); await p.click('[data-act="w-save"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="tab"][data-tab="jour"]'); await p.evaluate(() => { P().jourHide = []; persist(); render(); }); await p.waitForTimeout(150);
+  await p.fill('#wIn', '71.2'); await p.click('[data-act="w-save"]'); await p.waitForTimeout(150);
   const st = await p.evaluate(() => ({keys:Object.keys(DB.logs).sort(), w:P().weights}));
   console.log('logs', st.keys.join(' '), '| poids', JSON.stringify(st.w));
   if (!st.keys.includes('2026-12-07_puissance') || !st.keys.includes('2026-12-07_grappling')) fail('logs pas à lundi');
