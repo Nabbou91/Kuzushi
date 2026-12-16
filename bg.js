@@ -1,5 +1,5 @@
-/* Tako · la tour Yagura (peinture) et les fonds d'écran animés.
-   La tour est dessinée sur canvas ; les fonds sont des illustrations animées (WebP animé) ou l'image de l'utilisateur. */
+/* Tako · la tour Yagura (peinture) et les fonds d'écran.
+   La tour est dessinée sur canvas ; les fonds sont des illustrations fixes (images d'origine) ou l'image de l'utilisateur. */
 "use strict";
 const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
 const lin = (ctx, x0, y0, x1, y1, st) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
@@ -197,24 +197,22 @@ const YAGURA = {
 /* La peinture de la tour sert à la page Yagura (et à sa carte du jour), pas aux fonds d'écran. */
 const TOUR = YAGURA.yagura;
 
-/* ============================== FONDS : ILLUSTRATIONS ANIMÉES (2.93) ==============================
-   Onze illustrations existantes (style anime, portrait, trouvées sur le web), animées en boucle par une IA hébergée
-   (Wan 2.2 et MiniMax H3), puis converties en WebP animé dans fonds/. Une vignette fixe .jpg sert au choix du fond.
-   Le navigateur fait bouger le WebP tout seul ; Tako pose une fine copie <img> dans #aura et lit ses pixels pour la
-   couleur de la barre d'état, le reflet de la bande iOS et les tests. Si l'iPhone demande de réduire les animations,
-   la vignette fixe s'affiche à la place. Sans fond choisi, l'Ensō reste le fond par défaut. */
+/* ============================== FONDS : ILLUSTRATIONS (2.94) ==============================
+   Onze illustrations existantes (style anime, portrait, trouvées sur le web), livrées telles quelles, sans
+   animation, dans fonds/. Tako pose une fine copie <img> dans #aura et lit ses pixels pour la couleur de la
+   barre d'état, le reflet de la bande iOS et les tests. Sans fond choisi, l'Ensō reste le fond par défaut. */
 const BGS = {
-  toit:{n:"Toits au crépuscule", by:"Illustration animée", img:"fonds/toit.webp", mini:"fonds/toit.jpg", tone:"dark", top:"#1f2740"},
-  cerisiers:{n:"Cerisiers sous le ciel bleu", by:"Illustration animée", img:"fonds/cerisiers.webp", mini:"fonds/cerisiers.jpg", tone:"light", top:"#3f6fa8"},
-  fenetre:{n:"Fenêtre sur la ville, lune", by:"Illustration animée", img:"fonds/fenetre.webp", mini:"fonds/fenetre.jpg", tone:"dark", top:"#161a34"},
-  montagne:{n:"Montagnes sous la Voie lactée", by:"Illustration animée", img:"fonds/montagne.webp", mini:"fonds/montagne.jpg", tone:"dark", top:"#1b2030"},
-  chat:{n:"Chat et étoile filante", by:"Illustration animée", img:"fonds/chat.webp", mini:"fonds/chat.jpg", tone:"dark", top:"#141b30"},
-  cote:{n:"Route côtière en fleurs", by:"Illustration animée", img:"fonds/cote.webp", mini:"fonds/cote.jpg", tone:"light", top:"#5d9bd6"},
-  lune:{n:"Ville sous la pleine lune", by:"Illustration animée", img:"fonds/lune.webp", mini:"fonds/lune.jpg", tone:"dark", top:"#141a2e"},
-  ruelle:{n:"Ruelle au soleil couchant", by:"Illustration animée", img:"fonds/ruelle.webp", mini:"fonds/ruelle.jpg", tone:"dark", top:"#3a2f47"},
-  sakura:{n:"Cerisiers au crépuscule", by:"Illustration animée", img:"fonds/sakura.webp", mini:"fonds/sakura.jpg", tone:"dark", top:"#3b2a4d"},
-  gare:{n:"Gare au couchant", by:"Illustration animée", img:"fonds/gare.webp", mini:"fonds/gare.jpg", tone:"dark", top:"#4a3350"},
-  neon:{n:"Ruelle néon et chat", by:"Illustration animée", img:"fonds/neon.webp", mini:"fonds/neon.jpg", tone:"dark", top:"#2a1f4a"},
+  toit:{n:"Toits au crépuscule", by:"Illustration", img:"fonds/toit.jpg", tone:"dark", top:"#1f2740"},
+  cerisiers:{n:"Cerisiers sous le ciel bleu", by:"Illustration", img:"fonds/cerisiers.jpg", tone:"light", top:"#3f6fa8"},
+  fenetre:{n:"Fenêtre sur la ville, lune", by:"Illustration", img:"fonds/fenetre.jpg", tone:"dark", top:"#161a34"},
+  montagne:{n:"Montagnes sous la Voie lactée", by:"Illustration", img:"fonds/montagne.jpg", tone:"dark", top:"#1b2030"},
+  chat:{n:"Chat et étoile filante", by:"Illustration", img:"fonds/chat.jpg", tone:"dark", top:"#141b30"},
+  cote:{n:"Route côtière en fleurs", by:"Illustration", img:"fonds/cote.jpg", tone:"light", top:"#5d9bd6"},
+  lune:{n:"Ville sous la pleine lune", by:"Illustration", img:"fonds/lune.jpg", tone:"dark", top:"#141a2e"},
+  ruelle:{n:"Ruelle au soleil couchant", by:"Illustration", img:"fonds/ruelle.jpg", tone:"dark", top:"#3a2f47"},
+  sakura:{n:"Cerisiers au crépuscule", by:"Illustration", img:"fonds/sakura.jpg", tone:"dark", top:"#3b2a4d"},
+  gare:{n:"Gare au couchant", by:"Illustration", img:"fonds/gare.jpg", tone:"dark", top:"#4a3350"},
+  neon:{n:"Ruelle néon et chat", by:"Illustration", img:"fonds/neon.jpg", tone:"dark", top:"#2a1f4a"},
 };
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
@@ -240,10 +238,10 @@ function bgMount(){
     const im = new Image(); im.onload = () => { BGX.img = im; BGX.tone = imgTone(im); applyTone(); }; im.src = p.img;
   } else {
     const sc = BGS[p.id]; if (!sc) return;
-    /* illustration animée : un WebP animé que le navigateur fait bouger tout seul (vignette fixe si l'iPhone demande moins d'animations) */
+    /* illustration fixe : une image d'origine, affichée telle quelle */
     const im = document.createElement("img"); im.className = "bgc scene"; im.alt = ""; im.decoding = "async";
     im.onload = () => { if (BGX.el !== im) return; BGX.img = im; BGX.tone = sc.tone || imgTone(im); applyTone(); bgFoot(); bgBand(); bgTop(); };
-    im.src = calmBg() ? (sc.mini || sc.img) : sc.img; host.prepend(im);
+    im.src = sc.img; host.prepend(im);
     BGX.el = im; BGX.id = p.id; BGX.tone = sc.tone || null;
   }
   document.body.classList.add("bg-on"); document.body.classList.toggle("bg-img", p.id === "image"); applyTone();
@@ -269,7 +267,7 @@ function bgFrame(t){
   const ox = p.motion === "parallaxe" ? (BGX.tilt?.x || 0) * 18 : Math.sin(k * Math.PI * 2) * W * .05, oy = p.motion === "parallaxe" ? (BGX.tilt?.y || 0) * 18 : Math.cos(k * Math.PI * 1.4) * H * .03, z = p.motion === "lent" ? 1 + .04 * Math.sin(k * Math.PI) : 1;
   const w = im.width * sc * z, h = im.height * sc * z; c.drawImage(im, (W - w) / 2 + ox, (H - h) / 2 + oy, w, h);
 }
-/* Le fond visible : un canvas (image perso) ou l'image WebP animée */
+/* Le fond visible : un canvas (image perso) ou l'illustration fixe */
 function bgSrc(){ const el = document.querySelector("#aura .bgc"); if (!el) return null; const w = el.naturalWidth || el.width || 0, h = el.naturalHeight || el.height || 0; return w && h ? {el, w, h} : null; }
 /* Lire des pixels du fond : recopiés en petit dans un canvas ordinaire */
 function bgPix(y0, hFrac){ const b = bgSrc(); if (!b) return null;
@@ -293,7 +291,7 @@ function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);
   /* 2.88 : rien à dessiner quand un plein écran opaque (arbre ou plan) couvre le fond. */
   if (document.hidden || BGX.hold || document.body?.classList.contains("jt-full")) { BGX.last = now; return; }
-  /* Illustration animée : le WebP bouge sans JavaScript. On rafraîchit seulement les couleurs du haut et du bas. */
+  /* Illustration fixe : rien à redessiner. On rafraîchit seulement les couleurs du haut et du bas. */
   if (BGX.id !== "image") { if (BGX.img && now - (BGX.footAt || 0) > 12000) { BGX.footAt = now; bgFoot(); bgBand(); bgTop(); } return; }
   const el = now - BGX.last; if (el < 32) return; const dt = Math.min(.08, el / 1000) * BGX.slow; BGX.last = now; BGX.t += dt;
   if (calmBg()) { if (!BGX.drawnStill && BGX.img) { bgFrame(BGX.t); BGX.drawnStill = true; bgFoot(); bgBand(); bgTop(); } return; }
@@ -304,8 +302,8 @@ function bgLoop(now){
 const calmBg = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Pendant une séance de salle : le fond s'efface un peu. */
 function bgFocus(on){ BGX.slow = on ? .3 : 1; document.body.classList.toggle("bg-focus", !!on); }
-/* Vignettes du choix du fond : la photo fixe (mini) de chaque scène, recopiée dans sa vignette. */
-function bgThumb(cv, id){ if (!BGS[id]) return; const src = BGS[id].mini || BGS[id].img; if (!src || cv.dataset.done) return; cv.dataset.done = 1;
+/* Vignettes du choix du fond : l'illustration de chaque scène, recopiée dans sa vignette. */
+function bgThumb(cv, id){ if (!BGS[id]) return; const src = BGS[id].img; if (!src || cv.dataset.done) return; cv.dataset.done = 1;
   bgImg(src).then(im => { const x = cv.getContext("2d"), k = Math.max(cv.width / im.naturalWidth, cv.height / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.imageSmoothingQuality = "high"; x.drawImage(im, (cv.width - w) / 2, (cv.height - h) / 2, w, h); }).catch(() => { delete cv.dataset.done; }); }
 function bgThumbs(root){ cancelAnimationFrame(bgThumbs.raf); const tick = () => { if (!root.isConnected) return; root.querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} }); }; tick(); }
 async function bgPickImage(file){

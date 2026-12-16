@@ -644,7 +644,7 @@ const MENU = [
   ["montre","Apple Watch","Le raccourci qui envoie tes données",I.watch,"var(--red)"],
   ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],
   ["regles","Comment ça marche","Réserve, progression, bloc, douleurs",I.rules,"var(--cardio)"],
-  ["fond","Fond d'écran","Scènes animées ou ta propre image",I.image,"var(--souple)"],
+  ["fond","Fond d'écran","Illustrations ou ta propre image",I.image,"var(--souple)"],
   ["rappels","Rappels","Bilan du matin, collation, cours, repas",I.bell,"var(--salle)"],
   ["guide","Guide pour les amis","Comment utiliser Tako, pas à pas",I.rules,"var(--tapis)"],
   ["donnees","Sauvegarde","Exporter ou restaurer tes données",I.save,"var(--souple)"],
@@ -774,10 +774,10 @@ function renderProfil(){
   else if (s === "fond") {
     const bp = bgPrefs();
     const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="180" height="320"></canvas>`}<b>${esc(n)}</b></button>`;
-    view().innerHTML = B + H("Fond d'écran", "Onze illustrations animées en boucle : les nuages glissent, les étoiles scintillent, les pétales tombent. Ou ta propre image. Le fond s'efface un peu pendant une séance de salle.") + `
+    view().innerHTML = B + H("Fond d'écran", "Onze illustrations originales, en haute qualité. Ou ta propre image. Le fond s'efface un peu pendant une séance de salle.") + `
       ${document.body.classList.contains("bg-on") ? `<button class="btn block sec" style="margin-bottom:14px" data-act="peek">${I.eye || ""}Contempler le fond</button>` : ""}
       <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
-      ${Object.keys(BGS).length ? `<section class="sec"><h2>Illustrations animées</h2><div class="card"><div class="bgg">${Object.entries(BGS).map(([k, v]) => tile(k, v.n)).join("")}</div><p class="small" style="margin:12px 0 0">Onze illustrations existantes, animées en boucle (WebP animé). Chacune reste sur le téléphone une fois choisie, puis marche hors ligne.</p></div></section>` : ""}
+      ${Object.keys(BGS).length ? `<section class="sec"><h2>Illustrations</h2><div class="card"><div class="bgg">${Object.entries(BGS).map(([k, v]) => tile(k, v.n)).join("")}</div><p class="small" style="margin:12px 0 0">Onze illustrations originales trouvées sur le web, sans animation. Chacune reste sur le téléphone une fois choisie, puis marche hors ligne.</p></div></section>` : ""}
       <section class="sec"><h2>Ton image</h2><div class="card">
         <p style="margin:0">Choisis une image de ta photothèque. Elle reste sur ce téléphone : rien n'est envoyé ni publié.</p>
         ${bp.img ? `<button class="bgt wide" data-act="bg-set" data-v="image" aria-pressed="${bp.id === "image"}"><img src="${bp.img}" alt=""><b>Mon image</b></button>` : ""}

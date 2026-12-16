@@ -1,35 +1,23 @@
-# Fonds animés de Tako
+# Fonds de Tako
 
-Les onze fonds de Tako (2.93.1) sont des illustrations existantes, style anime, portrait, trouvées sur le web. Cinq ont été animées en boucle par une IA hébergée gratuite (Wan 2.2 sur Hugging Face, Vider.ai), les six autres par une animation locale légère (particules, étoiles, nuages, lueurs), car les services gratuits étaient saturés. Toutes sont livrées en WebP animé.
+Les onze fonds de Tako (2.94.0) sont des illustrations existantes, style anime, portrait, trouvées sur le web. Elles sont livrées telles quelles, sans animation, dans `fonds/`, sous forme de JPEG à leur qualité d'origine.
 
-Les images de départ restent sur le disque, dans `outils/fonds/candidats/` (16 Mo, non versionnées) ; seuls les fonds livrés sont dans le dépôt.
+Les originaux sont aussi gardés sur le disque, dans `outils/fonds/candidats/` (non versionné).
 
 ## Fichiers livrés (`fonds/`)
 
-| Scène | WebP animé | Vignette fixe | Image de départ | Animation |
-|-------|------------|---------------|-----------------|-----------|
-| `toit` | `toit.webp` | `toit.jpg` | `candidats/01-toit-ville.jpg` | Wan 2.2 14B (Upsampler, Hugging Face) |
-| `cerisiers` | `cerisiers.webp` | `cerisiers.jpg` | `candidats/04-cerisiers-ville.jpg` | Wan 2.2 14B (Upsampler, Hugging Face) |
-| `fenetre` | `fenetre.webp` | `fenetre.jpg` | `candidats/05-fenetre-ville-lune.jpg` | Wan 2.2 14B (Upsampler, Hugging Face) |
-| `montagne` | `montagne.webp` | `montagne.jpg` | `candidats/06-montagne-etoilee.jpg` | Vider.ai (gratuit, sans compte) |
-| `chat` | `chat.webp` | `chat.jpg` | `candidats/07-chat-etoiles.jpg` | Vider.ai |
-| `cote` | `cote.webp` | `cote.jpg` | `candidats/10-cote-cerisiers.jpg` | Animation locale légère (pétales, nuages) |
-| `lune` | `lune.webp` | `lune.jpg` | `candidats/11-ville-lunaire.jpg` | Animation locale légère (étoiles, nuages) |
-| `ruelle` | `ruelle.webp` | `ruelle.jpg` | `candidats/12-rue-sunset.jpg` | Animation locale légère (feuilles, lueurs) |
-| `sakura` | `sakura.webp` | `sakura.jpg` | `candidats/13-sakura-sunset.jpg` | Animation locale légère (pétales, nuages) |
-| `gare` | `gare.webp` | `gare.jpg` | `candidats/14-gare-sunset.jpg` | Animation locale légère (feuilles, lueurs) |
-| `neon` | `neon.webp` | `neon.jpg` | `candidats/15-chat-neon.jpg` | Animation locale légère (lueurs néon) |
+| Scène | Fichier | Taille | Image d'origine |
+|-------|---------|--------|-----------------|
+| `toit` | `toit.jpg` | 2600×5632 | `candidats/01-toit-ville.jpg` |
+| `cerisiers` | `cerisiers.jpg` | 2308×4096 | `candidats/04-cerisiers-ville.jpg` |
+| `fenetre` | `fenetre.jpg` | 2160×3858 | `candidats/05-fenetre-ville-lune.jpg` |
+| `montagne` | `montagne.jpg` | 2208×3903 | `candidats/06-montagne-etoilee.jpg` |
+| `chat` | `chat.jpg` | 2208×3924 | `candidats/07-chat-etoiles.jpg` |
+| `cote` | `cote.jpg` | 2208×3924 | `candidats/10-cote-cerisiers.jpg` |
+| `lune` | `lune.jpg` | 2208×4416 | `candidats/11-ville-lunaire.jpg` |
+| `ruelle` | `ruelle.jpg` | 2208×3939 | `candidats/12-rue-sunset.jpg` |
+| `sakura` | `sakura.jpg` | 2208×3924 | `candidats/13-sakura-sunset.jpg` |
+| `gare` | `gare.jpg` | 2208×4416 | `candidats/14-gare-sunset.jpg` |
+| `neon` | `neon.jpg` | 1080×1920 | `candidats/15-chat-neon.jpg` |
 
-- **WebP animé** : 720 px de large, 12 images par seconde, qualité 78, boucle infinie, environ 1,3 à 2,3 Mo.
-- **Vignette fixe** : première image du WebP, 540 px de large, JPEG qualité 80. C'est elle qui s'affiche dans le choix du fond et quand « Réduire les animations » est actif.
-- Les clips Vider.ai portent une marque « Free AI Preview » en bas : elle est recadrée (bas de l'image retiré) avant l'encodage.
-- Les six animations locales (cote, lune, ruelle, sakura, gare, neon) gardent l'image fixe et ajoutent par-dessus des pétales ou des feuilles qui tombent, des étoiles qui scintillent, un voile de nuages qui glisse et des lueurs qui respirent ; l'image ne bouge pas, ce qui garde chaque fichier léger.
-
-## Comment les refaire
-
-1. Prendre l'image de départ dans `candidats/`.
-2. L'envoyer sur un générateur image → vidéo gratuit (Wan 2.2 sur Hugging Face, Vider.ai) avec ce prompt :
-   `Subtle looping motion. <mouvement doux de la scène>. No camera movement, no people, no new objects, keep the scene identical.`
-3. Convertir le MP4 en WebP animé (ezgif.com, outil vidéo → WebP) : 480 px de large, 12 images par seconde, qualité 70, boucle infinie.
-4. Recadrer la marque éventuelle en bas, agrandir à 720 px de large (Lanczos + léger renfort de netteté), enregistrer en WebP qualité 78, puis la vignette fixe (première image, 540 px de large, JPEG qualité 80).
-5. Copier les deux fichiers dans `fonds/` sous le nom de la scène (tableau ci-dessus).
+Chaque image est copiée telle quelle depuis `candidats/` (aucune retouche, aucune compression). Le service worker les garde dans le cache `tako-fonds-3` une fois choisies.

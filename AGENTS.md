@@ -36,7 +36,7 @@ Ce fichier donne à OpenCode les règles opérationnelles pour développer et ma
 
 - **Mobile-first** : cibles de toucher ≥ 44 px (choix segmentés, puces, jours, boutons ronds). Zones de toucher élargies pour les liens et petites flèches.
 - **Modes clair et sombre** : feuille visuelle "Santé / Nuit". Les deux modes se contrôlent sur les tests **visuels** (liste `VISUAL` dans `tests/run-tests.js`) ; les tests de logique tournent en clair seulement, c'est voulu.
-- **Fonds d'écran** : onze illustrations animées en WebP animé (lues par le navigateur, sans WebGL), fond quadrillé, image utilisateur. Les fonds sont dans un cache séparé `tako-fonds` du service worker qui survit aux mises à jour.
+- **Fonds d'écran** : onze illustrations fixes d'origine (`.jpg` dans `fonds/`), fond quadrillé, image utilisateur. Les fonds sont dans un cache séparé `tako-fonds-3` du service worker qui survit aux mises à jour.
 - **Gestes iPhone** : retour depuis le bord gauche (zone 34 px), feuille vers le bas ferme, plein écran, pincement pour zoomer.
 - **Accessibilité** : libellés jamais coupés, pastilles d'icône teintées, sur-titres lisibles, boutons qui s'éclairent au toucher sans s'allumer pendant un défilement.
 - **Ordinateur** : l'interface doit rester utilisable sur grand écran (pas de régression).

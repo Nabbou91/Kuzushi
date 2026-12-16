@@ -1,9 +1,9 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.93.1";
+const VERSION = "2.94.0";
 const CACHE = "kuzushi-" + VERSION;
-/* 2.93.1 : cache des fonds renommé pour que les nouveaux WebP (720 px) remplacent les anciens (480 px) déjà gardés. */
-const FCACHE = "tako-fonds-2";
+/* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
+const FCACHE = "tako-fonds-3";
 const ASSETS = [
   "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "cours.js", "analyse.js", "biblio.js", "edition.js", "quiz.js", "progres.js", "jeu.js", "pdffont.js", "screens.js", "app.js", "native.js", "manifest.webmanifest",
   "fonts/inter-latin-wght-normal.woff2",
