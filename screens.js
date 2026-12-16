@@ -773,7 +773,7 @@ function renderProfil(){
   }
   else if (s === "fond") {
     const bp = bgPrefs();
-    const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="180" height="320"></canvas>`}<b>${esc(n)}</b></button>`;
+    const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="360" height="640"></canvas>`}<b>${esc(n)}</b></button>`;
     view().innerHTML = B + H("Fond d'écran", "Onze illustrations originales, en haute qualité. Ou ta propre image. Le fond s'efface un peu pendant une séance de salle.") + `
       ${document.body.classList.contains("bg-on") ? `<button class="btn block sec" style="margin-bottom:14px" data-act="peek">${I.eye || ""}Contempler le fond</button>` : ""}
       <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
