@@ -1,6 +1,6 @@
 # Fonds animés de Tako
 
-Les onze fonds de Tako (2.93.0) sont des illustrations existantes, style anime, portrait, trouvées sur le web. Cinq ont été animées en boucle par une IA hébergée gratuite (Wan 2.2 sur Hugging Face, Vider.ai), les six autres par une animation locale légère (particules, étoiles, nuages, lueurs), car les services gratuits étaient saturés. Toutes sont livrées en WebP animé.
+Les onze fonds de Tako (2.93.1) sont des illustrations existantes, style anime, portrait, trouvées sur le web. Cinq ont été animées en boucle par une IA hébergée gratuite (Wan 2.2 sur Hugging Face, Vider.ai), les six autres par une animation locale légère (particules, étoiles, nuages, lueurs), car les services gratuits étaient saturés. Toutes sont livrées en WebP animé.
 
 Les images de départ restent sur le disque, dans `outils/fonds/candidats/` (16 Mo, non versionnées) ; seuls les fonds livrés sont dans le dépôt.
 
@@ -20,8 +20,8 @@ Les images de départ restent sur le disque, dans `outils/fonds/candidats/` (16 
 | `gare` | `gare.webp` | `gare.jpg` | `candidats/14-gare-sunset.jpg` | Animation locale légère (feuilles, lueurs) |
 | `neon` | `neon.webp` | `neon.jpg` | `candidats/15-chat-neon.jpg` | Animation locale légère (lueurs néon) |
 
-- **WebP animé** : 480 px de large, 12 images par seconde, qualité 70, boucle infinie, environ 0,5 à 1,2 Mo.
-- **Vignette fixe** : première image du WebP, 360 px de large, JPEG qualité 72. C'est elle qui s'affiche dans le choix du fond et quand « Réduire les animations » est actif.
+- **WebP animé** : 720 px de large, 12 images par seconde, qualité 78, boucle infinie, environ 1,3 à 2,3 Mo.
+- **Vignette fixe** : première image du WebP, 540 px de large, JPEG qualité 80. C'est elle qui s'affiche dans le choix du fond et quand « Réduire les animations » est actif.
 - Les clips Vider.ai portent une marque « Free AI Preview » en bas : elle est recadrée (bas de l'image retiré) avant l'encodage.
 - Les six animations locales (cote, lune, ruelle, sakura, gare, neon) gardent l'image fixe et ajoutent par-dessus des pétales ou des feuilles qui tombent, des étoiles qui scintillent, un voile de nuages qui glisse et des lueurs qui respirent ; l'image ne bouge pas, ce qui garde chaque fichier léger.
 
@@ -31,5 +31,5 @@ Les images de départ restent sur le disque, dans `outils/fonds/candidats/` (16 
 2. L'envoyer sur un générateur image → vidéo gratuit (Wan 2.2 sur Hugging Face, Vider.ai) avec ce prompt :
    `Subtle looping motion. <mouvement doux de la scène>. No camera movement, no people, no new objects, keep the scene identical.`
 3. Convertir le MP4 en WebP animé (ezgif.com, outil vidéo → WebP) : 480 px de large, 12 images par seconde, qualité 70, boucle infinie.
-4. Recadrer la marque éventuelle en bas, puis enregistrer la vignette fixe (première image, 360 px de large, JPEG qualité 72).
+4. Recadrer la marque éventuelle en bas, agrandir à 720 px de large (Lanczos + léger renfort de netteté), enregistrer en WebP qualité 78, puis la vignette fixe (première image, 540 px de large, JPEG qualité 80).
 5. Copier les deux fichiers dans `fonds/` sous le nom de la scène (tableau ci-dessus).

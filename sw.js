@@ -1,7 +1,9 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.93.0";
+const VERSION = "2.93.1";
 const CACHE = "kuzushi-" + VERSION;
+/* 2.93.1 : cache des fonds renommé pour que les nouveaux WebP (720 px) remplacent les anciens (480 px) déjà gardés. */
+const FCACHE = "tako-fonds-2";
 const ASSETS = [
   "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "cours.js", "analyse.js", "biblio.js", "edition.js", "quiz.js", "progres.js", "jeu.js", "pdffont.js", "screens.js", "app.js", "native.js", "manifest.webmanifest",
   "fonts/inter-latin-wght-normal.woff2",
@@ -18,7 +20,7 @@ self.addEventListener("install", e => {
     if (!r.ok) throw new Error(u + " : " + r.status); return c.put(u, r); })))));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("kuzushi-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith("kuzushi-") && k !== CACHE) || (k.startsWith("tako-fonds") && k !== FCACHE)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
 self.addEventListener("fetch", e => {
@@ -34,7 +36,7 @@ self.addEventListener("fetch", e => {
   if (req.mode === "navigate") return;
   /* Les images des fonds ne changent jamais : gardées dans leur propre cache, qui survit aux mises à jour */
   if (url.pathname.includes("/fonds/")) {
-    e.respondWith(caches.open("tako-fonds").then(c => c.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    e.respondWith(caches.open(FCACHE).then(c => c.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
     return;
   }
   e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => {
