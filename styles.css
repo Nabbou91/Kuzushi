@@ -1936,7 +1936,7 @@ body.bg-on .cf-xbox{background:color-mix(in srgb,var(--s1) 45%,var(--solid))}
 .cf-xbox.root::before{background:rgba(255,255,255,.35)}
 .cf-xbox.root .cf-badge{background:rgba(0,0,0,.28);color:#fff}
 .cf-xbox.root .cf-count{color:#fff}
-.cf-xh{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cf-xh{display:flex;flex-direction:column;gap:4px;min-width:0;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .cf-xh .cf-box-top{gap:4px}
 .cf-xt{font-size:14px;line-height:1.22;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .cf-xopts{display:flex;flex-direction:column;gap:3px;padding-top:5px;border-top:1px solid var(--line);min-width:0}
@@ -1960,9 +1960,16 @@ body.bg-on .cf-xbox{background:color-mix(in srgb,var(--s1) 45%,var(--solid))}
 @media (orientation:landscape) and (max-height:520px){.cf-fsbar .cf-fs-t{display:none}.cf-fsfoot{gap:4px;padding-top:6px}.cf-map.full{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 104px)}}
 /* 2.89 : Safari (iOS et macOS) : les grandes listes et cartes deviennent opaques (plus de flou coûteux sur la puce),
    seules les feuilles, la barre d'onglets et la barre de lecture gardent un flou léger. */
-html.sf body.bg-on.bg-light{--s1:rgba(255,255,255,.88)}
-html.sf body.bg-on.bg-dark{--s1:rgba(14,17,26,.86)}
-html.sf body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.note,.alert,.btn.sec,.btn.line,.chip,.pill,.hint-card,.goal.card,.tips,.tabbar){-webkit-backdrop-filter:none;backdrop-filter:none}
+/* 2.92 : sur tous les appareils, un fond animé rend les cartes et listes presque opaques, sans flou coûteux.
+   Les flous restent pour les feuilles et la barre de lecture. */
+body.bg-on.bg-light{--s1:rgba(255,255,255,.88)}
+body.bg-on.bg-dark{--s1:rgba(14,17,26,.86)}
+body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.note,.alert,.btn.sec,.btn.line,.chip,.pill,.hint-card,.goal.card,.tips,.tabbar){-webkit-backdrop-filter:none;backdrop-filter:none}
+/* 2.92 : plein écran du plan : fond calme (aplat du thème), la barre d'onglets et le bouton retour disparaissent. */
+body.jt-full .cf-map.full{background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 10%,transparent) 1px,transparent 0)}
+body.jt-full #aura{visibility:hidden}
+body.jt-full .cf-fsbar,body.jt-full .cf-fsfoot{background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+body.jt-full .cf-steps{background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 html.sf body.bg-on .sheet{-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
 html.sf body.bg-on .runner{-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
 html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}

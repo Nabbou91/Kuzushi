@@ -51,7 +51,7 @@ Chaque piste dit ce que ça change pour l'utilisateur, pourquoi c'est utile et u
 
 ### 2.4 Recherche dans le plan : plus simple
 - **Aujourd'hui** : le plan déplié a une recherche, un zoom, un bouton tout déplier / replier, pas à pas, plein écran, PDF, marques.
-- **Piste** : replier dans un seul bouton « … » les actions rares (zoom, PDF, marques) en mode normal ; ne garder visibles que « Pas à pas », « Tout déplier », « Plein écran ».
+- **Piste** : replier dans un seul bouton « … » les actions rares (**Recentrer**, zoom **− / +**, **PDF**) ; ne garder visibles que « Pas à pas », « Tout déplier », « Plein écran ».
 - **Pourquoi** : la barre du plan est chargée ; moins de boutons = décision plus rapide.
 - **Coût** : petit.
 
@@ -79,7 +79,70 @@ Chaque piste dit ce que ça change pour l'utilisateur, pourquoi c'est utile et u
 - La barre d'onglets et les pieds collants prennent de la place sur petit iPhone. Masquer la barre d'onglets quand on est en plein écran ou dans une fiche-lecteur.
 - **Coût** : petit.
 
-## 4. À éviter (pour ne pas surcharger)
+## 4. Les autres sections
+
+### 4.1 Aujourd'hui — une page, une priorité
+- **Aujourd'hui** : l'accueil empile beaucoup de cartes (installation, jour J, check-in, douleurs, programme, Yagura, calories, repas, rappels, révision, pesée, coach). L'utilisateur peut déjà choisir ses cartes.
+- **Piste** : garder par défaut la séance du jour en grand, puis 2 ou 3 cartes utiles du moment (ex. check-in du matin, calories si objectif poids). Les autres passent derrière « Choisir les cartes » ; les cartes déjà masquées restent masquées.
+- **Piste** : masquer une carte vide ou déjà faite (ex. pesée notée ✓, séance finie) plutôt que de la laisser prendre la place.
+- **Pourquoi** : on ouvre l'app et on voit quoi faire. Moins de défilement avant le bouton « Commencer ».
+- **Coût** : petit à moyen (le choix de cartes existe déjà).
+
+### 4.2 Entraînement — séance en salle : moins de bruit pendant la séance
+- **Aujourd'hui** : dans une séance, l'exercice ouvert montre la saisie, puis la note, la dernière fois, les séries faites, les conseils, l'échange avec l'IA, le bouton sauter. Les autres exercices montrent leur en-tête.
+- **Piste** : pendant la séance, n'afficher que ce qu'on utilise : le numéro, la charge × reps, les pastilles de séries, et le bouton de validation. Replier « Technique et conseils », les notes et « Pourquoi cette charge » derrière un petit chevron déjà présent.
+- **Piste** : le repos et la séance en cours dans une barre compacte en bas (au lieu d'un bloc qui pousse le contenu).
+- **Pourquoi** : le téléphone est posé au sol, on lit entre deux séries. Une carte = une action.
+- **Coût** : moyen.
+
+### 4.3 Entraînement — listes et semaine
+- **Aujourd'hui** : la liste des séances sépare salle, tapis, cardio, mobilité avec plusieurs boutons par section ; « Ma semaine » montre des puces pour chaque séance chaque jour.
+- **Piste** : un seul bouton « + » en haut de l'écran qui demande le type ; garder les actions rares (Partager, Programme par l'IA) dans une feuille.
+- **Piste** : dans « Ma semaine », une ligne par jour, et toucher le jour ouvre les séances. Moins de puces, plus lisible sur petit écran.
+- **Coût** : petit à moyen.
+
+### 4.4 Mon jeu — jeu et techniques
+- **Aujourd'hui** : Mon jeu mélange situations, jeu courant, techniques et plan de cours dans le même onglet.
+- **Piste** : garder le jeu visible, et regrouper les techniques derrière un onglet secondaire (déjà accessible depuis Entraînement).
+- **Piste** : dans le jeu, montrer les 3 situations les plus utiles d'abord (celles qui se répètent en sparring), le reste derrière « Tout voir ».
+- **Coût** : moyen (attention à ne pas casser les raccourcis existants).
+
+### 4.5 École — cours, fiches, révision, quiz
+- **Aujourd'hui** : la page École est un mélange de cours vidéo, révision du jour, quiz, bibliothèque, analyses en cours et techniques.
+- **Piste** : en haut, la « carte du jour » : révision à faire (nombre) ou fiche à reprendre, puis la liste des cours. Le reste (bibliothèque, analyse, import, quiz libre) dans une rangée de raccourcis.
+- **Piste** : dans une fiche, une seule barre d'actions en bas (extraire, marquer, suivant) au lieu d'une série de boutons sous le texte.
+- **Piste** : quiz et révision : une question par écran, avec la barre de progression ; pas d'autre contenu autour.
+- **Pourquoi** : École est la section la plus dense ; on ne sait pas toujours quoi ouvrir.
+- **Coût** : moyen (à faire écran par écran).
+
+### 4.6 Corps — nutrition et poids
+- **Aujourd'hui** : la page Corps ouvre sur le poids, les calories, les filtres de repas, la forme, les mensurations, la semaine, les repas et le calcul, avec deux volets repliables.
+- **Piste** : mettre la pesée du jour et le résultat « À manger / Protéines » en tête, puis replier la courbe, la forme et les mensurations (ouverts au toucher).
+- **Piste** : un seul bloc « Repas du jour » avec ajout rapide ; la semaine et le calcul restent derrière « Le calcul et les réglages ».
+- **Pourquoi** : écran plus court, geste quotidien (se peser, compter) plus rapide.
+- **Coût** : petit à moyen.
+
+### 4.7 Profil et réglages
+- **Aujourd'hui** : le profil derrière la pieuvre mène à beaucoup de sous-écrans et options.
+- **Piste** : une recherche dans les réglages, et des groupes clairs (Données, Affichage, Fonds, App, Claude/GitHub).
+- **Piste** : les réglages rares (sauvegarde complète, réinitialiser, à propos) en bas, avec les actions qui modifient les données séparées des autres.
+- **Coût** : moyen.
+
+### 4.8 Transverse : gestes, feuilles, transitions
+- **Une seule façon de fermer une feuille** : bouton, glisser vers le bas, toucher le fond. Déjà là ; vérifier que ça marche aussi en plein écran et dans le lecteur.
+- **Transitions sobres** : garder le glissement entre écrans et le fondu entre onglets ; ne rien ajouter. Vérifier qu'une animation ne bloque jamais un toucher (durée max ~200 ms pour une feuille).
+- **Chargement perçu** : quand un écran prend plus de 100 ms (École, Progrès, PDF), montrer un petit indicateur plutôt qu'un gel.
+- **Police et texte** : l'écran ne doit pas « sauter » quand une police locale finit de charger. Charger les polices avant le premier rendu ou figer la hauteur des titres.
+
+### 4.9 Quiz et tests athlète : les ranger, pas les jeter
+- **Constat** : le quiz sur les fiches et les tests athlète (tractions, suspension, saut) servent rarement. Ils prennent de la place dans École, sur l'accueil (rappel « Tests athlète ») et dans Progrès, alors qu'on ouvre l'app surtout pour la séance et les fiches.
+- **Piste** : ne plus leur donner de carte ni de bouton en tête. Les mettre dans une seule ligne « Plus » de l'onglet École ou du Profil, avec la révision et les autres outils peu utilisés.
+- **Piste** : sur l'accueil, retirer le rappel « Tests athlète » des rappels par défaut (le garder seulement si la carte Tests est choisie).
+- **Piste** : ne pas supprimer le code ni les données : ceux qui s'en servent retrouvent tout au même endroit. La révision du jour reste visible si elle est vraiment utilisée, sinon elle suit le même chemin.
+- **Pourquoi** : moins de cartes, moins de textes, moins de boutons. L'app fait ce qu'on y vient faire.
+- **Coût** : petit (retirer des blocs et regrouper des liens).
+
+## 5. À éviter (pour ne pas surcharger)
 
 - Pas de nouveau bouton dans les barres déjà pleines : préférer replier les actions rares.
 - Pas de nouvelle animation de transition entre onglets : le changement net est déjà agréable et coûte moins.
@@ -88,8 +151,11 @@ Chaque piste dit ce que ça change pour l'utilisateur, pourquoi c'est utile et u
 
 ## Ordre suggéré
 
-1. 1.4 moins de flous sur les fonds animés (gain immédiat, risque faible).
-2. 1.1 cases dépliées repliées au-delà de 6 actions.
-3. 1.2 et 3.1 plein écran plus simple et fond calme.
-4. 2.2 pause des boucles cachées.
-5. 2.4 barre du plan allégée.
+1. 1.4 moins de flous sur les fonds animés (gain immédiat, risque faible), et 4.8 chargement des polices.
+2. 4.1 Aujourd'hui : une priorité, les cartes vides ou faites se rangent.
+3. 4.2 Entraînement : séance en salle plus sobre pendant l'effort.
+4. 1.1 cases dépliées repliées au-delà de 6 actions.
+5. 1.2 et 3.1 plein écran plus simple et fond calme.
+6. 2.2 pause des boucles cachées, 2.4 barre du plan allégée.
+7. 4.5 École : carte du jour en tête, le reste en raccourcis.
+8. 4.3 et 4.6 : semaine plus simple, page Corps plus courte.

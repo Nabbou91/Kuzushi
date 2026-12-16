@@ -744,7 +744,7 @@ function crfOpen(id, o = {}){
 function crfSnap(){ return {stage:state.crfStage, step:state.crfStep ?? null, link:state.crfLink ? {...state.crfLink} : null, all:!!state.crfAll, full:!!state.jxFull, open:[...(state.crfOpen || [])], zoom:+state.crfZoom || 1, zoomPos:state.crfZoomPos ? {...state.crfZoomPos} : null, search:state.crfSearch || "", scroll:state.crfScroll || 0, scrollY:state.crfScrollY || 0, boxCenter:!!state.crfBoxCenter, center:!!state.crfCenter}; }
 function crfPush(){ state.crfHist ||= []; state.crfHist.push(crfSnap()); if (state.crfHist.length > 30) state.crfHist.shift(); }
 function crfPop(){ const h = state.crfHist || []; if (!h.length) return false; const s = h.pop(); Object.assign(state, {crfStage:s.stage, crfStep:s.step, crfLink:s.link, crfAll:s.all, jxFull:s.full, crfOpen:new Set(s.open), crfZoom:s.zoom, crfZoomPos:s.zoomPos, crfSearch:s.search, crfScroll:s.scroll, crfScrollY:s.scrollY, crfBoxCenter:s.boxCenter, crfCenter:s.center, crfJump:null}); render(); return true; }
-function crfClose(save = true){ const cvid = state.crf; if (cvid && save) crfPosSave(cvid, {stage:state.crfStage || undefined, step:state.crfStep != null ? state.crfStep : null, scroll:state.crfScroll || 0, scrollY:state.crfScrollY || 0}); state.crf = null; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; state.crfStep = null; state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false; render(); }
+function crfClose(save = true){ const cvid = state.crf; if (cvid && save) crfPosSave(cvid, {stage:state.crfStage || undefined, step:state.crfStep != null ? state.crfStep : null, scroll:state.crfScroll || 0, scrollY:state.crfScrollY || 0}); state.crf = null; state.crfMoreOpen = false; state.jxFull = false; state.crfOpen = new Set(); state.crfStage = null; state.crfStep = null; state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false; render(); }
 /* 2.90 : les marques du plan suivent la révision : ratée au quiz ou en révision → « À revoir », maîtrisée → « Faite ». */
 function crfAutoMark(k, st){
   if (!st || typeof fkey !== "function" || typeof VIDEOS === "undefined") return;
@@ -927,11 +927,12 @@ function crfPlanView(v){
   })() : "";
   const mapHint = [LK ? `Pointillés : de « ${esc(LK.a)} » vers « ${esc(LK.b)} ».` : "", lay.extraEdges.length ? "Les pointillés relient une étape déjà placée : touche-en un pour voir son départ et son arrivée." : ""].filter(Boolean).join(" ");
     const zoomRow = `<span class="cf-zoomrow"><button class="btn sm sec" data-act="crf-zoom" data-v="out" aria-label="Dézoomer">−</button><button class="btn sm sec cf-zp" data-act="crf-zoom" data-v="reset" aria-label="Revenir à 100 %">${Math.round(z * 100)} %</button><button class="btn sm sec" data-act="crf-zoom" data-v="in" aria-label="Zoomer">+</button></span>`;
-  const fsBar = full ? `<div class="cf-fsbar"><button class="btn sm sec" data-act="crf-full">${I.back}Quitter</button><b class="cf-fs-t">${esc(v.n || "Plan de cours")}</b><button class="btn sm sec" data-act="crf-center">Recentrer</button><button class="btn sm sec" data-act="crf-print">PDF</button></div>` : "";
+  const fsBar = full ? `<div class="cf-fsbar"><button class="btn sm sec" data-act="crf-full">${I.back}Quitter</button><b class="cf-fs-t">${esc(v.n || "Plan de cours")}</b><button class="btn sm sec cf-fs-more" data-act="crf-more" aria-label="Recentrer, zoom, PDF">…</button></div>` : "";
   const selIx = sel ? (siOf.get(sel.base) || 0) : null;
-  const fsFoot = full ? `<div class="cf-fsfoot">
-    <div class="cf-fsf1">${sel ? `<span><span class="cf-num">${selIx + 1}</span><b>${esc(sel.base)}</b></span><button class="btn sm" data-act="crf-fsdone">Voir les options</button>` : `<span>Touche une étape pour ouvrir ses options.</span>`}</div>
-    <div class="cf-fsf2"><button class="btn sm sec" data-act="crf-fstep" data-v="${selIx != null && selIx > 0 ? selIx - 1 : ""}"${selIx == null || selIx === 0 ? " disabled" : ""}>${I.back}Précédent</button><button class="btn sm sec" data-act="crf-fstep" data-v="${selIx != null && selIx < steps.length - 1 ? selIx + 1 : ""}"${selIx == null || selIx >= steps.length - 1 ? " disabled" : ""}>Suivant${I.chev}</button>${zoomRow}</div>
+  /* 2.92 : en plein écran, le pied ne s'affiche que quand une étape est choisie. */
+  const fsFoot = full && sel ? `<div class="cf-fsfoot">
+    <div class="cf-fsf1"><span><span class="cf-num">${selIx + 1}</span><b>${esc(sel.base)}</b></span><button class="btn sm" data-act="crf-fsdone">Voir les options</button></div>
+    <div class="cf-fsf2"><button class="btn sm sec" data-act="crf-fstep" data-v="${selIx > 0 ? selIx - 1 : ""}"${selIx === 0 ? " disabled" : ""}>${I.back}Précédent</button><button class="btn sm sec" data-act="crf-fstep" data-v="${selIx < steps.length - 1 ? selIx + 1 : ""}"${selIx >= steps.length - 1 ? " disabled" : ""}>Suivant${I.chev}</button>${zoomRow}</div>
   </div>` : "";
   const legendHtml = `<p class="cf-legend"><span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Suite</span>${lay.extraEdges.length ? `<span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg dash" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Lien vers une étape déjà placée</span>` : ""}</p>`;
   const gMarker = `<defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>`;
@@ -940,14 +941,16 @@ function crfPlanView(v){
     /* 2.91 : « Tout déplier » déplie le flowchart lui-même avec de petites cases de la taille du plan.
        Chaque case montre juste le nom de ses actions ; en toucher une ouvre sa fiche. */
     const XW = 164;
-    const xOpts = g => { const its = g.cases.flatMap(cs => cs.items);
-      return its.length ? `<div class="cf-xopts">${its.map(ix => `<button class="cf-xopt" data-act="crf-go" data-v="${ix}" aria-label="Ouvrir la fiche : ${esc(v.ch[ix].n)}">${esc(v.ch[ix].n)}</button>`).join("")}</div>` : ""; };
+    /* 2.92 : une case garde 4 actions au plus ; « + n autres » déplie le reste. */
+    const xOpts = g => { const its = g.cases.flatMap(cs => cs.items); if (!its.length) return "";
+      const XO = state.crfXOpen ||= new Set(), open = XO.has(g.base), many = its.length > 6;
+      return `<div class="cf-xopts">${its.slice(0, many && !open ? 4 : its.length).map(ix => `<button class="cf-xopt" data-act="crf-go" data-v="${ix}" aria-label="Ouvrir la fiche : ${esc(v.ch[ix].n)}">${esc(v.ch[ix].n)}</button>`).join("")}${many ? `<button class="cf-xopt cf-xmore" data-act="crf-xmore" data-k="${esc(g.base)}">${open ? "Réduire" : `+ ${its.length - 4} autres`}</button>` : ""}</div>`; };
     mapBlock = `${fsBar}<div class="cf-steps" id="cf-steps">${steps.map((st, si) => `<button class="cf-chip cf-c${si % 8}" data-act="crf-jump" data-k="${esc(st.g.base)}"><span class="cf-num">${si + 1}</span>${esc(st.g.base)}</button>`).join("")}</div>
     <div class="cf-map cf-allmap${full ? " full" : ""}" id="jt"><div class="cf-map-fit"><div class="cf-map-in" style="width:${XW + 48}px">
       <svg class="cf-allsvg" width="10" height="10" aria-hidden="true">${gMarker}</svg>
       ${steps.map((st, si) => { const g = st.g, isRoot = g.base === fl.root, rev = g.items.filter(i2 => marks[i2] === "rev").length, dn = g.items.filter(i2 => marks[i2] === "done").length;
         return `<section class="cf-xbox cf-c${si % 8}${isRoot ? " root" : ""}" data-k="${esc(g.base)}" data-depth="${st.depth}" data-parent="${esc(st.parent || "")}" id="cf-xb-${si}" style="left:0;top:0;width:${XW}px">
-          <div class="cf-xh"><span class="cf-box-top"><i class="cf-badge"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : (st.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}${rev ? ` · ${rev} à revoir` : ""}${dn ? ` · ${dn} faite${dn > 1 ? "s" : ""}` : ""}</span></span><b class="cf-xt">${esc(g.base)}</b></div>
+          <button class="cf-xh" data-act="crf-pick" data-k="${esc(g.base)}"><span class="cf-box-top"><i class="cf-badge"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : (st.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}${rev ? ` · ${rev} à revoir` : ""}${dn ? ` · ${dn} faite${dn > 1 ? "s" : ""}` : ""}</span></span><b class="cf-xt">${esc(g.base)}</b></button>
           ${xOpts(g)}
         </section>`; }).join("")}
     </div></div></div>
@@ -970,8 +973,8 @@ function crfPlanView(v){
     </div>`;
   view().innerHTML = `<button class="back" data-act="crf-back">${I.back}${(state.crfHist && state.crfHist.length) ? "Retour" : "Mon jeu"}</button>` + H(esc(v.n), `Plan du cours · ${pl(v.ch.length, "fiche")} · ${pl(nR, "réaction")} · ${pl(nN, "enchaînement")}`) + ` 
     <p class="cf-sum">${pl(steps.length, "étape")} reliée${steps.length > 1 ? "s" : ""} par leurs résultats · ${pl(nSit, "situation")} de départ · ${pl(nOpt, "option")}.</p>
-    <div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : all ? "Tout le plan est déplié dans le flowchart" : "Glisse ↔ pour voir les branches, pince pour zoomer"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-all" aria-pressed="${all}">${all ? "Tout replier" : "Tout déplier"}</button><button class="btn sm sec" data-act="crf-full">Plein écran</button><button class="btn sm sec" data-act="crf-center">Recentrer</button>` : ""}</span></div>
-    ${stepIx == null ? `<div class="cf-tools"><input class="input cf-search" id="cf-search" type="search" placeholder="Chercher une étape, une option, une réaction" value="${esc(state.crfSearch || "")}" autocomplete="off">${zoomRow}</div><div id="cf-res" class="cf-res" hidden></div>` : ""}
+    <div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : all ? "Tout le plan est déplié dans le flowchart" : "Glisse ↔ pour voir les branches, pince pour zoomer"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-all" aria-pressed="${all}">${all ? "Tout replier" : "Tout déplier"}</button><button class="btn sm sec" data-act="crf-full">Plein écran</button><button class="btn sm sec" data-act="crf-more" aria-label="Recentrer, zoom, PDF">…</button>` : ""}</span></div>
+    ${stepIx == null ? `<div class="cf-tools"><input class="input cf-search" id="cf-search" type="search" placeholder="Chercher une étape, une option, une réaction" value="${esc(state.crfSearch || "")}" autocomplete="off"></div><div id="cf-res" class="cf-res" hidden></div>` : ""}
     ${mapBlock}
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque étape reliée devient une situation, chaque fiche ton option (les options d'un même départ restent côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
     <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF reprend le flowchart du plan, puis toutes les options, réactions et suites de chaque étape. Il ajoute un sommaire, des signets, des liens cliquables et, à l'annexe, un lien pour revenir au plan. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p>${pdfModes}<p class="small cf-pdfprev" id="cf-pdfprev"></p><button class="btn block sec" data-act="crf-print" data-k="${pdfMode}">Télécharger le PDF</button></section>`;
@@ -998,6 +1001,17 @@ function crfPlanView(v){
   }
   const pv = $("#cf-pdfprev");
   if (pv) requestAnimationFrame(() => { const t = crfPdfPreview(v, pdfMode), e2 = $("#cf-pdfprev"); if (e2 && e2.isConnected) e2.textContent = t; });
+  if (state.crfMoreOpen) crfMoreSheet();
+}
+/* 2.92 : les actions rares du plan (recentrer, zoom, PDF) sont rangées dans un seul menu « … ». */
+function crfMoreSheet(){
+  const z = Math.max(.45, Math.min(2.5, +state.crfZoom || 1));
+  openSheet(`<h2>Plan : plus d'actions</h2><p class="small">Recentrer, zoomer ou emporter le plan en PDF.</p>
+    <div class="list" style="margin-top:12px">
+      <button class="li" data-act="crf-center"><span class="ic" style="--k:var(--c)">${I.search}</span><span><b>Recentrer le plan</b><span>Revenir sur le départ ou l'étape choisie</span></span><span class="chev">${I.chev}</span></button>
+      <button class="li" data-act="crf-print"><span class="ic" style="--k:var(--tapis)">${I.save}</span><span><b>Télécharger le PDF</b><span>Le plan et ses fiches, à garder ou à envoyer</span></span><span class="chev">${I.chev}</span></button>
+    </div>
+    <div class="field" style="margin-top:14px"><label>Zoom</label><div class="cf-zoomrow" style="display:flex;justify-content:center"><button class="btn sec" data-act="crf-zoom" data-v="out" aria-label="Dézoomer">−</button><button class="btn sec cf-zp" data-act="crf-zoom" data-v="reset" aria-label="Revenir à 100 %">${Math.round(z * 100)} %</button><button class="btn sec" data-act="crf-zoom" data-v="in" aria-label="Zoomer">+</button></div></div>`);
 }
 /* Les fiches d'un cours dans ton jeu : les positions en situations, les fiches en options (leur technique), les réactions
    en « s'il… » puis la réponse. `o.chap` limite à un chapitre, `o.rx === false` n'ajoute pas les réactions.
@@ -1529,7 +1543,9 @@ function crfSheet(){
 }
 function crfAct(a, k, v, b){
   if (a === "crf-open") { return crfOpen(k), true; }
-  else if (a === "crf-close") { crfClose(); return true; }
+  else if (a === "crf-close") { state.crfMoreOpen = false; closeSheet(); crfClose(); return true; }
+  else if (a === "crf-more") { state.crfMoreOpen = true; crfMoreSheet(); return true; }
+  else if (a === "crf-xmore") { const XO = state.crfXOpen ||= new Set(); XO.has(k) ? XO.delete(k) : XO.add(k); render(); return true; }
   else if (a === "crf-back") { if (!crfPop()) crfClose(false); return true; }
   else if (a === "crf-go-back") { state.crfFrom = false; go("jeu"); return true; }
   else if (a === "crf-pick") { if ((k || "") !== (state.crfStage || "") || state.crfStep != null) crfPush(); state.crfStage = k || null; state.crfStep = null; state.crfLink = null; if (state.crf) crfPosSave(state.crf, {stage:k || undefined, step:null}); render(); requestAnimationFrame(() => { const b = $("#jt"), zz = +state.crfZoom || 1; if (state.crfAll && k && b) { const tb = crfMapFind(b, k); if (tb) { crfCenterOn(b, tb, zz, !!state.jxFull); if (!state.jxFull) scroller().scrollTop += tb.getBoundingClientRect().top - 132; state.crfScroll = b.scrollLeft; state.crfScrollY = b.scrollTop; } } else if (!state.jxFull) { const d = k ? $("#cf-detail") : $("#jt"); if (d) scroller().scrollTop += d.getBoundingClientRect().top - 64; } }); return true; }
@@ -1583,7 +1599,7 @@ function crfAct(a, k, v, b){
     const rx = document.getElementById("crf-rx")?.checked !== false;
     closeSheet(); const cv = vidOf(state.crf); if (cv) crfToJeu(cv, {chap, rx}); return true;
   }
-  else if (a === "crf-print") { const cv = vidOf(state.crf); if (cv) crfPdfGo(cv, state.crfPdfMode || "full", !!state.crfPdfFull); return true; }
+  else if (a === "crf-print") { state.crfMoreOpen = false; closeSheet(); const cv = vidOf(state.crf); if (cv) crfPdfGo(cv, state.crfPdfMode || "full", !!state.crfPdfFull); return true; }
   return false;
 }
 

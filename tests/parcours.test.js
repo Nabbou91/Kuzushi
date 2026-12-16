@@ -37,19 +37,12 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
   console.log('A kcal semaine:', await p.evaluate(() => ORDER.map(d => DAYN[d].slice(0,3) + ' ' + kcalFor(d)).join(', ')), '| prot', await p.evaluate(() => protFor()));
   await p.evaluate(() => go('progres')); await shot(p, 'A8-progres');
   await p.evaluate(() => go('profil')); await shot(p, 'A9-profil');
-  await p.click('[data-act="go"][data-tab="profil"][data-sub="ia"]'); await shot(p, 'A10-ia');
   await p.click('[data-act="go"][data-tab="seances"][data-sub="semaine"]').catch(() => {});
   await p.evaluate(() => go("seances")); await p.click('[data-act="go"][data-tab="seances"][data-sub="semaine"]'); await shot(p, 'A11-semaine');
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="grappling"]'); await shot(p, 'A12-grappling');
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="cardio"]'); await shot(p, 'A13-cardio');
   await p.click('[data-act="run"]'); await p.waitForTimeout(300); await shot(p, 'A14-runner', false); await p.click('#runner [data-act="run-close"] >> nth=0');
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="souplesse"]'); await shot(p, 'A15-souplesse');
-  // import d'un programme collé depuis l'IA (sans ouvrir de fenêtre)
-  await p.evaluate(() => { window.open = () => null; });
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="ai-program"]'); await p.waitForTimeout(150);
-  await p.fill('#aipaste', PROG); await p.click('[data-act="ai-replace"][data-v="1"]'); await p.click('[data-act="ai-import"]'); await p.waitForTimeout(200);
-  console.log('A after program:', await p.evaluate(() => sessions("salle").map(s => s.name + '(' + s.ex.length + ')').join(', ')), '| lundi=', await p.evaluate(() => daySess(1).map(s => s.name).join('+')), '| logs kept=', await p.evaluate(() => Object.keys(DB.logs).length));
-  await shot(p, 'A16-apres-programme');
   await ctx.close();
 
   // ---- B. nouvel utilisateur

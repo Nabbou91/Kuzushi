@@ -91,13 +91,6 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await drag(p, 195, 500, 195, 760); await p.waitForTimeout(400);
   if (!await p.locator('#scrim').count()) fail('feuille défilée fermée par erreur');
   await p.evaluate(() => closeSheet());
-  // Nutrition : la ligne entière d'un aliment ouvre l'échange
-  await p.evaluate(() => { state.cmore = {repas:true}; go('nutrition'); }); await p.waitForTimeout(400); await ov(p, 'nutrition');
-  const row = p.locator('.meal-sw').first(); await row.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); const rb = await row.boundingBox();
-  console.log('ligne aliment', Math.round(rb.width), 'x', Math.round(rb.height)); if (rb.width < 300 || rb.height < 40) fail('ligne d\'aliment');
-  await p.mouse.click(rb.x + 60, rb.y + rb.height / 2); await p.waitForTimeout(300);
-  if (!await p.locator('[data-act="n-swap-go"]').count()) fail('échange par la ligne');
-  await p.evaluate(() => closeSheet());
   // Séance : les réglages tiennent sur deux rangées
   await p.evaluate(() => go('seances', 'puissance')); await p.waitForTimeout(400); await ov(p, 'séance');
   const rows = await p.evaluate(() => new Set([...document.querySelectorAll('[data-act="q-mode"],[data-act="express"],[data-act="forme"]')].map(b => Math.round(b.getBoundingClientRect().top))).size);

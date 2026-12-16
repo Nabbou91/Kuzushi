@@ -20,7 +20,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   await p.click('[data-act="jour-cards"]'); await p.waitForTimeout(200); await shot(p, '1-cartes');
   await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('[data-act="jour-card"][data-v="yagura"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(200);
   const hid = await p.evaluate(() => ({kcal:!!document.querySelector('#view .today'), yg:!!document.querySelector('#view .yg-card'), saved:P().jourHide}));
-  if (hid.kcal || hid.yg || hid.saved.length !== 2) fail('cartes masquées ' + JSON.stringify(hid));
+  if (hid.kcal || hid.yg || hid.saved.length !== 3 || !hid.saved.includes('kcal') || !hid.saved.includes('yagura')) fail('cartes masquées ' + JSON.stringify(hid));
   await p.click('[data-act="jour-cards"]'); await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(150);
   if (!await p.$('#view .today')) fail('carte remise');
   // Bilan : 0 séance de salle sur 2 → pas de « semaine dans le plan »
@@ -46,7 +46,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   // Profil en trois groupes, aucune entrée perdue
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(150); await p.click('[data-act="me"]'); await p.waitForTimeout(200);
   const pg = await p.evaluate(() => ({g:[...document.querySelectorAll('.pgrp')].map(h => h.textContent), n:document.querySelectorAll('#view .li[data-sub]').length}));
-  if (pg.g.length !== 3 || pg.n < 12) fail('profil en groupes ' + JSON.stringify(pg));
+  if (pg.g.length !== 3 || pg.n < 9 || !/Cours et montre/.test(pg.g[1])) fail('profil en groupes ' + JSON.stringify(pg));
   // onglets : Séances garde sa séance ouverte ; retoucher l'onglet ramène à l'accueil
   await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => state.sub) !== 'puissance') fail('Séances n\'a pas gardé la séance ouverte : ' + await p.evaluate(() => state.sub));

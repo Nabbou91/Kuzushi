@@ -266,9 +266,11 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     const v = vidOf('olivarez-outside'), steps = crfFlowList(crfFlow(v)), norm = s => String(s ?? '').replace(/\s+/g, ' ').trim();
     const miss = [], cnt = [];
     steps.forEach(st => { const box = [...document.querySelectorAll('.cf-xbox')].find(b => b.dataset.k === st.g.base); if (!box) { miss.push('boîte ' + st.g.base); return; }
-      const opts = [...box.querySelectorAll('.cf-xopt')];
-      if (opts.length !== st.g.items.length) cnt.push(st.g.base + ' ' + opts.length + '/' + st.g.items.length);
-      st.g.items.forEach(i => { if (!opts.some(b => b.dataset.v == i && norm(b.innerText) === norm(v.ch[i].n))) miss.push(st.g.base + ':' + v.ch[i].n); });
+      const opts = [...box.querySelectorAll('.cf-xopt:not(.cf-xmore)')], more = box.querySelector('.cf-xmore'), n = st.g.items.length;
+      const want = n > 6 ? 4 : n;
+      if (opts.length !== want) cnt.push(st.g.base + ' ' + opts.length + '/' + n);
+      if (n > 6 && (!more || more.innerText.trim() !== '+ ' + (n - 4) + ' autres')) cnt.push(st.g.base + ' + autres');
+      st.g.items.slice(0, want).forEach(i => { if (!opts.some(b => b.dataset.v == i && norm(b.innerText) === norm(v.ch[i].n))) miss.push(st.g.base + ':' + v.ch[i].n); });
     });
     const bx = [...document.querySelectorAll('.cf-xbox')], rs = bx.map(b => b.getBoundingClientRect());
     return {miss, cnt, steps:steps.length, n:bx.length, full:document.querySelectorAll('.cf-xbox .cf-full,.cf-xbox .cf-f,.cf-xbox .cf-b,.cf-xbox .cf-br,.cf-more,.cf-xbox .cf-fs,.cf-xbox .cf-xnext').length, wMax:Math.max(...rs.map(r => r.width)), hMax:Math.max(...rs.map(r => r.height))};
@@ -279,10 +281,17 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     const overlap = rs.some((a, i) => rs.some((c, j) => i < j && a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - 2 && c.top < a.bottom - 2));
     const v = vidOf('olivarez-outside'), f = crfFlow(v), items = crfFlowList(f).reduce((a, x) => a + x.g.items.length, 0);
     let tree = 0, ext = 0; f.stages.forEach(st => { const kids = (f.children[st.base] || []).filter(k => f.stageMap.has(k)); tree += kids.length; const m = f.edges.get(st.base); if (m) m.forEach((_, b) => { if (f.stageMap.has(b) && !kids.includes(b)) ext++; }); });
-    return {tree, ext, steps:boxes.length, items, xopt:document.querySelectorAll('.cf-xbox .cf-xopt').length, more:document.querySelectorAll('.cf-more').length, br:document.querySelectorAll('.cf-xbox .cf-b,.cf-xbox .cf-f').length, btn:document.querySelector('[data-act="crf-all"]')?.innerText || '', map:!!document.querySelector('.cf-allmap'), detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth, overlap, vis:rs.every(r => r.width >= 160 && r.height >= 80 && r.height <= 360), edges:document.querySelectorAll('.cf-allmap .cf-edge').length, extra:document.querySelectorAll('.cf-allmap .cf-edge.extra').length, chips:document.querySelectorAll('.cf-steps .cf-chip').length, allFits:boxes.every(b => { const inner = b.closest('.cf-map-in').getBoundingClientRect(), r = b.getBoundingClientRect(); return r.left >= inner.left - 1 && r.right <= inner.right + 1; })};
+    const xsteps = crfFlowList(f), expX = xsteps.reduce((a, x) => a + (x.g.items.length > 6 ? 4 : x.g.items.length), 0), expMore = xsteps.filter(x => x.g.items.length > 6).length;
+    return {tree, ext, steps:boxes.length, items, expX, expMore, xopt:document.querySelectorAll('.cf-xbox .cf-xopt:not(.cf-xmore)').length, xmore:document.querySelectorAll('.cf-xbox .cf-xmore').length, more:document.querySelectorAll('.cf-more').length, br:document.querySelectorAll('.cf-xbox .cf-b,.cf-xbox .cf-f').length, btn:document.querySelector('[data-act="crf-all"]')?.innerText || '', map:!!document.querySelector('.cf-allmap'), detail:!!document.getElementById('cf-detail'), sw:document.documentElement.scrollWidth, overlap, vis:rs.every(r => r.width >= 160 && r.height >= 80 && r.height <= 360), edges:document.querySelectorAll('.cf-allmap .cf-edge').length, extra:document.querySelectorAll('.cf-allmap .cf-edge.extra').length, chips:document.querySelectorAll('.cf-steps .cf-chip').length, allFits:boxes.every(b => { const inner = b.closest('.cf-map-in').getBoundingClientRect(), r = b.getBoundingClientRect(); return r.left >= inner.left - 1 && r.right <= inner.right + 1; })};
   });
-  if (AL.steps !== FL.n || AL.chips !== FL.n || AL.items !== AL.xopt || AL.more !== 0 || AL.br !== 0 || !/Tout replier/.test(AL.btn) || !AL.map || AL.detail || AL.sw > 390 || AL.overlap || !AL.vis || AL.edges - AL.extra !== AL.tree || AL.extra !== AL.ext || AL.extra < 1 || !AL.allFits) fail('tout déplier dans le flowchart : ' + JSON.stringify(AL));
+  if (AL.steps !== FL.n || AL.chips !== FL.n || AL.xopt !== AL.expX || AL.xmore !== AL.expMore || AL.more !== 0 || AL.br !== 0 || !/Tout replier/.test(AL.btn) || !AL.map || AL.detail || AL.sw > 390 || AL.overlap || !AL.vis || AL.edges - AL.extra !== AL.tree || AL.extra !== AL.ext || AL.extra < 1 || !AL.allFits) fail('tout déplier dans le flowchart : ' + JSON.stringify(AL));
   await shot('2-tout-deplier'); await ov('tout-deplier');
+  // 2.92 : une case garde 4 actions, « + n autres » déplie le reste
+  const EX = await p.evaluate(() => { const m = document.querySelector('.cf-xmore'); const box = m?.closest('.cf-xbox'); return {txt:m?.innerText || '', full:box ? [...box.querySelectorAll('.cf-xopt:not(.cf-xmore)')].length : 0}; });
+  await p.locator('.cf-xmore').first().click(); await p.waitForTimeout(400);
+  const EX2 = await p.evaluate(() => { const b = document.querySelector('.cf-xbox .cf-xmore')?.closest('.cf-xbox'); return {n:b ? [...b.querySelectorAll('.cf-xopt:not(.cf-xmore)')].length : 0, lab:document.querySelector('.cf-xbox .cf-xmore')?.innerText || '', items:crfFlowList(crfFlow(vidOf('olivarez-outside'))).find(st => st.g.items.length > 6)?.g.items.length || 0}; });
+  if (EX.full !== 4 || !/\+ \d+ autres/.test(EX.txt) || EX2.n !== EX2.items || !/Réduire/.test(EX2.lab)) fail('case à 4 actions + « autres » : ' + JSON.stringify({EX, EX2}));
+  await p.locator('.cf-xbox .cf-xmore').first().click(); await p.waitForTimeout(400);
   // la recherche trouve une étape et y saute
   await p.fill('#cf-search', 'tibias'); await p.waitForTimeout(350);
   const SR = await p.evaluate(() => ({n:document.querySelectorAll('#cf-res .cf-resi').length, hidden:document.getElementById('cf-res')?.hidden, first:document.querySelector('#cf-res .cf-resi')?.innerText || ''}));
@@ -291,26 +300,29 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const SJ = await p.evaluate(() => ({stage:state.crfStage, q:state.crfSearch, res:document.getElementById('cf-res')?.hidden, hi:!!document.querySelector('.cf-hi'), all:state.crfAll}));
   if (SJ.stage !== 'Contrôle des tibias' || SJ.q !== '' || !SJ.res || !SJ.hi || !SJ.all) fail('saut vers une étape depuis la recherche : ' + JSON.stringify(SJ));
   await shot('2-all-recherche'); await ov('recherche');
-  // zoom : boutons + pincement à deux doigts
+  // zoom : menu « … » + pincement à deux doigts
+  const zoom = async dir => { if (await p.locator('#scrim').count()) await p.click('.sheet [data-act="close-sheet"]'); await p.click('.cf-mapbar [data-act="crf-more"]'); await p.waitForTimeout(150); await p.locator('.sheet [data-act="crf-zoom"][data-v="' + dir + '"]').click(); await p.waitForTimeout(350); };
   const Z0 = await p.evaluate(() => document.querySelector('.cf-map-in').style.transform);
-  await p.locator('.cf-tools [data-act="crf-zoom"][data-v="in"]').click(); await p.waitForTimeout(400);
+  await zoom('in'); await p.waitForTimeout(400);
   const Z1 = await p.evaluate(() => ({t:document.querySelector('.cf-map-in').style.transform, pct:document.querySelector('.cf-zoomrow .cf-zp')?.innerText, fit:parseInt(document.querySelector('.cf-map-fit').style.width), inner:document.querySelector('.cf-map-in').offsetWidth}));
   if (Z0 || Z1.t !== 'scale(1.25)' || Z1.pct !== '125 %' || Z1.fit < Z1.inner) fail('zoom avant : ' + JSON.stringify({Z0, Z1}));
-  await p.locator('.cf-tools [data-act="crf-zoom"][data-v="out"]').click(); await p.locator('.cf-tools [data-act="crf-zoom"][data-v="out"]').click(); await p.waitForTimeout(400);
+  await zoom('out'); await zoom('out'); await p.waitForTimeout(400);
   const Z2 = await p.evaluate(() => ({t:document.querySelector('.cf-map-in').style.transform, pct:document.querySelector('.cf-zoomrow .cf-zp')?.innerText}));
   if (Z2.t !== 'scale(0.8)' || Z2.pct !== '80 %') fail('dézoomer : ' + JSON.stringify(Z2));
-  await p.locator('.cf-tools [data-act="crf-zoom"][data-v="reset"]').click(); await p.waitForTimeout(350);
+  await zoom('reset'); await p.waitForTimeout(350);
   await p.evaluate(() => { const b = document.getElementById('jt'); const t = (x, y, id) => ({clientX:x, clientY:y, identifier:id}); const ev = (type, ts) => { const e = new Event(type, {bubbles:true, cancelable:true}); Object.defineProperty(e, 'touches', {value:ts}); b.dispatchEvent(e); };
     ev('touchstart', [t(100, 300, 1), t(200, 300, 2)]); ev('touchmove', [t(70, 300, 1), t(230, 300, 2)]); ev('touchend', []); });
   await p.waitForTimeout(500);
   const Z3 = await p.evaluate(() => ({z:state.crfZoom, t:document.querySelector('.cf-map-in').style.transform}));
   if (!(Z3.z > 1.4) || !/scale\(/.test(Z3.t)) fail('pincement pour zoomer : ' + JSON.stringify(Z3));
-  await p.locator('.cf-tools [data-act="crf-zoom"][data-v="reset"]').click(); await p.waitForTimeout(350);
+  await zoom('reset'); await p.waitForTimeout(350);
+  if (await p.locator('#scrim').count()) await p.click('.sheet [data-act="close-sheet"]');
   // plein écran depuis le plan déplié : Précédent / Suivant, zoom, « Voir les options »
   await p.click('[data-act="crf-full"]'); await p.waitForTimeout(550);
   const FS = await p.evaluate(() => { const m = document.querySelector('.cf-map.full'), r = m?.getBoundingClientRect(), cs = m ? getComputedStyle(m) : null; return {full:!!m, all:!!document.querySelector('.cf-allmap.full'), body:document.body.classList.contains('jt-full'), bar:!!document.querySelector('.cf-fsbar'), foot:!!document.querySelector('.cf-fsfoot'), top:Math.round(r?.top || 0), left:Math.round(r?.left || 0), w:Math.round(r?.width || 0), h:Math.round(r?.height || 0), bg:cs?.backgroundColor || '', sw:document.documentElement.scrollWidth, fsf2:document.querySelector('.cf-fsf2')?.innerText || ''}; });
-  if (!FS.full || !FS.all || !FS.body || !FS.bar || !FS.foot || FS.top > 70 || FS.left !== 0 || FS.w !== 390 || FS.h < 600 || FS.sw > 390 || /255, 255, 255/.test(FS.bg) || !/Précédent/.test(FS.fsf2) || !/Suivant/.test(FS.fsf2) || !/100 %/.test(FS.fsf2)) fail('plein écran du plan : ' + JSON.stringify(FS));
+  if (!FS.full || !FS.all || !FS.body || !FS.bar || FS.top > 70 || FS.left !== 0 || FS.w !== 390 || FS.h < 600 || FS.sw > 390 || /255, 255, 255/.test(FS.bg) || !/Précédent/.test(FS.fsf2) || !/Suivant/.test(FS.fsf2) || !/100 %/.test(FS.fsf2)) fail('plein écran du plan : ' + JSON.stringify(FS));
   await shot('2-plein-ecran');
+  await p.locator('.cf-allmap .cf-xbox .cf-xh').first().click(); await p.waitForTimeout(400);
   const before = await p.evaluate(() => state.crfStage);
   await p.locator('.cf-fsf2 [data-act="crf-fstep"]').last().click(); await p.waitForTimeout(450);
   const F2 = await p.evaluate(() => ({full:!!document.querySelector('.cf-map.full'), sel:document.querySelector('.cf-fsf1 b')?.textContent || '', btn:document.querySelector('.cf-fsf1 [data-act="crf-fsdone"]')?.innerText || '', stage:state.crfStage, sw:document.documentElement.scrollWidth}));

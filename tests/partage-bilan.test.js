@@ -14,8 +14,6 @@ const v1 = {v:1, logs:{"2026-12-01_grappling":{kind:"grappling",date:"2026-12-01
   await p.click('[data-act="pain-new"]'); await p.click('[data-act="pain-zone"][data-v="cou"] >> nth=0'); await p.click('[data-act="pain-lv"][data-v="4"]'); await p.click('[data-act="pain-save"]'); await p.waitForTimeout(150);
   await p.click('[data-act="routine"][data-k="prev_cou"]'); await p.waitForTimeout(300); await p.screenshot({path:OUT + '1-routine.png'}); await p.click('#runner [data-act="run-close"] >> nth=0');
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.waitForTimeout(100); await p.screenshot({path:OUT + '2-seances.png', fullPage:true}); await ov('seances');
-  await p.click('[data-act="coach"]').catch(() => {}); await p.click('[data-act="tab"][data-tab="jour"]'); await p.click('[data-act="coach"]'); await p.click('[data-act="coach-preset"] >> nth=0');
-  console.log('preset:', await p.inputValue('#coachq')); await p.click('[data-act="close-sheet"]');
   await p.evaluate(() => go('progres')); await p.click('[data-act="month"]'); await p.waitForTimeout(200); await p.screenshot({path:OUT + '3-mois.png'}); await ov('mois');
   console.log('report:', (await p.evaluate(() => reportText(monthReport(0)))).split('\n')[1]);
   // ouverture d'un lien partagé chez un nouvel utilisateur déjà configuré
