@@ -8,7 +8,7 @@ const close_ = (a, b) => { a = norm(a); b = norm(b); return !a || !b || a === b 
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function qzPool(scope, id){
   const A = allFiches();
-  return A.filter(z => !z.v.chk).filter(z => scope === "tout" ? true : scope === "cours" ? z.v.id === id : scope === "fav" ? vk(z.k).fav : scope === "retravailler" ? vkStatus(z.k) === "retravailler" : vkStatus(z.k) !== "apprendre");
+  return A.filter(z => !z.v.chk).filter(z => scope === "tout" ? true : scope === "cours" ? z.v.id === id : scope === "fiche" ? z.k === id : scope === "fav" ? vk(z.k).fav : scope === "retravailler" ? vkStatus(z.k) === "retravailler" : vkStatus(z.k) !== "apprendre");
 }
 /* Trois mauvaises réponses : d'abord le même cours, puis les autres ; aucune proche de la bonne ni d'un texte de la fiche elle-même */
 function qzWrong(right, from, own){
@@ -76,7 +76,7 @@ function renderQuiz(){
       <div class="qz-score"><b>${Math.round(sc / Z.items.length * 100)} %</b><span>${sc === Z.items.length ? "Sans faute." : bad.length ? `${bad.length} fiche${bad.length > 1 ? "s" : ""} à revoir : elle${bad.length > 1 ? "s reviennent" : " revient"} demain en révision.` : ""}</span></div>
       ${good.length ? `<section class="sec"><h2>Validées · ${good.length}</h2><div class="list">${good.map(row).join("")}</div></section>` : ""}
       ${bad.length ? `<section class="sec"><h2>À revoir · ${bad.length}</h2><div class="list">${bad.map(row).join("")}</div></section>` : ""}
-      <div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-open" data-k="${esc(Z.id || "")}">Recommencer</button><button class="btn sec" data-act="tab" data-tab="ecole">École</button></div>`;
+      ${Z.scope === "fiche" && Z.items[0] ? `<div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-fiche" data-k="${esc(Z.items[0].vid)}" data-v="${Z.items[0].i}">Encore</button><button class="btn sec" data-act="go" data-tab="ecole" data-sub="fiche:${esc(Z.items[0].vid)}:${Z.items[0].i}">Retour à la fiche</button></div>` : `<div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-open" data-k="${esc(Z.id || "")}">Recommencer</button><button class="btn sec" data-act="tab" data-tab="ecole">École</button></div>`}`;
     return;
   }
   qzStepView(Z, B, "");

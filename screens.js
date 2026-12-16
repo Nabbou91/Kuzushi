@@ -232,6 +232,7 @@ function renderJour(){
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>`}
   ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : blockNote() + backupCard())}
   ${!past && !jh("revision") && typeof revCard === "function" && revCard(true) ? `<section class="sec">${revCard(true)}</section>` : ""}
+  ${!past && typeof allFiches === "function" ? (() => { const A = allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1)[0]; return A ? `<section class="sec"><button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${typeof vThumb === "function" && vThumb(A.v) ? `<img src="${vThumb(A.v)}" alt="" onerror="this.remove()">` : I.play}</span><span><span class="eyebrow">Reprendre</span><b>${esc(A.c.n)}</b><small>${esc(A.v.n)} · fiche ${A.i + 1} sur ${A.v.ch.length}</small></span>${I.chev}</button></section>` : ""; })() : ""}
   ${!past && typeof jRevCard === "function" ? jRevCard("jour") : ""}
   ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
   ${past ? "" : `<p class="small" style="text-align:center;margin-top:18px"><button class="pbtn" data-act="jour-cards">Choisir les cartes de cette page</button></p>`}`;

@@ -541,6 +541,11 @@ function onClick(e){
     case "prog-undo": progUndo(); break;
     case "prog-no": P().prog245 = "no"; persist(); closeSheet(); render(); toast("Yagura ne le proposera plus."); break;
     case "qz-open": qzSheet(k || null); break;
+    case "qz-fiche": { const key = fkey(vidOf(k), +v), W = {scope:"fiche", id:key}; qzVids("fiche", key).then(V => { const Z = qzStart("fiche", key, 3, V); if (!Z) { toast("Pas assez de contenu dans cette fiche pour un exercice."); return; } QZV.el = null; go("ecole", "quiz"); }); break; }
+    case "rev-day": state.revScope = null; if (!(state.qz?.rev && state.qz.day === today() && (state.qz.scope || "tout") === "tout")) state.qz = null; go("ecole", "revision"); break;
+    case "rev-resume": go("ecole", "revision"); break;
+    case "rev-course": state.qz = null; state.revScope = {scope:"cours", id:k}; go("ecole", "revision"); break;
+    case "ec-course": state.ecCourse = v || null; state.ecFocus = true; ecSearchSheet(); break;
     case "g-redo": openSheet(`<h2>Refaire l'analyse ?</h2><p class="small">La vidéo repart sur ton GitHub : Whisper la réécoute et Claude refait les fiches. Elles remplacent celles de ce cours, sauf s'il en a bien plus (la nouvelle version va alors à côté). Tes notes, statuts et révisions suivent. Les corrections faites à la main sur ce cours seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="g-redo-go" data-k="${esc(k)}">Refaire l'analyse</button>`); break;
     case "g-redo-go": gRedo(k); break;
     case "qz-scope": state.qzScope = v; qzSheet(state.qzId); break;
@@ -584,7 +589,7 @@ function onClick(e){
     case "fk-rm-ask": { const fv = vidOf(k); openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">${fv?.ch.length < 2 ? "C'est la dernière fiche du cours : le cours entier sera retiré. " : ""}Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="fk-rm" data-k="${esc(k)}" data-v="${esc(v)}">${I.trash}Supprimer</button>`); break; }
     case "fk-rm": closeSheet(); ficheRemove(k, +v); break;
     case "rv-show": case "rv-grade": revAct(a, v); break;
-    case "rev-again": state.qz = null; go("ecole", "revision"); break;
+    case "rev-again": state.revScope = null; state.qz = null; go("ecole", "revision"); break;
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;
     case "fk-know": vkSet(k, {know:+v}); if (typeof crfAutoMark === "function" && vkStatus(k) === "maitrise") crfAutoMark(k, "done"); render(); break;

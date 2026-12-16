@@ -69,7 +69,8 @@ function renderFiche(id, i){
       <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, KN, `data-k="${esc(k)}"`)}</div>
       <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${mt ? esc(mt) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
       <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, PR, `data-k="${esc(k)}"`)}</div></details>
-      <button class="fk-rev" data-act="go" data-tab="ecole" data-sub="revision"><span>${rev}</span>${I.chev}</button></div></section>
+      <button class="fk-rev" data-act="rev-day"><span>${rev}</span>${I.chev}</button>
+      <button class="btn sm sec block fk-quiz" style="margin-top:10px" data-act="qz-fiche" data-k="${esc(v.id)}" data-v="${i}">Vérifie-toi : 3 questions sur cette fiche</button></div></section>
     <section class="fs fk-notes" id="fk-note"><h2>Ma note</h2><textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea></section>
     ${c.retire?.length ? `<details class="fs fk-ret"><summary>Retiré par la vérification (${c.retire.length})</summary><ul class="fs-l">${c.retire.map(([tx, t, r]) => `<li><s>${esc(tx)}</s>${r ? ` <small>${esc(r)}</small>` : ""}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul></details>` : ""}
     ${fkHist(x)}
@@ -120,6 +121,13 @@ function fkSpy(){
   FK.lis = lis; FK.steps = lis.map(li => +li.dataset.t);
   FK.scroll = document.getElementById("scroller");
   FK.scroll?.addEventListener("scroll", fkSpyNow, {passive:true});
+  /* Glisser la fiche vers la gauche ou la droite passe à la suivante ou à la précédente */
+  const card = document.querySelector(".fk-card");
+  if (card) { let x0 = 0, y0 = 0, on = false;
+    card.addEventListener("touchstart", ev => { if (ev.touches.length !== 1) { on = false; return; } x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; on = true; }, {passive:true});
+    card.addEventListener("touchend", ev => { if (!on) return; on = false; const t = ev.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0, r = vsRoute();
+      if (!r?.v || x0 < 24 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || (FK.sw && Date.now() - FK.sw < 500)) return;
+      const j = r.i + (dx < 0 ? 1 : -1); if (j >= 0 && j < r.v.ch.length) { FK.sw = Date.now(); go("ecole", `fiche:${r.v.id}:${j}`); } }, {passive:true}); }
   fkSpyNow(); fkStepPaint();
 }
 function fkStepPaint(){
@@ -196,6 +204,7 @@ async function vStudySync(){
     if (kind === "file") { VS.vd = el.querySelector("video");
       VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
     else VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v.yt);
+    try { const sr = +localStorage.getItem("kuzushi.vsrate"); if ([1, .5, .75, 1.25, 1.5, 2].includes(sr)) VS.vd.playbackRate = sr; } catch {}
     VS.vd.addEventListener("play", vsUi); VS.vd.addEventListener("pause", vsUi);
     /* Le son sort même iPhone en mode silencieux (lecture vidéo) : réglage du navigateur quand il existe ; l'app iPhone le fait en natif */
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
@@ -363,7 +372,7 @@ function vsAct(a, v){
   else if (a === "vs-restart") vsSeek(VS.full ? 0 : VS.s, true);
   else if (a === "vs-loop") VS.loop = !VS.loop;
   else if (a === "vs-full") { VS.full = !VS.full; if (!VS.full && (vd.currentTime < VS.s || vd.currentTime > VS.e)) vsSeek(VS.s, !vd.paused); }
-  else if (a === "vs-rate") vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1;
+  else if (a === "vs-rate") { const R = [1, .5, .75, 1.25, 1.5, 2], i = R.indexOf(vd.playbackRate); vd.playbackRate = R[(i + 1) % R.length]; try { localStorage.setItem("kuzushi.vsrate", String(vd.playbackRate)); } catch {} }
   else if (a === "vs-cap") capTake();
   else if (a === "vs-mir") VS.mir = !VS.mir;
   else if (a === "vs-fr") { vd.pause(); const [x, y] = vsRange(); try { vd.currentTime = clamp(vd.currentTime + (+v || 1) / 30, x, y); } catch {} vsDraw(); }
@@ -463,9 +472,10 @@ function fkHist(x){
 function vkQuick(){
   if (typeof vSync === "function") vSync();
   const A = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));
-  const fav = A.filter(z => vk(z.k).fav), rec = A.filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1).slice(0, 5);
+  const fav = A.filter(z => vk(z.k).fav), tr = A.filter(z => vkStatus(z.k) === "retravailler"), rec = A.filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1).slice(0, 5);
   const row = ({v, c, i, k}) => { const st = vkStatus(k); return `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${esc(v.n)} · ${VST[st][0]}</span></span><span class="chev">${I.chev}</span></button>`; };
-  return (fav.length ? `<section class="sec"><h2>Favoris</h2><div class="list">${fav.map(row).join("")}</div></section>` : "")
+  return (tr.length ? `<section class="sec"><h2>À retravailler</h2><div class="list">${tr.map(row).join("")}</div></section>` : "")
+    + (fav.length ? `<section class="sec"><h2>Favoris</h2><div class="list">${fav.map(row).join("")}</div></section>` : "")
     + (rec.length ? `<section class="sec"><h2>Étudiées récemment</h2><div class="list">${rec.map(row).join("")}</div></section>` : "");
 }
 
