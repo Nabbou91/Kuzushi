@@ -18,6 +18,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   const txt = () => p.evaluate(() => document.querySelector('#view').innerText);
   await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, COURSE); await p.waitForTimeout(300);
+  await p.click('[data-act="jx-edit"]'); await p.waitForTimeout(300);
 
   const sid = n => p.evaluate(n => P().jeu.s.find(s => s.n === n)?.id, n);
   const at = async id => { await p.evaluate(id => { jGoTo(id); render(); }, id); await p.waitForTimeout(200); };
@@ -64,8 +65,9 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('.jg-c:text("Mon jeu")'); await p.waitForTimeout(200);
   await at('dg');
 
-  // 5. Réviser ton jeu : depuis Mon jeu, une question, ta réponse, je savais → plus due avant 2 jours
+  // 5. Réviser ton jeu : depuis Aujourd'hui, une question, ta réponse, je savais → plus due avant 2 jours
   await at('dg');
+  await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(250);
   if (!await p.locator('.jr-c').count()) fail('carte Réviser ton jeu');
   const due0 = await p.evaluate(() => jRevDue().length);
   await p.click('.jr-c'); await p.waitForTimeout(250);

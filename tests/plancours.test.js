@@ -1,4 +1,4 @@
-// 2.77 : le plan d'un cours dans Mon jeu — la section « Plans de cours », le flowchart dessiné du cours (boîtes,
+// 2.77 : le plan d'un cours dans Mon jeu — la section « Les jeux des vidéos », le flowchart dessiné du cours (boîtes,
 // flèches, embranchements), toucher une boîte, « + » pour placer une fiche, l'export du plan dans le jeu
 // (annulable, sans doublon) et le PDF flowchart créé sur l'appareil.
 const { chromium, devices } = require('playwright');
@@ -25,9 +25,10 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const closePlan = async () => { for (let i = 0; i < 40; i++) { const b = p.locator('#view .back[data-act="crf-back"], #view .back[data-act="crf-close"]'); if (!await b.count() || !await p.locator('#jt, .cf-step').count()) break; await b.first().evaluate(el => el.click()); await p.waitForTimeout(160); } };
   await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, COURSE); await p.waitForTimeout(300);
 
-  // 1. La section « Plans de cours » (sans reprendre la suggestion retirée en 2.74)
+  // 1. La section « Les jeux des vidéos » (sans reprendre la suggestion retirée en 2.74)
   let t = await txt();
-  if (!/Plans de cours/.test(t)) fail('section Plans de cours : ' + t.slice(0, 400));
+  if (!/Les jeux des vidéos/.test(t)) fail('section Les jeux des vidéos : ' + t.slice(0, 400));
+  if (!/Créer mon jeu/.test(t)) fail('bouton Créer mon jeu');
   if (/Dans tes cours/.test(t)) fail('« Dans tes cours » ne doit pas revenir');
   if (!await p.locator('[data-act="crf-open"][data-k="demi-c"]').count()) fail('le cours dans la liste');
   await shot('1-liste'); await ov('liste');
@@ -140,7 +141,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
 
   // 9. Retour : le plan se referme sur la liste
   await closePlan(); await p.waitForTimeout(300);
-  if (await p.locator('#jt').count() || !/Plans de cours/.test(await txt())) fail('refermer le plan');
+  if (await p.locator('#jt').count() || !/Les jeux des vidéos/.test(await txt())) fail('refermer le plan');
 
   // 10. Un ancien cours aux positions descriptives : les situations viennent des « pos », pas des chapitres, et aucune suite chronologique n'est inventée
   const DOR = require('./fixtures/dorian-course.json');

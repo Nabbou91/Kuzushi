@@ -25,8 +25,17 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // 1. L'onglet, et le départ seul
   if (await p.locator('.tabbar button').count() !== 5) fail('cinq onglets');
   await p.click('.tabbar [data-tab="jeu"]'); await p.waitForTimeout(300);
-  const t0 = await txt(); if (!/Mon jeu/.test(t0) || !/Début du combat : on checke/.test(t0) || !/Qu'est-ce que tu fais/.test(t0) || await p.locator('.jc').count()) fail('départ seul : ' + t0.slice(0, 300));
+  // 2.97 : la page Mon jeu ne montre que les jeux des vidéos et le bouton pour créer son jeu
+  const hub = await txt();
+  if (!/Mon jeu/.test(hub) || !/Les jeux des vidéos/.test(hub) || !/Créer mon jeu/.test(hub) || !await p.locator('[data-act="jx-edit"]').count() || await p.locator('.jc').count()) fail('page Mon jeu : ' + hub.slice(0, 300));
+  await p.click('[data-act="jx-edit"]'); await p.waitForTimeout(300);
+  const t0 = await txt(); if (!/Mon jeu/.test(t0) || !/Début du combat : on checke/.test(t0) || !/Qu'est-ce que tu fais/.test(t0) || !await p.locator('[data-act="jx-home"]').count() || await p.locator('.jc').count()) fail('départ seul : ' + t0.slice(0, 300));
   await shot('0-vide'); await ov('vide');
+  // Le retour ramène à la page Mon jeu, et « Créer mon jeu » rouvre l'arbre
+  await p.click('[data-act="jx-home"]'); await p.waitForTimeout(300);
+  if (!/Les jeux des vidéos/.test(await txt())) fail('retour à la page Mon jeu');
+  await p.click('[data-act="jx-edit"]'); await p.waitForTimeout(300);
+  if (!/Début du combat : on checke/.test(await txt())) fail('rouvrir son jeu');
 
   // 2. Je tire la garde → ma garde ; s'il passe en knee cut → sous le côté ; je recompose → ma garde (relié) ; triangle → soumission
   await add('start', 'moi', 'Tirer la garde', 'Ma garde');
@@ -105,14 +114,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (await p.evaluate(() => DB.techs.some(t => t.n === 'Fais une erreur')) !== true) fail('« Je » en trop retiré du nom');
   const eErr = await p.evaluate(() => jeu().e.find(e => e.n === 'fais une erreur').id);
   await at('start'); await p.click(`.jc-ed[data-k="${eErr}"]`); await p.waitForTimeout(250); await p.click('[data-act="jx-del"]'); await p.waitForTimeout(300);
-  if (await p.evaluate(() => DB.techs.length) !== nT || /Pas encore dans ton jeu/.test(await txt())) fail('technique de la branche supprimée');
+  if (await p.evaluate(() => DB.techs.length) !== nT) fail('technique de la branche supprimée');
   await p.click('#toast button'); await p.waitForTimeout(300);
   if (await p.evaluate(() => DB.techs.some(t => t.n === 'Fais une erreur') && jeu().e.some(e => e.n === 'fais une erreur')) !== true) fail('annuler remet la branche et sa technique');
-  // une technique à la main, pas placée : « Ignorer »
-  await p.evaluate(() => { DB.techs.push({id:'main', n:'Kimura de la garde', pos:'Garde fermée', disc:'both', status:'drill', review:true, created:'2026-12-01', updated:'2026-12-01', note:''}); render(); });
-  if (!/Pas encore dans ton jeu[\s\S]*Kimura de la garde/.test(await txt())) fail('technique à placer');
-  await p.click('[data-act="jx-nojeu"][data-k="main"]'); await p.waitForTimeout(250);
-  if (/Pas encore dans ton jeu/.test(await txt()) || !await p.evaluate(() => !!techOf('main'))) fail('ignorer sans supprimer');
 
   // 11. Rechargé : tout est là, et on reprend au même endroit
   const before = await p.evaluate(() => [jeu().e.length, jHere().id]);

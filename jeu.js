@@ -110,7 +110,7 @@ function jGoTo(id, dir){
   if (i >= 0) { path = path.slice(0, i + 1); dir ||= "back"; }
   else if (jOut(cur.id).some(e => e.b === id)) { path = [...path, id]; dir ||= "fwd"; }
   else { path = jPathTo(id); dir ||= "fwd"; }
-  state.jxPath = path; state.jxDir = dir; state.jxView = "sit"; state.jxFull = false; state.crf = null; jeu().at = id; persist();
+  state.jxPath = path; state.jxDir = dir; state.jxView = "sit"; state.jxFull = false; state.crf = null; state.jxEdit = true; jeu().at = id; persist();
 }
 function jCard(e){
   const lv = jLvl(e), b = jS(e.b), bd = jBadge(e);
@@ -204,24 +204,29 @@ function jGameSheet(id){
     <button class="btn block" style="margin-top:14px" data-act="jx-gsave" data-k="${id || ""}">${g ? "Renommer" : "Créer"}</button>
     ${g && Object.keys(jGames()).length > 1 ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-gdel" data-k="${id}">${I.trash}Supprimer ce jeu</button>` : ""}`);
 }
+/* 2.97 : la page Mon jeu ne garde que l'essentiel — les jeux des vidéos (le plan de chaque cours) et un bouton
+   pour créer son propre jeu. L'arbre personnel (situations, options, réactions, vue d'ensemble) s'ouvre à part. */
 function renderJeu(){
   if (jGc()) persist();
-  /* 2.77 : le plan d'un cours (son flowchart) ouvre par-dessus l'arbre, jusqu'au retour */
+  /* 2.77 : le plan d'un cours (son flowchart) ouvre par-dessus, jusqu'au retour */
   if (state.crf) { const cv = vidOf(state.crf); if (cv && (cv.ch || []).length) return crfPlanView(cv); state.crf = null; }
+  const plans = VIDEOS.filter(x => (x.ch || []).length > 1);
+  const planList = plans.length ? `<div class="list">${plans.map(x => `<button class="li" data-act="crf-open" data-k="${esc(x.id)}"><span class="ic" style="--k:var(--c)">${I.tjeu}</span><span><b>${esc(x.n)}</b><span>${pl(x.ch.length, "fiche")} · ${pl(crRxN(x), "réaction")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>` : `<p class="small">Les cours de l'École apparaissent ici avec leur plan.</p>`;
+  if (!state.jxEdit) {
+    view().innerHTML = H("Mon jeu", "Les jeux des vidéos et ton propre jeu.") + `
+      <section class="sec"><h2>Les jeux des vidéos</h2><p class="small">Le plan de chaque cours : les options par position, les réactions et les suites. Touche un cours pour l'ouvrir.</p>${planList}</section>
+      <section class="sec"><h2>Ton jeu</h2><p class="small">Ton propre jeu : depuis le check, tes options, ses réactions et tes réponses.</p><button class="btn block" data-act="jx-edit">${I.tjeu}Créer mon jeu</button></section>`;
+    return;
+  }
   if (state.jxView === "all") requestAnimationFrame(jTreeFocus);
   if (typeof vSync === "function") vSync();
   const j = jeu(), v = state.jxView === "all" ? "all" : "sit", mineN = j.e.filter(e => e.w === "moi").length, imps = j.s.filter(jImp);
-  const free = (DB.techs || []).filter(t => !jPlaced(t.id) && !t.nojeu);
-  const plans = VIDEOS.filter(x => (x.ch || []).length > 1);
-  const nS = j.s.filter(s => !s.x).length;
-  view().innerHTML = H("Mon jeu", j.e.length ? `${pl(nS, "situation")} · ${pl(mineN, "option")} · ${imps.length} sans réponse` : "Ton combat depuis le check : tes options, ses réactions, tes réponses.") + `
+  const nS = j.s.filter(s => !s.x).length, gname = jGames()[P().jeuId].n;
+  view().innerHTML = `<button class="back" data-act="jx-home">${I.back}Mon jeu</button>` + H(esc(gname), j.e.length ? `${pl(nS, "situation")} · ${pl(mineN, "option")} · ${imps.length} sans réponse` : "Ton combat depuis le check : tes options, ses réactions, tes réponses.") + `
     ${jGameBar()}
-    ${jRevCard("jeu")}
     <div class="jv-sw">${seg("jx-view", v, [["sit", "Une situation"], ["all", "Vue d'ensemble"]])}</div>
     ${v === "sit" ? jSitView() : jAllView()}
-    ${v === "sit" && imps.length ? `<section class="sec"><h2>Sans réponse</h2><div class="chips">${imps.slice(0, 8).map(s => `<button class="chip" data-act="jx-go" data-k="${s.id}">${esc(jLbl(s))}</button>`).join("")}</div></section>` : ""}
-    ${plans.length ? `<section class="sec"><h2>Plans de cours</h2><p class="small">Chaque cours relié par situation de départ : les options côte à côte, les réactions et les vraies suites. Touche un plan pour l'ouvrir.</p><div class="list">${plans.map(x => `<button class="li" data-act="crf-open" data-k="${esc(x.id)}"><span class="ic" style="--k:var(--c)">${I.tjeu}</span><span><b>${esc(x.n)}</b><span>${pl(x.ch.length, "fiche")} · ${pl(crRxN(x), "réaction")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div></section>` : ""}
-    ${free.length ? `<section class="sec"><h2>Pas encore dans ton jeu</h2><p class="small">Tes techniques (de l'École ou ajoutées à la main). Place-les : depuis quelle situation ?</p><div class="list">${free.slice(0, 30).map(t => `<div class="jx-fr"><button class="li noic" data-act="jx-place" data-k="${t.id}"><span><b>${esc(t.n)}</b><span>${esc(t.src ? "De l'École" : "Ajoutée à la main")}</span></span><span class="chev">${I.chev}</span></button><button class="linkbtn" data-act="jx-nojeu" data-k="${t.id}">Ignorer</button></div>`).join("")}</div></section>` : ""}`;
+    ${v === "sit" && imps.length ? `<section class="sec"><h2>Sans réponse</h2><div class="chips">${imps.slice(0, 8).map(s => `<button class="chip" data-act="jx-go" data-k="${s.id}">${esc(jLbl(s))}</button>`).join("")}</div></section>` : ""}`;
 }
 
 /* ---------- Les feuilles ---------- */
@@ -279,7 +284,9 @@ function jDrill(id){
 /* ---------- Actions ---------- */
 function jAct(a, k, v, b){
   const j = jeu();
-  if (a === "jx-add") { closeSheet(); setTimeout(() => jEdgeSheet(k, v), 60); }
+  if (a === "jx-edit") { state.jxEdit = true; state.crf = null; state.jxFull = false; render(); $("#scroller")?.scrollTo({top:0}); }
+  else if (a === "jx-home") { state.jxEdit = false; state.jxFull = false; closeSheet(); render(); $("#scroller")?.scrollTo({top:0}); }
+  else if (a === "jx-add") { closeSheet(); setTimeout(() => jEdgeSheet(k, v), 60); }
   else if (a === "jx-e") { const e = jE(k); if (e) jEdgeSheet(e.a, e.w, e.id); }
   else if (a === "jx-s") jSitSheet(k);
   else if (a === "jx-go") { if (!jS(k)) return true; closeSheet(); jGoTo(k); if (state.tab !== "jeu" || state.sub) go("jeu"); else { render(); $("#scroller")?.scrollTo({top:0, behavior:"smooth"}); } }
@@ -790,7 +797,7 @@ function crfOpen(id, o = {}){
   const cv = vidOf(id); if (!cv?.ch?.length) return false;
   const fl = crfFlow(cv), steps = crfFlowList(fl), saved = crfPosRead(id);
   const step = o.step != null ? +o.step : (saved && saved.step != null && steps[saved.step] ? saved.step : null);
-  state.tab = "jeu"; state.sub = null;
+  state.tab = "jeu"; state.sub = null; state.jxEdit = false;
   state.crf = id; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfMode = "full"; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false;
   state.crfStep = step != null && steps[step] ? step : null;
   state.crfStage = o.stage != null ? o.stage : (state.crfStep != null ? steps[state.crfStep].g.base : (saved && fl.stageMap.has(saved.stage) ? saved.stage : undefined));
