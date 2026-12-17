@@ -72,7 +72,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   /* 2.102.2 : l'arbre tient dans la largeur du téléphone et ses cartes ne se chevauchent pas (avant, il s'étalait sur des milliers de pixels). */
   const TL = await p.evaluate(() => { const b = document.querySelector('#jt'), r = [...document.querySelectorAll('.jt-w')].map(e => e.getBoundingClientRect());
     return {sw:b.scrollWidth, cw:b.clientWidth, ov:r.some((a, i) => r.some((c, j) => i < j && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1))}; });
-  if (TL.sw > TL.cw) fail('vue d\'ensemble plus large que le téléphone : ' + JSON.stringify(TL));
+  /* 2.105 : la vue d'ensemble est une grande pieuvre (départ au centre, une tentacule par suite) : on s'y déplace et on zoome ;
+     elle s'ouvre centrée sur la situation où tu es, et ses cartes ne se chevauchent pas. */
+  const CT = await p.evaluate(() => { const b = document.querySelector('#jt'), c = b.querySelector('.jt-w.at') || b.querySelector('.jt-w[data-id="start"]'), r = b.getBoundingClientRect(), q = c.getBoundingClientRect();
+    return Math.abs((q.left + q.right) / 2 - (r.left + r.right) / 2) < 60; });
+  if (!CT) fail('vue d\'ensemble : pas centrée sur où tu en es');
   if (TL.ov) fail('vue d\'ensemble : cartes superposées');
   const rows = await p.$$eval('.jo-r', e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
   const ln = await p.$$eval('.jt-l', e => e.map(x => x.getAttribute('class')));
