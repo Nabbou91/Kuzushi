@@ -28,14 +28,14 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // la fiche : chapitre, détail « vu », source consultable
   await p.evaluate(id => { go("ecole", `fiche:${id}:0`); vkSet(fkey(vidOf(id), 0), {note:'ma note', st:'retravailler'}); render(); }, C.c.id); await p.waitForTimeout(500);
   if (!/vu à l'image/.test(await p.textContent('.vc-d'))) fail('détail vu à l\'image non marqué');
-  await p.click('[data-act="fk-src"]'); await p.waitForSelector('.src-l'); const src = await p.textContent('.src-l');
+  await p.click('details.fk-plus > summary'); await p.click('[data-act="fk-src"]'); await p.waitForSelector('.src-l'); const src = await p.textContent('.src-l');
   if (!/Crochets sous les cuisses/.test(src) || !/Dos rond/.test(src)) fail('source de la fiche'); await p.waitForTimeout(600); await shot({path:OUT + '1-source.png'}); await p.evaluate(() => closeSheet());
   // « Refaire l'analyse » pour un cours tiré d'un fichier
   await p.evaluate(id => go("ecole", "video:" + id), C.c.id); await p.waitForTimeout(300);
   if (await p.locator('[data-act="cl-open"]').count() || !await p.locator('[data-act="g-redo"]').count()) fail('boutons de la page du cours');
   // correction à la main d'une fiche, la note suit
   await p.evaluate(() => { vkSet(fkey(vidOf('olivarez-outside'), 2), {note:'note olivarez'}); go("ecole", "fiche:olivarez-outside:2"); }); await p.waitForTimeout(300);
-  await p.click('[data-sub="edit:olivarez-outside:2"]'); await p.waitForSelector('#ed-n'); await p.waitForTimeout(600); await shot({path:OUT + '3-corriger.png'}); await ov('corriger');
+  await p.click('details.fk-plus > summary'); await p.click('[data-sub="edit:olivarez-outside:2"]'); await p.waitForSelector('#ed-n'); await p.waitForTimeout(600); await shot({path:OUT + '3-corriger.png'}); await ov('corriger');
   await p.fill('#ed-n', 'Penché en avant'); await p.fill('#ed-det', 'pas de temps ici'); await p.click('[data-act="ed-save"]'); await p.waitForTimeout(150);
   if (!/pas de temps/.test(await p.textContent('#ed-err'))) fail('ligne sans temps acceptée');
   const det = await p.inputValue('#ed-det').catch(() => ''); await p.fill('#ed-det', '4:10 Nuque, puis front headlock serré\n4:30 Il se rejette en arrière (vu)');

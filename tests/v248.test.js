@@ -58,10 +58,10 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   if (await p.evaluate(() => state.sub) !== 'puissance') fail('Séances n\'a pas gardé la séance ouverte : ' + await p.evaluate(() => state.sub));
   await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => state.sub) !== null) fail('retoucher l\'onglet ne ramène pas à l\'accueil');
-  await p.click('.tabbar [data-tab="nutrition"]'); await p.evaluate(() => { document.getElementById('scroller').scrollTop = 900; }); await p.waitForTimeout(100);
+  await p.click('.tabbar [data-tab="nutrition"]'); await p.evaluate(() => { document.getElementById('scroller').scrollTop = 600; }); await p.waitForTimeout(100);
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(150); await p.click('.tabbar [data-tab="nutrition"]'); await p.waitForTimeout(250);
   const ny = await p.evaluate(() => document.getElementById('scroller').scrollTop);
-  if (Math.abs(ny - 900) > 30) fail('Nutrition n\'a pas gardé sa position : ' + ny);
+  if (Math.abs(ny - 600) > 30) fail('Nutrition n\'a pas gardé sa position : ' + ny);
   // Yagura : silhouette face et dos, détail et réglages repliés
   await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(300);
   const yg = await p.evaluate(() => ({fig:!!document.querySelector('svg.yg-fig'), zones:document.querySelectorAll('svg.yg-fig [data-m]').length, det:document.querySelectorAll('details.yg-more').length, open:document.querySelectorAll('details.yg-more[open]').length, h:document.getElementById('scroller').scrollHeight}));

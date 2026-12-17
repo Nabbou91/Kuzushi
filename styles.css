@@ -2054,3 +2054,28 @@ html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10p
 .seg.seg2 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15;padding-top:6px;padding-bottom:6px}
 .seg.seg2 button b{font-size:14px}.seg.seg2 button small{font-size:11.5px;font-weight:500;color:var(--ink3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg.seg2 button[aria-pressed="true"] small{color:var(--ink2)}
+
+/* ---------- 2.108 · confort visuel ---------- */
+.vc-cover{display:flex;gap:12px;align-items:flex-start;margin:-4px 0 4px}
+.vc-cover img{width:112px;height:63px;object-fit:cover;border-radius:12px;flex:none;background:var(--s2)}
+.vc-cover p{margin:0;font-size:13px;line-height:1.4;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.vrow .vc-n{width:30px;height:30px;background:color-mix(in srgb,var(--k,var(--ink3)) 15%,transparent);color:var(--k,var(--ink2));font-weight:700}
+.vrow{padding:11px 14px;min-height:62px}.vrow b{font-size:15.5px;line-height:1.3}
+.vloc-yt{display:flex;align-items:center;justify-content:space-between;gap:12px}.vloc-yt>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vprog-go .vprog-t{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.2;text-align:left}
+.vprog-go .vprog-t small{font-size:12.5px;font-weight:500;opacity:.85;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.block.vprog-go:has(.vprog-t){display:flex;align-items:center;gap:10px;line-height:1.2;min-height:58px;padding:8px 18px;white-space:normal}
+.btn.block.vprog-go:has(.vprog-t)>svg{flex:none}
+.fk-plus{margin-top:14px}.fk-plus>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:14px;border:1px solid var(--line2);color:var(--ink2);font:600 14px var(--t);cursor:pointer}
+.fk-plus>summary::-webkit-details-marker{display:none}.fk-plus>summary svg{width:15px;height:15px}.fk-plus[open]>summary{margin-bottom:10px}
+.fk-plus .fk-rm{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:6px}.fk-plus .fk-rm svg{width:14px;height:14px}
+.fk-by{text-align:center;margin-top:14px}
+.k-calc>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;border-radius:16px;background:var(--s1);border:1px solid var(--line);font:650 15px var(--t);cursor:pointer}
+.k-calc>summary::-webkit-details-marker{display:none}.k-calc>summary svg{width:16px;height:16px;color:var(--ink3);transition:transform .2s}
+.k-calc[open]>summary svg{transform:rotate(90deg)}.k-calc[open]>summary{margin-bottom:10px}
+/* barre du bas : libellés un peu plus grands et plus contrastés */
+.tabbar button{color:var(--ink2)}.tabbar button span{font-size:11px;letter-spacing:-.02em}
+.tabbar button[aria-current=page]{color:var(--c-t)}.tabbar button[aria-current=page] span{font-weight:750}
+.pg-empty p{margin:8px 0 0;color:var(--ink2);font-size:14px}.pg-e{margin:10px 0 0}
+.wcard>.wlab:first-child{border-top:0;margin-top:0;padding-top:0}
+.vloc-yt .btn{white-space:nowrap;flex:none}

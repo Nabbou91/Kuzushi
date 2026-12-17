@@ -580,11 +580,11 @@ function renderNutrition(){
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b>${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b>${m.pr}<small> g</small></b></div></div>
     <div class="kpis"><div class="kpi"><span>Glucides</span><b>${m.carb}<small> g</small></b></div><div class="kpi"><span>Lipides</span><b>${m.fat}<small> g</small></b></div></div>
     <p class="small">Calculé sur ton poids, ton objectif et tes séances du jour, puis réajusté chaque semaine selon la tendance de ton poids.</p></div></section>
-  <section class="sec"><h2>Le calcul</h2><div class="card">
+  <details class="sec k-calc"><summary><span>Comment c'est calculé</span>${I.chev}</summary><div class="card">
     ${manual ? `<p style="margin:0">Tu as fixé ${n0(manual)} kcal à la main. Tako ajoute ou retire un peu selon les séances du jour.</p>` : `<div class="kv">${[["Ton corps au repos", n0(bmr()) + " kcal"], ["Ta journée (" + ACTN[p.activity].toLowerCase() + ")", "+" + n0(k.base - bmr()) + " kcal"], ["Tes séances (" + (k.day ? n0(k.day) + " kcal aujourd'hui, lissées" : "repos, part de la semaine") + ")", "+" + n0(k.sport) + " kcal"], ["Ton objectif", (k.goal >= 0 ? "+" : "−") + n0(Math.abs(k.goal)) + " kcal"], ...(k.adj ? [["Ajusté selon ta balance", (k.adj > 0 ? "+" : "−") + n0(Math.abs(k.adj)) + " kcal"]] : []), ["Total", n0(m.k) + " kcal"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
     <p class="small">Corps au repos : formule de Mifflin-St Jeor (poids, taille, âge, sexe). Séances : leur durée et leur intensité. Les jours chargés comptent pour moitié, l'autre moitié est répartie sur la semaine pour lisser.</p>`}
     <p class="small" style="margin-top:8px"><button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Âge, taille et sexe dans Profil</button></p>
-  </div></section>
+  </div></details>
   <section class="sec"><h2>Réglages du calcul</h2><div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div class="field"><label>Objectif</label>${seg("pf-goal", p.goal, Object.entries(GOALS).map(([k, v]) => [k, v.replace("Prise de masse", "Masse").replace("Performance", "Perf")]))}</div>
     ${p.goal === "masse" || p.goal === "seche" ? `<div class="field"><label>Rythme par semaine</label>${seg("pf-rate", num(p.rate) || .5, [[.25,"0,25 kg"],[.5,"0,5 kg"],[.75,"0,75 kg"]])}<p class="small">${p.goal === "masse" ? "0,25 à 0,5 kg par semaine limite la prise de gras." : "Au-delà de 0,75 kg par semaine, tu risques de perdre du muscle et de la force au tapis."}</p></div>` : ""}
@@ -603,7 +603,8 @@ function renderNutrition(){
 }
 /* En tête du poids : la moyenne de la semaine en grand, l'écart avec la semaine passée */
 function corpsWeightHead(st){
-  const v = st.a1 ?? st.last; if (v == null) return "";
+  /* 2.108 : sans moyenne sur 7 jours, la dernière pesée est déjà dans le champ juste en dessous : rien à répéter */
+  const v = st.a1; if (v == null) return "";
   return `<div class="cw"><div><span class="small">${st.a1 != null ? "Moyenne sur 7 jours" : "Dernière pesée"}</span><b class="cw-v">${f1(v)}<small> kg</small></b></div>${st.d != null ? `<div class="cw-d ${Math.abs(st.d) < .05 ? "" : st.d > 0 ? "up" : "dn"}"><b>${st.d >= 0 ? "+" : "−"}${f1(Math.abs(st.d))} kg</b><span>vs semaine passée</span></div>` : ""}</div>`;
 }
 /* La forme sur 4 semaines : le bilan du matin et le sommeil */
@@ -649,17 +650,17 @@ function renderProgres(){
   ${streakCard()}
   <div class="card" style="margin-top:10px"><h3 class="h3">Ta semaine</h3>
     <div class="tiles"><div class="tile"><span>Salle</span><b>${r.gym}<small> / ${r.gymPlan}</small></b></div><div class="tile"><span>Tapis</span><b>${r.mat}<small> / ${r.matPlan}</small></b></div><div class="tile"><span>Cardio</span><b>${r.car}<small> / ${r.carPlan}</small></b></div></div>
-    <div class="tiles"><div class="tile"><span>En hausse</span><b style="color:var(--green-t)">${r.up}</b></div><div class="tile"><span>Stables</span><b>${r.same}</b></div><div class="tile"><span>En baisse</span><b style="color:var(--warn)">${r.down}</b></div></div>
-    <p class="small">Exercices comparés à leur séance précédente, d'après ton max estimé.${r.rpe != null ? ` Intensité moyenne au tapis : ${f1(r.rpe)} sur 10.` : ""}</p>
+    ${r.up + r.same + r.down ? `<div class="tiles"><div class="tile"><span>En hausse</span><b style="color:var(--green-t)">${r.up}</b></div><div class="tile"><span>Stables</span><b>${r.same}</b></div><div class="tile"><span>En baisse</span><b style="color:var(--warn)">${r.down}</b></div></div>
+    <p class="small">Exercices comparés à leur séance précédente, d'après ton max estimé.${r.rpe != null ? ` Intensité moyenne au tapis : ${f1(r.rpe)} sur 10.` : ""}</p>` : `<p class="small">Tes exercices de salle seront comparés à leur séance précédente dès que tu en auras noté deux.</p>`}
     <button class="btn block sm sec" style="margin-top:12px" data-act="month">${I.week}Bilan du mois</button></div>
   ${calCard()}
   ${matCard()}
   ${ex ? `<section class="sec"><h2>Records</h2><div class="card">
     <select class="input" id="progSel" aria-label="Exercice">${sessions("salle").map(s => `<optgroup label="${esc(s.name)}">${s.ex.map(e => `<option value="${e.k}"${e.k === ex.k ? " selected" : ""}>${esc(e.n)}</option>`).join("")}</optgroup>`).join("")}</select>
-    <div class="tiles"><div class="tile"><span>${nl ? "Meilleure série" : ex.t === "carry" ? "Charge max" : "Max estimé"}</span><b>${rec ? (nl ? rec.e : fk(Math.round(rec.e * 2) / 2)) : "–"}<small> ${nl ? repsLabel(ex) : "kg"}</small></b></div><div class="tile"><span>Le</span><b style="font-size:20px">${rec ? esc(fmtDate(rec.date, {day:"numeric", month:"short"})) : "–"}</b></div><div class="tile"><span>Séances</span><b>${hist.length}</b></div></div>
+    ${!hist.length ? `<p class="small pg-e">Note une séance avec cet exercice : ton record et sa courbe apparaîtront ici.</p></div></section>` : ""}${!hist.length ? "" : `<div class="tiles"><div class="tile"><span>${nl ? "Meilleure série" : ex.t === "carry" ? "Charge max" : "Max estimé"}</span><b>${rec ? (nl ? rec.e : fk(Math.round(rec.e * 2) / 2)) : "–"}<small> ${nl ? repsLabel(ex) : "kg"}</small></b></div><div class="tile"><span>Le</span><b style="font-size:20px">${rec ? esc(fmtDate(rec.date, {day:"numeric", month:"short"})) : "–"}</b></div><div class="tile"><span>Séances</span><b>${hist.length}</b></div></div>
     ${hist.length >= 2 ? lineSeries(hist.map(h => [h.date, h.e]), W, "var(--c)") : `<p class="small" style="margin-top:12px">La courbe apparaît après deux séances notées sur cet exercice.</p>`}
     ${hist.length ? `<div class="kv" style="margin-top:12px">${hist.slice(-6).reverse().map(h => `<div><span>${esc(fmtDate(h.date))}</span><b>${nl ? "" : fk(num(h.x.kg)) + " kg × "}${esc(h.x.r)}${h.x.rir != null ? " · réserve " + h.x.rir : ""}</b></div>`).join("")}</div>` : ""}
-    ${nl ? "" : `<p class="small">Le max estimé, c'est ce que tu soulèverais une fois, calculé à partir de ta meilleure série (charge, reps et réserve). Il sert à suivre la tendance, pas à tester.</p>`}</div></section>` : ""}`;
+    ${nl ? "" : `<p class="small">Le max estimé, c'est ce que tu soulèverais une fois, calculé à partir de ta meilleure série (charge, reps et réserve). Il sert à suivre la tendance, pas à tester.</p>`}</div></section>`}` : ""}`;
 }
 
 /* ============================== PROFIL ============================== */
@@ -995,6 +996,8 @@ function loadCard(){
   const ls = loadStats(), W = chartW(), Hh = 130, max = Math.max(1, ...ls.weeks.map(w => w.salle + w.combat + w.cardio)), bw = (W - 20) / 6;
   const bars = ls.weeks.map((w, i) => { let y = Hh - 18, out = ""; [["combat","var(--tapis)"],["salle","var(--salle)"],["cardio","var(--cardio)"]].forEach(([k, c]) => { const h = w[k] / max * (Hh - 30); if (h > 0) { y -= h; out += `<rect class="bar" x="${(10 + i * bw + bw * .18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${c}"/>`; } }); return out + `<text x="${(10 + i * bw + bw / 2).toFixed(1)}" y="${Hh - 3}" text-anchor="middle">${i === 5 ? "cette sem." : esc(fmtDate(w.mon, {day:"numeric", month:"short"}))}</text>`; }).join("");
   const ra = readyAvg();
+  /* 2.108 : rien de noté sur 6 semaines : un message au lieu de cases à zéro et d'un graphique vide */
+  if (!ls.weeks.some(w => w.salle + w.combat + w.cardio) && !ls.acute) return `<div class="card pg-empty"><h3 class="h3">Charge d'entraînement</h3><p>Elle s'affiche dès ta première séance notée : durée × intensité ressentie.</p></div>`;
   return `<div class="card"><h3 class="h3">Charge d'entraînement</h3>
     <div class="tiles"><div class="tile"><span>7 jours</span><b>${n0(ls.acute)}<small> UA</small></b></div><div class="tile"><span>Moy. / sem.</span><b>${ls.chronic ? n0(ls.chronic) : "–"}<small> UA</small></b></div><div class="tile"><span>Ratio</span><b style="color:${ls.zone === "trop" ? "var(--warn)" : ls.zone === "haute" ? "var(--cardio-t)" : "var(--ink)"}">${ls.ratio != null ? f1(ls.ratio) : "–"}</b></div></div>
     <svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Charge des 6 dernières semaines">${bars}</svg>
@@ -1115,8 +1118,8 @@ function matCard(){
   const months = [5,4,3,2,1,0].map(k => { const t = new Date(), a = new Date(t.getFullYear(), t.getMonth() - k, 1), z = new Date(t.getFullYear(), t.getMonth() - k + 1, 0); return [a, matMin(ds(a), ds(z)) / 60]; });
   const mx = Math.max(1, ...months.map(m => m[1]));
   return `<section class="sec"><div class="card"><div class="row" style="flex-wrap:nowrap;gap:12px"><span class="beltbar" style="--k:${b[1]}"></span><div><h3 class="h3">Ceinture ${b[0].toLowerCase()}</h3><p class="small" style="margin:0">${since ? "depuis le " + esc(fmtDate(since, {day:"numeric", month:"long", year:"numeric"})) : "Indique la date d'obtention dans Profil"}</p></div></div>
-    <div class="tiles"><div class="tile"><span>${since ? "Depuis la ceinture" : "Heures de tapis"}</span><b>${f1(h).replace(",0", "")}<small> h</small></b></div><div class="tile"><span>Au total</span><b>${f1(tot).replace(",0", "")}<small> h</small></b></div><div class="tile"><span>Ce mois</span><b>${f1(months[5][1]).replace(",0", "")}<small> h</small></b></div></div>
-    <div class="mbars">${months.map(([a, v]) => `<span><i style="height:${(v / mx * 100).toFixed(0)}%"></i><b>${esc(a.toLocaleDateString("fr-FR", {month:"short"}).replace(".", ""))}</b></span>`).join("")}</div></div></section>`;
+    ${!tot ? `<p class="small pg-e">Tes heures de tapis s'additionnent ici à chaque cours noté.</p></div></section>` : ""}${!tot ? "" : `<div class="tiles"><div class="tile"><span>${since ? "Depuis la ceinture" : "Heures de tapis"}</span><b>${f1(h).replace(",0", "")}<small> h</small></b></div><div class="tile"><span>Au total</span><b>${f1(tot).replace(",0", "")}<small> h</small></b></div><div class="tile"><span>Ce mois</span><b>${f1(months[5][1]).replace(",0", "")}<small> h</small></b></div></div>
+    <div class="mbars">${months.map(([a, v]) => `<span><i style="height:${(v / mx * 100).toFixed(0)}%"></i><b>${esc(a.toLocaleDateString("fr-FR", {month:"short"}).replace(".", ""))}</b></span>`).join("")}</div></div></section>`}`;
 }
 function radar(vals, prev, W){
   const R = Math.min(110, W / 2 - 50), cx = W / 2, cy = R + 24, n = TESTS.length, pt = (i, r) => [cx + Math.sin(i / n * 2 * Math.PI) * r, cy - Math.cos(i / n * 2 * Math.PI) * r];
