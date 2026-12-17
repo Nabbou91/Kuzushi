@@ -71,7 +71,7 @@ const PART2 = {partie:2, total:2, lignes:[L('L6', 40, 'From the backstep, keep h
   if (!/fait avec l'écoute Whisper/.test(await p.textContent('#yt-ok')) || !(await p.locator('#yt-copy').isDisabled())) fail('un cours Whisper n\'est pas remplacé par Gemini');
   // 7. Avec GitHub branché, la vidéo en fichier (Whisper) reste en premier
   await p.evaluate(() => { localStorage.setItem('kuzushi.ghclaude', JSON.stringify({repo:'moi/kuzushi-fiches', token:'github_pat_test'})); closeSheet(); courseAddSheet(); }); await p.waitForTimeout(300);
-  const ORD = await p.evaluate(() => [...document.querySelectorAll('.sheet h3')].map(h => h.textContent));
+  const ORD = await p.evaluate(() => [...document.querySelectorAll('.sheet h3, .sheet summary')].map(h => h.textContent));
   if (!/Whisper/.test(ORD[0] || '') || !ORD.some(t => /Le PC est éteint/.test(t))) fail('ordre avec GitHub : ' + JSON.stringify(ORD));
   console.log(errs.length ? errs.join('\n') : 'youtube-lien OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

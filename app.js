@@ -719,7 +719,7 @@ function onClick(e){
     case "coach-bilan": { const r = weekReview(); openCoach(`Fais le bilan de ma semaine en 6-8 lignes et donne-moi 2-3 ajustements concrets pour la semaine prochaine. Données : salle ${r.gym}/${r.gymPlan}, combat ${r.mat}/${r.matPlan}, cardio ${r.car}/${r.carPlan}, RPE moyen au combat ${r.rpe != null ? f1(r.rpe) : "inconnu"}, exercices en hausse ${r.up}, stables ${r.same}, en baisse ${r.down}. ${weightStats().msg}`); break; }
     case "coach-go": { const q = ($("#coachq")?.value || "").trim(); if (!q) { toast("Écris ta question."); break; } aiSend(promptCoach(q, sheetState.coachExtra || "")); setTimeout(closeSheet, 300); break; }
     case "coach-preset": { const t = $("#coachq"); if (t) { t.value = v; t.focus(); } break; }
-    case "close-sheet": if (typeof state !== "undefined") state.crfMoreOpen = false; closeSheet(); break;
+    case "close-sheet": closeSheet(); break;
     case "jour-cards": jourCardsSheet(); break;
     case "ex-note": exNoteSheet(k); break;
     case "ex-note-save": case "ex-note-del": { const t = a === "ex-note-del" ? "" : ($("#exnote-t")?.value || "").trim().slice(0, 200); DB.exNotes ||= {}; if (t) DB.exNotes[k] = t; else delete DB.exNotes[k]; persist(); closeSheet(); render(); toast(t ? "Note enregistrée." : "Note effacée."); break; }
