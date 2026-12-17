@@ -213,22 +213,13 @@ const BGS = {
   pont:{n:"Vieux pont de pierre", by:"Illustration", img:"fonds/pont.jpg", tone:"dark", top:"#0c1124"},
   feu:{n:"Feu de camp sur la colline", by:"Illustration", img:"fonds/feu.jpg", tone:"dark", top:"#0c0f1e"},
   phare:{n:"Phare sur la falaise", by:"Illustration", img:"fonds/phare.jpg", tone:"dark", top:"#0b1022"},
-  toit:{n:"Toits au crépuscule", by:"Illustration", img:"fonds/toit.jpg", tone:"dark", top:"#1f2740"},
-  cerisiers:{n:"Cerisiers sous le ciel bleu", by:"Illustration", img:"fonds/cerisiers.jpg", tone:"light", top:"#3f6fa8"},
-  fenetre:{n:"Fenêtre sur la ville, lune", by:"Illustration", img:"fonds/fenetre.jpg", tone:"dark", top:"#161a34"},
-  montagne:{n:"Montagnes sous la Voie lactée", by:"Illustration", img:"fonds/montagne.jpg", tone:"dark", top:"#1b2030"},
-  chat:{n:"Chat et étoile filante", by:"Illustration", img:"fonds/chat.jpg", tone:"dark", top:"#141b30"},
-  cote:{n:"Route côtière en fleurs", by:"Illustration", img:"fonds/cote.jpg", tone:"light", top:"#5d9bd6"},
-  lune:{n:"Ville sous la pleine lune", by:"Illustration", img:"fonds/lune.jpg", tone:"dark", top:"#141a2e"},
-  ruelle:{n:"Ruelle au soleil couchant", by:"Illustration", img:"fonds/ruelle.jpg", tone:"dark", top:"#3a2f47"},
-  sakura:{n:"Cerisiers au crépuscule", by:"Illustration", img:"fonds/sakura.jpg", tone:"dark", top:"#3b2a4d"},
-  gare:{n:"Gare au couchant", by:"Illustration", img:"fonds/gare.jpg", tone:"dark", top:"#4a3350"},
-  neon:{n:"Ruelle néon et chat", by:"Illustration", img:"fonds/neon.jpg", tone:"dark", top:"#2a1f4a"},
 };
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
 /* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à l'Ensō par défaut */
-const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:"aucun"}; return p; };
+/* 2.110 : les onze illustrations de 2.94 sont retirées ; celui qui en avait choisi une passe sur un décor proche */
+const BG_OLD = {toit:"village", cerisiers:"fleurs", fenetre:"village", montagne:"ruines", chat:"feu", cote:"phare", lune:"ponton", ruelle:"pont", sakura:"fleurs", gare:"foret", neon:"hameau"};
+const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (BG_OLD[p.id]) { p = {...p, id:BG_OLD[p.id]}; try { localStorage.setItem(BGK, JSON.stringify(p)); } catch {} } if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:"aucun"}; return p; };
 function bgSave(p){ try { localStorage.setItem(BGK, JSON.stringify(p)); return true; } catch { return false; } }
 function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}}; s.layer = (k, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = W * d; o.height = H * d; const x = o.getContext("2d"); x.scale(d, d); fn(x, W, H); s.cache[k] = o; } return s.cache[k]; }; s.spr = (k, w, h, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = Math.ceil(w * d); o.height = Math.ceil(h * d); const x = o.getContext("2d"); x.scale(d, d); fn(x, w, h); s.cache[k] = o; } return s.cache[k]; }; return s; }
 /* Les images, chargées une fois (le service worker les garde ensuite hors ligne) */

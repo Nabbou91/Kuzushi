@@ -14,6 +14,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const ids = await p.evaluate(() => Object.keys(BGS));
   /* un fond d'avant (« abysses », « pieuvre »…) revient à l'Ensō sans erreur */
   const old = await p.evaluate(() => { localStorage.setItem(BGK, JSON.stringify({id:'pieuvre'})); bgMount(); return bgPrefs().id + ' ' + document.body.classList.contains('bg-on'); }); if (old !== 'aucun false') errs.push('ancien fond : ' + old);
+  /* 2.110 : une illustration retirée (« toit », 2.94) passe sur un décor Frieren proche */
+  const moved = await p.evaluate(() => { localStorage.setItem(BGK, JSON.stringify({id:'toit'})); bgMount(); return bgPrefs().id + ' ' + JSON.parse(localStorage.getItem(BGK)).id; }); if (moved !== 'village village') errs.push('fond retiré : ' + moved);
+  if (ids.length !== 9 || ids.includes('toit')) errs.push('fonds : ' + ids.join());
   for (const id of ids) {
     await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.click(`[data-act="bg-set"][data-v="${id}"]`);
     await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(1600); await p.screenshot({path:OUT + '1-' + id + '.png'});
