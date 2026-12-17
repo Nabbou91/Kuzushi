@@ -142,33 +142,38 @@ function jSitView(){
     ${his.map(jCard).join("") || `<p class="jv-s jv-e">Qu'est-ce qu'il peut faire ici ? Prévois-le.</p>`}
     <button class="btn sm block line jv-add" data-act="jx-add" data-k="${id}" data-v="lui">${I.add}Une réaction</button>`}</div>`;
 }
-/* La vue d'ensemble (2.74, refaite en 2.75) : un arbre dessiné, de haut en bas. Une carte par situation ; une action sans arrivée est sa propre carte.
-   Cartes teintées (vert : tes options, orange : ses réactions, foncé : le départ), flèches, + sous chaque carte, branches repliables,
-   plein écran, pincement pour zoomer. Deux branches qui arrivent au même endroit : une seule carte, deux traits. */
-const JW = 176, JH = 98, JGX = 18, JGY = 62;
+/* La vue d'ensemble (2.74, refaite en 2.75, verticale en 2.102.2) : un arbre dessiné, de haut en bas sur le téléphone.
+   Une carte par situation, sous celle qui y mène et décalée d'un cran par niveau ; un rail descend de chaque carte et
+   une flèche à elle va vers chacune de ses suites. Les autres départs s'enchaînent dessous, à leur tour.
+   Cartes teintées (vert : tes options, orange : ses réactions, foncé : le départ), branches repliables, plein écran, pincement pour zoomer. */
+const JW = 176, JH = 98, JIND = 26, JGAP = 34, JPAD = 12;
 function jAllView(){
   const T = jTree(), kids = {}, pos = {}, F = state.jxFold ||= new Set();
   Object.entries(T.home).forEach(([b, eid]) => { if (!eid) return; const e = jE(eid); (kids[e.a] ||= []).push(e); });
   Object.values(kids).forEach(L => L.sort((a, b) => (a.w === "lui") - (b.w === "lui")));
   const under = id => (kids[id] || []).reduce((n, e) => n + 1 + under(e.b), 0);
-  let x = 0, maxD = 0;
-  const place = (id, d) => { maxD = Math.max(maxD, d); const K = F.has(id) ? [] : kids[id] || [];
-    if (!K.length) { pos[id] = {x, d}; x++; return; }
-    K.forEach(e => place(e.b, d + 1)); pos[id] = {x:(pos[K[0].b].x + pos[K[K.length - 1].b].x) / 2, d}; };
-  place(JROOT, 0); jDeps().forEach(d => { if (!pos[d.id]) { x += .35; place(d.id, 0); } });
-  const W = Math.max(1, x) * (JW + JGX) + JGX, Hh = (maxD + 1) * (JH + JGY) + 24;
-  const cx = id => JGX + pos[id].x * (JW + JGX), cy = id => 18 + pos[id].d * (JH + JGY);
-  const lines = jeu().e.filter(e => pos[e.a] && pos[e.b] && !F.has(e.a)).map(e => {
-    const x1 = cx(e.a) + JW / 2, y1 = cy(e.a) + JH, x2 = cx(e.b) + JW / 2, y2 = cy(e.b) - 3, m = (y1 + y2) / 2, home = T.home[e.b] === e.id;
-    const d = y2 > y1 ? `M${x1},${y1} C${x1},${m} ${x2},${m} ${x2},${y2}` : `M${x1},${y1} C${x1},${y1 + 70} ${x2 + JW + 40},${y2 + JH / 2} ${x2 + JW + 3},${y2 + JH / 2}`;
-    return `<path d="${d}" class="jt-l ${e.w}${home ? "" : " ln"}" marker-end="url(#jt-a-${e.w})"/>`; }).join("");
+  let y = JPAD, maxX = 0;
+  const place = (id, d) => {
+    const x = JPAD + d * JIND; pos[id] = {x, y, d}; maxX = Math.max(maxX, x + JW + JPAD); y += JH;
+    const K = F.has(id) ? [] : (kids[id] || []).filter(e => !pos[e.b] && jS(e.b));
+    if (!K.length) return;
+    y += JGAP; K.forEach((e, i) => { place(e.b, d + 1); if (i < K.length - 1) y += 12; }); y += 20;
+  };
+  [JROOT, ...jDeps().map(s => s.id)].forEach((id, i) => { if (pos[id] || !jS(id)) return; if (i) y += 22; place(id, 0); });
+  const W = Math.max(300, maxX), Hh = y + JPAD;
+  const lines = Object.keys(pos).map(id => {
+    const p = pos[id], K = F.has(id) ? [] : (kids[id] || []).filter(e => pos[e.b]); if (!K.length) return "";
+    const rail = p.x + 10, mid = e => pos[e.b].y + JH / 2, last = mid(K[K.length - 1]);
+    return `<path d="M${rail},${p.y + JH} V${last}" class="jt-l rail"/>` + K.map(e => { const q = pos[e.b];
+      return `<path d="M${rail},${mid(e)} H${q.x - 3}" class="jt-l ${e.w}" marker-end="url(#jt-a-${e.w})"/>`; }).join("");
+  }).join("");
   const at = jeu().at;
   const cards = Object.keys(pos).map((id, n) => { const s = jS(id), ein = T.home[id] ? jE(T.home[id]) : null, imp = jImp(s), end = jEnd(s), tag = jTag(s);
     const k = ein?.w === "moi" ? JLC[jLvl(ein)] : ein?.w === "lui" ? "var(--warn)" : "var(--ink)";
     const pill = id === JROOT ? `<i class="jt-p r">Départ</i>` : s.dep ? `<i class="jt-p r">Autre départ</i>` : s.x ? `<i class="jt-p ${ein?.w}">${ein?.w === "lui" ? "S'il" : "Je"}</i>` : `<i class="jt-p s">${esc(tag || "situation")}</i>`;
     const via = ein && !s.x ? `<small>${ein.w === "lui" ? "s'il" : "je"} ${esc(ein.n)}</small>` : "";
     const nm = s.x ? (ein?.w === "lui" ? s.n : jLow(s.n)) : s.n, nk = (kids[id] || []).length, hid = F.has(id) ? under(id) : 0;
-    return `<div class="jt-w${id === at ? " at" : ""}" style="left:${cx(id)}px;top:${cy(id)}px;--i:${Math.min(n, 30)}">
+    return `<div class="jt-w${id === at ? " at" : ""}" style="left:${pos[id].x}px;top:${pos[id].y}px;--i:${Math.min(n, 30)}">
       <button class="jo-r jt-c${s.x ? " x" : " sit"}${ein?.w ? " " + ein.w : ""}${id === JROOT || s.dep ? " root" : ""}${imp ? " q" : ""}${end ? " end" : ""}" style="--k:${k}" data-act="jx-go" data-k="${id}">${pill}${via}<b>${esc(jCap(nm))}</b>${imp ? `<i class="jt-q">? ta réponse</i>` : end ? `<i class="jt-e">fin</i>` : jIn(id).length > 1 ? `<i class="jt-n">${jIn(id).length} chemins</i>` : ""}</button>
       ${end ? "" : `<button class="jt-plus" data-act="jx-tadd" data-k="${id}" aria-label="Ajouter depuis ici">${I.add}</button>`}
       ${nk ? `<button class="jt-f" data-act="jx-fold" data-k="${id}" aria-label="${hid ? "Déplier" : "Replier"}">${hid ? `+${hid} ▸` : "▾"}</button>` : ""}</div>`; }).join("");

@@ -744,7 +744,8 @@ body[data-yg="1"] #aura{display:none}
 
 /* Défilement dans un conteneur : la barre et le chrono restent posés. Ne pas fixer html/body à 100 % avec overflow caché :
    sur iPhone (app installée), ça raccourcit la fenêtre d'une soixantaine de points et laisse une bande unie en bas. */
-#scroller{position:fixed;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+/* 2.102.2 : plus de -webkit-overflow-scrolling:touch ici : sur iPhone, un élément en position:fixed à l'intérieur (plan et arbre en plein écran) se plaçait dans la page et restait hors de l'écran (écran vide). Le défilement reste fluide sur iOS. */
+#scroller{position:fixed;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain}
 
 /* Exercice sauté ou arrêté */
 .skipbtn{display:block;margin:10px auto 0;border:0;background:none;color:var(--ink2);font:600 14px var(--t);text-decoration:underline;text-underline-offset:3px;min-height:40px;cursor:pointer}
@@ -1762,7 +1763,7 @@ div.bc-sec .jr-c{background:var(--s2)}
 .jt.full{position:fixed;inset:calc(env(safe-area-inset-top) + 58px) 0 0 0;height:auto;margin:0;border-radius:0;border:0;z-index:300;background-color:var(--solid)}
 .jt-tb:has(+.jt.full){position:fixed;top:env(safe-area-inset-top);left:0;right:0;z-index:301;margin:0;padding:10px 14px;background:var(--solid);border-bottom:1px solid var(--line)}
 .jt-in{position:relative}.jt-in svg{position:absolute;inset:0;overflow:visible}
-.jt-l{fill:none;stroke-width:2.4;stroke-linecap:round}.jt-l.moi{stroke:var(--tapis)}.jt-l.lui{stroke:var(--warn);stroke-dasharray:7 6}.jt-l.ln{opacity:.55;stroke-width:1.8}
+.jt-l{fill:none;stroke-width:2.4;stroke-linecap:round}.jt-l.moi{stroke:var(--tapis)}.jt-l.lui{stroke:var(--warn);stroke-dasharray:7 6}.jt-l.ln{opacity:.55;stroke-width:1.8}.jt-l.rail{stroke:color-mix(in srgb,var(--ink) 32%,transparent);stroke-width:1.8}
 .jt-ah.moi{fill:var(--tapis)}.jt-ah.lui{fill:var(--warn)}
 .jt-w{position:absolute;width:176px;height:98px;animation:jtIn .35s ease-out both;animation-delay:calc(var(--i) * 18ms)}
 @keyframes jtIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}

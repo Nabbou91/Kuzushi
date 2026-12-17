@@ -69,6 +69,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
 
   // 5. La vue d'ensemble : un arbre dessiné, une carte par situation, un trait par branche
   await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(250);
+  /* 2.102.2 : l'arbre tient dans la largeur du téléphone et ses cartes ne se chevauchent pas (avant, il s'étalait sur des milliers de pixels). */
+  const TL = await p.evaluate(() => { const b = document.querySelector('#jt'), r = [...document.querySelectorAll('.jt-w')].map(e => e.getBoundingClientRect());
+    return {sw:b.scrollWidth, cw:b.clientWidth, ov:r.some((a, i) => r.some((c, j) => i < j && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1))}; });
+  if (TL.sw > TL.cw) fail('vue d\'ensemble plus large que le téléphone : ' + JSON.stringify(TL));
+  if (TL.ov) fail('vue d\'ensemble : cartes superposées');
   const rows = await p.$$eval('.jo-r', e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
   const ln = await p.$$eval('.jt-l', e => e.map(x => x.getAttribute('class')));
   if (rows.length !== 6 || !rows.some(r => /Front headlock subi.*\? ta réponse/.test(r)) || !rows.some(r => /Soumission.*fin/.test(r)) || !ln.some(c => / moi/.test(c)) || !ln.some(c => / lui/.test(c)) || ln.length < 5) fail('arbre : ' + JSON.stringify(rows) + JSON.stringify(ln));
