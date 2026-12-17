@@ -533,6 +533,10 @@ function onClick(e){
     case "fk-at": { const li = b.closest("#fk-steps li"); if (li) fkStepPick([...li.parentElement.children].indexOf(li)); fkAt(k, +v); break; }
     case "fk-go": fkGo(v); break;
     case "fk-step": fkStep(+v); break;
+    case "fk-drill": fkDrill(k, +v || 0); break;
+    case "fk-dgo": fkDrillGo(+v || 0); break;
+    case "fk-dloop": fkDrillLoop(); break;
+    case "fx-go": fxGo(k); break;
     case "c-add": courseAddSheet(); break;
     case "c-paste": coursePasteSheet(); break;
     case "c-paste-go": coursePasteGo(); break;

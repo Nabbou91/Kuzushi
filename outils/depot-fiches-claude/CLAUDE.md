@@ -36,6 +36,10 @@ Ces trois fichiers servent à **comprendre et à nommer juste**, jamais à ajout
 - **Une autre fiche se nomme par son titre exact.** Dans `next` ou `react`, quand la suite ou ta réponse est une autre fiche du cours, recopie son titre exact, tel qu'il est écrit dans `n`. Si ce n'est pas une autre fiche, décris l'action en mots ; n'invente pas de titre.
 - `next` sert seulement pour une vraie suite : ce que tu fais après cette fiche, ou une autre fiche qui continue la même séquence. `react` sert pour une réaction de l'adversaire : une ligne par réaction, sous la forme « S'il <ce que fait l'adversaire> : <ce que tu fais> » (ex. « S'il recule la hanche : passe au triangle ») ; si l'instructeur ne donne pas ta réponse, « S'il <ce qu'il fait> » seul. Ne relie jamais deux fiches seulement parce qu'elles se suivent dans la vidéo, et ne mets jamais de lien vers une fiche qui vient avant dans la vidéo.
 - **Une fiche = une action concrète**, pas une explication : n'écris pas de fiche ni d'option « Pourquoi… », « Objectif… », « Principe… », « À retenir ». Mets ces explications dans `idee`, `pourquoi` ou `instr` de l'action concernée.
+- **Un lien se prouve comme une étape.** Une ligne `next` « Suite : … » ou une ligne `react` cite (`ids` et `cite`) la phrase où l'instructeur dit cette suite ou cette réaction. Si personne ne la dit, tu ne l'écris pas : deux fiches qui se suivent dans la vidéo ne sont pas reliées pour autant.
+- **Les bases d'une position ne sont pas une option.** Une fiche qui enseigne les bases d'une position plutôt qu'une action (posture, distance, prises de base) reçoit `"type":"base"` : Tako la montre dans « Les bases de cette étape », pas comme une option à choisir.
+- **Une technique, une fiche.** Une même technique enseignée deux fois fait une seule fiche ; la variante (« s'il libère un pied ») va dans une ligne `etape` ou `react` de cette fiche.
+- **Le titre dit l'action.** En quelques mots (« Knee cut sur la jambe du dessous »), jamais une phrase de situation (« Tu tiens sa tête… », « Quand il… ») : la situation va dans `pos`. `verifie.js` refuse un titre qui commence par « Tu », « Quand » ou « Lorsque », ou de plus de 60 caractères.
 - **Les noms de techniques et de positions ne se traduisent pas.** Ils s'écrivent comme les grapplers les disent en France, le plus souvent en anglais : « headquarters », jamais « quartier général » ; « weave », jamais « tissage » ; « reverse body lock », « leg pin », « smash pass », « knee cut », « leg drag », « toreando ». Suis la colonne « Écrire » de `lexique.md`. Un terme absent du lexique qui sonne comme un nom de technique reste en anglais. Pour une action traduite, garde le terme anglais entre parenthèses : « enjamber (step over) ».
 - Dans une ancienne demande, la traduction `fr` de Gemini peut avoir traduit un nom propre : fie-toi au texte d'origine `dit` pour le nom de la technique.
 - Les raisons comptent : quand l'instructeur explique **pourquoi** un détail marche ou à quoi il sert, garde-le dans une ligne `pourquoi`. C'est ce qui fait comprendre la technique au lieu de l'apprendre par cœur.
@@ -47,7 +51,7 @@ Ces trois fichiers servent à **comprendre et à nommer juste**, jamais à ajout
 ```json
 {"n":"titre du cours","a":"instructeur","lang":"langue parlée par l'instructeur","disc":"no-gi","d":"ce que le cours apprend, en une ou deux phrases",
  "termes":[{"terme":"knee cut","fr":"passage en coupe du genou"}],
- "ch":[{"t":125,"n":"nom de la fiche","chap":"chapitre","l":[
+ "ch":[{"t":125,"n":"nom de la fiche","chap":"chapitre","type":"base (seulement pour les bases d'une position ; sinon, pas de type)","l":[
    {"r":"idee","texte":"objectif, en une phrase","ids":"L12","cite":"mots exacts de L12"},
    {"r":"pos","texte":"position de départ","ids":"L12"},
    {"r":"etape","texte":"une étape ou un détail","ids":"L13 L14","cite":"mots exacts de L13 ou L14"},
@@ -65,4 +69,5 @@ Rubriques (`r`) : `etape` (étapes et détails), `idee` (objectif, une par fiche
 3. **Relis-toi ligne par ligne** contre les phrases citées : le sens est-il exactement celui de l'instructeur ? le bon côté ? rien d'ajouté ? aucun nom de technique traduit ? Corrige ou retire. Vérifie aussi que les fiches s'enchaînent et qu'aucune ne se contredit.
 4. **Dernière relecture, fiche par fiche** (`comprendre.md`, « La relecture finale ») : chaque côté, chaque rôle et chaque négation est-il celui de la phrase citée ?
 5. Lance `node verifie.js <id>` et corrige chaque problème signalé, jusqu'à « OK ».
+   Un relecteur (`relecture.md`) repasse ensuite derrière toi : écris pour qu'il n'ait rien à corriger.
 6. Ne modifie aucun autre fichier.

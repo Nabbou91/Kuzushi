@@ -1792,6 +1792,7 @@ body.jt-full .tabbar,body.jt-full .navback{display:none}
 
 /* ---------- 2.82 · le plan d'un cours lisible sur téléphone : situations et options en liste verticale ---------- */
 .cf-sum{margin:4px 2px 12px;font-size:13px;line-height:1.4;color:var(--ink3)}
+.cf-sum summary{cursor:pointer;color:var(--ink2);font-weight:600;min-height:32px;display:flex;align-items:center}
 .cf-mapbar{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:10px 2px 6px}
 .cf-mapbar>span{flex:none;min-width:0;font-size:12px;font-weight:600;color:var(--ink3)}
 .cf-map{position:relative;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:18px;background:var(--s1);background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 9%,transparent) 1px,transparent 0);background-size:18px 18px;box-shadow:var(--sh);touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -1987,3 +1988,49 @@ html.sf .cf-allmap .cf-xbox.root{box-shadow:0 0 0 2px color-mix(in srgb,var(--c)
 .cf-adv>summary small{font-weight:500;color:var(--ink3)}
 .pgrp-adv{margin-top:22px}
 .pgrp-adv>summary{font:600 13px var(--t);color:var(--ink3);margin:0 4px 8px;cursor:pointer;list-style-position:inside;padding:6px 0}
+/* 2.99 : un autre départ du plan (une étape que le cours ne relie à rien) : bordure en tirets, pas de flèche inventée */
+.cf-box.alt,.cf-xbox.alt{border:2px dashed color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 9%,var(--solid))}
+.cf-box.alt .cf-badge,.cf-xbox.alt .cf-badge{background:color-mix(in srgb,var(--c) 22%,transparent)}
+
+/* 2.99 : autour d'une étape du plan : d'où tu arrives, où tu sors, les bases */
+.cf-ctx{display:grid;gap:6px;margin:4px 0 10px}
+.cf-ctx p{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-size:13px}
+.cf-ctx span{color:var(--ink2);font-weight:600;margin-right:2px}
+.cf-ctx em{font-style:normal;color:var(--ink2)}
+.cf-bases{margin:6px 0 12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--ink2) 10%,var(--solid));border:1px solid var(--line)}
+.cf-bases h3{margin:0 0 6px;font-size:13px;color:var(--ink2);text-transform:none}
+.cf-base{display:block;width:100%;text-align:left;padding:8px 0;min-height:44px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit}
+.cf-base:first-of-type{border-top:0}
+.cf-base small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px}
+
+/* 2.99 : la fiche : son fil dans le combat, ses réactions en cartes (lui en orange, toi en vert), le drill */
+.fk-path{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px;font-size:13px;line-height:1.3}
+.fk-pstep{border:0;background:color-mix(in srgb,var(--tapis) 14%,var(--s1));color:var(--ink);font:600 13px var(--t);padding:6px 10px;border-radius:999px;min-height:32px}
+.fk-pstep.nx{background:color-mix(in srgb,var(--tapis) 24%,var(--s1))}
+.fk-psep{color:var(--ink3)}
+.fk-pk{color:var(--ink2);font-weight:600}
+#view .fs{scroll-margin-top:var(--fk-sm,120px)}
+.fk-rxs{display:grid;gap:10px}
+.fk-rx{border-radius:14px;background:var(--s1);border:1px solid var(--line);overflow:hidden}
+.fk-rx p{margin:0;padding:9px 12px;font-size:15px;line-height:1.4}
+.fk-rx-l{border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent)}
+.fk-rx-m{border-left:4px solid var(--tapis);background:color-mix(in srgb,var(--tapis) 9%,transparent)}
+.fk-rx-l b{color:var(--warn)}.fk-rx-m b{color:var(--tapis)}
+.fk-rx.raw p{border-left:4px solid var(--line2)}
+.fk-rx-go{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:8px 12px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 13.5px var(--t);text-align:left}
+.fk-rx-go svg{width:16px;height:16px;flex:none;color:var(--tapis)}
+.fk-drillb{margin-top:10px}
+.fk-drill{display:flex;flex-direction:column;gap:14px;min-height:56vh}
+.fk-drill .eyebrow{margin:0}
+.fk-dn{font:800 34px/1 var(--t);color:var(--tapis)}
+.fk-dn small{font-size:16px;font-weight:600;color:var(--ink2)}
+.fk-dt{margin:0;font:600 22px/1.35 var(--t);color:var(--ink);flex:1}
+.fk-dots{display:flex;gap:6px;flex-wrap:wrap}
+.fk-dots span{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+.fk-dots span.on{background:var(--tapis);width:20px;border-radius:4px}
+.fk-dhint{margin:0;text-align:center}
+
+/* 2.99 : « C'est faux » : un appui long sur une ligne de fiche */
+#view [data-fx]{-webkit-touch-callout:none}
+.fx-q{margin:8px 0;padding:10px 12px;border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--s1));border-radius:10px;font:600 15px/1.4 var(--t)}
+.fk-fxhint{margin:6px 2px 0}

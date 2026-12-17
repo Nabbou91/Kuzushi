@@ -20,7 +20,7 @@ function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; o = lexDeep(o);
   const roles = typeof o.roles === "string" ? o.roles : o.roles && typeof o.roles === "object" ? [o.roles.attaquant && "attaquant : " + o.roles.attaquant, o.roles.partenaire && "partenaire : " + o.roles.partenaire].filter(Boolean).join(", ") : "";
   /* Tolère aussi des fiches à rubriques (det, grip…) */
   const it_ = x => typeof x === "string" ? {texte:x, ids:[]} : {texte:x?.texte, ids:ids(x?.ids)};
-  return {...o, roles, ch:o.ch.map(f => { const g = {t:f.t, n:f.n, chap:f.chap, det:gArr(f.det).map(d => ({...it_(d), source:d?.source === "vu" ? "vu" : "dit", ...(d?.source === "vu" ? {seconde:d.seconde ?? d.s} : {})}))};
+  return {...o, roles, ch:o.ch.map(f => { const g = {t:f.t, n:f.n, chap:f.chap, ...(f.type === "base" ? {type:"base"} : {}), det:gArr(f.det).map(d => ({...it_(d), source:d?.source === "vu" ? "vu" : "dit", ...(d?.source === "vu" ? {seconde:d.seconde ?? d.s} : {})}))};
     GLS.forEach(r => { if (Array.isArray(f[r])) g[r] = f[r].map(it_); }); GL1.forEach(r => { if (f[r]) g[r] = it_(f[r]); });
     gArr(f.l || f.lignes).forEach(x => { const r = String(x?.r || "etape"), it = {texte:x?.texte, ids:ids(x?.ids), ...(x?.cite ? {cite:String(x.cite)} : {})};
       if (r === "vu") g.det.push({...it, source:"vu", seconde:x.s ?? x.seconde}); else if (r === "etape" || !GRUB.includes(r)) g.det.push({...it, source:"dit"});
@@ -103,7 +103,7 @@ function gAssemble(J){
       /* 2.56 : une ligne retenue par une seule des deux extractions reste (elle cite des phrases dites et en reprend les mots) :
          la jeter faisait perdre des consignes justes */
       det.push([tx, c.s]); }); /* phrase « non recoupée » (pas de seconde écoute comparable) : gardée, la ligne Fiabilité le dit */
-    const g = {t:Number.isFinite(+f.t) ? Math.max(0, Math.round(+f.t)) : 0, n:String(f.n || "").trim().slice(0, 80) || "Fiche", ...(f.chap ? {chap:String(f.chap).slice(0, 60)} : {})};
+    const g = {t:Number.isFinite(+f.t) ? Math.max(0, Math.round(+f.t)) : 0, n:String(f.n || "").trim().slice(0, 80) || "Fiche", ...(f.chap ? {chap:String(f.chap).slice(0, 60)} : {}), ...(f.type === "base" ? {type:"base"} : {})};
     GLS.forEach(fl => { const A = gArr(f[fl]).filter(it => { const tx = String(it?.texte || "").trim(); if (!tx) return false; if (gCite(it, T)) return true; retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); return false; }).map(it => String(it.texte).trim());
       if (A.length) g[fl] = A; });
     GL1.forEach(fl => { const it = f[fl], tx = String(it?.texte || "").trim(); if (!tx) return; if (gCite(it, T)) g[fl] = tx; else retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); });
@@ -464,6 +464,10 @@ exact dans cette ligne « react ». N'utilise pas « next » pour une réaction 
 - Ne relie jamais deux fiches seulement parce qu'elles viennent l'une après l'autre dans la vidéo.
 - Le plan relie les étapes par leurs résultats : quand une fiche fait changer de position (par exemple, depuis « Garde assise adverse », tu mets l'adversaire sur le dos), écris dans « next » une ligne qui commence par « Suite : <position d'arrivée> » en recopiant exactement un nom de la liste fermée (exemple : « Suite : Adversaire sur le dos »). Tako ne devine aucun lien : seuls « Suite : … » et le titre exact d'une autre fiche relient les cases. N'écris « Suite : » que si l'instructeur montre vraiment ce changement de position.
 - Une fiche est une action ou une technique concrète que tu peux choisir. N'en fais pas une fiche ni une option pour une explication (« Pourquoi… », « Objectif… », « Principe… », « À retenir ») : mets cette explication dans « idee », « pourquoi » ou « instr » de l'action concernée.
+- 2.99 : un lien se prouve comme une étape. Une ligne « Suite : … » ou « react » cite la phrase où l'instructeur dit cette suite ou cette réaction ; si personne ne la dit, tu ne l'écris pas.
+- 2.99 : une fiche qui enseigne les bases d'une position plutôt qu'une action (posture, distance, prises de base) reçoit "type":"base" : Tako la montre dans « Les bases de cette étape », pas comme une option.
+- 2.99 : une même technique enseignée deux fois fait une seule fiche ; la variante (« s'il libère un pied ») va dans une ligne « etape » ou « react » de cette fiche.
+- 2.99 : le titre d'une fiche dit l'action en quelques mots (« Knee cut sur la jambe du dessous »), jamais une phrase de situation (« Tu tiens sa tête… », « Quand il… ») : la situation va dans « pos ».
 
 === CE QUI EST VU À L'IMAGE (notes visuelles) ===
 Quand des notes visuelles sont fournies plus bas, tu peux ajouter une ligne "vu" pour un détail utile montré à l'image : reprends
@@ -489,7 +493,7 @@ enseigne doit avoir au moins une fiche qui cite ses phrases.
 === LE FORMAT EXACT ===
 {"n":"titre du cours","a":"instructeur","lang":"langue parlée","disc":"no-gi","d":"ce que le cours apprend, en une ou deux phrases",
  "termes":[{"terme":"knee cut","fr":"passage en coupe du genou"}],
- "ch":[{"t":125,"n":"nom de la fiche","chap":"chapitre","l":[
+ "ch":[{"t":125,"n":"nom de la fiche","chap":"chapitre","type":"base (seulement pour les bases d'une position ; sinon, pas de type)","l":[
    {"r":"idee","texte":"objectif, en une phrase","ids":"L12","cite":"mots exacts de L12"},
    {"r":"pos","texte":"position de départ","ids":"L12","cite":"mots exacts de L12"},
    {"r":"etape","texte":"une étape","ids":"L13 L14","cite":"mots exacts de L13 ou L14"},

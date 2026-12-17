@@ -48,6 +48,28 @@ jobs:
           claude -p "Fais les fiches de ces demandes en suivant CLAUDE.md à la lettre, une par une : ${{ steps.todo.outputs.ids }}" \
             --model opus --max-turns 200 \
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node verifie.js:*)"
+      # 2.99 : un relecteur (Claude Sonnet, plus léger) repasse derrière l'auteur avec relecture.md : sens, côtés, liens dits,
+      # réactions bien écrites, bases d'une position, doublons, titres. Si sa relecture casse le contrôle, l'ancienne version revient.
+      - name: Claude relit les fiches
+        if: steps.todo.outputs.ids != ''
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          command -v claude > /dev/null || npm install -g @anthropic-ai/claude-code --silent
+          for id in ${{ steps.todo.outputs.ids }}; do
+            [ -s "resultats/$id.json" ] || continue
+            node -e 'process.exit(require("./resultats/" + process.argv[1] + ".json").erreur ? 1 : 0)' "$id" || continue
+            cp "resultats/$id.json" "/tmp/$id.avant.json"
+            avant=0; node verifie.js "$id" > /dev/null && avant=1
+            claude -p "Relis les fiches de la demande $id en suivant relecture.md à la lettre." \
+              --model sonnet --max-turns 80 \
+              --allowedTools "Read,Edit,Glob,Grep,Bash(node verifie.js:*)" || true
+            if [ "$avant" = 1 ] && ! node verifie.js "$id" > /dev/null; then
+              echo "La relecture de $id casse le contrôle : la version de l'auteur est gardée."
+              cp "/tmp/$id.avant.json" "resultats/$id.json"
+            fi
+          done
       # Le quota de Claude peut être épuisé (abonnement, ou jeton absent) : Gemini écrit alors les fiches qui manquent,
       # avec les mêmes règles (CLAUDE.md, comprendre.md, lexique.md, carte.md) et le même contrôle verifie.js.
       # S'il n'y a pas de clé Gemini, rien ne change : le contrôle final signale simplement les fiches manquantes.

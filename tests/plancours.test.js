@@ -38,11 +38,13 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // 2. Ouvrir le plan : un vrai flowchart, avec le départ choisi et ses options sous le plan
   await p.click('[data-act="crf-open"][data-k="demi-c"]'); await p.waitForTimeout(500);
   t = await txt();
-  if (!/Half guard system/.test(t) || !/Plan du cours · 3 fiches · 3 réactions · 2 enchaînements/.test(t)) fail('en-tête du plan : ' + t.slice(0, 300));
+  if (!/Half guard system/.test(t) || !/Plan du cours · \d+ étapes? · \d+ options? · 3 réactions/.test(t)) fail('en-tête du plan : ' + t.slice(0, 300));
   if (await p.locator('.cf-box').count() !== 2) fail('deux boîtes attendues dans le flowchart');
   if (await p.locator('.cf-box.root').count() !== 1) fail('le départ est la boîte racine');
   if (await p.locator('.cf-box.sel').count() !== 1) fail('le départ est choisi par défaut');
-  if (await p.locator('.cf-edge').count() !== 1) fail('une flèche relie le départ à la suite');
+  /* 2.99 : « Face à la demi-garde » n'est relié à rien dans le cours : c'est un autre départ, sans flèche inventée. */
+  if (await p.locator('.cf-edge').count() !== 0) fail('aucune flèche inventée entre deux départs sans lien');
+  if (!/Autre départ/.test(await p.textContent('.cf-box[data-k="Face à la demi-garde"] .cf-badge'))) fail('l\'étape sans lien est un autre départ');
   if (await p.locator('.cf-f').count() !== 2) fail('le départ choisi montre ses 2 options parallèles');
   if (!/Départ/.test(await p.textContent('.cf-box.root .cf-badge')) || !/1 option/.test(await p.textContent('.cf-box[data-k="Face à la demi-garde"] .cf-count'))) fail('en-têtes des boîtes');
   if (!/Sous-crochet et retour/.test(t) || !/Renversement old school/.test(t) || /Passage knee cut/.test(t)) fail('options parallèles du départ : ' + t.slice(0, 400));
@@ -52,7 +54,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     const root = document.querySelector('.cf-box.root').getBoundingClientRect(), next = document.querySelector('.cf-box[data-k="Face à la demi-garde"]').getBoundingClientRect();
     return {rootTop:Math.round(root.top), nextTop:Math.round(next.top), edge:document.querySelector('.cf-edge')?.getAttribute('d') || '', sw:document.documentElement.scrollWidth};
   });
-  if (!(MAP.nextTop > MAP.rootTop) || !/V/.test(MAP.edge) || MAP.sw > 390) fail('flowchart : la suite descend sous le départ ' + JSON.stringify(MAP));
+  if (!(MAP.nextTop > MAP.rootTop) || MAP.edge || MAP.sw > 390) fail('flowchart : l\'autre départ est empilé sous le départ, sans flèche ' + JSON.stringify(MAP));
   const GR = await p.evaluate(() => { const g = crfGraph(vidOf('demi-c')); return {E:g.E.map(e => ({a:e.a, b:e.b, opt:!!e.opt, sit:!!e.sit})), home:Object.fromEntries(Object.entries(g.home).map(([k, e]) => [k, e && {a:e.a, b:e.b, opt:!!e.opt}]))}; });
   if (GR.E.some(e => e.a === 'cf:0' && e.b === 'cf:1')) fail('deux fiches du même départ ne doivent pas être enchaînées');
   if (!GR.E.some(e => e.a === 'cf:sit:demi-garde-dessous' && e.b === 'cf:0' && e.opt) || !GR.E.some(e => e.a === 'cf:sit:demi-garde-dessous' && e.b === 'cf:1' && e.opt)) fail('les deux options du départ : ' + JSON.stringify(GR.E));
@@ -114,18 +116,25 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const SH = await p.evaluate(() => ({chaps:[...document.querySelectorAll('#crf-chap option')].map(o => o.textContent), sel:document.getElementById('crf-chap')?.value, rx:!!document.getElementById('crf-rx')}));
   if (SH.chaps.length !== 3 || !/Demi-garde \(2 fiches\)/.test(SH.chaps[0]) || !/Tout le cours \(3 fiches\)/.test(SH.chaps[2]) || SH.sel !== 'Demi-garde') fail('choix des fiches : ' + JSON.stringify(SH));
   if (!SH.rx) fail('case des réactions');
-  await p.selectOption('#crf-chap', ''); await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
-  const R = await p.evaluate(e0 => ({d:jeu().e.length - e0, sit:!!jFind('Demi-garde dessous'), toast:document.querySelector('#toast')?.innerText || ''}), e0);
-  if (R.d !== 10) fail('export : ' + R.d + ' branches au lieu de 10');
-  if (!R.sit) fail('export : la situation de départ devient une situation');
-  if (!/10 branches ajoutées/.test(R.toast)) fail('export : ' + R.toast);
+  await p.selectOption('#crf-chap', ''); await p.waitForTimeout(150);
+  const prev = await p.textContent('#crf-prev');
+  if (!/Aperçu : .*option.*réaction.*2 autres départs/.test(prev)) fail('aperçu avant l\'envoi : ' + prev);
+  await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
+  /* 2.99 : l'envoi suit le plan : pas de fausse option au check, l'étape sans lien devient un autre départ,
+     une réaction mal écrite (« Il cherche le crossface ») reste dans la fiche, rien en double. */
+  const R = await p.evaluate(e0 => { const j = jeu(), k = j.e.map(e => e.a + '|' + e.w + '|' + jNorm(e.n));
+    return {d:j.e.length - e0, sit:!!jFind('Demi-garde dessous'), dep:!!jFind('Face à la demi-garde')?.dep, check:jOut('start').filter(e => e.cr === 'demi-c' && e.w === 'moi').length,
+      bad:j.e.some(e => /crossface/.test(e.n)), dup:k.length - new Set(k).size, cadre:j.e.some(e => e.w === 'lui' && /écrase ta tête/.test(e.n) && jOut(e.b).some(x => /reprends le cadre/.test(x.n))),
+      knee:j.e.some(e => e.w === 'moi' && e.n === 'Passage knee cut' && techOf(e.t)?.src?.v === 'demi-c'), toast:document.querySelector('#toast')?.innerText || ''}; }, e0);
+  if (!R.d || !R.sit || !R.dep || R.check || R.bad || R.dup || !R.cadre || !R.knee) fail('export : ' + JSON.stringify(R));
+  if (!/Ajouté à « .+ » : .*option.*2 autres départs/.test(R.toast)) fail('export : ' + R.toast);
   await shot('4-export'); await ov('export');
   // un second export n'ajoute rien en double
   await openAdv();
   await p.click('[data-act="crf-jeu"]'); await p.waitForTimeout(300);
   await p.selectOption('#crf-chap', ''); await p.click('[data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
   const R2 = await p.evaluate(() => ({d:jeu().e.length, face:!!jFind('Face à la demi-garde'), toast:document.querySelector('#toast')?.innerText || ''}));
-  if (R2.d !== e0 + 10) fail('tout le cours : ' + R2.d + ' branches au lieu de 10');
+  if (R2.d !== e0 + R.d) fail('second export : ' + (R2.d - e0) + ' branches au lieu de ' + R.d);
   if (!R2.face) fail('tout le cours : la seconde situation existe');
   if (!/déjà dans ton jeu/.test(R2.toast)) fail('deuxième export : ' + JSON.stringify(R2));
 
@@ -169,7 +178,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     return {root:f.root, n:f.stages.length, kids:f.children, steps:crfFlowList(f).map(x => [x.g.base, x.parent]),
       edgeCount:[...f.edges.values()].reduce((a, m) => a + m.size, 0),
       extra:(() => { let n = 0; f.edges.forEach((m, a) => m.forEach((_, b) => { if (!(f.children[a] || []).includes(b)) n++; })); return n; })(),
-      rootOpts:(f.stageMap.get(f.root)?.items || []).length,
+      rootOpts:(f.stageMap.get(f.root)?.items || []).length, rootNotes:(f.stageMap.get(f.root)?.notes || []).slice().sort((a, b) => a - b),
       back:f.children['Adversaire sur le dos'] || [],
       rootDests:Object.keys(f.dests).filter(i => f.B[i] === f.root).map(i => f.dests[i])};
   });
@@ -178,7 +187,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (!FL.back.includes('Toreando') || !FL.back.includes('Nord-sud') || !FL.back.includes("Jambes en l'air")) fail('parcours : les passages partent de « sur le dos » ' + JSON.stringify(FL.back));
   if (!FL.steps.some(([b, p]) => b === 'Toreando' && p === 'Adversaire sur le dos') || !FL.steps.some(([b, p]) => b === 'Adversaire inversé' && p === 'Toreando')) fail('parcours : étapes reliées ' + JSON.stringify(FL.steps));
   if (FL.n < 8 || FL.n >= 28) fail('parcours : étapes regroupées au lieu de 28 départs séparés : ' + FL.n);
-  if (FL.rootOpts !== 7) fail('parcours : 7 actions depuis la garde assise (la fiche « Pourquoi… » n\'est pas une option) : ' + FL.rootOpts);
+  // 2.99 : « Posture… », « Gérer la distance » et « Pourquoi… » sont les bases de l'étape, pas des options
+  if (FL.rootOpts !== 5 || JSON.stringify(FL.rootNotes) !== '[0,1,2]') fail('parcours : 5 actions et 3 fiches de base depuis la garde assise : ' + FL.rootOpts + ' ' + JSON.stringify(FL.rootNotes));
   await p.click('[data-act="crf-open"][data-k="olivarez-outside"]'); await p.waitForTimeout(500);
   await p.evaluate(() => { document.getElementById('jt').scrollLeft = 120; }); await p.waitForTimeout(80);
   await p.evaluate(() => document.querySelector('.cf-box.root').click()); await p.waitForTimeout(320);
@@ -188,9 +198,12 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (await p.locator('.cf-edge').count() !== FL.edgeCount) fail('ancien cours : une flèche par lien');
   if (await p.locator('.cf-edge.extra').count() !== FL.extra) fail('ancien cours : liens hors arbre dessinés');
   if (!FL.extra) fail('ancien cours : le cours de Dorian doit avoir des liens hors arbre à dessiner');
-  if (await p.locator('.cf-f').count() !== 7) fail('ancien cours : les 7 actions de la garde assise, sans la fiche « Pourquoi… »');
+  if (await p.locator('.cf-f').count() !== 5) fail('ancien cours : les 5 actions de la garde assise, sans les fiches de base');
+  const BS = await p.evaluate(() => ({b:[...document.querySelectorAll('.cf-bases .cf-base b')].map(x => x.textContent), f:[...document.querySelectorAll('.cf-f')].map(x => x.innerText).join(' '), ctx:document.querySelector('.cf-ctx')?.innerText || ''}));
+  if (BS.b.length !== 3 || !BS.b.includes('Gérer la distance') || /Pourquoi le mettre sur le dos|Posture face/.test(BS.f)) fail('les bases de l\'étape : ' + JSON.stringify(BS).slice(0, 300));
+  if (!/Tu y arrives par\s*le début du combat/.test(BS.ctx) || !/Tu en sors vers\s*Adversaire sur le dos/.test(BS.ctx)) fail('d\'où on arrive, où on sort : ' + BS.ctx);
   const DT = await txt();
-  if (/Pourquoi le mettre sur le dos/.test(DT)) fail('ancien cours : la fiche d\'explication ne doit pas être une case');
+
   if (!/Garde assise adverse, la tête en avant/.test(DT) || /Garde assise : la mettre sur le dos/.test(DT) || !/Posture face à la garde assise/.test(DT) || !/Gérer la distance/.test(DT) || !/Une cheville et l'épaule/.test(DT) || !/Menace de guillotine/.test(DT)) fail('ancien cours : situations fines dans l\'étape de départ ' + DT.slice(0, 500));
   if (/Régler ses prises sur tes jambes/.test(DT)) fail('les passages « sur le dos » restent hors du départ');
   if (!await p.locator('.cf-box[data-k="Adversaire sur le dos"]').count()) fail('la boîte « sur le dos » est visible');
@@ -198,11 +211,11 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const FC = await p.evaluate(() => {
     const root = document.querySelector('.cf-box.root').getBoundingClientRect();
     const boxes = [...document.querySelectorAll('.cf-box')].map(x => ({k:x.dataset.k, r:x.getBoundingClientRect()}));
-    const kids = ['Contrôle des tibias', "Jambes en l'air", 'Toreando', 'Nord-sud'].map(k => boxes.find(b => b.k === k)?.r).filter(Boolean);
+    const kids = ["Jambes en l'air", 'Toreando', 'Nord-sud'].map(k => boxes.find(b => b.k === k)?.r).filter(Boolean);
     const map = document.getElementById('jt');
     return {n:boxes.length, rootTop:Math.round(root.top), kidsTop:[...new Set(kids.map(r => Math.round(r.top)))], kidsLeft:[...new Set(kids.map(r => Math.round(r.left)))], edges:document.querySelectorAll('.cf-edge').length, extra:document.querySelectorAll('.cf-edge.extra').length, mapW:map.scrollWidth, clientW:map.clientWidth, sw:document.documentElement.scrollWidth};
   });
-  if (FC.n !== FL.n || FC.edges !== FL.edgeCount || FC.extra !== FL.extra || FC.kidsTop.length !== 1 || FC.kidsLeft.length !== 4 || FC.kidsTop[0] <= FC.rootTop || FC.mapW <= FC.clientW || FC.sw > 390) fail('flowchart : les 4 passages sont côte à côte sous « sur le dos » ' + JSON.stringify(FC));
+  if (FC.n !== FL.n || FC.edges !== FL.edgeCount || FC.extra !== FL.extra || FC.kidsTop.length !== 1 || FC.kidsLeft.length !== 3 || FC.kidsTop[0] <= FC.rootTop || FC.mapW <= FC.clientW || FC.sw > 390) fail('flowchart : les 3 passages reliés sont côte à côte sous « sur le dos » (2.99 : contrôle des tibias, sans lien écrit, est un autre départ) ' + JSON.stringify(FC));
   // 2.86 : les pointillés contournent les boîtes, une légende les explique, et toucher un pointillé montre départ et arrivée
   const LK = await p.evaluate(() => {
     const v = vidOf('olivarez-outside'), fl = crfFlow(v), lay = crfLayout(fl);
@@ -251,10 +264,10 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await shot('2-pasapas');
   await p.locator('.cf-stepnav [data-act="crf-step"]').last().click(); await p.waitForTimeout(350);
   SM = await p.evaluate(() => ({k:document.querySelector('.cf-step .cf-detail-k')?.textContent || '', n:document.querySelectorAll('.cf-f').length, sw:document.documentElement.scrollWidth}));
-  if (!/Étape 3 sur 12/.test(SM.k) || SM.n !== 2 || SM.sw > 390) fail('pas à pas suivant : ' + JSON.stringify(SM));
+  if (!/Étape 3 sur 12/.test(SM.k) || SM.n !== 1 || SM.sw > 390) fail('pas à pas suivant : ' + JSON.stringify(SM));
   await ov('pasapas');
   await p.click('[data-act="crf-stepmode"]'); await p.waitForTimeout(350);
-  if (!await p.locator('#jt').count() || !await p.locator('.cf-box.sel[data-k="Contrôle des tibias"]').count()) fail('retour au plan sur l\'étape choisie');
+  if (!await p.locator('#jt').count() || !await p.locator('.cf-box.sel[data-k="Jambes en l\'air"]').count()) fail('retour au plan sur l\'étape choisie');
   await p.click('.cf-box[data-k="Adversaire sur le dos"]'); await p.waitForTimeout(300);
   const NF = await p.evaluate(() => crfFlow({n:'Test note', ch:[{n:'Pourquoi ceci', pos:'Position note'}, {n:'Action A', pos:'Position action', next:[]}]}).stages.map(g => g.base));
   if (NF.includes('Position note')) fail('une note seule ne doit pas devenir une boîte : ' + JSON.stringify(NF));
@@ -293,11 +306,14 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (AL.steps !== FL.n || AL.chips !== FL.n || AL.xopt !== AL.expX || AL.xmore !== AL.expMore || AL.more !== 0 || AL.br !== 0 || !/Tout replier/.test(AL.btn) || !AL.map || AL.detail || AL.sw > 390 || AL.overlap || !AL.vis || AL.edges - AL.extra !== AL.tree || AL.extra !== AL.ext || AL.extra < 1 || !AL.allFits) fail('tout déplier dans le flowchart : ' + JSON.stringify(AL));
   await shot('2-tout-deplier'); await ov('tout-deplier');
   // 2.92 : une case garde 4 actions, « + n autres » déplie le reste
+  // (2.99 : les fiches de base ne sont plus des options : la case n'est repliée que si une étape a plus de 6 actions)
+  if (await p.locator('.cf-xmore').count()) {
   const EX = await p.evaluate(() => { const m = document.querySelector('.cf-xmore'); const box = m?.closest('.cf-xbox'); return {txt:m?.innerText || '', full:box ? [...box.querySelectorAll('.cf-xopt:not(.cf-xmore)')].length : 0}; });
   await p.locator('.cf-xmore').first().click(); await p.waitForTimeout(400);
   const EX2 = await p.evaluate(() => { const b = document.querySelector('.cf-xbox .cf-xmore')?.closest('.cf-xbox'); return {n:b ? [...b.querySelectorAll('.cf-xopt:not(.cf-xmore)')].length : 0, lab:document.querySelector('.cf-xbox .cf-xmore')?.innerText || '', items:crfFlowList(crfFlow(vidOf('olivarez-outside'))).find(st => st.g.items.length > 6)?.g.items.length || 0}; });
   if (EX.full !== 4 || !/\+ \d+ autres/.test(EX.txt) || EX2.n !== EX2.items || !/Réduire/.test(EX2.lab)) fail('case à 4 actions + « autres » : ' + JSON.stringify({EX, EX2}));
   await p.locator('.cf-xbox .cf-xmore').first().click(); await p.waitForTimeout(400);
+  }
   // la recherche trouve une étape et y saute
   await p.fill('#cf-search', 'tibias'); await p.waitForTimeout(350);
   const SR = await p.evaluate(() => ({n:document.querySelectorAll('#cf-res .cf-resi').length, hidden:document.getElementById('cf-res')?.hidden, first:document.querySelector('#cf-res .cf-resi')?.innerText || ''}));
@@ -443,6 +459,56 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (AM.st1 !== 'rev' || AM.st2 !== 'done' || AM.qzBad !== 'rev' || AM.qzOk !== 'done') fail('marques liées à la révision : ' + JSON.stringify(AM));
   await closePlan();
 
+  // 2.99 : le cours de Dorian envoyé dans un jeu neuf : rien d'accroché au check, aucun doublon, aucune réaction mal écrite,
+  // pas de « headquarters » après « adversaire inversé » (ce que le cours ne dit pas), chaque option liée à sa fiche.
+  const DJ = await p.evaluate(() => { jGames().gd = {n:'Dorian', s:[], e:[]}; P().jeuId = 'gd'; const v = vidOf('olivarez-outside'); crfToJeu(v, {});
+    const j = jeu(), k = j.e.map(e => e.a + '|' + e.w + '|' + jNorm(e.n)), inv = jFind('Adversaire inversé'), hq = jFind('Headquarters');
+    return {check:jOut('start').length, dup:k.length - new Set(k).size, badRx:j.e.filter(e => e.w === 'lui' && /^(autre|contre|le principal)/i.test(e.n)).length,
+      invHq:!!(inv && hq && jOut(inv.id).some(e => e.b === hq.id)), deps:jDeps().map(d => d.n), noTech:j.e.filter(e => e.w === 'moi' && jS(e.a) && !jS(e.a).x && !techOf(e.t)?.src).length}; });
+  if (DJ.check || DJ.dup || DJ.badRx || DJ.invHq || !DJ.deps.includes('Garde assise adverse') || DJ.noTech) fail('Dorian dans Mon jeu : ' + JSON.stringify(DJ));
+  // 2.99 : remettre un ancien plan au propre sans réanalyse : le texte pour l'IA, puis sa réponse vérifiée, appliquée, annulable.
+  await p.evaluate(() => { closeSheet(); crfOpen('olivarez-outside'); }); await p.waitForTimeout(400);
+  await openAdv();
+  if (!await p.locator('[data-act="crf-tidy"]').count()) fail('bouton Remettre ce plan au propre');
+  await p.click('[data-act="crf-tidy"]'); await p.waitForTimeout(300);
+  const TP = await p.evaluate(() => document.getElementById('gm-prompt')?.value || '');
+  if (!/EXACTEMENT une case par ligne « react »/.test(TP) || !/#29 « Headquarters contre celui qui veut se relever »/.test(TP) || !/« Il a ton dos »/.test(TP)) fail('texte pour l\'IA : ' + TP.slice(0, 200));
+  const REP = JSON.stringify({fiches:[
+    {i:29, pos:'Headquarters, il veut se relever', next:['Suite : Headquarters']},
+    {i:25, react:["S'il fait passer sa jambe libre derrière ton bras : flare le coude"]},
+    {i:26, react:[null]},
+    {i:0, type:'base', n:'Posture face à la garde assise'},
+    {i:1, pos:'Salon de thé', react:["S'il invente : fais rien"]},
+    {i:12, n:'Tu changes de direction'}]});
+  await p.fill('#crf-tidy-rep', 'Voici :\n' + REP); await p.click('[data-act="crf-tidy-go"]'); await p.waitForTimeout(500);
+  const TA = await p.evaluate(() => { const c = vidOf('olivarez-outside').ch; return {p29:c[29].pos, nx29:c[29].next, r25:c[25].react.map(crTx), r26:(c[26].react || []).length, b0:c[0].type, p1:c[1].pos, r1:(c[1].react || []).length, n12:c[12].n, tidy:vidOf('olivarez-outside').tidy, toast:document.querySelector('#toast')?.innerText || ''}; });
+  if (TA.p29 !== 'Headquarters, il veut se relever' || !TA.nx29.includes('Suite : Headquarters') || !/^S'il fait passer sa jambe libre/.test(TA.r25[0]) || TA.r26 !== 0 || TA.b0 !== 'base'
+    || /Salon/.test(TA.p1) || TA.r1 !== 0 || /^Tu /.test(TA.n12) || !TA.tidy || !/Plan remis au propre/.test(TA.toast)) fail('remise au propre : ' + JSON.stringify(TA));
+  await p.click('#toast button'); await p.waitForTimeout(400);
+  const TU = await p.evaluate(() => { const c = vidOf('olivarez-outside').ch; return {p29:c[29].pos, b0:c[0].type || null}; });
+  if (/il veut se relever/.test(TU.p29) && TU.p29.startsWith('Headquarters,') || TU.b0) fail('annuler la remise au propre : ' + JSON.stringify(TU));
+  // 2.99 : la fiche : son fil dans le combat, ses réactions en cartes, le drill, et « C'est faux » (appui long)
+  await p.evaluate(() => { closeSheet(); go('ecole', 'fiche:olivarez-outside:4'); }); await p.waitForTimeout(500);
+  const FK1 = await p.evaluate(() => ({path:document.querySelector('.fk-path')?.innerText.replace(/\s+/g, ' ') || '', rx:document.querySelectorAll('.fk-rx').length, sil:document.querySelectorAll('.fk-rx-l').length, n:vidOf('olivarez-outside').ch[4].det.length}));
+  if (!/Depuis Garde assise adverse → mène à Adversaire sur le dos/.test(FK1.path) || FK1.rx !== 2 || FK1.sil < 1) fail('fiche : fil du combat et réactions ' + JSON.stringify(FK1));
+  await p.click('.fk-path .fk-pstep.nx'); await p.waitForTimeout(500);
+  const FKP = await p.evaluate(() => ({crf:state.crf, stage:state.crfStage, tab:state.tab}));
+  if (FKP.crf !== 'olivarez-outside' || FKP.stage !== 'Adversaire sur le dos' || FKP.tab !== 'jeu') fail('fiche : le fil ouvre le plan à l\'étape ' + JSON.stringify(FKP));
+  await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:4')); await p.waitForTimeout(500);
+  await p.click('[data-act="fk-drill"]'); await p.waitForTimeout(300);
+  const D1 = await p.textContent('.fk-dn'); await p.click('[data-act="fk-dgo"][data-v="1"]'); await p.waitForTimeout(300);
+  const D2 = await p.textContent('.fk-dn'); await shot('5-drill');
+  if (!/Étape 1/.test(D1) || !/Étape 2/.test(D2)) fail('drill : ' + D1 + ' / ' + D2);
+  await p.click('[data-act="fk-dgo"][data-v="1"]'); await p.waitForTimeout(300);
+  if (await p.locator('#fk-drill').count()) fail('drill : « Terminé » referme');
+  const line = await p.evaluate(() => vidOf('olivarez-outside').ch[4].det[0][0]);
+  await p.dispatchEvent('[data-fx="det:0"]', 'contextmenu'); await p.waitForTimeout(300);
+  if (!/Cette ligne est fausse/.test(await p.textContent('.sheet'))) fail('C\'est faux : la question');
+  await p.click('[data-act="fx-go"]'); await p.waitForTimeout(400);
+  const FX = await p.evaluate(l => { const c = vidOf('olivarez-outside').ch[4]; return {n:c.det.length, gone:!c.det.some(d => d[0] === l), ret:(c.retire || []).some(r => r[0] === l && r[2] === 'signalé faux'), carnet:JSON.parse(localStorage.getItem('kuzushi.gemerr') || '[]').some(e => e.t === l.slice(0, 200))}; }, line);
+  if (FX.n !== FK1.n - 1 || !FX.gone || !FX.ret || !FX.carnet) fail('C\'est faux : retirée et notée ' + JSON.stringify(FX));
+  await p.click('#toast button'); await p.waitForTimeout(400);
+  if (await p.evaluate(() => vidOf('olivarez-outside').ch[4].det.length) !== FK1.n) fail('C\'est faux : annuler');
   console.log(errs.length ? errs.join('\n') : 'plancours OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

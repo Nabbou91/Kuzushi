@@ -96,5 +96,22 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     });
   });
 }
+/* 2.99 : le type d'une fiche, les titres, et les doublons. (Les liens se prouvent déjà : chaque ligne next/react cite ses phrases.) */
+{
+  const seen = new Map();
+  (R.ch || []).forEach((f, i) => {
+    const nom = `Fiche ${i + 1} « ${f.n || "?"} »`, n = String(f.n || "").trim();
+    if (f.type != null && f.type !== "base") P.push(`${nom} : "type" vaut seulement "base" (les bases d'une position), ou ne se met pas.`);
+    if (/^(?:tu|quand|lorsque|lorsqu)\b/i.test(n) || n.length > 60) P.push(`${nom} : le titre doit dire l'action en quelques mots (pas « Tu… », « Quand… », 60 caractères au plus) ; la situation va dans "pos".`);
+    const pos = plat(String(((f.l || []).find(x => x.r === "pos") || {}).texte || "").split(/[,;(:]/)[0]), k = plat(n);
+    if (!k) return;
+    if (seen.has(k)) P.push(`${nom} : même titre que la fiche ${seen.get(k) + 1}. Une technique, une fiche : fusionne-les (la variante va dans une ligne "etape" ou "react").`);
+    else {
+      (R.ch || []).slice(0, i).forEach((g, j) => { const kg = plat(g.n), pg = plat(String(((g.l || []).find(x => x.r === "pos") || {}).texte || "").split(/[,;(:]/)[0]);
+        if (pos && pos === pg && kg.split(" ").length >= 2 && k !== kg && (` ${k} `.includes(` ${kg} `) || ` ${kg} `.includes(` ${k} `))) P.push(`${nom} et fiche ${j + 1} « ${g.n} » : même départ et l'un des titres contient l'autre. Si c'est la même technique, fais-en une seule fiche.`); });
+      seen.set(k, i);
+    }
+  });
+}
 if (P.length) { console.log(`${P.length} problème(s) :\n- ` + P.join("\n- ")); process.exit(1); }
 console.log(`OK : ${R.ch.length} fiches, ${R.ch.reduce((s, f) => s + f.l.length, 0)} lignes, toutes appuyées sur ce que dit l'instructeur.`);
