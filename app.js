@@ -471,7 +471,7 @@ function onClick(e){
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("jx-") && typeof jAct === "function" && jAct(a, k, v, b)) return;
-  if (a.startsWith("crf-") && typeof crfAct === "function" && crfAct(a, k, v, b)) return;
+  if ((a.startsWith("crf-") || a.startsWith("cx-")) && typeof crfAct === "function" && crfAct(a, k, v, b)) return;
   if (a === "cr-tg" && state.crOpen) { const S0 = state.crOpen.s, i = +k; S0.has(i) ? S0.delete(i) : S0.add(i); render(); return; }
   if (a === "cr-all" && state.crOpen) { const v0 = vidOf(state.crOpen.v); state.crOpen.s = new Set(v === "1" && v0 ? v0.ch.map((_, i) => i) : []); render(); return; }
   if (a === "cr-go" && state.crOpen) { state.crOpen.s.add(+k); state.crFocus = +k; render(); return; }

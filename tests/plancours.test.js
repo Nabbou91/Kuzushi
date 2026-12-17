@@ -25,7 +25,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const closePlan = async () => { for (let i = 0; i < 40; i++) { const b = p.locator('#view .back[data-act="crf-back"], #view .back[data-act="crf-close"]'); if (!await b.count() || !await p.locator('#jt, .cf-step').count()) break; await b.first().evaluate(el => el.click()); await p.waitForTimeout(160); } };
   /* 2.97 : valider le plan, l'envoyer dans le jeu et le PDF sont rangés dans « Plus d'options », replié par défaut. */
   const openAdv = async () => { if (await p.locator('.cf-adv:not([open]) > summary').count()) { await p.click('.cf-adv > summary'); await p.waitForTimeout(200); } };
-  await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, COURSE); await p.waitForTimeout(300);
+  /* 2.106 : le plan s'ouvre en pieuvre ; ce test vérifie d'abord la vue « Liste » (le flowchart 2.102), la pieuvre est testée à la fin */
+  await p.evaluate(c => { courseSave(c); vSync(); P().cxMode = 'list'; go('jeu'); }, COURSE); await p.waitForTimeout(300);
 
 
   // 1. La section « Les jeux des vidéos » (sans reprendre la suggestion retirée en 2.74)
@@ -270,7 +271,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await ctx2.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify({...v1, prof:{...v1.prof, courses:[DOR]}}))}); }`);
   const p2 = await ctx2.newPage(); p2.on('pageerror', e => errs.push(e.message));
   await p2.goto((process.env.BASE || 'http://localhost:8791') + '/#plan=olivarez-outside:5'); await p2.waitForTimeout(900);
-  const PL = await p2.evaluate(() => ({tab:state.tab, crf:state.crf, want:crfFlowList(crfFlow(vidOf('olivarez-outside')))[5].g.base, hi:document.querySelector('.cx-pos.cf-hi')?.dataset.k || '', hash:location.hash, sw:document.documentElement.scrollWidth}));
+  const PL = await p2.evaluate(() => ({tab:state.tab, crf:state.crf, want:crfFlowList(crfFlow(vidOf('olivarez-outside')))[5].g.base, hi:document.querySelector('.cx-pos.cf-hi')?.dataset.k || document.querySelector('.ox-c h2')?.textContent || '', hash:location.hash, sw:document.documentElement.scrollWidth}));
   if (PL.tab !== 'jeu' || PL.crf !== 'olivarez-outside' || PL.hi !== PL.want || PL.hash || PL.sw > 390) fail('lien #plan : ' + JSON.stringify(PL));
   await ctx2.close();
 
@@ -375,6 +376,32 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const SF = await p.evaluate(() => { const ch = crfChart(vidOf('so-t')); return {pos:ch.nodes.filter(x => x.t === 'pos').map(x => x.base), base:ch.nodes.filter(x => x.t === 'base').map(x => x.label), opt:ch.nodes.filter(x => x.t === 'opt').map(x => x.label)}; });
   if (JSON.stringify(SF.pos) !== JSON.stringify(['Ta tortue', 'Sit out']) || !SF.base.includes('Trois raisons de faire sit out') || !SF.base.includes('Sous la jambe ou par-dessus')
     || ['Seal off contre le double under', 'Seal off depuis la tortue', 'Rotation pour attraper une jambe'].some(n => !SF.opt.some(o => n.startsWith(o) || o.startsWith(n)))) fail('ancien cours sit out : ' + JSON.stringify(SF));
+  /* 2.106 : le plan en pieuvre. « Une étape » : la position au centre, ses options au-dessus, et en dessous les positions où
+     elles mènent avec toutes les options qui y mènent. Cheville-épaule, cheville-poignet, collar tie (une variante) et la
+     guillotine mettent toutes l'adversaire sur le dos : une seule case « Adversaire sur le dos », par ces quatre options. */
+  await p.evaluate(() => { P().cxMode = 'sit'; crfOpen('olivarez-outside'); }); await p.waitForTimeout(500);
+  const OX = await p.evaluate(() => { const D = [...document.querySelectorAll('.ox-dn .ox-a.pos')].map(e => e.innerText.replace(/\s+/g, ' '));
+    return {c:document.querySelector('.ox-c h2')?.textContent, up:document.querySelectorAll('.ox-up .ox-a.moi').length, dos:D.filter(t => /Adversaire sur le dos/.test(t)), tent:document.querySelectorAll('#ox .ox-t').length, sw:document.documentElement.scrollWidth}; });
+  if (OX.c !== 'Garde assise adverse' || OX.up !== 5 || OX.dos.length !== 1 || !['épaule', 'Poignet', 'collar tie', 'guillotine'].every(w => OX.dos[0].includes(w)) || OX.tent !== OX.up + 1 || OX.sw > 390) fail('pieuvre du plan : ' + JSON.stringify(OX));
+  await shot('20-pieuvre'); await ov('pieuvre');
+  await p.click('.ox-dn .ox-a.pos [data-act="cx-at"]'); await p.waitForTimeout(400);
+  const OX2 = await p.evaluate(() => ({c:document.querySelector('.ox-c h2')?.textContent, inc:document.querySelector('.ox-in')?.textContent || '', crumb:[...document.querySelectorAll('.jv-cr .chip')].map(e => e.textContent)}));
+  if (OX2.c !== 'Adversaire sur le dos' || !/Tu y arrives par : .*Cheville et collar tie/.test(OX2.inc) || OX2.crumb[0] !== 'Garde assise adverse') fail('avancer dans la pieuvre : ' + JSON.stringify(OX2));
+  await p.click('.ox-up .ox-a.moi [data-act="cx-at"]'); await p.waitForTimeout(400);
+  if (!await p.locator('.ox-c [data-act="crf-go"]').count()) fail('une option au centre : ouvrir sa fiche');
+  // « Tout le plan » : les positions en étoile, le nombre d'options sur chaque tentacule, plusieurs chemins vers Toreando
+  await p.click('[data-act="cx-mode"][data-v="all"]'); await p.waitForTimeout(500);
+  const OB = await p.evaluate(() => { const r = [...document.querySelectorAll('#jt .jt-w')].map(e => e.getBoundingClientRect());
+    return {n:r.length, ov:r.some((a, i) => r.some((c, j) => i < j && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1)), pills:[...document.querySelectorAll('.cx-np')].map(e => e.textContent), conv:document.querySelectorAll('#jt .jt-l.conv').length, many:document.querySelectorAll('.cx-conv').length}; });
+  if (OB.n !== 12 || OB.ov || !OB.pills.includes('4 options') || !OB.conv || !OB.many) fail('tout le plan en pieuvre : ' + JSON.stringify(OB));
+  await p.click('#jt .jt-c[data-v="Toreando"]'); await p.waitForTimeout(400);
+  if (await p.evaluate(() => P().cxMode + '|' + document.querySelector('.ox-c h2')?.textContent) !== 'sit|Toreando') fail('toucher une position la met au centre');
+  // la même convergence dans Mon jeu : deux options vers une même situation ont deux tentacules vers une seule carte
+  const JC = await p.evaluate(() => { jGames().gc = {n:'Convergence', s:[{id:'start', n:'Début du combat : on checke'}, {id:'dos', n:'Il est sur le dos'}],
+      e:[{id:'e1', a:'start', b:'dos', w:'moi', n:'cheville et nuque'}, {id:'e2', a:'start', b:'dos', w:'moi', n:'cheville et poignet'}, {id:'e3', a:'start', b:'dos', w:'moi', n:'cheville et épaule'}]};
+    P().jeuId = 'gc'; state.crf = null; state.jxEdit = true; state.jxView = 'all'; go('jeu');
+    return {cards:document.querySelectorAll('#jt .jt-c').length, conv:document.querySelectorAll('#jt .jt-l.conv').length, n:document.querySelector('#jt .jt-w[data-id="dos"] .jt-n')?.textContent || ''}; });
+  if (JC.cards !== 2 || JC.conv !== 2 || !/3 chemins y mènent/.test(JC.n)) fail('Mon jeu : trois options vers une seule situation ' + JSON.stringify(JC));
   // la carte Bibliothèque de l'École garde son espace avec la carte qui suit
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(400);
   const GAP = await p.evaluate(() => { const a = document.querySelector('.ec-bib'), b = a?.nextElementSibling; return a && b ? b.getBoundingClientRect().top - a.getBoundingClientRect().bottom : -1; });

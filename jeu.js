@@ -150,10 +150,11 @@ function jSitView(){
         <h2>${esc(jLbl(s))}</h2>
         ${id === JROOT && !mine.length && !deps.length ? `<p class="jv-s">Vous checkez, debout. Qu'est-ce que tu fais ?</p>` : ""}
         ${his.length ? `<div class="jv-g"><i style="width:${Math.round(cov / his.length * 100)}%"></i></div><p class="jv-s">${cov} sur ${his.length} de ses réactions ont une réponse</p>` : ""}
+        ${jIn(id).length > 1 ? `<p class="jv-s ox-in">Tu y arrives par : ${esc(cxList(jIn(id).map(e => (e.w === "lui" ? "s'il " : "je ") + jLow(e.n)), 4))}</p>` : ""}
         ${s.note ? `<p class="jv-s jv-n">${esc(s.note)}</p>` : ""}
         ${end ? `<p class="jv-s">La fin de la branche. Bravo.</p>` : ""}
       </div>
-      ${dn.length ? `<div class="ox-g2 ox-dn">${put(dn)}</div><p class="ox-l lui">Ses réactions</p>` : ""}
+      ${dn.length ? `<p class="ox-l lui dn">Ses réactions</p><div class="ox-g2 ox-dn">${put(dn)}</div>` : ""}
     </div>
     </div>`;
 }
@@ -165,14 +166,14 @@ function jOx(){
   svg.setAttribute("width", W); svg.setAttribute("height", B.height); svg.setAttribute("viewBox", `0 0 ${W} ${B.height}`);
   let n = 0;
   const P = [...box.querySelectorAll(".ox-a")].map(a => {
-    const r = a.getBoundingClientRect(), up = !!a.closest(".ox-up"), w = a.classList.contains("lui") ? "lui" : a.classList.contains("dep") ? "dep" : "moi", add = a.classList.contains("add");
+    const r = a.getBoundingClientRect(), up = !!a.closest(".ox-up"), w = a.classList.contains("lui") ? "lui" : a.classList.contains("dep") ? "dep" : a.classList.contains("pos") ? "pos" : "moi", add = a.classList.contains("add");
     const x = r.left - B.left, y = r.top - B.top, cx = x + r.width / 2, y0 = up ? C.top - B.top : C.bottom - B.top;
     const x0 = Math.max(C.left - B.left + 26, Math.min(C.right - B.left - 26, mid + (cx - mid) * .45)), d = up ? -1 : 1;
     let path, tx, ty;
     if (a.classList.contains("solo")) { tx = cx; ty = up ? y + r.height : y; path = `M${x0},${y0} C${x0},${y0 + d * 30} ${tx},${ty - d * 30} ${tx},${ty}`; }
     else { const left = cx < mid; tx = left ? x + r.width : x; ty = y + Math.min(r.height / 2, 34); const xc = mid + (left ? -5 : 5);
       path = `M${x0},${y0} C${x0},${y0 + d * 34} ${xc},${ty} ${tx},${ty}`; }
-    const k = w === "lui" ? "var(--warn)" : w === "dep" ? "color-mix(in srgb,var(--ink) 45%,transparent)" : "var(--tapis)";
+    const k = w === "lui" ? "var(--warn)" : w === "dep" ? "color-mix(in srgb,var(--ink) 45%,transparent)" : w === "pos" ? "var(--c)" : "var(--tapis)";
     return `<g class="ox-t ${w}${add ? " add" : ""}" style="--k:${k};--i:${n++}"><path d="${path}" class="ox-b" pathLength="1"/><path d="${path}" class="ox-f" pathLength="1"/><circle cx="${tx}" cy="${ty}" r="4.5"/></g>`;
   });
   svg.innerHTML = P.join("");
@@ -181,29 +182,22 @@ function jOx(){
    vers l'extérieur. Chaque branche reçoit une part du tour proportionnelle à ce qu'elle porte ; les anneaux s'écartent
    jusqu'à ce qu'aucune carte n'en chevauche une autre. Les autres départs pendent au centre en pointillés. */
 let JW = 190; const JH = 104, JZ0 = .75;
-function jAllView(){
-  const T = jTree(), kids = {}, F = state.jxFold ||= new Set();
-  Object.entries(T.home).forEach(([b, eid]) => { if (!eid) return; const e = jE(eid); (kids[e.a] ||= []).push(e); });
-  Object.values(kids).forEach(L => L.sort((a, b) => (a.w === "lui") - (b.w === "lui")));
-  const under = id => (kids[id] || []).reduce((n, e) => n + 1 + under(e.b), 0);
-  const deps = jDeps().map(s => s.id).filter(id => jS(id));
-  /* l'arbre visible : enfants (repliés exclus), départs annexes accrochés au centre */
-  const ch = id => F.has(id) ? [] : [...(kids[id] || []).map(e => ({id:e.b, e})), ...(id === JROOT ? deps.map(d => ({id:d, e:null})) : [])].filter(x => jS(x.id));
-  const leaves = {}, lv = id => leaves[id] ??= Math.max(1, ch(id).reduce((n, x) => n + lv(x.id), 0));
-  const node = {}; node[JROOT] = {a:0, d:0, p:null, e:null};
-  const share = (id, a0, a1) => { let a = a0; const tot = lv(id); ch(id).forEach(x => { const span = (a1 - a0) * lv(x.id) / tot;
-    node[x.id] = {a:a + span / 2, d:node[id].d + 1, p:id, e:x.e}; share(x.id, a, a + span); a += span; }); };
-  share(JROOT, -Math.PI / 2, Math.PI * 1.5);
+/* La disposition en étoile, commune à ton jeu et aux plans des cours : `root` au centre, `kids(id)` donne les enfants
+   dans l'arbre (chaque case une seule fois). Chaque branche reçoit une part du tour proportionnelle à ce qu'elle porte ;
+   les anneaux s'écartent tant que deux cartes se touchent. */
+function oxLayout(root, kids){
+  const leaves = {}, lv = id => leaves[id] ??= Math.max(1, kids(id).reduce((n, x) => n + lv(x), 0));
+  const node = {[root]:{a:0, d:0, p:null}};
+  const share = (id, a0, a1) => { let a = a0; const tot = lv(id); kids(id).forEach(x => { if (node[x]) return; const span = (a1 - a0) * lv(x) / tot;
+    node[x] = {a:a + span / 2, d:node[id].d + 1, p:id}; share(x, a, a + span); a += span; }); };
+  share(root, -Math.PI / 2, Math.PI * 1.5);
   const ids = Object.keys(node), maxD = Math.max(0, ...ids.map(i => node[i].d));
-  /* anneaux : plus hauts que larges (un téléphone est en hauteur), écartés tant que deux cartes se touchent */
   const R = [0]; for (let d = 1; d <= maxD; d++) R[d] = R[d - 1] + 150;
   const xy = id => { const n = node[id]; return [Math.cos(n.a) * R[n.d] * .85, Math.sin(n.a) * R[n.d] * 1.15]; };
-  for (let it = 0; it < 80; it++) {
-    let bump = 0;
-    for (let i = 0; i < ids.length && !bump; i++) for (let j = i + 1; j < ids.length; j++) {
-      const [ax, ay] = xy(ids[i]), [bx, by] = xy(ids[j]);
-      if (Math.abs(ax - bx) < JW + 16 && Math.abs(ay - by) < JH + 16) { bump = Math.max(node[ids[i]].d, node[ids[j]].d) || 1; break; }
-    }
+  for (let it = 0; it < 90; it++) {
+    let bump = 0; const P = ids.map(xy);
+    for (let i = 0; i < ids.length && !bump; i++) for (let j = i + 1; j < ids.length; j++)
+      if (Math.abs(P[i][0] - P[j][0]) < JW + 16 && Math.abs(P[i][1] - P[j][1]) < JH + 16) { bump = Math.max(node[ids[i]].d, node[ids[j]].d) || 1; break; }
     if (!bump) break; for (let d = bump; d <= maxD; d++) R[d] += 30;
   }
   const raw = {}; ids.forEach(id => raw[id] = xy(id));
@@ -211,29 +205,55 @@ function jAllView(){
   const ox = pad + JW / 2 - Math.min(...X), oy = pad + JH / 2 - Math.min(...Y);
   const W = Math.max(...X) + ox + JW / 2 + pad, Hh = Math.max(...Y) + oy + JH / 2 + pad;
   const pos = {}; ids.forEach(id => pos[id] = {x:raw[id][0] + ox - JW / 2, y:raw[id][1] + oy - JH / 2, cx:raw[id][0] + ox, cy:raw[id][1] + oy});
-  /* une tentacule : elle part dans la direction de sa branche, s'enroule un peu, et finit au bord de la carte par une ventouse */
-  const lines = ids.filter(id => node[id].p).map(id => {
-    const n = node[id], pp = pos[n.p], q = pos[id], pa = node[n.p].d ? node[n.p].a : n.a, rp = R[node[n.p].d], rm = (rp + R[n.d]) / 2;
-    const c1 = [Math.cos(pa) * rm * .85 + ox, Math.sin(pa) * rm * 1.15 + oy], c2 = [Math.cos(n.a + .18) * rm * .85 + ox, Math.sin(n.a + .18) * rm * 1.15 + oy];
-    const dx = q.cx - c2[0], dy = q.cy - c2[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-    const sEnd = Math.min((JW / 2 + 3) / (Math.abs(ux) || 1e-6), (JH / 2 + 3) / (Math.abs(uy) || 1e-6)), ex = q.cx - ux * sEnd, ey = q.cy - uy * sEnd;
-    const w = n.e ? n.e.w : "dep", sw = Math.max(2.2, 7 - n.d * 1.6);
-    return `<path d="M${pp.cx},${pp.cy} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${ex},${ey}" class="jt-l ${w}" style="stroke-width:${sw}"${n.e ? ` marker-end="url(#jt-a-${w})"` : ""}/>`;
-  }).join("");
+  return {ids, node, pos, R, ox, oy, W, Hh};
+}
+/* le point où une tentacule qui arrive de (fx, fy) touche le bord de la carte */
+function oxEdge(q, fx, fy){ const dx = q.cx - fx, dy = q.cy - fy, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const s = Math.min((JW / 2 + 3) / (Math.abs(ux) || 1e-6), (JH / 2 + 3) / (Math.abs(uy) || 1e-6)); return [q.cx - ux * s, q.cy - uy * s]; }
+/* une tentacule de l'arbre : elle part dans la direction de sa branche, s'enroule un peu, finit au bord de la carte */
+function oxTent(L, id){
+  const n = L.node[id], pp = L.pos[n.p], q = L.pos[id], pa = L.node[n.p].d ? L.node[n.p].a : n.a, rm = (L.R[L.node[n.p].d] + L.R[n.d]) / 2;
+  const c1 = [Math.cos(pa) * rm * .85 + L.ox, Math.sin(pa) * rm * 1.15 + L.oy], c2 = [Math.cos(n.a + .18) * rm * .85 + L.ox, Math.sin(n.a + .18) * rm * 1.15 + L.oy];
+  const [ex, ey] = oxEdge(q, c2[0], c2[1]);
+  return `M${pp.cx},${pp.cy} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${ex},${ey}`;
+}
+/* 2.106 : une tentacule qui rejoint une case déjà dessinée ailleurs (plusieurs chemins mènent au même résultat) */
+function oxConv(L, a, b){
+  const p = L.pos[a], q = L.pos[b]; if (!p || !q) return "";
+  const mx = (p.cx + q.cx) / 2, my = (p.cy + q.cy) / 2, cx = L.ox, cy = L.oy, dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1, k = 60;
+  const c = [mx + dx / d * k, my + dy / d * k], [ex, ey] = oxEdge(q, c[0], c[1]);
+  return `M${p.cx},${p.cy} Q${c[0]},${c[1]} ${ex},${ey}`;
+}
+const oxDefs = () => `<defs>${["moi", "lui", "pos"].map(w => `<marker id="jt-a-${w}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" markerUnits="strokeWidth"><circle cx="5" cy="5" r="4.2" class="jt-ah ${w}"/></marker>`).join("")}</defs>`;
+function jAllView(){
+  const T = jTree(), kids = {}, F = state.jxFold ||= new Set();
+  Object.entries(T.home).forEach(([b, eid]) => { if (!eid) return; const e = jE(eid); (kids[e.a] ||= []).push(e); });
+  Object.values(kids).forEach(L => L.sort((a, b) => (a.w === "lui") - (b.w === "lui")));
+  const under = id => (kids[id] || []).reduce((n, e) => n + 1 + under(e.b), 0);
+  const deps = jDeps().map(s => s.id).filter(id => jS(id));
+  /* l'arbre visible : enfants (repliés exclus), départs annexes accrochés au centre */
+  const ch = id => F.has(id) ? [] : [...(kids[id] || []).map(e => e.b), ...(id === JROOT ? deps : [])].filter(x => jS(x));
+  const L = oxLayout(JROOT, ch), ids = L.ids, pos = L.pos, W = L.W, Hh = L.Hh;
+  const lines = ids.filter(id => L.node[id].p).map(id => {
+    const n = L.node[id], e = T.home[id] ? jE(T.home[id]) : null, w = e && e.a === n.p ? e.w : "dep", sw = Math.max(2.2, 7 - n.d * 1.6);
+    return `<path d="${oxTent(L, id)}" class="jt-l ${w}" style="stroke-width:${sw}"${w !== "dep" ? ` marker-end="url(#jt-a-${w})"` : ""}/>`;
+  }).join("") +
+    /* 2.106 : les autres chemins vers une situation déjà dessinée (deux options qui mènent au même endroit) */
+    jeu().e.filter(e => pos[e.a] && pos[e.b] && T.home[e.b] !== e.id).map(e => `<path d="${oxConv(L, e.a, e.b)}" class="jt-l conv ${e.w}"/>`).join("");
   const at = jeu().at;
   const cards = ids.map((id, n) => { const s = jS(id), ein = T.home[id] ? jE(T.home[id]) : null, imp = jImp(s), end = jEnd(s), tag = jTag(s);
     const k = ein?.w === "moi" ? JLC[jLvl(ein)] : ein?.w === "lui" ? "var(--warn)" : "var(--ink)";
     const pill = id === JROOT ? `<i class="jt-p r">Départ</i>` : s.dep ? `<i class="jt-p r">Autre départ</i>` : s.x ? `<i class="jt-p ${ein?.w}">${ein?.w === "lui" ? "S'il" : "Je"}</i>` : `<i class="jt-p s">${esc(tag || "situation")}</i>`;
     const via = ein && !s.x ? `<small>${ein.w === "lui" ? "s'il" : "je"} ${esc(ein.n)}</small>` : "";
-    const nm = s.x ? (ein?.w === "lui" ? s.n : jLow(s.n)) : s.n, nk = (kids[id] || []).length, hid = F.has(id) ? under(id) : 0;
-    return `<div class="jt-w${id === at ? " at" : ""}" data-id="${id}" style="left:${pos[id].x}px;top:${pos[id].y}px;width:${JW}px;height:${JH}px;--i:${Math.min(node[id].d * 4 + n % 4, 30)}">
-      <button class="jo-r jt-c${s.x ? " x" : " sit"}${ein?.w ? " " + ein.w : ""}${id === JROOT || s.dep ? " root" : ""}${imp ? " q" : ""}${end ? " end" : ""}" style="--k:${k}" data-act="jx-go" data-k="${id}">${pill}${via}<b>${esc(jCap(nm))}</b>${imp ? `<i class="jt-q">? ta réponse</i>` : end ? `<i class="jt-e">fin</i>` : jIn(id).length > 1 ? `<i class="jt-n">${jIn(id).length} chemins</i>` : ""}</button>
+    const nm = s.x ? (ein?.w === "lui" ? s.n : jLow(s.n)) : s.n, nk = (kids[id] || []).length, hid = F.has(id) ? under(id) : 0, nin = jIn(id).length;
+    return `<div class="jt-w${id === at ? " at" : ""}" data-id="${id}" style="left:${pos[id].x}px;top:${pos[id].y}px;width:${JW}px;height:${JH}px;--i:${Math.min(L.node[id].d * 4 + n % 4, 30)}">
+      <button class="jo-r jt-c${s.x ? " x" : " sit"}${ein?.w ? " " + ein.w : ""}${id === JROOT || s.dep ? " root" : ""}${imp ? " q" : ""}${end ? " end" : ""}" style="--k:${k}" data-act="jx-go" data-k="${id}">${pill}${via}<b>${esc(jCap(nm))}</b>${nin > 1 ? `<i class="jt-n">${nin} chemins y mènent</i>` : ""}${imp ? `<i class="jt-q">? ta réponse</i>` : end ? `<i class="jt-e">fin</i>` : ""}</button>
       ${end ? "" : `<button class="jt-plus" data-act="jx-tadd" data-k="${id}" aria-label="Ajouter depuis ici">${I.add}</button>`}
       ${nk ? `<button class="jt-f" data-act="jx-fold" data-k="${id}" aria-label="${hid ? "Déplier" : "Replier"}">${hid ? `+${hid} ▸` : "▾"}</button>` : ""}</div>`; }).join("");
   const full = !!state.jxFull;
   return `<div class="jt-tb">${full ? `<b class="jt-ti">${esc(jGames()[P().jeuId].n)}</b>` : ""}<button class="btn sm sec" data-act="jx-zoom" data-v="0">Recentrer</button><button class="btn sm sec" data-act="jx-full">${full ? "Fermer" : "Plein écran"}</button></div>
-    <div class="jt ox-big${full ? " full" : ""}" id="jt"><div class="jt-in" style="width:${W}px;height:${Hh}px;zoom:${state.jxZoom || JZ0}"><svg width="${W}" height="${Hh}" aria-hidden="true"><defs>${["moi", "lui"].map(w => `<marker id="jt-a-${w}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" markerUnits="strokeWidth"><circle cx="5" cy="5" r="4.2" class="jt-ah ${w}"/></marker>`).join("")}</defs>${lines}</svg>${cards}</div></div>
-    <p class="small jt-hint">Ton départ au centre, une tentacule par suite. Glisse pour te déplacer, pince pour zoomer, touche une case pour y aller.</p>`;
+    <div class="jt ox-big${full ? " full" : ""}" id="jt"><div class="jt-in" style="width:${W}px;height:${Hh}px;zoom:${state.jxZoom || JZ0}"><svg width="${W}" height="${Hh}" aria-hidden="true">${oxDefs()}${lines}</svg>${cards}</div></div>
+    <p class="small jt-hint">Ton départ au centre, une tentacule par suite ; les fines rejoignent une situation où mène aussi un autre chemin. Glisse pour te déplacer, pince pour zoomer, touche une case pour y aller.</p>`;
 }
 /* Recentrer l'arbre sur la situation où tu en es ; pincer pour zoomer (ou Ctrl + molette) */
 function jTreeFocus(fid){
@@ -720,6 +740,15 @@ function crfFlow(v){
       if (r >= 0 && r !== i && B[r] && B[r] !== from && !ds.includes(B[r]) && !crfIsNote(v.ch[r]) && canGo(i, B[r])) addEdge(from, B[r], i);
     });
   });
+  /* 2.106 : plusieurs façons d'arriver au même résultat. Une fiche sans arrivée écrite qui se dit « variante » (ou « tu es
+     dans la même position ») mène là où mène la fiche précédente de la même étape : cheville-nuque, cheville-poignet et
+     cheville-épaule mettent toutes l'adversaire sur le dos. */
+  v.ch.forEach((c, i) => {
+    if (crfIsNote(c) || dests[i]?.length) return;
+    const tx = [c.n, crTx(c.idee), ...(c.next || []).map(crTx)].filter(Boolean).join(" . ");
+    if (!/\bvariantes?\b|m[êe]me position|m[êe]me r[ée]sultat|au m[êe]me endroit/i.test(tx)) return;
+    for (let j = i - 1; j >= 0; j--) if (B[j] === B[i] && dests[j]?.length && !crfIsNote(v.ch[j])) { dests[i] = [...dests[j]]; dests[i].forEach(b => addEdge(B[i], b, i)); break; }
+  });
   /* 2.99 : plus aucun lien inventé. Avant, une étape sans lien écrit était accrochée à l'étape précédente de la vidéo
      (« Headquarters » après « Adversaire inversé », ce que le cours ne dit jamais). Une étape que rien n'atteint
      devient un autre départ, montré à part. */
@@ -898,6 +927,7 @@ function crfOpen(id, o = {}){
   state.tab = "jeu"; state.sub = null; state.jxEdit = false; state.crfAdv = false;
   state.crf = id; state.jxFull = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfPdfMode = "full"; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false;
   state.crfHide = false; state.cxFold = new Set(); state.cxShow = new Set(); state.cxFit = false; state.cxFocusBase = stage;
+  state.cxAt = stage != null ? {t:"p", v:stage} : null; state.cxPath = [];
   state.crfStage = stage != null ? stage : (saved && fl.stageMap.has(saved.stage) ? saved.stage : undefined);
   state.crfScroll = saved?.scroll || 0; state.crfScrollY = saved?.scrollY || 0;
   render(); $("#scroller")?.scrollTo({top:0});
@@ -1111,6 +1141,108 @@ function crfCxTap(v, id){
   if (nd.i != null) return crfAct("crf-go", null, String(nd.i));
   if (nd.t === "pos") { (state.cxFold ||= new Set()); state.cxFold.has(nd.id) ? state.cxFold.delete(nd.id) : state.cxFold.add(nd.id); render(); }
 }
+/* ============================== 2.106 : LE PLAN D'UN COURS EN PIEUVRE ==============================
+   Comme ton jeu : « Une étape » (la pieuvre qui avance), « Vue d'ensemble » (la grande pieuvre) et « Liste » (le flowchart 2.102).
+   Une position au centre : ses options au-dessus, et en dessous les positions où elles mènent, avec toutes les options
+   qui y mènent (« par : cheville-nuque, cheville-poignet… ») : plusieurs chemins, un seul résultat.
+   Une option au centre : où elle mène au-dessus (et quelles autres options y mènent aussi), ses réactions en dessous. */
+function cxData(v, ch){
+  const fl = ch.fl, lab = i => ch.optOf.get(i)?.label || v.ch[i].n, cond = i => ch.optOf.get(i)?.cond || "";
+  const opts = b => (fl.stageMap.get(b)?.items || []).filter(i => !crfIsNote(v.ch[i]));
+  const ok = b => !!fl.stageMap.get(b)?.items.length;
+  const dests = i => (fl.dests[i] || []).filter(b => ok(b) && b !== fl.B[i]);
+  /* où mène une position : par ses options, ou par la position décrite (anciens cours) */
+  const outs = b => { const m = new Map(); opts(b).forEach(i => dests(i).forEach(d => { if (!m.has(d)) m.set(d, []); m.get(d).push(i); }));
+    const E = fl.edges.get(b); if (E) for (const [d, L] of E) if (ok(d) && d !== b && !m.has(d) && L.length && L.every(i => fl.B[i] === d)) m.set(d, []); return m; };
+  const ins = b => v.ch.map((c, i) => i).filter(i => !crfIsNote(v.ch[i]) && fl.B[i] !== b && dests(i).includes(b));
+  const isSuite = tx => /^\s*(?:→\s*)?(?:Suite|D[ée]part)\s*:/i.test(String(tx || ""));
+  const rxs = i => { const seen = new Set(); return (v.ch[i].react || []).map(crTx).filter(tx => tx && !isSuite(tx)).map(tx => { const z = crfRx(tx); if (!z) return null;
+    const key = jNorm(z.lui || z.note); if (seen.has(key)) return null; seen.add(key);
+    const j = crRef(v, i, tx, fl.strict); return {...z, j:j >= 0 && j !== i && !crfIsNote(v.ch[j]) ? j : -1}; }).filter(Boolean); };
+  const nexts = i => (v.ch[i].next || []).map(crTx).filter(tx => tx && !isSuite(tx)).map(tx => { const j = crRef(v, i, tx, fl.strict); return {tx:tx.replace(/\.$/, ""), j:j >= 0 && j !== i && !crfIsNote(v.ch[j]) ? j : -1}; });
+  return {fl, lab, cond, opts, dests, outs, ins, rxs, nexts, num:b => ch.num.get(b) || ""};
+}
+const cxList = (L, n = 3) => L.length > n ? L.slice(0, n).join(", ") + ` et ${L.length - n} autre${L.length - n > 1 ? "s" : ""}` : L.join(", ");
+function cxHere(v, D){
+  let at = state.cxAt; const fl = D.fl;
+  if (!at || (at.t === "p" && !fl.stageMap.get(at.v)?.items.length) || (at.t === "o" && (!v.ch[at.v] || crfIsNote(v.ch[at.v])))) at = state.cxAt = {t:"p", v:state.crfStage && fl.stageMap.get(state.crfStage)?.items.length ? state.crfStage : fl.root};
+  return at;
+}
+function cxGo(t, val){
+  const key = t + ":" + val, P0 = state.cxPath ||= [], k = P0.indexOf(key);
+  if (k >= 0) { P0.length = k + 1; state.jxDir = "back"; } else { P0.push(key); state.jxDir = "fwd"; }
+  state.cxAt = {t, v:t === "o" ? +val : val}; if (t === "p") state.crfStage = val; render(); $("#scroller")?.scrollTo({top:0});
+}
+function cxSitView(v, ch){
+  const D = cxData(v, ch), at = cxHere(v, D), fl = D.fl, marks = st => { const k = vkStatus(fkey(v, st)); return k !== "apprendre" ? `<i class="cx-st" title="${esc(VST[k][0])}" style="background:${VST[k][1]}"></i>` : ""; };
+  const hide = !!state.crfHide, H0 = i => hide && !(state.cxShow ||= new Set()).has("o" + i);
+  const rows = L => { const R = []; for (let i = 0; i < L.length; i += 2) R.push(L.slice(i, i + 2)); return R; };
+  const put = R => R.map(r => r.length === 1 ? r[0].replace('class="ox-a ', 'class="ox-a solo ') : r.join("")).join("");
+  const optCard = i => { const ds = D.dests(i);
+    return `<div class="ox-a moi"><button class="ox-k" style="--k:var(--tapis)" data-act="cx-at" data-k="o" data-v="${i}">${D.cond(i) ? `<small>${esc(D.cond(i))}</small>` : ""}<b>${H0(i) ? "?" : esc(D.lab(i))}</b>${ds.length ? `<span class="ox-to">→ ${esc(ds.join(" · "))}</span>` : ""}${marks(i)}</button></div>`; };
+  const posCard = (b, via, also) => `<div class="ox-a pos"><button class="ox-k" style="--k:var(--c)" data-act="cx-at" data-k="p" data-v="${esc(b)}"><i class="jt-p s">Étape ${D.num(b)}</i><b>${esc(b)}</b>${via ? `<small>${esc(via)}</small>` : ""}${also ? `<span class="ox-to">${esc(also)}</span>` : ""}</button></div>`;
+  const P0 = state.cxPath ||= []; if (!P0.length || P0[P0.length - 1] !== at.t + ":" + at.v) { const k = P0.indexOf(at.t + ":" + at.v); if (k >= 0) P0.length = k + 1; else P0.push(at.t + ":" + at.v); }
+  const crumb = P0.length > 1 ? `<div class="jv-cr">${P0.slice(-5, -1).map(key => { const [t, ...r] = key.split(":"), val = r.join(":");
+    return `<button class="chip" data-act="cx-at" data-k="${t}" data-v="${esc(val)}">${esc(t === "o" ? D.lab(+val) : val)}</button>`; }).join("")}</div>` : "";
+  let up = [], dn = [], lu = "", ld = "", center = "";
+  if (at.t === "p") {
+    const b = at.v, g = fl.stageMap.get(b), outs = D.outs(b), inc = D.ins(b), step = fl.steps.find(x => x.g.base === b);
+    up = rows(D.opts(b).map(optCard)).reverse(); lu = "Tes options";
+    dn = rows([...outs].map(([d, L]) => posCard(d, L.length ? "par : " + cxList(L.map(D.lab), 5) : "la suite du cours"))); ld = "Ça mène à";
+    center = `<div class="ox-c${step?.alt || b === fl.root ? " root" : ""}"><div class="jv-h"><span class="jv-tag">${step?.alt ? "Autre départ" : b === fl.root ? "Départ" : "Étape " + D.num(b)}</span></div><h2>${esc(b)}</h2>
+      ${inc.length ? `<p class="jv-s ox-in">Tu y arrives par : ${esc(cxList(inc.map(D.lab), 4))}</p>` : ""}
+      ${(g.notes || []).length ? `<div class="ox-notes">${g.notes.map(i => `<button class="chip" data-act="crf-go" data-v="${i}">${esc(v.ch[i].n)}</button>`).join("")}</div>` : ""}</div>`;
+  } else {
+    const i = at.v, ds = D.dests(i), rx = D.rxs(i), nx = D.nexts(i);
+    up = rows([...ds.map(d => { const oth = D.ins(d).filter(j => j !== i).map(D.lab); return posCard(d, "", oth.length ? "aussi par : " + cxList(oth) : ""); }),
+      ...nx.map(n => n.j >= 0 ? `<div class="ox-a moi"><button class="ox-k" style="--k:var(--tapis)" data-act="cx-at" data-k="o" data-v="${n.j}"><small>Ensuite</small><b>${esc(D.lab(n.j))}</b></button></div>`
+        : `<div class="ox-a dep"><div class="ox-k ox-txt"><small>Ensuite</small><b>${esc(jCap(n.tx))}</b></div></div>`)]).reverse(); lu = "Ça mène à";
+    dn = rows(rx.map(z => z.note ? `<div class="ox-a dep"><div class="ox-k ox-txt"><small>À savoir</small><b>${esc(jCap(z.note))}</b></div></div>`
+      : `<div class="ox-a lui"><button class="ox-k" style="--k:var(--warn)" data-act="${z.j >= 0 ? "cx-at" : "crf-go"}" data-k="o" data-v="${z.j >= 0 ? z.j : i}"><small>S'il…</small><b>${esc(jCap(z.lui))}</b>${z.j >= 0 ? `<span class="ox-to">→ ${esc(D.lab(z.j))}</span>` : z.moi ? `<span class="ox-to">→ ${hide ? "?" : esc(jCap(z.moi))}</span>` : ""}</button></div>`)); ld = "Ses réactions";
+    center = `<div class="ox-c"><div class="jv-h"><span class="jv-tag">Tu fais · depuis ${esc(fl.B[i])}</span></div>${D.cond(i) ? `<p class="jv-s">${esc(D.cond(i))}</p>` : ""}<h2>${H0(i) ? "?" : esc(D.lab(i))}</h2>
+      <div class="ox-cb">${H0(i) ? `<button class="btn sm" data-act="cx-show" data-v="${i}">Montrer</button>` : ""}<button class="btn sm sec" data-act="crf-go" data-v="${i}">${I.play || ""}Ouvrir la fiche</button><button class="btn sm sec" data-act="cx-at" data-k="p" data-v="${esc(fl.B[i])}">${esc(fl.B[i])}</button></div></div>`;
+  }
+  const dir = state.jxDir; state.jxDir = null;
+  /* les autres départs du cours, à part (rien ne les atteint dans le cours) */
+  const alts = at.t === "p" && at.v === fl.root ? fl.steps.filter(x => x.alt) : [];
+  return `<div class="jv${dir === "fwd" ? " in-r" : dir === "back" ? " in-l" : ""}">${crumb}
+    <div class="ox" id="ox"><svg class="ox-s" aria-hidden="true"></svg>
+      ${up.length ? `<p class="ox-l moi">${lu}</p><div class="ox-g2 ox-up">${put(up)}</div>` : ""}
+      ${center}
+      ${dn.length ? `<p class="ox-l lui dn">${ld}</p><div class="ox-g2 ox-dn">${put(dn)}</div>` : ""}
+    </div>
+    ${alts.length ? `<div class="jv-l"><span class="jv-ic" style="--k:var(--ink3)">${I.chev}</span>Autres départs du cours</div><div class="chips">${alts.map(x => `<button class="chip" data-act="cx-at" data-k="p" data-v="${esc(x.g.base)}">${esc(x.g.base)}</button>`).join("")}</div>` : ""}</div>`;
+}
+/* La grande pieuvre d'un cours : les positions seulement, le départ au centre ; une tentacule va vers chaque position
+   où ses options mènent, avec combien d'options y mènent (« 4 options »). Une position atteinte par plusieurs étapes est
+   rejointe par une tentacule fine : plusieurs chemins, un même résultat. Le détail (options, réactions) est dans « Une étape ». */
+function cxBigView(v, ch){
+  const D = cxData(v, ch), fl = D.fl, at = cxHere(v, D), curB = at.t === "p" ? at.v : fl.B[at.v], F = state.cxFold ||= new Set();
+  const kidsAll = {}, placed = new Set([fl.root]), q = [fl.root], alts = fl.steps.filter(x => x.alt).map(x => x.g.base), conv = [], via = {};
+  const visit = () => { while (q.length) { const b = q.shift();
+    for (const [d, L] of D.outs(b)) { via[b + "→" + d] = L; if (placed.has(d)) { conv.push([b, d]); continue; } placed.add(d); (kidsAll[b] ||= []).push(d); q.push(d); } } };
+  visit(); alts.forEach(a => { if (!placed.has(a)) { placed.add(a); (kidsAll[fl.root] ||= []).push(a); q.push(a); visit(); } });
+  const kids = id => F.has(id) ? [] : kidsAll[id] || [];
+  const L = oxLayout(fl.root, kids), pos = L.pos;
+  const pill = [];
+  /* le nombre d'options d'une tentacule, posé au milieu de sa courbe */
+  const mid = d => { const m = d.match(/-?[\d.]+/g).map(Number); const t = .55, u = 1 - t;
+    return m.length >= 8 ? [u*u*u*m[0] + 3*u*u*t*m[2] + 3*u*t*t*m[4] + t*t*t*m[6], u*u*u*m[1] + 3*u*u*t*m[3] + 3*u*t*t*m[5] + t*t*t*m[7]] : [(m[0] + m[4]) / 2, (m[1] + m[5]) / 2]; };
+  const tag = (d, n) => { if (!n) return; const [x, y] = mid(d); pill.push(`<span class="cx-np" style="left:${x}px;top:${y}px">${pl(n, "option")}</span>`); };
+  const lines = L.ids.filter(id => L.node[id].p).map(id => { const n = L.node[id], alt = alts.includes(id) && n.p === fl.root && !(via[n.p + "→" + id]), d = oxTent(L, id), sw = Math.max(2.4, 8 - n.d * 1.6);
+    if (!alt) tag(d, via[n.p + "→" + id]?.length);
+    return `<path d="${d}" class="jt-l ${alt ? "dep" : "pos"}" style="stroke-width:${sw}"${alt ? "" : ` marker-end="url(#jt-a-pos)"`}/>`; }).join("")
+    + conv.filter(([a, b]) => pos[a] && pos[b]).map(([a, b]) => { const d = oxConv(L, a, b); tag(d, via[a + "→" + b]?.length); return `<path d="${d}" class="jt-l conv pos"/>`; }).join("");
+  const nin = {}; [...L.ids.filter(id => L.node[id].p && !alts.includes(id)).map(id => id), ...conv.map(c => c[1])].forEach(b => nin[b] = (nin[b] || 0) + 1);
+  const cards = L.ids.map((b, n) => { const st = fl.steps.find(x => x.g.base === b), o = D.opts(b), r = o.reduce((k, i) => k + D.rxs(i).filter(z => !z.note).length, 0), nk = (kidsAll[b] || []).length, hid = F.has(b);
+    return `<div class="jt-w${b === curB ? " at" : ""}" data-id="${esc(b)}" style="left:${pos[b].x}px;top:${pos[b].y}px;width:${JW}px;height:${JH}px;--i:${Math.min(L.node[b].d * 4 + n % 4, 30)}">
+      <button class="jo-r jt-c sit root" style="--k:var(--ink)" data-act="cx-at" data-k="p" data-v="${esc(b)}"><i class="jt-p r">${st?.alt ? "Autre départ" : b === fl.root ? "Départ" : "Étape " + D.num(b)}</i><b>${esc(b)}</b><small>${pl(o.length, "option")}${r ? " · " + pl(r, "réaction") : ""}</small>${nin[b] > 1 ? `<i class="jt-n cx-conv">${nin[b]} chemins y mènent</i>` : ""}</button>
+      ${nk ? `<button class="jt-f" data-act="cx-fold" data-k="${esc(b)}" aria-label="${hid ? "Déplier" : "Replier"}">${hid ? `+${nk} ▸` : "▾"}</button>` : ""}</div>`; }).join("");
+  const full = !!state.jxFull;
+  return `<div class="jt-tb">${full ? `<b class="jt-ti">${esc(v.n)}</b>` : ""}<button class="btn sm sec" data-act="jx-zoom" data-v="0">Recentrer</button><button class="btn sm sec" data-act="crf-full">${full ? "Fermer" : "Plein écran"}</button></div>
+    <div class="jt ox-big${full ? " full" : ""}" id="jt"><div class="jt-in" style="width:${L.W}px;height:${L.Hh}px;zoom:${state.jxZoom || JZ0}"><svg width="${L.W}" height="${L.Hh}" aria-hidden="true">${oxDefs()}${lines}</svg>${pill.join("")}${cards}</div></div>
+    <p class="small jt-hint">Les positions du cours, le départ au centre. Chaque tentacule dit combien d'options mènent là ; les fines rejoignent une position où l'on arrive aussi par ailleurs. Touche une position pour voir ses options.</p>`;
+}
 function crfPlanView(v){
   const fl = crfFlow(v), steps = crfFlowList(fl), full = !!state.jxFull, marks = crfMarksRead(v.id);
   const pdfMode = state.crfPdfMode === "plan" || state.crfPdfMode === "steps" ? state.crfPdfMode : "full";
@@ -1119,7 +1251,9 @@ function crfPlanView(v){
   /* 2.102 : une seule vue, le flowchart (une info par case) ; l'ancienne carte, le pas à pas et le dépliage sont retirés */
   const ch = crfChart(v); state.cxChart = {v:v.id, ch};
   if (state.cxFocusBase) { const P0 = ch.placed.get(state.cxFocusBase); if (P0) state.cxFocus = P0.id; state.cxFocusBase = null; }
-  const mapBlock = crfChartHtml(v, ch, full);
+  const mode = ["sit", "all", "list"].includes(P().cxMode) ? P().cxMode : "sit";
+  const mapBlock = `<div class="jv-sw">${seg("cx-mode", mode, [["sit", "Une étape"], ["all", "Tout le plan"], ["list", "Liste"]])}</div>`
+    + (mode === "list" ? crfChartHtml(v, ch, full) : mode === "all" ? cxBigView(v, ch) : `<div class="cx-bar"><button class="chip" data-act="crf-hide" aria-pressed="${!!state.crfHide}">${state.crfHide ? "Tout montrer" : "Réviser"}</button></div>` + cxSitView(v, ch));
   const nRev = steps.filter(st => st.g.items.some(i2 => marks[i2] === "rev")).length;
   const pdfModes = `<div class="cf-pdfmodes" role="group" aria-label="Ce que contient le PDF">
       <button class="chip" data-act="crf-pdfmode" data-v="full" aria-pressed="${pdfMode === "full"}">Tout le plan</button>
@@ -1139,7 +1273,9 @@ function crfPlanView(v){
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque étape reliée devient une situation, chaque fiche ton option (les options d'un même départ restent côte à côte), chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block" data-act="crf-jeu">${I.tjeu}Placer des fiches dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
     <section class="sec"><h2>Le plan en PDF</h2><p class="small">Le PDF reprend le flowchart du plan, puis toutes les options, réactions et suites de chaque étape. Il ajoute un sommaire, des signets, des liens cliquables et, à l'annexe, un lien pour revenir au plan. Tu peux l'enregistrer dans Fichiers ou l'envoyer.</p>${pdfModes}<p class="small cf-pdfprev" id="cf-pdfprev"></p><button class="btn block sec" data-act="crf-print" data-k="${pdfMode}">Télécharger le PDF</button></section>
     </details>`;
-  const box = $("#jt");
+  const box = mode === "list" ? $("#jt") : null;
+  if (mode === "all") requestAnimationFrame(() => jTreeFocus());
+  if (mode === "sit") { requestAnimationFrame(jOx); setTimeout(jOx, 200); }
   const advEl = view().querySelector(".cf-adv");
   if (advEl) advEl.addEventListener("toggle", () => { state.crfAdv = advEl.open; });
   if (box) {
@@ -1806,6 +1942,12 @@ function crfSheet(){
 function crfAct(a, k, v){
   if (a === "crf-open") return crfOpen(k), true;
   if (a === "crf-at") return crfOpen(v, {stage:k}), true;
+  if (a === "cx-mode") { P().cxMode = v; persist(); state.jxFull = false; render(); return true; }
+  if (a === "cx-at") { const cv = vidOf(state.crf); if (!cv) return true;
+    if (P().cxMode === "all" && !state.jxFull) P().cxMode = "sit";
+    state.jxFull = false; cxGo(k === "o" ? "o" : "p", v); return true; }
+  if (a === "cx-show") { (state.cxShow ||= new Set()).add("o" + v); render(); return true; }
+  if (a === "cx-fold") { const F = state.cxFold ||= new Set(); F.has(k) ? F.delete(k) : F.add(k); render(); return true; }
   if (a === "crf-hide") { state.crfHide = !state.crfHide; state.cxShow = new Set(); render(); return true; }
   if (a === "crf-cx") { const cv = vidOf(state.crf); if (cv) crfCxTap(cv, k); return true; }
   if (a === "crf-cxf") { const F = state.cxFold ||= new Set(); F.has(k) ? F.delete(k) : F.add(k); render(); return true; }
