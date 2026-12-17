@@ -92,6 +92,16 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const FS = await p.evaluate(() => { const m = document.querySelector('.cf-map.full'), r = m?.getBoundingClientRect(), cs = m ? getComputedStyle(m) : null; return {full:!!m, body:document.body.classList.contains('jt-full'), bar:!!document.querySelector('.cf-fsbar'), foot:!!document.querySelector('.cf-fsfoot'), top:Math.round(r?.top || 0), left:Math.round(r?.left || 0), w:Math.round(r?.width || 0), h:Math.round(r?.height || 0), bg:cs?.backgroundColor || '', sw:document.documentElement.scrollWidth}; });
   if (!FS.full || !FS.body || !FS.bar || FS.foot || FS.top > 70 || FS.left !== 0 || FS.w !== 390 || FS.h < 600 || FS.sw > 390 || /255, 255, 255/.test(FS.bg) && CS === 'dark') fail('plein écran : ' + JSON.stringify(FS));
   cxOk(await CXR(), 'plein écran');
+  /* 2.102.3 : avec un fond d'écran (scène de nuit ou de jour), quel que soit le mode de l'iPhone, les cases et le plein écran
+     restent lisibles : --solid suit la palette de la scène et le fond du plein écran est opaque. */
+  const GL = await p.evaluate(() => { const B = document.body, out = {};
+    const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.appendChild(x); const m = getComputedStyle(x).color.match(/[\d.]+/g).map(Number); x.remove(); return m; };
+    const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+    for (const tone of ['bg-dark', 'bg-light']) { B.classList.add('bg-on', tone); const cs = getComputedStyle(B), a = lum(rgb(cs.getPropertyValue('--solid'))), b = lum(rgb(cs.getPropertyValue('--ink')));
+      out[tone] = {ratio:+((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toFixed(1), alpha:(getComputedStyle(document.querySelector('.cf-map.full')).backgroundColor.match(/[\d.]+/g) || []).length === 3 ? 1 : 0};
+      B.classList.remove('bg-on', tone); }
+    return out; });
+  if (Object.values(GL).some(x => x.ratio < 7 || x.alpha !== 1)) fail('plan lisible avec un fond d\'écran : ' + JSON.stringify(GL));
   await shot('2-plein-ecran');
   await p.click('.cf-fsbar [data-act="crf-zoom"][data-v="in"]'); await p.waitForTimeout(350);
   const FZ = await p.evaluate(() => ({z:state.crfZoom, t:document.querySelector('.cf-map-in').style.transform, full:!!document.querySelector('.cf-map.full'), pct:document.querySelector('.cf-fsbar [data-v="fit"]')?.textContent}));
