@@ -1,9 +1,9 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.110.0";
+const VERSION = "2.111.0";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
-const FCACHE = "tako-fonds-4";
+const FCACHE = "tako-fonds-5";
 const ASSETS = [
   "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "cours.js", "analyse.js", "biblio.js", "edition.js", "quiz.js", "progres.js", "jeu.js", "pdffont.js", "screens.js", "app.js", "native.js", "manifest.webmanifest",
   "fonts/inter-latin-wght-normal.woff2",
@@ -35,6 +35,19 @@ self.addEventListener("fetch", e => {
   }
   if (req.mode === "navigate") return;
   /* Les images des fonds ne changent jamais : gardées dans leur propre cache, qui survit aux mises à jour */
+  /* 2.111 : les vidéos des fonds animés. Safari les demande par morceaux (en-tête Range) : la vidéo entière est gardée
+     dans le cache des fonds, et chaque morceau demandé est découpé dedans (réponse 206), sinon Safari refuse de la lire. */
+  if (url.pathname.includes("/fonds/") && url.pathname.endsWith(".mp4")) {
+    e.respondWith(caches.open(FCACHE).then(async c => {
+      let hit = await c.match(url.pathname, {ignoreSearch: true});
+      if (!hit) { const res = await fetch(url.pathname); if (!res.ok) return res; await c.put(url.pathname, res.clone()); hit = res; }
+      const range = req.headers.get("range"), buf = await hit.arrayBuffer(), n = buf.byteLength;
+      if (!range) return new Response(buf, {status: 200, headers: {"Content-Type": "video/mp4", "Content-Length": String(n), "Accept-Ranges": "bytes"}});
+      const m = /bytes=(\d*)-(\d*)/.exec(range) || [], a = m[1] ? +m[1] : Math.max(0, n - +m[2]), b = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+      return new Response(buf.slice(a, b + 1), {status: 206, headers: {"Content-Type": "video/mp4", "Content-Range": `bytes ${a}-${b}/${n}`, "Content-Length": String(b - a + 1), "Accept-Ranges": "bytes"}});
+    }).catch(() => fetch(req)));
+    return;
+  }
   if (url.pathname.includes("/fonds/")) {
     e.respondWith(caches.open(FCACHE).then(c => c.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
     return;

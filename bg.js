@@ -197,28 +197,21 @@ const YAGURA = {
 /* La peinture de la tour sert à la page Yagura (et à sa carte du jour), pas aux fonds d'écran. */
 const TOUR = YAGURA.yagura;
 
-/* ============================== FONDS : ILLUSTRATIONS (2.94) ==============================
-   Onze illustrations existantes (style anime, portrait, trouvées sur le web), livrées telles quelles, sans
-   animation, dans fonds/. Tako pose une fine copie <img> dans #aura et lit ses pixels pour la couleur de la
-   barre d'état, le reflet de la bande iOS et les tests. Sans fond choisi, l'Ensō reste le fond par défaut. */
+/* ============================== FONDS ANIMÉS (2.111) ==============================
+   Deux illustrations animées de Pixabay (licence Pixabay : usage libre dans une app, sans les revendre ni les
+   redistribuer seules), en vidéo muette qui boucle. Tako pose d'abord la première image (jpg) dans #aura : elle
+   sert de fond tant que la vidéo n'a pas démarré (mode économie d'énergie de l'iPhone, « Réduire les animations »,
+   hors ligne) et Tako lit ses pixels pour la couleur de la barre d'état. La vidéo se pose par-dessus quand elle joue.
+   Sans fond choisi, l'Ensō reste le fond par défaut. */
 const BGS = {
-  /* 2.109 : neuf décors de fantasy paisible dans l'esprit de Frieren, faits avec Gemini : ciel bleu nuit uni en haut (les titres),
-     le sujet entre 55 et 90 % de la hauteur (là où les pages laissent voir le fond), couleurs de l'app */
-  village:{n:"Village dans la vallée", by:"Illustration", img:"fonds/village.jpg", tone:"dark", top:"#0b1123"},
-  ponton:{n:"Ponton sur le lac", by:"Illustration", img:"fonds/ponton.jpg", tone:"dark", top:"#0c0f1f"},
-  ruines:{n:"Ruines de la tour du mage", by:"Illustration", img:"fonds/ruines.jpg", tone:"dark", top:"#0c0f1f"},
-  foret:{n:"Sentier dans la forêt", by:"Illustration", img:"fonds/foret.jpg", tone:"dark", top:"#0d1326"},
-  hameau:{n:"Hameau sous la neige", by:"Illustration", img:"fonds/hameau.jpg", tone:"dark", top:"#0c1021"},
-  fleurs:{n:"Champ de fleurs bleues", by:"Illustration", img:"fonds/fleurs.jpg", tone:"dark", top:"#0b1122"},
-  pont:{n:"Vieux pont de pierre", by:"Illustration", img:"fonds/pont.jpg", tone:"dark", top:"#0c1124"},
-  feu:{n:"Feu de camp sur la colline", by:"Illustration", img:"fonds/feu.jpg", tone:"dark", top:"#0c0f1e"},
-  phare:{n:"Phare sur la falaise", by:"Illustration", img:"fonds/phare.jpg", tone:"dark", top:"#0b1022"},
+  lanterne:{n:"Lanterne, nuit d'hiver", by:"Animation · Pixabay", img:"fonds/lanterne.jpg", vid:"fonds/lanterne.mp4", tone:"dark", top:"#010529"},
+  fenetrelune:{n:"Fenêtre et croissant de lune", by:"Animation · Pixabay", img:"fonds/fenetrelune.jpg", vid:"fonds/fenetrelune.mp4", tone:"dark", top:"#0c2344"},
 };
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
 /* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à l'Ensō par défaut */
-/* 2.110 : les onze illustrations de 2.94 sont retirées ; celui qui en avait choisi une passe sur un décor proche */
-const BG_OLD = {toit:"village", cerisiers:"fleurs", fenetre:"village", montagne:"ruines", chat:"feu", cote:"phare", lune:"ponton", ruelle:"pont", sakura:"fleurs", gare:"foret", neon:"hameau"};
+/* 2.110 puis 2.111 : les illustrations d'avant (2.94) et les neuf fonds Frieren (2.109) sont retirés ; l'ancien choix passe sur un fond animé */
+const BG_OLD = Object.fromEntries(["toit", "cerisiers", "montagne", "chat", "cote", "lune", "ruelle", "sakura", "gare", "neon", "village", "ponton", "ruines", "foret", "hameau", "fleurs", "pont", "feu", "phare"].map(k => [k, "lanterne"]).concat([["fenetre", "fenetrelune"]]));
 const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (BG_OLD[p.id]) { p = {...p, id:BG_OLD[p.id]}; try { localStorage.setItem(BGK, JSON.stringify(p)); } catch {} } if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:"aucun"}; return p; };
 function bgSave(p){ try { localStorage.setItem(BGK, JSON.stringify(p)); return true; } catch { return false; } }
 function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}}; s.layer = (k, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = W * d; o.height = H * d; const x = o.getContext("2d"); x.scale(d, d); fn(x, W, H); s.cache[k] = o; } return s.cache[k]; }; s.spr = (k, w, h, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = Math.ceil(w * d); o.height = Math.ceil(h * d); const x = o.getContext("2d"); x.scale(d, d); fn(x, w, h); s.cache[k] = o; } return s.cache[k]; }; return s; }
@@ -229,7 +222,7 @@ const BGX = {s:null, el:null, id:null, img:null, raf:0, last:0, t:0, slow:1, run
 const bgT0 = () => (Date.now() / 1000) % 5000;
 function bgMount(){
   const p = bgPrefs(), host = document.getElementById("aura"); if (!host) return;
-  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelector(".bgc")?.remove(); document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";
+  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelectorAll(".bgc").forEach(e => e.remove()); BGX.vid = null; document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";
   BGX.s = null; BGX.el = null; BGX.img = null; BGX.id = null; BGX.tone = null; BGX.drawnStill = false; BGX.footAt = 0;
   if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) return;
   const W = innerWidth, H = host.clientHeight || innerHeight;
@@ -245,12 +238,24 @@ function bgMount(){
     im.onload = () => { if (BGX.el !== im) return; BGX.img = im; BGX.tone = sc.tone || imgTone(im); applyTone(); bgFoot(); bgBand(); bgTop(); };
     im.src = sc.img; host.prepend(im);
     BGX.el = im; BGX.id = p.id; BGX.tone = sc.tone || null;
+    if (sc.vid) bgVid(sc, im);
   }
   document.body.classList.add("bg-on"); document.body.classList.toggle("bg-img", p.id === "image"); applyTone();
   /* 2.88 : un seul écouteur de redimensionnement, même après plusieurs changements de fond. */
   if (!bgMount.on) { bgMount.on = 1; addEventListener("resize", bgResize); }
   BGX.run = true; BGX.last = performance.now(); BGX.raf = requestAnimationFrame(bgLoop);
 }
+/* 2.111 : la vidéo d'un fond animé, posée juste après son image (bgSrc lit toujours l'image). Muette, en boucle, dans la page ;
+   elle n'apparaît qu'une fois lancée : si l'iPhone refuse de la lire (économie d'énergie), l'image reste. */
+function bgVid(sc, im){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const v = document.createElement("video"); v.className = "bgc scene vid"; v.muted = v.defaultMuted = v.loop = v.playsInline = true;
+  v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true"); v.preload = "auto"; v.disablePictureInPicture = true;
+  v.addEventListener("playing", () => v.classList.add("on"));
+  v.src = sc.vid; im.after(v); BGX.vid = v; bgVidPlay();
+  if (!bgVid.on) { bgVid.on = 1; document.addEventListener("visibilitychange", bgVidPlay); }
+}
+function bgVidPlay(){ const v = BGX.vid; if (!v) return; if (document.hidden) v.pause(); else v.play()?.catch(() => {}); }
 function bgResize(){ if (!BGX.s && !BGX.el) return; const W = innerWidth, H = document.querySelector("#aura")?.clientHeight || innerHeight;
   /* Safari change la hauteur de la fenêtre quand sa barre d'adresse se replie : on ne reconstruit le fond que pour un vrai changement. */
   if (bgResize.w != null && W === bgResize.w && Math.abs(H - bgResize.h) < 120) { bgResize.h = H; return; }
