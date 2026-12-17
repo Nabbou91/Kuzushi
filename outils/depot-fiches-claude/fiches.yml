@@ -28,7 +28,8 @@ jobs:
             [ -e "$f" ] || continue
             id=$(basename "$f" .json)
             # une vidéo encore à écouter (workflow Écoute) n'a pas encore ses phrases
-            [ -e "resultats/$id.json" ] || ! node -e 'process.exit(require("./" + process.argv[1]).lignes ? 0 : 1)' "$f" || ids="$ids $id"
+            # 2.103 : une demande d'ami ("fiches":"ami") n'a besoin que de l'écoute : son IA à lui écrit les fiches sur son téléphone
+            [ -e "resultats/$id.json" ] || ! node -e 'const d = require("./" + process.argv[1]); process.exit(d.lignes && d.fiches !== "ami" ? 0 : 1)' "$f" || ids="$ids $id"
           done
           echo "ids=$(echo $ids)" >> "$GITHUB_OUTPUT"
           echo "À faire :$ids"

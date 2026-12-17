@@ -160,6 +160,12 @@ const gAgo = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); 
 const gHour = t => new Date(t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
 /* Les étapes à l'écran */
 function gSteps(J){ const u = J.up, q = J.req?.cl, ko = J.clStop, pc = u?.size ? Math.floor(u.off / u.size * 100) : 0;
+  if (J.ami) { const ok = q?.st === "ami" || !!J.draft, pcW = J.lien && q?.st === "run" && q.run === "queued";
+    return [J.lien ? {n:u?.done ? "Lien YouTube envoyé" : "Envoi du lien YouTube", s:u?.done ? "done" : "run"} : {n:u?.done ? "Vidéo envoyée sur GitHub" : `Envoi de la vidéo sur GitHub · ${pc} %`, s:u?.done ? "done" : "run", since:u?.t0, up:u && !u.done ? u : null},
+      {n:ok ? "Whisper a écouté le cours" : ko ? "L'écoute n'a pas pu se faire" : "Whisper écoute le cours", s:ok ? "done" : ko ? "err" : u?.done ? "run" : "todo", since:u?.done && q?.st === "run" ? q.at : null, why:ko ? J.clErr : null,
+        note:q?.st === "run" ? (pcW ? "en attente du PC qui récupère la vidéo (allumé et connecté ?)" : q.run === "queued" ? "en file d'attente chez GitHub" : "sur GitHub, même app fermée") : null},
+      {n:"Les fiches avec ton IA", s:ok ? "run" : "todo", note:ok ? "à toi : touche « Faire les fiches avec mon IA »" : null},
+      {n:"Publication des fiches", s:"todo"}]; }
   const pcWait = J.lien && q?.st === "run" && q.run === "queued";
   return [J.lien ? {n:u?.done ? "Lien YouTube envoyé" : "Envoi du lien YouTube", s:u?.done ? "done" : "run"} : {n:u?.done ? "Vidéo envoyée sur GitHub" : `Envoi de la vidéo sur GitHub · ${pc} %`, s:u?.done ? "done" : "run", since:u?.t0, up:u && !u.done ? u : null},
     {n:J.byCl ? "Écoute par Whisper, fiches par Claude" : ko ? "Claude n'a pas pu faire les fiches" : "Whisper écoute, puis Claude fait les fiches", s:J.byCl ? "done" : ko ? "err" : u?.done ? "run" : "todo", since:u?.done && q?.st === "run" ? q.at : null, why:ko ? J.clErr : null,
@@ -185,6 +191,23 @@ async function ghApi(path, {raw = false, blob = false, ok404 = false, to = 30000
   if (r.status === 403 || r.status === 404) throw new GemErr(`GitHub refuse l'accès au dépôt ${rp} : vérifie son nom, et les droits de la clé (Contents en lecture et écriture, Actions en lecture).`, "ghkey");
   if (!r.ok) { const m = (await r.json().catch(() => null))?.message; throw new GemErr(`GitHub a répondu ${r.status}${m ? " : " + String(m).slice(0, 160) : ""}.`, "ghnet"); }
   return blob ? r.blob() : raw ? r.text() : r.json().catch(() => null);
+}
+/* 2.103 : une demande d'ami : on attend que Whisper ait écrit les phrases dans la demande, puis c'est à l'IA de l'ami */
+async function gAmiStep(){
+  let J = gJob(); const q = J.req.cl, wait = window.GHPOLL || 15000;
+  J.req.cl = {...q, polled:Date.now()}; gSave(J);
+  let D = null; try { D = gJson(await ghApi(`contents/demandes/${q.jid}.json`, {raw:true, ok404:true, to:120000}) || ""); } catch (e) { if (e.code === "ghkey") throw e; return; }
+  const r = D?.erreur ? null : await ghApi(`contents/resultats/${q.jid}.json`, {raw:true, ok404:true}).catch(() => null), err = D?.erreur || gJson(r || "")?.erreur;
+  if (err) return gNoCl(gJob(), err);
+  if (D?.lignes?.length) { J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, st:"ami", ready:Date.now()}; gSave(J); return; }
+  if (Date.now() - (q.runChk || q.at) > 4 * wait) {
+    let runs = null; try { runs = await ghApi("actions/runs?per_page=20"); } catch (e) { if (e.code === "ghkey") throw e; }
+    const mine = (runs?.workflow_runs || []).filter(r => (String(r.head_commit?.message || "").includes(q.jid) || String(r.display_title || "").includes(q.jid)) && !(Date.parse(r.created_at || "") < q.at - 120000));
+    const run = mine.find(r => r.status === "completed" && !["success", "skipped", "neutral"].includes(r.conclusion)) || mine.find(r => r.status !== "completed") || mine[0];
+    J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
+    if (run?.status === "completed" && run.conclusion !== "success" && Date.now() - Date.parse(run.updated_at || 0) > 60000) return gNoCl(J, `l'écoute sur GitHub a échoué (${run.conclusion})`);
+  }
+  if (Date.now() - q.at > (J.lien ? 26 * 60 : 180) * 60e3) return gNoCl(gJob(), J.lien ? "pas d'écoute en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas d'écoute en 3 h");
 }
 function gNoCl(J, why){ J = {...gJob()}; J.clStop = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
 const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);
@@ -251,8 +274,11 @@ function gLien(){
   const e = gAdd({lien:1, yt, fid:old?.id || "yt-" + yt, name:"", at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true);
 }
 async function gGhDemande(J, jid, more){
-  const D = {kuzushi:"demande", v:3, id:jid, titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
+  /* 2.103 : un ami (lien d'invitation) : GitHub fait seulement l'écoute Whisper, son IA à lui écrit les fiches sur son téléphone */
+  const ami = !!clCfg().ami;
+  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : {}), titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
   if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true})) await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(D))}), to:120000});
+  if (ami && gJob()) gSave({...gJob(), ami:1});
 }
 /* « Redemander à Claude » : l'écoute déjà faite (ou la vidéo déjà envoyée) resservent, sous un nouveau numéro de demande */
 async function gGhAgain(){
@@ -269,6 +295,7 @@ async function gGh(){
     if (J.clStop) throw new GemErr(`Claude n'a pas pu faire les fiches (${J.clErr || "raison inconnue"}).`, "clfail");
     if (!J.up?.done) { await (J.lien ? gGhLien() : gGhSend()); continue; }
     if (J.req.cl?.st === "send") { await gGhAgain(); continue; }
+    if (J.ami && !J.byCl && !J.draft) { if (J.req.cl?.st === "ami") return; await gAmiStep(); J = gJob(); if (!J || gState.halt) return; if (J.req.cl?.st === "ami" || J.clStop) continue; gSay(""); await gWaitMs(3000); continue; }
     if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop) continue; gSay(""); await gWaitMs(3000); continue; }
     if (!J.tr) { /* les phrases entendues par Whisper, écrites dans la demande sur GitHub */
       const D = gJson(await ghApi(`contents/demandes/${J.req.cl.jid}.json`, {raw:true, to:120000}) || "");
@@ -370,22 +397,23 @@ function ghMinCard(){
    envoyée à un serveur et n'est écrite dans aucun fichier du site public ; elle est effacée de la barre d'adresse dès la lecture.
    Sur iPhone, un lien s'ouvre dans Safari (données à part de l'app de l'écran d'accueil) : dans l'app, on colle le lien. */
 const CL_RE = /#cle=([\w-]{20,})/;
-const clLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token}))}` : ""; };
+const clLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, a:1}))}` : ""; };
 function clParse(txt){
   const m = CL_RE.exec(String(txt || "")); if (!m) return null;
-  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|ghp_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t} : null; } catch { return null; }
+  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|ghp_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t, ...(o.a ? {ami:true} : {})} : null; } catch { return null; }
 }
 async function clInvite(){
   const url = clLink(); if (!url) return;
-  const text = "Pour que Whisper et Claude fassent tes fiches dans Tako : ouvre ce lien sur ton iPhone. Si tu as Tako sur l'écran d'accueil, copie le lien et colle-le dans l'app (Profil › Claude pour les fiches). Garde-le pour toi : il contient ma clé GitHub.";
+  const text = "Pour que Whisper écoute tes cours dans Tako (ton IA à toi écrit les fiches, même gratuite) : ouvre ce lien sur ton iPhone. Si tu as Tako sur l'écran d'accueil, copie le lien et colle-le dans l'app (Profil › Claude pour les fiches). Garde-le pour toi : il contient ma clé GitHub.";
   try { if (navigator.share) { await navigator.share({title:"Tako : les fiches avec Whisper", text, url}); return; } } catch (e) { if (e?.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(url); toast("Lien copié : envoie-le à ton ami, en privé."); } catch { toast("Copie impossible."); }
 }
 function clUse(c){
   clSet(c); clState.msg = ""; clState.list = null;
-  if (!DB.meta.onboarded) return toast("Fiches branchées : Whisper et Claude feront tes cours.");
+  const qui = c.ami ? "Whisper écoutera tes cours, et ton IA écrira les fiches" : "Whisper et Claude feront tes cours";
+  if (!DB.meta.onboarded) return toast(`Fiches branchées : ${qui}.`);
   go("profil", "fiches-claude"); setTimeout(() => { clCfgSave(); }, 50);
-  toast("Fiches branchées : Whisper et Claude feront tes cours. Ajoute une vidéo dans École › Ajouter.", null, null, 7000);
+  toast(`Fiches branchées : ${qui}. Ajoute une vidéo dans École › Ajouter.`, null, null, 7000);
 }
 function clLinkUse(){
   const c = clParse($("#cl-link")?.value || ""); if (!c) return toast("Ce n'est pas un lien d'invitation pour les fiches (il contient « #cle= »).");
@@ -404,7 +432,7 @@ async function clCfgSave(){
   const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Le dépôt s'écrit compte/nom, par exemple Nabbou91/kuzushi-fiches.");
   if (!/^(github_pat_|ghp_)\w{20,}$/.test(token)) return toast("Cette clé ne ressemble pas à une clé GitHub : elle commence par github_pat_.");
-  clSet({repo, token}); clState.msg = "Vérification…"; render();
+  clSet({repo, token, ...(clCfg().ami ? {ami:true} : {})}); clState.msg = "Vérification…"; render();
   try { const R = await ghApi(""), kit = await ghApi("contents/CLAUDE.md", {ok404:true}), wf = await ghApi("contents/.github/workflows/fiches.yml", {ok404:true});
     clState.msg = !R?.private ? "Attention : ce dépôt est public. Rends-le privé (Settings › General › Danger Zone) : les transcriptions de cours ne doivent pas être publiques."
       : !kit || !wf ? "Clé et dépôt reconnus, mais le dépôt n'est pas encore équipé (CLAUDE.md et l'action Fiches)."
@@ -420,6 +448,9 @@ function renderClaudeCfg(){
       <button class="btn block" style="margin-top:8px" data-act="cl-link-use">Coller le lien</button></div>`}
     <div class="card"><div class="field"><label for="cl-repo">Dépôt privé</label><input class="input" id="cl-repo" value="${esc(c.repo || "")}" placeholder="ton-compte/kuzushi-fiches" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="field" style="margin-top:10px"><label for="cl-tok">Clé GitHub, limitée à ce dépôt</label><input class="input" id="cl-tok" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      ${c.token ? `<div class="field" style="margin-top:12px"><label>Qui écrit les fiches ?</label><div class="seg cl-who" role="group">
+        <button data-act="cl-who" data-v="repo" aria-pressed="${!c.ami}">Le Claude du dépôt</button><button data-act="cl-who" data-v="ami" aria-pressed="${!!c.ami}">Mon IA</button></div>
+        <p class="small" style="margin:6px 0 0">${c.ami ? "Whisper écoute sur GitHub, puis Tako te prépare tout le texte pour l'IA de ton téléphone (Claude gratuit, ChatGPT…) et contrôle sa réponse. L'abonnement Claude du dépôt n'est pas utilisé." : "Whisper écoute, puis le Claude du dépôt (l'abonnement de son propriétaire) écrit les fiches sur GitHub."}</p></div>` : ""}
       <button class="btn block" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
     <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, l'app ne peut pas analyser de nouveaux cours.</p>
@@ -463,7 +494,10 @@ function renderAnalyse(){
         : `<p class="small ga-last">${gGhLast(J)}</p>`}
       <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
     ${gQueue().length ? `<section class="sec"><h2>À suivre</h2><div class="list ga-q">${gQueue().map((x, i) => `<div class="li"><span class="ic">${I.play}</span><span><b>${esc(gQLabel(x))}</b><span>${i === 0 ? "juste après" : `dans ${i + 1}`}</span></span><button class="linkbtn" data-act="g-q-del" data-v="${i}" aria-label="Retirer de la file">Retirer</button></div>`).join("")}</div></section>` : ""}
-    ${J.up?.done && J.req?.cl?.jid && !J.draft && !J.byCl ? `<section class="sec gm-main"><h2>Faire les fiches sur le téléphone</h2>
+    ${J.ami && J.req?.cl?.st === "ami" && !J.draft ? `<section class="sec gm-main"><h2>À toi : les fiches avec ton IA</h2>
+      <p class="small">Whisper a écouté tout le cours. Tako te prépare le texte complet (les mêmes consignes et les mêmes fichiers que le Claude de Tako, et chaque phrase entendue) : envoie-le à l'IA de ton téléphone (Claude gratuit, ChatGPT…), colle sa réponse, et Tako la contrôle comme sur GitHub avant de publier.</p>
+      <button class="btn block" data-act="gm-prep">Faire les fiches avec mon IA</button></section>` : ""}
+    ${J.up?.done && J.req?.cl?.jid && !J.draft && !J.byCl && !J.ami ? `<section class="sec gm-main"><h2>Faire les fiches sur le téléphone</h2>
       <p class="small">Claude reste le plus rapide quand il a du quota. Sinon, Tako prépare tout le texte du cours (règles, informations, vocabulaire du JJB gi et no-gi, notes visuelles, phrases de Whisper) : copie-le dans l'IA de ton téléphone (Claude, ChatGPT…), puis colle sa réponse ici. Tako contrôle chaque ligne et publie.</p>
       <button class="btn block sec" data-act="gm-prep">Préparer le texte pour l'IA</button></section>` : ""}
     <p class="small">La vidéo part sur ton dépôt GitHub privé. Là-bas, Whisper écoute tout le cours (une dizaine de minutes pour une heure), puis Claude écrit les fiches en citant ce que dit l'instructeur, et se relit (une IA de secours prend le relais si son quota est épuisé). L'app recontrôle chaque ligne : elle doit citer une phrase vraiment dite. Une fois la vidéo envoyée, tu peux fermer l'app : tout continue sur GitHub, et les fiches arrivent à la prochaine ouverture.</p>`;
@@ -644,6 +678,64 @@ function gMainPrompt(D, tr){
     `=== LE COURS, PHRASE PAR PHRASE (transcription Whisper) ===\n${lignes}\n\n` +
     `=== RÉPONDS MAINTENANT ===\nUn seul objet JSON (ou des morceaux numérotés si le cours est long), tout le cours, du début à la fin, en français.`;
 }
+/* ---------- 2.103 : l'IA du téléphone reçoit exactement ce que lit le Claude de GitHub ----------
+   Les fichiers du dépôt (consignes, guide de lecture, carte des positions, relecture, contrôle) sont lus au moment de préparer
+   le texte : ils restent toujours ceux du dépôt. La réponse passe ensuite le vrai verifie.js du dépôt, lancé dans un Worker
+   (isolé de l'app : il ne voit que la demande et la réponse), puis les contrôles de l'app comme d'habitude. */
+const GKIT = ["CLAUDE.md", "comprendre.md", "carte.md", "relecture.md", "verifie.js"];
+let gKit = null;
+async function gKitLoad(){
+  if (gKit && Date.now() - gKit.at < 3600e3) return gKit;
+  const L = await Promise.all(GKIT.map(f => ghApi(`contents/${f}`, {raw:true, ok404:true, to:60000}).catch(() => null)));
+  const k = {at:Date.now()}; GKIT.forEach((f, i) => { k[f] = typeof L[i] === "string" ? L[i] : ""; });
+  return gKit = k["CLAUDE.md"] ? k : null;
+}
+function gKitPrompt(D, tr, K){
+  const id = D?.id || "cours", J1 = o => JSON.stringify(o);
+  const info = {id, titre:D?.titre || "", source:D?.source || "", langue:D?.langue || "", duree:D?.duree ?? null, transcription:D?.transcription || "whisper"};
+  const part = (f, t) => t ? `\n\n==================== ${f} ====================\n${t.trim()}` : "";
+  return `# Fiches du cours « ${D?.titre || "cours"} »\n\n` +
+`Tu vas faire exactement le travail du Claude qui écrit les fiches de l'app Tako sur GitHub, avec les mêmes fichiers. La seule différence : tu n'as ni dépôt ni outils. Donc :
+- CLAUDE.md (tes consignes), comprendre.md, carte.md et relecture.md sont recopiés en entier plus bas. Lis-les tous, puis toute la demande, avant d'écrire.
+- lexique.md complet est trop long à recopier : comme pour le Claude de GitHub, la demande contient les termes du lexique entendus dans ce cours (« lexique »). Suis leur colonne « ecrire ».
+- La demande demandes/${id}.json est recopiée tout en bas : ses informations, son lexique, puis chaque phrase dite (« lignes »), une par ligne.
+- Là où CLAUDE.md dit d'écrire resultats/${id}.json : écris ce JSON dans ta réponse, et rien d'autre (pas de texte autour).
+- Là où il dit de lancer node verifie.js : Tako le lance lui-même sur ta réponse. Son code est recopié plus bas pour que tu saches exactement ce qu'il contrôle ; s'il trouve un problème, on te le renverra à corriger.
+- Tu es aussi le relecteur : avant de répondre, fais toi-même sur ton JSON toute la relecture de relecture.md (sans outil : corrige dans ta réponse).
+- Écris en français, sauf "cite" (les mots exacts de l'instructeur, dans sa langue) et les noms de techniques (voir le lexique).
+
+SI LE COURS EST LONG (réponse en plusieurs morceaux) : réponds par un seul objet JSON si tout tient dans ta réponse. Sinon, en 2 à 4 morceaux, chacun un objet JSON valide :
+- morceau 1 : {"partie":1,"total":N,"n":"…","a":"…","lang":"…","disc":"…","d":"…","termes":[…],"ch":[…]}
+- morceaux suivants : {"partie":2,"total":N,"ch":[…]}
+Chaque fiche n'apparaît qu'une fois, dans l'ordre du cours ; ne coupe jamais un objet JSON au milieu. Si on te dit « suite », envoie le morceau suivant.` +
+    part("CLAUDE.md", K["CLAUDE.md"]) + part("comprendre.md", K["comprendre.md"]) + part("carte.md", K["carte.md"]) + part("relecture.md", K["relecture.md"]) +
+    part("verifie.js (le contrôle que Tako lance sur ta réponse)", K["verifie.js"]) +
+    `\n\n==================== LA DEMANDE demandes/${id}.json ====================\n` +
+    `Informations : ${J1(info)}\n` +
+    (Array.isArray(D?.carnet) && D.carnet.length ? `carnet (erreurs déjà relevées, ne les refais pas) :\n${D.carnet.map(x => "- " + (typeof x === "string" ? x : J1(x))).join("\n")}\n` : "") +
+    `lexique (termes entendus dans ce cours) :\n${(Array.isArray(D?.lexique) ? D.lexique : []).map(J1).join("\n") || "(aucun)"}\n` +
+    (Array.isArray(D?.vu) && D.vu.length ? `vu :\n${D.vu.map(J1).join("\n")}\n` : "") +
+    `lignes (${tr.length} phrases) :\n${(Array.isArray(D?.lignes) ? D.lignes : []).map(x => J1(x)).join("\n")}\n\n` +
+    `==================== RÉPONDS MAINTENANT ====================\nLe JSON de resultats/${id}.json (ou ses morceaux numérotés), tout le cours du début à la fin, après ta relecture.`;
+}
+/* Le vrai verifie.js du dépôt, dans un Worker : « require("fs") » lit la demande et la réponse, « process.exit » arrête le script. */
+function gVerifie(src, D, R){
+  return new Promise(res => {
+    if (!src || typeof Worker === "undefined") return res(null);
+    const code = `onmessage = e => { const {src, D, R} = e.data, out = []; let c = 0; class Stop { constructor(k){ this.k = k; } }
+      const fs = {readFileSync: f => JSON.stringify(/demandes\\//.test(f) ? D : R)};
+      const proc = {argv:["node", "verifie.js", "x"], exit:k => { throw new Stop(k); }};
+      const con = {log:(...a) => out.push(a.join(" ")), error:(...a) => out.push(a.join(" ")), warn:() => {}};
+      try { new Function("require", "process", "console", src)(m => m === "fs" ? fs : {}, proc, con); }
+      catch (x) { if (x instanceof Stop) c = x.k; else { postMessage({err:String(x && x.message || x)}); return; } }
+      postMessage({code:c, out:out.join("\\n")}); };`;
+    let w; try { w = new Worker(URL.createObjectURL(new Blob([code], {type:"text/javascript"}))); } catch { return res(null); }
+    const t = setTimeout(() => { w.terminate(); res(null); }, 20000);
+    w.onmessage = e => { clearTimeout(t); w.terminate(); res(e.data && !e.data.err ? e.data : null); };
+    w.onerror = () => { clearTimeout(t); w.terminate(); res(null); };
+    w.postMessage({src, D, R});
+  });
+}
 /* Les IA oublient parfois "ids" mais recopient "cite" : on retrouve la phrase exacte. */
 function gMainIds(o, tr){
   const T = tr.map(x => ({id:x.id, d:gPlat(x.dit + " " + (x.fr || ""))}));
@@ -670,27 +762,38 @@ async function gMainPrep(){
   const tr = (D?.lignes || []).filter(x => x?.id && Number.isFinite(+x.s) && String(x.dit || "").trim())
     .map(x => ({id:x.id, s:+x.s, dit:String(x.dit), fr:String(x.fr || ""), ens:true, st:"ok"}));
   if (!tr.length) return toast("L'écoute Whisper n'a pas encore écrit les phrases du cours. Reviens dans quelques minutes.");
-  gMan = {jid:q.jid, D, tr};
-  openSheet(`<h2>Faire les fiches sur le téléphone</h2>
-    <p class="small"><b>1.</b> Copie ce texte et envoie-le à l'IA de ton téléphone (Claude, ChatGPT…). Il contient les règles, le vocabulaire du cours, les informations du cours, les notes visuelles s'il y en a et chaque phrase de l'instructeur.</p>
+  const K = await gKitLoad().catch(() => null);
+  gMan = {jid:q.jid, D, tr, kit:K};
+  openSheet(`<h2>Faire les fiches avec ton IA</h2>
+    <p class="small"><b>1.</b> Envoie ce texte à l'IA de ton téléphone (Claude, ChatGPT…). ${K ? "Il contient exactement ce que lit le Claude de Tako sur GitHub : ses consignes, le guide pour comprendre un cours, la carte des positions, la relecture, le contrôle, le vocabulaire du cours et chaque phrase entendue par Whisper." : "Il contient les règles, le vocabulaire du cours, les informations du cours, les notes visuelles s'il y en a et chaque phrase de l'instructeur."}</p>
+    <p class="small">Le texte est long : Claude (même gratuit) le prend d'un coup. Si ChatGPT dit qu'il est trop long, envoie-le en fichier.</p>
     <textarea id="gm-prompt" readonly spellcheck="false" style="height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
     <button class="btn block" style="margin-top:8px" data-act="gm-copy">Copier le texte</button>
+    <button class="btn block sec" style="margin-top:8px" data-act="gm-file">${I.share}Envoyer en fichier</button>
     <p class="small" style="margin-top:16px"><b>2.</b> Colle ici la réponse de l'IA (elle commence par « { »). Si elle est en plusieurs morceaux, colle-les ici (ou l'un après l'autre : Tako garde les morceaux reçus). Tako vérifie que chaque ligne cite le cours, puis publie.</p>
     <textarea id="gm-rep" placeholder="Colle la réponse de l'IA (ou son premier morceau)" spellcheck="false" style="height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
     <button class="btn block" style="margin-top:8px" data-act="gm-use">Vérifier ces fiches</button>
-    <p class="small" id="gm-msg"></p>`);
-  const t = $("#gm-prompt"); if (t) t.value = gMainPrompt(D, tr);
+    <p class="small" id="gm-msg"></p><div id="gm-ver"></div>`);
+  const t = $("#gm-prompt"); if (t) t.value = K ? gKitPrompt(D, tr, K) : gMainPrompt(D, tr);
 }
-function gmCopy(){
-  const t = $("#gm-prompt")?.value || "", bon = () => toast("Texte copié : colle-le dans l'IA de ton téléphone.");
-  try { navigator.clipboard.writeText(t).then(bon, () => gmCopyMain(t)); } catch { gmCopyMain(t); }
+function gmCopy(id = "gm-prompt"){
+  const t = $("#" + id)?.value || "", bon = () => toast("Texte copié : colle-le dans l'IA de ton téléphone.");
+  try { navigator.clipboard.writeText(t).then(bon, () => gmCopyMain(id)); } catch { gmCopyMain(id); }
 }
-function gmCopyMain(){
-  const a = $("#gm-prompt"); if (!a) return;
+/* 2.103 : le texte en fichier (.txt), pour une IA qui refuse un message trop long */
+async function gmFile(){
+  const t = $("#gm-prompt")?.value || ""; if (!t) return;
+  const name = "fiches-tako-" + (gMan?.jid || "cours") + ".txt", f = new File([t], name, {type:"text/plain"});
+  try { if (navigator.canShare?.({files:[f]})) { await navigator.share({files:[f], title:"Fiches Tako"}); return; } } catch (e) { if (e?.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  toast("Fichier enregistré : joins-le à ton IA, avec le message « Fais ce que dit ce fichier ».");
+}
+function gmCopyMain(id = "gm-prompt"){
+  const a = $("#" + id); if (!a) return;
   a.focus(); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {}
   toast(ok ? "Texte copié : colle-le dans l'IA de ton téléphone." : "Sélectionne tout le texte, puis copie-le à la main.");
 }
-function gmUse(){
+async function gmUse(force){
   const msg = t => { const el = $("#gm-msg"); if (el) el.textContent = t; toast(t); };
   if (!gMan) return msg("Ferme cette feuille et touche de nouveau « Préparer le texte pour l'IA ».");
   const objs = gJsonAll($("#gm-rep")?.value || "");
@@ -721,6 +824,27 @@ function gmUse(){
   }
   if (o.erreur) return msg("L'IA a répondu par une erreur : " + o.erreur);
   gMainIds(o, gMan.tr);
+  /* 2.103 : le même contrôle que sur GitHub ; s'il reste des problèmes, un message de correction à renvoyer à l'IA */
+  const ver = $("#gm-ver"); if (ver) ver.innerHTML = "";
+  if (gMan.kit?.["verifie.js"] && !force) {
+    const el = $("#gm-msg"); if (el) el.textContent = "Tako lance le contrôle du dépôt (verifie.js) sur ces fiches…";
+    const V = await gVerifie(gMan.kit["verifie.js"], gMan.D, JSON.parse(JSON.stringify(o)));
+    if (V && V.code) {
+      gMan.parts = {}; gMan.total = 0;
+      const pb = String(V.out || "").split("\n").filter(x => /^- /.test(x)).map(x => x.slice(2)), n = pb.length || 1;
+      const fix = `Tako a lancé verifie.js sur ta réponse. Il reste ${n > 1 ? n + " problèmes" : "un problème"} :\n${V.out}\n\nCorrige chacun d'eux en suivant CLAUDE.md, sans rien ajouter que l'instructeur ne dise, refais la relecture, puis renvoie le JSON complet du cours (tout le cours, pas seulement les fiches corrigées), en morceaux numérotés comme avant si besoin.`;
+      if (el) el.textContent = "";
+      if (ver) { ver.innerHTML = `<div class="card gm-pb"><b>${n > 1 ? n + " problèmes" : "Un problème"} à faire corriger par l'IA</b>
+        <ul class="small">${(pb.length ? pb : [V.out]).slice(0, 12).map(x => `<li>${esc(x)}</li>`).join("")}${pb.length > 12 ? `<li>… et ${pb.length - 12} autres (dans le message)</li>` : ""}</ul>
+        <textarea id="gm-fix" readonly hidden></textarea>
+        <button class="btn block" data-act="gm-fixcopy">Copier le message de correction</button>
+        <p class="small">Envoie-le dans la même conversation, puis remplace la réponse ci-dessus par la nouvelle et touche de nouveau « Vérifier ces fiches ».</p>
+        <button class="linkbtn" data-act="gm-force">Publier quand même (Tako retirera les lignes qui ne citent pas le cours)</button></div>`;
+        $("#gm-fix").value = fix; ver.scrollIntoView({block:"nearest"}); }
+      const r = $("#gm-rep"); if (r) r.value = "";
+      return;
+    }
+  }
   const c0 = gFrom3(o); if (!c0) return msg("Cette réponse n'a pas de fiches (le champ « ch »).");
   const a = gAssemble({tr:gMan.tr, dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], fa:{0:c0}, eN:1});
   if (!a || a.err) return msg("Aucune fiche n'a passé les contrôles : chaque ligne doit citer des phrases du cours dans « ids » et recopier ses mots exacts dans « cite ». Redemande à l'IA en suivant le format du texte copié.");
