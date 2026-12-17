@@ -37,7 +37,7 @@ If you add a new top-level script or asset, add it to `ASSETS` in `sw.js` **and*
 **Data.** `core.js` holds the whole persisted model in the global `DB`, loaded from `localStorage["kuzushi.v1"]` through `load()` → `normalize()` → `upgrade()` (old v1 data goes through `migrate1`). Mutate `DB`, then call `persist()` (debounced save) and `render()`. `P()` is `DB.prof`, the profile and most settings. `normalize()` drops unknown top-level keys, so a new top-level field must be added there or it vanishes on reload. Since 2.64, `P().courses` is still an array in memory but is persisted to IndexedDB `kuzushi-cours` (`CDB`, `CS` in `core.js`): `flush()` strips it from localStorage only once the IndexedDB copy is confirmed, and falls back to localStorage if IndexedDB fails. Large binaries live in IndexedDB `kuzushi-videos`, not in `DB`. It has three stores: `v` (videos), `cap` (fiche images) and `raw` (raw transcripts), accessed through `VDB` in `videos.js`. Any change to the data shape must keep older saved data loading (see `upgrade`/`normalize`).
 
 Some keys sit in `localStorage` outside `DB`, are deliberately **left out of backups**, and stay on the phone only:
-- `kuzushi.ghclaude`: `{repo, token}` for the fiches repo.
+- `kuzushi.ghclaude`: `{repo, token}` for the fiches repo. Since 2.100.2 « Inviter un ami » (`clInvite`) shares `#cle=<b64e({r, t})>`; `clHash` (on load) and « Coller le lien » (`clLinkUse`) fill it on a friend's phone. Never write a real token into the site's files.
 - `kuzushi.gemjob`: the running analysis (name kept from the Gemini era so older jobs are picked up).
 - `kuzushi.gemq`: the analysis queue.
 - `kuzushi.gemerr`: the log of lines the checks removed, sent to Claude with each request.

@@ -347,6 +347,41 @@ function ghMinCard(){
     <span class="ec-p"><i style="--p:${pc}"></i></span>
     <p class="small" style="margin:6px 0 0">${left ? `Encore environ <b>${Math.floor(left / per)} cours</b> d'une heure ce mois-ci (${per} min chacun).` : "Les minutes gratuites du mois sont épuisées : les analyses attendent le mois prochain, ou GitHub les facture si tu as mis un moyen de paiement."} Compté sur ce dépôt, depuis le 1er du mois ; GitHub recompte à sa date de facturation.</p>`}</div>`;
 }
+/* ---------- 2.100.2 : inviter un ami avec ta clé ----------
+   Un lien privé …/#cle=<dépôt et clé, en base64> remplit tout chez l'ami : rien à recopier. La partie après « # » n'est jamais
+   envoyée à un serveur et n'est écrite dans aucun fichier du site public ; elle est effacée de la barre d'adresse dès la lecture.
+   Sur iPhone, un lien s'ouvre dans Safari (données à part de l'app de l'écran d'accueil) : dans l'app, on colle le lien. */
+const CL_RE = /#cle=([\w-]{20,})/;
+const clLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token}))}` : ""; };
+function clParse(txt){
+  const m = CL_RE.exec(String(txt || "")); if (!m) return null;
+  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|ghp_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t} : null; } catch { return null; }
+}
+async function clInvite(){
+  const url = clLink(); if (!url) return;
+  const text = "Pour que Whisper et Claude fassent tes fiches dans Tako : ouvre ce lien sur ton iPhone. Si tu as Tako sur l'écran d'accueil, copie le lien et colle-le dans l'app (Profil › Claude pour les fiches). Garde-le pour toi : il contient ma clé GitHub.";
+  try { if (navigator.share) { await navigator.share({title:"Tako : les fiches avec Whisper", text, url}); return; } } catch (e) { if (e?.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); toast("Lien copié : envoie-le à ton ami, en privé."); } catch { toast("Copie impossible."); }
+}
+function clUse(c){
+  clSet(c); clState.msg = ""; clState.list = null;
+  if (!DB.meta.onboarded) return toast("Fiches branchées : Whisper et Claude feront tes cours.");
+  go("profil", "fiches-claude"); setTimeout(() => { clCfgSave(); }, 50);
+  toast("Fiches branchées : Whisper et Claude feront tes cours. Ajoute une vidéo dans École › Ajouter.", null, null, 7000);
+}
+function clLinkUse(){
+  const c = clParse($("#cl-link")?.value || ""); if (!c) return toast("Ce n'est pas un lien d'invitation pour les fiches (il contient « #cle= »).");
+  clUse(c);
+}
+function clHash(){
+  const c = clParse(location.hash); if (!c) return;
+  const url = location.href; history.replaceState(null, "", location.pathname + location.search);
+  setTimeout(() => { clUse(c);
+    if (typeof standalone === "function" && !standalone()) openSheet(`<h2>Fiches branchées</h2><p class="small">C'est fait ici, dans Safari. Si tu utilises Tako depuis l'écran d'accueil, c'est une autre app (ses données sont à part) :</p>
+      <ol class="small racc"><li>Copie le lien ci-dessous.</li><li>Dans l'app : <b>Profil</b> › <b>Claude pour les fiches</b> › <b>Coller le lien</b>.</li></ol>
+      <button class="btn block" data-act="cl-link-copy" data-k="${esc(url)}">Copier le lien</button>`); }, 500);
+}
+addEventListener("load", clHash);
 async function clCfgSave(){
   const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Le dépôt s'écrit compte/nom, par exemple Nabbou91/kuzushi-fiches.");
@@ -362,11 +397,16 @@ async function clCfgSave(){
 function renderClaudeCfg(){
   const c = clCfg();
   view().innerHTML = backTo("profil", "Profil") + H("Claude pour les fiches", "Ton abonnement Claude écrit les fiches, sans API payante, grâce à un dépôt GitHub privé.") + `
+    ${c.token ? "" : `<div class="card cl-inv"><b>Un ami t'a envoyé un lien ?</b><p class="small" style="margin:4px 0 8px">Colle-le ici : le dépôt et la clé se remplissent tout seuls.</p>
+      <input class="input" id="cl-link" placeholder="https://…#cle=…" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:16px">
+      <button class="btn block" style="margin-top:8px" data-act="cl-link-use">Coller le lien</button></div>`}
     <div class="card"><div class="field"><label for="cl-repo">Dépôt privé</label><input class="input" id="cl-repo" value="${esc(c.repo || "")}" placeholder="ton-compte/kuzushi-fiches" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="field" style="margin-top:10px"><label for="cl-tok">Clé GitHub, limitée à ce dépôt</label><input class="input" id="cl-tok" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <button class="btn block" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
     <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, l'app ne peut pas analyser de nouveaux cours.</p>
+    ${c.token ? `<section class="sec"><h2>Tes amis</h2><p class="small">Envoie-leur ce lien en privé : un toucher, et leurs cours passent par ton GitHub (Whisper écoute, Claude écrit). Ils n'ont rien à recopier. Le lien contient ta clé : ne le publie pas. Pour couper l'accès, supprime la clé sur GitHub.</p>
+      <button class="btn block sec" data-act="cl-invite">${I.share}Inviter un ami</button></section>` : ""}
     ${ghMinCard()}
     ${c.token ? `<section class="sec cl-gh"><h2>Fiches faites sur GitHub</h2><p class="small">Toutes les fiches que Claude a faites sur ton dépôt. Utile après une réinstallation, ou pour l'autre app du téléphone.</p>
       ${Array.isArray(clState.list) ? clState.list.length ? `<div class="list">${clState.list.map(x => `<div class="li"><span><b>${esc(x.t)}</b><span>${x.in ? "déjà dans l'app" : esc(x.id)}</span></span>${x.in ? "" : `<button class="btn sm" data-act="cl-imp" data-v="${esc(x.id)}"${clState.imp ? " disabled" : ""}>${clState.imp === x.id ? "…" : "Ajouter"}</button>`}</div>`).join("")}</div>` : `<p class="small">Aucune fiche sur le dépôt.</p>` : clState.list ? `<p class="small">${esc(clState.list)}</p>` : ""}

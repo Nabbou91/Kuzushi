@@ -576,6 +576,9 @@ function onClick(e){
     case "yt-use": ytUse(); break;
     case "yt-pub": ytPub(); break;
     case "cl-cfg-save": clCfgSave(); break;
+    case "cl-invite": clInvite(); break;
+    case "cl-link-use": clLinkUse(); break;
+    case "cl-link-copy": try { navigator.clipboard.writeText(k).then(() => toast("Lien copié : colle-le dans l'app."), () => toast("Copie impossible.")); } catch {} break;
     case "cl-list": clList(); break;
     case "cl-imp": clImport(v); break;
     case "racc": raccSheet(); break;
