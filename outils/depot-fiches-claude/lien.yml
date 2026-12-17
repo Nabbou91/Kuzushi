@@ -1,0 +1,36 @@
+# Une vidéo YouTube donnée par son lien (demande avec "lien") : YouTube bloque les machines de GitHub, alors le son est
+# récupéré par le PC de la maison (runner auto-hébergé, étiquette « tako »), puis l'Écoute (Whisper) et les Fiches continuent
+# sur GitHub comme pour une vidéo envoyée. Si le PC est éteint, la demande attend qu'il se rallume (24 h au plus).
+name: Lien YouTube
+on:
+  push:
+    branches: [main]
+    paths: ["demandes/**"]
+  workflow_dispatch:
+concurrency:
+  group: lien
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: write
+jobs:
+  # sur GitHub, quelques secondes : n'occupe le PC que s'il y a vraiment un lien à récupérer
+  attente:
+    runs-on: ubuntu-latest
+    outputs:
+      id: ${{ steps.p.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: node lien.js prochaine | tee -a "$GITHUB_OUTPUT"
+  son:
+    needs: attente
+    if: needs.attente.outputs.id != ''
+    runs-on: [self-hosted, tako]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Le son de la vidéo, récupéré par le PC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node lien.js telecharge

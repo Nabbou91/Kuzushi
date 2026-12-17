@@ -573,6 +573,7 @@ function onClick(e){
     case "gm-use": gmUse(); break;
     case "gm-pub": gmPub(); break;
     case "yt-add": closeSheet(); setTimeout(ytSheet, 60); break;
+    case "g-lien": gLien(); break;
     case "yt-use": ytUse(); break;
     case "yt-pub": ytPub(); break;
     case "cl-cfg-save": clCfgSave(); break;

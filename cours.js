@@ -116,17 +116,22 @@ function courseAddSheet(){
   /* 2.58 : une seule façon d'analyser un cours : sa vidéo, en fichier, part sur ton GitHub (Whisper écoute, Claude écrit) */
   /* 2.100 : le lien YouTube (Gemini) est une voie de secours, pour qui n'a ni GitHub ni le fichier : avec GitHub branché,
      la vidéo en fichier (Whisper) reste en premier */
-  const ytBlock = `<h3 class="ca-or"${cl ? "" : ' style="margin-top:6px"'}>${cl ? "Seulement un lien YouTube, sans le fichier ?" : "Un lien YouTube"}</h3>
-    <p class="small">${cl ? "Gemini regarde la vidéo et écrit les fiches, Tako les vérifie. Il entend moins bien que Whisper : préfère le fichier quand tu peux." : "Sans compte ni fichier : Gemini regarde la vidéo et écrit les fiches, Tako les vérifie."}</p>
+  /* 2.101 : avec GitHub branché, un lien YouTube suffit (le PC de la maison récupère le son, Whisper écoute) : Gemini n'est
+     plus qu'un secours si ce PC est éteint longtemps */
+  const ytBlock = `<h3 class="ca-or"${cl ? "" : ' style="margin-top:6px"'}>${cl ? "Le PC est éteint pour longtemps ?" : "Un lien YouTube"}</h3>
+    <p class="small">${cl ? "Gemini regarde la vidéo et écrit les fiches, Tako les vérifie. Il entend moins bien que Whisper : c'est seulement un secours." : "Sans compte ni fichier : Gemini regarde la vidéo et écrit les fiches, Tako les vérifie."}</p>
     <button class="btn block${cl ? " line" : ""}" style="margin-top:8px" data-act="yt-add">Faire les fiches d'un lien YouTube</button>`;
   openSheet(`<h2>Ajouter un cours</h2>
-${cl ? "" : ytBlock}    <h3 class="ca-or"${cl ? ' style="margin-top:6px"' : ""}>Vidéo du cours, en fichier${cl ? " (écoute Whisper, le plus fiable)" : ""}</h3>
+${cl ? `<h3 class="ca-or" style="margin-top:6px">Un lien YouTube (écoute Whisper)</h3>
+    <p class="small">Colle le lien : le PC de la maison récupère le son, Whisper écoute tout le cours et Claude écrit les fiches. Rien à télécharger, et tu peux fermer l'app tout de suite.</p>
+    <input class="input" id="g-url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" style="font-size:16px;margin-top:8px">
+    <button class="btn block" style="margin-top:8px" data-act="g-lien">Faire les fiches de ce lien</button>` : ytBlock}    <h3 class="ca-or">${cl ? "Ou la vidéo en fichier" : "Vidéo du cours, en fichier"}</h3>
     <p class="small">Choisis le fichier vidéo : il reste sur ton téléphone (lecture hors ligne) et part sur ton GitHub, de préférence en wifi. Là-bas, Whisper écoute tout le cours et Claude écrit les fiches (une IA de secours prend le relais si son quota est épuisé). Une fois l'envoi fini, tu peux fermer l'app.</p>
     ${cl ? `<div class="field" style="margin-top:8px"><label for="g-lang">Langue de l'instructeur</label><select class="input" id="g-lang" data-glang="1">${[["en-US", "Anglais"], ["fr-FR", "Français"], ["pt-BR", "Portugais"], ["es-ES", "Espagnol"], ["zh-CN", "Chinois"], ["ja-JP", "Japonais"], ["ru-RU", "Russe"]].map(([v, l]) => `<option value="${v}"${gLang() === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
     <label class="btn block" style="margin-top:8px">${I.upload}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-gfile="1" hidden></label>`
       : `<div class="note g-nocl-note"><b>Claude n'est pas branché sur ce téléphone.</b> C'est lui qui fait les fiches, sur ton dépôt GitHub privé : <button class="linkbtn" data-act="go" data-tab="profil" data-sub="fiches-claude">brancher Claude</button> (ta clé GitHub).</div>`}
     <p class="small g-fst" id="g-fst" role="status" hidden></p>
-    <p class="small">Un lien Bilibili, ou tu préfères l'écoute Whisper pour un lien YouTube ? GitHub ne peut pas le télécharger : ton téléphone le fait avec <button class="linkbtn" data-act="racc">le raccourci « Pour Tako »</button>.</p>
+    <p class="small">Un lien Bilibili ? GitHub ne peut pas le télécharger : ton téléphone le fait avec <button class="linkbtn" data-act="racc">le raccourci « Pour Tako »</button>.</p>
     ${cl ? ytBlock : ""}
     <h3 class="ca-or">Fiches partagées par un pote</h3>
     <label class="btn block line" style="margin-top:8px">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>

@@ -143,7 +143,7 @@ async function gPublish(){
   const n = k => J.draft.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
   const par = J.byMain ? "main" : "claude";
   const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:par, ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
-  const c = {...J.draft, id, by:par, jid:J.req.cl.jid, raw:true, rel, src:"file", ...(J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper" + (J.byMain ? ", fiches faites à la main" : ""),
+  const c = {...J.draft, id, by:par, jid:J.req.cl.jid, raw:true, rel, src:J.lien ? "youtube" : "file", ...(J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper" + (J.byMain ? ", fiches faites à la main" : ""),
     ...(side ? {n:`${J.draft.n || old.n} (nouvelle analyse)`.slice(0, 120), side:J.reid} : old ? {was:[...(old.was || []), old.jid].filter(Boolean)} : {})};
   await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:Array.isArray(J.vu) ? J.vu : []}, at:today()}, "raw").catch(() => {});
   gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
@@ -160,9 +160,10 @@ const gAgo = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); 
 const gHour = t => new Date(t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
 /* Les étapes à l'écran */
 function gSteps(J){ const u = J.up, q = J.req?.cl, ko = J.clStop, pc = u?.size ? Math.floor(u.off / u.size * 100) : 0;
-  return [{n:u?.done ? "Vidéo envoyée sur GitHub" : `Envoi de la vidéo sur GitHub · ${pc} %`, s:u?.done ? "done" : "run", since:u?.t0, up:u && !u.done ? u : null},
+  const pcWait = J.lien && q?.st === "run" && q.run === "queued";
+  return [J.lien ? {n:u?.done ? "Lien YouTube envoyé" : "Envoi du lien YouTube", s:u?.done ? "done" : "run"} : {n:u?.done ? "Vidéo envoyée sur GitHub" : `Envoi de la vidéo sur GitHub · ${pc} %`, s:u?.done ? "done" : "run", since:u?.t0, up:u && !u.done ? u : null},
     {n:J.byCl ? "Écoute par Whisper, fiches par Claude" : ko ? "Claude n'a pas pu faire les fiches" : "Whisper écoute, puis Claude fait les fiches", s:J.byCl ? "done" : ko ? "err" : u?.done ? "run" : "todo", since:u?.done && q?.st === "run" ? q.at : null, why:ko ? J.clErr : null,
-      note:q?.st === "run" ? (q.run === "queued" ? "en file d'attente chez GitHub" : "sur GitHub, même app fermée") : null},
+      note:q?.st === "run" ? (pcWait ? "en attente du PC qui récupère la vidéo (allumé et connecté ?)" : q.run === "queued" ? "en file d'attente chez GitHub" : "sur GitHub, même app fermée") : null},
     {n:"Publication des fiches", s:"todo"}]; }
 /* ============================== CLAUDE FAIT LES FICHES (ton abonnement, via GitHub) ==============================
    L'app dépose ce que dit l'instructeur dans un dépôt GitHub privé (demandes/<id>.json). Une action GitHub y lance Claude Code
@@ -203,7 +204,7 @@ async function gClaudeStep(){
     J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
     if (run?.status === "completed" && run.conclusion !== "success" && Date.now() - Date.parse(run.updated_at || 0) > 60000) return gNoCl(J, `l'action GitHub a échoué (${run.conclusion})`);
   }
-  if (Date.now() - q.at > 180 * 60e3) return gNoCl(gJob(), "pas de réponse de Claude en 3 h");
+  if (Date.now() - q.at > (J.lien ? 26 * 60 : 180) * 60e3) return gNoCl(gJob(), J.lien ? "pas de réponse en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas de réponse de Claude en 3 h");
 }
 /* ---------- 2.57 : une vidéo en fichier, tout sur GitHub (Whisper écoute, Claude fait les fiches) ----------
    La vidéo part en morceaux dans le dépôt privé (branche envoi/<id>), puis une demande sans phrases. Sur GitHub, le workflow Écoute
@@ -232,6 +233,23 @@ async function gGhSend(){
   await gGhDemande(gJob(), jid, {envoi:ref, morceaux:u.sha.length, taille:blob.size});
   J = gJob(); J.up = {...J.up, done:true}; J.req.cl = {st:"run", at:Date.now(), jid}; gSave(J);
 }
+/* 2.101 : un lien YouTube, sans fichier. YouTube bloque les machines de GitHub : c'est le PC de la maison (runner « tako »,
+   workflow lien.yml du dépôt de fiches) qui récupère le son, puis Whisper et Claude font la suite comme pour un fichier envoyé.
+   L'app dépose seulement la demande, avec "lien" et sans "envoi" : rien à envoyer depuis le téléphone. */
+async function gGhLien(){
+  let J = gJob(); const jid = J.req.cl?.jid || "k" + Date.now().toString(36);
+  await gGhDemande(J, jid, {lien:`https://www.youtube.com/watch?v=${J.yt}`});
+  J = gJob(); J.up = {gh:1, lien:1, done:true}; J.req.cl = {st:"run", at:Date.now(), jid}; gSave(J);
+}
+function gLien(){
+  const box = $("#g-fst"), say = (m, bad) => { if (box && box.isConnected) { box.hidden = false; box.textContent = m; box.classList.toggle("bad", !!bad); } else toast(m); };
+  if (!clOn()) return say("Branche d'abord Claude (Profil › Claude pour les fiches), ou ouvre le lien d'invitation d'un ami.", true);
+  const u = $("#g-url")?.value || "", yt = ytIdOf(u);
+  if (!yt) return say("Ce n'est pas un lien de vidéo YouTube (youtube.com/watch?v=… ou youtu.be/…).", true);
+  const wh = ytWhisper(yt); if (wh) return say(`Ce cours est déjà dans ton École, écouté par Whisper : « ${wh.n} ».`, true);
+  const old = VIDEOS.find(v => v.yt === yt && v.by === "lien");
+  const e = gAdd({lien:1, yt, fid:old?.id || "yt-" + yt, name:"", at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true);
+}
 async function gGhDemande(J, jid, more){
   const D = {kuzushi:"demande", v:3, id:jid, titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
   if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true})) await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(D))}), to:120000});
@@ -249,7 +267,7 @@ async function gGh(){
     let J = gJob(); if (!J || gState.halt) return;
     if (!clOn()) throw new GemErr("Claude n'est pas branché sur ce téléphone (la clé GitHub manque, par exemple après une réinstallation). Branche-le dans Profil › Claude pour les fiches, puis touche « Réessayer ».", "clnone");
     if (J.clStop) throw new GemErr(`Claude n'a pas pu faire les fiches (${J.clErr || "raison inconnue"}).`, "clfail");
-    if (!J.up?.done) { await gGhSend(); continue; }
+    if (!J.up?.done) { await (J.lien ? gGhLien() : gGhSend()); continue; }
     if (J.req.cl?.st === "send") { await gGhAgain(); continue; }
     if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop) continue; gSay(""); await gWaitMs(3000); continue; }
     if (!J.tr) { /* les phrases entendues par Whisper, écrites dans la demande sur GitHub */
@@ -844,7 +862,9 @@ const gQLabel = x => x.reid ? (vidOf(x.reid)?.n || "Cours à refaire") : x.name 
 async function gRedo(id){
   const v = vidOf(id); if (!v) return;
   if (!clOn()) return toast("Branche d'abord Claude : Profil › Claude pour les fiches.");
-  const b = await vBlob(id); if (!b) return toast(v.yt ? "Ce cours vient de YouTube : télécharge la vidéo, puis ajoute-la comme fichier (YouTube bloque GitHub)." : "La vidéo de ce cours n'est plus sur le téléphone : choisis-la d'abord sur la page du cours.");
+  const b = await vBlob(id);
+  if (!b && v.yt) { const e = gAdd({lien:1, yt:v.yt, fid:id, reid:id, name:v.n, at:Date.now(), lang:gLang(), gh:1}); if (e) toast(e); return; }
+  if (!b) return toast(v.yt ? "Ce cours vient de YouTube : télécharge la vidéo, puis ajoute-la comme fichier (YouTube bloque GitHub)." : "La vidéo de ce cours n'est plus sur le téléphone : choisis-la d'abord sur la page du cours.");
   const e = gAdd({fid:id, name:v.n, size:b.size, at:Date.now(), reid:id, gh:1}); if (e) toast(e);
 }
 /* Un fichier vidéo choisi : gardé ici (lecture hors ligne), envoyé sur GitHub pour l'analyse.
