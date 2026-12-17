@@ -202,6 +202,17 @@ const TOUR = YAGURA.yagura;
    animation, dans fonds/. Tako pose une fine copie <img> dans #aura et lit ses pixels pour la couleur de la
    barre d'état, le reflet de la bande iOS et les tests. Sans fond choisi, l'Ensō reste le fond par défaut. */
 const BGS = {
+  /* 2.109 : neuf décors de fantasy paisible dans l'esprit de Frieren, faits avec Gemini : ciel bleu nuit uni en haut (les titres),
+     le sujet entre 55 et 90 % de la hauteur (là où les pages laissent voir le fond), couleurs de l'app */
+  village:{n:"Village dans la vallée", by:"Illustration", img:"fonds/village.jpg", tone:"dark", top:"#0b1123"},
+  ponton:{n:"Ponton sur le lac", by:"Illustration", img:"fonds/ponton.jpg", tone:"dark", top:"#0c0f1f"},
+  ruines:{n:"Ruines de la tour du mage", by:"Illustration", img:"fonds/ruines.jpg", tone:"dark", top:"#0c0f1f"},
+  foret:{n:"Sentier dans la forêt", by:"Illustration", img:"fonds/foret.jpg", tone:"dark", top:"#0d1326"},
+  hameau:{n:"Hameau sous la neige", by:"Illustration", img:"fonds/hameau.jpg", tone:"dark", top:"#0c1021"},
+  fleurs:{n:"Champ de fleurs bleues", by:"Illustration", img:"fonds/fleurs.jpg", tone:"dark", top:"#0b1122"},
+  pont:{n:"Vieux pont de pierre", by:"Illustration", img:"fonds/pont.jpg", tone:"dark", top:"#0c1124"},
+  feu:{n:"Feu de camp sur la colline", by:"Illustration", img:"fonds/feu.jpg", tone:"dark", top:"#0c0f1e"},
+  phare:{n:"Phare sur la falaise", by:"Illustration", img:"fonds/phare.jpg", tone:"dark", top:"#0b1022"},
   toit:{n:"Toits au crépuscule", by:"Illustration", img:"fonds/toit.jpg", tone:"dark", top:"#1f2740"},
   cerisiers:{n:"Cerisiers sous le ciel bleu", by:"Illustration", img:"fonds/cerisiers.jpg", tone:"light", top:"#3f6fa8"},
   fenetre:{n:"Fenêtre sur la ville, lune", by:"Illustration", img:"fonds/fenetre.jpg", tone:"dark", top:"#161a34"},
