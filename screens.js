@@ -255,11 +255,27 @@ function renderSeances(){
   if (s && s.startsWith("fiche:")) { const [, id, i] = s.split(":"); return renderFiche(id, i); }
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--salle)");
+  if (typeof sessRename === "function" && sessRename()) persist();
   const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
+  /* 2.107 : d'abord ce que tu fais aujourd'hui, avec un seul gros bouton ; puis les séances de ta semaine par type ;
+     celles qui ne sont dans aucun jour sont rangées à part, et les routines toutes prêtes sont repliées. */
+  const dow = pd(wday()).getDay(), today_ = daySess(dow).filter(Boolean), main = today_.filter(x => x.type !== "mobilite"), mob = today_.filter(x => x.type === "mobilite");
+  const nextS = main.find(x => !sessDone(x)) || mob.find(x => !sessDone(x));
+  const todayCard = `<section class="tday card">
+    <div class="tday-h"><span class="eyebrow">${pastDay() ? esc(dayLabel()) : "Aujourd'hui"} · ${esc(DAYN[dow].toLowerCase())}</span>${main.length ? "" : `<b class="tday-rest">Jour de repos</b>`}</div>
+    ${nextS ? `<button class="btn block tday-go" data-act="open" data-k="${nextS.id}" style="--k:${colOf(nextS)}">${I.play}<span>${sessStarted(nextS) ? "Reprendre" : "Commencer"} : <b>${esc(nextS.name)}</b></span></button>`
+      : today_.length ? `<p class="tday-ok">${I.check}Tout est fait pour aujourd'hui. Bravo.</p>` : `<p class="small">Rien de prévu. Récupère, marche, dors bien.</p>`}
+    ${today_.length > 1 || (today_.length && !nextS) ? `<div class="tday-l">${today_.filter(x => x !== nextS).map(x => `<button class="tday-r" data-act="open" data-k="${x.id}"><i style="--k:${colOf(x)}">${sessDone(x) ? I.check : icOf(x)}</i><span>${esc(x.name)}</span><small>${sessDone(x) ? "fait" : x.type === "mobilite" ? (x.dur ? x.dur + " min" : "") : sessStarted(x) ? "en cours" : esc(subOf(x).split(" · ").slice(-1)[0])}</small></button>`).join("")}</div>` : ""}
+  </section>`;
+  const placed = x => dowsOf(x.id).length > 0, loose = DB.order.map(S).filter(x => x && !placed(x));
+  const rl = Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(x => (x.items || []).join() === R.items.join()));
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Entraînement</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button></div></header>
-  ${pastBanner()}${typeof progCard === "function" ? progCard() : ""}${weekStrip()}
-  ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return `<section class="sec"><h2>${T.n}</h2>${L.length ? `<div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · non placée"), "sess", x.id)).join("")}</div>` : `<p class="small">Aucune séance.</p>`}
-    ${k === "mobilite" ? (rl => rl.length ? `<h3 class="sub-h">Routines toutes prêtes</h3><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div>` : "")(Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(s => (s.items || []).join() === R.items.join()))) : ""}</section>`; }).join("")}
+  ${pastBanner()}${todayCard}
+  <div class="tday-wk"><span class="eyebrow">Ta semaine</span><button class="linkbtn" data-act="go" data-tab="seances" data-sub="semaine">Modifier</button></div>${weekStrip()}
+  ${typeof progCard === "function" ? progCard() : ""}
+  ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k).filter(placed); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, " · " + days(x.id)), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
+  ${loose.length ? `<section class="sec"><h2>Pas dans ta semaine</h2><p class="small">Ouvre-les quand tu veux, ou place-les sur un jour dans « Ta semaine ».</p><div class="list">${loose.map(x => swipe(sessRow(x, " · non placée"), "sess", x.id)).join("")}</div></section>` : ""}
+  ${rl.length ? `<details class="sec rt-more"><summary><span>${I.add}Ajouter une routine toute prête</span><small>${rl.length} routines de mobilité et de prévention</small></summary><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div></details>` : ""}
   ${DB.order.length ? `<p class="small" style="margin-top:22px;text-align:center">Glisse une séance vers la gauche pour la supprimer.</p>` : ""}`;
 }
 /* L'ordre d'une journée, avec des flèches pour le changer. */
@@ -269,10 +285,15 @@ function orderList(d, compact){
     <button class="ibtn" data-act="day-mv" data-d="${d}" data-k="${id}" data-v="-1" aria-label="Monter ${esc(s.name)}"${i ? "" : " disabled"}>${I.up}</button><button class="ibtn" data-act="day-mv" data-d="${d}" data-k="${id}" data-v="1" aria-label="Descendre ${esc(s.name)}"${i < ids.length - 1 ? "" : " disabled"}>${I.down}</button></li>`; }).join("")}</ol>`;
 }
 function renderSemaine(){
-  const W = weekWarnings(), all = DB.order.map(S).filter(Boolean);
-  view().innerHTML = backTo("seances", "Séances") + H("Ma semaine", "Touche une séance pour l'ajouter ou la retirer d'un jour. Les calories et l'écran du jour suivent.") + `
-  <div class="card" style="padding-top:4px;padding-bottom:4px">${ORDER.map(d => { const ids = dayIds(d); return `<div class="wk"><div class="wkh"><b>${DAYN[d]}</b><span>${isRest(d) ? "repos" : n0(kcalFor(d)) + " kcal"}</span></div>
-    <div class="chips">${all.map(s => `<button class="chip" data-act="wk-tog" data-d="${d}" data-k="${s.id}" aria-pressed="${ids.includes(s.id)}" style="--k:${colOf(s)}">${dotC(colOf(s))}${esc(s.name)}</button>`).join("")}</div>${ids.length > 1 ? `<div class="wko"><span class="small">Dans l'ordre</span>${orderList(d, true)}</div>` : ""}</div>`; }).join("")}</div>
+  /* 2.107 : une grille (séances × jours) qui tient sur un écran, au lieu de toutes les séances sous chaque jour */
+  const W = weekWarnings(), all = DB.order.map(S).filter(Boolean).sort((a, b) => (a.type === "mobilite") - (b.type === "mobilite")), t = new Date().getDay();
+  const cell = (s, d) => { const on = dayIds(d).includes(s.id); return `<button class="wkc${on ? " on" : ""}" data-act="wk-tog" data-d="${d}" data-k="${s.id}" aria-pressed="${on}" aria-label="${esc(DAYN[d])} : ${esc(s.name)}" style="--k:${colOf(s)}">${on ? I.check : ""}</button>`; };
+  view().innerHTML = backTo("seances", "Séances") + H("Ma semaine", "Coche les jours de chaque séance. Les calories et l'écran du jour suivent.") + `
+  <div class="card wkg-card"><div class="wkg">
+    <span></span>${ORDER.map(d => `<b class="wkd${d === t ? " now" : ""}${isRest(d) ? " rest" : ""}">${DAYN[d].slice(0, 1)}<small>${isRest(d) ? "repos" : ((kcalFor(d) / 1000).toFixed(1).replace(".", ",") + "k")}</small></b>`).join("")}
+    ${all.map((s, i) => `${i && s.type === "mobilite" && all[i - 1].type !== "mobilite" ? `<span class="wkg-sep">Mobilité</span>` : ""}<span class="wkn">${dotC(colOf(s))}<span>${esc(s.name)}</span></span>${ORDER.map(d => cell(s, d)).join("")}`).join("")}
+  </div><p class="small wkg-k">Sous chaque jour : les calories du jour, en milliers.</p></div>
+  ${ORDER.some(d => dayIds(d).length > 1) ? `<section class="sec"><h2>L'ordre de chaque journée</h2><div class="card" style="padding-top:4px;padding-bottom:4px">${ORDER.filter(d => dayIds(d).length > 1).map(d => `<div class="wk"><div class="wkh"><b>${DAYN[d]}</b><span>${isRest(d) ? "repos" : n0(kcalFor(d)) + " kcal"}</span></div><div class="wko">${orderList(d, true)}</div></div>`).join("")}</div></section>` : ""}
   ${W.map(w => `<div class="alert"><b>Attention :</b> ${esc(w)}</div>`).join("")}`;
 }
 
@@ -307,7 +328,7 @@ function exCard(ex, i, c, ss){
       </div>
       <div class="rir-q">${ex.t === "carry" ? "Quelle marge te restait-il à la fin ?" : u === "s" ? "Combien de secondes aurais-tu encore tenu ? (en reps : 1 = 5 s)" : "Combien de reps te restait-il ?"}</div>
       <div class="rirs${ex.t === "carry" ? " c4 text" : ""}">${rirs.map(([v, l]) => `<button class="${tgt(v) ? "tgt" : ""}" data-act="log" data-i="${i}" data-v="${v}" aria-label="${ex.t === "carry" ? l : l + " en réserve"}, valider la série">${l}${tgt(v) ? "<small>visé</small>" : "<small>&nbsp;</small>"}</button>`).join("")}</div>
-      <p class="rir-hint">Touche la réponse : la série est enregistrée et le repos démarre.</p>
+      ${allLogs().length < 4 ? `<p class="rir-hint">Touche la réponse : la série est enregistrée et le repos démarre.</p>` : ""}
       ${editing ? `<button class="btn sm line block" style="margin-top:10px;color:var(--warn)" data-act="del-set" data-i="${i}">Supprimer cette série</button>` : ""}
     </div>` : "";
   const tips = (ex.tips || []).length ? `<ul class="tips" style="margin-top:6px">${ex.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
@@ -316,7 +337,8 @@ function exCard(ex, i, c, ss){
      Dessous : comment charger la barre et pourquoi cette charge. */
   const note = exNote(ex.k), noteHtml = `<button class="exnote${note ? "" : " empty"}" data-act="ex-note" data-k="${ex.k}">${I.pencil}<span>${note ? esc(note) : "Ajouter une note (réglage, prise…)"}</span></button>`;
   const wuHtml = W_.length ? `<div class="wu"><span class="k">${W_.length > 1 ? "Montée en charge" : "Série de rappel"}</span><div class="wu-l">${W_.map((w, j) => `<button class="wu-s" data-act="wu" data-v="${wk(j)}" aria-pressed="${!!state.wu?.[wk(j)]}"><b>${esc(w.t)}</b><small>× ${w.r}</small></button>`).join("")}</div></div>` : "";
-  const info = nl ? `<p class="why">${esc(sug.why)}</p>` : `${ex.bar && dft.kg != null && !es.done ? barbell(dft.kg) : ""}<p class="why">${esc(sug.why)}</p>`;
+  /* 2.107 : le dessin de la barre se déplie à la demande ; la raison de la charge reste en petit */
+  const info = `<p class="why">${esc(sug.why)}</p>${!nl && ex.bar && dft.kg != null && !es.done ? `<details class="ex-bar"><summary>${I.chev}Comment charger la barre</summary>${barbell(dft.kg)}</details>` : ""}`;
   return `<article class="ex ${cls}${ss ? " ss" : ""}" id="ex${i}">${head}<div class="exb">${painHtml}
     ${noteHtml}
     ${lastLine(sug.last, ex)}
@@ -324,11 +346,9 @@ function exCard(ex, i, c, ss){
     ${wuHtml}
     ${setsHtml ? `<div class="done-sets">${setsHtml}</div>` : ""}
     ${editor}
-    ${es.skip ? "" : `<div class="live${lv.w ? " warn" : ""}">${lv.w ? I.warn : I.bolt}<span>${esc(lv.t)}</span></div>`}
+    ${es.skip || (!lv.w && /^(?:Série 1 |Fais ta première)/.test(lv.t)) ? "" : `<div class="live${lv.w ? " warn" : ""}">${lv.w ? I.warn : I.bolt}<span>${esc(lv.t)}</span></div>`}
     <div class="load lite">${info}</div>
-    ${!dn.length && !es.skip ? `<button class="linkbtn" style="margin-top:10px" data-act="swap" data-i="${i}">${ex.from ? "Changer encore ou revenir à l'exercice prévu" : "Machine prise ? Remplacer cet exercice"}</button>` : ""}
-    <details class="tech"><summary>${I.chev}Technique et conseils</summary><p>${esc(ex.cue || "Pas encore de consignes pour cet exercice.")}</p>${tips}</details>
-    ${!es.done ? `<button class="skipbtn" data-act="skip-ex" data-i="${i}">${dn.length ? `Arrêter ici (${dn.length} série${dn.length > 1 ? "s" : ""} sur ${es.n})` : "Sauter cet exercice"}</button>` : ""}
+    <div class="ex-acts"><details class="tech"><summary>Technique</summary><p>${esc(ex.cue || "Pas encore de consignes pour cet exercice.")}</p>${tips}</details>${!dn.length && !es.skip ? `<button class="ex-a" data-act="swap" data-i="${i}">${ex.from ? "Changer encore" : "Remplacer"}</button>` : ""}${!es.done ? `<button class="ex-a skipbtn" data-act="skip-ex" data-i="${i}">${dn.length ? `Arrêter ici (${dn.length}/${es.n})` : "Sauter"}</button>` : ""}</div>
   </div></article>`;
 }
 /* Note perso d'un exercice : gardée d'une séance à l'autre (réglage de machine, largeur de prise…) */
@@ -368,7 +388,9 @@ function renderSalle(x){
   const L = exsToday(x, c), SS = ssGroups(L), all = L.map(ex => exState(ex, c)), tot = all.reduce((a, e) => a + e.n, 0), dn = all.reduce((a, e) => a + Math.min(e.d, e.n), 0), finished = all.every(e => e.done);
   const sib = sessions("salle");
   view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
-  ${sib.length > 1 && sib.length <= 4 ? `<div class="seg" role="group" aria-label="Séance">${sib.map(s => `<button data-act="open" data-k="${s.id}" aria-pressed="${s.id === x.id}">${esc(s.name)}</button>`).join("")}</div>` : ""}
+  ${sib.length > 1 && sib.length <= 4 ? `<div class="seg seg2" role="group" aria-label="Séance">${sib.map(s => { const d = dowsOf(s.id)[0], parts = s.name.split(" · ");
+    /* 2.107 : le jour, puis le nom court (« Lun » / « puissance ») : trois séances tiennent sans couper les mots */
+    return `<button data-act="open" data-k="${s.id}" aria-pressed="${s.id === x.id}" aria-label="${esc(s.name)}"><b>${d != null ? DAYN[d].slice(0, 3) : esc(parts[0])}</b><small>${esc(d != null ? parts[parts.length - 1] : parts.slice(1).join(" · "))}</small></button>`; }).join("")}</div>` : ""}
   <header class="top" style="padding-top:12px"><div><div class="eyebrow">${gd.length ? gd.map(d => DAYN[d]).join(", ") : "Séance"} · ${dn} série${dn > 1 ? "s" : ""} sur ${tot}</div><h1>${esc(x.name)}</h1></div><div class="row" style="flex-wrap:nowrap"><button class="ibtn" data-act="edit-mode" aria-label="Modifier la séance">${I.pencil}</button></div></header>
   <div class="progress" aria-hidden="true">${all.map(e => `<span><i style="width:${(Math.min(e.d, e.n) / e.n * 100).toFixed(0)}%"></i></span>`).join("")}</div>
   <div class="seg2" style="margin-top:14px"><div class="seg" role="group" aria-label="Façon de noter">${[[0,"En direct"],[1,"Après coup"]].map(([v, l]) => `<button data-act="q-mode" data-v="${v}" aria-pressed="${quickOn(c) === !!v}">${l}</button>`).join("")}</div>
@@ -470,11 +492,14 @@ function renderCombat(x){
       <div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(d.rpe) === v}">${v}</button>`).join("")}</div>
       <div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div>
     <div class="field" style="margin-top:16px"><label>Thèmes travaillés</label><div class="chips">${allTags.map(t => `<button class="chip" data-act="tag" data-v="${esc(t)}" aria-pressed="${tags.includes(t)}">${esc(t)}</button>`).join("")}<button class="chip" data-act="tag-new">${I.add}Autre</button></div></div>
+    ${(() => { /* 2.107 : les situations de ton jeu travaillées pendant ce cours (Mon jeu) */
+      if (typeof jeu !== "function") return ""; const sits = jeu().s.filter(z => !z.x && z.id !== JROOT).map(z => z.n).slice(0, 16), on = d.sit || [];
+      return sits.length ? `<div class="field" style="margin-top:16px"><label>Dans ton jeu</label><div class="chips">${sits.map(n => `<button class="chip" data-act="msit" data-v="${esc(n)}" aria-pressed="${on.includes(n)}">${esc(n)}</button>`).join("")}</div></div>` : ""; })()}
     <div class="field" style="margin-top:16px"><label for="mnotes">Ce que tu as appris, ce qui a marché, ce qui a coincé</label><textarea id="mnotes" data-mf="notes" placeholder="Ex. : passage en toreando, contrôler les genoux avant de passer.">${esc(d.notes || "")}</textarea></div>
     ${getLog(wday(), x.id) ? `<p class="small">Enregistré automatiquement.</p>` : `<button class="btn block" style="margin-top:12px" data-act="mat-save">Enregistrer la séance</button>`}
   </div>
   <section class="sec"><h2>Journal</h2>
-    ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? " · RPE " + esc(j.rpe) : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}</span>${j.techs?.length ? `<p class="small" style="margin-top:2px">${esc(j.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
+    ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? " · RPE " + esc(j.rpe) : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}${j.sit?.length ? " · " + esc(j.sit.join(", ")) : ""}</span>${j.techs?.length ? `<p class="small" style="margin-top:2px">${esc(j.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
   </section>`;
 }
 function combatSheet(x){

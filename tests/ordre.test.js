@@ -36,5 +36,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="go"][data-sub="semaine"]'); await p.waitForTimeout(200);
   await p.screenshot({path:OUT + '1-semaine.png', fullPage:true}); await ov('semaine');
   if (!await p.locator('.wko .ordl').count()) fail('ordre absent de Ma semaine');
+  /* 2.107 : Ma semaine en grille (une case par séance et par jour), l'accueil d'Entraînement avec la séance du jour et les routines repliées */
+  const WG = await p.evaluate(() => ({cells:document.querySelectorAll('.wkg .wkc').length, n:DB.order.length, on:document.querySelectorAll('.wkg .wkc.on').length, plan:ORDER.reduce((a, d) => a + dayIds(d).length, 0)}));
+  if (WG.cells !== WG.n * 7 || WG.on !== WG.plan) fail('grille de la semaine ' + JSON.stringify(WG));
+  await p.evaluate(() => go('seances')); await p.waitForTimeout(200);
+  const EN = await p.evaluate(() => ({card:!!document.querySelector('.tday'), go:document.querySelector('.tday-go')?.dataset.k || '', rt:!!document.querySelector('details.rt-more:not([open])'), names:sessions('salle').map(s => s.name)}));
+  if (!EN.card || !EN.rt || EN.names.some(n => /^(Puissance|Lutteur|Volume|Force)$/.test(n))) fail('accueil Entraînement ' + JSON.stringify(EN));
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

@@ -693,6 +693,7 @@ function onClick(e){
       if (c.id && S(c.id)) Object.assign(S(c.id), {disc:c.disc, mode:c.mode, name, dur}); else { const s = addSession({id:uid("combat"), type:"combat", disc:c.disc, mode:c.mode, name, dur}); sheetState.cb = null; persist(); openSession(s.id); toast("Séance créée. Place-la dans Ma semaine."); break; }
       persist(); closeSheet(); render(); break; }
     case "rpe": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.rpe = +v; putLog(d); render(); break; }
+    case "msit": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, tg = new Set(d.sit || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.sit = [...tg]; putLog(d); render(); break; }
     case "tag": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, tg = new Set(d.tags || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.tags = [...tg]; putLog(d); render(); break; }
     case "tag-new": openSheet(`<h2>Nouveau thème</h2>${field("tag-n", "Thème", "", `maxlength="30" placeholder="Ex. : berimbolo"`)}<button class="btn block" style="margin-top:12px" data-act="tag-add">Ajouter</button>`); setTimeout(() => $("#tag-n")?.focus(), 50); break;
     case "tag-add": { const t = String($("#tag-n")?.value || "").trim().slice(0, 30); if (!t) break; x.tags = [...new Set([...(x.tags || []), t])]; const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.tags = [...new Set([...(d.tags || []), t])]; putLog(d); closeSheet(); render(); break; }
@@ -931,6 +932,7 @@ bgMount();
 intro();
 const incoming = readShare(); if (incoming) history.replaceState(null, "", location.pathname);
 if (DB.meta.migratedFrom === 1 && !DB.meta.migratedSaved) { DB.meta.migratedSaved = true; flush(); }
+if (typeof sessRename === "function" && sessRename()) persist();
 if (!DB.meta.onboarded) startOnb();
 else {
   const started = daySess(new Date().getDay()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s));

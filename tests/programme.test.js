@@ -14,13 +14,14 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   // la semaine type : salle mardi, jeudi, samedi ; tapis lundi, mercredi, jeudi, vendredi
   await p.evaluate(() => { const g = DB.order.find(id => S(id).type === "combat"); DB.week = {0:[], 1:[g], 2:["puissance"], 3:[g], 4:[g, "lutteur"], 5:[g], 6:["volume"]}; persist(); go('seances'); });
   await p.waitForTimeout(300);
-  const before = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan]), logs:allLogs().length, hist:exLogs({k:"squat-high-bar"}).length, ex:sessions("salle").map(s => s.ex.length)}));
+  const before = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan]), logs:allLogs().length, hist:exLogs({k:"squat-high-bar"}).length, ex:sessions("salle").map(s => s.ex.length), names:sessions("salle").map(s => s.name).join(",")}));
   console.log('avant', JSON.stringify(before));
   if (!await p.locator('[data-act="prog-see"]').count()) fail('pas de proposition dans Séances');
   await p.screenshot({path:OUT + '0-seances.png'}); await ov('séances');
   await p.click('[data-act="prog-see"]'); await p.waitForTimeout(300);
   const sh = await p.textContent('.sheet'); await p.screenshot({path:OUT + '1-feuille.png'});
-  if (!/Mardi · Volume/.test(sh) || !/Jeudi · Lutteur/.test(sh) || !/Samedi · Force/.test(sh)) fail('séances mal posées sur les jours : ' + sh.slice(0, 300));
+  /* 2.107 : les séances portent un nom qui dit leur contenu ; leur rôle (Volume, Lutteur, Force) reste dans `role` */
+  if (!/Mardi · .*volume/.test(sh) || !/Jeudi · .*léger/.test(sh) || !/Samedi · .*force/.test(sh)) fail('séances mal posées sur les jours : ' + sh.slice(0, 300));
   await p.click('[data-act="prog-apply"]'); await p.waitForTimeout(300);
   const after = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan, m.lo, m.hi]), logs:allLogs().length, hist:exLogs({k:"squat-high-bar"}).length,
     s:sessions("salle").map(s => [s.id, s.name, dowsOf(s.id).join(), s.ex.map(e => e.k + ":" + e.s).join(" ")]), card:!!document.querySelector('[data-act="prog-see"]'), bak:!!P().progBak}));
@@ -28,7 +29,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   const out = after.mus.filter(([, v, lo, hi]) => v < lo || v > hi); if (out.length) fail('muscles hors cible après : ' + JSON.stringify(out));
   if (after.s.some(x => x[3].split(" ").length > 6)) fail('plus de 6 exercices');
   const by = Object.fromEntries(after.s.map(x => [x[0], x]));
-  if (by.puissance[1] !== "Volume" || by.lutteur[1] !== "Lutteur" || by.volume[1] !== "Force" || !/squat-high-bar:3/.test(by.volume[3]) || !/landmine-press:4/.test(by.lutteur[3]) || !/rowing-poitrine-appuyee:4/.test(by.puissance[3]) || !/presse-a-cuisses:4/.test(by.puissance[3]) || /push-press|pendulum/.test(after.s.map(x => x[3]).join())) fail('contenu des séances');
+  if (!/· volume$/.test(by.puissance[1]) || !/· léger$/.test(by.lutteur[1]) || !/· force$/.test(by.volume[1]) || !/squat-high-bar:3/.test(by.volume[3]) || !/landmine-press:4/.test(by.lutteur[3]) || !/rowing-poitrine-appuyee:4/.test(by.puissance[3]) || !/presse-a-cuisses:4/.test(by.puissance[3]) || /push-press|pendulum/.test(after.s.map(x => x[3]).join())) fail('contenu des séances');
   if (after.logs !== before.logs || after.hist !== before.hist || !after.hist) fail('historique perdu');
   if (after.card || !after.bak) fail('proposition encore là ou ancien programme non gardé');
   // la charge du squat suit son historique dans sa nouvelle séance
@@ -40,7 +41,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   await p.click('[data-act="prog-undo"]'); await p.waitForTimeout(300);
   const back = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan]), names:sessions("salle").map(s => s.name).join(","), ex:sessions("salle").map(s => s.ex.length)}));
   console.log('annulé', JSON.stringify(back));
-  if (JSON.stringify(back.mus) !== JSON.stringify(before.mus) || back.names !== "Puissance,Lutteur,Volume" || JSON.stringify(back.ex) !== JSON.stringify(before.ex)) fail('retour à l\'ancien programme');
+  if (JSON.stringify(back.mus) !== JSON.stringify(before.mus) || back.names !== before.names || JSON.stringify(back.ex) !== JSON.stringify(before.ex)) fail('retour à l\'ancien programme');
   if (await p.locator('[data-act="prog-see"]').count()) fail('reproposé après annulation');
   // « Ne plus proposer »
   await p.evaluate(() => { delete P().prog245; persist(); go('seances'); }); await p.waitForTimeout(300);
