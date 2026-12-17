@@ -36,7 +36,7 @@ if (cmd === "telecharge") (async () => {
       // le son seul (pas de conversion : ffmpeg le lit tel quel sur GitHub) ; node sert à déchiffrer la page de YouTube
       // YouTube refuse parfois un téléchargement (403) : on réessaie, puis avec d'autres clients
       let info = "", err = null;
-      for (const extra of [[], [], ["--extractor-args", "youtube:player_client=tv"], ["--extractor-args", "youtube:player_client=web_safari"], ["--extractor-args", "youtube:player_client=android_vr"]]) {
+      for (const extra of [[], [], ["--extractor-args", "youtube:player_client=mweb"], ["--extractor-args", "youtube:player_client=mweb"]]) {
         for (const f of fs.readdirSync(tmp)) fs.rmSync(path.join(tmp, f), { force: true });
         try { info = run("yt-dlp", ["-f", "ba/b", "--no-playlist", "--no-progress", "--no-warnings", ...extra, "-o", path.join(tmp, "son.%(ext)s"),
           "--print", "after_move:%(duration)s\t%(title)s", "--", "https://www.youtube.com/watch?v=" + yt]); err = null; break; }
