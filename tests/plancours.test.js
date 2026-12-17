@@ -17,6 +17,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(700);
+  // 2.99.1 : le plan s'ouvre en flowchart de révision ; les vérifications qui suivent portent sur la carte zoomable
+  await p.evaluate(() => { P().crfMode = 'carte'; });
   await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; });
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   const txt = () => p.evaluate(() => document.querySelector('#view').innerText);
@@ -54,7 +56,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     const root = document.querySelector('.cf-box.root').getBoundingClientRect(), next = document.querySelector('.cf-box[data-k="Face à la demi-garde"]').getBoundingClientRect();
     return {rootTop:Math.round(root.top), nextTop:Math.round(next.top), edge:document.querySelector('.cf-edge')?.getAttribute('d') || '', sw:document.documentElement.scrollWidth};
   });
-  if (!(MAP.nextTop > MAP.rootTop) || MAP.edge || MAP.sw > 390) fail('flowchart : l\'autre départ est empilé sous le départ, sans flèche ' + JSON.stringify(MAP));
+  // 2.99.1 : l'autre départ se place sur la rangée de son moment du cours (ici celle du départ), à côté, sans flèche
+  if (MAP.nextTop !== MAP.rootTop || MAP.edge || MAP.sw > 390) fail('flowchart : l\'autre départ à côté du départ, sans flèche ' + JSON.stringify(MAP));
   const GR = await p.evaluate(() => { const g = crfGraph(vidOf('demi-c')); return {E:g.E.map(e => ({a:e.a, b:e.b, opt:!!e.opt, sit:!!e.sit})), home:Object.fromEntries(Object.entries(g.home).map(([k, e]) => [k, e && {a:e.a, b:e.b, opt:!!e.opt}]))}; });
   if (GR.E.some(e => e.a === 'cf:0' && e.b === 'cf:1')) fail('deux fiches du même départ ne doivent pas être enchaînées');
   if (!GR.E.some(e => e.a === 'cf:sit:demi-garde-dessous' && e.b === 'cf:0' && e.opt) || !GR.E.some(e => e.a === 'cf:sit:demi-garde-dessous' && e.b === 'cf:1' && e.opt)) fail('les deux options du départ : ' + JSON.stringify(GR.E));
@@ -83,7 +86,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('.cf-box.root'); await p.waitForTimeout(300);
 
   // 3. Lisible sur téléphone : pas de débordement horizontal, titres assez grands
-  const LAY = await p.evaluate(() => { const cards = [...document.querySelectorAll('.cf-box, .cf-f')]; return {sw:document.documentElement.scrollWidth, maxRight:Math.max(...cards.map(c => c.getBoundingClientRect().right)), fs:parseFloat(getComputedStyle(document.querySelector('.cf-go b')).fontSize)}; });
+  const LAY = await p.evaluate(() => { const cards = [...document.querySelectorAll('.cf-f')]; return {sw:document.documentElement.scrollWidth, maxRight:Math.max(...cards.map(c => c.getBoundingClientRect().right)), fs:parseFloat(getComputedStyle(document.querySelector('.cf-go b')).fontSize)}; });
   if (LAY.sw > 390 || LAY.maxRight > 391 || !(LAY.fs >= 15)) fail('plan lisible : ' + JSON.stringify(LAY));
   await shot('3-lisible'); await ov('lisible');
 
@@ -372,7 +375,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await openAdv();
   await p.click('[data-act="crf-pdfmode"][data-v="plan"]'); await p.waitForTimeout(500);
   const PVP = await p.evaluate(() => ({p:state.crfPdfMode, prev:document.getElementById('cf-pdfprev')?.textContent || ''}));
-  if (PVP.p !== 'plan' || !/Aperçu : 1 page/.test(PVP.prev)) fail('aperçu du PDF plan seul : ' + JSON.stringify(PVP));
+  if (PVP.p !== 'plan' || !/Aperçu : [12] pages? /.test(PVP.prev)) fail('aperçu du PDF plan seul : ' + JSON.stringify(PVP));
   await p.click('[data-act="crf-pdfmode"][data-v="full"]'); await p.waitForTimeout(400);
   // le plan normal : plein écran avec un fond de page (pas blanc), puis « Tout déplier » / « Tout replier »
   if (await p.locator('.cf-xbox, .cf-allmap').count()) fail('quitter le plan déplié remet le flowchart normal');
@@ -509,6 +512,41 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (FX.n !== FK1.n - 1 || !FX.gone || !FX.ret || !FX.carnet) fail('C\'est faux : retirée et notée ' + JSON.stringify(FX));
   await p.click('#toast button'); await p.waitForTimeout(400);
   if (await p.evaluate(() => vidOf('olivarez-outside').ch[4].det.length) !== FK1.n) fail('C\'est faux : annuler');
+  // 2.99.1 : le flowchart de révision. Dorian : une colonne, « Début du combat », chaque autre départ à son moment du cours
+  await p.evaluate(() => { closeSheet(); P().crfMode = 'flow'; crfOpen('olivarez-outside'); }); await p.waitForTimeout(500);
+  const FW = await p.evaluate(() => { const cards = [...document.querySelectorAll('.cfl-card')].map(c => c.querySelector('h3').textContent);
+    return {cards, start:!!document.querySelector('.cfl-start'), alt:[...document.querySelectorAll('.cfl-card.alt h3')].map(h => h.textContent), map:!!document.getElementById('jt'),
+      grp:[...document.querySelectorAll('.cfl-gh')].map(x => x.firstChild.textContent.trim()), bases:document.querySelectorAll('.cfl-bases button').length, sw:document.documentElement.scrollWidth}; });
+  if (!FW.start || FW.map || FW.cards[0] !== 'Garde assise adverse' || FW.cards[1] !== 'Adversaire sur le dos' || FW.cards[2] !== 'Contrôle des tibias' || !FW.alt.includes('Chevilles contrôlées')
+    || !FW.grp.includes('Reverse body lock') || FW.bases < 3 || FW.sw > 390) fail('flowchart de révision : ' + JSON.stringify(FW));
+  await shot('6-flowchart');
+  await p.click('[data-act="crf-hide"]'); await p.waitForTimeout(300);
+  if (await p.locator('.cfl-hid').count() < 5 || await p.locator('.cfl-opts').count()) fail('flowchart : cacher les options pour réviser');
+  await p.click('[data-act="crf-hide"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="crf-mode"][data-v="carte"]'); await p.waitForTimeout(400);
+  if (!await p.locator('#jt').count() || (await p.evaluate(() => P().crfMode)) !== 'carte') fail('bascule vers la carte zoomable');
+  // sur la carte, un autre départ est sur la rangée de son moment du cours, pas tout en bas
+  const AR = await p.evaluate(() => { const lay = crfLayout(crfFlow(vidOf('olivarez-outside'))); return {tib:lay.pos.get('Contrôle des tibias').depth, dos:lay.pos.get('Adversaire sur le dos').depth, max:lay.maxD}; });
+  if (AR.tib !== AR.dos) fail('carte : contrôle des tibias à la rangée de « sur le dos » ' + JSON.stringify(AR));
+  // un ancien cours en tortue / sit out : les phrases de position deviennent deux étapes, les variantes se regroupent
+  const SO = {id:'so-t', n:'Sit out', a:'Coach', dur:600, src:'file', lang:'anglais', disc:'no-gi', d:'Un cours.', ch:[
+    {t:0, n:'Le sit out, position offensive', chap:'Intro', pos:'En tortue : assieds-toi en sit out.', idee:'Depuis la tortue, passe en sit out.', det:[['a', 1]]},
+    {t:20, n:'Trois raisons de faire sit out', chap:'Intro', det:[['b', 21]]},
+    {t:40, n:'Seal off contre le double under', chap:'Mains', pos:'Tu es en tortue ; il a le double under.', det:[['c', 41]]},
+    {t:60, n:'Seal off depuis la tortue', chap:'Mains', pos:'En tortue, il a les underhooks.', det:[['d', 61]]},
+    {t:80, n:'Forcer le seatbelt', chap:'Mains', pos:'En sit out, tu as rentré le coude.', det:[['e', 81]]},
+    {t:100, n:'Rotation pour attraper une jambe', chap:'Renverser', pos:'En sit out, tout est serré.', det:[['f', 101]]},
+    {t:120, n:'Rotation de l\'autre côté', chap:'Renverser', pos:'Tu es en sit out.', det:[['g', 121]]},
+    {t:140, n:'Sous la jambe ou par-dessus', chap:'Renverser', det:[['h', 141]]}]};
+  await p.evaluate(c => { courseSave(c); vSync(); crfOpen('so-t'); P().crfMode = 'flow'; render(); }, SO); await p.waitForTimeout(500);
+  const SF = await p.evaluate(() => ({cards:[...document.querySelectorAll('.cfl-card h3')].map(h => h.textContent), grp:[...document.querySelectorAll('.cfl-gh')].map(x => x.firstChild.textContent.trim()),
+    bases:[...document.querySelectorAll('.cfl-bases button')].map(b => b.textContent), arrow:document.querySelectorAll('.cfl-arrow').length}));
+  if (JSON.stringify(SF.cards) !== JSON.stringify(['Ta tortue', 'Sit out']) || !SF.grp.includes('Seal off') || !SF.grp.includes('Rotation')
+    || !SF.bases.includes('Trois raisons de faire sit out') || !SF.bases.includes('Sous la jambe ou par-dessus')) fail('ancien cours sit out : ' + JSON.stringify(SF));
+  // la carte Bibliothèque de l'École garde son espace avec la carte qui suit
+  await p.evaluate(() => go('ecole')); await p.waitForTimeout(400);
+  const GAP = await p.evaluate(() => { const a = document.querySelector('.ec-bib'), b = a?.nextElementSibling; return a && b ? b.getBoundingClientRect().top - a.getBoundingClientRect().bottom : -1; });
+  if (GAP < 10) fail('École : espace sous la Bibliothèque ' + GAP);
   console.log(errs.length ? errs.join('\n') : 'plancours OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

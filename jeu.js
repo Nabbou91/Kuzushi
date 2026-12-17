@@ -450,6 +450,23 @@ function renderCarte(id){
    fiche : on reconnaît la situation de départ dans ce texte (même base + même détail), pour que les vraies sorties
    parallèles se regroupent sans chaîner les fiches dans l'ordre de la vidéo. */
 const SIT_BASES = [
+  /* 2.99.1 : toutes les positions de la liste fermée (pas seulement le passage de garde), les plus précises d'abord */
+  [/\b(?:ta\s+demi-garde|demi-garde\s+(?:en\s+)?dessous)/i, "Ta demi-garde"],
+  [/\b(?:ta\s+garde\s+ferm[ée]e|(?:dans|en)\s+ta\s+garde\s+ferm[ée]e)/i, "Ta garde fermée"],
+  [/\bta\s+garde\s+ouverte/i, "Ta garde ouverte"],
+  [/\bgarde\s+ouverte/i, "Garde ouverte adverse"],
+  [/\b(?:sous\s+(?:le\s+)?mount|il\s+est\s+(?:en\s+)?mount|il\s+te\s+monte)/i, "Sous le mount"],
+  [/\bmount\b/i, "Mount"],
+  [/\b(?:sous\s+(?:le\s+)?(?:side\s*control|cross\s*side)|il\s+est\s+en\s+(?:side\s*control|cross\s*side))/i, "Sous le side control"],
+  [/\b(?:side\s*control|cross\s*side)/i, "Side control"],
+  [/\b(?:knee\s+on\s+belly|genou\s+sur\s+(?:le|son)\s+ventre)/i, "Knee on belly"],
+  [/\b(?:il\s+(?:a|prend|tient)\s+ton\s+dos|il\s+est\s+dans\s+ton\s+dos)/i, "Il a ton dos"],
+  [/\b(?:(?:tu\s+as|tu\s+prends|tu\s+tiens|dans)\s+son\s+dos|back\s*control|prise\s+de\s+dos)/i, "Son dos"],
+  [/\b(?:il\s+est\s+en\s+tortue|tortue\s+adverse|sa\s+tortue)/i, "Tortue adverse"],
+  [/\b(?:(?:tu\s+es\s+)?en\s+tortue|ta\s+tortue|tortue\s+classique|quad\s*pod)/i, "Ta tortue"],
+  [/\b(?:sit\s*-?\s*out|panda)\b/i, "Sit out"],
+  [/\bfront\s*headlock/i, "Front headlock"],
+  [/\b(?:jambes?\s+emm[êe]l[ée]es|ashi\s*garami|saddle|50\s*\/\s*50|leg\s*entangle)/i, "Jambes emmêlées"],
   [/\b(?:garde\s+assis(?:e)?(?:\s+sur\s+les\s+fesses)?|adversaire(?:\s+est|\s*,\s*qui\s+est)?\s+assis)/i, "Garde assise adverse"],
   [/\b(?:demi-garde)/i, "Demi-garde"],
   [/\b(?:garde\s+ferm[ée]e)/i, "Sa garde fermée"],
@@ -518,8 +535,9 @@ function crSitMeta(v){
     return {labels, bases, legacy: false, fixed: true};
   }
   const chs = [...new Set(v.ch.map(c => String(c.chap || "").trim()).filter(Boolean))];
-  const distinct = new Set(raw.filter(Boolean).map(jNorm)).size;
-  const legacy = chs.length > 0 && distinct >= Math.ceil(n * 0.8);
+  /* 2.99.1 : on compte les positions écrites : des fiches sans position (explications) ne doivent pas cacher un ancien cours */
+  const written = raw.filter(Boolean), distinct = new Set(written.map(jNorm)).size;
+  const legacy = chs.length > 0 && written.length >= 3 && distinct >= Math.ceil(written.length * 0.8);
   if (!legacy) {
     const labels = v.ch.map((c, i) => base[i] || crPosLabel(c.chap || c.pos || v.n || "Départ"));
     return {labels, bases: labels.slice(), legacy: false, fixed: false};
@@ -542,7 +560,7 @@ const crSitId = s => "cf:sit:" + crSitKey(s);
 /* Une explication n'est pas une action : « Pourquoi… », « Objectif… », « Principe… » restent dans l'École, pas comme case du plan. */
 /* Une fiche qui n'est pas une option : une explication, ou (2.99) les bases d'une position (`type:"base"` : posture, distance…).
    Elle reste dans le plan, sous « Les bases de cette étape », jamais comme une option. */
-const crfIsNote = c => c?.type === "base" || /^(?:pourquoi|pour quelle raison|but|objectif|principe|id[eé]e cl[ée]|[àa] retenir|posture\b|g[ée]rer la distance|la distance\b)/i.test(String(c?.n || "").trim());
+const crfIsNote = c => c?.type === "base" || /^(?:pourquoi|pour quelle raison|but|objectif|principe|id[eé]e cl[ée]|[àa] retenir|posture\b|g[ée]rer la distance|la distance\b|les limites\b|(?:\d+|deux|trois|quatre|cinq)\s+raisons\b|r[eè]gle\b|.+\bou\s+par-dessus$|.+\ben\s+mma$)/i.test(String(c?.n || "").trim());
 const CRF_STAGE_KW = {
   "adversaire sur le dos": /\bsur\s+le\s+dos\b/i,
   "garde assise adverse": /\bgarde\s+assise\b|\badversaire\s+(?:est\s+|qui\s+est\s+)?assis\b/i,
@@ -708,12 +726,14 @@ function crfLayout(fl, o = {}){
     maxD = Math.max(maxD, depth);
     return x;
   };
-  /* 2.99 : les autres départs sont empilés sous le plan principal (une bande chacun), pas à côté : le plan reste étroit. */
-  let band = 0, maxC = 0;
-  roots.forEach((r, i) => { cursor = 0; const d0 = i ? maxD + 1 : 0; const before = new Set(pos.keys());
+  /* 2.99.1 : un autre départ se place à droite du plan, sur la rangée de l'étape qu'on travaille à ce moment du cours
+     (celle dont la première fiche le précède juste), et pas tout en bas comme s'il venait à la fin. */
+  const firstOf = b => fl.stageMap.get(b)?.first ?? 1e9;
+  roots.forEach((r, i) => { const before = new Set(pos.keys());
+    let d0 = 0;
+    if (i) { let best = -1; pos.forEach((p, k) => { if (!p.alt) { const f = firstOf(k); if (f < firstOf(r) && f > best) { best = f; d0 = p.depth; } } }); }
     place(r, 0, null); pos.forEach((p, k) => { if (!before.has(k)) { p.depth += d0; p.y = PAD + p.depth * (H + GY); p.alt = i > 0; } });
-    maxD = Math.max(...[...pos.values()].map(p => p.depth)); maxC = Math.max(maxC, cursor); band++; });
-  cursor = maxC;
+    maxD = Math.max(...[...pos.values()].map(p => p.depth)); });
   /* Marge à gauche et à droite : les liens hors arbre contournent le plan par ces voies sans toucher les boîtes. */
   pos.forEach(p => { p.x += OFF; });
   const width = Math.max(1, cursor - GX) + OFF * 2, height = PAD * 2 + (maxD + 1) * H + maxD * GY;
@@ -816,7 +836,8 @@ function crfPosSave(id, o){ try { const all = JSON.parse(localStorage.getItem("k
 function crfOpen(id, o = {}){
   const cv = vidOf(id); if (!cv?.ch?.length) return false;
   const fl = crfFlow(cv), steps = crfFlowList(fl), saved = crfPosRead(id);
-  const step = o.step != null ? +o.step : (saved && saved.step != null && steps[saved.step] ? saved.step : null);
+  /* 2.99.1 : en flowchart, on ne reprend pas un « pas à pas » laissé ouvert : le flowchart s'ouvre en entier */
+  const step = o.step != null ? +o.step : ((P().crfMode || "flow") !== "flow" && saved && saved.step != null && steps[saved.step] ? saved.step : null);
   state.tab = "jeu"; state.sub = null; state.jxEdit = false; state.crfAdv = false;
   state.crf = id; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfMode = "full"; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false;
   state.crfStep = step != null && steps[step] ? step : null;
@@ -930,6 +951,81 @@ function crfPdfPreview(v, mode){
   const m = {}; try { crfPdf(v, {mode, meta:m, full:!!state.crfPdfFull}); } catch { return ""; }
   c.k = k; c.t = `Aperçu : ${pl(m.pages, "page")} · ${m.plan} de plan` + (m.som ? ` · sommaire` : "") + (m.annex ? ` · ${m.annex} d'annexe` : "") + (m.links ? ` · ${m.links} de liens` : "") + (state.crfPdfFull && m.annex ? ` · fiches complètes` : "");
   return c.t;
+}
+/* ============================== 2.99.1 : LE FLOWCHART DE RÉVISION ==============================
+   Le cours en une colonne qu'on lit de haut en bas : « Début du combat », puis chaque étape avec ses options,
+   reliées par des flèches qui disent quelle option y mène. Les variantes d'une même technique (« Seal off… » ×2)
+   sont réunies sous un seul nom. Un autre départ (que le cours ne relie à rien) se place à son moment du cours,
+   en tirets, sans flèche inventée. « Cacher les options » : on revoit le cours de tête, étape par étape. */
+const CRF_SW = /^(?:pour|de|du|des|d|contre|depuis|sur|quand|et|vers|avec|dans|apres|en|a|au|aux|sous|par|si|le|la|les|l)$/;
+/* le titre d'une option sans le nom de son étape devant (« Nord-sud : position intérieure » → « position intérieure ») */
+function crfOptTitle(n, base){
+  const t = String(n || "").trim(), b = String(base || "").trim();
+  if (b && jNorm(t).startsWith(jNorm(b)) && /^\s*[:,–—-]/.test(t.slice(b.length))) { const r = t.slice(b.length).replace(/^\s*[:,–—-]\s*/, ""); if (r.length > 2) return r.replace(/^./, c => c.toUpperCase()); }
+  return t;
+}
+/* la technique d'une option : ses deux premiers mots (ou le premier, si le second est un petit mot) ; une réaction (« S'il… ») reste seule */
+function crfTechKey(t){
+  const w = jNorm(t).replace(/['’]/g, " ").split(/[^a-z0-9-]+/).filter(Boolean);
+  if (!w.length || /^(?:s|si|il|quand|lorsqu|lorsque)$/.test(w[0])) return null;
+  return w.length > 1 && !CRF_SW.test(w[1]) ? w[0] + " " + w[1] : w[0];
+}
+function crfOptGroups(v, g){
+  const items = g.items.map(i => ({i, t:crfOptTitle(v.ch[i].n, g.base)})), out = [], byKey = new Map();
+  items.forEach(it => { const k = crfTechKey(it.t); if (k && byKey.has(k)) byKey.get(k).its.push(it); else { const grp = {k, its:[it]}; if (k) byKey.set(k, grp); out.push(grp); } });
+  out.forEach(grp => { if (grp.its.length < 2) return;
+    const W = grp.its.map(x => x.t.split(/\s+/)); let n = 0; while (W.every(w => w[n] && jNorm(w[n]) === jNorm(W[0][n]))) n++;
+    grp.head = W[0].slice(0, Math.max(1, n)).join(" ").replace(/[:,]$/, "");
+    grp.its.forEach((x, j) => { const rest = W[j].slice(Math.max(1, n)).join(" ").replace(/^[:,–—-]\s*/, ""); x.sub = rest ? rest.replace(/^./, c => c.toUpperCase()) : "La base"; }); });
+  return out;
+}
+/* l'ordre de lecture : le plan principal en profondeur (les suites dans l'ordre du cours), et chaque autre départ
+   inséré juste après l'étape qu'on travaille à ce moment-là du cours (ses suites gardent leur flèche « depuis … ») */
+function crfFlowOrder(fl){
+  const first = b => fl.stageMap.get(b)?.first ?? 1e9, seen = new Set(), list = [];
+  const dfs = (b, depth) => { if (seen.has(b) || !fl.stageMap.has(b)) return; seen.add(b); list.push({b, depth});
+    (fl.children[b] || []).filter(k => fl.stageMap.has(k)).sort((x, y) => first(x) - first(y)).forEach(k => dfs(k, depth + 1)); };
+  const roots = (fl.steps || []).filter(s => !s.parent).map(s => s.g.base);
+  dfs(roots[0], 0);
+  roots.slice(1).sort((x, y) => first(x) - first(y)).forEach(r => {
+    const sub = []; const keep = list.splice(0); dfs(r, 0); sub.push(...list.splice(0)); list.push(...keep);
+    let at = 0; list.forEach((x, k) => { if (first(x.b) < first(r)) at = k + 1; });
+    /* juste après cette étape (avant ses suites) : on le révise au moment où le cours le montre */
+    list.splice(at, 0, ...sub.map(x => ({...x, alt:true})));
+  });
+  return list;
+}
+function crfFlowHtml(v, fl){
+  const ord = crfFlowOrder(fl), num = new Map(ord.map((x, k) => [x.b, k + 1])), hide = !!state.crfHide;
+  const color = b => (num.get(b) - 1) % 8;
+  /* ce qui mène à une étape : les options de l'étape d'avant qui y arrivent (pas les fiches de l'étape elle-même) */
+  const into = b => { const L = []; fl.edges.forEach((m, a) => { if (a !== b && m.has(b) && num.has(a)) { const ga = fl.stageMap.get(a);
+    L.push({a, its:(ga?.items || []).filter(i => (fl.dests?.[i] || []).includes(b))}); } }); return L; };
+  const optRow = (x, g, inner) => { const dest = (fl.dests?.[x.i] || []).filter(d => d !== g.base && num.has(d));
+    return `<button class="cfl-opt${inner ? " sub" : ""}" data-act="crf-go" data-v="${x.i}"><span>${esc(inner ? x.sub : x.t)}</span>${dest.map(d => `<em class="cf-c${color(d)}">→ ${num.get(d)}</em>`).join("")}</button>`; };
+  const cards = ord.map((x, k) => {
+    const g = fl.stageMap.get(x.b), prev = k ? ord[k - 1].b : null, ins = into(x.b), groups = crfOptGroups(v, g);
+    let link = "";
+    if (k === 0) link = `<div class="cfl-start">Début du combat</div><div class="cfl-arrow"></div>`;
+    else if (x.alt && !ins.length) link = `<div class="cfl-gap"><span>Autre départ : le cours ne dit pas comment on y arrive</span></div>`;
+    else if (ins.length) {
+      /* la flèche principale : depuis l'étape juste au-dessus (ou la première source), avec les options qui y mènent ; les autres sources en numéros */
+      const main = ins.find(e => e.a === prev) || ins.slice().sort((p1, p2) => num.get(p1.a) - num.get(p2.a))[0], rest = ins.filter(e => e !== main);
+      const nm = main.its.map(i => crfOptTitle(v.ch[i].n, main.a)), nmT = nm.slice(0, 2).join(" · ") + (nm.length > 2 ? ` +${nm.length - 2}` : "");
+      const lab = `${main.a === prev ? "" : `depuis <b>${num.get(main.a)}. ${esc(main.a)}</b>${nmT ? " : " : ""}`}${esc(nmT)}${rest.length ? `<small>aussi depuis ${rest.map(e => num.get(e.a)).sort((p1, p2) => p1 - p2).join(" · ")}</small>` : ""}`;
+      link = `<div class="cfl-arrow${main.a === prev ? "" : " far"}">${lab ? `<span>${lab}</span>` : ""}</div>`;
+    } else link = `<div class="cfl-arrow"></div>`;
+    const notes = (g.notes || []).filter(i => v.ch[i]);
+    const opts = groups.map(grp => grp.its.length > 1
+      ? `<div class="cfl-grp"><span class="cfl-gh">${esc(grp.head)} <small>${grp.its.length} variantes</small></span>${grp.its.map(it => optRow(it, g, true)).join("")}</div>`
+      : optRow(grp.its[0], g)).join("");
+    const body = `${notes.length ? `<div class="cfl-bases"><span>Les bases</span>${notes.map(i => `<button data-act="crf-go" data-v="${i}">${esc(v.ch[i].n)}</button>`).join("")}</div>` : ""}
+      ${g.items.length ? (hide ? `<details class="cfl-hid"><summary>Quelles options ? Dis-les de tête, puis touche</summary>${opts}</details>` : `<div class="cfl-opts">${opts}</div>`) : `<p class="small cfl-none">Pas d'option dans le cours : la fin de cette branche.</p>`}`;
+    return `${link}<section class="cfl-card cf-c${color(x.b)}${k === 0 ? " root" : ""}${x.alt ? " alt" : ""}" id="cfl-${k + 1}" style="--lv:${Math.min(x.depth, 3)}">
+      <header><span class="cfl-n">${k + 1}</span><h3>${esc(x.b)}</h3><button class="cfl-more" data-act="crf-pick" data-k="${esc(x.b)}" aria-label="Ouvrir l'étape sur la carte">${I.chev}</button></header>${body}</section>`;
+  }).join("");
+  return `<div class="cfl-bar"><button class="chip" data-act="crf-hide" aria-pressed="${hide}">${hide ? "Montrer les options" : "Cacher les options (réviser)"}</button></div>
+    <div class="cfl" id="cfl">${cards}<div class="cfl-end">Fin du plan · ${pl(ord.length, "étape")}</div></div>`;
 }
 function crfPlanView(v){
   const fl = crfFlow(v), steps = crfFlowList(fl), O = state.crfOpen ||= new Set(), all = !!state.crfAll, full = !!state.jxFull;
@@ -1061,6 +1157,9 @@ function crfPlanView(v){
     ${legendHtml}
     ${detail}${fsFoot}`;
   } else mapBlock = stepPanel;
+  const flowMode = (P().crfMode || "flow") === "flow" && stepIx == null && !all && !full;
+  if (flowMode) mapBlock = crfFlowHtml(v, fl);
+  const modeBar = `<div class="cfl-mode" role="group" aria-label="Vue du plan"><button class="chip" data-act="crf-mode" data-v="flow" aria-pressed="${flowMode}">Flowchart</button><button class="chip" data-act="crf-mode" data-v="carte" aria-pressed="${!flowMode}">Carte zoomable</button></div>`;
   const nRev = steps.filter(st => st.g.items.some(i2 => marks[i2] === "rev")).length;
   const pdfModes = `<div class="cf-pdfmodes" role="group" aria-label="Ce que contient le PDF">
       <button class="chip" data-act="crf-pdfmode" data-v="full" aria-pressed="${pdfMode === "full"}">Tout le plan</button>
@@ -1075,8 +1174,8 @@ function crfPlanView(v){
     ${vIss.length ? `<button class="btn block sec cf-tidy" style="margin-top:8px" data-act="crf-tidy">Remettre ce plan au propre</button><p class="small">${v.tidy ? `Déjà remis au propre le ${esc(v.tidy)}. ` : ""}Sans réanalyser la vidéo : l'IA de ton téléphone range les positions, réécrit les réactions et ajoute les suites écrites dans les fiches.</p>` : ""}</section>`;
   view().innerHTML = `<button class="back" data-act="crf-back">${I.back}${(state.crfHist && state.crfHist.length) ? "Retour" : "Mon jeu"}</button>` + H(esc(v.n), `Plan du cours · ${pl(steps.length, "étape")} · ${pl(nOpt, "option")} · ${pl(nR, "réaction")}`) + ` 
     <details class="cf-sum"><summary>Le détail</summary>${pl(v.ch.length, "fiche")}, ${pl(nSit, "situation")} de départ, ${pl(nN, "enchaînement")}${(() => { const d = steps.filter(x => !x.parent && x.g.base !== fl.root).length; return d ? `, ${d > 1 ? d + " autres départs" : "1 autre départ"} (une étape que le cours ne relie à rien : en tirets)` : ""; })()}.</details>
-    <div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : all ? "Tout le plan est déplié dans le flowchart" : "Glisse ↔ pour voir les branches, pince pour zoomer"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-all" aria-pressed="${all}">${all ? "Tout replier" : "Tout déplier"}</button><button class="btn sm sec" data-act="crf-full">Plein écran</button><button class="btn sm sec" data-act="crf-more" aria-label="Recentrer, zoom, PDF">…</button>` : ""}</span></div>
-    ${stepIx == null ? `<div class="cf-tools"><input class="input cf-search" id="cf-search" type="search" placeholder="Chercher une étape, une option, une réaction" value="${esc(state.crfSearch || "")}" autocomplete="off"></div><div id="cf-res" class="cf-res" hidden></div>` : ""}
+    ${modeBar}${flowMode ? "" : `<div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : all ? "Tout le plan est déplié dans le flowchart" : "Glisse ↔ pour voir les branches, pince pour zoomer"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-all" aria-pressed="${all}">${all ? "Tout replier" : "Tout déplier"}</button><button class="btn sm sec" data-act="crf-full">Plein écran</button><button class="btn sm sec" data-act="crf-more" aria-label="Recentrer, zoom, PDF">…</button>` : ""}</span></div>
+    ${stepIx == null ? `<div class="cf-tools"><input class="input cf-search" id="cf-search" type="search" placeholder="Chercher une étape, une option, une réaction" value="${esc(state.crfSearch || "")}" autocomplete="off"></div><div id="cf-res" class="cf-res" hidden></div>` : ""}`}
     ${mapBlock}
     <details class="cf-adv"${state.crfAdv ? " open" : ""}><summary>Plus d'options <small>· valider le plan, l'envoyer dans ton jeu, PDF</small></summary>
     ${validHtml}
@@ -1769,6 +1868,8 @@ function crfSheet(){
 function crfAct(a, k, v, b){
   if (a === "crf-open") { return crfOpen(k), true; }
   if (a === "crf-at") { crfOpen(v, {stage:k}); return true; }
+  if (a === "crf-mode") { P().crfMode = v === "carte" ? "carte" : "flow"; state.crfAll = false; state.crfStep = null; persist(); render(); return true; }
+  if (a === "crf-hide") { state.crfHide = !state.crfHide; render(); return true; }
   else if (a === "crf-close") { state.crfMoreOpen = false; closeSheet(); crfClose(); return true; }
   else if (a === "crf-more") { state.crfMoreOpen = true; crfMoreSheet(); return true; }
   else if (a === "crf-xmore") { const XO = state.crfXOpen ||= new Set(); XO.has(k) ? XO.delete(k) : XO.add(k); render(); return true; }
