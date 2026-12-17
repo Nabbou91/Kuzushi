@@ -146,9 +146,11 @@ function jSitView(){
    Une carte par situation, sous celle qui y mène et décalée d'un cran par niveau ; un rail descend de chaque carte et
    une flèche à elle va vers chacune de ses suites. Les autres départs s'enchaînent dessous, à leur tour.
    Cartes teintées (vert : tes options, orange : ses réactions, foncé : le départ), branches repliables, plein écran, pincement pour zoomer. */
-const JW = 176, JH = 98, JIND = 26, JGAP = 34, JPAD = 12;
+/* 2.104 : un arbre vertical sur un téléphone : les cartes prennent la largeur disponible (moins de lignes, moins de vide) */
+let JW = 176; const JH = 92, JIND = 26, JGAP = 28, JPAD = 12;
 function jAllView(){
   const T = jTree(), kids = {}, pos = {}, F = state.jxFold ||= new Set();
+  JW = Math.max(176, Math.min(300, (Math.min(innerWidth || 390, 720) - 40) - 3 * JIND - 2 * JPAD));
   Object.entries(T.home).forEach(([b, eid]) => { if (!eid) return; const e = jE(eid); (kids[e.a] ||= []).push(e); });
   Object.values(kids).forEach(L => L.sort((a, b) => (a.w === "lui") - (b.w === "lui")));
   const under = id => (kids[id] || []).reduce((n, e) => n + 1 + under(e.b), 0);
@@ -173,7 +175,7 @@ function jAllView(){
     const pill = id === JROOT ? `<i class="jt-p r">Départ</i>` : s.dep ? `<i class="jt-p r">Autre départ</i>` : s.x ? `<i class="jt-p ${ein?.w}">${ein?.w === "lui" ? "S'il" : "Je"}</i>` : `<i class="jt-p s">${esc(tag || "situation")}</i>`;
     const via = ein && !s.x ? `<small>${ein.w === "lui" ? "s'il" : "je"} ${esc(ein.n)}</small>` : "";
     const nm = s.x ? (ein?.w === "lui" ? s.n : jLow(s.n)) : s.n, nk = (kids[id] || []).length, hid = F.has(id) ? under(id) : 0;
-    return `<div class="jt-w${id === at ? " at" : ""}" style="left:${pos[id].x}px;top:${pos[id].y}px;--i:${Math.min(n, 30)}">
+    return `<div class="jt-w${id === at ? " at" : ""}" style="left:${pos[id].x}px;top:${pos[id].y}px;width:${JW}px;height:${JH}px;--i:${Math.min(n, 30)}">
       <button class="jo-r jt-c${s.x ? " x" : " sit"}${ein?.w ? " " + ein.w : ""}${id === JROOT || s.dep ? " root" : ""}${imp ? " q" : ""}${end ? " end" : ""}" style="--k:${k}" data-act="jx-go" data-k="${id}">${pill}${via}<b>${esc(jCap(nm))}</b>${imp ? `<i class="jt-q">? ta réponse</i>` : end ? `<i class="jt-e">fin</i>` : jIn(id).length > 1 ? `<i class="jt-n">${jIn(id).length} chemins</i>` : ""}</button>
       ${end ? "" : `<button class="jt-plus" data-act="jx-tadd" data-k="${id}" aria-label="Ajouter depuis ici">${I.add}</button>`}
       ${nk ? `<button class="jt-f" data-act="jx-fold" data-k="${id}" aria-label="${hid ? "Déplier" : "Replier"}">${hid ? `+${hid} ▸` : "▾"}</button>` : ""}</div>`; }).join("");
@@ -181,7 +183,7 @@ function jAllView(){
   const full = !!state.jxFull;
   return `<div class="jt-tb">${full ? `<b class="jt-ti">${esc(jGames()[P().jeuId].n)}</b>` : ""}<button class="btn sm sec" data-act="jx-zoom" data-v="0">Recentrer</button><button class="btn sm sec" data-act="jx-full">${full ? "Fermer" : "Plein écran"}</button></div>
     <div class="jt${full ? " full" : ""}" id="jt"><div class="jt-in" style="width:${W}px;height:${Hh}px;zoom:${state.jxZoom || 1}"><svg width="${W}" height="${Hh}" aria-hidden="true"><defs>${["moi", "lui"].map(w => `<marker id="jt-a-${w}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="jt-ah ${w}"/></marker>`).join("")}</defs>${lines}</svg>${cards}</div></div>
-    <p class="jt-sum">${pl(nO, "option")} · ${pl(nR, "réaction")}${nQ ? ` · <b>${nQ} sans réponse</b>` : ""} · pince pour zoomer</p>`;
+    <p class="small jt-hint">Touche une case pour y aller, « + » pour ajouter depuis là. Pince pour zoomer.</p>`;
 }
 /* Recentrer l'arbre sur la situation où tu en es ; pincer pour zoomer (ou Ctrl + molette) */
 function jTreeFocus(fid){
@@ -225,7 +227,13 @@ function renderJeu(){
   if (!state.jxEdit) {
     view().innerHTML = H("Mon jeu", "Les jeux des vidéos et ton propre jeu.") + `
       <section class="sec"><h2>Les jeux des vidéos</h2><p class="small">Le plan de chaque cours : les options par position, les réactions et les suites. Touche un cours pour l'ouvrir.</p>${planList}</section>
-      <section class="sec"><h2>Ton jeu</h2><p class="small">Ton propre jeu : depuis le check, tes options, ses réactions et tes réponses.</p><button class="btn block" data-act="jx-edit">${I.tjeu}Créer mon jeu</button></section>`;
+      <section class="sec"><h2>Ton jeu</h2>${(() => {
+        /* 2.104 : un jeu déjà commencé s'ouvre directement, avec où il en est */
+        const G = Object.entries(typeof jGames === "function" ? jGames() : {}).filter(([, g]) => (g.e || []).length);
+        if (!G.length) return `<p class="small">Ton propre jeu : depuis le check, tes options, ses réactions et tes réponses.</p><button class="btn block" data-act="jx-edit">${I.tjeu}Créer mon jeu</button>`;
+        return `<div class="list">${G.map(([id, g]) => { const o = g.e.filter(e => e.w === "moi").length, q = id === P().jeuId ? jeu().s.filter(jImp).length : 0;
+          return `<button class="li" data-act="jx-open" data-k="${esc(id)}"><span class="ic" style="--k:var(--tapis)">${I.tjeu}</span><span><b>${esc(g.n || "Mon jeu")}</b><span>${pl(o, "option")}${q ? ` · <em class="jx-q">${q} sans réponse</em>` : ""}</span></span><span class="chev">${I.chev}</span></button>`; }).join("")}</div>`;
+      })()}</section>`;
     return;
   }
   if (state.jxView === "all") requestAnimationFrame(jTreeFocus);
@@ -236,7 +244,8 @@ function renderJeu(){
     ${jGameBar()}
     <div class="jv-sw">${seg("jx-view", v, [["sit", "Une situation"], ["all", "Vue d'ensemble"]])}</div>
     ${v === "sit" ? jSitView() : jAllView()}
-    ${v === "sit" && imps.length ? `<section class="sec"><h2>Sans réponse</h2><div class="chips">${imps.slice(0, 8).map(s => `<button class="chip" data-act="jx-go" data-k="${s.id}">${esc(jLbl(s))}</button>`).join("")}</div></section>` : ""}`;
+    ${v === "sit" && imps.length ? `<section class="sec"><h2>Sans réponse</h2><p class="small">Ce qu'il peut faire, et ta réponse n'est pas encore là. Touche pour l'ajouter.</p><div class="list jx-imps">${imps.slice(0, 8).map(s => { const lui = jIn(s.id)[0]?.w === "lui", n = String(s.x ? s.n : jLbl(s));
+      return `<button class="li" data-act="jx-go" data-k="${s.id}"><span class="jx-imp-t"><i class="jt-p ${lui ? "lui" : "moi"}">${s.x ? (lui ? "S'il" : "Je") : "Situation"}</i>${esc(n)}${n.length >= 58 ? "…" : ""}</span><span class="jx-imp-q">Ta réponse ?</span></button>`; }).join("")}</div></section>` : ""}`;
 }
 
 /* ---------- Les feuilles ---------- */
@@ -294,6 +303,7 @@ function jDrill(id){
 /* ---------- Actions ---------- */
 function jAct(a, k, v, b){
   const j = jeu();
+  if (a === "jx-open") { if (jGames()[k]) P().jeuId = k; persist(); a = "jx-edit"; }
   if (a === "jx-edit") { state.jxEdit = true; state.crf = null; state.jxFull = false; render(); $("#scroller")?.scrollTo({top:0}); }
   else if (a === "jx-home") { state.jxEdit = false; state.jxFull = false; closeSheet(); render(); $("#scroller")?.scrollTo({top:0}); }
   else if (a === "jx-add") { closeSheet(); setTimeout(() => jEdgeSheet(k, v), 60); }
@@ -982,8 +992,8 @@ function crfCxNode(v, nd, ch){
   return `<div class="cx-n cx-${nd.t}${nd.alt ? " alt" : ""}${hide ? " hid" : ""}" id="cx-${nd.id}" data-id="${nd.id}" style="width:${CX_W[nd.t]}px"${nd.t === "pos" || nd.t === "ref" ? ` data-k="${esc(nd.base)}"` : ""}>
     ${nd.cond ? `<span class="cx-cond">${esc(nd.cond)}</span>` : ""}
     <button class="cx-b${nd.t === "pos" || nd.t === "ref" ? ` cf-c${((ch.num.get(nd.base) || 1) - 1) % 8}` : ""}" data-act="crf-cx" data-k="${nd.id}">
-      ${nd.t === "pos" ? `<span class="cx-num">${nd.num}</span>` : ""}<span class="cx-tx">${tag ? `<small>${esc(tag)}</small>` : ""}<b>${hide ? "?" : esc(label)}</b>${nd.sub ? `<em>${esc(nd.sub)}</em>` : ""}</span>${st ? `<i class="cx-st" style="background:${st[1]}" title="${esc(st[0])}"></i>` : ""}
-    </button>${nk && (nd.t === "pos" || nd.t === "opt") ? `<button class="cx-f" data-act="crf-cxf" data-k="${nd.id}" aria-expanded="${!fold}" aria-label="${fold ? "Déplier" : "Replier"} la suite">${fold ? `+${nk}` : "−"}</button>` : ""}
+      ${nd.t === "pos" ? `<span class="cx-num">${nd.num}</span>` : ""}<span class="cx-tx">${tag ? `<small>${esc(tag)}</small>` : ""}<b>${hide ? "?" : esc(label)}</b>${nd.sub ? `<em>${esc(nd.sub)}</em>` : ""}</span>${st && vkStatus(fkey(v, nd.is[0])) !== "apprendre" ? `<i class="cx-st" title="${esc(st[0])}" style="background:${st[1]}" title="${esc(st[0])}"></i>` : ""}
+    </button>${nk && nd.t === "pos" ? `<button class="cx-f" data-act="crf-cxf" data-k="${nd.id}" aria-expanded="${!fold}" aria-label="${fold ? "Déplier" : "Replier"} la suite">${fold ? `+${nk}` : "−"}</button>` : ""}
   </div>`;
 }
 function crfChartHtml(v, ch, full){
@@ -992,7 +1002,7 @@ function crfChartHtml(v, ch, full){
   ch.roots.forEach(walk);
   const zoom = `<span class="cx-zoom"><button class="btn sm sec" data-act="crf-zoom" data-v="out" aria-label="Dézoomer">−</button><button class="btn sm sec" data-act="crf-zoom" data-v="fit" aria-label="Voir tout le plan">${Math.round(z * 100)} %</button><button class="btn sm sec" data-act="crf-zoom" data-v="in" aria-label="Zoomer">+</button></span>`;
   const bar = full ? `<div class="cf-fsbar"><button class="btn sm sec" data-act="crf-full">${I.back}Quitter</button><b class="cf-fs-t">${esc(v.n || "Plan du cours")}</b>${zoom}</div>`
-    : `<div class="cx-bar"><button class="chip" data-act="crf-hide" aria-pressed="${!!state.crfHide}">${state.crfHide ? "Montrer les options" : "Cacher les options (réviser)"}</button><button class="chip" data-act="crf-full">Plein écran</button>${zoom}</div>`;
+    : `<div class="cx-bar"><button class="chip" data-act="crf-hide" aria-pressed="${!!state.crfHide}">${state.crfHide ? "Tout montrer" : "Réviser"}</button><button class="chip" data-act="crf-full">Plein écran</button>${zoom}</div>`;
   return `${bar}<div class="cf-map cx-map${full ? " full" : ""}" id="jt"><div class="cf-map-fit"><div class="cf-map-in cx-in">
       <svg class="cx-svg" width="10" height="10" aria-hidden="true"></svg>
       <div class="cx-start">Début du combat</div>

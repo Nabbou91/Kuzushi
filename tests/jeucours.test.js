@@ -39,7 +39,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // 2. L'arbre : cartes reliées avec flèches, recentré sur où tu en es, repliable, plein écran, + sous les cartes
   await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(400);
   if (await p.locator('.jt-c').count() !== 5 || await p.locator('.jt-w.at').count() !== 1 || await p.locator('.jt-l[marker-end]').count() !== 4) fail('arbre : ' + await p.locator('.jt-c').count());
-  if (!/3 options · 1 réaction/.test(await txt())) fail('résumé de l\'arbre ' + (await txt()).slice(-200));
+  /* 2.104 : le résumé est dans l'en-tête du jeu (situations · options · sans réponse) */
+  if (!/\d+ situations? · 3 options/.test(await txt())) fail('résumé de l\'arbre ' + (await txt()).slice(-200));
   try { await p.screenshot({path:OUT + '2-arbre.png'}); } catch {} await ov('arbre');
   await p.click('.jt-f[data-k="dg"]'); await p.waitForTimeout(300);
   if (await p.locator('.jt-c').count() !== 2 || !/\+3/.test(await p.textContent('.jt-f[data-k="dg"]'))) fail('replier une branche');
@@ -84,5 +85,11 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(250); if (await p.locator('.jr-c').count()) fail('rien à réviser : pas de carte sur Aujourd\'hui');
   await p.evaluate(() => { P().jrev = {}; render(); }); await p.waitForTimeout(200); if (!await p.locator('.jr-c').count()) fail('carte sur Aujourd\'hui');
 
+  /* 2.104 : un jeu commencé s'ouvre depuis l'accueil de Mon jeu (plus de « Créer mon jeu »), avec ses options et ce qui est sans réponse */
+  await p.evaluate(() => { closeSheet(); state.jxEdit = false; state.crf = null; go('jeu'); }); await p.waitForTimeout(300);
+  const HOME = await p.evaluate(() => ({open:document.querySelectorAll('[data-act="jx-open"]').length, create:/Créer mon jeu/.test(document.querySelector('#view').innerText), t:document.querySelector('[data-act="jx-open"]')?.innerText || ''}));
+  if (!HOME.open || HOME.create || !/\d+ options?/.test(HOME.t)) errs.push('accueil : ouvrir son jeu ' + JSON.stringify(HOME));
+  await p.click('[data-act="jx-open"]'); await p.waitForTimeout(300);
+  if (!await p.evaluate(() => state.jxEdit)) errs.push('ouvrir son jeu depuis l\'accueil');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();
