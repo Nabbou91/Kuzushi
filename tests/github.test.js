@@ -48,7 +48,8 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   // « Ajouter un cours » : la vidéo en fichier, plus de lien YouTube ni de Gemini (2.58)
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(400);
   const sheet = await p.evaluate(() => document.querySelector('.sheet')?.innerText || '');
-  if (!/Vidéo du cours[\s\S]*Whisper/.test(sheet) || /Gemini|Lien YouTube/.test(sheet)) fail('« Ajouter un cours » : le fichier vidéo seulement (Whisper), sans Gemini ni lien YouTube : ' + sheet.slice(0, 200));
+  // 2.100 : avec GitHub branché, la vidéo en fichier (Whisper) reste en premier ; le lien YouTube (Gemini) n'est qu'une voie de secours, après
+  if (!/^Ajouter un cours\s*Vidéo du cours, en fichier \(écoute Whisper/.test(sheet) || !/Seulement un lien YouTube[\s\S]*moins bien que Whisper/.test(sheet)) fail('« Ajouter un cours » : Whisper d\'abord, le lien YouTube en secours : ' + sheet.slice(0, 300));
   await shot({path:OUT + '0-ajouter.png'}); await ov('ajouter');
   await p.locator('input[data-gfile]').setInputFiles(__dirname + '/clip-test.webm');
   await p.waitForFunction(() => gJob()?.up?.done, null, {timeout:60000}).catch(() => fail('envoi de la vidéo pas fini : ' + JSON.stringify(gJob()?.up || null) + ' ' + gState.err));

@@ -135,6 +135,8 @@ async function gRun(){
 /* Publication : les fiches recontrôlées deviennent le cours. « Refaire l'analyse » ne remplace jamais un cours qui a au moins
    30 % de fiches en plus : la nouvelle version va à côté (« nouvelle analyse ») et partage sa vidéo (P().valias). */
 async function gPublish(){
+  /* 2.100 : un cours fait par Gemini depuis le lien YouTube de cette vidéo laisse sa place à l'écoute Whisper (progression reprise) */
+  const lien = !gJob()?.reid && gJob()?.yt ? VIDEOS.find(v => v.yt === gJob().yt && v.by === "lien") : null;
   const J = gJob(), old = J.reid && vidOf(J.reid), side = !!old && (old.ch?.length || 0) >= J.draft.ch.length * 1.3;
   let id = J.reid || J.fid || J.draft.id;
   if (side) { id = J.reid + "-r" + Date.now().toString(36).slice(-5); (P().valias ||= {})[id] = J.reid; persist(); }
@@ -145,7 +147,9 @@ async function gPublish(){
     ...(side ? {n:`${J.draft.n || old.n} (nouvelle analyse)`.slice(0, 120), side:J.reid} : old ? {was:[...(old.was || []), old.jid].filter(Boolean)} : {})};
   await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:Array.isArray(J.vu) ? J.vu : []}, at:today()}, "raw").catch(() => {});
   gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
-  gSave(null); courseSave(c, side ? undefined : old || VIDEOS.find(v => v.id === c.id)); ghIllus(c).finally(() => typeof bibSweep === "function" && bibSweep());
+  gSave(null); courseSave(c, side ? undefined : old || lien || VIDEOS.find(v => v.id === c.id));
+  if (lien && lien.id !== c.id) { P().courses = myCourses().filter(x => x.id !== lien.id); persist(); vSync(); }
+  ghIllus(c).finally(() => typeof bibSweep === "function" && bibSweep());
   if (state.tab === "ecole" && state.sub === "analyse") go("ecole", "video:" + c.id);
   toast(side ? `La nouvelle analyse a ${c.ch.length} fiches, le cours actuel en a ${old.ch.length} : il est gardé tel quel, et la nouvelle version est publiée à côté.` : `${c.ch.length} fiches prêtes : tu peux réviser.`, "Voir", () => go("ecole", "video:" + c.id), side ? 10000 : 7000);
   gQueueNext();
@@ -675,6 +679,106 @@ async function gmPub(){
   const J = {...J0, tr:gMan.tr, dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], draft:gMan.course, holes:gMan.holes, byMain:1};
   delete J.clStop; delete J.clErr;
   gSave(J); closeSheet(); await gPublish();
+}
+/* ============================== 2.100 : DES FICHES DEPUIS UN LIEN YOUTUBE, SANS GITHUB ==============================
+   Pour les amis qui n'ont ni GitHub ni la vidéo en fichier : l'app Gemini (gratuite) sait regarder une vidéo YouTube.
+   Tako lui donne le lien et les règles des fiches ; Gemini répond avec les phrases de l'instructeur (« lignes », mot pour mot,
+   avec leur seconde) et les fiches qui les citent. Tako vérifie chaque ligne contre ces phrases (gMainIds → gFrom3 → gAssemble),
+   comme pour Whisper, puis publie un cours lié à la vidéo YouTube (lecteur YouTube, rien n'est téléchargé).
+   Limite dite à l'utilisateur : les phrases viennent de Gemini, pas d'une écoute Whisper. */
+const ytIdOf = s => { const m = String(s || "").match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : null; };
+let gYt = null;
+/* 2.100 : un cours de la même vidéo fait avec Whisper (fichier envoyé sur GitHub, ou importé) : Gemini ne le remplace jamais */
+const ytWhisper = yt => VIDEOS.find(v => v.yt === yt && v.by !== "lien" && v.ch?.length);
+function ytPrompt(url, titre){
+  return `# Fiches d'un cours de grappling, depuis une vidéo YouTube\n\nLa vidéo : ${url}\n` +
+    `Regarde cette vidéo YouTube en entier (tu peux t'aider de sa transcription).\n\n` +
+    `=== D'ABORD : LES PHRASES DE L'INSTRUCTEUR (« lignes ») ===\n` +
+    `Dans "lignes", recopie MOT POUR MOT, dans la langue où il parle, chaque phrase où l'instructeur enseigne (gestes, détails, raisons,\n` +
+    `erreurs, réactions de l'adversaire, suites), dans l'ordre de la vidéo, avec la seconde où elle commence :\n` +
+    `"lignes":[{"id":"L1","s":95,"dit":"Grab the pants low, near the ankle."},{"id":"L2","s":99,"dit":"..."}]\n` +
+    `Les identifiants se suivent (L1, L2, L3…) sur tout le cours, même en plusieurs morceaux ; "s" est en secondes entières.\n` +
+    `N'invente aucune phrase et ne la reformule pas. Si tu ne peux pas accéder à ce que dit la vidéo, réponds seulement\n` +
+    `{"erreur":"je ne peux pas lire cette vidéo"}.\n` +
+    `Les fiches citent ensuite ces lignes ("ids" et "cite") : dans les règles ci-dessous, « les phrases du cours » et « dit » sont tes lignes.\n\n` +
+    `${GMAIN_REGLE}\n\n` +
+    `=== INFORMATIONS SUR LE COURS ===\nTitre : ${titre || "reprends le titre de la vidéo, traduit en français s'il est dans une autre langue"}\n` +
+    `Instructeur : écris son nom dans "a" s'il est dit dans la vidéo ou son titre, sinon "Instructeur non nommé".\n` +
+    `Discipline : écris "no-gi" ou "gi" dans "disc" seulement si c'est clair ; sinon ne mets pas "disc".\n` +
+    `Aucune note visuelle n'est fournie : n'écris pas de ligne "vu".\n\n` +
+    `=== RÉPONDS MAINTENANT ===\nUn seul objet JSON {"n":…,"a":…,"lang":…,"d":…,"termes":[…],"lignes":[…],"ch":[…]}, tout le cours, en français.\n` +
+    `S'il est long, des morceaux {"partie":1,"total":N,…,"lignes":[…],"ch":[…]} : chaque morceau porte ses propres lignes et les fiches qui les citent.`;
+}
+function ytSheet(){
+  gYt = null;
+  openSheet(`<h2>Des fiches depuis un lien YouTube</h2>
+    <p class="small">Sans GitHub ni fichier : c'est <b>Gemini</b> (l'app gratuite de Google) qui regarde la vidéo, car c'est l'IA qui sait ouvrir un lien YouTube. Tako vérifie ensuite chaque ligne de fiche, et le cours se regarde avec le lecteur YouTube.</p>
+    <div class="field" style="margin-top:10px"><label for="yt-url">1. Le lien de la vidéo</label><input class="input" id="yt-url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" style="font-size:16px"></div>
+    <div class="field"><label for="yt-titre">Titre (facultatif)</label><input class="input" id="yt-titre" type="text" autocomplete="off" placeholder="Gemini reprend celui de la vidéo" style="font-size:16px"></div>
+    <p class="small" id="yt-ok" style="margin:4px 0 0"></p>
+    <p class="small" style="margin-top:14px"><b>2.</b> Copie ce texte, ouvre Gemini et colle-le dans une nouvelle conversation.</p>
+    <textarea id="gm-prompt" readonly spellcheck="false" placeholder="Colle d'abord le lien" style="height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
+    <div class="grid2" style="margin-top:8px"><button class="btn" data-act="gm-copy" id="yt-copy" disabled>Copier le texte</button><a class="btn sec" href="https://gemini.google.com/app" target="_blank" rel="noopener">Ouvrir Gemini</a></div>
+    <p class="small" style="margin-top:16px"><b>3.</b> Colle ici sa réponse (elle commence par « { »). En plusieurs morceaux ? Colle-les ici, ensemble ou l'un après l'autre.</p>
+    <textarea id="yt-rep" placeholder="Colle la réponse de Gemini" spellcheck="false" style="height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
+    <button class="btn block" style="margin-top:8px" data-act="yt-use">Vérifier ces fiches</button>
+    <p class="small" id="yt-msg"></p>`);
+  const upd = () => { const u = $("#yt-url")?.value || "", id = ytIdOf(u), ok = $("#yt-ok"), t = $("#gm-prompt"), b = $("#yt-copy");
+    if (id) gYt = {...(gYt?.yt === id ? gYt : {parts:{}, total:0}), yt:id, url:`https://www.youtube.com/watch?v=${id}`};
+    const wh = id && ytWhisper(id);
+    if (ok) ok.textContent = wh ? `Ce cours existe déjà, fait avec l'écoute Whisper (« ${wh.n} ») : il est plus fiable, Gemini ne le remplacera pas.` : id ? (vidOf("yt-" + id) ? "Lien reconnu. Ce cours est déjà dans ton École (fait par Gemini) : ses fiches seront remplacées." : "Lien reconnu.") : u.trim() ? "Ce n'est pas un lien de vidéo YouTube." : "";
+    if (wh) { if (t) t.value = ""; if (b) b.disabled = true; gYt = null; return; }
+    if (t) t.value = id ? ytPrompt(gYt.url, ($("#yt-titre")?.value || "").trim()) : "";
+    if (b) b.disabled = !id; };
+  $("#yt-url")?.addEventListener("input", upd); $("#yt-titre")?.addEventListener("input", upd);
+}
+function ytUse(){
+  const msg = t => { const el = $("#yt-msg"); if (el) el.textContent = t; toast(t); };
+  if (!gYt?.yt) return msg("Colle d'abord le lien de la vidéo YouTube (étape 1).");
+  const objs = gJsonAll($("#yt-rep")?.value || "");
+  if (objs.some(o => o && o._err)) return msg("La réponse est coupée ou illisible. Copie toute la réponse de Gemini, ou demande-lui de la refaire en plusieurs morceaux.");
+  const e = objs.find(o => o && o.erreur && !Array.isArray(o.ch)); if (e) return msg("Gemini dit : « " + e.erreur + " ». Vérifie que la vidéo est publique, ou réessaie dans une nouvelle conversation.");
+  const got = objs.filter(o => o && (Array.isArray(o.ch) || Array.isArray(o.lignes)));
+  if (!got.length) return msg("Je ne trouve ni phrases (« lignes ») ni fiches (« ch ») dans cette réponse. Copie toute la réponse de Gemini.");
+  const num = o => Math.max(0, Math.round(+((o.partie ?? o.morceau) || 0)));
+  let list = got;
+  if (got.some(o => num(o) > 0)) {
+    got.forEach(o => { gYt.parts[num(o) || 1] = o; }); gYt.total = Math.max(gYt.total, ...got.map(o => +(o.total || 0) || 0));
+    const have = Object.keys(gYt.parts).map(Number).sort((a, b) => a - b), N = gYt.total || Math.max(...have);
+    if (N > 1 && have.length < N) { const miss = []; for (let k = 1; k <= N; k++) if (!gYt.parts[k]) miss.push(k);
+      $("#yt-rep").value = ""; return msg(`Morceau${have.length > 1 ? "x" : ""} ${have.join(", ")} reçu${have.length > 1 ? "s" : ""} sur ${N}. Dis « suite » à Gemini, colle le morceau ${miss[0]} ici, puis touche de nouveau « Vérifier ces fiches ».`); }
+    list = have.map(k => gYt.parts[k]);
+  }
+  const o = gMainFuse(list), seen = new Set();
+  const tr = list.flatMap(x => Array.isArray(x.lignes) ? x.lignes : []).filter(x => x && /^L\d+$/.test(String(x.id || "").trim()) && Number.isFinite(+x.s) && String(x.dit || "").trim())
+    .map(x => ({id:String(x.id).trim(), s:Math.max(0, Math.round(+x.s)), dit:String(x.dit).trim(), fr:"", ens:true, st:"ok"})).filter(x => !seen.has(x.id) && seen.add(x.id)).sort((a, b) => a.s - b.s);
+  if (tr.length < 5) return msg("Gemini n'a pas recopié les phrases de l'instructeur (« lignes »). Sans elles, Tako ne peut rien vérifier : redemande-lui en recollant le texte de l'étape 2.");
+  gMainIds(o, tr);
+  const c0 = gFrom3(o); if (!c0) return msg("Cette réponse n'a pas de fiches (le champ « ch »).");
+  const a = gAssemble({tr, dur:null, vu:[], fa:{0:c0}, eN:1});
+  if (!a || a.err) return msg("Aucune fiche n'a passé les contrôles : chaque ligne doit citer les phrases (« ids ») et recopier leurs mots (« cite »). Redemande à Gemini en recollant le texte de l'étape 2.");
+  const lines = a.course.ch.reduce((s, f) => s + (f.det?.length || 0) + GLS.reduce((m, k) => m + (f[k]?.length || 0), 0) + GL1.reduce((m, k) => m + (f[k] ? 1 : 0), 0), 0);
+  const ret = a.course.ch.reduce((s, f) => s + (f.retire?.length || 0), 0);
+  gYt.course = a.course; gYt.tr = tr; gYt.holes = a.holes;
+  closeSheet();
+  openSheet(`<h2>Publier ces fiches ?</h2>
+    <p class="small">${pl(a.course.ch.length, "fiche")}, ${lines} ligne${lines > 1 ? "s" : ""} vérifiée${lines > 1 ? "s" : ""}${ret ? `, ${ret} retirée${ret > 1 ? "s" : ""} (elle${ret > 1 ? "s ne citaient" : " ne citait"} aucune phrase)` : ""}, à partir de ${pl(tr.length, "phrase")} de l'instructeur relevée${tr.length > 1 ? "s" : ""} par Gemini.</p>
+    <p class="small">Tako a vérifié que chaque ligne reprend ces phrases. Il ne peut pas vérifier que Gemini les a bien entendues : en cas de doute, regarde le passage (chaque étape ouvre la vidéo au bon moment), et garde le doigt sur une ligne fausse pour la retirer.</p>
+    <button class="btn block" style="margin-top:10px" data-act="yt-pub">Publier</button>`);
+}
+async function ytPub(){
+  const Y = gYt; if (!Y?.course) return;
+  if (ytWhisper(Y.yt)) { closeSheet(); return toast("Ce cours existe déjà, fait avec l'écoute Whisper : il est gardé, Gemini ne le remplace pas."); }
+  const id = "yt-" + Y.yt, old = vidOf(id) || VIDEOS.find(v => v.yt === Y.yt && v.by === "lien"), n = k => Y.course.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
+  const last = Math.max(0, ...Y.tr.map(x => x.s), ...Y.course.ch.map(f => +f.t || 0));
+  const rel = {tr:[Y.tr.length, Y.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:"lien", ecoute:"gemini", ...(Y.holes?.length ? {holes:Y.holes} : {})};
+  const c = {...Y.course, id:old?.id || id, by:"lien", raw:true, rel, src:"youtube", yt:Y.yt, url:Y.url, dur:Y.course.dur || last + 60, lang:(Y.course.lang || "vidéo") + ", phrases et fiches par Gemini (lien YouTube)"};
+  await VDB.put(c.id, {rap:{lignes:Y.tr.map(({id, ens, st, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
+  gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
+  courseSave(c, old || undefined); gYt = null; closeSheet();
+  if (typeof bibSweep === "function") try { bibSweep(); } catch {}
+  go("ecole", "video:" + c.id);
+  toast(`${c.ch.length} fiches prêtes : tu peux réviser.`, "Voir", () => go("ecole", "video:" + c.id), 7000);
 }
 /* ---------- File d'attente ----------
    Plusieurs vidéos à analyser : elles passent l'une après l'autre, toutes seules. Une vidéo choisie est gardée tout de suite

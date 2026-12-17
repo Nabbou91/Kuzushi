@@ -572,6 +572,9 @@ function onClick(e){
     case "gm-copy": gmCopy(); break;
     case "gm-use": gmUse(); break;
     case "gm-pub": gmPub(); break;
+    case "yt-add": closeSheet(); setTimeout(ytSheet, 60); break;
+    case "yt-use": ytUse(); break;
+    case "yt-pub": ytPub(); break;
     case "cl-cfg-save": clCfgSave(); break;
     case "cl-list": clList(); break;
     case "cl-imp": clImport(v); break;
