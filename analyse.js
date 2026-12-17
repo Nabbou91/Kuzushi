@@ -530,6 +530,8 @@ exact dans cette ligne « react ». N'utilise pas « next » pour une réaction 
 - 2.99 : une fiche qui enseigne les bases d'une position plutôt qu'une action (posture, distance, prises de base) reçoit "type":"base" : Tako la montre dans « Les bases de cette étape », pas comme une option.
 - 2.99 : une même technique enseignée deux fois fait une seule fiche ; la variante (« s'il libère un pied ») va dans une ligne « etape » ou « react » de cette fiche.
 - 2.99 : le titre d'une fiche dit l'action en quelques mots (« Knee cut sur la jambe du dessous »), jamais une phrase de situation (« Tu tiens sa tête… », « Quand il… ») : la situation va dans « pos ».
+- 2.102 : Tako dessine le plan en flowchart : chaque position, ses options en dessous, et une flèche de chaque option vers la position où elle mène (« Suite : … »). Chaque position doit donc être reliée : une fiche d'une autre position y mène (« Suite : <position> »), ou l'instructeur la présente comme un nouveau point de départ, et la première fiche de cette position porte « Départ : <position> » dans « next ». Deux fiches qui commencent au même endroit ont exactement le même « pos ».
+- 2.102 : une ligne « react » commence toujours par « S'il … ». Ce qui suit les deux-points est seulement ce que TU fais ; si l'adversaire fait deux choses (« il arrache ton bras puis attaque en kimura »), tout reste avant les deux-points. Une remarque (« ça marche aussi de l'autre côté ») va dans « ctrl » ou « instr », pas dans « react ».
 
 === CE QUI EST VU À L'IMAGE (notes visuelles) ===
 Quand des notes visuelles sont fournies plus bas, tu peux ajouter une ligne "vu" pour un détail utile montré à l'image : reprends

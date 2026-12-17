@@ -2075,3 +2075,47 @@ html.sf .cf-allmap .cf-xbox.root{box-shadow:0 0 0 2px color-mix(in srgb,var(--c)
 .cfl-none{margin:8px 0 0}
 .cfl-end{align-self:center;margin-top:16px;font-size:12.5px;color:var(--ink3)}
 .cfl-arrow span small{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+/* 2.102 : le flowchart du cours, une info par case */
+.cx-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 10px}
+.cx-zoom{display:inline-flex;gap:4px;margin-left:auto}
+.cx-zoom .btn.sm{height:36px;min-width:40px;padding:0 10px;font-size:13px}
+.cx-map{min-height:200px}
+.cx-map.full{overflow:auto;touch-action:pan-x pan-y}
+.cx-in{position:relative;min-width:100%}
+.cx-svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.cx-e{fill:none;stroke:color-mix(in srgb,var(--ink) 42%,transparent);stroke-width:1.6}
+.cx-e.rx{stroke:#c0392b;stroke-dasharray:5 4}
+.cx-e.ref{stroke-dasharray:2 4}
+.cx-ah{fill:color-mix(in srgb,var(--ink) 50%,transparent)}.cx-ah.rx{fill:#c0392b}
+.cx-start{position:absolute;padding:6px 12px;border-radius:999px;background:var(--ink);color:var(--bg);font:700 12px/1.2 var(--t);white-space:nowrap}
+.cx-n{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:stretch}
+.cx-cond{position:absolute;bottom:100%;left:4px;right:0;margin-bottom:3px;font:600 11px/1.25 var(--t);color:var(--ink2);text-align:left;font-style:italic;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cx-b{position:relative;display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;padding:9px 11px;border-radius:13px;border:1px solid var(--line);background:var(--solid);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06);font:inherit;cursor:pointer;min-height:44px}
+.cx-tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.cx-tx small{font:700 10px/1.2 var(--t);text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+.cx-tx b{font:650 14px/1.28 var(--t);overflow-wrap:anywhere}
+.cx-tx em{font:500 11px/1.2 var(--t);font-style:normal;color:var(--ink2)}
+.cx-num{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font:800 12px/1 var(--t)}
+.cx-pos .cx-b{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 12%,var(--solid))}
+.cx-pos .cx-tx b{font:800 15px/1.25 var(--h);font-stretch:90%}
+.cx-pos.alt .cx-b{border-style:dashed}
+.cx-opt .cx-b{border-left:4px solid var(--accent,#5856d6)}
+.cx-st{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%}
+.cx-rx .cx-b{background:color-mix(in srgb,#c0392b 9%,var(--solid));border-color:color-mix(in srgb,#c0392b 35%,var(--line))}
+.cx-rx .cx-tx small{color:#b03a2e}
+.cx-ans .cx-b{background:color-mix(in srgb,#1c8550 9%,var(--solid));border-color:color-mix(in srgb,#1c8550 35%,var(--line))}
+.cx-ans .cx-tx small{color:#1a7a49}
+.cx-ref .cx-b,.cx-go .cx-b{border-style:dashed;background:transparent;box-shadow:none;min-height:36px;padding:6px 10px}
+.cx-ref .cx-tx b,.cx-go .cx-tx b{font-size:13px}
+.cx-ref .cx-b{border-color:var(--c)}
+.cx-base .cx-b{background:color-mix(in srgb,var(--ink) 5%,var(--solid));border-style:dotted}
+.cx-nx .cx-b{background:color-mix(in srgb,var(--ink) 4%,var(--solid))}
+.cx-nx .cx-tx b,.cx-base .cx-tx b{font-weight:550;font-size:13px}
+.cx-n.hid .cx-b{background:repeating-linear-gradient(135deg,var(--s1),var(--s1) 6px,var(--solid) 6px,var(--solid) 12px)}
+.cx-n.hid .cx-tx b{color:var(--ink2)}
+.cx-f{position:absolute;right:8px;bottom:-9px;z-index:1;min-width:30px;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink2);font:700 12px/1 var(--t);cursor:pointer}
+.cx-n.cf-hi .cx-b{outline:3px solid var(--c,#5856d6);outline-offset:2px}
+@media (prefers-color-scheme:dark){.cx-e.rx{stroke:#ff8a75}.cx-ah.rx{fill:#ff8a75}.cx-rx .cx-tx small{color:#ff9f8f}.cx-ans .cx-tx small{color:#86dba7}}
+.cx-e.rail{stroke:color-mix(in srgb,var(--ink) 28%,transparent)}
+.cx-map{overflow-x:auto;overflow-y:hidden}
+.cx-map.full{overflow:auto}

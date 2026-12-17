@@ -676,7 +676,7 @@ function crfFlow(v){
       const m = edges.get(cur.base), next = m ? [...m.keys()].filter(b => !used.has(b)).sort((a, b) => bases.get(a).first - bases.get(b).first) : [];
       next.forEach(b => { if (used.has(b)) return; used.add(b); children[cur.base].push(b); q.push({base:b, depth:cur.depth + 1, parent:cur.base}); }); }
   });
-  return {meta, S, B, stages, stageMap, bases, root, edges, dests, children, steps};
+  return {meta, S, B, stages, stageMap, bases, root, edges, dests, children, steps, strict};
 }
 function crfFlowList(f){ return f.steps || []; }
 /* 2.95 : le plan est-il juste ? Défauts repérés, et validation gardée sur ce téléphone. */
@@ -840,7 +840,8 @@ function crfOpen(id, o = {}){
   const step = o.step != null ? +o.step : ((P().crfMode || "flow") !== "flow" && saved && saved.step != null && steps[saved.step] ? saved.step : null);
   state.tab = "jeu"; state.sub = null; state.jxEdit = false; state.crfAdv = false;
   state.crf = id; state.jxFull = false; state.jxZoom = 1; state.crfOpen = new Set(); state.crfLink = null; state.crfAll = false; state.crfBoxCenter = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfSearch = ""; state.crfJump = null; state.crfPdfMode = "full"; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false;
-  state.crfStep = step != null && steps[step] ? step : null;
+  state.crfStep = null; state.cxFold = new Set(); state.cxShow = new Set(); state.cxFit = false;
+  state.cxFocusBase = o.stage != null ? o.stage : step != null && steps[step] ? steps[step].g.base : null;
   state.crfStage = o.stage != null ? o.stage : (state.crfStep != null ? steps[state.crfStep].g.base : (saved && fl.stageMap.has(saved.stage) ? saved.stage : undefined));
   state.crfCenter = state.crfStep == null && !(saved && typeof saved.scroll === "number");
   state.crfScroll = saved?.scroll || 0; state.crfScrollY = 0;
@@ -914,12 +915,12 @@ function crfAllLayout(box, z, extras){
 function crfPinch(box){
   let p0 = null; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
   box.addEventListener("touchstart", e => { if (e.touches.length === 2) { const z = +state.crfZoom || 1; p0 = {d:dist(e.touches), z, cx:(box.scrollLeft + box.clientWidth / 2) / z, cy:(box.scrollTop + box.clientHeight / 2) / z}; } }, {passive:true});
-  box.addEventListener("touchmove", e => { if (e.touches.length === 2 && p0) { e.preventDefault(); const z = Math.max(.45, Math.min(2.5, p0.z * dist(e.touches) / p0.d));
+  box.addEventListener("touchmove", e => { if (e.touches.length === 2 && p0) { e.preventDefault(); const z = Math.max(.35, Math.min(2.2, p0.z * dist(e.touches) / p0.d));
     const inn = box.querySelector(".cf-map-in"), fit = box.querySelector(".cf-map-fit"); if (inn && fit) { inn.style.transform = `scale(${z})`; fit.style.width = Math.ceil(inn.offsetWidth * z) + "px"; fit.style.height = Math.ceil(inn.offsetHeight * z) + "px"; box.dataset.pz = z; box.scrollLeft = Math.max(0, p0.cx * z - box.clientWidth / 2); box.scrollTop = Math.max(0, p0.cy * z - box.clientHeight / 2); } } }, {passive:false});
   const end = e => { if (p0 && e.touches.length < 2) { const z = +(box.dataset.pz || p0.z), pos = {x:p0.cx, y:p0.cy}; delete box.dataset.pz; p0 = null;
     if (Math.abs(z - (+state.crfZoom || 1)) > .01) { state.crfZoom = z; state.crfZoomPos = pos; render(); } } };
   box.addEventListener("touchend", end, {passive:true}); box.addEventListener("touchcancel", end, {passive:true});
-  box.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); const cur = +state.crfZoom || 1, z = Math.max(.45, Math.min(2.5, cur * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+  box.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); const cur = +state.crfZoom || 1, z = Math.max(.35, Math.min(2.2, cur * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
     if (Math.abs(z - cur) < .001) return; state.crfZoom = z; state.crfZoomPos = {x:(box.scrollLeft + box.clientWidth / 2) / cur, y:(box.scrollTop + box.clientHeight / 2) / cur}; render(); }, {passive:false});
 }
 function crfSearchHits(v, fl, q){
@@ -1027,139 +1028,176 @@ function crfFlowHtml(v, fl){
   return `<div class="cfl-bar"><button class="chip" data-act="crf-hide" aria-pressed="${hide}">${hide ? "Montrer les options" : "Cacher les options (réviser)"}</button></div>
     <div class="cfl" id="cfl">${cards}<div class="cfl-end">Fin du plan · ${pl(ord.length, "étape")}</div></div>`;
 }
+/* ============================== 2.102 : LE FLOWCHART DU COURS ==============================
+   Une case = une seule info : une position (où tu en es), une option (ce que tu fais), une réaction (ce qu'il fait),
+   ta réponse, une base ou une suite. Chaque flèche relie une case à une seule autre case, depuis son propre point de sortie :
+   les flèches ne s'empilent jamais. Une position déjà dessinée n'est pas redessinée : une petite case « Va à … » y renvoie.
+   Les cases sont mesurées après l'affichage, puis placées en arbre vertical (chaque suite sous sa case, décalée d'un cran). */
+const CX_W = {pos:184, opt:168, rx:156, ans:156, go:148, ref:148, base:156, nx:156, start:150};
+function crfChart(v){
+  const fl = crfFlow(v), nodes = [], placed = new Map(), num = new Map();
+  let n = 0;
+  const mk = (t, o) => { const nd = {id:"x" + (n++), t, kids:[], ...o}; nodes.push(nd); return nd; };
+  const isSuite = tx => /^\s*(?:→\s*)?Suite\s*:/i.test(String(tx || ""));
+  /* la situation précise d'une option : son « pos » sans la position, et sans ce que toutes les options de la position
+     partagent (« Demi-garde, half butterfly, il fait des frames » → « S'il fait des frames » ; « half butterfly » va sous la position) */
+  const segs = i => { const b = String(fl.B[i] || "").trim(), p0 = String(crTx(v.ch[i].pos) || "").trim();
+    /* un ancien « pos » en phrase (« Tu passes un adversaire assis. ») : on prend la situation que le plan en a tirée */
+    const raw = jNorm(p0).startsWith(jNorm(b)) ? p0 : String(fl.S[i] || p0).trim();
+    let r = jNorm(raw).startsWith(jNorm(b)) ? raw.slice(b.length) : raw; r = r.replace(/^\s*[,:–—-]\s*/, "");
+    return r ? r.split(/\s*,\s*/).map(x => x.trim()).filter(Boolean) : []; };
+  const common = is => { const L = is.map(segs); if (!L.length) return 0; let n = 0; while (L.every(x => x[n] && jNorm(x[n]) === jNorm(L[0][n]))) n++; return n; };
+  const say = q => { q = String(q || "").trim(); if (q.length < 2 || q.length > 70) return ""; if (/^(?:il|elle)\s/i.test(q)) return "S'il" + q.replace(/^(?:il|elle)/i, ""); return jCap(q); };
+  const optOf = new Map();
+  const pos = (base, alt) => {
+    const g = fl.stageMap.get(base); num.set(base, num.size + 1);
+    const nC = common(g.items), sub0 = g.items.length ? segs(g.items[0]).slice(0, nC).join(", ") : "";
+    const P = mk("pos", {label:base, base, num:num.get(base), alt:!!alt, sub:sub0.length <= 60 ? jCap(sub0) : ""}); placed.set(base, P);
+    (g.notes || []).forEach(i => P.kids.push(mk("base", {label:v.ch[i].n, i})));
+    const later = [];
+    /* une fiche, une case (deux techniques au début de titre commun ne sont pas des variantes) */
+    g.items.forEach(i => {
+      const t = crfOptTitle(v.ch[i].n, base), idee = String(crTx(v.ch[i].idee) || "").trim();
+      /* un ancien titre écrit comme une situation (« S'il cache ses jambes ») : la situation au-dessus, l'action dans la case */
+      const sit = /^(?:s['’]il|si\s|quand\s|lorsqu)/i.test(t) && idee && idee.length <= 120;
+      const O = mk("opt", {label:sit ? jCap(idee.replace(/\.$/, "")) : t, is:[i], cond:sit ? t : say(segs(i).slice(nC).join(", "))});
+      optOf.set(i, O); P.kids.push(O); later.push(O);
+    });
+    later.forEach(O => {
+      const seen = new Set();
+      O.is.forEach(i => {
+        const c = v.ch[i];
+        (c.react || []).forEach(r => { const tx = crTx(r); if (!tx || isSuite(tx)) return; const z = crfRx(tx); if (!z) return;
+          const key = jNorm(z.lui || z.note); if (seen.has(key)) return; seen.add(key);
+          if (z.note) { O.kids.push(mk("nx", {label:jCap(z.note), i, pre:"À savoir"})); return; }
+          const R = mk("rx", {label:jCap(z.lui), i}); O.kids.push(R);
+          const j = crRef(v, i, tx, fl.strict);
+          if (j >= 0 && !O.is.includes(j) && !crfIsNote(v.ch[j])) {
+            const bj = fl.B[j];
+            if (bj && bj !== base && !placed.has(bj) && fl.stageMap.get(bj)?.items.length) R.kids.push(pos(bj));
+            else R.kids.push(mk("go", {label:v.ch[j].n, fi:j}));
+          } else if (z.moi) R.kids.push(mk("ans", {label:jCap(z.moi), i}));
+        });
+      });
+      const ds = [...new Set(O.is.flatMap(i => fl.dests[i] || []))].filter(d => d !== base && fl.stageMap.get(d)?.items.length);
+      ds.forEach(d => O.kids.push(placed.has(d) ? mk("ref", {base:d}) : pos(d)));
+      O.is.forEach(i => (v.ch[i].next || []).forEach(r => { const tx = crTx(r); if (!tx || isSuite(tx) || /^\s*D[ée]part\s*:/i.test(tx)) return;
+        const k = jNorm(tx); if (seen.has(k)) return; seen.add(k);
+        const j = crRef(v, i, tx, fl.strict);
+        if (j >= 0 && !O.is.includes(j) && !crfIsNote(v.ch[j])) O.kids.push(mk("go", {label:v.ch[j].n, fi:j, pre:"Ensuite"}));
+        else O.kids.push(mk("nx", {label:jCap(tx.replace(/\.$/, "")), i})); }));
+    });
+    /* une position décrite comme venant d'une autre (anciens cours) : flèche directe de position à position */
+    const m = fl.edges.get(base);
+    if (m) for (const [b, L] of m) if (!placed.has(b) && L.length && L.every(i => fl.B[i] === b) && fl.stageMap.get(b)?.items.length) P.kids.push(pos(b));
+    return P;
+  };
+  const roots = [];
+  (fl.steps || []).filter(s => !s.parent).forEach((s, k) => { if (!placed.has(s.g.base)) roots.push(pos(s.g.base, k > 0)); });
+  (fl.steps || []).forEach(s => { if (!placed.has(s.g.base)) roots.push(pos(s.g.base, true)); });
+  return {fl, nodes, roots, placed, num, optOf};
+}
+/* Une réaction, lue strictement : « S'il <ce qu'il fait> : <ce que tu fais> ». Ta réponse n'est que ce qui suit les deux-points
+   (« S'il arrache ton bras, puis attaque en kimura » reste entièrement à lui). Une ligne qui ne commence pas par « S'il… »
+   n'est pas une réaction : c'est une remarque. */
+function crfRx(tx){
+  const t = String(tx || "").trim().replace(/\.$/, ""); if (!t) return null;
+  if (!/^(?:s['’]ils?\b|si\s|quand\s|lorsqu|if\s)/i.test(t)) return {note:t};
+  /* sa réaction, puis la tienne après « : » (ou une virgule, si la suite n'est pas encore lui : « , puis… », « , et… ») */
+  let m = t.match(/^(.+?)\s*(?:\s[:—–;→]|[:;→])\s*(.+)$/);
+  if (!m) { m = t.match(/^(.+?),\s*(?:alors\s+)?(.+)$/); if (m && /^(?:puis|et|ou|mais|ce qui|qui|pour|en|avec|sans|même|car|donc|tout en|jusqu|alors qu|parce|il|elle|ses?|sa|son|leurs?|presque|surtout|souvent|comme|à|au|aux|dans|sur|sous|par|de|du|des|d|les?|la|l|une?|ce|cette|ces|tes?|ta|ton|mes?|ma|mon|si|quand|lorsqu)\b/i.test(m[2])) m = null; }
+  const a = m ? m[1] : t, b = m ? m[2].trim() : "";
+  const lui = a.replace(/^(?:s['’]ils?|si\s+(?:il|elle|ils|l['’]adversaire|ton\s+partenaire|ton\s+adversaire)|quand\s+(?:il|elle|l['’]adversaire)|lorsqu['’](?:il|elle))\s+/i, "").replace(/[,;]$/, "").trim();
+  return lui ? {lui, moi:b.replace(/^(?:tu|on)\s+/i, "")} : {note:t};
+}
+function crfCxNode(v, nd, ch){
+  const hide = !!state.crfHide && (nd.t === "opt" || nd.t === "ans") && !(state.cxShow ||= new Set()).has(nd.id);
+  const fold = (state.cxFold ||= new Set()).has(nd.id), nk = nd.kids.length;
+  const st = nd.t === "opt" ? VST[vkStatus(fkey(v, nd.is[0]))] : null;
+  const tag = {pos:nd.alt ? "Autre départ" : "Position", opt:"Tu fais", rx:"S'il…", ans:"Tu réponds", go:nd.pre || "Voir l'option", ref:"Va à la position", base:"La base", nx:nd.pre || "Ensuite", start:""}[nd.t];
+  const label = nd.t === "ref" ? `${ch.num.get(nd.base) || ""}. ${nd.base}` : nd.label;
+  return `<div class="cx-n cx-${nd.t}${nd.alt ? " alt" : ""}${hide ? " hid" : ""}" id="cx-${nd.id}" data-id="${nd.id}" style="width:${CX_W[nd.t]}px"${nd.t === "pos" || nd.t === "ref" ? ` data-k="${esc(nd.base)}"` : ""}>
+    ${nd.cond ? `<span class="cx-cond">${esc(nd.cond)}</span>` : ""}
+    <button class="cx-b${nd.t === "pos" || nd.t === "ref" ? ` cf-c${((ch.num.get(nd.base) || 1) - 1) % 8}` : ""}" data-act="crf-cx" data-k="${nd.id}">
+      ${nd.t === "pos" ? `<span class="cx-num">${nd.num}</span>` : ""}<span class="cx-tx">${tag ? `<small>${esc(tag)}</small>` : ""}<b>${hide ? "?" : esc(label)}</b>${nd.sub ? `<em>${esc(nd.sub)}</em>` : ""}${nd.vars ? `<em>${nd.vars.length} variantes</em>` : ""}</span>${st ? `<i class="cx-st" style="background:${st[1]}" title="${esc(st[0])}"></i>` : ""}
+    </button>${nk && (nd.t === "pos" || nd.t === "opt") ? `<button class="cx-f" data-act="crf-cxf" data-k="${nd.id}" aria-expanded="${!fold}" aria-label="${fold ? "Déplier" : "Replier"} la suite">${fold ? `+${nk}` : "−"}</button>` : ""}
+  </div>`;
+}
+function crfChartHtml(v, ch, full){
+  const z = Math.max(.35, Math.min(2.2, +state.crfZoom || 1)), F = state.cxFold ||= new Set(), out = [];
+  const walk = nd => { out.push(nd); if (!F.has(nd.id)) nd.kids.forEach(walk); };
+  ch.roots.forEach(walk);
+  const zoom = `<span class="cx-zoom"><button class="btn sm sec" data-act="crf-zoom" data-v="out" aria-label="Dézoomer">−</button><button class="btn sm sec" data-act="crf-zoom" data-v="fit" aria-label="Voir tout le plan">${Math.round(z * 100)} %</button><button class="btn sm sec" data-act="crf-zoom" data-v="in" aria-label="Zoomer">+</button></span>`;
+  const bar = full ? `<div class="cf-fsbar"><button class="btn sm sec" data-act="crf-full">${I.back}Quitter</button><b class="cf-fs-t">${esc(v.n || "Plan du cours")}</b>${zoom}</div>`
+    : `<div class="cx-bar"><button class="chip" data-act="crf-hide" aria-pressed="${!!state.crfHide}">${state.crfHide ? "Montrer les options" : "Cacher les options (réviser)"}</button><button class="chip" data-act="crf-full">Plein écran</button>${zoom}</div>`;
+  return `${bar}<div class="cf-map cx-map${full ? " full" : ""}" id="jt"><div class="cf-map-fit"><div class="cf-map-in cx-in">
+      <svg class="cx-svg" width="10" height="10" aria-hidden="true"></svg>
+      <div class="cx-start">Début du combat</div>
+      ${out.map(nd => crfCxNode(v, nd, ch)).join("")}
+    </div></div></div>
+    ${full ? "" : `<p class="cf-hint">Touche une option pour ouvrir sa fiche. « − » replie une branche. Glisse pour te déplacer, pince pour zoomer.</p>`}`;
+}
+/* Placement : un arbre vertical, fait pour un téléphone. Chaque case descend sous la précédente, décalée d'un cran par niveau ;
+   un rail part de chaque case et une flèche à elle va vers chacune de ses suites. Une flèche n'appartient qu'à une case,
+   et les rails de deux niveaux ne se croisent jamais (un cran de décalage). */
+const CX_MAX = {pos:340, opt:320, rx:300, ans:300, go:280, ref:280, base:300, nx:300};
+function crfChartLayout(box, ch){
+  const inner = box?.querySelector(".cx-in"); if (!inner || !box.isConnected) return;
+  const F = state.cxFold || new Set(), el = new Map([...inner.querySelectorAll(".cx-n")].map(e => [e.dataset.id, e]));
+  const IND = 22, GAP = 12, PAD = 12, TOP = 52, avail = Math.max(300, (box.clientWidth || 360) - PAD * 2);
+  const kids = nd => F.has(nd.id) ? [] : nd.kids.filter(k => el.has(k.id));
+  const pos = new Map(); let d = "", y = TOP, Wd = 0;
+  const cls = k => `cx-e${k.t === "rx" ? " rx" : k.t === "ref" || k.t === "go" ? " ref" : ""}`, mark = k => `url(#cx-ah${k.t === "rx" ? "r" : ""})`;
+  const walk = (nd, depth) => {
+    const e = el.get(nd.id), x = PAD + depth * IND, w = Math.max(150, Math.min(CX_MAX[nd.t] || 300, avail - depth * IND));
+    e.style.width = w + "px"; const c = e.querySelector(".cx-cond"); if (c) y += c.offsetHeight + 3;
+    e.style.left = x + "px"; e.style.top = y + "px"; const h = e.offsetHeight, p = {x, y, w, h, my:y + Math.min(h / 2, 24)}; pos.set(nd.id, p);
+    Wd = Math.max(Wd, x + w + PAD); y += h + GAP;
+    const ks = kids(nd); if (!ks.length) return;
+    y += 4; const rail = x + 12, sub = [];
+    ks.forEach(k => { walk(k, depth + 1); sub.push([k, pos.get(k.id)]); });
+    const last = sub[sub.length - 1][1];
+    d += `<path d="M${rail},${p.y + h} V${last.my}" class="cx-e rail"/>`;
+    sub.forEach(([k, q]) => { d += `<path d="M${rail},${q.my} H${q.x - 2}" class="${cls(k)}" marker-end="${mark(k)}"/>`; });
+    y += 6;
+  };
+  ch.roots.forEach((r, k) => { if (!el.has(r.id)) return; if (k) y += 26; walk(r, 0); });
+  const Hd = y + 30; Wd = Math.max(Wd, 300);
+  const r0 = ch.roots[0] && pos.get(ch.roots[0].id), st = inner.querySelector(".cx-start");
+  if (st && r0) { st.style.left = PAD + "px"; st.style.top = "10px"; d = `<path d="M${PAD + 22},${10 + st.offsetHeight} V${TOP - 2}" class="cx-e" marker-end="url(#cx-ah)"/>` + d; }
+  inner.style.width = Wd + "px"; inner.style.height = Hd + "px";
+  const svg = inner.querySelector(".cx-svg");
+  svg.setAttribute("width", Wd); svg.setAttribute("height", Hd); svg.setAttribute("viewBox", `0 0 ${Wd} ${Hd}`);
+  svg.innerHTML = `<defs><marker id="cx-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cx-ah"/></marker><marker id="cx-ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cx-ah rx"/></marker></defs>` + d;
+  return {W:Wd, H:Hd, pos};
+}
+/* Ce que fait une case touchée */
+function crfCxTap(v, id){
+  const ch = state.cxChart?.v === v.id ? state.cxChart.ch : crfChart(v), nd = ch.nodes.find(x => x.id === id); if (!nd) return;
+  if (state.crfHide && (nd.t === "opt" || nd.t === "ans") && !(state.cxShow ||= new Set()).has(id)) { state.cxShow.add(id); render(); return; }
+  if (nd.t === "opt" && nd.vars) return openSheet(`<h2>${esc(nd.label)}</h2><p class="small">${nd.vars.length} variantes de cette option dans le cours :</p><div class="list">${nd.vars.map(x => `<button class="li" data-act="crf-go" data-v="${x.i}"><span><b>${esc(x.t)}</b><span>${esc(v.ch[x.i].n)}</span></span>${I.chev}</button>`).join("")}</div>`);
+  if (nd.t === "opt") return crfAct("crf-go", null, String(nd.is[0]));
+  if (nd.t === "ref" || nd.t === "go") {
+    const tg = nd.t === "ref" ? ch.placed.get(nd.base) : ch.optOf.get(nd.fi);
+    if (!tg) return nd.fi != null ? crfAct("crf-go", null, String(nd.fi)) : null;
+    /* la cible est peut-être dans une branche repliée : on la déplie */
+    const par = new Map(); ch.nodes.forEach(p => p.kids.forEach(k => par.set(k.id, p)));
+    for (let p = par.get(tg.id); p; p = par.get(p.id)) state.cxFold?.delete(p.id);
+    state.cxFocus = tg.id; render(); return;
+  }
+  if (nd.i != null) return crfAct("crf-go", null, String(nd.i));
+  if (nd.t === "pos") { (state.cxFold ||= new Set()); state.cxFold.has(nd.id) ? state.cxFold.delete(nd.id) : state.cxFold.add(nd.id); render(); }
+}
 function crfPlanView(v){
-  const fl = crfFlow(v), steps = crfFlowList(fl), O = state.crfOpen ||= new Set(), all = !!state.crfAll, full = !!state.jxFull;
-  const z = Math.max(.45, Math.min(2.5, +state.crfZoom || 1)), marks = crfMarksRead(v.id);
+  const fl = crfFlow(v), steps = crfFlowList(fl), full = !!state.jxFull, marks = crfMarksRead(v.id);
   const pdfMode = state.crfPdfMode === "plan" || state.crfPdfMode === "steps" ? state.crfPdfMode : "full";
   if (state.crfStage === undefined) state.crfStage = fl.root;
   const nR = crRxN(v), nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
   const nOpt = steps.reduce((a, x) => a + x.g.items.length, 0), nSit = new Set(fl.S).size;
-  const lay = crfLayout(fl), outN = base => fl.edges.get(base)?.size || 0;
-  const siOf = new Map(steps.map((st, i) => [st.g.base, i]));
-  const stepIx = Number.isInteger(state.crfStep) && steps[state.crfStep] ? state.crfStep : null;
-  const selBase = stepIx != null ? steps[stepIx].g.base : state.crfStage;
-  const sel = selBase ? fl.stageMap.get(selBase) : null;
-  /* 2.91 : mode déplié, chaque boîte reste petite comme une case du plan et ne montre que le nom de ses actions. */
-  const fiche = (i) => {
-    const c = v.ch[i], oid = "cf:" + i, open = O.has(oid), st = VST[vkStatus(fkey(v, i))], mk = marks[i];
-    const R = (c.react || []).map((tx, r) => ({tx, r})).filter(x => x.tx && crSplit(crTx(x.tx)).lui);
-    const N = (c.next || []).map(crTx).filter(Boolean), nb = R.length + N.length, DS = fl.dests[i] || [];
-    return `<article class="cf-f${open ? " open" : ""}" id="cf-f${i}">
-      <div class="cf-fh">
-        <button class="cf-go" data-act="crf-go" data-v="${i}"><span class="cf-meta"><span class="cf-time">${mmss(c.t || 0)}</span><span class="cf-st" style="color:${st[1]}">${st[0].toLowerCase()}</span>${mk ? `<span class="cf-mkbadge ${mk}">${mk === "rev" ? "À revoir" : "Faite"}</span>` : ""}</span><b>${esc(c.n)}</b></button>
-        <button class="cf-plus" data-act="jx-placef" data-k="${esc(v.id)}" data-v="${i}" aria-label="Ajouter cette fiche à mon jeu">${I.add}</button>
-      </div>
-      ${(open || !nb) ? `<div class="cf-mkb"><button class="cf-mk ${mk === "rev" ? "on rev" : ""}" data-act="crf-mark" data-v="${i}:rev" aria-pressed="${mk === "rev"}">À revoir</button><button class="cf-mk ${mk === "done" ? "on done" : ""}" data-act="crf-mark" data-v="${i}:done" aria-pressed="${mk === "done"}">Faite</button></div>` : ""}
-      ${DS.length ? `<div class="cf-out"><span>Suite</span> → ${DS.map(b => `<b>${esc(b)}</b>`).join(" ou ")}</div>` : ""}
-      ${nb ? `<button class="cf-more" data-act="crf-fold" data-k="${oid}" aria-expanded="${open}">${open ? "Masquer" : "Voir"} les réactions et la suite (${nb})</button>` : ""}
-      ${open ? `<div class="cf-br">
-        ${R.map(({tx, r}) => { const z = crSplit(crTx(tx)), j = crRef(v, i, tx);
-          if (!z.lui) return `<div class="cf-b cf-raw"><div class="cf-line"><span class="cf-tag lui">Réaction</span><span>${esc(crTx(tx))}</span></div>${j >= 0 ? `<button class="cf-ref" data-act="crf-go" data-v="${j}">Fiche « ${esc(v.ch[j].n)} »</button>` : ""}</div>`;
-          return `<div class="cf-b">
-            <div class="cf-line"><span class="cf-tag lui">S'il</span><span>${esc(z.lui)}</span></div>
-            ${z.moi ? `<div class="cf-line"><span class="cf-tag moi">Je</span><span>${esc(z.moi)}</span></div>` : `<div class="cf-line cf-miss">Ta réponse n'est pas dite dans cette fiche.</div>`}
-            ${j >= 0 ? `<button class="cf-ref" data-act="crf-go" data-v="${j}">Fiche « ${esc(v.ch[j].n)} »</button>` : ""}
-            <button class="linkbtn cf-eq" data-act="fk-at" data-k="${esc(v.id)}" data-v="${c.t || 0}">${I.play}Écouter ce passage · ${mmss(c.t || 0)}</button>
-            <button class="cf-add" data-act="jx-react" data-k="${esc(v.id)}" data-v="${i}:${r}">${I.add}Dans mon jeu</button>
-          </div>`; }).join("")}
-        ${N.map(tx => { const j = crRef(v, i, tx);
-          return `<div class="cf-b cf-nx"><div class="cf-line"><span class="cf-tag moi">Ensuite</span><span>${esc(tx)}</span></div>
-            <button class="linkbtn cf-eq" data-act="fk-at" data-k="${esc(v.id)}" data-v="${c.t || 0}">${I.play}Écouter ce passage · ${mmss(c.t || 0)}</button>
-            ${j >= 0 ? `<button class="cf-ref" data-act="crf-go" data-v="${j}">Fiche « ${esc(v.ch[j].n)} »</button>` : ""}</div>`; }).join("")}
-      </div>` : ""}
-    </article>`;
-  };
-  const LK = state.crfLink && fl.stageMap.get(state.crfLink.a) && fl.stageMap.get(state.crfLink.b) ? state.crfLink : null;
-  const nodes = lay.nodes.map(n => {
-    const g = n.g, si = siOf.get(g.base) || 0, isRoot = g.base === fl.root, kids = outN(g.base), lk = LK ? (LK.a === g.base ? " lnk-src" : LK.b === g.base ? " lnk-dst" : "") : "";
-    return `<button class="cf-box cf-c${si % 8}${isRoot ? " root" : !n.parent ? " alt" : ""}${g.base === state.crfStage && stepIx == null ? " sel" : ""}${lk}" data-act="crf-pick" data-k="${esc(g.base)}" style="left:${n.x}px;top:${n.y}px;width:${lay.W}px;height:${lay.H}px" aria-pressed="${g.base === state.crfStage}">
-      <span class="cf-box-top"><i class="cf-badge"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : !n.parent ? "Autre départ" : (n.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}${(() => { const r = g.items.filter(i2 => marks[i2] === "rev").length, dn = g.items.filter(i2 => marks[i2] === "done").length; return (r ? ` · ${r} à revoir` : "") + (dn ? ` · ${dn} faite${dn > 1 ? "s" : ""}` : ""); })()}</span></span>
-      <b>${esc(g.base)}</b>
-      <span class="cf-box-foot"><span>${kids ? pl(kids, "suite") : "Fin de branche"}</span><i>›</i></span>
-    </button>`;
-  }).join("");
-  const edges = lay.edges.map(e => {
-    const mid = (e.y1 + e.y2) / 2, d = e.multi ? `M${e.x1},${e.y1} V${mid} H${e.x2} V${e.y2 - 3}` : `M${e.x1},${e.y1} V${e.y2 - 3}`;
-    return `<path d="${d}" class="cf-edge${e.multi ? " multi" : ""}" marker-end="url(#cf-ah)"/>`;
-  }).join("") + lay.extraEdges.map((e, xi) => {
-    const g = crfLinkGeom(e.from, e.to, lay, xi); if (!g) return "";
-    const d = "M" + g.pts.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" L"), on = LK && LK.a === e.from && LK.b === e.to;
-    return `<path d="${d}" class="cf-edge extra${on ? " on" : ""}" marker-end="url(#cf-ah)"/><path d="${d}" class="cf-hit" data-act="crf-link" data-k="${esc(e.from)}" data-v="${esc(e.to)}"/>`;
-  }).join("");
-  const casesOf = g => !g ? "" : g.cases.map(cs => {
-    const multiCase = g.cases.length > 1;
-    return `<div class="cf-case">${multiCase ? `<div class="cf-case-h"><span>${esc(cs.label)}</span><span>${pl(cs.items.length, "option")}</span></div>` : ""}<div class="cf-opts">${cs.items.map(ix => fiche(ix)).join("")}</div></div>`;
-  }).join("");
-  /* 2.99 : autour d'une étape : d'où tu y arrives, où tu en sors, et les fiches de base (posture, distance…) qui ne sont pas des options */
-  const ctxOf = g => {
-    const inn = [...fl.edges].filter(([a, m]) => a !== g.base && m.has(g.base)).map(([a]) => a).filter(a => siOf.has(a));
-    const out = [...(fl.edges.get(g.base) || new Map()).keys()].filter(b => b !== g.base && siOf.has(b));
-    const chip = b => `<button class="cf-chip cf-c${(siOf.get(b) || 0) % 8}" data-act="crf-pick" data-k="${esc(b)}">${esc(b)}</button>`;
-    const notes = (g.notes || []).filter(i => v.ch[i]);
-    return (inn.length || out.length ? `<div class="cf-ctx">${inn.length ? `<p><span>Tu y arrives par</span>${inn.map(chip).join("")}</p>` : g.base === fl.root ? `<p><span>Tu y arrives par</span><em>le début du combat</em></p>` : ""}${out.length ? `<p><span>Tu en sors vers</span>${out.map(chip).join("")}</p>` : ""}</div>` : "")
-      + (notes.length ? `<div class="cf-bases"><h3>Les bases de cette étape</h3>${notes.map(i => `<button class="cf-base" data-act="crf-go" data-v="${i}"><b>${esc(v.ch[i].n)}</b>${v.ch[i].idee ? `<small>${esc(crTx(v.ch[i].idee))}</small>` : ""}</button>`).join("")}</div>` : "");
-  };
-  const detail = all ? "" : sel ? `<section class="cf-detail" id="cf-detail">
-    <div class="cf-detail-h"><div><span class="cf-detail-k">${sel.base === fl.root ? "Départ" : "Étape"} ${(siOf.get(sel.base) || 0) + 1} sur ${steps.length}</span><h2>${esc(sel.base)}</h2><p>${pl(sel.items.length, "option")}${outN(sel.base) ? ` · ${pl(outN(sel.base), "suite")}` : ""}</p></div><button class="cf-detail-x" data-act="crf-pick" data-k="" aria-label="Fermer les options">×</button></div>
-    <div class="cf-detail-b"><button class="btn sm sec" data-act="crf-share" data-v="${siOf.get(sel.base) || 0}">${I.share}Partager cette étape</button></div>
-    ${ctxOf(sel)}${casesOf(sel)}</section>` : `<p class="cf-hint">Touche une boîte du plan pour ouvrir ses options.</p>`;
-  const stG = stepIx != null ? steps[stepIx] : null;
-  const stepPanel = stG ? (() => {
-    const g = stG.g, si = stepIx, nexts = (fl.children[g.base] || []).filter(b => fl.stageMap.has(b) && siOf.has(b));
-    const prevIx = si > 0 ? si - 1 : null, nextIx = si < steps.length - 1 ? si + 1 : null;
-    return `<section class="cf-detail cf-step" id="cf-detail">
-      <div class="cf-detail-h"><div><span class="cf-detail-k">Étape ${si + 1} sur ${steps.length}</span><h2>${esc(g.base)}</h2><p>${pl(g.items.length, "option")}${outN(g.base) ? ` · ${pl(outN(g.base), "suite")}` : ""}</p></div></div>
-      <div class="cf-stepnav">
-        <button class="btn sec" data-act="crf-step" data-v="${prevIx == null ? "" : prevIx}"${prevIx == null ? " disabled" : ""}>${I.back}Précédent</button>
-        <button class="btn" data-act="crf-step" data-v="${nextIx == null ? "" : nextIx}"${nextIx == null ? " disabled" : ""}>Suivant${I.chev}</button>
-      </div>
-      ${nexts.length ? `<div class="cf-nexts"><span>Ensuite</span>${nexts.map(b => `<button class="cf-chip cf-c${(siOf.get(b) || 0) % 8}" data-act="crf-step" data-v="${siOf.get(b)}">${esc(b)} ›</button>`).join("")}</div>` : ""}
-      ${ctxOf(g)}${casesOf(g)}
-      <div class="cf-stepfoot"><button class="btn sm sec" data-act="crf-share" data-v="${si}">${I.share}Partager cette étape</button></div>
-    </section>`;
-  })() : "";
-  const mapHint = [LK ? `Pointillés : de « ${esc(LK.a)} » vers « ${esc(LK.b)} ».` : "", lay.extraEdges.length ? "Les pointillés relient une étape déjà placée : touche-en un pour voir son départ et son arrivée." : ""].filter(Boolean).join(" ");
-    const zoomRow = `<span class="cf-zoomrow"><button class="btn sm sec" data-act="crf-zoom" data-v="out" aria-label="Dézoomer">−</button><button class="btn sm sec cf-zp" data-act="crf-zoom" data-v="reset" aria-label="Revenir à 100 %">${Math.round(z * 100)} %</button><button class="btn sm sec" data-act="crf-zoom" data-v="in" aria-label="Zoomer">+</button></span>`;
-  const fsBar = full ? `<div class="cf-fsbar"><button class="btn sm sec" data-act="crf-full">${I.back}Quitter</button><b class="cf-fs-t">${esc(v.n || "Plan de cours")}</b><button class="btn sm sec cf-fs-more" data-act="crf-more" aria-label="Recentrer, zoom, PDF">…</button></div>` : "";
-  const selIx = sel ? (siOf.get(sel.base) || 0) : null;
-  /* 2.92 : en plein écran, le pied ne s'affiche que quand une étape est choisie. */
-  const fsFoot = full && sel ? `<div class="cf-fsfoot">
-    <div class="cf-fsf1"><span><span class="cf-num">${selIx + 1}</span><b>${esc(sel.base)}</b></span><button class="btn sm" data-act="crf-fsdone">Voir les options</button></div>
-    <div class="cf-fsf2"><button class="btn sm sec" data-act="crf-fstep" data-v="${selIx > 0 ? selIx - 1 : ""}"${selIx === 0 ? " disabled" : ""}>${I.back}Précédent</button><button class="btn sm sec" data-act="crf-fstep" data-v="${selIx < steps.length - 1 ? selIx + 1 : ""}"${selIx >= steps.length - 1 ? " disabled" : ""}>Suivant${I.chev}</button>${zoomRow}</div>
-  </div>` : "";
-  const legendHtml = `<p class="cf-legend"><span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Suite</span>${lay.extraEdges.length ? `<span><svg viewBox="0 0 26 8" aria-hidden="true"><path class="cf-leg dash" d="M1 4 H22"/><path class="cf-leg-ah" d="M20 1 L25 4 L20 7 z"/></svg>Lien vers une étape déjà placée</span>` : ""}</p>`;
-  const gMarker = `<defs><marker id="cf-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="cf-ah"/></marker></defs>`;
-  let mapBlock;
-  if (stepIx == null && all) {
-    /* 2.91 : « Tout déplier » déplie le flowchart lui-même avec de petites cases de la taille du plan.
-       Chaque case montre juste le nom de ses actions ; en toucher une ouvre sa fiche. */
-    const XW = 164;
-    /* 2.92 : une case garde 4 actions au plus ; « + n autres » déplie le reste. */
-    const xOpts = g => { const its = g.cases.flatMap(cs => cs.items); if (!its.length) return "";
-      const XO = state.crfXOpen ||= new Set(), open = XO.has(g.base), many = its.length > 6;
-      return `<div class="cf-xopts">${its.slice(0, many && !open ? 4 : its.length).map(ix => `<button class="cf-xopt" data-act="crf-go" data-v="${ix}" aria-label="Ouvrir la fiche : ${esc(v.ch[ix].n)}">${esc(v.ch[ix].n)}</button>`).join("")}${many ? `<button class="cf-xopt cf-xmore" data-act="crf-xmore" data-k="${esc(g.base)}">${open ? "Réduire" : `+ ${its.length - 4} autres`}</button>` : ""}</div>`; };
-    mapBlock = `${fsBar}<div class="cf-steps" id="cf-steps">${steps.map((st, si) => `<button class="cf-chip cf-c${si % 8}" data-act="crf-jump" data-k="${esc(st.g.base)}"><span class="cf-num">${si + 1}</span>${esc(st.g.base)}</button>`).join("")}</div>
-    <div class="cf-map cf-allmap${full ? " full" : ""}" id="jt"><div class="cf-map-fit"><div class="cf-map-in" style="width:${XW + 48}px">
-      <svg class="cf-allsvg" width="10" height="10" aria-hidden="true">${gMarker}</svg>
-      ${steps.map((st, si) => { const g = st.g, isRoot = g.base === fl.root, rev = g.items.filter(i2 => marks[i2] === "rev").length, dn = g.items.filter(i2 => marks[i2] === "done").length;
-        return `<section class="cf-xbox cf-c${si % 8}${isRoot ? " root" : !st.parent ? " alt" : ""}" data-k="${esc(g.base)}" data-depth="${st.depth}" data-parent="${esc(st.parent || "")}" id="cf-xb-${si}" style="left:0;top:0;width:${XW}px">
-          <button class="cf-xh" data-act="crf-pick" data-k="${esc(g.base)}"><span class="cf-box-top"><i class="cf-badge"><span class="cf-num">${si + 1}</span>${isRoot ? "Départ" : !st.parent ? "Autre départ" : (st.parent === fl.root ? "Étape" : "Suite")}</i><span class="cf-count">${pl(g.items.length, "option")}${rev ? ` · ${rev} à revoir` : ""}${dn ? ` · ${dn} faite${dn > 1 ? "s" : ""}` : ""}</span></span><b class="cf-xt">${esc(g.base)}</b></button>
-          ${xOpts(g)}
-        </section>`; }).join("")}
-    </div></div></div>
-    ${mapHint ? `<p class="cf-hint">${mapHint}</p>` : ""}${legendHtml}
-    <section class="cf-allfoot"><button class="btn block sec" data-act="crf-print">Télécharger le PDF de tout le plan</button></section>${fsFoot}`;
-  } else if (stepIx == null) {
-    mapBlock = `${fsBar}<div class="cf-map${full ? " full" : ""}" id="jt"><div class="cf-map-fit"><div class="cf-map-in" style="width:${lay.width}px;height:${lay.height}px;${z !== 1 ? `transform:scale(${z})` : ""}">
-      <svg width="${lay.width}" height="${lay.height}" aria-hidden="true">${gMarker}${edges}</svg>${nodes}
-    </div></div></div>
-    ${mapHint ? `<p class="cf-hint">${mapHint}</p>` : ""}
-    ${legendHtml}
-    ${detail}${fsFoot}`;
-  } else mapBlock = stepPanel;
-  const flowMode = (P().crfMode || "flow") === "flow" && stepIx == null && !all && !full;
-  if (flowMode) mapBlock = crfFlowHtml(v, fl);
-  const modeBar = `<div class="cfl-mode" role="group" aria-label="Vue du plan"><button class="chip" data-act="crf-mode" data-v="flow" aria-pressed="${flowMode}">Flowchart</button><button class="chip" data-act="crf-mode" data-v="carte" aria-pressed="${!flowMode}">Carte zoomable</button></div>`;
+  /* 2.102 : une seule vue, le flowchart (une info par case) ; l'ancienne carte, le pas à pas et le dépliage sont retirés */
+  const ch = crfChart(v); state.cxChart = {v:v.id, ch};
+  if (state.cxFocusBase) { const P0 = ch.placed.get(state.cxFocusBase); if (P0) state.cxFocus = P0.id; state.cxFocusBase = null; }
+  const mapBlock = crfChartHtml(v, ch, full);
   const nRev = steps.filter(st => st.g.items.some(i2 => marks[i2] === "rev")).length;
   const pdfModes = `<div class="cf-pdfmodes" role="group" aria-label="Ce que contient le PDF">
       <button class="chip" data-act="crf-pdfmode" data-v="full" aria-pressed="${pdfMode === "full"}">Tout le plan</button>
@@ -1174,8 +1212,6 @@ function crfPlanView(v){
     ${vIss.length ? `<button class="btn block sec cf-tidy" style="margin-top:8px" data-act="crf-tidy">Remettre ce plan au propre</button><p class="small">${v.tidy ? `Déjà remis au propre le ${esc(v.tidy)}. ` : ""}Sans réanalyser la vidéo : l'IA de ton téléphone range les positions, réécrit les réactions et ajoute les suites écrites dans les fiches.</p>` : ""}</section>`;
   view().innerHTML = `<button class="back" data-act="crf-back">${I.back}${(state.crfHist && state.crfHist.length) ? "Retour" : "Mon jeu"}</button>` + H(esc(v.n), `Plan du cours · ${pl(steps.length, "étape")} · ${pl(nOpt, "option")} · ${pl(nR, "réaction")}`) + ` 
     <details class="cf-sum"><summary>Le détail</summary>${pl(v.ch.length, "fiche")}, ${pl(nSit, "situation")} de départ, ${pl(nN, "enchaînement")}${(() => { const d = steps.filter(x => !x.parent && x.g.base !== fl.root).length; return d ? `, ${d > 1 ? d + " autres départs" : "1 autre départ"} (une étape que le cours ne relie à rien : en tirets)` : ""; })()}.</details>
-    ${modeBar}${flowMode ? "" : `<div class="cf-mapbar"><span>${stepIx != null ? "Pas à pas" : all ? "Tout le plan est déplié dans le flowchart" : "Glisse ↔ pour voir les branches, pince pour zoomer"}</span><span class="cf-mapbar-b">${steps.length > 1 ? `<button class="btn sm sec" data-act="crf-stepmode">${stepIx != null ? "Voir le plan" : "Pas à pas"}</button>` : ""}${stepIx == null ? `<button class="btn sm sec" data-act="crf-all" aria-pressed="${all}">${all ? "Tout replier" : "Tout déplier"}</button><button class="btn sm sec" data-act="crf-full">Plein écran</button><button class="btn sm sec" data-act="crf-more" aria-label="Recentrer, zoom, PDF">…</button>` : ""}</span></div>
-    ${stepIx == null ? `<div class="cf-tools"><input class="input cf-search" id="cf-search" type="search" placeholder="Chercher une étape, une option, une réaction" value="${esc(state.crfSearch || "")}" autocomplete="off"></div><div id="cf-res" class="cf-res" hidden></div>` : ""}`}
     ${mapBlock}
     <details class="cf-adv"${state.crfAdv ? " open" : ""}><summary>Plus d'options <small>· valider le plan, l'envoyer dans ton jeu, PDF</small></summary>
     ${validHtml}
@@ -1186,24 +1222,17 @@ function crfPlanView(v){
   const advEl = view().querySelector(".cf-adv");
   if (advEl) advEl.addEventListener("toggle", () => { state.crfAdv = advEl.open; });
   if (box) {
-    if (all) crfAllLayout(box, z, lay.extraEdges.map(e => ({from:e.from, to:e.to})));
-    else {
-      crfApplyZoom(box, z);
-      if (state.crfZoomPos) { const p = state.crfZoomPos; state.crfZoomPos = null; box.scrollLeft = Math.max(0, p.x * z - box.clientWidth / 2); box.scrollTop = Math.max(0, p.y * z - box.clientHeight / 2); }
-      else if (state.crfCenter) { state.crfCenter = false; state.crfScroll = 0; state.crfScrollY = 0; crfMapCenter(); state.crfScroll = box.scrollLeft; state.crfScrollY = box.scrollTop; }
-      else { box.scrollLeft = state.crfScroll || 0; box.scrollTop = state.crfScrollY || 0; }
-      if (full && state.crfBoxCenter) { state.crfBoxCenter = false; crfCenterOn(box, crfMapFind(box, selBase) || box.querySelector(".cf-box.root") || box.querySelector(".cf-box"), z, true); state.crfScroll = box.scrollLeft; state.crfScrollY = box.scrollTop; }
-    }
+    const L = crfChartLayout(box, ch); let z = Math.max(.35, Math.min(2.2, +state.crfZoom || 1));
+    if (state.cxFit && L) { state.cxFit = false; z = Math.max(.35, Math.min(1, (box.clientWidth - 8) / L.W)); state.crfZoom = z; state.crfZoomPos = null; state.crfScroll = 0; state.crfScrollY = 0; box.scrollLeft = 0; box.scrollTop = 0; }
+    crfApplyZoom(box, z);
+    document.querySelectorAll('[data-act="crf-zoom"][data-v="fit"]').forEach(b => { b.textContent = Math.round(z * 100) + " %"; });
+    if (state.crfZoomPos) { const p = state.crfZoomPos; state.crfZoomPos = null; box.scrollLeft = Math.max(0, p.x * z - box.clientWidth / 2); box.scrollTop = Math.max(0, p.y * z - box.clientHeight / 2); }
+    else if (state.cxFocus) { const e = box.querySelector("#cx-" + state.cxFocus); state.cxFocus = null;
+      if (e) { crfCenterOn(box, e, z, full); if (!full) { const r = e.getBoundingClientRect(); scroller().scrollTop += r.top - 180; } e.classList.add("cf-hi"); setTimeout(() => e.classList.remove("cf-hi"), 1800); } }
+    else if (state.crfCenter) { state.crfCenter = false; box.scrollTop = 0; const r = box.querySelector(".cx-pos"); if (r) box.scrollLeft = Math.max(0, (r.offsetLeft + r.offsetWidth / 2) * z - box.clientWidth / 2); }
+    else if (state.crfZoomKeep !== false) { box.scrollLeft = state.crfScroll || 0; box.scrollTop = state.crfScrollY || 0; }
     box.addEventListener("scroll", () => { state.crfScroll = box.scrollLeft; state.crfScrollY = box.scrollTop; clearTimeout(state.crfScrollT); state.crfScrollT = setTimeout(() => crfPosSave(v.id, {scroll:state.crfScroll, scrollY:state.crfScrollY}), 200); }, {passive:true});
     crfPinch(box);
-    const se = $("#cf-search");
-    if (se) { se.addEventListener("input", () => { state.crfSearch = se.value; crfSearchDraw(v); }); crfSearchDraw(v); }
-    if (state.crfJump) { const j = state.crfJump; state.crfJump = null;
-      if (all) { const tb = crfMapFind(box, j.base); if (full) crfCenterOn(box, tb, z, true); else if (tb) scroller().scrollTop += tb.getBoundingClientRect().top - 132; }
-      const fe = j.i != null ? box.querySelector("#cf-f" + j.i) : null, hi = fe || crfMapFind(box, j.base);
-      if (fe) fe.scrollIntoView({block:"nearest"});
-      if (hi) { hi.classList.add("cf-hi"); setTimeout(() => hi.classList.remove("cf-hi"), 1800); if (j.i != null && all && !full) { const tb = crfMapFind(box, j.base); if (tb) scroller().scrollTop += tb.getBoundingClientRect().top - 132; } }
-    }
   }
   const pv = $("#cf-pdfprev");
   if (pv) requestAnimationFrame(() => { const t = crfPdfPreview(v, pdfMode), e2 = $("#cf-pdfprev"); if (e2 && e2.isConnected) e2.textContent = t; });
@@ -1869,7 +1898,9 @@ function crfAct(a, k, v, b){
   if (a === "crf-open") { return crfOpen(k), true; }
   if (a === "crf-at") { crfOpen(v, {stage:k}); return true; }
   if (a === "crf-mode") { P().crfMode = v === "carte" ? "carte" : "flow"; state.crfAll = false; state.crfStep = null; persist(); render(); return true; }
-  if (a === "crf-hide") { state.crfHide = !state.crfHide; render(); return true; }
+  if (a === "crf-hide") { state.crfHide = !state.crfHide; state.cxShow = new Set(); render(); return true; }
+  if (a === "crf-cx") { const cv = vidOf(state.crf); if (cv) crfCxTap(cv, k); return true; }
+  if (a === "crf-cxf") { const F = state.cxFold ||= new Set(); F.has(k) ? F.delete(k) : F.add(k); render(); return true; }
   else if (a === "crf-close") { state.crfMoreOpen = false; closeSheet(); crfClose(); return true; }
   else if (a === "crf-more") { state.crfMoreOpen = true; crfMoreSheet(); return true; }
   else if (a === "crf-xmore") { const XO = state.crfXOpen ||= new Set(); XO.has(k) ? XO.delete(k) : XO.add(k); render(); return true; }
@@ -1903,7 +1934,8 @@ function crfAct(a, k, v, b){
   }
   else if (a === "crf-all") { if (!state.crfAll) crfPush(); state.crfAll = !state.crfAll; state.crfStep = null; state.crfLink = null; state.jxFull = false; state.crfCenter = state.crfAll; state.crfBoxCenter = state.crfAll; state.crfScroll = 0; state.crfScrollY = 0; state.crfZoomPos = null; render(); return true; }
   else if (a === "crf-full") { if (!state.jxFull) crfPush(); state.jxFull = !state.jxFull; state.crfBoxCenter = state.jxFull; render(); return true; }
-  else if (a === "crf-zoom") { const cur = +state.crfZoom || 1, zz = v === "in" ? Math.min(2.5, cur * 1.25) : v === "out" ? Math.max(.45, cur / 1.25) : 1; if (Math.abs(zz - cur) < .001) return true; const b = $("#jt"); if (b) state.crfZoomPos = {x:(b.scrollLeft + b.clientWidth / 2) / cur, y:(b.scrollTop + b.clientHeight / 2) / cur}; state.crfZoom = zz; render(); return true; }
+  else if (a === "crf-zoom" && v === "fit") { state.cxFit = true; render(); return true; }
+  else if (a === "crf-zoom") { const cur = +state.crfZoom || 1, zz = v === "in" ? Math.min(2.2, cur * 1.25) : v === "out" ? Math.max(.35, cur / 1.25) : 1; if (Math.abs(zz - cur) < .001) return true; const b = $("#jt"); if (b) state.crfZoomPos = {x:(b.scrollLeft + b.clientWidth / 2) / cur, y:(b.scrollTop + b.clientHeight / 2) / cur}; state.crfZoom = zz; render(); return true; }
   else if (a === "crf-mark") { const cv = vidOf(state.crf); if (!cv) return true; const [is, st] = String(v || "").split(":"), i = +is; if (!(i >= 0)) return true; const m = crfMarksRead(cv.id), old = m[i]; if (old === st) delete m[i]; else m[i] = st; crfMarksSave(cv.id, m); crfPdfPreview.c = {}; render(); return true; }
   else if (a === "crf-pdfmode") { state.crfPdfMode = v === "plan" || v === "steps" ? v : "full"; render(); return true; }
   else if (a === "crf-pdffull") { state.crfPdfFull = !state.crfPdfFull; crfPdfPreview.c = {}; render(); return true; }

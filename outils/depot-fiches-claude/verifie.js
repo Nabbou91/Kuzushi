@@ -96,6 +96,26 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     });
   });
 }
+/* 2.102 : le plan est un vrai flowchart. Chaque position de départ est reliée : une fiche d'une autre position y mène
+   (« Suite : <position> »), ou l'instructeur la présente comme un nouveau départ (« Départ : <position> », cité comme une suite).
+   Et chaque réaction a la forme que Tako dessine : « S'il <ce qu'il fait> » puis, s'il y a ta réponse, « : <ce que tu fais> ». */
+{
+  const base = f => plat(String(((f.l || []).find(x => x.r === "pos") || {}).texte || "").split(/[,;(:]/)[0]);
+  const B = (R.ch || []).map(base), first = B.find(Boolean), lignes = f => (f.l || []).filter(x => x.r === "next" || x.r === "react").map(x => String(x.texte || "").trim());
+  const vise = (t, re) => { const m = t.match(re); return m ? plat(m[1]).split(/[.!?;(]/)[0].trim() : null; };
+  [...new Set(B.filter(Boolean))].forEach(b => {
+    if (b === first) return;
+    const fiches = B.map((x, i) => x === b ? i + 1 : 0).filter(Boolean);
+    const atteinte = (R.ch || []).some((f, i) => B[i] !== b && lignes(f).some(t => { const w = vise(t, /^\s*(?:→\s*)?Suite\s*:\s*(.+)$/i); return w && (w === b || w.startsWith(b + " ") || w.startsWith(b + ",")); }));
+    const depart = (R.ch || []).some((f, i) => B[i] === b && lignes(f).some(t => { const w = vise(t, /^\s*D[ée]part\s*:\s*(.+)$/i); return w && (w === b || w.startsWith(b)); }));
+    if (!atteinte && !depart) P.push(`La position « ${b} » (fiche${fiches.length > 1 ? "s" : ""} ${fiches.join(", ")}) n'est reliée à rien : le plan la montrerait seule. Si une fiche d'une autre position y mène dans le cours, ajoute « Suite : ${b} » dans son "next" (en citant la phrase). Si l'instructeur repart de cette position comme d'un nouveau point de départ, ajoute « Départ : ${b} » dans le "next" de sa première fiche, en citant la phrase où il la met en place.`);
+  });
+  (R.ch || []).forEach((f, i) => (f.l || []).forEach(x => {
+    if (x.r !== "react") return; const t = String(x.texte || "").trim();
+    if (/^\s*(?:→\s*)?Suite\s*:/i.test(t)) return;
+    if (!/^(?:s['’]ils?\b|si\s)/i.test(t)) P.push(`Fiche ${i + 1} « ${f.n || "?"} », react « ${t.slice(0, 70)} » : une réaction commence par « S'il … » (ce que fait l'adversaire). Une remarque va dans "ctrl", "err" ou "instr".`);
+  }));
+}
 /* 2.99 : le type d'une fiche, les titres, et les doublons. (Les liens se prouvent déjà : chaque ligne next/react cite ses phrases.) */
 {
   const seen = new Map();
