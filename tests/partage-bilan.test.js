@@ -7,7 +7,7 @@ const v1 = {v:1, logs:{"2026-12-01_grappling":{kind:"grappling",date:"2026-12-01
   await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
-  await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
+  await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500); await p.evaluate(() => { P().jourHide = []; render(); }); /* 2.98 : ces cartes sont masquées par défaut */
   const url = await p.evaluate(() => shareUrl([S("volume")]));
   console.log('share url length', url.length);
   // douleur + routine de prévention

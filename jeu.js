@@ -479,7 +479,7 @@ function crSitLegacyParts(raw){
 function crSitLegacy(raw){ const p = crSitLegacyParts(raw); return p ? p.label : null; }
 /* 2.95 : la liste fermée des positions de départ. Une fiche commence à une position de cette liste
    (« Adversaire sur le dos, la jambe tendue » : la position, puis un détail court). */
-const CRF_POS = ["Garde assise adverse", "Demi-garde", "Sa garde fermée", "Nord-sud", "Headquarters", "Toreando", "Jambes en l'air", "Stack", "Adversaire inversé", "Chevilles contrôlées", "Contrôle des tibias", "Back step", "Leg drag", "Adversaire sur le dos", "Debout"];
+const CRF_POS = ["Garde assise adverse", "Demi-garde", "Sa garde fermée", "Nord-sud", "Headquarters", "Toreando", "Jambes en l'air", "Stack", "Adversaire inversé", "Chevilles contrôlées", "Contrôle des tibias", "Back step", "Leg drag", "Adversaire sur le dos", "Debout", "Ta garde fermée", "Ta demi-garde", "Ta garde ouverte", "Garde ouverte adverse", "Mount", "Sous le mount", "Side control", "Sous le side control", "Knee on belly", "Son dos", "Il a ton dos", "Tortue adverse", "Ta tortue", "Sit out", "Front headlock", "Jambes emmêlées"];
 function crfPosFixed(s){
   const t = String(s || "").trim(); if (!t) return null;
   const head = jNorm(t.split(/[,;(:]/)[0]);

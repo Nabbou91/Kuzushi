@@ -69,13 +69,13 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     if (Lw.length >= 8 && !Lw.some(x => cite.has(x.id))) P.push(`Passage ${mm(a)} à ${mm(a + 300)} : ${Lw.length} phrases (${Lw[0].id} à ${Lw[Lw.length - 1].id}) et aucune ligne de fiche ne les cite. Fais les fiches de ce passage, ou vérifie qu'il n'enseigne vraiment rien.`); } }
 /* 2.95 : les positions de départ prises dans la liste fermée, et les liens écrits (« Suite : <position> », titre exact d'une autre fiche). */
 {
-  const POS_FIX = ["garde assise adverse", "demi-garde", "sa garde fermee", "nord-sud", "headquarters", "toreando", "jambes en l'air", "stack", "adversaire inverse", "chevilles controlees", "controle des tibias", "back step", "leg drag", "adversaire sur le dos", "debout"];
+  const POS_FIX = ["Garde assise adverse", "Demi-garde", "Sa garde fermée", "Nord-sud", "Headquarters", "Toreando", "Jambes en l'air", "Stack", "Adversaire inversé", "Chevilles contrôlées", "Contrôle des tibias", "Back step", "Leg drag", "Adversaire sur le dos", "Debout", "Ta garde fermée", "Ta demi-garde", "Ta garde ouverte", "Garde ouverte adverse", "Mount", "Sous le mount", "Side control", "Sous le side control", "Knee on belly", "Son dos", "Il a ton dos", "Tortue adverse", "Ta tortue", "Sit out", "Front headlock", "Jambes emmêlées"].map(plat);
   const heads = [], titles = [];
   (R.ch || []).forEach((f, i) => {
     const nom = `Fiche ${i + 1} « ${f.n || "?"} »`;
     const posT = (f.l || []).filter(x => x.r === "pos").map(x => String(x.texte || "").trim()).filter(Boolean);
     if (!posT.length) { P.push(`${nom} : aucune ligne "pos" (position de départ prise dans la liste fermée).`); return; }
-    const p = plat(posT[0]), head = p.split(/[,;(:]/)[0].trim();
+    const head = plat(posT[0].split(/[,;(:]/)[0]);
     if (!POS_FIX.includes(head)) P.push(`${nom} : "pos" (« ${posT[0].slice(0, 60)} ») n'est pas dans la liste fermée des positions de départ.`);
     else heads.push(head);
     titles.push(plat(f.n || ""));
