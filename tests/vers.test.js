@@ -52,6 +52,19 @@ const TR = [["L1", 10, "he is in open guard, look at his legs"], ["L3", 40, "we 
   if ((fl.darce || []).length) fail('une option « Fin : … » n\'a pas de flèche : ' + JSON.stringify(fl));
   if (fl.alt.length) fail('aucun autre départ attendu : ' + JSON.stringify(fl));
 
+  // 3 bis. Une option « Fin : … » qui se dit « variante » n'hérite pas de l'arrivée de sa voisine (2.118)
+  const vr = await p.evaluate(r => { const c = JSON.parse(JSON.stringify(courseParse(JSON.stringify(r)).course)); c.id = 'vers-v';
+    const k = c.ch.findIndex(x => x.n === "Back step"); c.ch.splice(k + 1, 0, {...c.ch[k], t:c.ch[k].t + 5, n:"Variante du back step", vers:"Fin : passage"});
+    courseSave(c); vSync(); const v = VIDEOS.find(x => x.id === 'vers-v'), f = crfFlow(v); return f.dests[v.ch.findIndex(x => x.n === "Variante du back step")] || []; }, RES);
+  if (vr.length) fail('une variante finie hérite d\'une arrivée : ' + JSON.stringify(vr));
+
+  // 3 ter. L'envoi dans Mon jeu : la fin d'une option suit, notée sur la situation où elle mène
+  const mj = await p.evaluate(() => { const v = VIDEOS.find(x => x.id === 'vers-c'); crfToJeu(v); const j = jeu();
+    const e = j.e.find(x => x.n === "Stack et d'arce"), b = e && j.s.find(s => s.id === e.b), f = j.e.find(x => x.n === "Entrée par un flank"), fb = f && j.s.find(s => s.id === f.b);
+    return {note:b?.note || '', flank:fb?.n || ''}; });
+  if (mj.note !== "Fin : soumission (d'arce)") fail('fin dans Mon jeu : ' + JSON.stringify(mj));
+  if (mj.flank !== "Stack") fail('arrivée dans Mon jeu : ' + JSON.stringify(mj));
+
   // 4. La pieuvre du plan : à « Stack », l'option montre sa fin
   await p.evaluate(() => { P().cxMode = 'sit'; go('jeu'); }); await p.waitForTimeout(300);
   await p.click('[data-act="crf-open"][data-k="vers-c"]'); await p.waitForTimeout(400);

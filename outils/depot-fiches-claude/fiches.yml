@@ -48,8 +48,8 @@ jobs:
           claude --version
           claude -p "Fais les fiches de ces demandes en suivant CLAUDE.md à la lettre, une par une : ${{ steps.todo.outputs.ids }}" \
             --model opus --max-turns 200 \
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node verifie.js:*)"
-      # 2.99 : un relecteur (Claude Sonnet, plus léger) repasse derrière l'auteur avec relecture.md : sens, côtés, liens dits,
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node verifie.js:*),Bash(node plan.js:*)"
+      # 2.99 : un relecteur (Claude Opus depuis 2.118, pour laisser passer le moins d'erreurs possible) repasse derrière l'auteur avec relecture.md : sens, côtés, liens dits,
       # réactions bien écrites, bases d'une position, doublons, titres. Si sa relecture casse le contrôle, l'ancienne version revient.
       - name: Claude relit les fiches
         if: steps.todo.outputs.ids != ''
@@ -64,8 +64,8 @@ jobs:
             cp "resultats/$id.json" "/tmp/$id.avant.json"
             avant=0; node verifie.js "$id" > /dev/null && avant=1
             claude -p "Relis les fiches de la demande $id en suivant relecture.md à la lettre." \
-              --model sonnet --max-turns 80 \
-              --allowedTools "Read,Edit,Glob,Grep,Bash(node verifie.js:*)" || true
+              --model opus --max-turns 120 \
+              --allowedTools "Read,Edit,Glob,Grep,Bash(node verifie.js:*),Bash(node plan.js:*)" || true
             if [ "$avant" = 1 ] && ! node verifie.js "$id" > /dev/null; then
               echo "La relecture de $id casse le contrôle : la version de l'auteur est gardée."
               cp "/tmp/$id.avant.json" "resultats/$id.json"
@@ -88,9 +88,9 @@ jobs:
               node verifie.js "$id" > /dev/null && break
               avant=$(nb "$id"); cp "resultats/$id.json" "/tmp/$id.passe.json"
               echo "$id : $avant problème(s), passe de correction $passe"
-              claude -p "Le contrôle refuse encore des fiches de la demande $id. Lance node verifie.js $id, puis corrige chaque problème dans resultats/$id.json en suivant CLAUDE.md (et comprendre.md), en t'appuyant uniquement sur les phrases de demandes/$id.json. Relance le contrôle jusqu'à OK." \
+              claude -p "Le contrôle refuse encore des fiches de la demande $id. Lance node verifie.js $id, puis corrige chaque problème dans resultats/$id.json en suivant CLAUDE.md (et comprendre.md), en t'appuyant uniquement sur les phrases de demandes/$id.json. Relance le contrôle jusqu'à OK, puis lis node plan.js $id et tranche ses points À vérifier." \
                 --model opus --max-turns 120 \
-                --allowedTools "Read,Edit,Glob,Grep,Bash(node verifie.js:*)" || true
+                --allowedTools "Read,Edit,Glob,Grep,Bash(node verifie.js:*),Bash(node plan.js:*)" || true
               apres=$(nb "$id")
               if [ "$apres" -ge "$avant" ] && ! node verifie.js "$id" > /dev/null; then
                 echo "La passe $passe n'a rien amélioré : retour à la version d'avant."; cp "/tmp/$id.passe.json" "resultats/$id.json"; break

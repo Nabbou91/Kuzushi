@@ -149,5 +149,22 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     }
   });
 }
+/* 2.118 : rien de hors sujet, rien de répété, aucune fiche vide de sens. */
+{
+  const PUB = /\b(?:subscribe|like and subscribe|link in (?:the )?description|links? below|discount code|use (?:my |the )?code|merch|sponsored by|today'?s sponsor)\b/i;
+  const ENS = ["etape", "ctrl", "grip", "appui", "err", "react", "instr", "pourquoi"], vus = new Map();
+  (R.ch || []).forEach((f, i) => {
+    const nom = `Fiche ${i + 1} « ${f.n || "?"} »`;
+    if (f.type !== "base" && (f.l || []).filter(x => ENS.includes(x.r)).length < 2) P.push(`${nom} : trop maigre pour refaire la technique (moins de deux lignes d'enseignement). Ajoute les détails dits, ou fonds-la dans la fiche de la même technique.`);
+    (f.l || []).forEach(x => {
+      const t = String(x.texte || "").trim(), ids = String(x.ids || "").match(/L\d+/g) || [];
+      if (ids.length && ids.every(k => L[k] && PUB.test(L[k].dit || ""))) P.push(`${nom}, ligne « ${t.slice(0, 70)} » : hors sujet (publicité, abonnement, liens). Retire-la.`);
+      if (!ENS.includes(x.r) || x.r === "react") return;
+      const k = plat(t); if (k.split(" ").length < 6) return;
+      if (vus.has(k) && vus.get(k) !== i) P.push(`${nom}, ligne « ${t.slice(0, 70)} » : déjà écrite mot pour mot dans la fiche ${vus.get(k) + 1}. Garde-la dans la fiche où elle est enseignée.`);
+      else vus.set(k, i);
+    });
+  });
+}
 if (P.length) { console.log(`${P.length} problème(s) :\n- ` + P.join("\n- ")); process.exit(1); }
 console.log(`OK : ${R.ch.length} fiches, ${R.ch.reduce((s, f) => s + f.l.length, 0)} lignes, toutes appuyées sur ce que dit l'instructeur.`);

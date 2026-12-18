@@ -753,7 +753,7 @@ function crfFlow(v){
      dans la même position ») mène là où mène la fiche précédente de la même étape : cheville-nuque, cheville-poignet et
      cheville-épaule mettent toutes l'adversaire sur le dos. */
   v.ch.forEach((c, i) => {
-    if (crfIsNote(c) || dests[i]?.length) return;
+    if (crfIsNote(c) || dests[i]?.length || c.vers) return; /* 2.118 : une arrivée écrite (même « Fin : … ») ne s'hérite pas */
     const tx = [c.n, crTx(c.idee), ...(c.next || []).map(crTx)].filter(Boolean).join(" . ");
     if (!/\bvariantes?\b|m[êe]me position|m[êe]me r[ée]sultat|au m[êe]me endroit/i.test(tx)) return;
     for (let j = i - 1; j >= 0; j--) if (B[j] === B[i] && dests[j]?.length && !crfIsNote(v.ch[j])) { dests[i] = [...dests[j]]; dests[i].forEach(b => addEdge(B[i], b, i)); break; }
@@ -1346,7 +1346,7 @@ function crfToJeu(v, o = {}){
   const made = new Set(), C = {sit:0, opt:0, rx:0, dep:0};
   const sit = base => { const nm = String(base || "Départ").slice(0, 60), f = jeu().s.find(s => !s.x && jNorm(s.n) === jNorm(nm)); if (f) return f;
     const s = {id:uid("js"), n:nm, note:"", cr:v.id}; j.s.push(s); made.add(s.id); C.sit++; return s; };
-  const hidden = n => { const s = {id:uid("js"), n, note:"", x:1, cr:v.id}; j.s.push(s); return s; };
+  const hidden = (n, note = "") => { const s = {id:uid("js"), n, note, x:1, cr:v.id}; j.s.push(s); return s; };
   const has = (a, n, w) => j.e.some(e => e.a === a && e.w === w && jNorm(e.n) === jNorm(n));
   const techFor = i => { let t = typeof techOfFiche === "function" ? techOfFiche(v, i) : null; if (!t && typeof ficheTechObj === "function") { t = ficheTechObj(v.id, i); if (t) DB.techs.push(t); } return t; };
   const arrival = i => { const d = (fl.dests[i] || [])[0]; return d && d !== stepOf[i].g.base ? sit(d) : null; };
@@ -1354,7 +1354,7 @@ function crfToJeu(v, o = {}){
   S.forEach(i => {
     const c = v.ch[i], from = sit(stepOf[i].g.base), nm = String(c.n).slice(0, 60);
     if (!has(from.id, nm, "moi") && !placed(i)) {
-      const to = arrival(i) || hidden(nm), t = techFor(i);
+      const to = arrival(i) || hidden(nm, crfFin(c) ? "Fin : " + crfFin(c) : ""), t = techFor(i); /* 2.118 : la fin de l'option suit dans le jeu */
       j.e.push({id:uid("je"), a:from.id, b:to.id, w:"moi", n:nm, cr:v.id, ...(t ? {t:t.id} : {})}); C.opt++;
     }
     if (o.rx === false) return;

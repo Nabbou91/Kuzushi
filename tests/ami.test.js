@@ -12,8 +12,8 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   {t:125, n:"Le drag", l:[{r:"etape", texte:"Tire sa jambe en travers, vers la gauche", ids:"L2"}, {r:"etape", texte:"Ligne qui ne cite rien", ids:"L99"}]},
   {t:305, n:"Stabiliser", l:[{r:"etape", texte:"Hanche contre hanche, poitrine lourde", ids:"L3"}]}]};
 const GOOD = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch:[
-  {t:15, n:"Contrôle du pantalon", l:[{r:"pos", texte:"Garde ouverte adverse", ids:"L1", cite:"Grab the pants low"}, {r:"etape", texte:"Grab the pants low, près de la cheville (near the ankle)", ids:"L1", cite:"near the ankle"}, {r:"vers", texte:"Leg drag"}]},
-  {t:125, n:"Le drag", l:[{r:"pos", texte:"Garde ouverte adverse", ids:"L2", cite:"Drag the leg"}, {r:"etape", texte:"Drag the leg across, vers la gauche (to the left)", ids:"L2", cite:"Drag the leg across to the left"}, {r:"vers", texte:"Fin : passage"}]}]};
+  {t:15, n:"Contrôle du pantalon", l:[{r:"pos", texte:"Garde ouverte adverse", ids:"L1", cite:"Grab the pants low"}, {r:"etape", texte:"Grab the pants low, près de la cheville (near the ankle)", ids:"L1", cite:"near the ankle"}, {r:"ctrl", texte:"Une prise basse sur le pantalon (grab the pants low)", ids:"L1", cite:"Grab the pants low"}, {r:"vers", texte:"Leg drag"}]},
+  {t:125, n:"Le drag", l:[{r:"pos", texte:"Garde ouverte adverse", ids:"L2", cite:"Drag the leg"}, {r:"etape", texte:"Drag the leg across, vers la gauche (to the left)", ids:"L2", cite:"Drag the leg across to the left"}, {r:"etape", texte:"Hanche contre hanche, poitrine lourde (hip to hip, chest heavy)", ids:"L3", cite:"Hip to hip, chest heavy"}, {r:"vers", texte:"Fin : passage"}]}]};
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
