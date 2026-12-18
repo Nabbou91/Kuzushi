@@ -2159,10 +2159,8 @@ body.vs-mini .vs-mid .vs-fr,body.vs-mini .vs-mid .vs-rs,body.vs-mini .vs-mid .vs
 body.vs-mini .vstudy .vs-yt iframe{width:calc(150px * 16 / 9);left:50%;right:auto;translate:-50% 0}
 body.vs-wide .vstudy .vs-yt iframe{width:min(100%, calc(100dvh * 16 / 9));left:50%;right:auto;translate:-50% 0}
 /* 2.121 : réviser en cartes */
-.cd-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px}
-.cd-entry>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
-.cd-entry small{color:var(--ink2);font-size:13px}
-.vprog-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cd-entry{margin-top:10px}
+.vprog-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.vprog-2 .btn{min-width:0;white-space:nowrap}
 .cd-top{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
 .cd-p{display:block}
 .cd-card{padding:20px 18px;min-height:240px;display:flex;flex-direction:column;gap:12px}
