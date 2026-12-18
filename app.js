@@ -1057,3 +1057,8 @@ else {
   if (incoming) importShareSheet(incoming);
 }
 registerSW();
+/* 2.122.3 : un bloqueur de pub peut empêcher un fichier de l'app de se charger (EasyPrivacy bloquait « analyse.js ») :
+   on le dit clairement au lieu de laisser des pages planter avec « Recharger l'app ». */
+setTimeout(() => { const ko = (window.TAKO_KO || []).map(u => String(u).split("/").pop().split("?")[0]); if (!ko.length) return;
+  openSheet(`<h2>Une partie de Tako est bloquée</h2><p class="small">Ton navigateur n'a pas chargé ${ko.map(f => `<b>${esc(f)}</b>`).join(", ")}. C'est presque toujours un bloqueur de pub (uBlock, AdGuard, Brave, la protection d'Edge…).</p>
+    <p class="small">Ajoute <b>${esc(location.hostname)}</b> aux sites autorisés du bloqueur, puis recharge la page. Tako n'a ni pub ni pisteur : tes données restent sur ton appareil.</p>`); }, 1500);

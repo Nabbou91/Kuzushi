@@ -14,7 +14,7 @@ Ce fichier donne à OpenCode les règles opérationnelles pour développer et ma
 
 1. **Lire `CLAUDE.md`** : il contient l'architecture détaillée, les commandes, le versioning, la boucle UI, les modules fonctionnels (yagura, bg, videos, analyse, biblio, progres, jeu, lexique, native), le pipeline d'analyse de cours, le shell natif iOS, et les tests. C'est la documentation développeur de référence (orientée Claude Code).
 2. **Lire `README.md`** : structure du projet (tableau fichiers/rôles) et notes de version.
-3. **Identifier le module concerné** : `core.js`, `screens.js`, `app.js`, `analyse.js`, `lexique.js`, `videos.js`, `cours.js`, `edition.js`, `etude.js`, `revision.js`, `quiz.js`, `motiv.js`, `nutri.js`, `biblio.js`, `progres.js`, `comp.js`, `bg.js`, `native.js`, `sw.js`, `index.html`, `styles.css`.
+3. **Identifier le module concerné** : `core.js`, `screens.js`, `app.js`, `atelier.js`, `lexique.js`, `videos.js`, `cours.js`, `edition.js`, `etude.js`, `revision.js`, `quiz.js`, `motiv.js`, `nutri.js`, `biblio.js`, `progres.js`, `comp.js`, `bg.js`, `native.js`, `sw.js`, `index.html`, `styles.css`.
 4. **Ne jamais considérer une fonctionnalité comme terminée si son rendu visuel n'a pas été vérifié** lorsqu'elle modifie l'interface.
 
 ## 3. Règles d'architecture à préserver

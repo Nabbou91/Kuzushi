@@ -45,7 +45,7 @@ Chaque piste dit ce que ça change pour l'utilisateur, pourquoi c'est utile et u
 
 ### 2.3 Charger les scripts à la demande
 - **Aujourd'hui** : une vingtaine de scripts sont chargés au démarrage, y compris l'école, l'analyse, la bibliothèque, même si on ne fait qu'ouvrir Aujourd'hui.
-- **Piste** : le code reste global, mais on ne charge `analyse.js`, `biblio.js`, `pdffont.js` (la police PDF l'est déjà) qu'à l'ouverture de leur écran. `sw.js` les garde hors ligne.
+- **Piste** : le code reste global, mais on ne charge `atelier.js`, `biblio.js`, `pdffont.js` (la police PDF l'est déjà) qu'à l'ouverture de leur écran. `sw.js` les garde hors ligne.
 - **Pourquoi** : démarrage plus rapide sur iPhone, moins de mémoire.
 - **Coût** : moyen (attention à l'ordre et au hors ligne).
 
