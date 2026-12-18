@@ -610,6 +610,8 @@ function onClick(e){
     case "fk-rm-ask": { const fv = vidOf(k); openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">${fv?.ch.length < 2 ? "C'est la dernière fiche du cours : le cours entier sera retiré. " : ""}Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="fk-rm" data-k="${esc(k)}" data-v="${esc(v)}">${I.trash}Supprimer</button>`); break; }
     case "fk-rm": closeSheet(); ficheRemove(k, +v); break;
     case "rv-show": case "rv-grade": revAct(a, v); break;
+    case "cards": cardsStart(k === "cours" ? "cours" : "tout", v || null); break;
+    case "cd-show": case "cd-grade": case "cd-again": cardsAct(a, v); break;
     case "rev-again": state.revScope = null; state.qz = null; go("ecole", "revision"); break;
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;

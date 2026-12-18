@@ -268,7 +268,7 @@ const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:fa
 /* Petite fenêtre (image dans l'image) : seulement pour une vidéo du téléphone ; YouTube l'interdit dans un lecteur intégré */
 const vsPipOk = vd => !!vd && vd.tagName === "VIDEO" && (typeof vd.webkitSupportsPresentationMode === "function" ? vd.webkitSupportsPresentationMode("picture-in-picture") : !!document.pictureInPictureEnabled);
 const vsRoute = () => { const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
-function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide");
+function vsClose(){ const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide", "vs-mini"); VS.big = false;
   /* la hauteur du lecteur ne doit pas rester écrite : la barre de la fiche et le retour flottant s'y appuieraient pour rien */
   document.documentElement.style.removeProperty("--vs-h"); if (typeof nOrient === "function") nOrient(); }
 async function vStudySync(){
@@ -284,7 +284,7 @@ async function vStudySync(){
     /* 2.49 : façon YouTube. Les commandes sont sur la vidéo (un toucher les montre ou les cache), le bouton plein écran
        met en paysage, et les réglages de l'extrait sont dessous (ou sur la vidéo en paysage). */
     el.innerHTML = `<div class="vs-media">${media}<div class="vs-tap" aria-hidden="true"><span class="vs-bub l">− 5 s</span><span class="vs-bub r">+ 5 s</span></div>
-        <div class="vs-ov"><div class="vs-top"><span class="vs-seg"></span><button class="vs-o vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">${I.fiche}<span>Fiche</span></button></div>
+        <div class="vs-ov"><div class="vs-top"><span class="vs-seg"></span><button class="vs-o vs-big" data-act="vs-big" aria-label="Agrandir la vidéo">${I_FS}<span>Agrandir</span></button><button class="vs-o vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">${I.fiche}<span>Fiche</span></button></div>
           <div class="vs-mid"><button class="vs-o vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-o vs-rs" data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-o vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button><span class="vs-o vs-ghost" aria-hidden="true"></span><button class="vs-o vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
           <div class="vs-bot"><span class="vs-tm"><span class="vs-t">0:00</span><span class="vs-dur"></span></span><button class="vs-o vs-rot" data-act="vs-rot" aria-label="Plein écran">${I_FS}</button></div></div>
         <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div></div>
@@ -308,7 +308,7 @@ async function vStudySync(){
   if (typeof nOrient === "function") nOrient();
   const k = fkey(r.v, r.i);
   if (VS.key !== k) { const [s, e] = vsBounds(r.v, r.i); Object.assign(VS, {key:k, s, e, loops:0}); vsSeek(s, true); }
-  vsUi(); vsPad();
+  vsUi(); vsMiniBind(); vsMiniSync(); vsPad();
 }
 /* ---------- Lecteur YouTube ----------
    Le lecteur officiel (rien n'est téléchargé), habillé avec les commandes de Tako : même boucle, mêmes boutons.
@@ -341,6 +341,16 @@ function ytPlayer(host, id){
 
 /* La page démarre sous le lecteur, quelle que soit sa hauteur (largeur de l'écran, barre d'état) */
 function vsPad(){ const el = document.getElementById("vstudy"); if (el) document.documentElement.style.setProperty("--vs-h", el.offsetHeight + "px"); }
+/* 2.121 : lire une fiche longtemps. Quand on descend dans le texte, la vidéo se réduit (sans la rangée de réglages) et laisse
+   la place à la lecture ; elle reprend sa taille en remontant en haut, ou d'un toucher sur « Agrandir ». */
+function vsMiniSync(){
+  const sc = document.getElementById("scroller"), b = document.body; if (!sc) return;
+  const on = b.classList.contains("studying") && !vsWide() && !VS.big && sc.scrollTop > 140;
+  if (sc.scrollTop < 40) VS.big = false;
+  if (b.classList.contains("vs-mini") !== on) { b.classList.toggle("vs-mini", on); vsPad(); }
+}
+function vsMiniBind(){ const sc = document.getElementById("scroller"); if (!sc || vsMiniBind.done) return; vsMiniBind.done = 1;
+  sc.addEventListener("scroll", () => { if (vsMiniBind.f) return; vsMiniBind.f = requestAnimationFrame(() => { vsMiniBind.f = 0; vsMiniSync(); }); }, {passive:true}); }
 addEventListener("resize", vsPad);
 function vsSeek(t, play){
   const vd = VS.vd; if (!vd) return;
@@ -458,6 +468,7 @@ function vsUi(){
 }
 function vsAct(a, v){
   const vd = VS.vd; if (!vd) return false; if (a.startsWith("vs-")) vsShowUi();
+  if (a === "vs-big") { VS.big = true; document.body.classList.remove("vs-mini"); vsPad(); return true; }
   if (a === "vs-play") vsToggle();
   else if (a === "vs-restart") vsSeek(VS.full ? 0 : VS.s, true);
   else if (a === "vs-loop") VS.loop = !VS.loop;

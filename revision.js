@@ -33,7 +33,7 @@ function revAsks(z){
   if (c.det?.length) A.push({q:`Retrouve les étapes et les détails de « ${c.n} ».`, a:`<ul class="vc-d rv-a">${c.det.map(([t, s]) => `<li><span>${esc(t)}</span></li>`).join("")}</ul>`});
   if (c.err?.length) A.push({q:`Quelles erreurs faut-il éviter dans « ${c.n} » ?`, a:`<div class="vc-e">${c.err.map(e => `<p>${esc(e)}</p>`).join("")}</div>`});
   if (v.ch[i + 1]) A.push({q:`Après « ${c.n} », quelle est la suite dans le cours ?`, a:`<p class="fs-p">${esc(v.ch[i + 1].n)}</p><p class="small">${esc(v.ch[i + 1].idee || "")}</p>`});
-  if (c.idee) A.push({q:`Explique en une phrase à quoi sert « ${c.n} » (${c.pos.toLowerCase()}).`, a:`<p class="fs-p">${esc(c.idee)}</p>`});
+  if (c.idee) A.push({q:`Explique en une phrase à quoi sert « ${c.n} » ${c.pos ? `(${esc(c.pos.toLowerCase())})` : ""}.`, a:`<p class="fs-p">${esc(c.idee)}</p>`});
   if (c.ctrl?.length) A.push({q:`Quels sont les points de contrôle de « ${c.n} » ?`, a:`<ul class="fs-l">${c.ctrl.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`});
   if (c.pourquoi?.length) A.push({q:`Pourquoi « ${c.n} » marche-t-il ? Retrouve les raisons données.`, a:`<ul class="fs-l">${c.pourquoi.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`});
   if (c.test) A.push({q:`Dans « ${c.n} », que dois-tu chercher à placer en sparring ?`, a:`<p class="fs-p">${esc(c.test)}</p>`});
@@ -89,7 +89,7 @@ function renderRevision(){
   const cur = Z?.rev && Z.day === today() && (Z.scope || "tout") === W.scope && (Z.id || null) === W.id;
   if (!cur) { view().innerHTML = B + H(W.scope === "cours" ? "Révision de ce cours" : "Révision du jour", "Je prépare tes exercices…"); if (!revBegin.busy) { revBegin.busy = true; revBegin().finally(() => { revBegin.busy = false; }); } return; }
   if (Z.rev && !Z.items.length && Z.scope === "cours") {
-    const v = vidOf(Z.id); view().innerHTML = B + H("Rien à revoir dans ce cours", "Travaille d'abord une fiche de ce cours (statut, connaissance ou exercice) : elle reviendra ici.") + (v ? `<button class="btn block" style="margin-top:14px" data-act="go" data-tab="ecole" data-sub="video:${v.id}">Ouvrir « ${esc(v.n)} »</button>` : "") + `<button class="btn block line" style="margin-top:8px" data-act="tab" data-tab="ecole">Retour à l'École</button>`; return;
+    const v = vidOf(Z.id); view().innerHTML = B + H("Rien à revoir dans ce cours", "La révision espacée reprend les fiches déjà travaillées. Pour réviser tout ce cours maintenant, passe en cartes.") + `<button class="btn block" style="margin-top:14px" data-act="cards" data-k="cours" data-v="${esc(Z.id)}">Réviser ce cours en cartes</button>` + (v ? `<button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="video:${v.id}">Retour au cours</button>` : ""); return;
   }
   if (Z.at >= Z.items.length) {
     const Q = revQueue(addDays(today(), 1)), nx = allFiches().map(z => srDue(z.k)).filter(d => d && d > today()).sort()[0], ok = Z.res.filter(Boolean).length, ko = Z.items.length - ok;
@@ -98,7 +98,8 @@ function renderRevision(){
       ${ko ? `<p class="small" style="margin-top:12px">Les fiches ratées reviennent demain. Revois leur extrait en boucle d'ici là.</p>` : ""}
       ${revStudied().length ? `<button class="btn block" style="margin-top:14px" data-act="rev-again">Encore 5 minutes</button>` : (z => z ? `<button class="btn block" style="margin-top:14px" data-act="go" data-tab="ecole" data-sub="fiche:${z.v.id}:${z.i}">Étudier « ${esc(z.c.n)} »</button>` : "")(revNextNew())}
       ${Z.scope === "cours" && Z.id ? `<button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="video:${Z.id}">Retour au cours</button>` : ""}
-      <button class="btn block line" style="margin-top:8px" data-act="tab" data-tab="ecole">Retour à l'École</button>`;
+      <button class="btn block line" style="margin-top:8px" data-act="cards" data-k="${Z.scope === "cours" ? "cours" : "tout"}" data-v="${esc(Z.id || "")}">Réviser en cartes, sans attendre</button>
+      <button class="btn block line" style="margin-top:8px" data-act="tab" data-tab="ecole">Retour au Dojo</button>`;
     return;
   }
   qzStepView(Z, B, Z.scope === "cours" ? "Révision du cours · " : "Révision · ");
@@ -108,5 +109,47 @@ function revAct(a, v){
   const R = state.rev; if (!R) return;
   if (a === "rv-show") R.show = true;
   else if (a === "rv-grade") { const g = +v; revGrade(R.keys[R.i], g); R.res[R.i] = g; R.i++; R.show = false; }
+  render(); toTop();
+}
+
+/* ---------- Réviser en cartes (2.121) ----------
+   Pour une longue séance : toutes les fiches d'un cours ou de tous tes cours, même pas encore travaillées, en cartes :
+   la question d'abord, la réponse d'un toucher, puis « À revoir » ou « Je savais ». La note entre dans la répétition espacée
+   (une fiche vue en carte revient ensuite dans la révision du jour). Les fiches dues passent en premier, puis les moins revues. */
+const CARD_N = 20;
+function cardsStart(scope, id){
+  const inC = z => scope === "cours" && id ? z.v.id === id : true, due = new Set(revQueue().map(z => z.k));
+  const L = allFiches().filter(z => inC(z) && revAsks(z).length), sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const nRev = z => vk(z.k).sr?.n || 0;
+  const pick = [...sh(L.filter(z => due.has(z.k))), ...sh(L.filter(z => !due.has(z.k))).sort((a, b) => nRev(a) - nRev(b))].slice(0, CARD_N);
+  state.cards = {scope, id, items:pick.map(z => { const A = revAsks(z); return {vid:z.v.id, i:z.i, k:z.k, q:A[Math.floor(Math.random() * A.length)]}; }), at:0, show:false, res:[]};
+  go("ecole", "cartes");
+}
+function renderCartes(){
+  const C = state.cards, v0 = C?.scope === "cours" ? vidOf(C.id) : null;
+  const B = v0 ? backTo("ecole", esc(v0.n.length > 26 ? v0.n.slice(0, 24) + "…" : v0.n), "video:" + v0.id) : backTo("ecole", "Dojo");
+  if (!C || !C.items.length) { view().innerHTML = B + H("Réviser en cartes", "Aucune fiche à mettre en cartes pour l'instant : ajoute un cours.") ; return; }
+  if (C.at >= C.items.length) { const ok = C.res.filter(Boolean).length, n = C.items.length;
+    view().innerHTML = B + H("Série terminée", `${n} carte${n > 1 ? "s" : ""} : ${ok} sue${ok > 1 ? "s" : ""}, ${n - ok} à revoir.`) + `
+      ${n - ok ? `<div class="card cd-ko"><h2 class="cd-h2">À revoir</h2><div class="list">${C.items.map((it, j) => C.res[j] ? "" : (z => z ? `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${it.vid}:${it.i}"><span><b>${esc(z.ch[it.i].n)}</b><small>${esc(z.n)}</small></span>${I.chev}</button>` : "")(vidOf(it.vid))).join("")}</div></div>` : ""}
+      <p class="small" style="margin-top:12px">Ce que tu as noté « à revoir » revient demain dans la révision du jour ; ce que tu savais, plus tard.</p>
+      <button class="btn block" style="margin-top:14px" data-act="cd-again">Encore ${CARD_N} cartes</button>
+      <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="${v0 ? "video:" + v0.id : ""}">${v0 ? "Retour au cours" : "Retour au Dojo"}</button>`;
+    return; }
+  const it = C.items[C.at], v = vidOf(it.vid), c = v?.ch[it.i];
+  if (!c) { C.at++; return renderCartes(); }
+  view().innerHTML = B + `<div class="cd-top"><span class="eyebrow">${v0 ? "Cartes du cours" : "Cartes · tous tes cours"} · ${C.at + 1} sur ${C.items.length}</span>
+      <span class="ec-p cd-p"><i style="--p:${C.at / C.items.length}"></i></span></div>
+    <article class="card cd-card"><span class="cd-src">${esc(v.n)}${c.chap ? " · " + esc(c.chap) : ""}</span><h1 class="cd-q">${esc(it.q.q)}</h1>
+      ${C.show ? `<div class="cd-a">${it.q.a}</div>` : `<p class="small cd-hint">Réponds de tête, ou à voix haute, puis regarde.</p>`}</article>
+    ${C.show ? `<div class="cd-btns"><button class="btn line cd-b" data-act="cd-grade" data-v="0">À revoir</button><button class="btn cd-b" data-act="cd-grade" data-v="2">Je savais</button></div>
+      <button class="linkbtn cd-open" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${it.i}">Ouvrir la fiche « ${esc(c.n)} »</button>`
+      : `<button class="btn block cd-b" data-act="cd-show">Voir la réponse</button>`}`;
+}
+function cardsAct(a, v){
+  const C = state.cards; if (a === "cd-again") { const s = C?.scope || "tout", id = C?.id || null; return cardsStart(s, id); }
+  if (!C) return;
+  if (a === "cd-show") C.show = true;
+  else if (a === "cd-grade") { const it = C.items[C.at], g = +v; if (it) { revGrade(it.k, g); C.res[C.at] = g === 2; } C.at++; C.show = false; }
   render(); toTop();
 }

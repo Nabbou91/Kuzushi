@@ -68,6 +68,10 @@ const QZ_LAB = {suite:"Devine la suite", sit:"Que fais-tu ?", ordre:"Remets dans
 function renderQuiz(){
   const Z = state.qz; if (!Z) { state.sub = null; return renderVideos(); }
   const B = backTo("ecole", "Dojo");
+  /* 2.121 : aucun exercice (cours sans vidéo, fiches trop courtes) : on le dit, au lieu d'un « NaN % · Sans faute » */
+  if (!Z.items?.length) { view().innerHTML = B + H("Pas d'exercice ici", "Ces fiches ne permettent pas encore d'exercices (il faut l'extrait vidéo ou plusieurs étapes). Tu peux les réviser en cartes.") + `
+      <button class="btn block" style="margin-top:14px" data-act="cards" data-k="${Z.scope === "cours" ? "cours" : "tout"}" data-v="${esc(Z.id || "")}">Réviser en cartes</button>
+      <button class="btn block line" style="margin-top:8px" data-act="tab" data-tab="ecole">Retour au Dojo</button>`; return; }
   if (Z.at >= Z.items.length) {
     const by = {}; Z.items.forEach((q, j) => { (by[q.k] ||= {q, ok:0, n:0}); by[q.k].n++; if (Z.res[j]) by[q.k].ok++; });
     const L = Object.values(by), good = L.filter(x => x.ok === x.n), bad = L.filter(x => x.ok < x.n), sc = Z.res.filter(Boolean).length;

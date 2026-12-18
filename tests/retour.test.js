@@ -22,6 +22,9 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   await p.evaluate(() => { document.getElementById('scroller').scrollTop = 30; }); await p.waitForTimeout(400);
   if (!await p.evaluate(() => document.getElementById('navback').classList.contains('on'))) fail('bouton flottant quand « Retour » est à moitié caché');
   await p.evaluate(() => { const s = document.getElementById('scroller'); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(400);
+  // 2.121 : en descendant (on lit), le bouton s'efface ; il revient dès qu'on remonte un peu
+  if (!await p.evaluate(() => document.body.classList.contains('nb-down'))) fail('le bouton flottant s\'efface quand on descend');
+  await p.evaluate(() => { const s = document.getElementById('scroller'); s.scrollTop = s.scrollTop - 40; }); await p.waitForTimeout(400);
   const nb1 = await p.evaluate(() => { const n = document.getElementById('navback'); const r = n.getBoundingClientRect(); return {on:n.classList.contains('on'), txt:n.innerText, x:r.left, y:r.top, hit:document.elementFromPoint(r.left + 20, r.top + 20)?.closest('#navback') === n}; });
   console.log('bouton retour', nb0, JSON.stringify(nb1));
   if (nb0 || !nb1.on || !/Dojo/.test(nb1.txt) || nb1.x > 20 || nb1.y > 70 || !nb1.hit) fail('bouton retour flottant ' + JSON.stringify([nb0, nb1]));

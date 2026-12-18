@@ -2144,3 +2144,35 @@ body.bg-focus #aura video.bgc.on{opacity:.45}
 @media (prefers-color-scheme:dark){.cb-h{background:var(--s3);color:var(--ink)}}
 body.bg-on.bg-dark .cb-h{background:rgba(255,255,255,.14);color:var(--ink)}
 body.bg-on.bg-light .cb-h{background:var(--ink);color:var(--on)}
+/* 2.121 : lire une fiche longtemps : pas de barre d'onglets en bas, et la vidéo se réduit quand on lit */
+body.studying:not(.vs-wide) .tabbar{display:none}
+body.studying:not(.vs-wide) .screen{padding-bottom:calc(var(--safe-b) + 40px)}
+.vs-big{display:none;height:34px;padding:0 12px;border-radius:17px;grid-auto-flow:column;align-items:center;gap:6px;font:600 13px var(--t);margin-left:auto}.vs-big svg{width:15px;height:15px}
+body.vs-mini .vstudy video,body.vs-mini .vstudy .vs-yt{max-height:150px}
+body.vs-mini .vstudy .vs-acts{display:none}
+body.vs-mini .vs-big{display:grid}
+body.vs-mini .vs-mid .vs-fr,body.vs-mini .vs-mid .vs-rs,body.vs-mini .vs-mid .vs-ghost{display:none}
+/* 2.121 : le lecteur YouTube déborde au-dessus et au-dessous du cadre : son titre, sa chaîne, son logo et les « autres vidéos »
+   à la pause restent cachés sous les commandes de Tako ; l'image de la vidéo, elle, garde sa place */
+.vstudy .vs-yt{overflow:hidden}
+.vstudy .vs-yt iframe{top:-90px;bottom:auto;height:calc(100% + 180px)}
+body.vs-mini .vstudy .vs-yt iframe{width:calc(150px * 16 / 9);left:50%;right:auto;translate:-50% 0}
+body.vs-wide .vstudy .vs-yt iframe{width:min(100%, calc(100dvh * 16 / 9));left:50%;right:auto;translate:-50% 0}
+/* 2.121 : réviser en cartes */
+.cd-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px}
+.cd-entry>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
+.cd-entry small{color:var(--ink2);font-size:13px}
+.vprog-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cd-top{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
+.cd-p{display:block}
+.cd-card{padding:20px 18px;min-height:240px;display:flex;flex-direction:column;gap:12px}
+.cd-src{font:600 12.5px/1.3 var(--t);color:var(--ink3)}
+.cd-q{font:700 22px/1.3 var(--t);letter-spacing:-.01em;margin:0}
+.cd-a{border-top:1px solid var(--line);padding-top:12px;font-size:16px;line-height:1.5}
+.cd-hint{margin-top:auto}
+.cd-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.cd-b{min-height:52px;font-size:16px}
+.btn.block.cd-b{margin-top:14px}
+.cd-open{display:block;margin:14px auto 0;text-align:center}
+.cd-h2{font-size:15px;margin:0 0 8px}
+body.nb-down #navback.on{opacity:0;transform:translateY(-6px);pointer-events:none}

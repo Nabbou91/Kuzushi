@@ -104,6 +104,7 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   if (await p.evaluate(() => getComputedStyle(document.querySelector('.screen')).display) === 'none') fail('paysage : réafficher la fiche');
   await p.setViewportSize({width:390, height:844}); await p.waitForTimeout(500);
   const P1 = await p.evaluate(() => ({side:getComputedStyle(document.querySelector('.vs-side')).display, tab:getComputedStyle(document.querySelector('.tabbar')).display, vw:Math.round(document.getElementById('vstudy').getBoundingClientRect().width)}));
-  if (P1.side !== 'none' || P1.tab === 'none' || P1.vw !== 390) fail('retour en portrait ' + JSON.stringify(P1));
+  /* 2.121 : sur une fiche en portrait, la barre d'onglets laisse la place à la lecture */
+  if (P1.side !== 'none' || P1.tab !== 'none' || P1.vw !== 390) fail('retour en portrait ' + JSON.stringify(P1));
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();
