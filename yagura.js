@@ -224,9 +224,9 @@ function sAutoName(ex, role, light){
 }
 function sessRename(){
   let n = 0; const L = sessions("salle");
-  L.forEach(s => { if (s.role || !(s.name in SROLE) || !Array.isArray(s.ex)) return; s.role = s.name; s.name = sAutoName(s.ex, s.role); n++; });
+  L.forEach(s => { if (s.role || s.nameSet || !(s.name in SROLE) || !Array.isArray(s.ex)) return; s.role = s.name; s.name = sAutoName(s.ex, s.role); n++; });
   /* deux séances au même nom : on les distingue par leur jour */
-  const seen = {}; L.forEach(s => { if (!s.role) return; const k = s.name; if (seen[k]) { const d = dowsOf(s.id)[0]; s.name = k + (d != null ? " · " + DAYN[d].toLowerCase() : " B"); } seen[k] = 1; });
+  const seen = {}; L.forEach(s => { if (!s.role || s.nameSet) return; const k = s.name; if (seen[k]) { const d = dowsOf(s.id)[0]; s.name = k + (d != null ? " · " + DAYN[d].toLowerCase() : " B"); } seen[k] = 1; });
   return n;
 }
 function progDay(s){ const d = dowsOf(s.id); return d.length ? Math.min(...d.map(x => ORDER.indexOf(x))) : 9; }
@@ -265,7 +265,7 @@ function progSheet(){
 function progApply(){
   const o = progOffer(); if (!o) return; const p = P();
   p.progBak = {at:today(), s:o.plan.map(x => ({id:x.s.id, name:x.s.name, dur:x.s.dur, ex:JSON.parse(JSON.stringify(x.s.ex))}))};
-  o.plan.forEach(x => { x.s.name = x.name; x.s.role = x.role; x.s.ex = x.ex; x.s.dur = 60; });
+  o.plan.forEach(x => { if (!x.s.nameSet) x.s.name = x.name; x.s.role = x.role; x.s.ex = x.ex; x.s.dur = 60; });
   p.prog245 = "on"; p.progV = PROG_V; persist(); closeSheet(); render();
   toast("Programme appliqué.", "Annuler", progUndo, 9000);
 }

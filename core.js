@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.114.0";
+const VERSION = "2.115.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -104,10 +104,12 @@ const rirTxt = ex => ex.rir[0] === ex.rir[1] ? String(ex.rir[0]) : ex.rir[0]+"-"
 const hintOf = ex => ex.hint || `${ex.r[1] + ex.rir[0]} à ${ex.r[1] + ex.rir[1] + 1}`;
 const catEx = id => CATALOG.EX.find(e => e.id === id);
 function exFromCat(id, over = {}){
-  const c = catEx(id); if (!c) return null;
+  const c = catEx(id);
+  /* 2.115 : un exercice créé par l'utilisateur (P().myEx) se reprend comme un exercice du catalogue */
+  if (!c) { const m = (P().myEx || []).find(e => e.k === id); return m ? {...m, r:[...m.r], rir:[...m.rir], bar:false, src:"libre", ...over} : null; }
   return {k:c.id, n:c.n, t:c.t, load:c.load, bar:!!c.bar, s:c.s, r:[...c.r], rir:[...c.rir], rest:c.rest, step:c.step, u:c.u || "", cue:c.cue, src:"cat", ...over};
 }
-const stretchOf = id => CATALOG.ST.find(s => s.id === id);
+const stretchOf = id => CATALOG.ST.find(s => s.id === id) || (P().mySt || []).find(s => s.id === id);
 
 /* ============================== STOCKAGE ============================== */
 const KEY = "kuzushi.v1";

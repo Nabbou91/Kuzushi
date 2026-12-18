@@ -47,6 +47,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.115.0 — Tes séances à toi.** Cardio sur mesure : tu construis tes blocs (échauffement, efforts en temps ou en distance, récupérations, intensité, consigne), la séance guidée les suit et chronomètre les distances ; le bilan note durée, distance, FC et calcule l'allure, avec tes dernières fois. Ton matériel ou ton sport se tape s'il n'est pas dans la liste. Un exercice libre ou un étirement créé une fois est gardé dans « Mes exercices » et se reprend dans toutes les séances. Chaque séance se duplique, et un nom choisi à la main n'est plus jamais changé. « Nouvelle séance » propose une séance vide ou un modèle de salle, une méthode de cardio ou « Sur mesure », une routine toute prête ou vide.
 - **2.114.0 — Onglets renommés, Dojo allégé.** Les onglets s'appellent Le jour, Séances, Mon jeu, Dojo et Forme. Le Dojo (l'ancienne École) ne montre plus « À retravailler » ni « Étudiées récemment » : il ne garde que les favoris en haut.
 - **2.113.1 — Débloquer les fonds privés depuis Fond d'écran.** Un champ dans Profil › Fond d'écran accepte le lien ou le code ; « Coller le lien » de Claude pour les fiches est caché quand une clé est déjà branchée.
 - **2.113.0 — Fonds privés.** Trois illustrations de plus (torii dans l'eau, deux silhouettes devant la ville, village sous la neige), gardées chiffrées dans l'app : elles n'apparaissent dans Profil › Fond d'écran qu'avec le lien de déblocage, et restent illisibles sans lui.

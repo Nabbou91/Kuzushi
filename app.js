@@ -229,17 +229,19 @@ function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; lbStop(
 /* ============================== SÉANCES GUIDÉES (cardio, mobilité) ============================== */
 let run = null;
 const remain = () => run.hold ? run.left : Math.max(0, run.end - Date.now());
+/* 2.115 : une étape sans durée (un effort en distance) se chronomètre ; on passe à la suite avec « Suivant ». */
+const phEnd = ph => ph.s ? Date.now() + ph.s * 1000 : Infinity;
 function startRunner(id){
   const x = S(id); if (!x) return;
   const p = x.type === "cardio" ? cardioPhases(x) : mobPhases(x); if (!p.length) return;
   audio(); keepAwake(); stopRunner();
-  run = {id, p, k:0, hold:false, left:0, end:Date.now() + p[0].s * 1000};
+  run = {id, p, k:0, hold:false, left:0, end:phEnd(p[0]), t0:Date.now()};
   const el = document.createElement("div"); el.className = "runner"; el.id = "runner"; document.body.appendChild(el);
   run.iv = setInterval(drawRunner, 250); drawRunner(true);
 }
 function drawRunner(full){
   if (!run) return;
-  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = Date.now() + run.p[run.k].s * 1000; SFX.soft(); full = true; } else { SFX.finish(); const id = run.id; stopRunner(); const d = getLog(wday(), id) || {kind:id, date:wday()}; d.done = true; putLog(d); render(); toast("Séance terminée. Bien joué."); return; } }
+  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = phEnd(run.p[run.k]); run.t0 = Date.now(); SFX.soft(); full = true; } else { SFX.finish(); const id = run.id; stopRunner(); const d = getLog(wday(), id) || {kind:id, date:wday()}; d.done = true; putLog(d); render(); toast("Séance terminée. Bien joué."); return; } }
   const ph = run.p[run.k], l = Math.ceil(remain() / 1000), el = $("#runner"), R = 46, C = 2 * Math.PI * R;
   if (full) {
     el.style.setProperty("--k", ph.k);
@@ -247,11 +249,12 @@ function drawRunner(full){
       <div class="rbar">${run.p.map((_, j) => `<i class="${j < run.k ? "f" : j === run.k ? "c" : ""}"${j === run.k ? ' id="rcur"' : ""}></i>`).join("")}</div>
       <h2>${esc(ph.l)}</h2>
       <div class="rclock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle id="rarc" cx="50" cy="50" r="${R}" fill="none" stroke="${ph.k}" stroke-width="5" stroke-linecap="round"/></svg><b id="rclock"></b></div>
-      <div class="info">${esc(ph.i)}</div>
+      <div class="info">${esc(ph.i)}${ph.s ? "" : " Touche « Suivant » quand c'est fait."}</div>
       <div class="nx">${run.k < run.p.length - 1 ? "Ensuite : " + esc(run.p[run.k + 1].l) : "Dernière étape"}</div>
-      <div class="ctl"><button class="btn sec" data-act="run-pause">${run.hold ? I.play + "Reprendre" : I.pause + "Pause"}</button><button class="btn sec" data-act="run-next">${I.skip}Suivant</button><button class="btn sec" data-act="run-close">Fermer</button></div>`;
+      <div class="ctl"><button class="btn sec" data-act="run-pause">${run.hold ? I.play + "Reprendre" : I.pause + "Pause"}</button><button class="btn${ph.s ? " sec" : ""}" data-act="run-next">${ph.s ? I.skip : I.check}${ph.s ? "Suivant" : "Fait"}</button><button class="btn sec" data-act="run-close">Fermer</button></div>`;
     frTypo(el);
   }
+  if (!ph.s) { $("#rclock").textContent = mmss(((run.hold ? run.hAt : Date.now()) - run.t0) / 1000); $("#rarc").setAttribute("stroke-dasharray", `${C.toFixed(1)} ${C.toFixed(1)}`); return; }
   $("#rclock").textContent = mmss(l);
   $("#rarc").setAttribute("stroke-dasharray", `${(C * (remain() / 1000 / ph.s)).toFixed(1)} ${C.toFixed(1)}`);
   const cr = $("#rcur"); if (cr) cr.style.setProperty("--p", ((1 - remain() / 1000 / ph.s) * 100).toFixed(1) + "%");
@@ -494,6 +497,8 @@ function onClick(e){
   if (a === "bg-vit") { bgSave({...bgPrefs(), vit:v}); setPressed(b); applyTone(); return; }
   if (a === "peek") { peek(true); return; }
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
+  /* 2.115 : séances sur mesure, catalogue perso, duplication, création guidée (perso.js) */
+  if (typeof persoClick === "function" && persoClick(a, b, v, k)) return;
   switch (a) {
     case "tab": if (b.closest(".tabbar")) goTab(b.dataset.tab); else go(b.dataset.tab); break;
     case "me": state.profBack = TAB_OF(state.tab); go("profil"); break;
@@ -665,7 +670,7 @@ function onClick(e){
     case "free-go": case "pick-free": {
       const n = String(a === "pick-free" ? state.pick?.q : $("#free-n")?.value || "").trim().slice(0, 60); if (!n) { toast("Donne un nom à l'exercice."); break; }
       const s = cs(); const e = {k:slugify(n) || uid("ex"), n, t:"hyp", load:"kg", bar:false, s:3, r:[8,12], rir:[1,2], rest:90, step:2.5, u:"", cue:"", src:"libre"}; if (s.ex.some(z => z.k === e.k)) e.k += "-" + s.ex.length;
-      s.ex.push(e); persist(); closeSheet(); render();
+      s.ex.push(e); if (typeof myExKeep === "function") myExKeep(e); persist(); closeSheet(); render();
       if (v === "ai") { sheetState.ai = {sid:s.id, i:s.ex.length - 1}; aiSend(promptExercise(n, s.name)); openPaste("exercice"); } else exSheet(s, s.ex.length - 1);
       break; }
     case "ex-save": {
@@ -675,6 +680,7 @@ function onClick(e){
         r:[r0, r1].every(z => z != null) ? [Math.round(Math.min(r0, r1)), Math.round(Math.max(r0, r1))] : e.r, rir:[q0, q1].every(z => z != null) ? [clamp(Math.round(Math.min(q0, q1)), 0, 5), clamp(Math.round(Math.max(q0, q1)), 0, 5)] : e.rir,
         rest:clamp(Math.round(num(g("xe-rest")) || e.rest), 15, 600), step:clamp(num(g("xe-step")) || e.step, .5, 25), cue:String(g("xe-cue") ?? e.cue).slice(0, 700)});
       if (e.load !== "kg") e.bar = false;
+      if (e.src === "libre" && typeof myExKeep === "function") myExKeep(e);
       persist(); closeSheet(); state.draft = {}; render(); toast("Exercice enregistré."); break; }
     case "pick": pickSheet(v, b.dataset.i != null ? +b.dataset.i : null); setTimeout(() => $("#pick-q")?.focus(), 50); break;
     case "pick-g": state.pick.g = v; setPressed(b); drawPick(); break;
@@ -708,12 +714,12 @@ function onClick(e){
     /* mobilité */
     case "mob-edit": mobSheet(x); break;
     case "mob-tog": { const m = sheetState.mob, i = m.items.indexOf(k); if (i >= 0) m.items.splice(i, 1); else m.items.push(k); const ic = b.querySelector(".ic"); const on = m.items.includes(k); ic.style.setProperty("--k", on ? "var(--souple)" : "var(--s3)"); ic.innerHTML = on ? I.check : I.add; break; }
-    case "mob-save": { const m = sheetState.mob, s = S(m.id); s.items = CATALOG.ST.map(z => z.id).filter(id => m.items.includes(id)); s.name = String($("#mob-name")?.value || s.name).trim().slice(0, 40) || s.name; s.dur = phasesDur(mobPhases(s)); sheetState.mob = null; persist(); closeSheet(); render(); break; }
+    case "mob-save": { const m = sheetState.mob, s = S(m.id); s.items = [...CATALOG.ST, ...(P().mySt || [])].map(z => z.id).filter(id => m.items.includes(id)); { const nn = String($("#mob-name")?.value || "").trim().slice(0, 40); if (nn && nn !== s.name) { s.name = nn; s.nameSet = 1; } } s.dur = phasesDur(mobPhases(s)); sheetState.mob = null; persist(); closeSheet(); render(); break; }
     /* séances guidées, repos */
     case "run": startRunner(k); break;
     case "run-close": stopRunner(); break;
     case "run-next": if (run) { run.hold = false; run.end = Date.now(); drawRunner(); } break;
-    case "run-pause": if (run) { if (run.hold) { run.end = Date.now() + run.left; run.hold = false; } else { run.left = remain(); run.hold = true; } drawRunner(true); } break;
+    case "run-pause": if (run) { if (run.hold) { run.end = Date.now() + run.left; run.t0 += Date.now() - run.hAt; run.hold = false; } else { run.left = remain(); run.hAt = Date.now(); run.hold = true; } drawRunner(true); } break;
     case "rest-back": if ($("#timer").classList.contains("mini") && timer.from) go(timer.from.tab, timer.from.sub); break;
     case "rest-add": timer.end = Math.max(timer.end, Date.now()) + 30000; timer.total += 30; timer.done = false; $("#timer").classList.remove("done"); tickTimer(); lbStart((timer.end - Date.now()) / 1000); break;
     case "rest-stop": stopRest(); break;
@@ -862,7 +868,7 @@ function onChange(e){
   if (t.dataset.mf && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
   if (t.dataset.x === "m-step" && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.f] = num(t.value); putLog(d); return; }
   if (t.dataset.x === "p-step") { P()[t.dataset.f] = num(t.value); persist(); return; }
-  if (t.dataset.sf && x) { x[t.dataset.sf] = t.dataset.sf === "dur" ? clamp(Math.round(num(t.value) || 60), 10, 300) : (t.value.trim().slice(0, 40) || x.name); persist(); return; }
+  if (t.dataset.sf && x) { if (t.dataset.sf === "name") x.nameSet = 1; x[t.dataset.sf] = t.dataset.sf === "dur" ? clamp(Math.round(num(t.value) || 60), 10, 300) : (t.value.trim().slice(0, 40) || x.name); persist(); return; }
   if (t.dataset.pf) {
     const f = t.dataset.pf, raw = t.value.trim();
     P()[f] = ["name","blockStart","comp","coachNotes","likes","dislikes","beltDate"].includes(f) ? (raw || (f === "blockStart" ? mondayOf(today()) : f === "comp" || f === "beltDate" ? null : "")) : num(raw);

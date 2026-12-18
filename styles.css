@@ -2084,3 +2084,10 @@ html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10p
 #aura video.bgc{object-fit:cover;object-position:center;opacity:0}
 #aura video.bgc.on{opacity:1}
 body.bg-focus #aura video.bgc.on{opacity:.45}
+/* 2.115 : cardio sur mesure, bilan du cardio */
+.cb-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--k);margin-right:8px;vertical-align:1px}
+.cb-add{margin-top:10px}
+.cb-add .chip svg{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
+.cd-hist{margin-top:16px;display:flex;flex-direction:column;gap:6px}
+.cd-hist>div{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink2);border-top:1px solid var(--line);padding-top:6px}
+.cd-hist b{font-weight:600;color:var(--ink);text-align:right}

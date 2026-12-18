@@ -247,6 +247,7 @@ function weekStrip(){
 function renderSeances(){
   const s = state.sub;
   if (s === "semaine") return renderSemaine();
+  if (s === "perso") return renderPerso();
   if (s === "techniques") { if (typeof renderJeu === "function") { state.tab = "jeu"; state.sub = null; return render(); } return renderTechs(); }
   if (s === "videos") return renderVideos();
   if (s && s.startsWith("video:")) { const [, id, ch] = s.split(":"); if (ch != null && ch !== "") { state.sub = `fiche:${id}:${ch}`; return renderFiche(id, ch); } return renderVideo(id); }
@@ -276,6 +277,7 @@ function renderSeances(){
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k).filter(placed); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, " · " + days(x.id)), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
   ${loose.length ? `<section class="sec"><h2>Pas dans ta semaine</h2><p class="small">Ouvre-les quand tu veux, ou place-les sur un jour dans « Ta semaine ».</p><div class="list">${loose.map(x => swipe(sessRow(x, " · non placée"), "sess", x.id)).join("")}</div></section>` : ""}
   ${rl.length ? `<details class="sec rt-more"><summary><span>${I.add}Ajouter une routine toute prête</span><small>${rl.length} routines de mobilité et de prévention</small></summary><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div></details>` : ""}
+  <section class="sec"><div class="grid2"><button class="btn sm" data-act="new-sess">${I.add}Nouvelle séance</button><button class="btn sm sec" data-act="go-perso">${I.pencil}Mes exercices</button></div></section>
   ${DB.order.length ? `<p class="small" style="margin-top:22px;text-align:center">Glisse une séance vers la gauche pour la supprimer.</p>` : ""}`;
 }
 /* L'ordre d'une journée, avec des flèches pour le changer. */
@@ -434,7 +436,7 @@ function renderSalleEdit(x){
       <div class="edbtns"><button class="ibtn sm" data-act="ex-up" data-i="${i}" aria-label="Monter"${i ? "" : " disabled"}>${I.up}</button><button class="ibtn sm" data-act="ex-down" data-i="${i}" aria-label="Descendre"${i < x.ex.length - 1 ? "" : " disabled"}>${I.down}</button><button class="ibtn sm" data-act="ex-del" data-i="${i}" aria-label="Retirer">${I.trash}</button></div></div>`).join("") || `<p class="small" style="padding:14px">Aucun exercice pour l'instant.</p>`}</div>
     <div class="grid2" style="margin-top:10px"><button class="btn sm" data-act="pick" data-v="add">${I.search}Catalogue</button><button class="btn sm sec" data-act="ex-new">${I.add}Exercice libre</button></div>
   </section>
-  <section class="sec"><button class="btn block sec" data-act="share" data-v="one">${I.share}Partager cette séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
+  <section class="sec"><button class="btn block sec" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block sec" style="margin-top:8px" data-act="share" data-v="one">${I.share}Partager cette séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
 }
 function exSheet(x, i){
   const e = x.ex[i], loadOpts = [["kg","Charge (kg)"],["hal","Haltères"],["lest","Lest"],["aucune","Sans charge"]], tOpts = [["hyp","Force"],["explo","Explosif"],["carry","Porté"]];
@@ -457,16 +459,17 @@ const sheetState = {};
 function pickSheet(mode, i){
   openSheet(`<h2>${mode === "swap" ? "Remplacer par" : "Ajouter un exercice"}</h2>
     <input class="input" id="pick-q" placeholder="Chercher : squat, tirage, cou…" autocomplete="off" style="margin-top:12px">
-    <div class="chips" style="margin-top:10px">${[["","Tout"], ...Object.entries(CATALOG.GROUPS)].map(([k, l]) => `<button class="chip" data-act="pick-g" data-v="${k}" aria-pressed="${k === ""}">${l}</button>`).join("")}</div>
+    <div class="chips" style="margin-top:10px">${[["","Tout"], ...((P().myEx || []).length ? [["perso","Mes exercices"]] : []), ...Object.entries(CATALOG.GROUPS)].map(([k, l]) => `<button class="chip" data-act="pick-g" data-v="${k}" aria-pressed="${k === ""}">${l}</button>`).join("")}</div>
     <div id="pick-list" class="list" style="margin-top:12px"></div>`);
   state.pick = {mode, i, q:"", g:""};
   drawPick();
 }
 function drawPick(){
   const p = state.pick, el = $("#pick-list"); if (!p || !el) return;
-  const q = slugify(p.q || ""), L = CATALOG.EX.filter(e => (!p.g || e.g === p.g) && (!q || e.id.includes(q) || slugify(CATALOG.GROUPS[e.g]).includes(q)));
+  const q = slugify(p.q || ""), mine = (P().myEx || []).filter(e => (!p.g || p.g === "perso") && (!q || slugify(e.n).includes(q))).map(e => ({...e, id:e.k, g:"perso", perso:1}));
+  const L = [...mine, ...(p.g === "perso" ? [] : CATALOG.EX.filter(e => (!p.g || e.g === p.g) && (!q || e.id.includes(q) || slugify(CATALOG.GROUPS[e.g]).includes(q))))];
   const has = new Set((cs()?.ex || []).map(e => e.k));
-  el.innerHTML = L.map(e => `<button class="li" data-act="pick-ex" data-k="${e.id}"><span class="ic" style="--k:var(--salle)">${I.salle}</span><span><b>${esc(e.n)}</b><span>${esc(CATALOG.GROUPS[e.g])} · ${e.s} × ${e.r[0] === e.r[1] ? e.r[0] : e.r[0] + "-" + e.r[1]}${e.u === "s" ? " s" : e.t === "carry" ? " m" : ""}${has.has(e.id) ? " · déjà dans la séance" : ""}</span></span><span class="chev">${I.add}</span></button>`).join("")
+  el.innerHTML = L.map(e => `<button class="li" data-act="pick-ex" data-k="${e.id}"><span class="ic" style="--k:var(--salle)">${I.salle}</span><span><b>${esc(e.n)}</b><span>${e.perso ? "À toi" : esc(CATALOG.GROUPS[e.g])} · ${e.s} × ${e.r[0] === e.r[1] ? e.r[0] : e.r[0] + "-" + e.r[1]}${e.u === "s" ? " s" : e.t === "carry" ? " m" : ""}${has.has(e.id) ? " · déjà dans la séance" : ""}</span></span><span class="chev">${I.add}</span></button>`).join("")
     + (p.q ? `<button class="li" data-act="pick-free"><span class="ic" style="--k:var(--ink3)">${I.pencil}</span><span><b>Créer « ${esc(p.q)} »</b><span>Exercice libre, avec les conseils de ${aiName()} si tu veux</span></span><span class="chev">${I.add}</span></button>` : "")
     || `<p class="small" style="padding:14px">Rien trouvé.</p>`;
   frTypo(el);
@@ -511,12 +514,13 @@ function combatSheet(x){
     ${field("cb-dur", "Durée habituelle", x?.dur || 90, `inputmode="numeric"`, "min")}
   </div>
   <button class="btn block" style="margin-top:14px" data-act="cb-save">${x ? "Enregistrer" : "Créer la séance"}</button>
-  ${x ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button>` : ""}`);
+  ${x ? `<button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button>` : ""}`);
   sheetState.cb = {id:x?.id || null, disc:x?.disc || "jjb", mode:x?.mode || "normal"};
 }
 
 /* ---------- Cardio ---------- */
 function cardioPhases(x){
+  if (x.proto === "perso" && typeof persoPhases === "function") return persoPhases(x);
   const hm = hrmax(), z = (a, b) => `${Math.round(hm * a)}-${Math.round(hm * b)} bpm`, mach = (x.machine || "Vélo").toLowerCase(), p = [];
   if (x.proto === "4x4") { p.push({l:"Échauffement", s:600, i:`${mach}, facile. Monte doucement le rythme sur les deux dernières minutes.`, k:"var(--cardio)"});
     for (let b = 1; b <= 4; b++) { p.push({l:`Bloc fort ${b} sur 4`, s:240, i:`${z(.85,.95)}. Tu peux dire 2-3 mots, pas une phrase. Même allure qu'au bloc 1.`, k:"var(--red)"}); if (b < 4) p.push({l:"Récupération active", s:180, i:"Continue à bouger, facile. Ne t'arrête pas.", k:"var(--green)"}); }
@@ -529,32 +533,33 @@ function cardioPhases(x){
 const phasesDur = p => Math.round(p.reduce((a, x) => a + x.s, 0) / 60);
 function renderCardio(x){
   const P_ = CATALOG.CARDIO[x.proto] || CATALOG.CARDIO.libre, d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, ph = cardioPhases(x);
-  const params = x.proto === "rounds" ? [["rounds","Rounds",x.rounds || 6,"",1],["work","Durée d'un round",x.work || 300,"s",15],["rest","Repos",x.rest || 60,"s",15]] : x.proto === "frac" ? [["reps","Efforts",x.reps || 10,"",1],["work","Effort",x.work || 30,"s",5],["rest","Récupération",x.rest || 30,"s",5]] : x.proto === "z2" || x.proto === "libre" ? [["dur","Durée totale",x.dur || 40,"min",5]] : [];
+  const perso = x.proto === "perso", km = perso ? persoKm(x) : 0;
+  const params = perso ? [] : x.proto === "rounds" ? [["rounds","Rounds",x.rounds || 6,"",1],["work","Durée d'un round",x.work || 300,"s",15],["rest","Repos",x.rest || 60,"s",15]] : x.proto === "frac" ? [["reps","Efforts",x.reps || 10,"",1],["work","Effort",x.work || 30,"s",5],["rest","Récupération",x.rest || 30,"s",5]] : x.proto === "z2" || x.proto === "libre" ? [["dur","Durée totale",x.dur || 40,"min",5]] : [];
   view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
   <header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(P_.n)}${x.machine ? " · " + esc(x.machine) : ""}</div><h1>${esc(x.name)}</h1></div></header>
   <p class="small" style="margin-top:-6px">${esc(P_.d)}</p>
   ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygCardio(x.id))}
-  ${ph.length ? `<div class="card" style="margin-top:12px"><div class="kv">${ph.filter((p, i, a) => a.findIndex(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")) === i).map(p => { const n = ph.filter(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")).length; return `<div><span>${esc(p.l.replace(/ \d+ sur \d+/, ""))}${n > 1 ? " × " + n : ""}</span><b>${mmss(p.s)}</b></div>`; }).join("")}<div><span>Total</span><b>${phasesDur(ph)} min</b></div></div>
+  ${ph.length ? `<div class="card" style="margin-top:12px"><div class="kv">${ph.filter((p, i, a) => a.findIndex(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")) === i).map(p => { const n = ph.filter(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")).length; return `<div><span>${esc(p.l.replace(/ \d+ sur \d+/, ""))}${n > 1 ? " × " + n : ""}</span><b>${mmss(p.s)}</b></div>`; }).join("")}<div><span>Total</span><b>${phasesDur(ph) ? (km ? "≈ " : "") + phasesDur(ph) + " min" : ""}${km ? (phasesDur(ph) ? " + " : "") + String(km).replace(".", ",") + " km" : ""}</b></div></div>${km ? `<p class="small" style="margin:8px 0 0">Les efforts en distance n'ont pas de minuteur : la séance guidée chronomètre, et tu touches « Suivant » une fois la distance faite.</p>` : ""}
     <button class="btn block" style="margin-top:12px" data-act="run" data-k="${x.id}">${I.play}Lancer la séance guidée</button></div>` : `<div class="card" style="margin-top:12px"><p style="margin:0">Fais ta séance, puis note-la ici.</p></div>`}
+  ${perso ? `<section class="sec"><h2>Tes blocs</h2>${persoBlocks(x)}</section>` : ""}
   <section class="sec"><h2>Réglages</h2><div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="field"><label>Méthode</label><div class="chips">${Object.entries(CATALOG.CARDIO).map(([k, c]) => `<button class="chip" data-act="cd-proto" data-v="${k}" aria-pressed="${x.proto === k}">${c.n}</button>`).join("")}</div></div>
-    <div class="field"><label>Matériel</label><div class="chips">${CATALOG.MACHINES.map(m => `<button class="chip" data-act="cd-mach" data-v="${m}" aria-pressed="${x.machine === m}">${m}</button>`).join("")}</div></div>
+    <div class="field"><label>Matériel</label><div class="chips">${CATALOG.MACHINES.filter(m => m !== "Autre").map(m => `<button class="chip" data-act="cd-mach" data-v="${m}" aria-pressed="${x.machine === m}">${m}</button>`).join("")}${x.machine && !CATALOG.MACHINES.includes(x.machine) ? `<button class="chip" data-act="cd-mach" data-v="Autre" aria-pressed="true">${esc(x.machine)}</button>` : ""}<button class="chip" data-act="cd-mach" data-v="Autre">${I.add}Autre</button></div></div>
     ${params.map(([f, l, v, u, st]) => `<div class="field"><label>${l}</label>${stepper(`data-act="cd-step" data-f="${f}"`, v, u, -st, st, l, "numeric", "sm")}</div>`).join("")}
   </div></section>
   <section class="sec"><h2>${pastDay() ? esc(dayLabel().charAt(0).toUpperCase() + dayLabel().slice(1)) : "Aujourd'hui"}</h2><div class="card">
-    <div class="field"><label>Intensité ressentie</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(d.rpe) === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div>
-    ${d.done ? `<p class="small">Séance notée.</p>` : `<button class="btn block sec" style="margin-top:12px" data-act="cd-done">${I.check}Séance faite</button>`}</div></section>
+    ${cardioLogCard(x, d)}</div></section>
   <div class="sec">${watchBlock(wday() + "_" + x.id, d.watch)}</div>
-  <section class="sec"><button class="btn block line" style="color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
+  <section class="sec">${field("cd-name", "Nom de la séance", x.name, `data-sf="name" maxlength="40"`)}<button class="btn block sec" style="margin-top:12px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
 }
 
 /* ---------- Mobilité ---------- */
-function stCard(x){ return `<div class="st"><h3 class="h3">${esc(x.n)}</h3><div class="dur">${esc(x.d)}</div><ol>${x.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol><div class="feel">${I.ok}<span><b>Tu dois sentir</b> ${esc(x.feel)}</span></div><div class="err">${I.warn}<span><b>Erreur fréquente :</b> ${esc(x.err)}</span></div></div>`; }
-function mobPhases(x){ return (x.items || []).map(stretchOf).filter(Boolean).flatMap(it => it.ph.map(([l, s]) => ({l, s, i:it.how.join(" ") + " Tu dois sentir " + it.feel, k:"var(--souple)"}))); }
+function stCard(x){ return `<div class="st"><h3 class="h3">${esc(x.n)}</h3><div class="dur">${esc(x.d)}</div><ol>${x.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol>${x.feel ? `<div class="feel">${I.ok}<span><b>Tu dois sentir</b> ${esc(x.feel)}</span></div>` : ""}${x.err ? `<div class="err">${I.warn}<span><b>Erreur fréquente :</b> ${esc(x.err)}</span></div>` : ""}</div>`; }
+function mobPhases(x){ return (x.items || []).map(stretchOf).filter(Boolean).flatMap(it => it.ph.map(([l, s]) => ({l, s, i:it.how.join(" ") + (it.feel ? " Tu dois sentir " + it.feel : ""), k:"var(--souple)"}))); }
 function renderMob(x){
   const items = (x.items || []).map(stretchOf).filter(Boolean), ph = mobPhases(x), d = getLog(wday(), x.id);
   view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
-  <header class="top" style="padding-top:2px"><div><div class="eyebrow">${items.length} étirements · ${phasesDur(ph)} min</div><h1>${esc(x.name)}</h1></div><button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></header>
+  <header class="top" style="padding-top:2px"><div><div class="eyebrow">${items.length} étirement${items.length > 1 ? "s" : ""} · ${phasesDur(ph)} min</div><h1>${esc(x.name)}</h1></div><button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></header>
   <div class="note"><b>La règle :</b> une tension qui tire, autour de 6 sur 10, jamais une douleur vive. Respire lentement par le ventre ; à chaque expiration, laisse-toi descendre un peu.</div>
   ${ph.length ? `<button class="btn block" style="margin-top:12px" data-act="run" data-k="${x.id}">${I.play}Routine guidée</button>` : ""}
   ${d?.done ? `<p class="small" style="text-align:center">Faite ${pastDay() ? "ce jour-là" : "aujourd'hui"}.</p>` : ""}
@@ -563,10 +568,13 @@ function renderMob(x){
 }
 function mobSheet(x){
   const has = new Set(x.items || []);
-  openSheet(`<h2>Étirements</h2><p class="small">Touche pour ajouter ou retirer. L'ordre suit le catalogue.</p>
+  const mine = P().mySt || [];
+  openSheet(`<h2>Étirements</h2><p class="small">Touche pour ajouter ou retirer. Les tiens viennent en premier.</p>
     ${field("mob-name", "Nom de la routine", x.name, `maxlength="40"`)}
-    <div class="list" style="margin-top:12px">${CATALOG.ST.map(s => `<button class="li" data-act="mob-tog" data-k="${s.id}"><span class="ic" style="--k:${has.has(s.id) ? "var(--souple)" : "var(--s3)"}">${has.has(s.id) ? I.check : I.add}</span><span><b>${esc(s.n)}</b><span>${esc(s.d)}</span></span><span></span></button>`).join("")}</div>
+    <button class="btn sm sec block" style="margin-top:12px" data-act="st-new">${I.add}Créer mon étirement</button>
+    <div class="list" style="margin-top:12px">${[...mine, ...CATALOG.ST].map(s => `<button class="li" data-act="mob-tog" data-k="${s.id}"><span class="ic" style="--k:${has.has(s.id) ? "var(--souple)" : "var(--s3)"}">${has.has(s.id) ? I.check : I.add}</span><span><b>${esc(s.n)}</b><span>${s.perso ? "À toi · " : ""}${esc(s.d)}</span></span><span></span></button>`).join("")}</div>
     <button class="btn block" style="margin-top:12px" data-act="mob-save">Enregistrer</button>
+    <button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la routine</button>
     <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la routine</button>`);
   sheetState.mob = {id:x.id, items:[...(x.items || [])]};
 }

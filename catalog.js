@@ -148,9 +148,10 @@ const CARDIO = {
  z2:{n:"Endurance zone 2", d:"Effort facile et long, à 60-70 % de ta FC max : tu peux parler en phrases. Construit le fond.", dur:40},
  rounds:{n:"Rounds de grappling", d:"Calqué sur tes rounds au tapis : 5 à 6 min intenses, 1 min de récupération. Assault bike, rameur, corde ou sac.", dur:40},
  frac:{n:"Fractionné court", d:"Efforts courts à fond et récupérations courtes. Puissance et récupération entre les explosions.", dur:25},
- libre:{n:"Cardio libre", d:"Course, vélo, natation, corde : tu notes la durée et la montre fait le reste.", dur:30}
+ libre:{n:"Cardio libre", d:"Course, vélo, natation, corde : tu notes la durée et la montre fait le reste.", dur:30},
+ perso:{n:"Sur mesure", d:"Tes propres blocs : échauffement, efforts en temps ou en distance, récupérations. La séance guidée les suit.", dur:30}
 };
-const MACHINES = ["Vélo","Assault bike","Rameur","Course","Corde à sauter","Natation","Autre"];
+const MACHINES = ["Vélo","Assault bike","Rameur","Course","Marche","Corde à sauter","SkiErg","Elliptique","Natation","Sac de frappe","Autre"];
 
 /* Gabarits de programme hors ligne, pensés pour le JJB et le grappling :
    explosif d'abord, chaîne postérieure, tirage, cou et grip. Chaque emplacement liste des choix par matériel. */
