@@ -486,6 +486,7 @@ function onClick(e){
   if (a === "tech-review") { sheetState.tech.review = v === "1"; setPressed(b); return; }
   if (a === "goal-target") { sheetState.goal.target = +v; setPressed(b); return; }
   if (a === "swap-perm") { sheetState.swap.perm = v === "1"; setPressed(b); return; }
+  if (a === "bg-priv") { const t = ($("#bg-code")?.value || "").trim(), c = bgPrivCode(t) || (/^[\w-]{6,64}$/.test(t) ? t : null); if (!c) { toast("Colle le lien (il contient « #fonds= ») ou le code."); return; } bgPrivUnlock(c); return; }
   if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "aucun" ? "Fond par défaut." : "Fond appliqué."); return; }
   if (a === "bg-img") { $("#bgIn")?.click(); return; }
   if (a === "bg-motion") { const p = bgPrefs(); bgSave({...p, motion:v}); setPressed(b); if (v === "parallaxe") bgTilt().then(ok => { if (!ok) toast("Parallaxe indisponible : autorise les mouvements du téléphone."); }); return; }
