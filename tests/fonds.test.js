@@ -42,5 +42,30 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   console.log('raf/s', fps);
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.click('[data-act="bg-set"][data-v="aucun"]'); await p.waitForTimeout(200);
   console.log('off:', await p.evaluate(() => !document.querySelector('#aura .bgc') && !document.body.classList.contains('bg-on')));
+  /* 2.113 : fonds privés chiffrés. Sans code, rien n'apparaît ; un mauvais code ne débloque rien ; le bon code les ajoute. */
+  const enc = await p.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 60; c.height = 120; const x = c.getContext('2d'); x.fillStyle = '#123'; x.fillRect(0, 0, 60, 120); x.fillStyle = '#9ab'; x.fillRect(10, 60, 40, 40);
+    const jpg = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg'))).arrayBuffer());
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode('codetest42'), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt']);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, jpg)); const all = new Uint8Array(28 + ct.length); all.set(salt); all.set(iv, 16); all.set(ct, 28);
+    return Array.from(all); });
+  await ctx.route('**/fonds/p/*.bin', r => r.fulfill({status:200, contentType:'application/octet-stream', body:Buffer.from(enc)}));
+  const priv0 = await p.evaluate(() => Object.values(BGS).filter(v => v.priv).length + ' ' + !!document.querySelector('[data-v="torii"]'));
+  if (priv0 !== '0 false') errs.push('fonds privés visibles sans code : ' + priv0);
+  const bad = await p.evaluate(() => bgPrivUnlock('mauvaiscode').then(n => n + ' ' + !!localStorage.getItem(BGPK)));
+  if (bad !== '0 false') errs.push('mauvais code : ' + bad);
+  await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]');
+  const good = await p.evaluate(() => bgPrivUnlock('codetest42'));
+  if (good !== 3) errs.push('bon code : ' + good);
+  await p.waitForTimeout(300); await p.click('[data-act="bg-set"][data-v="torii"]'); await p.waitForTimeout(800);
+  const pm = await p.evaluate(() => [BGX.el?.src.slice(0, 5), BGX.el?.naturalWidth, document.querySelectorAll('.bgt canvas[data-thumb]').length].join());
+  if (pm !== 'blob:,60,5') errs.push('fond privé monté : ' + pm);
+  await p.screenshot({path:OUT + '3-prive.png', fullPage:true});
+  /* au rechargement, le code gardé redébloque les fonds et remonte le fond privé choisi */
+  await p.reload(); await p.waitForTimeout(2500);
+  const again = await p.evaluate(() => [bgPrefs().id, BGX.el?.src.slice(0, 5)].join());
+  if (again !== 'torii,blob:') errs.push('après rechargement : ' + again);
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

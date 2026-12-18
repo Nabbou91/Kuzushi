@@ -208,6 +208,45 @@ const BGS = {
   moine:{n:"Moine qui médite, nuit au lac", by:"Animation · Pixabay", img:"fonds/moine.jpg", vid:"fonds/moine.mp4", tone:"dark", top:"#01040b"},
   pagode:{n:"Rue et pagode sous la lune", by:"Illustration · Pixabay", img:"fonds/pagode.jpg", tone:"dark", top:"#061723"},
 };
+/* ---------- Fonds privés (2.113) ----------
+   Trois illustrations sans licence libre, gardées chiffrées dans fonds/p/<n>.bin : sel (16 octets) | iv (12) | AES-GCM
+   du jpg, avec une clé tirée du code d'accès (PBKDF2-SHA256, 150 000 tours). Sans le code, l'app ne les montre pas
+   et les fichiers sont illisibles. Le code arrive par un lien #fonds=<code> (ou collé dans Profil › Claude pour les
+   fiches › Coller le lien) et reste sur ce téléphone (kuzushi.fondcle). Une fois déchiffrées, elles rejoignent BGS. */
+const BGP = {
+  torii:{f:"fonds/p/1.bin", n:"Torii dans l'eau, ville au loin", top:"#13213c"},
+  silhouettes:{f:"fonds/p/2.bin", n:"Deux silhouettes devant la ville", top:"#012a41"},
+  neige:{f:"fonds/p/3.bin", n:"Village sous la neige", top:"#080b16"},
+};
+const BGPK = "kuzushi.fondcle";
+async function bgPrivOpen(code, f){
+  const buf = new Uint8Array(await (await fetch(f)).arrayBuffer()), salt = buf.slice(0, 16), iv = buf.slice(16, 28);
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:150000, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  return URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:"AES-GCM", iv}, key, buf.slice(28))], {type:"image/jpeg"}));
+}
+/* Déchiffre les fonds privés avec le code gardé ; un mauvais code est oublié. Rend le nombre de fonds ajoutés. */
+async function bgPrivLoad(code){
+  code = code || localStorage.getItem(BGPK); if (!code || !window.crypto?.subtle) return 0;
+  let n = 0;
+  for (const [id, s] of Object.entries(BGP)) {
+    if (BGS[id]) { n++; continue; }
+    try { BGS[id] = {n:s.n, by:"Fond privé", img:await bgPrivOpen(code, s.f), tone:"dark", top:s.top, priv:1}; n++; }
+    catch { if (!n) return 0; }
+  }
+  try { localStorage.setItem(BGPK, code); } catch {}
+  if (BGS[JSON.parse(localStorage.getItem(BGK) || "{}").id]?.priv && !BGX.el) bgMount();
+  if (typeof state !== "undefined" && state.sub === "fond") render();
+  return n;
+}
+const bgPrivCode = txt => (/#fonds=([\w-]{6,64})/.exec(String(txt || "")) || [])[1] || null;
+async function bgPrivUnlock(code){
+  const n = await bgPrivLoad(code);
+  toast(n ? "Fonds privés débloqués : Profil › Fond d'écran." : "Ce code ne débloque aucun fond.");
+  return n;
+}
+function bgPrivHash(){ const c = bgPrivCode(location.hash); if (!c) return; history.replaceState(null, "", location.pathname + location.search); setTimeout(() => bgPrivUnlock(c), 400); }
+addEventListener("load", () => { bgPrivHash(); bgPrivLoad(); }); addEventListener("hashchange", bgPrivHash);
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
 /* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à l'Ensō par défaut */

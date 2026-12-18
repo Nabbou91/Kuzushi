@@ -416,7 +416,8 @@ function clUse(c){
   toast(`Fiches branchées : ${qui}. Ajoute une vidéo dans École › Ajouter.`, null, null, 7000);
 }
 function clLinkUse(){
-  const c = clParse($("#cl-link")?.value || ""); if (!c) return toast("Ce n'est pas un lien d'invitation pour les fiches (il contient « #cle= »).");
+  const txt = $("#cl-link")?.value || "", fc = typeof bgPrivCode === "function" && bgPrivCode(txt); if (fc) return void bgPrivUnlock(fc);
+  const c = clParse(txt); if (!c) return toast("Ce n'est pas un lien d'invitation pour les fiches (il contient « #cle= »).");
   clUse(c);
 }
 function clHash(){
