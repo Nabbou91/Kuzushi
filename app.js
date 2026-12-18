@@ -375,112 +375,74 @@ function importJson(file){
   fr.readAsText(file);
 }
 
-/* ============================== SUR TON PC AUSSI (2.122) ==============================
-   Une copie de tes données (cours, progression, Mon jeu, séances ; pas les vidéos) dans ton dépôt GitHub privé des fiches,
-   fichier sync/tako.json.gz, avec sync/etat.json {at, id, dev} pour savoir sans tout télécharger qui a écrit en dernier.
-   Chaque appareil envoie de lui-même ce qui a changé (toutes les 30 s, et quand on quitte l'app) ; si l'autre appareil a écrit
-   depuis, il n'écrase rien et propose « Reprendre ». Reprendre garde les séances et les cours qui n'existent qu'ici.
-   L'état (localStorage « kuzushi.sync ») reste hors de DB et hors des sauvegardes, comme la clé. */
-const SYNC_K = "kuzushi.sync", SYNC_F = "sync/tako.json.gz", SYNC_E = "sync/etat.json";
-const syncSt = () => { try { return JSON.parse(localStorage.getItem(SYNC_K) || "null"); } catch { return null; } };
-const syncSet = o => { try { localStorage.setItem(SYNC_K, JSON.stringify(o)); } catch {} };
-const syncDev = () => /iPhone|iPad|Android|Mobile/.test(navigator.userAgent) ? "téléphone" : "PC";
-const syncOk = () => typeof clCfg === "function" && !!clCfg().token && !clCfg().ami;
-function syncHash(str){ let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ":" + str.length; }
-const syncCur = () => syncHash(JSON.stringify({...DB, meta:{...DB.meta, lastBackup:0, lastFull:0}}));
-const SY = {busy:false, asked:0};
-async function syncGz(txt){ if (typeof CompressionStream !== "function") return new Blob([txt]);
+/* ============================== SAUVEGARDES SUR GITHUB (2.122.1) ==============================
+   Simple et à la main : « Sauvegarder sur GitHub » écrit tes données (cours, progression, Mon jeu, séances ; pas les vidéos)
+   dans ton dépôt privé des fiches, sauvegardes/<date>_<appareil>.json.gz ; sur n'importe quel appareil branché avec la clé,
+   « Récupérer » liste ces sauvegardes et en restaure une (comme un fichier de sauvegarde). On garde les 20 dernières.
+   Le lien « #cle=… s:1 » branche un autre appareil et ouvre aussitôt la liste. */
+const BK_DIR = "sauvegardes", BK_MAX = 20;
+const bkDev = () => /iPad/.test(navigator.userAgent) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "PC";
+const bkOk = () => typeof clCfg === "function" && !!clCfg().token && !clCfg().ami;
+const BK = {list:null, busy:false, err:""};
+async function bkGz(txt){ if (typeof CompressionStream !== "function") return new Blob([txt]);
   return new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"))).blob(); }
-async function syncUnGz(blob){ const b = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+async function bkUnGz(blob){ const b = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   if (b[0] !== 0x1f || b[1] !== 0x8b) return blob.text();
   return new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
-async function syncB64(blob){ const u = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
-async function syncPut(path, b64, msg){ const old = await ghApi(`contents/${path}`, {ok404:true}).catch(e => { if (e.code === "ghkey") throw e; return null; });
-  return ghApi(`contents/${path}`, {method:"PUT", to:120000, body:JSON.stringify({message:msg, content:b64, ...(old?.sha ? {sha:old.sha} : {})})}); }
-const syncEtat = async () => { const t = await ghApi(`contents/${SYNC_E}`, {raw:true, ok404:true}); try { return t ? JSON.parse(t) : null; } catch { return null; } };
-/* L'autre appareil a-t-il écrit depuis notre dernier échange ? */
-const syncNewer = (e, st) => !!e && e.id !== st.id && (e.at || 0) > (st.at || 0);
-async function syncSend({force = false, quiet = false} = {}){
-  let st = syncSt(); if (!st?.on || !syncOk() || SY.busy) return false;
-  SY.busy = true;
-  try { const e = await syncEtat();
-    if (!force && syncNewer(e, st)) { syncOffer(e); return false; }
-    const at = Date.now(), h = syncCur(), dev = syncDev();
-    await syncPut(SYNC_F, await syncB64(await syncGz(JSON.stringify({app:"tako", v:1, at, dev, db:DB}))), `Tako : copie du ${dev}`);
-    await syncPut(SYNC_E, b64eStd(JSON.stringify({at, id:st.id, dev, ver:VERSION})), `Tako : copie du ${dev}`);
-    st = {...syncSt(), at, h, sent:at, err:""}; syncSet(st);
-    if (!quiet) { toast("Copie envoyée : ouvre Tako sur ton autre appareil."); if (state.sub === "pc") render(); }
-    return true;
-  } catch (er) { syncSet({...syncSt(), err:er.message || "Envoi impossible."}); if (!quiet) toast(er.message || "Envoi impossible."); return false; }
-  finally { SY.busy = false; } }
-const b64eStd = str => { const u = new TextEncoder().encode(str); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
-function syncOffer(e){ if (Date.now() - SY.asked < 60000 || document.getElementById("scrim")) return; SY.asked = Date.now();
-  toast(`Ce que tu as fait sur ton ${e.dev === syncDev() ? "autre appareil" : e.dev} est prêt.`, "Reprendre", () => syncGet(), 15000); }
-let syncPending = null;
-async function syncGet(){
-  if (!syncOk()) return toast("Branche d'abord la clé GitHub : Profil › Claude pour les fiches.");
-  toast("Lecture de la copie…", null, null, 60000);
-  try { const blob = await ghApi(`contents/${SYNC_F}`, {raw:true, blob:true, ok404:true, to:120000});
-    if (!blob) { $("#toast")?.remove(); return openSheet(`<h2>Pas encore de copie</h2><p class="small">Sur ton téléphone : <b>Profil</b> › <b>Sur ton PC</b> › <b>Envoyer maintenant</b>. Puis reviens ici.</p>`); }
-    const o = JSON.parse(await syncUnGz(blob)); if (o?.app !== "tako" || !o.db?.prof) throw new Error("Cette copie n'est pas lisible.");
-    $("#toast")?.remove(); syncPending = o;
-    const nc = (o.db.prof.courses || []).length, quand = new Date(o.at).toLocaleString("fr-FR", {weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
-    const ici = DB.meta.onboarded ? `<p class="small">Ce qui est ici est remplacé par la copie, sauf les séances notées et les cours qui n'existent qu'ici : eux sont gardés.</p>` : "";
-    openSheet(`<h2>Reprendre la copie du ${esc(o.dev || "téléphone")} ?</h2><p class="small">Envoyée ${esc(quand)} : ${nc} cours, ta progression, Mon jeu et ${Object.keys(o.db.logs || {}).length} séances notées.</p>${ici}
-      <p class="small">Les vidéos ne voyagent pas : celles en ligne (YouTube, Bilibili) se lisent ici, une vidéo gardée sur le téléphone se choisit une fois sur ce ${syncDev() === "PC" ? "PC" : "téléphone"}.</p>
-      <button class="btn block" data-act="sync-take">Reprendre</button>`);
-  } catch (er) { toast(er.message || "La copie n'a pas pu être lue."); } }
-function syncTake(){
-  const o = syncPending; if (!o) return; syncPending = null;
-  try { localStorage.setItem("kuzushi.avantsync", JSON.stringify(DB)); } catch {}
-  const r = JSON.parse(JSON.stringify(o.db)), mine = DB.meta.onboarded ? DB : null; let extra = 0;
-  if (mine) { /* les séances : la plus récente l'emporte ; ce qui n'est qu'ici reste (et repartira vers l'autre appareil) */
-    for (const [k, l] of Object.entries(mine.logs || {})) { const t = r.logs?.[k]; if (!t || (l.savedAt || 0) > (t.savedAt || 0)) { (r.logs ||= {})[k] = l; extra++; } }
-    const ids = new Set((r.prof.courses || []).map(c => c.id)), more = (mine.prof.courses || []).filter(c => !ids.has(c.id)); extra += more.length;
-    r.prof.courses = [...(r.prof.courses || []), ...more]; }
-  DB = upgrade(normalize(r)); DB.meta = {...DB.meta, onboarded:true}; flush();
-  syncSet({...(syncSt() || {}), on:1, id:syncSt()?.id || uid("dev"), at:o.at, h:extra ? "" : syncCur(), got:Date.now(), err:""});
-  closeSheet(); state.onb = null; state.draft = {}; if (typeof vSync === "function") vSync();
-  state.tab = "ecole"; state.sub = null; render(); toast(`Copie reprise : tu es à jour avec ton ${o.dev || "téléphone"}.`); }
-function syncOn(){ syncSet({...(syncSt() || {}), on:1, id:syncSt()?.id || uid("dev")}); }
-/* Le lien qui branche le PC : le dépôt et la clé (comme l'invitation), plus s:1 qui propose aussitôt de reprendre la copie */
-const syncLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, s:1}))}` : ""; };
-async function syncLinkCopy(){ const url = syncLink(); if (!url) return;
-  try { await navigator.clipboard.writeText(url); toast("Lien copié. Envoie-le-toi (mail, WhatsApp…) et ouvre-le sur ton PC. Garde-le pour toi : il contient ta clé GitHub.", null, null, 8000); }
-  catch { openSheet(`<h2>Lien pour ton PC</h2><p class="small">Copie-le et ouvre-le sur ton PC. Garde-le pour toi : il contient ta clé GitHub.</p><textarea readonly style="width:100%;min-height:110px">${esc(url)}</textarea>`); } }
-/* Envoi de lui-même : ce qui a changé part toutes les 30 s et quand on quitte ; à l'ouverture, on regarde si l'autre a écrit */
-async function syncTick(){ const st = syncSt(); if (!st?.on || !syncOk() || document.hidden && !syncTick.leaving) return;
-  if (syncCur() !== st.h) await syncSend({quiet:true}); }
-async function syncLook(){ const st = syncSt(); if (!st?.on || !syncOk()) return; try { const e = await syncEtat(); if (syncNewer(e, st)) syncOffer(e); } catch {} }
-setInterval(() => { syncTick(); }, 30000);
-document.addEventListener("visibilitychange", () => { if (document.hidden) { syncTick.leaving = 1; syncTick().finally(() => { syncTick.leaving = 0; }); } else setTimeout(syncLook, 1500); });
-addEventListener("load", () => setTimeout(syncLook, 2500));
+async function bkB64(blob){ const u = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
+const bkName = (d = new Date()) => { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}_${bkDev()}.json.gz`; };
+function bkInfo(f){ const m = /^(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)(?:-(\d\d))?_(.+?)\.json(?:\.gz)?$/.exec(f.name); if (!m) return null;
+  return {name:f.name, sha:f.sha, size:f.size, dev:m[7], at:new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime()}; }
+async function bkList(){ const r = await ghApi(`contents/${BK_DIR}`, {ok404:true});
+  return (Array.isArray(r) ? r : []).map(bkInfo).filter(Boolean).sort((a, b) => b.at - a.at); }
+async function bkSave(){
+  if (!bkOk() || BK.busy) return; BK.busy = true; BK.err = ""; toast("Sauvegarde sur GitHub…", null, null, 120000); if (state.sub === "pc") render();
+  try { const name = bkName(), body = JSON.stringify({app:"kuzushi", at:new Date().toISOString(), dev:bkDev(), ver:VERSION, ...DB});
+    await ghApi(`contents/${BK_DIR}/${name}`, {method:"PUT", to:180000, body:JSON.stringify({message:`Tako : sauvegarde du ${bkDev()}`, content:await bkB64(await bkGz(body))})});
+    DB.meta.lastGh = Date.now(); persist();
+    let L = await bkList().catch(() => null);
+    if (L && L.length > BK_MAX) for (const f of L.slice(BK_MAX)) await ghApi(`contents/${BK_DIR}/${f.name}`, {method:"DELETE", body:JSON.stringify({message:"Tako : ancienne sauvegarde retirée", sha:f.sha})}).catch(() => {});
+    BK.list = L ? L.slice(0, BK_MAX) : null;
+    toast("Sauvegardé sur GitHub : récupère-le sur n'importe quel appareil.");
+  } catch (e) { BK.err = e.message || "La sauvegarde n'a pas pu partir."; toast(BK.err); }
+  finally { BK.busy = false; if (state.sub === "pc") render(); } }
+async function bkLoad(){ if (!bkOk()) return; BK.err = "";
+  try { BK.list = await bkList(); } catch (e) { BK.err = e.message || "Liste impossible."; BK.list = []; }
+  if (state.sub === "pc" && state.tab === "profil") render(); if ($("#bk-sheet")) $("#bk-sheet").innerHTML = bkRows(); }
+const bkWhen = t => new Date(t).toLocaleString("fr-FR", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"});
+const bkRows = () => BK.err ? `<p class="small" style="color:var(--red)">${esc(BK.err)}</p>` : !BK.list ? `<p class="small">Chargement…</p>`
+  : !BK.list.length ? `<p class="small">Aucune sauvegarde sur GitHub pour l'instant.</p>`
+  : `<div class="list">${BK.list.map(f => `<button class="li" data-act="bk-get" data-v="${esc(f.name)}"><span class="ic" style="--k:${f.dev === "PC" ? "var(--salle)" : "var(--tapis)"}">${I.save}</span><span><b>${esc(bkWhen(f.at))}</b><span>${esc(f.dev)} · ${Math.max(1, Math.round(f.size / 1024))} Ko</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
+async function bkGet(name){
+  toast("Lecture de la sauvegarde…", null, null, 120000);
+  try { const blob = await ghApi(`contents/${BK_DIR}/${encodeURIComponent(name)}`, {raw:true, blob:true, to:180000});
+    const o = JSON.parse(await bkUnGz(blob)); if (!o || !o.logs || !o.prof) throw new Error("Cette sauvegarde n'est pas lisible.");
+    $("#toast")?.remove(); pendingImport = o; pendingFull = null;
+    openSheet(`<h2>Récupérer cette sauvegarde ?</h2><p class="small">Faite ${esc(bkWhen(Date.parse(o.at) || Date.now()))} sur ${esc(o.dev || "un appareil")} : ${(o.prof.courses || []).length} cours, ta progression, Mon jeu et ${Object.keys(o.logs).length} séances notées.</p>
+      <p class="small">Ce qui est sur cet appareil est remplacé. Les vidéos ne voyagent pas : celles en ligne se lisent ici, une vidéo gardée sur un téléphone se choisit une fois ici.</p>
+      <button class="btn block" data-act="import-go">Récupérer</button>`);
+  } catch (e) { toast(e.message || "La sauvegarde n'a pas pu être lue."); } }
+function bkSheet(){ BK.list = null; openSheet(`<h2>Tes sauvegardes sur GitHub</h2><p class="small">Choisis celle à récupérer sur cet appareil.</p><div id="bk-sheet">${bkRows()}</div>`); bkLoad(); }
+/* Le lien qui branche un autre appareil : le dépôt et la clé (comme l'invitation), plus s:1 qui ouvre la liste des sauvegardes */
+const bkLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, s:1}))}` : ""; };
+async function bkLinkCopy(){ const url = bkLink(); if (!url) return;
+  try { await navigator.clipboard.writeText(url); toast("Lien copié. Envoie-le-toi (mail, WhatsApp…) et ouvre-le sur l'autre appareil. Il contient ta clé GitHub : garde-le pour toi.", null, null, 8000); }
+  catch { openSheet(`<h2>Lien pour un autre appareil</h2><p class="small">Copie-le et ouvre-le sur l'autre appareil. Il contient ta clé GitHub : garde-le pour toi.</p><textarea readonly style="width:100%;min-height:110px">${esc(url)}</textarea>`); } }
+function bkUse(c){ const {sync, ...k} = c; clSet(k); if (typeof clState !== "undefined") { clState.msg = ""; clState.list = null; } setTimeout(bkSheet, 400); }
 function renderPc(){
-  const st = syncSt() || {}, ok = syncOk(), dev = syncDev(), when = t => t ? new Date(t).toLocaleString("fr-FR", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}) : "jamais";
-  view().innerHTML = backTo("profil", "Profil") + H("Sur ton PC", "Révise aussi depuis ton ordinateur : tes cours, ta progression et Mon jeu suivent d'un appareil à l'autre. La copie passe par ton dépôt GitHub privé des fiches.") + `
-    ${!ok ? `<div class="card"><p style="margin:0">Il faut d'abord la clé GitHub de tes fiches, celle de <b>Profil › Claude pour les fiches</b>${clCfg().ami ? " (la clé d'un ami ne sert pas pour ça)" : ""}.</p>
+  const ok = bkOk();
+  if (ok && !BK.list && !BK.err) setTimeout(bkLoad, 0);
+  view().innerHTML = backTo("profil", "Profil") + H("Sauvegardes GitHub", "Sauvegarde tes données dans ton dépôt GitHub privé des fiches, et récupère-les sur n'importe quel appareil : un autre téléphone, ton PC.") + (!ok
+    ? `<div class="card"><p style="margin:0">Il faut d'abord la clé GitHub de tes fiches : <b>Profil › Claude pour les fiches</b>${clCfg().ami ? " (la clé d'un ami ne sert pas pour ça)" : ""}. Ou ouvre ici le lien envoyé depuis ton téléphone.</p>
       <button class="btn block" style="margin-top:12px" data-act="go" data-tab="profil" data-sub="fiches-claude">Claude pour les fiches</button></div>`
-    : !st.on ? `<div class="card"><p style="margin:0">Une fois branché, ce ${dev} envoie ce qui change, et l'autre appareil te propose de le reprendre à l'ouverture.</p>
-      <button class="btn block" style="margin-top:12px" data-act="sync-on">Brancher ce ${dev}</button>
-      <button class="btn block sec" style="margin-top:10px" data-act="sync-get">Reprendre la copie du ${dev === "PC" ? "téléphone" : "PC"}</button></div>`
-    : `<div class="card"><div class="kv"><div><span>Dernier envoi d'ici</span><b>${when(st.sent)}</b></div><div><span>Dernière copie reprise</span><b>${when(st.got)}</b></div></div>
-      ${st.err ? `<p class="small" style="color:var(--red)">${esc(st.err)}</p>` : ""}
-      <button class="btn block" style="margin-top:12px" data-act="sync-send">Envoyer maintenant</button>
-      <button class="btn block sec" style="margin-top:10px" data-act="sync-get">Reprendre la copie du ${dev === "PC" ? "téléphone" : "PC"}</button>
-      <button class="btn block sec" style="margin-top:10px" data-act="sync-off">Débrancher ce ${dev}</button></div>`}
-    ${ok ? `<section class="sec"><h2>Ouvrir Tako sur ton PC</h2><div class="card"><ol class="steps"><li>Copie le lien ci-dessous et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur ton PC dans <b>Chrome</b> ou <b>Edge</b> : Tako se branche et propose de reprendre ta copie.</li><li>Pour l'avoir comme une app : l'icône <b>Installer</b> au bout de la barre d'adresse.</li></ol>
-      <button class="btn block" style="margin-top:12px" data-act="sync-link">Copier le lien pour le PC</button>
-      <p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></section>` : ""}
-    <section class="sec"><h2>Au clavier</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+    : `<div class="card"><p style="margin:0">Cours, progression, Mon jeu, séances et profil. Pas les vidéos.</p>
+      <div class="kv" style="margin-top:10px"><div><span>Dernière sauvegarde d'ici</span><b>${DB.meta.lastGh ? esc(bkWhen(DB.meta.lastGh)) : "jamais"}</b></div></div>
+      <button class="btn block" style="margin-top:12px" data-act="bk-save"${BK.busy ? " disabled" : ""}>${I.upload}${BK.busy ? "Sauvegarde…" : "Sauvegarder sur GitHub"}</button></div>
+    <section class="sec"><h2>Récupérer une sauvegarde</h2><div class="card">${bkRows()}<button class="btn block sec" style="margin-top:12px" data-act="bk-load">Actualiser la liste</button></div></section>
+    <section class="sec"><h2>Sur un autre appareil</h2><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
+      <button class="btn block" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></section>`)
+    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
 }
-function syncAct(a){
-  if (a === "sync-on") { syncOn(); syncSend({force:true}); render(); return true; }
-  if (a === "sync-off") { syncSet({...(syncSt() || {}), on:0}); render(); return true; }
-  if (a === "sync-send") { syncOn(); syncSend({force:true}); return true; }
-  if (a === "sync-get") { syncGet(); return true; }
-  if (a === "sync-take") { syncTake(); return true; }
-  if (a === "sync-link") { syncLinkCopy(); return true; }
-  return false; }
 /* Raccourcis clavier (PC) : cartes, fiche, retour */
 document.addEventListener("keydown", ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target?.tagName) || ev.target?.isContentEditable) return;
@@ -871,7 +833,10 @@ function onClick(e){
     case "export-full": exportFull(); break;
     case "bak-later": DB.meta.bakLater = Date.now() + 7 * 864e5; persist(); render(); toast("Je te le redemande dans une semaine."); break;
     case "import": $("#importIn")?.click(); break;
-    case "sync-on": case "sync-off": case "sync-send": case "sync-get": case "sync-take": case "sync-link": syncAct(a); break;
+    case "bk-save": bkSave(); break;
+    case "bk-load": BK.list = null; render(); bkLoad(); break;
+    case "bk-get": bkGet(v); break;
+    case "bk-link": bkLinkCopy(); break;
     case "import-go": if (pendingImport) { const m = pendingImport.meta || {}, full = pendingFull; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; pendingFull = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; if (typeof vSync === "function") vSync(); render(); if (full) { toast("Restauration des fichiers…", null, null, 60000); restoreFiles(full); } else toast("Sauvegarde restaurée."); } break;
     case "day-pick": state.dayPick = !state.dayPick; render(); break;
     case "day-set": state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.quick = undefined; state.qd = null; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;

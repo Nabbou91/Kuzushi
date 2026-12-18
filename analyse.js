@@ -409,7 +409,7 @@ const CL_RE = /#cle=([\w-]{20,})/;
 const clLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, a:1}))}` : ""; };
 function clParse(txt){
   const m = CL_RE.exec(String(txt || "")); if (!m) return null;
-  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|ghp_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t, ...(o.a ? {ami:true} : {}), ...(o.s ? {sync:true} : {})} : null; } catch { return null; }
+  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|gh[pousr]_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t, ...(o.a ? {ami:true} : {}), ...(o.s ? {sync:true} : {})} : null; } catch { return null; }
 }
 async function clInvite(){
   const url = clLink(); if (!url) return;
@@ -427,14 +427,14 @@ function clUse(c){
 function clLinkUse(){
   const txt = $("#cl-link")?.value || "", fc = typeof bgPrivCode === "function" && bgPrivCode(txt); if (fc) return void bgPrivUnlock(fc);
   const c = clParse(txt); if (!c) return toast("Ce n'est pas un lien d'invitation pour les fiches (il contient « #cle= »).");
-  if (c.sync) { const {sync, ...k} = c; clSet(k); syncOn(); return void syncGet(); }
+  if (c.sync) return void bkUse(c);
   clUse(c);
 }
 function clHash(){
   const c = clParse(location.hash); if (!c) return;
   const url = location.href; history.replaceState(null, "", location.pathname + location.search);
-  /* 2.122 : le lien « Sur ton PC » branche la clé et propose aussitôt de reprendre la copie du téléphone */
-  if (c.sync) { const {sync, ...k} = c; clSet(k); clState.msg = ""; clState.list = null; setTimeout(() => { syncOn(); syncGet(); }, 500); return; }
+  /* 2.122.1 : le lien « Sauvegardes GitHub » branche la clé et ouvre la liste des sauvegardes */
+  if (c.sync) return void bkUse(c);
   setTimeout(() => { clUse(c);
     if (typeof standalone === "function" && !standalone()) openSheet(`<h2>Fiches branchées</h2><p class="small">C'est fait ici, dans Safari. Si tu utilises Tako depuis l'écran d'accueil, c'est une autre app (ses données sont à part) :</p>
       <ol class="small racc"><li>Copie le lien ci-dessous.</li><li>Dans l'app : <b>Profil</b> › <b>Claude pour les fiches</b> › <b>Coller le lien</b>.</li></ol>
@@ -444,7 +444,7 @@ addEventListener("load", clHash);
 async function clCfgSave(){
   const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Le dépôt s'écrit compte/nom, par exemple Nabbou91/kuzushi-fiches.");
-  if (!/^(github_pat_|ghp_)\w{20,}$/.test(token)) return toast("Cette clé ne ressemble pas à une clé GitHub : elle commence par github_pat_.");
+  if (!/^(github_pat_|gh[pousr]_)\w{20,}$/.test(token)) return toast("Cette clé ne ressemble pas à une clé GitHub : elle commence par github_pat_.");
   clSet({repo, token, ...(clCfg().ami ? {ami:true} : {})}); clState.msg = "Vérification…"; render();
   try { const R = await ghApi(""), kit = await ghApi("contents/CLAUDE.md", {ok404:true}), wf = await ghApi("contents/.github/workflows/fiches.yml", {ok404:true});
     clState.msg = !R?.private ? "Attention : ce dépôt est public. Rends-le privé (Settings › General › Danger Zone) : les transcriptions de cours ne doivent pas être publiques."

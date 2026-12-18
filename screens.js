@@ -684,7 +684,7 @@ const MENU = [
   ["rappels","Rappels","Bilan du matin, collation, cours, repas",I.bell,"var(--salle)"],
   ["guide","Guide pour les amis","Comment utiliser Tako, pas à pas",I.rules,"var(--tapis)"],
   ["donnees","Sauvegarde","Exporter ou restaurer tes données",I.save,"var(--souple)"],
-  ["pc","Sur ton PC","Réviser aussi depuis ton ordinateur",I.share,"var(--salle)"],
+  ["pc","Sauvegardes GitHub","Retrouve tes données sur n'importe quel appareil",I.upload,"var(--salle)"],
   ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
 ];
 const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, d, ic, col]) => `<button class="li" data-act="go" data-tab="profil" data-sub="${k}"><span class="ic" style="--k:${col}">${ic}</span><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("");
@@ -875,14 +875,16 @@ function renderProfil(){
         <p style="margin:0">Tout, y compris les vidéos de tes cours, les images des fiches et les sources des analyses. À faire avant de changer de téléphone ou de passer de l'app web à l'app iPhone.</p>
         <div class="kv" style="margin-top:10px"><div><span>Vidéos et fichiers</span><b id="fullsz">…</b></div><div><span>Dernière sauvegarde complète</span><b>${DB.meta.lastFull ? fmtDate(ds(new Date(DB.meta.lastFull)), {day:"numeric", month:"long", year:"numeric"}) : "jamais"}</b></div></div>
         <button class="btn block sec" style="margin-top:12px" data-act="export-full">${I.share}Sauvegarde complète</button>
-        <p class="small">Fichier « .tako », lourd s'il y a des vidéos : garde-le dans iCloud Drive ou sur un ordinateur.</p></div></section>`;
+        <p class="small">Fichier « .tako », lourd s'il y a des vidéos : garde-le dans iCloud Drive ou sur un ordinateur.</p></div></section>
+      <section class="sec"><h2>Sur GitHub</h2><div class="card"><p style="margin:0">Sauvegarde tes données dans ton dépôt privé et récupère-les sur n'importe quel appareil, ton PC compris.</p>
+        <button class="btn block sec" style="margin-top:12px" data-act="go" data-tab="profil" data-sub="pc">${I.upload}Sauvegardes GitHub</button></div></section>`;
     fullSize().then(r => { const el = $("#fullsz"); if (el) el.textContent = r.size ? `${r.n} vidéo${r.n > 1 ? "s" : ""} · ${mb(r.size)}` : "aucun"; }).catch(() => {});
     try { navigator.storage?.persisted?.().then(v => { const el = $("#persist"); if (el) el.textContent = v ? "oui" : "non (normal sur iPhone)"; }); } catch {}
   }
   else if (s === "pc") renderPc();
   else if (s === "guide") renderGuide();
   else if (s === "installer") {
-    view().innerHTML = B + H("Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Tako est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Tako depuis l'icône : plein écran, et ça marche hors ligne.</li><li>Sur PC, dans <b>Chrome</b> ou <b>Edge</b> : l'icône <b>Installer</b> au bout de la barre d'adresse. Pour retrouver tes cours : Profil › Sur ton PC.</li></ol>`}</div>
+    view().innerHTML = B + H("Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Tako est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Tako depuis l'icône : plein écran, et ça marche hors ligne.</li><li>Sur PC, dans <b>Chrome</b> ou <b>Edge</b> : l'icône <b>Installer</b> au bout de la barre d'adresse. Pour retrouver tes cours : Profil › Sauvegardes GitHub.</li></ol>`}</div>
       <p class="small">Les mises à jour arrivent toutes seules : quand une nouvelle version est prête, un message te propose de recharger.</p>
       <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Tako ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0">${NATIVE ? "App iPhone (AltStore)" : "Version web (Safari ou écran d'accueil)"}</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
   }
