@@ -18,7 +18,7 @@ Lance `node plan.js <id>` : il montre le plan tel que Tako le dessine (chaque po
 4. **Une fiche est une action.** Une fiche qui enseigne les bases d'une position (posture, distance, prises de base) reçoit `"type":"base"`. Une fiche qui n'est qu'une explication (« Pourquoi… ») est fondue dans l'action concernée (`idee`, `pourquoi`, `instr`).
 5. **Pas de doublon.** Une même technique enseignée deux fois devient une seule fiche ; la variante va dans une ligne `etape` ou `react`.
 6. **La position de départ** (`pos`) est un nom exact de la liste fermée de `CLAUDE.md`, et c'est bien là que la fiche commence dans le cours.
-7. **Le titre** dit l'action en quelques mots, jamais une phrase de situation.
+7. **Le titre** dit l'action en quelques mots, jamais une phrase de situation ni une explication : c'est le nom d'une case du plan. « Pourquoi le mettre sur le dos » devient « Mettre l'adversaire sur le dos » ; « Trois raisons de faire sit out » devient « Jouer depuis le sit out ».
 8. **Le plan se suit comme un flowchart.** Pars de la première position du cours et suis chaque `vers` : chaque position atteinte a ses options, et chaque position du cours est atteinte (sinon, la fiche qui y mène dans le cours reçoit le bon `vers`, ou la position reçoit « Départ : … » cité). Une variante rangée en `react` (« ça marche aussi de l'autre côté ») passe en `etape` ou `instr`.
 
 9. **Rien de hors sujet.** Une ligne qui ne sert pas à refaire la technique (anecdote, publicité, abonnement, compétition racontée, blague, présentation de l'instructeur) est retirée. Une fiche entière hors sujet est retirée.

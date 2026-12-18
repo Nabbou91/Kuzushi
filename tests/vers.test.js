@@ -74,6 +74,21 @@ const TR = [["L1", 10, "he is in open guard, look at his legs"], ["L3", 40, "we 
   try { await p.screenshot({path:OUT + '-plan.png', fullPage:true, timeout:15000}); } catch {}
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) errs.push('OVERFLOW plan');
 
+  // 5. 2.119 : « Une étape » s'ouvre au départ, avec toutes les étapes à choisir ; « Tout le plan » montre positions et options
+  await p.evaluate(() => { P().cxMode = 'sit'; crfClose(); crfOpen('vers-c'); }); await p.waitForTimeout(400);
+  const st = await p.evaluate(() => ({cur:document.querySelector('.cx-steps .chip[aria-pressed="true"]')?.textContent.trim(), all:[...document.querySelectorAll('.cx-steps .chip')].map(c => c.textContent.trim())}));
+  if (!/^Départ\s+Garde ouverte adverse$/.test(st.cur || '') || st.all.length !== 3) fail('choix des étapes : ' + JSON.stringify(st));
+  await p.click('.cx-steps .chip[data-v="Side control"]'); await p.waitForTimeout(300);
+  const sc = await p.evaluate(() => document.querySelector('.ox-c')?.innerText || '');
+  if (!/Side control/.test(sc) || !/s'arrête ici/.test(sc)) fail('une position d\'arrivée s\'ouvre (et ne renvoie pas au départ) : ' + sc);
+  await p.evaluate(() => { P().cxMode = 'all'; render(); }); await p.waitForTimeout(400);
+  const big = await p.evaluate(() => [...document.querySelectorAll('#jt .jt-w')].map(w => w.dataset.id));
+  if (big.filter(x => x.startsWith('o:')).length !== 4 || big.filter(x => x.startsWith('p:')).length !== 3) fail('Tout le plan : positions et options : ' + JSON.stringify(big));
+  if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) errs.push('OVERFLOW tout le plan');
+  // 6. Un titre d'explication s'affiche comme l'action
+  const tt = await p.evaluate(() => [crfTitle("Pourquoi mettre l'adversaire sur le dos"), crfTitle("Objectif : garder la tête basse"), crfTitle("Knee cut")]);
+  if (JSON.stringify(tt) !== JSON.stringify(["Mettre l'adversaire sur le dos", "Garder la tête basse", "Knee cut"])) fail('crfTitle : ' + JSON.stringify(tt));
+
   await b.close();
   if (errs.length) { console.log(errs.join('\n')); process.exitCode = 1; } else console.log('OK vers (' + CS + ')');
 })();

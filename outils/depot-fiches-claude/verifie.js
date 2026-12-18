@@ -139,6 +139,8 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     const nom = `Fiche ${i + 1} « ${f.n || "?"} »`, n = String(f.n || "").trim();
     if (f.type != null && f.type !== "base") P.push(`${nom} : "type" vaut seulement "base" (les bases d'une position), ou ne se met pas.`);
     if (/^(?:tu|quand|lorsque|lorsqu)\b/i.test(n) || n.length > 60) P.push(`${nom} : le titre doit dire l'action en quelques mots (pas « Tu… », « Quand… », 60 caractères au plus) ; la situation va dans "pos".`);
+    /* 2.119 : un titre est le nom d'une case du plan : il dit ce que l'on fait, jamais une explication */
+    if (/^(?:pourquoi|comment|objectif|principe|but\b|[àa] retenir|(?:les|\d+|deux|trois|quatre|cinq|six) raisons|la raison|l'int[ée]r[êe]t|l'importance|le concept|la th[ée]orie|introduction|conclusion|r[ée]sum[ée])/i.test(n)) P.push(`${nom} : le titre est une explication (« ${n.slice(0, 40)} »). C'est le nom d'une case du plan : écris ce que l'on fait (« Mettre l'adversaire sur le dos », « Jouer depuis le sit out »), et mets l'explication dans "idee" ou "pourquoi".`);
     const pos = plat(String(((f.l || []).find(x => x.r === "pos") || {}).texte || "").split(/[,;(:]/)[0]), k = plat(n);
     if (!k) return;
     if (seen.has(k)) P.push(`${nom} : même titre que la fiche ${seen.get(k) + 1}. Une technique, une fiche : fusionne-les (la variante va dans une ligne "etape" ou "react").`);

@@ -2104,3 +2104,11 @@ body.bg-focus #aura video.bgc.on{opacity:.45}
 .lk-c[aria-pressed="true"],.lk-i[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
 .lk-prev .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--k);color:var(--on);flex:none}
 .lk-prev .ic svg{width:22px;height:22px}
+
+/* 2.119 : le choix de l'étape dans « Une étape », et la fin d'une option dans « Tout le plan » */
+.cx-steps{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cx-steps::-webkit-scrollbar{display:none}
+.cx-steps .chip{flex:none;white-space:nowrap}
+.cx-steps .chip i{font-style:normal;font-weight:800;opacity:.7;margin-right:2px}
+.cx-steps .chip[aria-pressed="true"]{background:var(--ink);color:var(--solid);border-color:var(--ink)}
+.jt-c .cx-fin{color:var(--ink3);font-weight:600}
