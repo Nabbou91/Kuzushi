@@ -269,7 +269,7 @@ function gLien(){
   if (!clOn()) return say("Branche d'abord Claude (Profil › Claude pour les fiches), ou ouvre le lien d'invitation d'un ami.", true);
   const u = $("#g-url")?.value || "", yt = ytIdOf(u);
   if (!yt) return say("Ce n'est pas un lien de vidéo YouTube (youtube.com/watch?v=… ou youtu.be/…).", true);
-  const wh = ytWhisper(yt); if (wh) return say(`Ce cours est déjà dans ton École, écouté par Whisper : « ${wh.n} ».`, true);
+  const wh = ytWhisper(yt); if (wh) return say(`Ce cours est déjà dans ton Dojo, écouté par Whisper : « ${wh.n} ».`, true);
   const old = VIDEOS.find(v => v.yt === yt && v.by === "lien");
   const e = gAdd({lien:1, yt, fid:old?.id || "yt-" + yt, name:"", at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true);
 }
@@ -413,7 +413,7 @@ function clUse(c){
   const qui = c.ami ? "Whisper écoutera tes cours, et ton IA écrira les fiches" : "Whisper et Claude feront tes cours";
   if (!DB.meta.onboarded) return toast(`Fiches branchées : ${qui}.`);
   go("profil", "fiches-claude"); setTimeout(() => { clCfgSave(); }, 50);
-  toast(`Fiches branchées : ${qui}. Ajoute une vidéo dans École › Ajouter.`, null, null, 7000);
+  toast(`Fiches branchées : ${qui}. Ajoute une vidéo dans Dojo › Ajouter.`, null, null, 7000);
 }
 function clLinkUse(){
   const txt = $("#cl-link")?.value || "", fc = typeof bgPrivCode === "function" && bgPrivCode(txt); if (fc) return void bgPrivUnlock(fc);
@@ -481,7 +481,7 @@ function gTick(){
 }
 setInterval(gTick, 1000);
 function renderAnalyse(){
-  const J = gJob(), B = backTo("ecole", "École");
+  const J = gJob(), B = backTo("ecole", "Dojo");
   if (!J) { view().innerHTML = B + H("Aucune analyse en cours", "Ajoute un cours : choisis la vidéo sur ton téléphone.") + `<button class="btn block" style="margin-top:8px" data-act="c-add">${I.add}Ajouter un cours</button>`; return; }
   if (!gState.busy && !gState.err && !gState.wait) setTimeout(gRun, 0);
   const S = gSteps(J), sig = JSON.stringify([S, !!gState.err, !!gState.wait]), ic = {done:I.check, err:I.close || "×", run:'<i class="ga-spin"></i>', todo:'<i class="ga-dot"></i>'};
@@ -911,7 +911,7 @@ function ytSheet(){
   const upd = () => { const u = $("#yt-url")?.value || "", id = ytIdOf(u), ok = $("#yt-ok"), t = $("#gm-prompt"), b = $("#yt-copy");
     if (id) gYt = {...(gYt?.yt === id ? gYt : {parts:{}, total:0}), yt:id, url:`https://www.youtube.com/watch?v=${id}`};
     const wh = id && ytWhisper(id);
-    if (ok) ok.textContent = wh ? `Ce cours existe déjà, fait avec l'écoute Whisper (« ${wh.n} ») : il est plus fiable, Gemini ne le remplacera pas.` : id ? (vidOf("yt-" + id) ? "Lien reconnu. Ce cours est déjà dans ton École (fait par Gemini) : ses fiches seront remplacées." : "Lien reconnu.") : u.trim() ? "Ce n'est pas un lien de vidéo YouTube." : "";
+    if (ok) ok.textContent = wh ? `Ce cours existe déjà, fait avec l'écoute Whisper (« ${wh.n} ») : il est plus fiable, Gemini ne le remplacera pas.` : id ? (vidOf("yt-" + id) ? "Lien reconnu. Ce cours est déjà dans ton Dojo (fait par Gemini) : ses fiches seront remplacées." : "Lien reconnu.") : u.trim() ? "Ce n'est pas un lien de vidéo YouTube." : "";
     if (wh) { if (t) t.value = ""; if (b) b.disabled = true; gYt = null; return; }
     if (t) t.value = id ? ytPrompt(gYt.url, ($("#yt-titre")?.value || "").trim()) : "";
     if (b) b.disabled = !id; };

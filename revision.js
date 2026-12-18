@@ -85,7 +85,7 @@ async function revBegin(){
   if (state.tab === "ecole" && state.sub === "revision") render();
 }
 function renderRevision(){
-  const W = revScopeWanted(), Z = state.qz, B = backTo("ecole", "École");
+  const W = revScopeWanted(), Z = state.qz, B = backTo("ecole", "Dojo");
   const cur = Z?.rev && Z.day === today() && (Z.scope || "tout") === W.scope && (Z.id || null) === W.id;
   if (!cur) { view().innerHTML = B + H(W.scope === "cours" ? "Révision de ce cours" : "Révision du jour", "Je prépare tes exercices…"); if (!revBegin.busy) { revBegin.busy = true; revBegin().finally(() => { revBegin.busy = false; }); } return; }
   if (Z.rev && !Z.items.length && Z.scope === "cours") {

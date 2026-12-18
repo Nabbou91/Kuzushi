@@ -69,7 +69,7 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   // ce lien est maintenant écouté par Whisper : le redonner est refusé
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(300);
   await p.fill('#g-url', 'https://www.youtube.com/watch?v=AbCdEfGhIjK'); await p.click('[data-act="g-lien"]'); await p.waitForTimeout(200);
-  if (!/déjà dans ton École, écouté par Whisper/.test(await p.textContent('#g-fst')) || await p.evaluate(() => !!gJob())) fail('lien déjà écouté');
+  if (!/déjà dans ton Dojo, écouté par Whisper/.test(await p.textContent('#g-fst')) || await p.evaluate(() => !!gJob())) fail('lien déjà écouté');
   if (M.gem) fail('Gemini appelé');
   console.log(errs.length ? errs.join('\n') : 'lien-pc OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

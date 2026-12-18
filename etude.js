@@ -558,15 +558,12 @@ function fkHist(x){
   if (!L.length) return "";
   return `<details class="fs fk-hist" id="fk-hist"><summary>Historique · ${L.length}</summary><ul>${L.slice(0, 20).map(([d, t]) => `<li><span>${esc(fmtDate(d, {day:"numeric", month:"short"}))}</span>${esc(t)}</li>`).join("")}</ul></details>`;
 }
-/* Dans l'École : les favoris de tous les cours, et les fiches étudiées récemment */
+/* Dans l'École : les favoris de tous les cours (2.114 : « À retravailler » et « Étudiées récemment » retirés, trop de place) */
 function vkQuick(){
   if (typeof vSync === "function") vSync();
-  const A = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));
-  const fav = A.filter(z => vk(z.k).fav), tr = A.filter(z => vkStatus(z.k) === "retravailler"), rec = A.filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1).slice(0, 5);
+  const fav = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)}))).filter(z => vk(z.k).fav);
   const row = ({v, c, i, k}) => { const st = vkStatus(k); return `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${esc(v.n)} · ${VST[st][0]}</span></span><span class="chev">${I.chev}</span></button>`; };
-  return (tr.length ? `<section class="sec"><h2>À retravailler</h2><div class="list">${tr.map(row).join("")}</div></section>` : "")
-    + (fav.length ? `<section class="sec"><h2>Favoris</h2><div class="list">${fav.map(row).join("")}</div></section>` : "")
-    + (rec.length ? `<section class="sec"><h2>Étudiées récemment</h2><div class="list">${rec.map(row).join("")}</div></section>` : "");
+  return fav.length ? `<section class="sec"><h2>Favoris</h2><div class="list">${fav.map(row).join("")}</div></section>` : "";
 }
 
 /* Le rapport brut d'un cours (ce que dit l'instructeur, ce que montrent les images), gardé sur ce téléphone */

@@ -161,7 +161,7 @@ function courseOpen(txt){
 function renderImport(){
   const S_ = state.cimp; if (!S_) { state.sub = null; return renderVideos(); }
   const c = S_.c, nk = S_.keep.filter(Boolean).length, exists = VIDEOS.some(v => v.id === c.id);
-  view().innerHTML = backTo("ecole", "École") + H("Valider le cours", `${esc(c.n)} · ${esc(c.a)} · ${c.ch.length} fiches proposées. Rien n'est enregistré avant « Publier ».`) + `
+  view().innerHTML = backTo("ecole", "Dojo") + H("Valider le cours", `${esc(c.n)} · ${esc(c.a)} · ${c.ch.length} fiches proposées. Rien n'est enregistré avant « Publier ».`) + `
     ${exists ? `<div class="note">Un cours du même nom existe déjà : publier le remplace. Tes statuts, notes et révisions restent, fiche par fiche, tant que le nom de la fiche ne change pas.</div>` : ""}
     <div class="card"><div class="field"><label for="c-n">Titre</label><input class="input" id="c-n" value="${esc(c.n)}" maxlength="120"></div></div>
     <div class="vch">${c.ch.map((f, i) => `<article class="card ci${S_.keep[i] ? "" : " off"}"><div class="ci-h"><span class="vc-n">${i + 1}</span><span><b>${esc(f.n)}</b><small>${esc(f.pos || "")} · ${mmss(f.t)}</small></span>

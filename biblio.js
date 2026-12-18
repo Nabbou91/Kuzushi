@@ -115,11 +115,11 @@ function bibHash(){
   setTimeout(() => { go("ecole", "biblio"); bibLoad(true);
     if (app) return toast("Bienvenue dans la bibliothèque : prends les cours que tu veux.");
     openSheet(`<h2>Bienvenue dans la bibliothèque</h2><p class="small">Tu peux prendre des cours ici, dans Safari. Pour les avoir dans l'app Tako :</p>
-      <ol class="small racc"><li>Si ce n'est pas fait : bouton Partager de Safari › <b>Sur l'écran d'accueil</b>.</li><li>Copie le lien d'invitation ci-dessous.</li><li>Dans l'app : École › Bibliothèque › <b>Coller le lien d'invitation</b>.</li></ol>
+      <ol class="small racc"><li>Si ce n'est pas fait : bouton Partager de Safari › <b>Sur l'écran d'accueil</b>.</li><li>Copie le lien d'invitation ci-dessous.</li><li>Dans l'app : Dojo › Bibliothèque › <b>Coller le lien d'invitation</b>.</li></ol>
       <button class="btn block" data-act="bib-copy" data-k="${esc(url)}">Copier le lien d'invitation</button>`); }, 300);
 }
 async function bibInvite(){
-  const url = bibLink(), text = "Rejoins ma bibliothèque de cours dans Tako : ouvre ce lien sur ton iPhone. Si tu as déjà Tako sur l'écran d'accueil, copie le lien et colle-le dans l'app (École › Bibliothèque).";
+  const url = bibLink(), text = "Rejoins ma bibliothèque de cours dans Tako : ouvre ce lien sur ton iPhone. Si tu as déjà Tako sur l'écran d'accueil, copie le lien et colle-le dans l'app (Dojo › Bibliothèque).";
   try { if (navigator.share) { await navigator.share({title:"Bibliothèque Tako", text, url}); return; } } catch (e) { if (e?.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(url); toast("Lien copié : envoie-le à tes amis."); } catch { toast("Copie impossible : " + url, null, null, 12000); }
 }
@@ -249,7 +249,7 @@ async function bibRotate(){
 /* ---------- Écran ---------- */
 function renderBiblio(){
   const c = bibCfg(), can = typeof clOn === "function" && clOn(), B = bibState.busy;
-  const head = backTo("ecole", "École") + H("Bibliothèque", "Les cours de tous ceux qui utilisent Tako : prends ceux que tu veux, avec leurs fiches et leurs images. Tes notes et tes révisions restent à toi.");
+  const head = backTo("ecole", "Dojo") + H("Bibliothèque", "Les cours de tous ceux qui utilisent Tako : prends ceux que tu veux, avec leurs fiches et leurs images. Tes notes et tes révisions restent à toi.");
   if (!bibOn()) {
     view().innerHTML = head + `<div class="card"><p class="small" style="margin:0 0 8px">Tu as quitté la bibliothèque sur ce téléphone.</p>
         <button class="btn block" data-act="bib-back">Revenir dans la bibliothèque</button></div>`;

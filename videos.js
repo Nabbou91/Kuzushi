@@ -38,7 +38,7 @@ function renderVideos(){
   const A = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)}))), last = A.filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1)[0];
   const thumb = v => { const src = vThumb(v); return (src ? "" : vCover(v)) + I.play + (src ? `<img src="${src}" alt="" onerror="this.remove()">` : ""); };
   const prog = v => { const ks = v.ch.map((c, i) => fkey(v, i)), seen = ks.filter(k => vkStatus(k) !== "apprendre").length, m = ks.filter(k => vkStatus(k) === "maitrise").length; return {seen, m, n:ks.length}; };
-  view().innerHTML = `<header class="top"><div><div class="eyebrow">Instructionnels</div><h1>École</h1></div><button class="ibtn" data-act="ec-search" aria-label="Rechercher dans tes fiches et tes notes">${I.search}</button></header>
+  view().innerHTML = `<header class="top"><div><div class="eyebrow">Instructionnels</div><h1>Dojo</h1></div><button class="ibtn" data-act="ec-search" aria-label="Rechercher dans tes fiches et tes notes">${I.search}</button></header>
     <section class="sec ec-bib" style="margin-top:0"><div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="biblio"><span class="ic" style="--k:var(--tapis)">${I.share}</span><span><b>Bibliothèque</b><span>${bibOn() ? "Les cours partagés par tes amis : prends ceux que tu veux" : "Rejoins ou crée une bibliothèque de cours entre amis"}</span></span><span class="chev">${I.chev}</span></button></div></section>
     ${typeof revCard === "function" ? revCard() : ""}
     ${typeof gJob === "function" && gJob() ? `<button class="card ga-mini" data-act="go" data-tab="ecole" data-sub="analyse"><span class="eyebrow">${gJob().published ? "Vérification en cours" : "Analyse en cours"}</span><b>${esc(gJob().draft?.n || "Nouveau cours")}</b><small>${gJob().published ? "Les fiches sont déjà là. Touche pour suivre" : "Touche pour suivre"}${gQueue().length ? ` · ${gQueue().length} autre${gQueue().length > 1 ? "s" : ""} en attente` : ""}</small></button>` : ""}
@@ -75,7 +75,7 @@ function renderVideo(id){
   const T = VT(), keys = v.ch.map((c, i) => fkey(v, i)), favs = keys.filter(k => vk(k).fav).length, f = state.vf === "fav" && favs ? "fav" : state.vf === "tr" ? "tr" : "";
   const L = v.ch.map((c, i) => ({c, i, k:keys[i]})).filter(z => !f || (f === "fav" ? vk(z.k).fav : vkStatus(z.k) === "retravailler"));
   const n = st => keys.filter(k => vkStatus(k) === st).length;
-  view().innerHTML = backTo("ecole", "École") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min${v.disc ? " · " + esc(v.disc) : ""}</div><h1>${esc(v.n)}</h1></div></header>
+  view().innerHTML = backTo("ecole", "Dojo") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${esc(v.a)} · ${Math.round(v.dur / 60)} min${v.disc ? " · " + esc(v.disc) : ""}</div><h1>${esc(v.n)}</h1></div></header>
     ${(() => { const cap = vThumb(v); /* 2.108 : l'image du cours une seule fois, en haut, au lieu de la répéter sur chaque fiche */
       return cap ? `<div class="vc-cover"><img src="${cap}" alt="" onerror="this.parentNode.remove()"><p>${esc(v.d)}</p></div>` : `<p class="small" style="margin-top:-6px">${esc(v.d)}</p>`; })()}
     ${typeof renderCarte === "function" && v.ch.length > 1 ? `<button class="btn block sec cr-go" data-act="go" data-tab="ecole" data-sub="carte:${esc(v.id)}">${I.tjeu}Carte du cours : tout relié</button>` : ""}

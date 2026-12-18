@@ -47,6 +47,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.114.0 — Onglets renommés, Dojo allégé.** Les onglets s'appellent Le jour, Séances, Mon jeu, Dojo et Forme. Le Dojo (l'ancienne École) ne montre plus « À retravailler » ni « Étudiées récemment » : il ne garde que les favoris en haut.
 - **2.113.1 — Débloquer les fonds privés depuis Fond d'écran.** Un champ dans Profil › Fond d'écran accepte le lien ou le code ; « Coller le lien » de Claude pour les fiches est caché quand une clé est déjà branchée.
 - **2.113.0 — Fonds privés.** Trois illustrations de plus (torii dans l'eau, deux silhouettes devant la ville, village sous la neige), gardées chiffrées dans l'app : elles n'apparaissent dans Profil › Fond d'écran qu'avec le lien de déblocage, et restent illisibles sans lui.
 - **2.112.0 — Deux fonds aux couleurs de l'app.** Les fonds de 2.111 (lanterne, fenêtre sous la lune) sont remplacés par deux illustrations choisies parce qu'elles se fondent dans l'app : un moine qui médite face à un lac de montagne la nuit (animé : l'eau ondule, la lanterne vacille) et une rue japonaise avec sa pagode sous la lune (fixe). Leur bleu nuit et leur sarcelle sont ceux des pages, le haut reste sombre pour les titres et le sujet est en bas, sous les cartes. Si tu avais un ancien fond, l'app passe sur le moine.
