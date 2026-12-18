@@ -344,7 +344,7 @@ async function clImport(jid){
     const n = k => a.course.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
     const c = {...a.course, id, by:"claude", jid, raw:!!tr.length, lang:(a.course.lang || "vidéo") + (d?.transcription === "whisper" ? ", écoute Whisper" : ", analyse Gemini"),
       rel:{tr:[tr.length, tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:"claude", ...(d?.transcription === "whisper" ? {ecoute:"whisper"} : {}), ...(a.holes?.length ? {holes:a.holes} : {})},
-      ...(yt ? {src:"youtube", yt, url:`https://www.youtube.com/watch?v=${yt}`} : {src:"file"}), ...(side ? {n:`${a.course.n} (nouvelle analyse)`.slice(0, 120), side:base.id} : {}),
+      ...(yt ? {src:"youtube", yt, url:`https://www.youtube.com/watch?v=${yt}`} : base && !side && base.src && base.src !== "file" ? {src:base.src, ...Object.fromEntries(["bv", "yt", "url", "p"].filter(k => base[k] != null).map(k => [k, base[k]]))} : {src:"file"}), /* 2.119.2 : un cours remplacé garde sa vidéo en ligne (Bilibili…) */ ...(side ? {n:`${a.course.n} (nouvelle analyse)`.slice(0, 120), side:base.id} : {}),
       ...(base && !side ? {was:[...new Set([...(base.was || []), base.jid])].filter(x => x && x !== jid), ...(base.added ? {added:base.added} : {})} : {})};
     if (side && !yt) { (P().valias ||= {})[id] = base.id; persist(); }
     if (tr.length) await VDB.put(id, {rap:{lignes:tr.map(({id, ens, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
