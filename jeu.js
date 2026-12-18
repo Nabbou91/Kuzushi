@@ -1236,36 +1236,35 @@ function cxSitView(v, ch){
 /* La grande pieuvre d'un cours (2.119) : tout le plan d'un coup. Le départ au centre ; chaque position porte ses options,
    et chaque option porte la position où elle mène (ou sa fin, « ✓ soumission »). Une position déjà dessinée est rejointe
    par une tentacule fine : plusieurs chemins, un même résultat. Les réactions sont dans « Une étape ». */
+/* 2.120 : « Tout le plan » se lit sans zoom. Chaque position, dans l'ordre des étapes, avec toutes ses options ;
+   chaque option dit où elle mène (bouton vers l'étape) ou « ✓ » quand elle finit le travail ; chaque position dit par où l'on y arrive.
+   (Avant : une pieuvre en étoile, illisible au téléphone dès 20 cases.) */
 function cxBigView(v, ch){
-  const D = cxData(v, ch), fl = D.fl, at = cxHere(v, D), F = state.cxFold ||= new Set();
-  const PK = b => "p:" + b, OK = i => "o:" + i, alts = fl.steps.filter(x => x.alt).map(x => x.g.base);
-  const curK = at.t === "p" ? PK(at.v) : OK(at.v);
-  const kidsAll = {}, placed = new Set([PK(fl.root)]), q = [fl.root], conv = [];
-  const reach = (from, d) => { const k = PK(d); if (placed.has(k)) { conv.push([from, k]); return; } placed.add(k); (kidsAll[from] ||= []).push(k); q.push(d); };
-  const visit = () => { while (q.length) { const b = q.shift(), pk = PK(b); kidsAll[pk] ||= [];
-    D.opts(b).forEach(i => { const ok = OK(i); if (placed.has(ok)) return; placed.add(ok); kidsAll[pk].push(ok); kidsAll[ok] = []; D.dests(i).forEach(d => reach(ok, d)); });
-    for (const [d, L] of D.outs(b)) if (!L.length) reach(pk, d); } };
-  visit(); alts.forEach(a => { if (!placed.has(PK(a))) { placed.add(PK(a)); (kidsAll[PK(fl.root)] ||= []).push(PK(a)); q.push(a); visit(); } });
-  const under = id => (kidsAll[id] || []).reduce((n, x) => n + 1 + under(x), 0);
-  const kids = id => F.has(id) ? [] : kidsAll[id] || [];
-  const L = oxLayout(PK(fl.root), kids), pos = L.pos;
-  /* la première fois, le plan entier tient au mieux dans le cadre (sans descendre sous le zoom lisible) */
-  if (state.cxFitFor !== v.id) { state.cxFitFor = v.id; state.jxZoom = Math.round(Math.min(JZ0, Math.max(.4, Math.min(358 / L.W, 600 / L.Hh))) * 100) / 100; }
-  const isAlt = id => id.startsWith("p:") && alts.includes(id.slice(2)) && L.node[id].p === PK(fl.root);
-  const lines = L.ids.filter(id => L.node[id].p).map(id => { const n = L.node[id], alt = isAlt(id), w = alt ? "dep" : id.startsWith("o:") ? "moi" : "pos", sw = Math.max(2.2, 7 - n.d * 1.2);
-    return `<path d="${oxTent(L, id)}" class="jt-l ${w}" style="stroke-width:${sw}"${alt ? "" : ` marker-end="url(#jt-a-${w})"`}/>`; }).join("")
-    + conv.filter(([a, b]) => pos[a] && pos[b]).map(([a, b]) => `<path d="${oxConv(L, a, b)}" class="jt-l conv pos"/>`).join("");
-  const nin = {}; conv.forEach(([, b]) => nin[b] = (nin[b] || 1) + 1);
-  const cards = L.ids.map((id, n) => { const nk = (kidsAll[id] || []).length, hid = F.has(id), box = (inner, k) => `<div class="jt-w${id === curK ? " at" : ""}" data-id="${esc(id)}" style="left:${pos[id].x}px;top:${pos[id].y}px;width:${JW}px;height:${JH}px;--i:${Math.min(L.node[id].d * 4 + n % 4, 30)}">${inner}
-      ${nk ? `<button class="jt-f" data-act="cx-fold" data-k="${esc(id)}" aria-label="${hid ? "Déplier" : "Replier"}">${hid ? `+${under(id)} ▸` : "▾"}</button>` : ""}</div>`;
-    if (id.startsWith("o:")) { const i = +id.slice(2), fin = crfFin(v.ch[i]), ds = D.dests(i);
-      return box(`<button class="jo-r jt-c x moi" style="--k:var(--tapis)" data-act="cx-at" data-k="o" data-v="${i}"><i class="jt-p moi">Option</i>${D.cond(i) ? `<small>${esc(D.cond(i))}</small>` : ""}<b>${esc(jCap(D.lab(i)))}</b>${!ds.length && fin ? `<small class="cx-fin">✓ ${esc(fin)}</small>` : ""}</button>`); }
-    const b = id.slice(2), st = fl.steps.find(x => x.g.base === b), o = D.opts(b);
-    return box(`<button class="jo-r jt-c sit root" style="--k:var(--ink)" data-act="cx-at" data-k="p" data-v="${esc(b)}"><i class="jt-p r">${st?.alt ? "Autre départ" : b === fl.root ? "Départ" : "Étape " + D.num(b)}</i><b>${esc(b)}</b><small>${o.length ? pl(o.length, "option") : "arrivée"}</small>${nin[id] > 1 ? `<i class="jt-n cx-conv">${nin[id]} chemins y mènent</i>` : ""}</button>`); }).join("");
-  const full = !!state.jxFull;
-  return `<div class="jt-tb">${full ? `<b class="jt-ti">${esc(v.n)}</b>` : ""}<button class="btn sm sec" data-act="jx-zoom" data-v="0">Recentrer</button><button class="btn sm sec" data-act="crf-full">${full ? "Fermer" : "Plein écran"}</button></div>
-    <div class="jt ox-big${full ? " full" : ""}" id="jt"><div class="jt-in" style="width:${L.W}px;height:${L.Hh}px;zoom:${state.jxZoom || JZ0}"><svg width="${L.W}" height="${L.Hh}" aria-hidden="true">${oxDefs()}${lines}</svg>${cards}</div></div>
-    <p class="small jt-hint">Tout le plan : le départ au centre, chaque position avec ses options, et chaque option vers la position où elle mène (✓ quand elle finit le travail). Les tentacules fines rejoignent une position où l'on arrive aussi par ailleurs. Touche une case pour la voir en détail.</p>`;
+  const D = cxData(v, ch), fl = D.fl, at = cxHere(v, D);
+  const stOf = b => fl.steps.find(x => x.g.base === b);
+  const ord = b => { const st = stOf(b); return b === fl.root ? -1 : st?.alt ? 1e4 : +D.num(b) || 1e3; };
+  const tag = b => { const st = stOf(b); return st?.alt ? "Autre départ" : b === fl.root ? "Départ" : D.num(b) ? "Étape " + D.num(b) : "Arrivée"; };
+  const bases = fl.steps.map(x => x.g.base).filter(b => fl.stageMap.has(b)).sort((a, b) => ord(a) - ord(b));
+  const idx = new Map(bases.map((b, n) => [b, n]));
+  const curB = at.t === "p" ? at.v : fl.B[at.v];
+  const go = b => `<button class="cb-to" data-act="cx-go" data-v="${idx.get(b)}">→ <i>${esc(D.num(b) || (b === fl.root ? "Départ" : "·"))}</i> ${esc(b)}</button>`;
+  const notes = b => (fl.stageMap.get(b)?.items || []).filter(i => crfIsNote(v.ch[i]));
+  /* une réaction de l'adversaire qui l'emmène dans une autre position du plan (« S'il s'inverse » → Adversaire inversé) */
+  const rxTo = i => D.rxs(i).map(z => ({z, b:z.j >= 0 ? fl.B[z.j] : null})).filter(x => x.b && x.b !== fl.B[i] && idx.has(x.b));
+  const rxIn = {}; bases.forEach(b => D.opts(b).forEach(i => rxTo(i).forEach(x => { (rxIn[x.b] ||= new Set()).add(b); })));
+  const block = b => { const o = D.opts(b), ins = [...new Set(D.ins(b).map(i => fl.B[i]).filter(x => x && x !== b))], nb = notes(b);
+    const rows = o.map(i => { const ds = D.dests(i), fin = crfFin(v.ch[i]);
+      return `<div class="cb-o" data-id="o:${i}"><button class="cb-k" data-act="cx-at" data-k="o" data-v="${i}">${D.cond(i) ? `<small>${esc(jCap(D.cond(i)))}</small>` : ""}<b>${esc(jCap(D.lab(i)))}</b></button>
+        <div class="cb-d">${ds.length ? ds.map(go).join("") : fin ? `<span class="cb-fin">✓ ${esc(fin)}</span>` : `<span class="cb-nd">pas de suite dans le cours</span>`}</div>
+        ${rxTo(i).map(x => `<div class="cb-rx"><span>S'il ${esc(String(x.z.lui || x.z.note || "").replace(/^s['’]il\s+/i, ""))}</span>${go(x.b)}</div>`).join("")}</div>`; }).join("");
+    return `<section class="cb${b === curB ? " at" : ""}${stOf(b)?.alt ? " alt" : ""}" id="cb-${idx.get(b)}" data-id="p:${esc(b)}">
+      <button class="cb-h" data-act="cx-at" data-k="p" data-v="${esc(b)}"><i class="cb-n">${esc(tag(b))}</i><b>${esc(b)}</b>
+        <small>${b === fl.root ? "Le cours commence ici" : [ins.length ? "Tu y arrives depuis : " + esc(cxList(ins)) : "", rxIn[b]?.size ? "Il t'y emmène par sa réaction, depuis : " + esc(cxList([...rxIn[b]])) : ""].filter(Boolean).join("<br>") || (stOf(b)?.alt ? "Le cours y commence aussi" : "")}</small></button>
+      ${nb.length ? `<p class="cb-b">Les bases : ${nb.map(i => esc(crfTitle(v.ch[i].n))).join(" · ")}</p>` : ""}
+      ${o.length ? `<div class="cb-os">${rows}</div>` : `<p class="cb-end">Le cours s'arrête ici : il ne montre pas de suite depuis cette position.</p>`}</section>`; };
+  const nO = bases.reduce((n, b) => n + D.opts(b).length, 0);
+  return `<p class="small cb-sum">${pl(bases.length, "position")} · ${pl(nO, "option")}. Touche une option pour la voir, ou « → » pour aller à la position où elle mène.</p>
+    <div class="cb-l" id="jt">${bases.map(block).join("")}</div>`;
 }
 function crfPlanView(v){
   const fl = crfFlow(v), steps = crfFlowList(fl), full = !!state.jxFull, marks = crfMarksRead(v.id);
@@ -1970,6 +1969,7 @@ function crfAct(a, k, v){
   if (a === "cx-at") { const cv = vidOf(state.crf); if (!cv) return true;
     if (P().cxMode === "all" && !state.jxFull) P().cxMode = "sit";
     state.jxFull = false; cxGo(k === "o" ? "o" : "p", v); return true; }
+  if (a === "cx-go") { const el = document.getElementById("cb-" + v); if (el) { el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); el.classList.remove("hl"); void el.offsetWidth; el.classList.add("hl"); } return true; }
   if (a === "cx-show") { (state.cxShow ||= new Set()).add("o" + v); render(); return true; }
   if (a === "cx-fold") { const F = state.cxFold ||= new Set(); F.has(k) ? F.delete(k) : F.add(k); render(); return true; }
   if (a === "crf-hide") { state.crfHide = !state.crfHide; state.cxShow = new Set(); render(); return true; }

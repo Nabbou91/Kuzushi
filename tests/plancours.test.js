@@ -389,12 +389,18 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (OX2.c !== 'Adversaire sur le dos' || !/Tu y arrives par : .*Cheville et collar tie/.test(OX2.inc) || OX2.crumb[0] !== 'Garde assise adverse') fail('avancer dans la pieuvre : ' + JSON.stringify(OX2));
   await p.click('.ox-up .ox-a.moi [data-act="cx-at"]'); await p.waitForTimeout(400);
   if (!await p.locator('.ox-c [data-act="crf-go"]').count()) fail('une option au centre : ouvrir sa fiche');
-  // « Tout le plan » (2.119) : les positions et toutes leurs options, chaque option vers son arrivée, plusieurs chemins vers Toreando
+  // « Tout le plan » (2.120) : chaque position dans l'ordre avec toutes ses options, lisible sans zoom ; chaque option dit où elle mène
   await p.click('[data-act="cx-mode"][data-v="all"]'); await p.waitForTimeout(500);
-  const OB = await p.evaluate(() => { const r = [...document.querySelectorAll('#jt .jt-w')].map(e => e.getBoundingClientRect());
-    return {n:r.length, np:document.querySelectorAll('#jt .jt-w[data-id^="p:"]').length, no:document.querySelectorAll('#jt .jt-w[data-id^="o:"]').length, ov:r.some((a, i) => r.some((c, j) => i < j && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1)), pills:[...document.querySelectorAll('.cx-np')].map(e => e.textContent), conv:document.querySelectorAll('#jt .jt-l.conv').length, many:document.querySelectorAll('.cx-conv').length}; });
-  if (OB.np !== 12 || OB.no < 20 || OB.n !== OB.np + OB.no || OB.ov || !OB.conv || !OB.many) fail('tout le plan en pieuvre : ' + JSON.stringify(OB));
-  await p.click('#jt .jt-c[data-v="Toreando"]'); await p.waitForTimeout(400);
+  const OB = await p.evaluate(() => { const fs = n => parseFloat(getComputedStyle(n).fontSize);
+    return {np:document.querySelectorAll('#jt .cb[data-id^="p:"]').length, no:document.querySelectorAll('#jt .cb-o[data-id^="o:"]').length, small:[...document.querySelectorAll('#jt .cb-k b, #jt .cb-h b')].some(n => fs(n) < 14),
+      nodest:[...document.querySelectorAll('#jt .cb-o')].filter(o => !o.querySelector('.cb-to, .cb-fin, .cb-nd')).length, go:document.querySelectorAll('#jt .cb-to').length,
+      tor:document.querySelector('#jt .cb[data-id="p:Toreando"] .cb-h small')?.textContent || '', ow:document.documentElement.scrollWidth}; });
+  if (OB.np !== 12 || OB.no < 20 || OB.small || OB.nodest || !OB.go || !/Tu y arrives depuis/.test(OB.tor) || OB.ow > 390) fail('tout le plan lisible : ' + JSON.stringify(OB));
+  await shot('-tout-le-plan');
+  // « → » va à la position où mène l'option, sur la même page
+  const g0 = await p.evaluate(() => { const b = document.querySelector('#jt .cb-to'); const k = b.dataset.v; b.click(); return k; }); await p.waitForTimeout(700);
+  if (await p.evaluate(k => { const r = document.getElementById('cb-' + k).getBoundingClientRect(); return r.top > -5 && r.top < 300 && P().cxMode === 'all'; }, g0) !== true) fail('« → » descend à la position');
+  await p.click('#jt .cb-h[data-v="Toreando"]'); await p.waitForTimeout(400);
   if (await p.evaluate(() => P().cxMode + '|' + document.querySelector('.ox-c h2')?.textContent) !== 'sit|Toreando') fail('toucher une position la met au centre');
   // la même convergence dans Mon jeu : deux options vers une même situation ont deux tentacules vers une seule carte
   const JC = await p.evaluate(() => { jGames().gc = {n:'Convergence', s:[{id:'start', n:'Début du combat : on checke'}, {id:'dos', n:'Il est sur le dos'}],

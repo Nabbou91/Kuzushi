@@ -141,6 +141,8 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     if (/^(?:tu|quand|lorsque|lorsqu)\b/i.test(n) || n.length > 60) P.push(`${nom} : le titre doit dire l'action en quelques mots (pas « Tu… », « Quand… », 60 caractères au plus) ; la situation va dans "pos".`);
     /* 2.119 : un titre est le nom d'une case du plan : il dit ce que l'on fait, jamais une explication */
     if (/^(?:pourquoi|comment|objectif|principe|but\b|[àa] retenir|(?:les|\d+|deux|trois|quatre|cinq|six) raisons|la raison|l'int[ée]r[êe]t|l'importance|le concept|la th[ée]orie|introduction|conclusion|r[ée]sum[ée])/i.test(n)) P.push(`${nom} : le titre est une explication (« ${n.slice(0, 40)} »). C'est le nom d'une case du plan : écris ce que l'on fait (« Mettre l'adversaire sur le dos », « Jouer depuis le sit out »), et mets l'explication dans "idee" ou "pourquoi".`);
+    /* 2.120 : « S'il … » est une réaction, pas le nom d'une case : le plan l'affichait comme une phrase */
+    if (/^(?:s['’]ils?\b|si\s|quand\s|lorsqu)/i.test(n)) P.push(`${nom} : le titre est une situation (« ${n.slice(0, 40)} »). Écris l'action que tu fais (« Sortir quand il prend le seatbelt », « Revenir au seal off ») et mets la situation dans "pos" ou une réaction "S'il … : …".`);
     const pos = plat(String(((f.l || []).find(x => x.r === "pos") || {}).texte || "").split(/[,;(:]/)[0]), k = plat(n);
     if (!k) return;
     if (seen.has(k)) P.push(`${nom} : même titre que la fiche ${seen.get(k) + 1}. Une technique, une fiche : fusionne-les (la variante va dans une ligne "etape" ou "react").`);

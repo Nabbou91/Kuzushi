@@ -82,7 +82,7 @@ const TR = [["L1", 10, "he is in open guard, look at his legs"], ["L3", 40, "we 
   const sc = await p.evaluate(() => document.querySelector('.ox-c')?.innerText || '');
   if (!/Side control/.test(sc) || !/s'arrête ici/.test(sc)) fail('une position d\'arrivée s\'ouvre (et ne renvoie pas au départ) : ' + sc);
   await p.evaluate(() => { P().cxMode = 'all'; render(); }); await p.waitForTimeout(400);
-  const big = await p.evaluate(() => [...document.querySelectorAll('#jt .jt-w')].map(w => w.dataset.id));
+  const big = await p.evaluate(() => [...document.querySelectorAll('#jt [data-id]')].map(w => w.dataset.id));
   if (big.filter(x => x.startsWith('o:')).length !== 4 || big.filter(x => x.startsWith('p:')).length !== 3) fail('Tout le plan : positions et options : ' + JSON.stringify(big));
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) errs.push('OVERFLOW tout le plan');
   // 6. Un titre d'explication s'affiche comme l'action
