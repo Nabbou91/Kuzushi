@@ -104,8 +104,10 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   M.res['essai-1'] = RESULT;
   await p.evaluate(() => go("profil", "fiches-claude")); await p.waitForTimeout(300);
   await p.click('[data-act="cl-list"]'); await p.waitForSelector('[data-act="cl-imp"]', {timeout:10000}).catch(() => fail('liste des fiches sur GitHub'));
+  await p.waitForFunction(() => !clState.ld, null, {timeout:10000}).catch(() => fail('titres de la liste'));
   const li = await p.evaluate(() => document.querySelector('.cl-gh')?.innerText || '');
-  if (!/Art of outside passing \(essai\)/.test(li) || (li.match(/déjà dans l'app/g) || []).length !== 2) fail('liste : ' + li);
+  /* 2.119.1 : le titre du cours (lu dans le résultat), jamais le code du travail */
+  if (!new RegExp(M.res['essai-1'].n.replace(/[()]/g, '.')).test(li) || /essai-1/.test(li) || (li.match(/déjà dans l'app/g) || []).length !== 2) fail('liste : ' + li);
   await shot({path:OUT + '4-liste.png'}); await ov('liste');
   await p.click('[data-act="cl-imp"][data-v="essai-1"]');
   await p.waitForFunction(() => VIDEOS.some(v => v.jid === 'essai-1'), null, {timeout:10000}).catch(() => fail('fiches pas ajoutées'));
@@ -113,10 +115,18 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   if (!E || E.side || /nouvelle analyse/.test(E.n) || E.ch !== 3 || !E.was?.length || E.nb !== 2) fail('fiches importées à la place du cours de la même vidéo : ' + JSON.stringify(E));
   const li2 = await p.evaluate(() => document.querySelector('.cl-gh')?.innerText || '');
   if ((li2.match(/déjà dans l'app/g) || []).length !== 3) fail('après ajout, marquée « déjà dans l\'app » : ' + li2);
+  // 2.119.1 : « Mettre à jour » remplace un cours déjà importé par sa version corrigée (même jid, pas de doublon)
+  if (!/Mettre à jour/.test(li2)) fail('bouton « Mettre à jour » : ' + li2);
+  M.res['essai-1'] = {...RESULT, n:RESULT.n + ' corrigé'};
+  await p.evaluate(() => clImport('essai-1')); await p.waitForTimeout(800);
+  const U = await p.evaluate(() => VIDEOS.filter(v => v.jid === 'essai-1').map(v => ({n:v.n, was:v.was})));
+  if (U.length !== 1 || !/corrigé/.test(U[0].n) || (U[0].was || []).includes('essai-1')) fail('mise à jour : ' + JSON.stringify(U));
+  M.res['essai-1'] = RESULT;
   // un cours plus riche de la même vidéo n'est jamais remplacé : la nouvelle version va à côté, avec sa vidéo
   M.demandes['essai-2'] = {message:'demande essai-2 : petit essai', body:{...M.demandes['essai-1'].body, id:'essai-2'}};
   M.res['essai-2'] = {...RESULT, ch:RESULT.ch.slice(0, 1)};
   await p.click('[data-act="cl-list"]'); await p.waitForSelector('[data-act="cl-imp"][data-v="essai-2"]', {timeout:10000}).catch(() => fail('essai-2 absent de la liste'));
+  await p.waitForFunction(() => !clState.ld, null, {timeout:10000}).catch(() => {});
   await p.click('[data-act="cl-imp"][data-v="essai-2"]');
   await p.waitForFunction(() => VIDEOS.some(v => v.jid === 'essai-2'), null, {timeout:10000}).catch(() => fail('essai-2 pas ajouté'));
   const E2 = await p.evaluate(() => { const v = VIDEOS.find(v => v.jid === 'essai-2'); return v && {side:v.side, al:P().valias?.[v.id], n:v.n}; });
