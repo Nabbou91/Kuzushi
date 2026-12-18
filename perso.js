@@ -149,6 +149,17 @@ function newSessStep(t){
     ${R.map(([k, r]) => row("ns-mob", k, I.stretch, "var(--souple)", r.name, r.dur + " min · " + r.items.length + " étirements")).join("")}</div>`); }
 }
 
+/* ---------- Couleur et icône d'une séance (2.116) ---------- */
+function lookSheet(id){
+  const s = S(id); if (!s) return;
+  const col = SCOL[s.col] ? s.col : "", ic = SICO.includes(s.ic) ? s.ic : "";
+  openSheet(`<h2>Couleur et icône</h2><p class="small">Pour reconnaître « ${esc(s.name)} » d'un coup d'œil, dans ta semaine et sur l'écran du jour.</p>
+    <div class="lk-prev"><span class="ic" style="--k:${colOf(s)}">${icOf(s)}</span><b>${esc(s.name)}</b></div>
+    <div class="field"><label>Couleur</label><div class="lk-cols"><button class="lk-c lk-def" data-act="look-col" data-k="${id}" data-v="" aria-pressed="${!col}" aria-label="Couleur par défaut">Auto</button>${Object.entries(SCOL).map(([k, c]) => `<button class="lk-c" data-act="look-col" data-k="${id}" data-v="${k}" aria-pressed="${col === k}" aria-label="Couleur ${k}" style="--k:${c}"></button>`).join("")}</div></div>
+    <div class="field" style="margin-top:14px"><label>Icône</label><div class="lk-ics"><button class="lk-i lk-def" data-act="look-ic" data-k="${id}" data-v="" aria-pressed="${!ic}" aria-label="Icône par défaut">Auto</button>${SICO.map(k => `<button class="lk-i" data-act="look-ic" data-k="${id}" data-v="${k}" aria-pressed="${ic === k}" aria-label="Icône ${k}" style="--k:${colOf(s)}">${I[k]}</button>`).join("")}</div></div>
+    <button class="btn block" style="margin-top:16px" data-act="look-ok">C'est bon</button>`);
+}
+
 /* ---------- Les actions ---------- */
 function persoClick(a, b, v, k){
   const x = state.sub ? S(state.sub) : null;
@@ -166,6 +177,9 @@ function persoClick(a, b, v, k){
     case "ns-mob": { closeSheet(); if (v) { const s = routineSession(v); persist(); if (s) openSession(s.id); return true; }
       const s = addSession({id:uid("mob"), type:"mobilite", name:"Ma routine", items:[], dur:0}); openSession(s.id); mobSheet(s); return true; }
     case "sess-dup": sessDup(k || x?.id); return true;
+    case "look": lookSheet(k || x?.id); return true;
+    case "look-col": case "look-ic": { const s = S(k); if (!s) return true; const f = a === "look-col" ? "col" : "ic"; if (v) s[f] = v; else delete s[f]; persist(); lookSheet(k); render(); if (state.sub === k) setAccent(colOf(s)); return true; }
+    case "look-ok": closeSheet(); render(); return true;
     /* blocs du cardio sur mesure */
     case "cd-proto": if (v !== "perso" || !x) return false; if (!x.blocks?.length) x.blocks = cbFrom(x); x.proto = "perso"; x.dur = phasesDur(persoPhases(x)); persist(); render(); return true;
     case "cb-add": { if (!x) return true; (x.blocks ||= []).push({...CBLK[v], id:cbId()}); x.dur = phasesDur(persoPhases(x)); persist(); render(); cbSheet(x, x.blocks.length - 1); return true; }

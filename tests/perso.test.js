@@ -74,6 +74,16 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (lg !== 'true,42,6.5,151') fail('bilan cardio ' + lg);
   if (!/6:28 \/km/.test(await p.textContent('#view'))) fail('allure affichée');
 
+  // 3 bis. couleur et icône (2.116)
+  await p.click('[data-act="look"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="look-col"][data-v="yellow"]'); await p.waitForTimeout(100); await p.click('[data-act="look-ic"][data-v="flame"]'); await p.waitForTimeout(100);
+  await shot('7-couleur'); await ov('couleur');
+  await p.click('[data-act="look-ok"]'); await p.waitForTimeout(100);
+  const lk = await p.evaluate(() => { const s = S(state.sub); go('seances'); const row = document.querySelector(`[data-act="open"][data-k="${s.id}"] .ic`); return [colOf(s), icOf(s) === I.flame, row?.getAttribute('style'), (() => { const t = document.createElement("span"); t.innerHTML = I.flame; return row?.innerHTML === t.innerHTML; })()].join('|'); });
+  if (lk !== 'var(--yellow)|true|--k:var(--yellow)|true') fail('couleur et icône ' + lk);
+  await p.evaluate(() => { const s = Object.values(DB.sessions).find(z => z.col === 'yellow'); openSession(s.id); }); await p.waitForTimeout(150);
+  await p.click('[data-act="look"]'); await p.click('[data-act="look-col"][data-v=""]'); await p.click('[data-act="look-ok"]');
+  if (await p.evaluate(() => colOf(S(state.sub)))!== 'var(--cardio)') fail('couleur par défaut');
   // 4. étirement perso dans une routine
   await p.evaluate(() => go('seances')); await p.waitForTimeout(150);
   await p.click('.top [data-act="new-sess"]'); await p.click('[data-act="ns-type"][data-v="mobilite"]'); await p.click('[data-act="ns-mob"][data-v=""]'); await p.waitForTimeout(200);

@@ -20,7 +20,7 @@ function themeColor(c){
 /* Barre d'état opaque (app de l'écran d'accueil) : iOS la peint avec la couleur theme-color. Le haut de la page reçoit un
    fondu de cette même couleur, pour que barre et page ne fassent qu'un. */
 function setTop(col){ document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", col)); document.documentElement.style.setProperty("--topc", col); }
-const icOf = s => I[TYPES[s.type].ic];
+const icOf = s => I[SICO.includes(s.ic) ? s.ic : TYPES[s.type].ic];
 function frTypo(root){
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) { const p = n.parentNode && n.parentNode.nodeName; if (p === "SCRIPT" || p === "STYLE" || p === "TEXTAREA") continue;
@@ -283,7 +283,7 @@ function renderSeances(){
 /* L'ordre d'une journée, avec des flèches pour le changer. */
 function orderList(d, compact){
   const ids = dayIds(d);
-  return `<ol class="ordl${compact ? " sm" : ""}">${ids.map((id, i) => { const s = S(id); return `<li><span class="ic" style="--k:${colOf(s)}">${compact ? "" : I[TYPES[s.type].ic]}</span><span class="nm"><b>${esc(s.name)}</b>${compact ? "" : `<small>${esc(subOf(s))}</small>`}</span>
+  return `<ol class="ordl${compact ? " sm" : ""}">${ids.map((id, i) => { const s = S(id); return `<li><span class="ic" style="--k:${colOf(s)}">${compact ? "" : icOf(s)}</span><span class="nm"><b>${esc(s.name)}</b>${compact ? "" : `<small>${esc(subOf(s))}</small>`}</span>
     <button class="ibtn" data-act="day-mv" data-d="${d}" data-k="${id}" data-v="-1" aria-label="Monter ${esc(s.name)}"${i ? "" : " disabled"}>${I.up}</button><button class="ibtn" data-act="day-mv" data-d="${d}" data-k="${id}" data-v="1" aria-label="Descendre ${esc(s.name)}"${i < ids.length - 1 ? "" : " disabled"}>${I.down}</button></li>`; }).join("")}</ol>`;
 }
 function renderSemaine(){
@@ -436,7 +436,7 @@ function renderSalleEdit(x){
       <div class="edbtns"><button class="ibtn sm" data-act="ex-up" data-i="${i}" aria-label="Monter"${i ? "" : " disabled"}>${I.up}</button><button class="ibtn sm" data-act="ex-down" data-i="${i}" aria-label="Descendre"${i < x.ex.length - 1 ? "" : " disabled"}>${I.down}</button><button class="ibtn sm" data-act="ex-del" data-i="${i}" aria-label="Retirer">${I.trash}</button></div></div>`).join("") || `<p class="small" style="padding:14px">Aucun exercice pour l'instant.</p>`}</div>
     <div class="grid2" style="margin-top:10px"><button class="btn sm" data-act="pick" data-v="add">${I.search}Catalogue</button><button class="btn sm sec" data-act="ex-new">${I.add}Exercice libre</button></div>
   </section>
-  <section class="sec"><button class="btn block sec" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block sec" style="margin-top:8px" data-act="share" data-v="one">${I.share}Partager cette séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
+  <section class="sec"><button class="btn block sec" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block sec" style="margin-top:8px" data-act="share" data-v="one">${I.share}Partager cette séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
 }
 function exSheet(x, i){
   const e = x.ex[i], loadOpts = [["kg","Charge (kg)"],["hal","Haltères"],["lest","Lest"],["aucune","Sans charge"]], tOpts = [["hyp","Force"],["explo","Explosif"],["carry","Porté"]];
@@ -514,7 +514,7 @@ function combatSheet(x){
     ${field("cb-dur", "Durée habituelle", x?.dur || 90, `inputmode="numeric"`, "min")}
   </div>
   <button class="btn block" style="margin-top:14px" data-act="cb-save">${x ? "Enregistrer" : "Créer la séance"}</button>
-  ${x ? `<button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button>` : ""}`);
+  ${x ? `<button class="btn block sec" style="margin-top:8px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button>` : ""}`);
   sheetState.cb = {id:x?.id || null, disc:x?.disc || "jjb", mode:x?.mode || "normal"};
 }
 
@@ -550,7 +550,7 @@ function renderCardio(x){
   <section class="sec"><h2>${pastDay() ? esc(dayLabel().charAt(0).toUpperCase() + dayLabel().slice(1)) : "Aujourd'hui"}</h2><div class="card">
     ${cardioLogCard(x, d)}</div></section>
   <div class="sec">${watchBlock(wday() + "_" + x.id, d.watch)}</div>
-  <section class="sec">${field("cd-name", "Nom de la séance", x.name, `data-sf="name" maxlength="40"`)}<button class="btn block sec" style="margin-top:12px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
+  <section class="sec">${field("cd-name", "Nom de la séance", x.name, `data-sf="name" maxlength="40"`)}<button class="btn block sec" style="margin-top:12px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
 }
 
 /* ---------- Mobilité ---------- */
@@ -574,7 +574,7 @@ function mobSheet(x){
     <button class="btn sm sec block" style="margin-top:12px" data-act="st-new">${I.add}Créer mon étirement</button>
     <div class="list" style="margin-top:12px">${[...mine, ...CATALOG.ST].map(s => `<button class="li" data-act="mob-tog" data-k="${s.id}"><span class="ic" style="--k:${has.has(s.id) ? "var(--souple)" : "var(--s3)"}">${has.has(s.id) ? I.check : I.add}</span><span><b>${esc(s.n)}</b><span>${s.perso ? "À toi · " : ""}${esc(s.d)}</span></span><span></span></button>`).join("")}</div>
     <button class="btn block" style="margin-top:12px" data-act="mob-save">Enregistrer</button>
-    <button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la routine</button>
+    <button class="btn block sec" style="margin-top:8px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la routine</button>
     <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la routine</button>`);
   sheetState.mob = {id:x.id, items:[...(x.items || [])]};
 }

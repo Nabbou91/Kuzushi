@@ -47,6 +47,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.116.0 — Couleur et icône de chaque séance.** Dans chaque séance (salle, tapis, cardio, mobilité), « Couleur et icône » propose 9 couleurs et 10 icônes, ou « Auto » pour revenir à celles du type. Le choix se voit partout : ta semaine, l'écran du jour, la liste des séances.
 - **2.115.0 — Tes séances à toi.** Cardio sur mesure : tu construis tes blocs (échauffement, efforts en temps ou en distance, récupérations, intensité, consigne), la séance guidée les suit et chronomètre les distances ; le bilan note durée, distance, FC et calcule l'allure, avec tes dernières fois. Ton matériel ou ton sport se tape s'il n'est pas dans la liste. Un exercice libre ou un étirement créé une fois est gardé dans « Mes exercices » et se reprend dans toutes les séances. Chaque séance se duplique, et un nom choisi à la main n'est plus jamais changé. « Nouvelle séance » propose une séance vide ou un modèle de salle, une méthode de cardio ou « Sur mesure », une routine toute prête ou vide.
 - **2.114.0 — Onglets renommés, Dojo allégé.** Les onglets s'appellent Le jour, Séances, Mon jeu, Dojo et Forme. Le Dojo (l'ancienne École) ne montre plus « À retravailler » ni « Étudiées récemment » : il ne garde que les favoris en haut.
 - **2.113.1 — Débloquer les fonds privés depuis Fond d'écran.** Un champ dans Profil › Fond d'écran accepte le lien ou le code ; « Coller le lien » de Claude pour les fiches est caché quand une clé est déjà branchée.

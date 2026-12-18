@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.115.0";
+const VERSION = "2.116.0";
 
 /* ============================== ICÔNES ============================== */
 const sv = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
@@ -248,7 +248,10 @@ const TYPES = {
   mobilite:{n:"Mobilité", ic:"stretch", col:"var(--souple)", colt:"var(--souple-t)"}
 };
 const softCombat = s => s.type === "combat" && (s.mode === "flow" || s.mode === "technique");
-const colOf = s => !s ? "var(--ink3)" : softCombat(s) ? "var(--jjb)" : TYPES[s.type].col;
+/* 2.116 : couleur et icône choisies pour une séance (s.col, s.ic) ; sinon celles de son type */
+const SCOL = {salle:"var(--salle)", tapis:"var(--tapis)", jjb:"var(--jjb)", cardio:"var(--cardio)", souple:"var(--souple)", gris:"var(--ink3)", blue:"var(--blue)", yellow:"var(--yellow)", verm:"var(--verm)"};
+const SICO = ["salle", "tapis", "bike", "stretch", "bolt", "flame", "heart", "neck", "watch", "octo"];
+const colOf = s => !s ? "var(--ink3)" : SCOL[s.col] || (softCombat(s) ? "var(--jjb)" : TYPES[s.type].col);
 const discOf = s => CATALOG.DISC.find(d => d.id === s.disc) || CATALOG.DISC[CATALOG.DISC.length - 1];
 function subOf(s){
   if (s.type === "salle") return `${s.ex.length} exercice${s.ex.length > 1 ? "s" : ""}${s.dur ? " · " + s.dur + " min" : ""}`;
