@@ -71,6 +71,32 @@ jobs:
               cp "/tmp/$id.avant.json" "resultats/$id.json"
             fi
           done
+      # 2.117 : le contrôle bloque. Tant que verifie.js refuse des fiches, Claude les corrige (deux passes au plus) ;
+      # une passe n'est gardée que si elle laisse moins de problèmes qu'avant.
+      - name: Claude corrige ce que le contrôle refuse
+        if: steps.todo.outputs.ids != ''
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          command -v claude > /dev/null || npm install -g @anthropic-ai/claude-code --silent
+          nb() { node verifie.js "$1" | head -1 | grep -o '^[0-9]*' || echo 0; }
+          for id in ${{ steps.todo.outputs.ids }}; do
+            [ -s "resultats/$id.json" ] || continue
+            node -e 'process.exit(require("./resultats/" + process.argv[1] + ".json").erreur ? 1 : 0)' "$id" || continue
+            for passe in 1 2; do
+              node verifie.js "$id" > /dev/null && break
+              avant=$(nb "$id"); cp "resultats/$id.json" "/tmp/$id.passe.json"
+              echo "$id : $avant problème(s), passe de correction $passe"
+              claude -p "Le contrôle refuse encore des fiches de la demande $id. Lance node verifie.js $id, puis corrige chaque problème dans resultats/$id.json en suivant CLAUDE.md (et comprendre.md), en t'appuyant uniquement sur les phrases de demandes/$id.json. Relance le contrôle jusqu'à OK." \
+                --model opus --max-turns 120 \
+                --allowedTools "Read,Edit,Glob,Grep,Bash(node verifie.js:*)" || true
+              apres=$(nb "$id")
+              if [ "$apres" -ge "$avant" ] && ! node verifie.js "$id" > /dev/null; then
+                echo "La passe $passe n'a rien amélioré : retour à la version d'avant."; cp "/tmp/$id.passe.json" "resultats/$id.json"; break
+              fi
+            done
+          done
       # Le quota de Claude peut être épuisé (abonnement, ou jeton absent) : Gemini écrit alors les fiches qui manquent,
       # avec les mêmes règles (CLAUDE.md, comprendre.md, lexique.md, carte.md) et le même contrôle verifie.js.
       # S'il n'y a pas de clé Gemini, rien ne change : le contrôle final signale simplement les fiches manquantes.

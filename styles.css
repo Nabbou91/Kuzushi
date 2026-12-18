@@ -2003,6 +2003,7 @@ html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10p
 .ox-a.pos .ox-k small,.ox-a.pos .ox-k .ox-to{text-transform:none;letter-spacing:0;font:500 12.5px/1.3 var(--t);color:var(--ink2)}
 .ox-to{font-size:12.5px;line-height:1.3;color:var(--ink2);font-weight:600}
 .ox-a.lui .ox-to{color:var(--tapis)}
+.ox-to.fin{color:var(--ink3);font-weight:500}
 .ox-k .cx-st{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%}
 .ox-txt{cursor:default;border-style:dashed;border-top-style:solid;--k:color-mix(in srgb,var(--ink) 45%,transparent)}
 .ox-k .jt-p{font-size:10px}

@@ -681,8 +681,14 @@ function crfStageHits(txt, bases, exclude){
 }
 /* L'étape d'arrivée d'une fiche : « Suite : <pos exact> » si l'auteur l'écrit, sinon l'idée (le résultat),
    sinon la suite, plus les réactions qui changent vraiment de position. */
+/* 2.117 : l'arrivée écrite d'une fiche (« vers ») : une position de la liste fermée (« Fin : … » n'en est pas une) */
+function crfVersBase(c){ const t = String(c?.vers || "").trim(); if (!t || /^fin\s*:/i.test(t)) return null; const h = jNorm(t.split(/[,;(:]/)[0]); return CRF_POS.find(b => jNorm(b) === h) || null; }
+/* « Fin : soumission » → « soumission » : ce que l'option termine, montré sous la carte quand elle ne mène à aucune autre position */
+const crfFin = c => { const m = String(c?.vers || "").match(/^fin\s*:\s*(.+)$/i); return m ? m[1].trim() : ""; };
 function crfDests(c, fromBase, bases, strict){
   let out = [];
+  const vb = crfVersBase(c); if (vb) return vb !== fromBase && bases.has(vb) ? [vb] : [];
+  if (/^fin\s*:/i.test(String(c?.vers || ""))) return [];
   const tx = arr => (arr || []).map(crTx).filter(Boolean).join(" . ");
   for (const t of [...(c.next || []), ...(c.react || [])]) {
     const m = String(t || "").match(/^\s*(?:→\s*)?Suite\s*:\s*(.+)$/i); if (!m) continue;
@@ -707,7 +713,7 @@ function crfDests(c, fromBase, bases, strict){
    crée une flèche vers cette étape (et non une nouvelle flèche depuis le début). */
 function crfFlow(v){
   const meta = crSitMeta(v), S = meta.labels, B = meta.bases;
-  const strict = !!meta.fixed || v.ch.some(c => [...(c.next || []), ...(c.react || [])].some(t => /^\s*(?:→\s*)?Suite\s*:/i.test(String(crTx(t) || ""))));
+  const strict = !!meta.fixed || v.ch.some(c => c.vers) || v.ch.some(c => [...(c.next || []), ...(c.react || [])].some(t => /^\s*(?:→\s*)?Suite\s*:/i.test(String(crTx(t) || ""))));
   const stageMap = new Map(), order = [];
   const ensure = base => { if (!stageMap.has(base)) { const g = {id:"cf:st:" + crSitKey(base), base, cases:[], caseMap:new Map(), items:[], notes:[], first:1e9}; stageMap.set(base, g); order.push(g); } return stageMap.get(base); };
   const caseOf = (g, label) => { if (!g.caseMap.has(label)) { const cs = {id:crSitId(label), label, items:[]}; g.caseMap.set(label, cs); g.cases.push(cs); } return g.caseMap.get(label); };
@@ -719,6 +725,8 @@ function crfFlow(v){
   order.forEach(g => { g.cases = g.cases.filter(cs => cs.items.length); });
   const stages = order.filter(g => g.items.length);
   const bases = new Map(stages.map(g => [g.base, g]));
+  /* 2.117 : une arrivée sans fiche à elle (le side control où finit un passage) devient une étape d'arrivée, au bout de sa flèche */
+  v.ch.forEach((c, i) => { if (crfIsNote(c)) return; const t = crfVersBase(c); if (!t || bases.has(t)) return; const g = ensure(t); g.term = 1; g.first = Math.min(g.first, i); stages.push(g); bases.set(t, g); });
   const edges = new Map();
   const addEdge = (a, b, i) => { if (!a || !b || a === b || !bases.has(a) || !bases.has(b)) return; let m = edges.get(a); if (!m) edges.set(a, m = new Map()); let L = m.get(b); if (!L) m.set(b, L = []); if (i != null) L.push(i); };
   /* Une étape dont le « pos » décrit une autre position part de cette position-là (anciens cours seulement). */
@@ -733,7 +741,8 @@ function crfFlow(v){
   const dests = {};
   v.ch.forEach((c, i) => {
     if (crfIsNote(c)) return;
-    const from = B[i], ds = crfDests(c, from, bases, strict).filter(b => canGo(i, b)); dests[i] = ds;
+    /* 2.117 : une arrivée écrite (« vers ») est un fait du cours : sa flèche vaut même vers une étape vue plus tôt dans la vidéo */
+    const from = B[i], vb = crfVersBase(c), ds = crfDests(c, from, bases, strict).filter(b => b === vb || canGo(i, b)); dests[i] = ds;
     ds.forEach(b => addEdge(from, b, i));
     [...(c.next || []), ...(c.react || [])].map(crTx).filter(Boolean).forEach(tx => {
       const r = crRef(v, i, tx, strict);
@@ -1179,7 +1188,7 @@ function cxSitView(v, ch){
   const rows = L => { const R = []; for (let i = 0; i < L.length; i += 2) R.push(L.slice(i, i + 2)); return R; };
   const put = R => R.map(r => r.length === 1 ? r[0].replace('class="ox-a ', 'class="ox-a solo ') : r.join("")).join("");
   const optCard = i => { const ds = D.dests(i);
-    return `<div class="ox-a moi"><button class="ox-k" style="--k:var(--tapis)" data-act="cx-at" data-k="o" data-v="${i}">${D.cond(i) ? `<small>${esc(D.cond(i))}</small>` : ""}<b>${H0(i) ? "?" : esc(D.lab(i))}</b>${ds.length ? `<span class="ox-to">→ ${esc(ds.join(" · "))}</span>` : ""}${marks(i)}</button></div>`; };
+    return `<div class="ox-a moi"><button class="ox-k" style="--k:var(--tapis)" data-act="cx-at" data-k="o" data-v="${i}">${D.cond(i) ? `<small>${esc(D.cond(i))}</small>` : ""}<b>${H0(i) ? "?" : esc(D.lab(i))}</b>${ds.length ? `<span class="ox-to">→ ${esc(ds.join(" · "))}</span>` : crfFin(v.ch[i]) && !H0(i) ? `<span class="ox-to fin">✓ ${esc(crfFin(v.ch[i]))}</span>` : ""}${marks(i)}</button></div>`; };
   const posCard = (b, via, also) => `<div class="ox-a pos"><button class="ox-k" style="--k:var(--c)" data-act="cx-at" data-k="p" data-v="${esc(b)}"><i class="jt-p s">Étape ${D.num(b)}</i><b>${esc(b)}</b>${via ? `<small>${esc(via)}</small>` : ""}${also ? `<span class="ox-to">${esc(also)}</span>` : ""}</button></div>`;
   const P0 = state.cxPath ||= []; if (!P0.length || P0[P0.length - 1] !== at.t + ":" + at.v) { const k = P0.indexOf(at.t + ":" + at.v); if (k >= 0) P0.length = k + 1; else P0.push(at.t + ":" + at.v); }
   const crumb = P0.length > 1 ? `<div class="jv-cr">${P0.slice(-5, -1).map(key => { const [t, ...r] = key.split(":"), val = r.join(":");

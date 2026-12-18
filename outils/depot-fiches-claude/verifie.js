@@ -7,7 +7,9 @@ const lire = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch
 const D = lire(`demandes/${id}.json`), R = lire(`resultats/${id}.json`), P = [];
 if (D.__err) { console.error("Demande illisible : " + D.__err); process.exit(2); }
 if (R.__err) { console.log("PROBLÈME resultats/" + id + ".json n'est pas un JSON valide : " + R.__err); process.exit(1); }
-const RUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test"];
+const RUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test", "vers"];
+/* 2.117 : des mots qui renvoient à l'image de la vidéo (« ici », « comme ça ») : à l'écrit, on ne sait pas de quoi il s'agit. */
+const DEIC = /(?<![\wÀ-ÿ])(?:ici|comme (?:ça|ca|ceci|cela)|de cette fa[çc]on|ce truc|là-dessus|par là|et voilà|boom|finis là)(?![\wÀ-ÿ])/i;
 const STOP = new Set("avec dans pour sous vers entre comme mais plus tres bien donc puis quand cette leur leurs elle elles ils nous vous sont etre avoir fait faire tout tous toute toutes votre notre aussi alors encore ainsi chaque".split(" "));
 const mots = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0, 5));
 /* Texte « à plat » pour comparer une citation : minuscules, sans accents ni ponctuation, espaces simples */
@@ -39,14 +41,17 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     const t = String(x.texte || "").trim(), ou = `${nom}, ligne « ${t.slice(0, 80)} »`;
     if (!RUB.includes(x.r)) return P.push(`${ou} : rubrique "${x.r}" inconnue.`);
     if (!t) return P.push(`${nom} : ligne vide.`);
-    if (["idee", "pos", "test"].includes(x.r)) { if (un[x.r]) P.push(`${ou} : une seule ligne "${x.r}" par fiche.`); un[x.r] = 1; }
+    if (["idee", "pos", "test", "vers"].includes(x.r)) { if (un[x.r]) P.push(`${ou} : une seule ligne "${x.r}" par fiche.`); un[x.r] = 1; }
+    if (x.r === "vers") return; /* l'arrivée se contrôle plus bas, avec la liste fermée */
+    if (DEIC.test(t)) P.push(`${ou} : « ${t.match(DEIC)[0]} » renvoie à l'image de la vidéo. Écris ce que c'est (la main, la jambe, l'endroit précis), ou retire ces mots.`);
     if (x.r === "vu") { if (!Number.isInteger(x.s) || !VU.some(v => Math.abs(v.s - x.s) <= 5)) P.push(`${ou} : une ligne "vu" reprend une note "vu" de la demande, avec sa seconde "s".`); return; }
     const ids = String(x.ids || "").match(/L\d+/g) || [];
     if (!ids.length) return P.push(`${ou} : aucune phrase citée dans "ids".`);
     const C = ids.map(k => L[k]); if (C.some(c => !c)) return P.push(`${ou} : identifiant inconnu (${ids.filter(k => !L[k]).join(" ")}).`);
     /* Phrases sans traduction (transcription Whisper) : Claude traduit lui-même. On ne peut pas comparer les mots d'une ligne française
        à une phrase anglaise ; on vérifie qu'aucun nom de technique du lexique n'apparaît dans la ligne sans être dans les phrases citées. */
-    if (C.every(c => !String(c.fr || "").trim())) { const low = t.toLowerCase(), dits = C.map(c => c.dit).join(" ").toLowerCase();
+    if (C.every(c => !String(c.fr || "").trim())) { /* le nom de la liste fermée en tête de "pos" est un repère du plan, pas un mot de l'instructeur */
+      const low = (x.r === "pos" ? t.replace(/^[^,;(:]*/, "") : t).toLowerCase(), dits = C.map(c => c.dit).join(" ").toLowerCase();
       const out = TECH.filter(([w, alt]) => new RegExp(`\\b${w}\\b`).test(low) && ![w, ...alt].some(a => dits.includes(a)));
       if (out.length) P.push(`${ou} : technique absente des phrases citées (${out.map(x => x[0]).join(", ")}). Cite la phrase où il la nomme, ou retire-la.`);
       /* Le sens : "cite" recopie les mots exacts de l'instructeur qui disent ce que dit la ligne */
@@ -59,7 +64,7 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
       return; }
     const W = mots(t), S = new Set(C.flatMap(c => [...mots(c.fr), ...mots(c.dit)]));
     TRAD.forEach(([r, w]) => { if (r.test(t)) P.push(`${ou} : nom de technique traduit. Écris « ${w} » (voir lexique.md).`); });
-    if (W.length && W.filter(w => S.has(w)).length / W.length < .5) P.push(`${ou} : reprend trop peu les mots des phrases citées (${ids.join(" ")}). Reformule avec leurs mots, ou retire la ligne.`);
+    if (x.r !== "pos" && W.length && W.filter(w => S.has(w)).length / W.length < .5) P.push(`${ou} : reprend trop peu les mots des phrases citées (${ids.join(" ")}). Reformule avec leurs mots, ou retire la ligne.`);
   });
 });
 /* Tout le cours : chaque passage de 5 min où l'instructeur enseigne (au moins 8 phrases) a au moins une ligne de fiche */
@@ -79,6 +84,16 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     if (!POS_FIX.includes(head)) P.push(`${nom} : "pos" (« ${posT[0].slice(0, 60)} ») n'est pas dans la liste fermée des positions de départ.`);
     else heads.push(head);
     titles.push(plat(f.n || ""));
+  });
+  /* 2.117 : chaque fiche d'action dit où elle mène (« vers ») : une position de la liste fermée, ou « Fin : <résultat> ». */
+  (R.ch || []).forEach((f, i) => {
+    if (f.type === "base") return;
+    const nom = `Fiche ${i + 1} « ${f.n || "?"} »`, v = (f.l || []).filter(x => x.r === "vers").map(x => String(x.texte || "").trim())[0];
+    if (!v) return P.push(`${nom} : aucune ligne "vers" (où mène l'action : une position de la liste fermée, ou « Fin : <résultat> »).`);
+    if (/^fin\s*:/i.test(v)) { if (v.replace(/^fin\s*:\s*/i, "").trim().length < 3) P.push(`${nom} : « ${v} » : dis le résultat après « Fin : » (soumission, sortie, il est passé…).`); return; }
+    const h = plat(v.split(/[,;(:]/)[0]), pos = plat(String(((f.l || []).find(x => x.r === "pos") || {}).texte || "").split(/[,;(:]/)[0]);
+    if (!POS_FIX.includes(h)) P.push(`${nom} : "vers" (« ${v.slice(0, 50)} ») n'est pas dans la liste fermée des positions. Prends-en une, ou écris « Fin : <résultat> ».`);
+    else if (h === pos) P.push(`${nom} : "vers" est la position de départ. Si l'action ne change pas de position, écris où elle mène (« Fin : … ») ou la position suivante dite dans le cours.`);
   });
   (R.ch || []).forEach((f, i) => {
     const nom = `Fiche ${i + 1} « ${f.n || "?"} »`, own = plat(f.n || "");
@@ -106,7 +121,8 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
   [...new Set(B.filter(Boolean))].forEach(b => {
     if (b === first) return;
     const fiches = B.map((x, i) => x === b ? i + 1 : 0).filter(Boolean);
-    const atteinte = (R.ch || []).some((f, i) => B[i] !== b && lignes(f).some(t => { const w = vise(t, /^\s*(?:→\s*)?Suite\s*:\s*(.+)$/i); return w && (w === b || w.startsWith(b + " ") || w.startsWith(b + ",")); }));
+    const versB = f => plat(String(((f.l || []).find(x => x.r === "vers") || {}).texte || "").split(/[,;(:]/)[0]);
+    const atteinte = (R.ch || []).some((f, i) => B[i] !== b && versB(f) === b) || (R.ch || []).some((f, i) => B[i] !== b && lignes(f).some(t => { const w = vise(t, /^\s*(?:→\s*)?Suite\s*:\s*(.+)$/i); return w && (w === b || w.startsWith(b + " ") || w.startsWith(b + ",")); }));
     const depart = (R.ch || []).some((f, i) => B[i] === b && lignes(f).some(t => { const w = vise(t, /^\s*D[ée]part\s*:\s*(.+)$/i); return w && (w === b || w.startsWith(b)); }));
     if (!atteinte && !depart) P.push(`La position « ${b} » (fiche${fiches.length > 1 ? "s" : ""} ${fiches.join(", ")}) n'est reliée à rien : le plan la montrerait seule. Si une fiche d'une autre position y mène dans le cours, ajoute « Suite : ${b} » dans son "next" (en citant la phrase). Si l'instructeur repart de cette position comme d'un nouveau point de départ, ajoute « Départ : ${b} » dans le "next" de sa première fiche, en citant la phrase où il la met en place.`);
   });
