@@ -197,21 +197,22 @@ const YAGURA = {
 /* La peinture de la tour sert à la page Yagura (et à sa carte du jour), pas aux fonds d'écran. */
 const TOUR = YAGURA.yagura;
 
-/* ============================== FONDS ANIMÉS (2.111) ==============================
-   Deux illustrations animées de Pixabay (licence Pixabay : usage libre dans une app, sans les revendre ni les
-   redistribuer seules), en vidéo muette qui boucle. Tako pose d'abord la première image (jpg) dans #aura : elle
-   sert de fond tant que la vidéo n'a pas démarré (mode économie d'énergie de l'iPhone, « Réduire les animations »,
-   hors ligne) et Tako lit ses pixels pour la couleur de la barre d'état. La vidéo se pose par-dessus quand elle joue.
+/* ============================== FONDS (2.112) ==============================
+   Deux illustrations de Pixabay (licence Pixabay : usage libre dans une app, sans les revendre ni les redistribuer
+   seules), choisies parce que leurs couleurs sont celles de l'app (bleu nuit, sarcelle) : le moine, animé (vidéo
+   muette qui boucle), et la rue à la pagode, fixe. Tako pose d'abord l'image (jpg) dans #aura : elle sert de fond
+   tant que la vidéo n'a pas démarré (mode économie d'énergie de l'iPhone, « Réduire les animations », hors ligne)
+   et Tako lit ses pixels pour la couleur de la barre d'état. La vidéo se pose par-dessus quand elle joue.
    Sans fond choisi, l'Ensō reste le fond par défaut. */
 const BGS = {
-  lanterne:{n:"Lanterne, nuit d'hiver", by:"Animation · Pixabay", img:"fonds/lanterne.jpg", vid:"fonds/lanterne.mp4", tone:"dark", top:"#010529"},
-  fenetrelune:{n:"Fenêtre et croissant de lune", by:"Animation · Pixabay", img:"fonds/fenetrelune.jpg", vid:"fonds/fenetrelune.mp4", tone:"dark", top:"#0c2344"},
+  moine:{n:"Moine qui médite, nuit au lac", by:"Animation · Pixabay", img:"fonds/moine.jpg", vid:"fonds/moine.mp4", tone:"dark", top:"#01040b"},
+  pagode:{n:"Rue et pagode sous la lune", by:"Illustration · Pixabay", img:"fonds/pagode.jpg", tone:"dark", top:"#061723"},
 };
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
 /* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à l'Ensō par défaut */
-/* 2.110 puis 2.111 : les illustrations d'avant (2.94) et les neuf fonds Frieren (2.109) sont retirés ; l'ancien choix passe sur un fond animé */
-const BG_OLD = Object.fromEntries(["toit", "cerisiers", "montagne", "chat", "cote", "lune", "ruelle", "sakura", "gare", "neon", "village", "ponton", "ruines", "foret", "hameau", "fleurs", "pont", "feu", "phare"].map(k => [k, "lanterne"]).concat([["fenetre", "fenetrelune"]]));
+/* 2.110, 2.111 puis 2.112 : les illustrations d'avant (2.94), les fonds Frieren (2.109) et les deux fonds animés de 2.111 sont retirés ; l'ancien choix passe sur le moine */
+const BG_OLD = Object.fromEntries(["toit", "cerisiers", "montagne", "chat", "cote", "lune", "ruelle", "sakura", "gare", "neon", "village", "ponton", "ruines", "foret", "hameau", "fleurs", "pont", "feu", "phare", "fenetre", "lanterne", "fenetrelune"].map(k => [k, "moine"]));
 const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (BG_OLD[p.id]) { p = {...p, id:BG_OLD[p.id]}; try { localStorage.setItem(BGK, JSON.stringify(p)); } catch {} } if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:"aucun"}; return p; };
 function bgSave(p){ try { localStorage.setItem(BGK, JSON.stringify(p)); return true; } catch { return false; } }
 function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}}; s.layer = (k, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = W * d; o.height = H * d; const x = o.getContext("2d"); x.scale(d, d); fn(x, W, H); s.cache[k] = o; } return s.cache[k]; }; s.spr = (k, w, h, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = Math.ceil(w * d); o.height = Math.ceil(h * d); const x = o.getContext("2d"); x.scale(d, d); fn(x, w, h); s.cache[k] = o; } return s.cache[k]; }; return s; }

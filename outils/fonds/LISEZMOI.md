@@ -1,14 +1,16 @@
 # Fonds de Tako
 
-Depuis 2.111.0, Tako n'a plus que deux fonds animés : des illustrations de Pixabay, en vidéo muette qui boucle.
+Depuis 2.112.0, Tako a deux fonds, des illustrations de Pixabay choisies parce que leurs couleurs se fondent dans l'app (bleu nuit, sarcelle, un peu d'ambre).
 - Licence Pixabay : usage gratuit dans une app, sans citer l'auteur ; interdit de les revendre ou de les redistribuer seules (par exemple dans une app de fonds d'écran).
-- Les fonds d'avant sont retirés : les onze illustrations de 2.94 et les neuf fonds Frieren faits avec Gemini (2.109). Celui qui en avait choisi un passe sur un fond animé (`BG_OLD` dans `bg.js`). Leurs originaux restent dans `candidats/` (non versionné).
+- Les fonds d'avant sont retirés : les onze illustrations de 2.94, les neuf fonds Frieren (2.109) et les deux fonds animés de 2.111 (lanterne, fenêtre sous la lune). Celui qui en avait choisi un passe sur le moine (`BG_OLD` dans `bg.js`). Les originaux de 2.94 et 2.109 restent dans `candidats/` (non versionné).
 
-| Scène | Fichiers | Vidéo | Source |
-|-------|----------|-------|--------|
-| `lanterne` | `lanterne.mp4`, `lanterne.jpg` | 1440×2560, 25 s, 10,8 Mo (version « medium » de Pixabay) | https://pixabay.com/videos/winter-snow-mountain-forest-night-217925/ |
-| `fenetrelune` | `fenetrelune.mp4`, `fenetrelune.jpg` | 1080×1920, 10 s, 3,7 Mo | https://pixabay.com/videos/crescent-moon-moonlight-winter-snow-126924/ |
+| Scène | Fichiers | Format | Source |
+|-------|----------|--------|--------|
+| `moine` | `moine.mp4`, `moine.jpg` | vidéo 1440×2560, 10 s, 6,3 Mo (version « medium » de Pixabay), boucle propre | https://pixabay.com/videos/meditation-person-silhouette-seated-384611/ |
+| `pagode` | `pagode.jpg` | image fixe 985×1280 (la plus grande taille libre sans compte ; l'original fait 2560×3328) | https://pixabay.com/illustrations/dark-fantasy-city-night-8035378/ |
 
-Le `.jpg` est la première image de la vidéo. Il s'affiche tant que la vidéo n'a pas démarré : mode économie d'énergie de l'iPhone (Safari n'y lance aucune vidéo), « Réduire les animations », hors ligne avant le premier chargement. Tako lit aussi ses pixels pour la couleur de la barre d'état.
+Comment ils ont été choisis (décembre 2026) : environ 1 200 fonds gratuits mesurés (Pixabay, Pexels, Unsplash), posés derrière les vraies pages de l'app et notés sur 100 : accord avec la palette de l'app (écart de couleur Lab, 35), agrément en fond (30), lisibilité des titres et des cartes (contraste WCAG, 20), tenue derrière les cartes (15). Le moine a obtenu 94, la rue à la pagode 82.
+
+Pour le moine, le `.jpg` est l'image d'aperçu de la vidéo. Il s'affiche tant que la vidéo n'a pas démarré : mode économie d'énergie de l'iPhone (Safari n'y lance aucune vidéo), « Réduire les animations », hors ligne avant le premier chargement. Tako lit aussi ses pixels pour la couleur de la barre d'état.
 
 Le service worker garde la vidéo entière dans le cache `tako-fonds-N` et répond aux demandes par morceaux de Safari (en-tête `Range`, réponse 206) : sans ça, Safari refuse de lire une vidéo servie depuis le cache.

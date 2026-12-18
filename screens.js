@@ -808,10 +808,10 @@ function renderProfil(){
   else if (s === "fond") {
     const bp = bgPrefs();
     const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="360" height="640"></canvas>`}<b>${esc(n)}</b></button>`;
-    view().innerHTML = B + H("Fond d'écran", "Deux illustrations animées, en haute qualité. Ou ta propre image. Le fond s'efface un peu pendant une séance de salle.") + `
+    view().innerHTML = B + H("Fond d'écran", "Deux illustrations aux couleurs de l'app, dont une animée. Ou ta propre image. Le fond s'efface un peu pendant une séance de salle.") + `
       ${document.body.classList.contains("bg-on") ? `<button class="btn block sec" style="margin-bottom:14px" data-act="peek">${I.eye || ""}Contempler le fond</button>` : ""}
       <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
-      ${Object.keys(BGS).length ? `<section class="sec"><h2>Fonds animés</h2><div class="card"><div class="bgg">${Object.entries(BGS).map(([k, v]) => tile(k, v.n)).join("")}</div><p class="small" style="margin:12px 0 0">Deux illustrations animées de Pixabay, en vidéo muette qui tourne en boucle. Chacune reste sur le téléphone une fois choisie, puis marche hors ligne. En mode économie d'énergie, ou avec « Réduire les animations », le fond reste immobile.</p></div></section>` : ""}
+      ${Object.keys(BGS).length ? `<section class="sec"><h2>Illustrations</h2><div class="card"><div class="bgg">${Object.entries(BGS).map(([k, v]) => tile(k, v.n)).join("")}</div><p class="small" style="margin:12px 0 0">Deux illustrations de Pixabay. Le moine est animé : une vidéo muette qui tourne en boucle. Chaque fond reste sur le téléphone une fois choisi, puis marche hors ligne. En mode économie d'énergie, ou avec « Réduire les animations », le moine reste immobile.</p></div></section>` : ""}
       <section class="sec"><h2>Ton image</h2><div class="card">
         <p style="margin:0">Choisis une image de ta photothèque. Elle reste sur ce téléphone : rien n'est envoyé ni publié.</p>
         ${bp.img ? `<button class="bgt wide" data-act="bg-set" data-v="image" aria-pressed="${bp.id === "image"}"><img src="${bp.img}" alt=""><b>Mon image</b></button>` : ""}

@@ -11,14 +11,14 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.waitForTimeout(400);
   await p.screenshot({path:OUT + '0-choix.png', fullPage:true}); await ov('choix');
-  const ids = await p.evaluate(() => Object.keys(BGS));
+  const ids = await p.evaluate(() => Object.keys(BGS)), BGSV = await p.evaluate(() => Object.fromEntries(Object.entries(BGS).map(([k, v]) => [k, !!v.vid])));
   /* un fond d'avant (« abysses », « pieuvre »…) revient à l'Ensō sans erreur */
   const old = await p.evaluate(() => { localStorage.setItem(BGK, JSON.stringify({id:'pieuvre'})); bgMount(); return bgPrefs().id + ' ' + document.body.classList.contains('bg-on'); }); if (old !== 'aucun false') errs.push('ancien fond : ' + old);
   /* 2.110/2.111 : un fond retiré (« toit » de 2.94, « village » de 2.109) passe sur un fond animé */
-  for (const [a, want] of [['toit', 'lanterne'], ['village', 'lanterne'], ['fenetre', 'fenetrelune']]) {
+  for (const [a, want] of [['toit', 'moine'], ['village', 'moine'], ['fenetre', 'moine'], ['lanterne', 'moine'], ['fenetrelune', 'moine']]) {
     const moved = await p.evaluate(a => { localStorage.setItem(BGK, JSON.stringify({id:a})); bgMount(); return bgPrefs().id + ' ' + JSON.parse(localStorage.getItem(BGK)).id; }, a); if (moved !== want + ' ' + want) errs.push('fond retiré ' + a + ' : ' + moved);
   }
-  if (ids.join() !== 'lanterne,fenetrelune') errs.push('fonds : ' + ids.join());
+  if (ids.join() !== 'moine,pagode') errs.push('fonds : ' + ids.join());
   for (const id of ids) {
     await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.click(`[data-act="bg-set"][data-v="${id}"]`);
     await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(1600); await p.screenshot({path:OUT + '1-' + id + '.png'});
@@ -28,8 +28,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
     const sc = await p.evaluate(() => { const el = BGX.el; return {el:!!(BGX.img && el), src:el?.src.split('/').pop(), w:el?.naturalWidth, h:el?.naturalHeight}; });
     /* 2.111 : la vidéo muette en boucle est posée après l'image */
     const vd = await p.evaluate(() => { const v = document.querySelector('#aura video.bgc'); return v ? [v.src.split('/').pop(), v.muted, v.loop, v.playsInline, v.previousElementSibling === BGX.el].join() : 'aucune'; });
-    if (vd !== `${id}.mp4,true,true,true,true`) errs.push(`vidéo ${id} : ${vd}`);
-    if (!sc.el || px.sd < 3 || !sc.src.endsWith('.jpg') || !(sc.w >= 1000)) errs.push(`scène ${id} : ${JSON.stringify({...sc, sd:px.sd})}`);
+    if (vd !== (BGSV[id] ? `${id}.mp4,true,true,true,true` : 'aucune')) errs.push(`vidéo ${id} : ${vd}`);
+    if (!sc.el || px.sd < 3 || !sc.src.endsWith('.jpg') || !(sc.w >= 960)) errs.push(`scène ${id} : ${JSON.stringify({...sc, sd:px.sd})}`);
   }
   console.log('scenes ok:', ids.length, '| tone', await p.evaluate(() => document.body.className));
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]');
