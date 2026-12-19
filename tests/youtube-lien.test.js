@@ -62,7 +62,7 @@ const PART2 = {partie:2, total:2, lignes:[L('L6', 40, 'From the backstep, keep h
   }
   // 5. La fiche dit d'où viennent ses lignes
   await p.evaluate(() => go('ecole', 'fiche:yt-AbCdEfGhIjK:0')); await p.waitForTimeout(500);
-  if (!/Gemini à partir du lien YouTube/.test(await p.evaluate(() => document.getElementById('view').innerText))) fail('la fiche dit qu\'elle vient de Gemini');
+  if (!/Gemini à partir du lien YouTube/.test(await p.evaluate(() => document.getElementById('view').textContent))) fail('la fiche dit qu\'elle vient de Gemini');
   await shot('3-fiche');
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement horizontal');
   // 6. Gemini ne remplace jamais un cours fait avec Whisper : le lien d'une vidéo déjà écoutée est refusé

@@ -73,7 +73,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const sb = await p.evaluate(() => state.sub); if (!/^fiche:olivarez-outside:/.test(sb || '')) fail('glisser hors du bord : retour inattendu ' + sb);
   await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:2')); await p.waitForTimeout(300);
   // fiche : le contenu d'abord, puis « Où tu en es » et la note ; la vidéo absente tient sur une ligne
-  const fk = await p.evaluate(() => { const H = [...document.querySelectorAll('.fs > h2')].map(h => h.textContent); const mini = document.querySelector('.vloc-mini'); return {H, mini:mini ? Math.round(mini.getBoundingClientRect().height) : 0, file:!!document.querySelector('.vloc-mini input[data-vfile]')}; });
+  const fk = await p.evaluate(() => { const H = [...document.querySelectorAll('.fs > h2, .fk-notes > summary')].map(h => /note/i.test(h.textContent) && h.tagName === 'SUMMARY' ? 'Ma note' : h.textContent); const mini = document.querySelector('.vloc-mini'); return {H, mini:mini ? Math.round(mini.getBoundingClientRect().height) : 0, file:!!document.querySelector('.vloc-mini input[data-vfile]')}; });
   console.log('fiche', JSON.stringify(fk));
   if (fk.H[0] !== 'Objectif' || fk.H.indexOf('Où tu en es') < fk.H.indexOf('Étapes et détails') || fk.H.indexOf('Ma note') !== fk.H.indexOf('Où tu en es') + 1) fail('ordre de la fiche');
   if (!fk.mini || fk.mini > 110 || !fk.file) fail('carte vidéo compacte');

@@ -56,13 +56,13 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   // statut, maîtrise, note, favori
   await p.click('details.fk-more > summary'); await p.waitForTimeout(150);
   await p.click('[data-act="fk-know"][data-v="2"]'); await p.click('[data-act="fk-prac"][data-v="1"]'); await p.click('[data-act="fk-st"][data-v="retravailler"]'); await p.click('[data-act="fk-fav"]');
-  await p.fill('[data-vnote]', 'Garder les hanches basses'); await p.locator('[data-vnote]').blur(); await p.waitForTimeout(300);
+  await p.click('.fk-notes > summary'); await p.fill('[data-vnote]', 'Garder les hanches basses'); await p.locator('[data-vnote]').blur(); await p.waitForTimeout(300);
   const K = await p.evaluate(() => P().vk['clip/passage']); console.log('fiche', JSON.stringify(K));
   if (K.know !== 2 || K.prac !== 1 || K.st !== 'retravailler' || !K.fav || !/hanches/.test(K.note) || K.h?.length !== 1) fail('données de la fiche');
   if (!await p.evaluate(() => !VS.vd.paused || VS.vd.currentTime > 0)) fail('lecteur arrêté par un changement de statut');
   await shot({path:OUT + '1-fiche-bas.png'}, '.fk-st');
   // fiche suivante : l'extrait change, le lecteur reste
-  await p.click('.fk-nav .nx'); await p.waitForTimeout(700);
+  await p.click('.fk-flip button:last-child'); await p.waitForTimeout(700);
   const N = await p.evaluate(() => ({sub:state.sub, s:VS.s, e:VS.e, n:document.querySelectorAll('#vstudy').length})); if (N.sub !== 'fiche:clip:2' || N.s !== 20 || N.e !== 60 || N.n !== 1) fail('fiche suivante ' + JSON.stringify(N));
   // ajuster l'extrait
   await p.click('[data-act="vs-adj"]'); await p.waitForSelector('[data-act="seg-adj"]'); await p.click('[data-act="seg-adj"][data-v="1"][data-d="-5"]'); await p.waitForTimeout(200);

@@ -2197,3 +2197,17 @@ body.fk-stuck .fkenav{box-shadow:none}
 .fk-flip button:disabled{color:var(--ink3);opacity:.45}
 .fk-flip button svg{width:22px;height:22px}
 .fk-flip span{min-width:54px;text-align:center;font:600 14px var(--t);color:var(--ink2);font-variant-numeric:tabular-nums}
+/* 2.123.5 : fiche allégée : la note se replie tant qu'elle est vide, l'origine de la fiche passe dans « Corriger… » */
+.fk-notes>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;color:var(--c-t,var(--c));font:600 15px var(--t);cursor:pointer}
+.fk-notes>summary::-webkit-details-marker{display:none}.fk-notes>summary svg{width:16px;height:16px}.fk-notes[open]>summary{margin-bottom:6px}
+.fk-plus .fk-by{margin:10px 0 0;text-align:center}
+.fiche-h{margin-top:0}
+.fiche-h h1{font-size:28px;line-height:1.05}.fiche-h h1::after{display:none}
+.fiche-h .fk-path{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:6px;white-space:nowrap}.fiche-h .fk-path::-webkit-scrollbar{display:none}
+.fiche-h .fk-pstep{flex:0 0 auto;min-height:30px;padding:5px 10px}
+.fk-st .chips{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.fk-st .chip{padding:4px 3px;font-size:13px;line-height:1.15;white-space:normal;text-align:center;min-height:44px}
+.fiche-h .fk-pk,.fiche-h .fk-psep{flex:0 0 auto}
+#view:has(.fk-flip){padding-bottom:84px}
+/* la flèche de la bande est le « retour » de la fiche (geste du bord, Échap, bouton flottant) ; son nom ne sert qu'au bouton flottant */
+.fkenav .back.fk-back{height:40px;margin:0;padding:0;gap:0;font-size:0}.fk-bl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
