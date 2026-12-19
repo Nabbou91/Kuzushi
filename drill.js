@@ -33,8 +33,8 @@ async function drLoad(force){
 /* Lecture fraîche (API) avant d'écrire, puis un seul commit */
 async function drWrite(fn, msg){
   const key = await bibKeyGet();
-  await bibCommit(async () => { const u8 = await bibApi("contents/drills.bin", {raw:true, blob:true, ok404:true});
-    let L = u8 ? (await bibJson(key, new Uint8Array(await u8.arrayBuffer()))).d || [] : [];
+  await bibCommit(async () => { const u8 = await bibApiBytes("drills.bin");
+    let L = u8 ? (await bibJson(key, u8)).d || [] : [];
     L = fn(L).filter(d => d.date >= addDays(today(), -30));
     CLUBDR.list = L; return [{path:"drills.bin", u8:await bibSeal(key, {v:1, d:L})}]; }, msg);
   CLUBDR.at = Date.now(); try { localStorage.setItem(DR_K, JSON.stringify(CLUBDR.list)); } catch {}

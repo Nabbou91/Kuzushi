@@ -78,8 +78,17 @@ async function bibCommit(build, msg){
   }
   throw new Error("La bibliothèque change trop vite : réessaie dans une minute.");
 }
+/* 2.123.3 : un fichier chiffré relu par l'API. Pas en « raw » : GitHub peut prendre un petit fichier binaire pour du texte et le
+   renvoyer transformé (drills.bin : 62 octets au lieu de 42, d'où « The operation failed for an operation-specific reason »).
+   Le contenu en base64 (ou le blob git au-delà de 1 Mo) arrive tel quel. */
+async function bibApiBytes(path){ const r = await bibApi(`contents/${path}`, {ok404:true}); if (!r) return null;
+  /* le blob git d'abord : ses octets sont exacts (le base64 de « contents » peut être transformé, lui aussi) */
+  if (r.sha && r.git_url) { const g = await bibApi(`git/blobs/${r.sha}`).catch(e => { if (e.code === "ghkey") throw e; return null; });
+    if (g?.encoding === "base64" && g.content != null) { const u = bibU8(g.content.replace(/\s/g, "")); if (!r.size || u.length === r.size) return u; } }
+  if (r.encoding === "base64" && r.content && bibU8(r.content.replace(/\s/g, "")).length === r.size) return bibU8(r.content.replace(/\s/g, ""));
+  const bl = await bibApi(`contents/${path}`, {raw:true, blob:true, ok404:true}); return bl ? new Uint8Array(await bl.arrayBuffer()) : null; }
 /* La liste, relue par l'API (à jour à la seconde) avant chaque écriture */
-async function bibIndexNow(key){ const u8 = await bibApi("contents/index.bin", {raw:true, blob:true, ok404:true}); return u8 ? (await bibJson(key, new Uint8Array(await u8.arrayBuffer()))).c || [] : []; }
+async function bibIndexNow(key){ const u8 = await bibApiBytes("index.bin"); return u8 ? (await bibJson(key, u8)).c || [] : []; }
 /* Les fichiers d'un cours dans le dépôt (c/<id>.bin et ses images) */
 async function bibFiles(bid){ const T = await bibApi("git/trees/main?recursive=1"); return (T.tree || []).filter(x => x.type === "blob" && (x.path === `c/${bid}.bin` || x.path.startsWith(`c/${bid}/`))).map(x => x.path); }
 function bibTick(){ const el = document.getElementById("bib-prog"), B = bibState.busy; if (el && B) el.textContent = `${B.what} : ${B.n} sur ${B.tot}`; }
@@ -239,7 +248,7 @@ async function bibRotate(){
     const old = await bibKeyGet(), T = await bibApi("git/trees/main?recursive=1"), paths = (T.tree || []).filter(x => x.type === "blob" && /\.bin$/.test(x.path)).map(x => x.path);
     bibState.busy = {what:"Nouveau code", n:0, tot:paths.length + 1}; render();
     const code = bibCode(), salt = crypto.getRandomValues(new Uint8Array(16)), key = await bibDerive(code, salt), files = [];
-    for (const p of paths) { const b = await bibApi(`contents/${p}`, {raw:true, blob:true, ok404:true, to:120000}); if (!b) continue; files.push({path:p, u8:await bibEnc(key, await bibDec(old, new Uint8Array(await b.arrayBuffer())))}); }
+    for (const p of paths) { const b = await bibApiBytes(p); if (!b) continue; files.push({path:p, u8:await bibEnc(key, await bibDec(old, b))}); }
     const club = {v:1, salt:bibB64(salt), chk:bibB64(await bibEnc(key, bibTE.encode("tako-club")))};
     await bibCommit(async () => [...files, {path:"club.json", u8:bibTE.encode(JSON.stringify(club))}], "nouveau code");
     bibSet({repo:c.repo, code}); bibState.key = key; bibLoad(true);
