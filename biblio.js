@@ -46,7 +46,9 @@ async function bibKeyGet(){
   let o; try { o = JSON.parse(bibTD.decode(j)); } catch { throw new Error("Bibliothèque illisible."); }
   const key = await bibDerive(c.code, bibU8(o.salt));
   try { if (bibTD.decode(await bibDec(key, bibU8(o.chk))) !== "tako-club") throw 0; } catch { throw new Error("Ce code ne correspond pas à la bibliothèque : demande un nouveau lien d'invitation."); }
-  return bibState.key = key;
+  /* 2.123 : une lecture lancée avant un changement de bibliothèque ne garde pas l'ancienne clé */
+  if (bibCfg().repo === c.repo && bibCfg().code === c.code) bibState.key = key;
+  return key;
 }
 const bibJson = async (key, u8) => JSON.parse(bibTD.decode(await bibDec(key, u8)));
 const bibSeal = async (key, o) => bibEnc(key, bibTE.encode(JSON.stringify(o)));

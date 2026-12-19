@@ -222,7 +222,7 @@ function renderJour(){
   <header class="top jr-hero"><canvas class="jr-art" aria-hidden="true"></canvas><div class="jr-in"><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1><div class="jr-wk" title="Semaine ${Math.max(1, w)} du bloc de 12"><b>Semaine ${Math.max(1, w)}</b>sur 12<i aria-hidden="true" style="--p:${(clamp(Math.max(1, w) / 12, 0, 1) * 100).toFixed(1)}%"></i></div></div>
     </header>
   ${state.dayPick || past ? dayStrip() : ""}${pastBanner()}
-  ${past ? "" : installCard() + (jh("checkin") ? "" : checkinCard()) + painsCard()}
+  ${past ? "" : installCard() + (typeof drJourCard === "function" ? drJourCard() : "") + (jh("checkin") ? "" : checkinCard()) + painsCard()}
   <section class="sec jr-prog"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="tbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
     ${!list.length ? `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`
       : state.reorder ? orderList(dow) + `<p class="small" style="margin-top:8px">L'ordre vaut pour tous les ${DAYN[dow].toLowerCase()}s. Il se règle aussi dans Séances → Ma semaine.</p>`
@@ -1063,6 +1063,8 @@ function renderEcole(){
   if (s === "import") return renderImport();
   if (s === "analyse") return renderAnalyse();
   if (s === "biblio") return renderBiblio();
+  if (s === "drill-new" && typeof renderDrillNew === "function") return renderDrillNew();
+  if (s.startsWith("drill:") && typeof renderDrill === "function") return renderDrill(s.slice(6));
   if (s === "techniques") { if (typeof renderJeu === "function") { state.tab = "jeu"; state.sub = null; return render(); } return renderTechs(); }
   if (s === "quiz") return renderQuiz();
   if (s === "cartes") return renderCartes();

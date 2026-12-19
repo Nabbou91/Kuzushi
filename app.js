@@ -584,6 +584,8 @@ function onClick(e){
   if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
   /* 2.115 : séances sur mesure, catalogue perso, duplication, création guidée (perso.js) */
   if (typeof persoClick === "function" && persoClick(a, b, v, k)) return;
+  /* 2.123 : drills du club (drill.js) */
+  if (typeof drClick === "function" && drClick(a, v, k)) return;
   switch (a) {
     case "tab": if (b.closest(".tabbar")) goTab(b.dataset.tab); else go(b.dataset.tab); break;
     case "me": state.profBack = TAB_OF(state.tab); go("profil"); break;

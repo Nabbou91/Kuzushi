@@ -2174,3 +2174,15 @@ body.vs-wide .vstudy .vs-yt iframe{width:min(100%, calc(100dvh * 16 / 9));left:5
 .cd-open{display:block;margin:14px auto 0;text-align:center}
 .cd-h2{font-size:15px;margin:0 0 8px}
 body.nb-down #navback.on{opacity:0;transform:translateY(-6px);pointer-events:none}
+/* 2.123 : drills du club */
+.dr-c{padding:0;overflow:hidden;margin-top:10px}
+.dr-ch{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:10px;width:100%;padding:14px 16px;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:48px}
+.dr-ch b{grid-column:1}.dr-ch small{grid-column:1;color:var(--mute);font-size:14px}.dr-ch .chev{grid-column:2;grid-row:1/3;align-self:center;transition:transform .2s}
+.dr-ch[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.dr-c .list{border-radius:0;box-shadow:none;margin:0}
+.dr-f.on b{color:var(--souple)}
+.dr-note{white-space:normal;font-size:16px;line-height:1.45}
+.dr-jour{display:grid;gap:4px;width:100%;text-align:left;margin-top:12px;border-left:4px solid var(--tapis)}
+.dr-jour .eyebrow{color:var(--tapis)}.dr-jour small{color:var(--mute);font-size:14px}
+.dr-miss{opacity:.8}
+.li.dr-sel{grid-template-columns:36px minmax(0,1fr) 44px}.dr-sel .ibtn{width:44px;height:44px}
