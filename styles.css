@@ -2190,3 +2190,10 @@ body.nb-down #navback.on{opacity:0;transform:translateY(-6px);pointer-events:non
    la hauteur de la vidéo, pouvait se tromper (bande au milieu de l'écran). Elle part avec le texte. */
 .fkenav,body.studying:not(.vs-wide) .fkenav,body.vs-wide .fkenav{position:relative;top:auto}
 body.fk-stuck .fkenav{box-shadow:none}
+/* 2.123.4 : précédente / suivante toujours à portée de pouce sur une fiche, sans descendre tout en bas */
+.fk-flip{position:fixed;z-index:24;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  background:color-mix(in srgb,var(--s1) 82%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 6px 20px -8px rgba(10,14,30,.4),0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent)}
+.fk-flip button{width:46px;height:46px;border:0;border-radius:999px;background:none;color:var(--c-t,var(--c));display:grid;place-items:center}
+.fk-flip button:disabled{color:var(--ink3);opacity:.45}
+.fk-flip button svg{width:22px;height:22px}
+.fk-flip span{min-width:54px;text-align:center;font:600 14px var(--t);color:var(--ink2);font-variant-numeric:tabular-nums}
