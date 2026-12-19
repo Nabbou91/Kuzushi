@@ -1008,6 +1008,15 @@ function intro(){
   setTimeout(() => el.classList.add("out"), 1250); setTimeout(() => el.remove(), 1750);
 }
 const UPD = {reg:null, w:null, at:0};
+/* 2.123.2 : une mise à jour prête s'applique au prochain changement d'écran, si rien n'est en cours (séance, minuteur, vidéo
+   d'une fiche, feuille ouverte, saisie) ; l'app se recharge directement sur l'écran demandé. */
+function updSafe(){ const a = document.activeElement;
+  return !(typeof wakeWanted === "function" && wakeWanted()) && !document.body.classList.contains("studying") && !$("#scrim") && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
+function updGo(tab, sub){ if (!UPD.w || !updSafe()) return false;
+  try { flush(); sessionStorage.setItem("kz-after", JSON.stringify({tab, sub, at:Date.now()})); } catch {}
+  UPD.w.postMessage("skip"); setTimeout(() => location.reload(), 2500); return true; }
+function updAfter(){ let o = null; try { o = JSON.parse(sessionStorage.getItem("kz-after") || "null"); sessionStorage.removeItem("kz-after"); } catch {}
+  return o && Date.now() - o.at < 60000 ? o : null; }
 function checkUpdate(){ if (UPD.w) { UPD.w.postMessage("skip"); return; } if (!UPD.reg) { toast("Mises à jour indisponibles ici."); return; } toast("Recherche d'une mise à jour…"); UPD.at = Date.now();
   UPD.reg.update().then(() => setTimeout(() => { if (!UPD.w && !UPD.reg.installing) toast(`Tu as la dernière version (${VERSION}).`); }, 2500)).catch(() => toast("Pas de réseau : réessaie plus tard.")); }
 function registerSW(){
@@ -1024,8 +1033,9 @@ function registerSW(){
     const prompt = async w => { if (!w || UPD.w === w) return; const v = await verOf(w);
       if (v && !newer(v, VERSION)) return;
       UPD.w = w;
+      /* 2.123.2 : plus aucun avis. En pleine utilisation, elle s'installe au prochain changement d'écran (updGo), à l'écran demandé */
       if (document.hidden || performance.now() < 15000) { w.postMessage("skip"); return; }
-      toast(`Tako ${v || "à jour"} est prête : elle s'installe quand tu quittes l'app.`, "Maintenant", () => w.postMessage("skip"), 8000); if (state.tab === "profil") render(); };
+      if (state.tab === "profil") render(); };
     UPD.reg = reg;
     if (reg.waiting && navigator.serviceWorker.controller) prompt(reg.waiting);
     reg.addEventListener("updatefound", () => { const w = reg.installing; w?.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) prompt(w); }); });
@@ -1050,6 +1060,8 @@ else {
   const L_ = daySess(new Date().getDay()).filter(s => !sessDone(s)), next = started || (P().launch === "seance" || /^#seance$/.test(location.hash) ? L_.find(s => s.type !== "mobilite") || L_[0] : null);
   if (/^#seance$/.test(location.hash)) history.replaceState(null, "", location.pathname);
   if (next) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
+  /* 2.123.2 : rechargé par une mise à jour en changeant d'écran : on arrive sur l'écran demandé */
+  { const af = updAfter(); if (af?.tab) { state.tab = af.tab; state.sub = af.sub || null; } }
   /* 2.87 : un lien partagé « #plan=cours:étape » ouvre le plan sur cette étape. */
   const planLink = typeof crfHash === "function" ? crfHash() : null;
   let openedLink = false;
