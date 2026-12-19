@@ -2186,3 +2186,7 @@ body.nb-down #navback.on{opacity:0;transform:translateY(-6px);pointer-events:non
 .dr-jour .eyebrow{color:var(--tapis)}.dr-jour small{color:var(--mute);font-size:14px}
 .dr-miss{opacity:.8}
 .li.dr-sel{grid-template-columns:36px minmax(0,1fr) 44px}.dr-sel .ibtn{width:44px;height:44px}
+/* 2.123.1 : la bande Objectif / Étapes… ne reste plus collée en haut : elle gênait la lecture, et sa place, calculée d'après
+   la hauteur de la vidéo, pouvait se tromper (bande au milieu de l'écran). Elle part avec le texte. */
+.fkenav,body.studying:not(.vs-wide) .fkenav,body.vs-wide .fkenav{position:relative;top:auto}
+body.fk-stuck .fkenav{box-shadow:none}

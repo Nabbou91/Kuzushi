@@ -250,7 +250,7 @@ function fkGo(id){
   const el = document.getElementById(id); if (!el) return;
   if (el.tagName === "DETAILS" && !el.open) el.open = true;
   const sc = document.getElementById("scroller"), nav = document.getElementById("fkenav"); if (!sc) return;
-  const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - fkStick() - (nav?.offsetHeight || 0) - 16;
+  const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - fkStick() - 16; /* 2.123.1 : la bande ne colle plus, rien à retrancher pour elle */
   sc.scrollTo({top:Math.max(0, y), behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
   setTimeout(fkSpyNow, 340);
 }
