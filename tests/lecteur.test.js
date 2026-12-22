@@ -106,6 +106,30 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   const F1 = await p.evaluate(() => VS.vd.currentTime);
   if (Math.abs(F1 - F0 - 1 / 30) > .01) fail('image suivante au clavier : ' + JSON.stringify({F0, F1}));
   await p.screenshot({path:OUT + '2-reglages.png'});
+  // 2.129 : l'étape en cours à côté du temps ; le titre de la fiche sur l'écran verrouillé
+  await p.evaluate(() => { vsSeekTo(12.5); }); await p.waitForTimeout(400);
+  const CH = await p.evaluate(() => ({ch:document.querySelector('#vstudy .vs-ch').textContent, ms:navigator.mediaSession?.metadata?.title || ''}));
+  if (!/· 2\. Angle/.test(CH.ch) || CH.ms !== 'Passage') fail('étape à côté du temps, titre de l\'écran verrouillé : ' + JSON.stringify(CH));
+  // boucle coupée : la fin de l'extrait propose la fiche suivante ; Annuler la garde, sinon elle s'enchaîne
+  await p.keyboard.press('l'); await p.evaluate(() => { vsSeekTo(19.5); VS.vd.play(); }); await p.waitForTimeout(1300);
+  const NX = await p.evaluate(() => ({on:!!document.querySelector('#vstudy .vs-next'), t:document.querySelector('#vstudy .vs-next b')?.textContent}));
+  if (!NX.on || NX.t !== 'Finition') fail('fiche suivante proposée : ' + JSON.stringify(NX));
+  await p.screenshot({path:OUT + '3-suivante.png'});
+  await p.click('#vstudy [data-act="vs-next-no"]'); await p.waitForTimeout(200);
+  if (await p.evaluate(() => !!document.querySelector('#vstudy .vs-next')) || await p.evaluate(() => state.sub) !== 'fiche:clip:1') fail('Annuler la fiche suivante');
+  await p.evaluate(() => { VS.nxNo = null; vsSeekTo(19.5); VS.vd.play(); }); await p.waitForTimeout(1300);
+  await p.click('#vstudy [data-act="vs-next-go"]'); await p.waitForTimeout(600);
+  if (await p.evaluate(() => state.sub) !== 'fiche:clip:2') fail('enchaîner la fiche suivante : ' + await p.evaluate(() => state.sub));
+  await p.keyboard.press('l');
+  // glisser la vidéo vers le haut : plein écran
+  await p.evaluate(async () => { const el = document.querySelector('#vstudy .vs-media'), T = (x, y) => new Touch({identifier:2, target:el, clientX:x, clientY:y});
+    const fire = (type, x, y) => el.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches:type === 'touchend' ? [] : [T(x, y)], changedTouches:[T(x, y)]}));
+    fire('touchstart', 200, 180); for (const y of [165, 140, 110, 90]) { await new Promise(r => setTimeout(r, 16)); fire('touchmove', 202, y); } fire('touchend', 202, 90); });
+  await p.waitForTimeout(500);
+  if (!await p.evaluate(() => VS.land && document.body.classList.contains('vs-wide'))) fail('glisser vers le haut : plein écran');
+  await p.screenshot({path:OUT + '4-plein-ecran.png'});
+  await p.evaluate(() => vsAct('vs-rot')); await p.waitForTimeout(400);
+  await p.evaluate(() => go("ecole", "fiche:clip:1")); await p.waitForTimeout(600);
   // la page du cours propose de reprendre la dernière fiche ouverte
   await p.evaluate(() => go("ecole", "video:clip")); await p.waitForTimeout(500);
   const rp = await p.evaluate(() => document.querySelector('.vprog-go')?.innerText || '');

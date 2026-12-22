@@ -445,7 +445,7 @@ function renderPc(){
     <section class="sec"><h2>Récupérer une sauvegarde</h2><div class="card">${bkRows()}<button class="btn block sec" style="margin-top:12px" data-act="bk-load">Actualiser la liste</button></div></section>
     <section class="sec"><h2>Sur un autre appareil</h2><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
       <button class="btn block" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></section>`)
-    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Fiche : plein écran", "F"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
 }
 /* Raccourcis clavier (PC) : cartes, fiche, retour */
 document.addEventListener("keydown", ev => {
@@ -463,7 +463,8 @@ document.addEventListener("keydown", ev => {
   if (/^[1-5]$/.test(k) && !ev.shiftKey) { const b = document.querySelectorAll(".tabbar button")[+k - 1]; if (b) { ev.preventDefault(); b.click(); } return; }
   if ((k === "ArrowLeft" || k === "ArrowRight") && /^fiche:/.test(state.sub || "") && (ev.shiftKey || typeof VS === "undefined" || !VS.vd)) {
     const b = q(`.fk-flip button:${k === "ArrowLeft" ? "first" : "last"}-child:not(:disabled)`); if (b) { ev.preventDefault(); b.click(); } return; }
-  if (document.body.classList.contains("studying") && /^[lmv]$/i.test(k)) { const b = q(`#vstudy [data-act="${({l:"vs-loop", m:"vs-mir", v:"vs-rate"})[k.toLowerCase()]}"]`); if (b) { ev.preventDefault(); b.click(); } return; }
+  /* 2.129 : comme sur YouTube, K met en pause ou relance, F met en plein écran */
+  if (document.body.classList.contains("studying") && /^[lmvkf]$/i.test(k)) { const b = q(`#vstudy [data-act="${({l:"vs-loop", m:"vs-mir", v:"vs-rate", k:"vs-play", f:"vs-rot"})[k.toLowerCase()]}"]`); if (b) { ev.preventDefault(); b.click(); } return; }
   if (k === " " && document.body.classList.contains("studying")) { const b = q('#vstudy [data-act="vs-play"]'); if (b) { ev.preventDefault(); b.click(); } return; }
   if ((k === "ArrowLeft" || k === "ArrowRight") && document.body.classList.contains("studying") && typeof VS !== "undefined" && VS.vd && !ev.target.closest?.("#vstudy")) {
     ev.preventDefault(); vsJump(k === "ArrowLeft" ? -5 : 5, k === "ArrowLeft" ? -1 : 1); return; }
@@ -725,7 +726,7 @@ function onClick(e){
     case "fk-know": vkSet(k, {know:+v}); if (typeof crfAutoMark === "function" && vkStatus(k) === "maitrise") crfAutoMark(k, "done"); render(); break;
     case "fk-prac": vkSet(k, {prac:+v}); if (typeof crfAutoMark === "function" && vkStatus(k) === "maitrise") crfAutoMark(k, "done"); render(); break;
     case "vf": state.vf = v || null; render(); break;
-    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": case "vs-side": case "vs-rot": case "vs-mir": case "vs-fr": case "vs-pip": vsAct(a, v); break;
+    case "vs-play": case "vs-restart": case "vs-loop": case "vs-full": case "vs-rate": case "vs-cap": case "vs-side": case "vs-rot": case "vs-mir": case "vs-fr": case "vs-pip": case "vs-next-go": case "vs-next-no": vsAct(a, v); break;
     case "n-update": nUpdateSheet(); break;
     case "vs-adj": segSheet(); break;
     case "seg-adj": segAdj(+v, +b.dataset.d); break;

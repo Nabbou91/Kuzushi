@@ -44,6 +44,9 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.click('[data-act="vs-loop"]'); await p.waitForTimeout(3600);
   const S1 = await p.evaluate(() => ({t:VS.vd.currentTime, paused:VS.vd.paused})); console.log('sans boucle', JSON.stringify(S1));
   if (!S1.paused || S1.t < 12.5 || S1.t > 13.01) fail('arrêt en fin d\'extrait');
+  // 2.129 : la fiche suivante est proposée ; « Annuler » reste sur cette fiche
+  if (!await p.locator('#vstudy .vs-next').count()) fail('fiche suivante proposée en fin d\'extrait');
+  await p.click('#vstudy [data-act="vs-next-no"]'); await p.waitForTimeout(150);
   // relecture depuis le début, vidéo entière, vitesse
   await p.click('[data-act="vs-play"]'); await p.waitForTimeout(300); if (await p.evaluate(() => VS.vd.currentTime > 11)) fail('relecture depuis le début');
   await p.click('[data-act="vs-full"]'); await p.click('[data-act="vs-rate"]');

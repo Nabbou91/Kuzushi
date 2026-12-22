@@ -2354,7 +2354,7 @@ body.vs-mini .vstudy .vs-acts{display:grid}
 body.vs-wide .vs-acts{left:50%;right:auto;bottom:50px;width:min(calc(100% - 24px),440px);transform:translateX(-50%);padding:3px;border-radius:16px;background:rgba(12,12,14,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body.vs-wide .vs-acts button{height:46px;padding:0 2px;font-size:11px;background:none}
 body.vs-wide .vs-acts button[aria-pressed=true]{background:rgba(255,255,255,.12)}
-body.vs-wide .vstudy.ui .vs-capt{bottom:108px}
+body.vs-wide .vstudy.ui .vs-capt{display:none}
 /* les boutons sur la vidéo : du verre dépoli, lisibles sur une image claire comme sombre */
 .vs-mid .vs-o:not(.vs-ghost),.vs-top .vs-o:not([aria-pressed=true]){background:rgba(18,18,22,.36);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
 .vs-mid .vs-o.prs:not(.vs-ghost){background-color:rgba(255,255,255,.24)}
@@ -2383,3 +2383,32 @@ body.vs-mini .vs-seg{visibility:hidden}
 .vstudy.wait .vs-wait{opacity:1;animation:vsspin .9s linear infinite}
 @keyframes vsspin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.vstudy.wait .vs-wait{animation:none}.vs-acts button,.vs-tk{transition:none}}
+
+/* 2.129 : ce que YouTube fait bien */
+/* mode ambiance : les bandes noires prennent les couleurs de l'image, très floues */
+.vs-amb{position:absolute;left:-12%;top:-12%;width:124%;height:124%;z-index:0;filter:blur(26px) saturate(1.5) brightness(.8);opacity:0;transition:opacity .6s;pointer-events:none;background:center/cover no-repeat}
+.vstudy.amb .vs-amb{opacity:.85}
+.vstudy.mir .vs-amb{transform:scaleX(-1)}
+.vstudy video,.vstudy .vs-yt{position:relative;z-index:1;background:transparent}
+/* la barre découpée par étapes, comme les chapitres */
+.vs-kw{z-index:1}
+.vs-tk{top:0;height:100%;width:2px;margin-left:-1px;border-radius:0;background:rgba(0,0,0,.9)}
+.vs-tk.on{z-index:2;background:#fff;border-radius:1px;transform:scale(1.5,5)}
+/* l'étape en cours à côté du temps */
+.vs-bot .vs-tm{display:block;flex:1;min-width:0;margin-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-ch{color:rgba(255,255,255,.9)}
+/* boucle coupée : la fiche suivante arrive au bout de 5 s */
+.vs-next{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;gap:16px;padding:0 18px;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:vsnx .25s ease-out}
+@keyframes vsnx{from{opacity:0}}
+.vs-nx-go{position:relative;flex:none;width:60px;height:60px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer}
+.vs-nx-go svg{width:26px;height:26px}
+.vs-nx-go .vs-nx-r{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.vs-nx-r circle{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132;animation:vsnxr 5s linear forwards}
+@keyframes vsnxr{to{stroke-dashoffset:0}}
+.vs-nx-t{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:#fff}
+.vs-nx-t small{font:600 12px var(--t);color:rgba(255,255,255,.72)}
+.vs-nx-t b{max-width:100%;font:700 16px/1.25 var(--t);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vs-nx-no{margin-top:4px;min-height:32px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:600 13px var(--t);cursor:pointer}
+/* PC : en plein écran, la fiche reprend toute la place à droite de la vidéo */
+@media (min-width:1000px){body.vs-wide #scroller{left:0}body.vs-wide .fk-flip{left:calc(var(--vs-w) + (var(--W) - var(--vs-w)) / 2)}}
+@media (prefers-reduced-motion:reduce){.vs-amb{transition:none}.vs-next{animation:none}.vs-nx-r circle{animation:none;stroke-dashoffset:0;opacity:.45}}
