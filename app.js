@@ -445,7 +445,7 @@ function renderPc(){
     <section class="sec"><h2>Récupérer une sauvegarde</h2><div class="card">${bkRows()}<button class="btn block sec" style="margin-top:12px" data-act="bk-load">Actualiser la liste</button></div></section>
     <section class="sec"><h2>Sur un autre appareil</h2><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
       <button class="btn block" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></section>`)
-    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
 }
 /* Raccourcis clavier (PC) : cartes, fiche, retour */
 document.addEventListener("keydown", ev => {
@@ -466,7 +466,9 @@ document.addEventListener("keydown", ev => {
   if (document.body.classList.contains("studying") && /^[lmv]$/i.test(k)) { const b = q(`#vstudy [data-act="${({l:"vs-loop", m:"vs-mir", v:"vs-rate"})[k.toLowerCase()]}"]`); if (b) { ev.preventDefault(); b.click(); } return; }
   if (k === " " && document.body.classList.contains("studying")) { const b = q('#vstudy [data-act="vs-play"]'); if (b) { ev.preventDefault(); b.click(); } return; }
   if ((k === "ArrowLeft" || k === "ArrowRight") && document.body.classList.contains("studying") && typeof VS !== "undefined" && VS.vd && !ev.target.closest?.("#vstudy")) {
-    ev.preventDefault(); VS.vd.currentTime = Math.max(0, VS.vd.currentTime + (k === "ArrowLeft" ? -5 : 5)); }
+    ev.preventDefault(); vsJump(k === "ArrowLeft" ? -5 : 5, k === "ArrowLeft" ? -1 : 1); return; }
+  /* 2.128 : , et . avancent image par image, comme sur YouTube */
+  if ((k === "," || k === ".") && document.body.classList.contains("studying") && typeof VS !== "undefined" && VS.vd) { ev.preventDefault(); vsFrame(k === "," ? -1 : 1); }
 });
 
 /* 2.124 (PC) : glisser le fichier d'une vidéo sur la page d'un cours ou d'une fiche l'enregistre pour ce cours */

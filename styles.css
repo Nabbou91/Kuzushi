@@ -2340,3 +2340,46 @@ details.d-anim[open]>:not(summary){animation:dopen .3s cubic-bezier(.2,.8,.2,1)}
 .fk-card .fs-l li{font-size:16px;line-height:1.5}
 .fk-card .vc-e p{font-size:15px;line-height:1.55}
 @media (min-width:1000px){.fk-card{max-width:72ch}}
+
+/* 2.128 : le lecteur, en mieux (rien d'ajouté, tout plus net) */
+/* les six réglages tiennent sur une ligne : plus rien de caché hors de l'écran */
+.vs-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;overflow:visible;padding:4px max(6px,var(--sr)) 6px max(6px,var(--sl))}
+body.vs-mini .vstudy .vs-acts{display:grid}
+.vs-acts button{flex-direction:column;justify-content:center;gap:4px;height:50px;min-width:0;padding:0 2px;border-radius:12px;background:none;color:rgba(255,255,255,.68);font:600 11px/1 var(--t);transition:background-color .15s,color .15s}
+.vs-acts button svg{width:21px;height:21px;flex:none}
+.vs-acts button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.vs-rt{display:block;height:21px;font:700 15px/21px var(--t);font-variant-numeric:tabular-nums}
+.vs-acts button[aria-pressed=true]{background:rgba(255,255,255,.1);color:#fff}
+.vs-acts button[aria-pressed=true] svg{color:#78d39b}
+body.vs-wide .vs-acts{left:50%;right:auto;bottom:50px;width:min(calc(100% - 24px),440px);transform:translateX(-50%);padding:3px;border-radius:16px;background:rgba(12,12,14,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.vs-wide .vs-acts button{height:46px;padding:0 2px;font-size:11px;background:none}
+body.vs-wide .vs-acts button[aria-pressed=true]{background:rgba(255,255,255,.12)}
+body.vs-wide .vstudy.ui .vs-capt{bottom:108px}
+/* les boutons sur la vidéo : du verre dépoli, lisibles sur une image claire comme sombre */
+.vs-mid .vs-o:not(.vs-ghost),.vs-top .vs-o:not([aria-pressed=true]){background:rgba(18,18,22,.36);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+.vs-mid .vs-o.prs:not(.vs-ghost){background-color:rgba(255,255,255,.24)}
+/* juste après le toucher qui les fait apparaître, ils laissent passer le deuxième toucher d'un double toucher */
+.vstudy.ui-new .vs-o{pointer-events:none}
+/* vidéo réduite : seulement l'essentiel sur l'image */
+body.vs-mini .vs-seg{visibility:hidden}
+/* la barre : le remplissage et le curseur glissent sans recalcul de la page */
+.vs-fill{width:100%;transform-origin:0 50%;transform:scaleX(var(--f,0))}
+.vs-kw{position:absolute;inset:0;transform:translateX(calc(var(--f,0) * 100%));pointer-events:none}
+.vs-knob{left:0}
+.vs-tk{transition:transform .12s,background-color .12s}
+.vs-tk.on{background:#fff;transform:scale(1.5,2.2)}
+/* la bulle du doigt : le temps, et dessous l'étape où l'on tombe (ou le mode précis) */
+.vs-tip{display:flex;flex-direction:column;align-items:center;gap:2px;bottom:16px;padding:5px 10px;border-radius:10px;background:rgba(12,12,14,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);line-height:1.15}
+.vs-tip b{font:700 14px var(--t);font-variant-numeric:tabular-nums}
+.vs-tip small{max-width:min(62vw,300px);overflow:hidden;text-overflow:ellipsis;font:600 11.5px var(--t);color:rgba(255,255,255,.8)}
+/* double toucher : un arc sur le côté touché, et le total (5 s, 10 s, 15 s…) */
+.vs-bub{top:0;bottom:0;width:34%;padding:0;transform:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(255,255,255,.13);font:700 14px var(--t);text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.vs-bub.l{left:0;border-radius:0 50% 50% 0/0 50% 50% 0}
+.vs-bub.r{right:0;left:auto;border-radius:50% 0 0 50%/50% 0 0 50%}
+.vs-bub svg{width:24px;height:24px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.vs-bub.on{animation:vsbub .7s ease-out}
+/* une image qui se fait attendre : un anneau autour du bouton lecture */
+.vs-wait{position:absolute;left:50%;top:50%;z-index:3;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;opacity:0;pointer-events:none;transition:opacity .2s}
+.vstudy.wait .vs-wait{opacity:1;animation:vsspin .9s linear infinite}
+@keyframes vsspin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.vstudy.wait .vs-wait{animation:none}.vs-acts button,.vs-tk{transition:none}}

@@ -1,4 +1,4 @@
-// 2.126-2.127 : lecteur confortable. Repères des étapes sur la barre, toucher une étape sans remonter, boucler une étape, glisser la vidéo pour changer de fiche, Reprendre.
+// 2.126-2.128 : lecteur confortable. Repères des étapes sur la barre, toucher une étape sans remonter, boucler une étape, glisser la vidéo pour changer de fiche, Reprendre.
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-LECTEUR-';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -67,10 +67,49 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.waitForTimeout(300);
   const SL2 = await p.evaluate(() => VS.vd.playbackRate);
   if (SL.r !== .5 || !SL.cls || SL2 !== r0) fail('ralenti au doigt : ' + JSON.stringify({r0, SL, SL2}));
+  // 2.128 : le lecteur, en mieux. Les six réglages tiennent sur la ligne
+  await p.evaluate(() => go("ecole", "fiche:clip:1")); await p.waitForTimeout(900);
+  await p.evaluate(() => VS.vd.pause()); await p.waitForTimeout(200);
+  const AC = await p.evaluate(() => { const a = document.querySelector('#vstudy .vs-acts'); return {sw:a.scrollWidth, cw:a.clientWidth, r:Math.max(...[...a.children].map(x => x.getBoundingClientRect().right))}; });
+  if (AC.sw > AC.cw + 1 || AC.r > 390) fail('réglages hors de l\'écran : ' + JSON.stringify(AC));
+  // la barre : à plat, le curseur suit le doigt ; doigt monté de 130 px, quatre fois plus fin ; la bulle le dit
+  const R = await p.evaluate(() => { const r = document.querySelector('#vstudy .vs-scrub').getBoundingClientRect(); return {x:r.left, y:r.top + r.height / 2, w:r.width}; });
+  const pe = (type, x, y) => p.evaluate(([type, x, y]) => document.querySelector('#vstudy .vs-scrub').dispatchEvent(new PointerEvent(type, {bubbles:true, cancelable:true, clientX:x, clientY:y, pointerId:5, pointerType:'touch', isPrimary:true})), [type, x, y]);
+  await pe('pointerdown', R.x + R.w * .5, R.y); await pe('pointermove', R.x + R.w * .6, R.y);
+  const S1 = await p.evaluate(() => VS.dragT);
+  await pe('pointermove', R.x + R.w * .6, R.y - 130); await pe('pointermove', R.x + R.w * .7, R.y - 130); await p.waitForTimeout(100);
+  const S2 = await p.evaluate(() => ({t:VS.dragT, tip:document.querySelector('#vstudy .vs-tip').textContent}));
+  await pe('pointerup', R.x + R.w * .7, R.y - 130); await p.waitForTimeout(400);
+  const S3 = await p.evaluate(() => VS.vd.currentTime);
+  if (Math.abs(S1 - 16) > .05 || Math.abs(S2.t - 16.25) > .05 || !/Précis ×¼/.test(S2.tip) || Math.abs(S3 - 16.25) > .1) fail('barre précise : ' + JSON.stringify({S1, S2, S3}));
+  // près d'un repère d'étape, le curseur s'y pose
+  await pe('pointerdown', R.x + R.w * .2 + 5, R.y);
+  const SN = await p.evaluate(() => ({t:VS.dragT, on:document.querySelectorAll('#vstudy .vs-tk.on').length}));
+  await pe('pointerup', R.x + R.w * .2 + 5, R.y); await p.waitForTimeout(300);
+  if (SN.t !== 12 || SN.on !== 1) fail('aimant des repères : ' + JSON.stringify(SN));
+  // un toucher montre les commandes tout de suite ; après un double toucher, chaque toucher ajoute 5 s
+  await p.click('#vstudy [data-act="vs-full"]'); await p.evaluate(() => { VS.vd.pause(); vsSeekTo(20); vsHideUi(); }); await p.waitForTimeout(400);
+  const tap = x => p.evaluate(x => { const tp = document.querySelector('#vstudy .vs-tap'), r = tp.getBoundingClientRect(); for (const t of ['pointerdown', 'pointerup']) tp.dispatchEvent(new PointerEvent(t, {bubbles:true, clientX:r.left + x, clientY:r.top + 60, pointerId:9, pointerType:'touch', isPrimary:true})); }, x);
+  await tap(330); const U1 = await p.evaluate(() => document.getElementById('vstudy').classList.contains('ui'));
+  if (!U1) fail('les commandes attendent avant d\'apparaître');
+  for (const w of [120, 150, 150]) { await p.waitForTimeout(w); await tap(330); }
+  await p.waitForTimeout(400);
+  const DT = await p.evaluate(() => ({t:VS.vd.currentTime, b:document.querySelector('#vstudy .vs-bub.r b').textContent}));
+  if (Math.abs(DT.t - 35) > .1 || DT.b !== '15 s') fail('double toucher en série : ' + JSON.stringify(DT));
+  await p.click('#vstudy [data-act="vs-full"]'); await p.waitForTimeout(300);
+  // à l'arrêt, la barre ne se redessine plus à chaque image
+  await p.evaluate(() => VS.vd.pause()); await p.waitForTimeout(400);
+  const RD = await p.evaluate(async () => { let n = 0; const o = window.vsDraw; window.vsDraw = function(){ n++; return o.apply(this, arguments); }; await new Promise(r => setTimeout(r, 500)); window.vsDraw = o; return n; });
+  if (RD > 0) fail('la barre se redessine à l\'arrêt : ' + RD);
+  // clavier : . avance d'une image
+  const F0 = await p.evaluate(() => VS.vd.currentTime); await p.keyboard.press('.'); await p.waitForTimeout(300);
+  const F1 = await p.evaluate(() => VS.vd.currentTime);
+  if (Math.abs(F1 - F0 - 1 / 30) > .01) fail('image suivante au clavier : ' + JSON.stringify({F0, F1}));
+  await p.screenshot({path:OUT + '2-reglages.png'});
   // la page du cours propose de reprendre la dernière fiche ouverte
   await p.evaluate(() => go("ecole", "video:clip")); await p.waitForTimeout(500);
   const rp = await p.evaluate(() => document.querySelector('.vprog-go')?.innerText || '');
-  if (!/Reprendre · fiche 3/.test(rp)) fail('Reprendre : ' + rp);
+  if (!/Reprendre · fiche 2/.test(rp)) fail('Reprendre : ' + rp);
   // 2.127 : la liste s'ouvre sur la fiche quittée, qui s'allume
   await p.evaluate(() => go("ecole", "fiche:clip:1")); await p.waitForTimeout(500);
   await p.click('.fk-back'); await p.waitForTimeout(150);
