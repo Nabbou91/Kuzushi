@@ -54,9 +54,10 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   const D = await p.evaluate(() => ({t:VS.vd.currentTime, sub:state.sub})); if (D.t < 9.9 || D.t > 11 || D.sub !== 'fiche:clip:1') fail('détail ' + JSON.stringify(D));
   if (await p.locator('[data-act="vs-cap"]').count()) fail('plus de bouton « Image » (2.68.1)');
   // statut, maîtrise, note, favori
+  await p.click('details.fk-plus > summary'); await p.waitForTimeout(150);
   await p.click('details.fk-more > summary'); await p.waitForTimeout(150);
   await p.click('[data-act="fk-know"][data-v="2"]'); await p.click('[data-act="fk-prac"][data-v="1"]'); await p.click('[data-act="fk-st"][data-v="retravailler"]'); await p.click('[data-act="fk-fav"]');
-  await p.click('.fk-notes > summary'); await p.fill('[data-vnote]', 'Garder les hanches basses'); await p.locator('[data-vnote]').blur(); await p.waitForTimeout(300);
+  await p.click('#fk-note > summary'); await p.fill('[data-vnote]', 'Garder les hanches basses'); await p.locator('[data-vnote]').blur(); await p.waitForTimeout(300);
   const K = await p.evaluate(() => P().vk['clip/passage']); console.log('fiche', JSON.stringify(K));
   if (K.know !== 2 || K.prac !== 1 || K.st !== 'retravailler' || !K.fav || !/hanches/.test(K.note) || K.h?.length !== 1) fail('données de la fiche');
   if (!await p.evaluate(() => !VS.vd.paused || VS.vd.currentTime > 0)) fail('lecteur arrêté par un changement de statut');

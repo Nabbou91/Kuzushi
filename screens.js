@@ -63,7 +63,8 @@ function navBackSync(){
     /* 2.121 : en lisant (on descend), le bouton s'efface pour ne pas couvrir le texte ; il revient dès qu'on remonte un peu */
     const sc = $("#scroller"); let y0 = 0; sc?.addEventListener("scroll", () => { const y = sc.scrollTop, d = y - y0; if (Math.abs(d) < 8) return; document.body.classList.toggle("nb-down", d > 0 && y > 80); y0 = y; }, {passive:true}); }
   navBackSync.io?.disconnect(); nb.classList.remove("on");
-  const b = view()?.querySelector(".back"); if (!b || typeof IntersectionObserver !== "function") { nb.hidden = true; return; }
+  const b = view()?.querySelector(".back"); /* 2.124.1 : pas de bouton flottant sur une fiche (rien par-dessus le texte) */
+  if (!b || b.classList.contains("fk-back") || typeof IntersectionObserver !== "function") { nb.hidden = true; return; }
   nb.hidden = false; nb.innerHTML = `${I.back}<span>${esc(b.textContent.trim())}</span>`; nb.setAttribute("aria-label", "Revenir : " + b.textContent.trim());
   const top = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;
   /* 2.66.1 : le bouton flottant apparaît dès que « Retour » n'est plus entièrement visible. À moitié sous la barre d'état,
@@ -100,7 +101,7 @@ function navFx(pk, nk){
   clearTimeout(navFx.t); navFx.t = setTimeout(() => v.classList.remove("nav-push", "nav-pop", "nav-tab"), 460);
 }
 /* Les volets repliables gardent leur état quand l'écran se redessine */
-document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.fk-plus")) state.fkPlus = d.open ? (state.sub || "") : null; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
 addEventListener("popstate", () => {
   if (NAV.skip) { NAV.skip = false; return; }
   if ($("#scrim")) { closeSheet(); return; }

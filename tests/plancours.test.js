@@ -348,7 +348,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const FKP = await p.evaluate(() => ({crf:state.crf, stage:state.crfStage, tab:state.tab}));
   if (FKP.crf !== 'olivarez-outside' || FKP.stage !== 'Adversaire sur le dos' || FKP.tab !== 'jeu') fail('fiche : le fil ouvre le plan à l\'étape ' + JSON.stringify(FKP));
   await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:4')); await p.waitForTimeout(500);
-  await p.click('[data-act="fk-drill"]'); await p.waitForTimeout(300);
+  await p.click('details.fk-plus > summary'); await p.click('[data-act="fk-drill"]'); await p.waitForTimeout(300);
   const D1 = await p.textContent('.fk-dn'); await p.click('[data-act="fk-dgo"][data-v="1"]'); await p.waitForTimeout(300);
   const D2 = await p.textContent('.fk-dn'); await shot('5-drill');
   if (!/Étape 1/.test(D1) || !/Étape 2/.test(D2)) fail('drill : ' + D1 + ' / ' + D2);

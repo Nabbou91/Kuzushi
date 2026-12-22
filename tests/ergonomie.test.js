@@ -75,7 +75,12 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // fiche : le contenu d'abord, puis « Où tu en es » et la note ; la vidéo absente tient sur une ligne
   const fk = await p.evaluate(() => { const H = [...document.querySelectorAll('.fs > h2, .fk-notes > summary')].map(h => /note/i.test(h.textContent) && h.tagName === 'SUMMARY' ? 'Ma note' : h.textContent); const mini = document.querySelector('.vloc-mini'); return {H, mini:mini ? Math.round(mini.getBoundingClientRect().height) : 0, file:!!document.querySelector('.vloc-mini input[data-vfile]')}; });
   console.log('fiche', JSON.stringify(fk));
-  if (fk.H[0] !== 'Objectif' || fk.H.indexOf('Où tu en es') < fk.H.indexOf('Étapes et détails') || fk.H.indexOf('Ma note') !== fk.H.indexOf('Où tu en es') + 1) fail('ordre de la fiche');
+  if (fk.H[0] !== 'Objectif' || fk.H.includes('Où tu en es')) fail('ordre de la fiche');
+  // 2.124.1 : fiche réduite : le statut sous le contenu, tout le reste rangé dans « Plus »
+  const MIN = await p.evaluate(() => { const c = document.querySelector('.fk-card'), st = document.getElementById('fk-me'), pl = document.querySelector('details.fk-plus');
+    return {after:!!(c && st && c.compareDocumentPosition(st) & 4), plus:!!pl && !pl.open, inPlus:['[data-act="qz-fiche"]', '[data-act="fk-drill"]', '#fk-note', '.fk-more', '[data-act="fk-rm-ask"]'].every(q => !document.querySelector(q) || document.querySelector(q).closest('details.fk-plus')),
+      band:!!document.getElementById('fkenav'), eyebrow:!!document.querySelector('#view .eyebrow') }; });
+  if (!MIN.after || !MIN.plus || !MIN.inPlus || MIN.band || MIN.eyebrow) fail('fiche réduite : ' + JSON.stringify(MIN));
   if (!fk.mini || fk.mini > 110 || !fk.file) fail('carte vidéo compacte');
   await drag(p, 6, 420, 230, 426); await p.waitForTimeout(500);
   if (await p.evaluate(() => state.sub) !== 'video:olivarez-outside') fail('retour de la fiche au cours');

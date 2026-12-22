@@ -1,6 +1,6 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.124.0";
+const VERSION = "2.124.1";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
@@ -22,7 +22,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith("kuzushi-") && k !== CACHE) || (k.startsWith("tako-fonds") && k !== FCACHE)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-/* 2.124.0 : la page demande la version du nouveau service worker avant de l'adopter (« ver » répond sur le port donné) */
+/* 2.124.1 : la page demande la version du nouveau service worker avant de l'adopter (« ver » répond sur le port donné) */
 self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); else if (e.data === "ver") e.ports[0]?.postMessage(VERSION); });
 self.addEventListener("fetch", e => {
   const req = e.request;
