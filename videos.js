@@ -87,7 +87,7 @@ function renderVideo(id){
     ${v.chk ? `<div class="note">Vérification automatique en cours : chaque détail est revu à l'aveugle, ce qui n'est pas confirmé sera retiré. Les exercices attendent la fin.${gJob()?.cid === v.id ? ` <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="analyse">Voir où elle en est</button>` : ""}</div>` : ""}
     ${(() => { const tot = keys.length, done = tot - n("apprendre");
       /* 2.126 : « Reprendre » rouvre la dernière fiche ouverte de ce cours ; sinon la première encore à apprendre */
-      const lastD = keys.map(k => vk(k).seen || "").reduce((a, b) => b > a ? b : a, ""), lastI = lastD ? keys.map((k, i) => vk(k).seen === lastD ? i : -1).filter(i => i >= 0).pop() : -1;
+      const lastD = keys.map(k => vk(k).seen || "").reduce((a, b) => b > a ? b : a, ""), lv = P().vlast?.[v.id], lastI = Number.isInteger(lv) && lv < tot ? lv : lastD ? keys.map((k, i) => vk(k).seen === lastD ? i : -1).filter(i => i >= 0).pop() : -1;
       const nx = lastI >= 0 ? lastI : v.ch.findIndex((c, i) => vkStatus(keys[i]) === "apprendre"), resume = lastI >= 0;
       return `<div class="card vprog"><div class="vprog-h"><b>${done} sur ${tot}</b><span>fiche${tot > 1 ? "s" : ""} travaillée${tot > 1 ? "s" : ""}${n("maitrise") ? ` · ${n("maitrise")} maîtrisée${n("maitrise") > 1 ? "s" : ""}` : ""}</span></div><span class="ec-p"><i style="--p:${tot ? done / tot : 0}"></i></span>
         ${nx >= 0 ? `<button class="btn block vprog-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${nx}">${I.play}<span class="vprog-t"><b>${resume ? "Reprendre" : done ? "Continuer" : "Commencer"} · fiche ${nx + 1}</b><small>${esc(v.ch[nx].n)}</small></span></button>` : ""}

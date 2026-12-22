@@ -56,7 +56,7 @@ const COURSE = {id:"cartes-c", n:"Passer la garde", a:"Coach Test (analyse vidé
   const h0 = await p.evaluate(() => document.getElementById('vstudy').offsetHeight);
   await p.evaluate(() => { document.getElementById('scroller').scrollTop = 600; }); await p.waitForTimeout(300);
   const h1 = await p.evaluate(() => ({mini:document.body.classList.contains('vs-mini'), h:document.getElementById('vstudy').offsetHeight, v:getComputedStyle(document.documentElement).getPropertyValue('--vs-h')}));
-  if (!h1.mini || !(h1.h < h0) || parseFloat(h1.v) !== h1.h) fail('vidéo réduite en lisant : ' + h0 + ' → ' + JSON.stringify(h1));
+  if (!h1.mini || !(h1.h < h0) || parseFloat(h1.v) !== h0) fail('vidéo réduite en lisant (2.127 : la place reste celle du grand lecteur) : ' + h0 + ' → ' + JSON.stringify(h1));
   await p.evaluate(() => { document.getElementById('scroller').scrollTop = 0; }); await p.waitForTimeout(300);
   if (await p.evaluate(() => document.body.classList.contains('vs-mini'))) fail('en haut, la vidéo reprend sa taille');
 

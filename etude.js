@@ -21,6 +21,7 @@ function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e 
 function renderFiche(id, i){
   const v = vidOf(id); i = +i; if (!v || !v.ch[i]) { state.sub = null; return renderVideos(); }
   if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
+  { const L = (P().vlast ||= {}); if (L[v.id] !== i) { L[v.id] = i; persist(); } }
   const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id] || !!v.yt, T = VT(), isT = T && T.v === v.id && T.c === i;
   const pr = vtStats(v.id, i), cap = vThumb(v);
   const sec = (t, body, cls = "", id = "") => body ? `<section class="fs${cls}"${id ? ` id="${id}"` : ""}><h2>${t}</h2>${body}</section>` : "";
@@ -296,11 +297,13 @@ async function vStudySync(){
         <div class="vs-ov"><div class="vs-top"><span class="vs-seg"></span><button class="vs-o vs-big" data-act="vs-big" aria-label="Agrandir la vidéo">${I_FS}<span>Agrandir</span></button><button class="vs-o vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">${I.fiche}<span>Fiche</span></button></div>
           <div class="vs-mid"><button class="vs-o vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-o vs-rs" data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-o vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button><span class="vs-o vs-ghost" aria-hidden="true"></span><button class="vs-o vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
           <div class="vs-bot"><span class="vs-tm"><span class="vs-t">0:00</span><span class="vs-dur"></span></span><button class="vs-o vs-rot" data-act="vs-rot" aria-label="Plein écran">${I_FS}</button></div></div>
-        <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b></div></div></div>
+        <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><b class="vs-knob"></b><span class="vs-tip" aria-hidden="true"></span></div></div><span class="vs-slow" aria-hidden="true">Ralenti 0,5×</span></div>
       <div class="vs-acts"><button data-act="vs-loop" aria-pressed="true">${I_LOOP}<span>Boucle</span></button><button data-act="vs-rate" aria-label="Vitesse">1×</button><button data-act="vs-full" aria-pressed="false">${I_ALL}<span>Entière</span></button><button data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}<span>Miroir</span></button>${kind === "file" ? `<button class="vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}<span>Fenêtre</span></button>` : ""}<button data-act="vs-adj">${I_ADJ}<span>Ajuster</span></button></div>`;
     document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
+    /* 2.127 : le lecteur arrive en fondu, et l'image n'apparaît qu'une fois prête (plus d'écran noir qui clignote) */
+    if (!calm()) { el.classList.add("vs-in"); setTimeout(() => el.classList.remove("vs-in"), 500); }
     vsScrubBind(el.querySelector(".vs-scrub")); vsTapBind(el.querySelector(".vs-tap")); vsSwipeBind(el);
-    if (kind === "file") { VS.vd = el.querySelector("video");
+    if (kind === "file") { VS.vd = el.querySelector("video"); { const vd0 = VS.vd, rd = () => el.classList.add("ready"); if (vd0.readyState >= 2) rd(); else { vd0.addEventListener("loadeddata", rd, {once:true}); setTimeout(rd, 1500); } }
       VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
     else VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v.yt);
     try { const sr = +localStorage.getItem("kuzushi.vsrate"); if ([1, .5, .75, 1.25, 1.5, 2].includes(sr)) VS.vd.playbackRate = sr; } catch {}
@@ -349,14 +352,16 @@ function ytPlayer(host, id){
 }
 
 /* La page démarre sous le lecteur, quelle que soit sa hauteur (largeur de l'écran, barre d'état) */
-function vsPad(){ const el = document.getElementById("vstudy"); if (el) document.documentElement.style.setProperty("--vs-h", el.offsetHeight + "px"); }
+function vsPad(){ const el = document.getElementById("vstudy"); if (!el || document.body.classList.contains("vs-mini")) return;
+  /* mesurée sans animation : en plein rétrécissement ou agrandissement, la hauteur lue serait fausse */
+  el.classList.add("vs-now"); document.documentElement.style.setProperty("--vs-h", el.offsetHeight + "px"); el.classList.remove("vs-now"); }
 /* 2.121 : lire une fiche longtemps. Quand on descend dans le texte, la vidéo se réduit (sans la rangée de réglages) et laisse
    la place à la lecture ; elle reprend sa taille en remontant en haut, ou d'un toucher sur « Agrandir ». */
 function vsMiniSync(){
   const sc = document.getElementById("scroller"), b = document.body; if (!sc) return;
-  const on = b.classList.contains("studying") && !vsWide() && !VS.big && sc.scrollTop > 140;
+  const was = b.classList.contains("vs-mini"), on = b.classList.contains("studying") && !vsWide() && !VS.big && (sc.scrollTop > 140 || was && sc.scrollTop > 90);
   if (sc.scrollTop < 40) VS.big = false;
-  if (b.classList.contains("vs-mini") !== on) { b.classList.toggle("vs-mini", on); vsPad(); }
+  if (was !== on) b.classList.toggle("vs-mini", on);
 }
 function vsMiniBind(){ const sc = document.getElementById("scroller"); if (!sc || vsMiniBind.done) return; vsMiniBind.done = 1;
   sc.addEventListener("scroll", () => { if (vsMiniBind.f) return; vsMiniBind.f = requestAnimationFrame(() => { vsMiniBind.f = 0; vsMiniSync(); }); }, {passive:true}); }
@@ -370,16 +375,17 @@ function vsToggle(){ const vd = VS.vd; if (!vd) return; if (vd.paused) { if (!VS
 /* La fin de l'extrait est surveillée à chaque image affichée : timeupdate ne passe que 4 fois par seconde, la boucle déborderait. */
 function vsTick(){
   const vd = VS.vd; if (!vd || !vd.isConnected) return;
-  if (!VS.drag && !vd.paused && !VS.full && vd.currentTime >= VS.e - .04) { if (VS.loop) { vd.currentTime = VS.s; VS.loops++; } else { vd.pause(); vd.currentTime = VS.e - .05; } }
+  if (!VS.drag && !vd.paused && !VS.full && vd.currentTime >= VS.e - .04) { if (VS.loop) { vd.currentTime = VS.s; VS.loops++; vsDip(); } else { vd.pause(); vd.currentTime = VS.e - .05; } }
   vsDraw(); requestAnimationFrame(vsTick);
 }
+function vsDip(){ const el = document.getElementById("vstudy"); if (!el || calm()) return; el.classList.remove("dip"); void el.offsetWidth; el.classList.add("dip"); clearTimeout(vsDip.t); vsDip.t = setTimeout(() => el.classList.remove("dip"), 400); }
 /* La barre : l'extrait (ou la vidéo entière en mode « Entière »), avec un curseur qu'on fait glisser au doigt */
 const vsRange = () => VS.full ? [0, VS.vd?.duration || VS.e] : [VS.s, VS.e];
 function vsDraw(){
   const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;
   const [a, b] = vsRange(), t = VS.drag ? VS.dragT : vd.currentTime, f = clamp((t - a) / Math.max(.1, b - a), 0, 1);
   el.style.setProperty("--f", f);
-  const tx = mmss(Math.floor(t)); if (el._t !== tx) { el._t = tx; el.querySelector(".vs-t").textContent = tx; el.querySelector(".vs-scrub")?.setAttribute("aria-valuetext", tx); }
+  const tx = mmss(Math.floor(t)); if (el._t !== tx) { el._t = tx; el.querySelector(".vs-t").textContent = tx; const tp = el.querySelector(".vs-tip"); if (tp) tp.textContent = tx; el.querySelector(".vs-scrub")?.setAttribute("aria-valuetext", tx); }
   fkStepSync(t);
 }
 function vsScrubBind(sc){
@@ -397,8 +403,14 @@ function vsScrubBind(sc){
 const vsSolo = () => { try { return localStorage.getItem("kuzushi.vssolo") === "1"; } catch { return false; } };
 /* Sur la vidéo (comme YouTube) : un toucher montre ou cache les commandes ; deux touchers à gauche ou à droite = 5 s en arrière ou en avant */
 function vsTapBind(tp){
-  if (!tp) return; let last = 0, side = 0, tm = null;
-  tp.addEventListener("pointerup", ev => { if (!VS.vd || ev.pointerType === "mouse" && ev.button) return; vsMotionAsk();
+  if (!tp) return; let last = 0, side = 0, tm = null, hold = null, hx = 0, hy = 0;
+  /* 2.127 : garder le doigt sur la vidéo la passe au ralenti (0,5×) tant qu'on appuie ; elle reprend sa vitesse en lâchant */
+  const holdEnd = () => { clearTimeout(hold); hold = null; if (!VS.hold) return; const h = VS.hold; VS.hold = null; try { VS.vd.playbackRate = h.r; } catch {} document.getElementById("vstudy")?.classList.remove("slow"); vsUi(); return true; };
+  tp.addEventListener("pointerdown", ev => { if (!VS.vd || ev.pointerType === "mouse") return; hx = ev.clientX; hy = ev.clientY; clearTimeout(hold);
+    hold = setTimeout(() => { hold = null; if (VS.swiped || !VS.vd) return; VS.hold = {r:VS.vd.playbackRate}; try { VS.vd.playbackRate = .5; } catch {} if (VS.vd.paused) VS.vd.play().catch(() => {}); document.getElementById("vstudy")?.classList.add("slow"); }, 420); });
+  tp.addEventListener("pointermove", ev => { if (hold && Math.hypot(ev.clientX - hx, ev.clientY - hy) > 10) { clearTimeout(hold); hold = null; } });
+  tp.addEventListener("pointercancel", holdEnd); tp.addEventListener("contextmenu", ev => ev.preventDefault());
+  tp.addEventListener("pointerup", ev => { if (holdEnd()) { last = 0; return; } if (!VS.vd || ev.pointerType === "mouse" && ev.button) return; vsMotionAsk();
     const r = tp.getBoundingClientRect(), sd = (ev.clientX - r.left) < r.width / 2 ? -1 : 1, now = performance.now();
     if (now - last < 300 && sd === side) { clearTimeout(tm); tm = null; last = 0; vsJump(sd * 5, sd); vsShowUi(); return; }
     if (VS.swiped) { VS.swiped = false; return; }
@@ -483,7 +495,7 @@ function vsUi(){
 }
 function vsAct(a, v){
   const vd = VS.vd; if (!vd) return false; if (a.startsWith("vs-")) vsShowUi();
-  if (a === "vs-big") { VS.big = true; document.body.classList.remove("vs-mini"); vsPad(); return true; }
+  if (a === "vs-big") { VS.big = true; document.body.classList.remove("vs-mini"); return true; }
   if (a === "vs-play") vsToggle();
   else if (a === "vs-restart") vsSeek(VS.full ? 0 : VS.s, true);
   else if (a === "vs-loop") VS.loop = !VS.loop;

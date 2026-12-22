@@ -201,7 +201,11 @@ const SFX = {
 function keepAwake(){ try { if (!wake && navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { wake = w; w.addEventListener?.("release", () => { wake = null; }); }).catch(() => {}); } catch {} }
 /* Écran allumé tant qu'une séance de salle, de cardio ou de mobilité est ouverte, ou qu'un chrono tourne.
    iOS rend le verrou dès que l'app passe en arrière-plan : on le reprend au retour. */
-function wakeWanted(){ const x = state.tab === "seances" && state.sub && S(state.sub), t = $("#timer"); return !!run || (t && !t.hidden) || !!(x && ["salle", "cardio", "mobilite"].includes(x.type)); }
+function wakeWanted(){ const x = state.tab === "seances" && state.sub && S(state.sub), t = $("#timer"); return !!run || (t && !t.hidden) || !!(x && ["salle", "cardio", "mobilite"].includes(x.type))
+  || state.tab === "ecole" && /^fiche:/.test(state.sub || "") && Date.now() - (wakeSync.act || 0) < 6e5; }
+/* 2.127 : sur une fiche, chaque toucher garde l'écran allumé dix minutes de plus */
+document.addEventListener("pointerdown", () => { wakeSync.act = Date.now(); if (state.tab === "ecole" && /^fiche:/.test(state.sub || "")) wakeSync(); }, {passive:true, capture:true});
+setInterval(() => { if (wake && !wakeWanted()) wakeSync(); }, 60000);
 function wakeSync(){ if (document.hidden) return; const w = wakeWanted();
   if (NATIVE) { const K = CP("KeepAwake"); if (K && w !== wakeSync.on) { wakeSync.on = w; (w ? K.keepAwake() : K.allowSleep()).catch(() => {}); } return; }
   if (w) keepAwake(); else if (wake) { try { wake.release(); } catch {} wake = null; } }

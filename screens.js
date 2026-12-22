@@ -72,7 +72,14 @@ function navBackSync(){
   navBackSync.io = new IntersectionObserver(([en]) => nb.classList.toggle("on", en.intersectionRatio < .98 && en.boundingClientRect.top < innerHeight / 2), {threshold:[0, .98, 1], root:$("#scroller") || null, rootMargin:`-${Math.round(top() + (document.body.classList.contains("studying") ? document.getElementById("vstudy")?.offsetHeight || 0 : 0))}px 0px 0px 0px`});
   navBackSync.io.observe(b);
 }
-function go(tab, sub = null){ if (typeof updGo === "function" && updGo(tab, sub)) return; const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); render(); toTop(); enterFx(tabChange); }
+function go(tab, sub = null){ if (typeof updGo === "function" && updGo(tab, sub)) return; const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); const pk0 = render.k; render(); toTop(); navLand(pk0, render.k); enterFx(tabChange); }
+/* 2.127 : en revenant d'une fiche à la page du cours, la liste s'ouvre sur cette fiche, qui s'allume un instant */
+function navLand(pk, nk){
+  const m = /^ecole\/fiche:([^:]+):(\d+)$/.exec(pk || ""), n = /^ecole\/video:(.+)$/.exec(nk || ""); if (!m || !n || m[1] !== n[1]) return;
+  const r = document.getElementById("vc" + m[2]), s = scroller(); if (!r || !s) return;
+  s.scrollTop = Math.max(0, r.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - s.clientHeight * .4);
+  r.classList.add("vc-was"); setTimeout(() => r.classList.remove("vc-was"), 1600);
+}
 /* Barre d'onglets : chaque onglet garde l'écran et la position où on l'a laissé. Retoucher l'onglet ouvert ramène à son accueil. */
 const TAB_KEEP = /^(yagura|bilan|semaine|techniques|video:|fiche:|[a-z0-9_-]+$)/;
 function goTab(tab){
@@ -90,16 +97,21 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const NAV = {hint:null, last:null, fromPop:false, skip:false};
 function navFx(pk, nk){
   const [pt, ps] = pk.split("/"), [nt, ns] = nk.split("/");
-  const dir = NAV.hint || (pt !== nt ? (["progres", "profil"].includes(nt) || ns ? "push" : "tab") : !ns ? "pop" : "push");
+  let dir = NAV.hint || (pt !== nt ? (["progres", "profil"].includes(nt) || ns ? "push" : "tab") : !ns ? "pop" : "push");
+  /* 2.127 : d'une fiche à l'autre du même cours, la page glisse dans le sens de la lecture */
+  { const fa = /^fiche:([^:]+):(\d+)$/.exec(ps || ""), fb = /^fiche:([^:]+):(\d+)$/.exec(ns || ""); if (pt === nt && fa && fb && fa[1] === fb[1] && dir !== "pop") dir = +fb[2] > +fa[2] ? "next" : "prev"; }
   NAV.hint = null; NAV.last = dir;
   if (!standalone()) {
-    if (dir === "push") { try { history.pushState({kz:1}, ""); } catch {} }
+    if (dir === "push" || dir === "next" || dir === "prev") { try { history.pushState({kz:1}, ""); } catch {} }
     else if (dir === "pop" && !NAV.fromPop && history.state?.kz) { NAV.skip = true; history.back(); }
   }
   const v = view(); if (!v || calm() || (dir === "pop" && NAV.fromPop)) return;
-  v.classList.remove("nav-push", "nav-pop", "nav-tab"); void v.offsetWidth; v.classList.add("nav-" + dir);
-  clearTimeout(navFx.t); navFx.t = setTimeout(() => v.classList.remove("nav-push", "nav-pop", "nav-tab"), 460);
+  v.classList.remove("nav-push", "nav-pop", "nav-tab", "nav-next", "nav-prev"); void v.offsetWidth; v.classList.add("nav-" + dir);
+  clearTimeout(navFx.t); navFx.t = setTimeout(() => v.classList.remove("nav-push", "nav-pop", "nav-tab", "nav-next", "nav-prev"), 460);
 }
+/* 2.127 : un volet ouvert au doigt déplie son contenu en douceur */
+document.addEventListener("click", e => { const d = e.target.closest?.("summary")?.parentElement; if (d?.tagName !== "DETAILS" || d.open || calm()) return;
+  d.classList.add("d-anim"); clearTimeout(d._da); d._da = setTimeout(() => d.classList.remove("d-anim"), 450); }, true);
 /* Les volets repliables gardent leur état quand l'écran se redessine */
 document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.k-calc")) state.kCalc = d.open; else if (d?.matches?.("details.vc-plus")) state.vcPlus = d.open ? (state.sub || "").split(":")[1] : null; else if (d?.matches?.("details.fk-plus")) state.fkPlus = d.open ? (state.sub || "") : null; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
 addEventListener("popstate", () => {
@@ -111,7 +123,7 @@ addEventListener("popstate", () => {
 function enterFx(tabChange){
   if (calm()) return; const v = view(); if (!v) return;
   v.querySelectorAll("[data-count]").forEach(countUp);
-  if (NAV.last === "push" || NAV.last === "pop") return;
+  if (["push", "pop", "next", "prev"].includes(NAV.last)) return;
   v.classList.remove("enter"); void v.offsetWidth; [...v.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 9)));
   v.classList.add("enter"); clearTimeout(enterFx.t); enterFx.t = setTimeout(() => v.classList.remove("enter"), 1300);
   if (tabChange) { const b = document.querySelector('.tabbar button[aria-current="page"]'); if (b) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } }

@@ -1,4 +1,4 @@
-// 2.126 : lecteur confortable. Repères des étapes sur la barre, toucher une étape sans remonter, boucler une étape, glisser la vidéo pour changer de fiche, Reprendre.
+// 2.126-2.127 : lecteur confortable. Repères des étapes sur la barre, toucher une étape sans remonter, boucler une étape, glisser la vidéo pour changer de fiche, Reprendre.
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-LECTEUR-';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -45,10 +45,36 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
     fire('touchstart', 300, 100); for (const x of [280, 250, 200, 150, 120]) { await new Promise(r => setTimeout(r, 16)); fire('touchmove', x, 104); } fire('touchend', 120, 104); });
   await p.waitForTimeout(800);
   if (await p.evaluate(() => state.sub) !== 'fiche:clip:2') fail('glisser la vidéo : ' + await p.evaluate(() => state.sub));
+  // 2.127 : revenir à la fiche précédente glisse depuis la gauche
+  await p.evaluate(() => go("ecole", "fiche:clip:1")); await p.waitForTimeout(50);
+  if (!await p.evaluate(() => document.getElementById('view').classList.contains('nav-prev'))) fail('glissement vers la fiche précédente');
+  await p.waitForTimeout(500);
+  await p.evaluate(() => go("ecole", "fiche:clip:2")); await p.waitForTimeout(50);
+  if (!await p.evaluate(() => document.getElementById('view').classList.contains('nav-next'))) fail('glissement vers la fiche suivante');
+  await p.waitForTimeout(600);
+  // 2.127 : en descendant, la vidéo se réduit sans faire sauter la page
+  const H0 = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vs-h'));
+  await p.evaluate(() => { document.getElementById('view').style.paddingBottom = '1600px'; document.getElementById('scroller').scrollTop = 400; }); await p.waitForTimeout(600);
+  const M = await p.evaluate(() => ({mini:document.body.classList.contains('vs-mini'), h:getComputedStyle(document.documentElement).getPropertyValue('--vs-h'), vh:document.querySelector('#vstudy').offsetHeight}));
+  if (!M.mini || M.h !== H0 || M.vh >= parseFloat(H0)) fail('vidéo réduite : ' + JSON.stringify({H0, ...M}));
+  await p.evaluate(() => { document.getElementById('scroller').scrollTop = 0; }); await p.waitForTimeout(600);
+  // 2.127 : garder le doigt sur la vidéo = ralenti tant qu'on appuie
+  const r0 = await p.evaluate(() => VS.vd.playbackRate);
+  await p.evaluate(() => { const t = document.querySelector('#vstudy .vs-tap'), r = t.getBoundingClientRect(); t.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerType:'touch', clientX:r.left + 100, clientY:r.top + 60})); });
+  await p.waitForTimeout(600);
+  const SL = await p.evaluate(() => ({r:VS.vd.playbackRate, cls:document.getElementById('vstudy').classList.contains('slow')}));
+  await p.evaluate(() => { const t = document.querySelector('#vstudy .vs-tap'), r = t.getBoundingClientRect(); t.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerType:'touch', clientX:r.left + 100, clientY:r.top + 60})); });
+  await p.waitForTimeout(300);
+  const SL2 = await p.evaluate(() => VS.vd.playbackRate);
+  if (SL.r !== .5 || !SL.cls || SL2 !== r0) fail('ralenti au doigt : ' + JSON.stringify({r0, SL, SL2}));
   // la page du cours propose de reprendre la dernière fiche ouverte
   await p.evaluate(() => go("ecole", "video:clip")); await p.waitForTimeout(500);
   const rp = await p.evaluate(() => document.querySelector('.vprog-go')?.innerText || '');
   if (!/Reprendre · fiche 3/.test(rp)) fail('Reprendre : ' + rp);
+  // 2.127 : la liste s'ouvre sur la fiche quittée, qui s'allume
+  await p.evaluate(() => go("ecole", "fiche:clip:1")); await p.waitForTimeout(500);
+  await p.click('.fk-back'); await p.waitForTimeout(150);
+  if (!await p.evaluate(() => document.getElementById('vc1')?.classList.contains('vc-was'))) fail('retour sur la fiche quittée');
   await b.close();
   errs.forEach(e => console.log(e)); console.log(errs.length ? 'ECHEC' : 'OK'); process.exitCode = errs.length ? 1 : 0;
 })();

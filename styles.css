@@ -2297,3 +2297,46 @@ body.vs-wide .vs-capt.on{display:block;position:absolute;left:50%;bottom:30px;tr
 body.vs-wide .vstudy.ui .vs-capt{bottom:96px}
 .vs-swp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:6;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font:600 14px var(--t);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;white-space:nowrap}
 .vs-swp.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+/* 2.127 : étudier des heures sans à-coups */
+/* d'une fiche à l'autre : la page glisse dans le sens de la lecture, sans écran vide */
+#view.nav-next{animation:navnx .32s cubic-bezier(.2,.8,.2,1)}
+#view.nav-prev{animation:navpv .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes navnx{from{transform:translate3d(36px,0,0);opacity:.3}}
+@keyframes navpv{from{transform:translate3d(-36px,0,0);opacity:.3}}
+/* le lecteur arrive en fondu ; l'image n'apparaît qu'une fois prête */
+.vstudy.vs-in{animation:vsin .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes vsin{from{opacity:0;transform:translateY(-10px)}}
+.vstudy video{transition:opacity .3s ease,max-height .3s cubic-bezier(.2,.8,.2,1)}
+.vstudy:not(.ready) video{opacity:0}
+/* la boucle repart dans un léger fondu */
+.vstudy.dip video{animation:vsdip .32s ease-out}
+@keyframes vsdip{from{opacity:.5}}
+/* vidéo réduite en descendant : elle rétrécit en douceur, la page ne bouge pas */
+.vstudy .vs-yt{transition:max-height .3s cubic-bezier(.2,.8,.2,1)}
+@media (max-width:819px){body:not(.vs-wide) .vstudy video,body:not(.vs-wide) .vstudy .vs-yt{max-height:min(42vh,56.25vw)}}
+body.vs-mini .vstudy video,body.vs-mini .vstudy .vs-yt{max-height:150px}
+.vs-acts{max-height:64px;transition:max-height .3s cubic-bezier(.2,.8,.2,1),padding .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+body.vs-mini .vstudy .vs-acts{display:flex;max-height:0;padding-top:0;padding-bottom:0;opacity:0;pointer-events:none}
+.vstudy.vs-now *{transition:none!important}
+/* le temps au-dessus du doigt quand on glisse sur la barre */
+.vs-tip{position:absolute;bottom:14px;left:calc(var(--f,0) * 100%);transform:translateX(-50%);padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.78);color:#fff;font:700 13px var(--t);font-variant-numeric:tabular-nums;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
+.vs-scrub.on .vs-tip{opacity:1}
+/* doigt gardé sur la vidéo : ralenti */
+.vs-tap{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.vs-slow{position:absolute;top:12px;left:50%;transform:translate(-50%,-6px);z-index:6;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font:600 13px var(--t);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none}
+.vstudy.slow .vs-slow{opacity:1;transform:translate(-50%,0)}
+/* un volet ouvert au doigt se déplie en douceur */
+details.d-anim[open]>:not(summary){animation:dopen .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes dopen{from{opacity:0;transform:translateY(-6px)}}
+/* retour à la page du cours : la fiche quittée s'allume un instant */
+.vc.vc-was{animation:vcwas 1.5s ease-out}
+@keyframes vcwas{0%,35%{box-shadow:0 0 0 2px var(--tapis),var(--sh)}100%{box-shadow:var(--sh)}}
+/* lignes de cours : un léger enfoncement au toucher */
+.vc.vrow{transition:transform .12s ease}
+.vc.vrow:active{transform:scale(.985)}
+@media (prefers-reduced-motion:reduce){#view.nav-next,#view.nav-prev,.vstudy.vs-in,.vstudy.dip video,details.d-anim[open]>:not(summary),.vc.vc-was{animation:none}.vstudy video,.vstudy .vs-yt,.vs-acts{transition:none}}
+/* lecture longue : un peu plus grand, un peu plus aéré */
+.fk-card .vc-d button{font-size:16px;line-height:1.45}
+.fk-card .fs-l li{font-size:16px;line-height:1.5}
+.fk-card .vc-e p{font-size:15px;line-height:1.55}
+@media (min-width:1000px){.fk-card{max-width:72ch}}
