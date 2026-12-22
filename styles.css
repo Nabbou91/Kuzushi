@@ -2211,3 +2211,54 @@ body.fk-stuck .fkenav{box-shadow:none}
 #view:has(.fk-flip){padding-bottom:84px}
 /* la flèche de la bande est le « retour » de la fiche (geste du bord, Échap, bouton flottant) ; son nom ne sert qu'au bouton flottant */
 .fkenav .back.fk-back{height:40px;margin:0;padding:0;gap:0;font-size:0}.fk-bl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ============================== PC (2.124) ==============================
+   Grand écran : menu à gauche au lieu de la barre du bas, contenu plus large, fenêtres centrées,
+   survol à la souris, barres de défilement fines. Le téléphone ne change pas. */
+@media (min-width:1000px){
+  :root{--side:236px}
+  #scroller{left:var(--side)}
+  body.sbar::after{left:var(--side)}
+  .screen{max-width:780px;padding-bottom:56px;padding-left:32px;padding-right:32px}
+  .yg-body{max-width:780px}
+  .tabbar,body.bg-on .tabbar{left:14px;right:auto;top:14px;bottom:14px;width:calc(var(--side) - 28px);display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:64px 8px 12px;border-radius:24px}
+  .tabbar::before{content:"Tako";position:absolute;top:18px;left:22px;font:800 26px var(--h);font-stretch:88%;letter-spacing:-.01em;color:#fff}
+  .tabbar button{flex:0 0 auto;height:48px;flex-direction:row;justify-content:flex-start;gap:14px;padding:0 14px;border-radius:14px}
+  .tabbar button span{font-size:15px;letter-spacing:0}
+  .tabbar svg{width:22px;height:22px}
+  .tabbar button[aria-current=page]::after{display:none}
+  .tb-pill{top:64px;left:8px;width:calc(100% - 16px);height:48px;border-radius:14px;transform:translateY(calc(var(--ti,0) * 52px))}
+  .tb-pill::after{top:12px;left:0;width:3px;height:24px;margin:0}
+  .toast{left:calc(50% + var(--side) / 2);bottom:28px}
+  .fk-flip{left:calc(50% + var(--side) / 2);bottom:20px}
+  .timer{left:calc(var(--side) + 16px);right:16px;bottom:20px;max-width:760px;margin:0 auto}
+  #navback{left:calc(var(--side) + 12px)}
+  /* les fenêtres s'ouvrent au milieu, pas depuis le bas */
+  .scrim{align-items:center;padding:24px}
+  .sheet{border-radius:24px;max-height:calc(100vh - 48px);max-width:640px;padding-bottom:22px}
+  .sheet .grab{display:none}
+  /* étude : la vidéo à gauche du contenu, à côté du menu */
+  body.studying:not(.vs-wide) .vstudy{left:var(--side);width:calc((100vw - var(--side)) * .56)}
+  body.studying:not(.vs-wide) .screen{margin-left:calc((100vw - var(--side)) * .56);max-width:none;padding-left:28px;padding-right:28px}
+  body.studying .fk-flip{left:calc(var(--side) + (100vw - var(--side)) * .78)}
+  body.vs-wide .vstudy{left:0}
+}
+@media (min-width:1000px) and (hover:hover){
+  .li:hover,.row:hover,.cb-o:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .btn:hover,.chip:hover,.ibtn:hover,.fk-tab:hover,.fk-flip button:not(:disabled):hover{filter:brightness(1.12)}
+  .tabbar button:not([aria-current=page]):hover{color:#fff;background:rgba(255,255,255,.05)}
+  [data-act],summary,label{cursor:pointer}
+  #scroller,.sheet{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 25%,transparent) transparent}
+}
+.tb-prof{display:none}
+@media (min-width:1000px){
+  .tb-prof{display:flex;align-items:center;gap:14px;margin-top:auto;height:48px;padding:0 14px;border-radius:14px;color:rgba(255,255,255,.55);font:600 15px var(--t);text-decoration:none}
+  .tb-prof svg{width:22px;height:22px}
+  body:is([data-tab=profil],[data-tab=profil-sub]) .tb-prof{color:#fff;background:rgba(255,255,255,.085)}
+  .fkenav{margin-left:0;margin-right:0;border-radius:16px;padding:5px 8px}
+  body.dropping #view{outline:3px dashed var(--c-t,var(--c));outline-offset:-10px;border-radius:24px}
+}
+@media (min-width:1000px){
+  body.studying:not(.vs-wide) .tabbar{display:flex}
+  .sheet{padding-bottom:22px}
+}

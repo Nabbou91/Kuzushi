@@ -455,10 +455,22 @@ document.addEventListener("keydown", ev => {
     else if ((k === "1" || k === "ArrowLeft") && g(0)) { ev.preventDefault(); g(0).click(); }
     else if ((k === "2" || k === "ArrowRight") && g(2)) { ev.preventDefault(); g(2).click(); }
     return; }
+  /* 2.124 : 1 à 5 changent d'onglet ; sur une fiche, ← → (ou Maj + ← → quand la vidéo est chargée) changent de fiche */
+  if (/^[1-5]$/.test(k) && !ev.shiftKey) { const b = document.querySelectorAll(".tabbar button")[+k - 1]; if (b) { ev.preventDefault(); b.click(); } return; }
+  if ((k === "ArrowLeft" || k === "ArrowRight") && /^fiche:/.test(state.sub || "") && (ev.shiftKey || typeof VS === "undefined" || !VS.vd)) {
+    const b = q(`.fk-flip button:${k === "ArrowLeft" ? "first" : "last"}-child:not(:disabled)`); if (b) { ev.preventDefault(); b.click(); } return; }
   if (k === " " && document.body.classList.contains("studying")) { const b = q('#vstudy [data-act="vs-play"]'); if (b) { ev.preventDefault(); b.click(); } return; }
   if ((k === "ArrowLeft" || k === "ArrowRight") && document.body.classList.contains("studying") && typeof VS !== "undefined" && VS.vd && !ev.target.closest?.("#vstudy")) {
     ev.preventDefault(); VS.vd.currentTime = Math.max(0, VS.vd.currentTime + (k === "ArrowLeft" ? -5 : 5)); }
 });
+
+/* 2.124 (PC) : glisser le fichier d'une vidéo sur la page d'un cours ou d'une fiche l'enregistre pour ce cours */
+document.addEventListener("dragover", ev => { if (state.tab === "ecole" && /^(video|fiche):/.test(state.sub || "") && [...(ev.dataTransfer?.items || [])].some(x => x.kind === "file")) { ev.preventDefault(); document.body.classList.add("dropping"); } });
+document.addEventListener("dragleave", ev => { if (!ev.relatedTarget) document.body.classList.remove("dropping"); });
+document.addEventListener("drop", ev => { document.body.classList.remove("dropping");
+  const m = /^(?:video|fiche):([^:]+)/.exec(state.tab === "ecole" ? state.sub || "" : ""), f = ev.dataTransfer?.files?.[0]; if (!m || !f) return; ev.preventDefault();
+  if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm|mkv|flv|avi|3gp|mpg)$/i.test(f.name)) { toast("Ce fichier n'est pas une vidéo."); return; }
+  vSave(m[1], f); });
 
 /* ============================== CONFIGURATION INITIALE ============================== */
 function startOnb(){
@@ -978,7 +990,7 @@ function peek(on){
 }
 function shell(){
   document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><div id="scroller"><main id="view" class="screen"></main></div>
-  <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}</nav>
+  <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}<a class="tb-prof" data-act="go" data-tab="profil" role="button" tabindex="0" aria-label="Profil">${I.user}<span>Profil</span></a></nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr" data-act="rest-back"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num" data-act="rest-back">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);
   document.addEventListener("change", onChange);

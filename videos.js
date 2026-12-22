@@ -131,19 +131,19 @@ async function vLocalCheck(id){ const b = await vBlob(id), had = vInfo[id]; vInf
 const mb = n => n >= 1e9 ? f1(n / 1e9) + " Go" : n >= 1e6 ? Math.round(n / 1e6) + " Mo" : Math.max(1, Math.round(n / 1e3)) + " Ko";
 function vLocalCard(v, mini){
   const inf = vInfo[v.id]; mini = mini && !inf && !v.yt;
-  return `<div class="card vloc${mini ? " vloc-mini" : ""}">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ce téléphone</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
-      <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo du téléphone</button>`
+  return `<div class="card vloc${mini ? " vloc-mini" : ""}">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ${ICI()}</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
+      <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo de ${ICI()}</button>`
     : v.yt ? `<div class="vloc-yt"><div><b>Vidéo YouTube</b><small>Les extraits se lisent ici avec Internet.</small></div><label class="btn sm sec">Hors ligne<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>${v.yt ? "</div>" : ""}`
-    : mini ? `<div><b>Vidéo absente du téléphone</b><small>Choisis-la une fois pour voir l'extrait ici.</small></div><label class="btn sm sec">${I.add}Choisir<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`
-    : vidUrl(v) ? `<b>Vidéo ${v.src === "bilibili" ? "sur Bilibili" : "en ligne"}</b><small>Regarde la vidéo en ligne. Pour les extraits dans l'app, choisis le fichier de la vidéo s'il est sur ton téléphone.</small>
+    : mini ? `<div><b>Vidéo absente ${PC() ? "de l'ordinateur" : "du téléphone"}</b><small>${PC() ? "Glisse le fichier ici, ou choisis-le une fois" : "Choisis-la une fois"} pour voir l'extrait ici.</small></div><label class="btn sm sec">${I.add}Choisir<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`
+    : vidUrl(v) ? `<b>Vidéo ${v.src === "bilibili" ? "sur Bilibili" : "en ligne"}</b><small>Regarde la vidéo en ligne. Pour les extraits dans l'app, ${PC() ? "glisse le fichier de la vidéo sur cette page, ou choisis-le." : "choisis le fichier de la vidéo s'il est sur ton téléphone."}</small>
       <a class="btn sm sec block" style="margin-top:10px" href="${esc(vidUrl(v))}" target="_blank" rel="noopener">${I.play}Ouvrir la vidéo</a>
       <label class="btn sm line block" style="margin-top:8px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`
-    : `<b>Regarder dans l'app</b><small>Mets le fichier de la vidéo dans Fichiers (depuis ton ordinateur, ou par AirDrop depuis un partenaire qui l'a déjà), puis choisis-le ici une fois. Il reste sur ce téléphone.</small>
+    : `<b>Regarder dans l'app</b><small>${PC() ? "Glisse le fichier de la vidéo sur cette page, ou choisis-le une fois. Il reste sur cet ordinateur." : "Mets le fichier de la vidéo dans Fichiers (depuis ton ordinateur, ou par AirDrop depuis un partenaire qui l'a déjà), puis choisis-le ici une fois. Il reste sur ce téléphone."}</small>
       <label class="btn sm block" style="margin-top:10px">${I.add}Choisir le fichier vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`}</div>`;
 }
 async function vSave(id, file){
   toast("Enregistrement de la vidéo…", null, null, 60000);
-  try { await VDB.put(id, file); vMem[id] = file; toast("Vidéo enregistrée sur ce téléphone."); }
+  try { await VDB.put(id, file); vMem[id] = file; toast(`Vidéo enregistrée sur ${ICI()}.`); }
   catch { vMem[id] = file; file.temp = true; toast("Stockage plein : la vidéo marche jusqu'à la fermeture de l'app."); }
   await vLocalCheck(id); render();
 }

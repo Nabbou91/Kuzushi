@@ -65,7 +65,7 @@ function renderFiche(id, i){
     ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>${c.steps ? "Étapes" : "Étapes et détails"}</h2>${steps.length ? `
       <div class="fk-stepbar" id="fk-stepbar" data-k="${esc(k)}" data-vid="${esc(v.id)}"><button class="fk-stepb" data-act="fk-step" data-v="-1" aria-label="Étape précédente">${I.back}</button>
         <span class="fk-stepnow">Étape 1 sur ${steps.length} · ${mmss(steps[0][1])}</span><button class="fk-stepb" data-act="fk-step" data-v="1" aria-label="Étape suivante">${I.chev}</button></div>
-      ${fkHint(k) ? `<p class="small fk-fxhint">Une ligne fausse ? Garde le doigt dessus.</p>` : ""}
+      ${fkHint(k) ? `<p class="small fk-fxhint">Une ligne fausse ? ${PC() ? "Clic droit dessus" : "Garde le doigt dessus"}.</p>` : ""}
       ${steps.length > 1 ? `<button class="btn sm sec fk-drillb" data-act="fk-drill" data-k="${esc(v.id)}" data-v="${i}">Drill : une étape à la fois</button>` : ""}` : ""}
       <ul class="vc-d fk-stepl">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${esc(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul></section>` : ""}
     ${sec("Pourquoi ça marche", li(c.pourquoi, "pourquoi"), " fs-why", "fk-why")}
