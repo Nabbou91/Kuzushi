@@ -459,6 +459,7 @@ document.addEventListener("keydown", ev => {
   if (/^[1-5]$/.test(k) && !ev.shiftKey) { const b = document.querySelectorAll(".tabbar button")[+k - 1]; if (b) { ev.preventDefault(); b.click(); } return; }
   if ((k === "ArrowLeft" || k === "ArrowRight") && /^fiche:/.test(state.sub || "") && (ev.shiftKey || typeof VS === "undefined" || !VS.vd)) {
     const b = q(`.fk-flip button:${k === "ArrowLeft" ? "first" : "last"}-child:not(:disabled)`); if (b) { ev.preventDefault(); b.click(); } return; }
+  if (document.body.classList.contains("studying") && /^[lmv]$/i.test(k)) { const b = q(`#vstudy [data-act="${({l:"vs-loop", m:"vs-mir", v:"vs-rate"})[k.toLowerCase()]}"]`); if (b) { ev.preventDefault(); b.click(); } return; }
   if (k === " " && document.body.classList.contains("studying")) { const b = q('#vstudy [data-act="vs-play"]'); if (b) { ev.preventDefault(); b.click(); } return; }
   if ((k === "ArrowLeft" || k === "ArrowRight") && document.body.classList.contains("studying") && typeof VS !== "undefined" && VS.vd && !ev.target.closest?.("#vstudy")) {
     ev.preventDefault(); VS.vd.currentTime = Math.max(0, VS.vd.currentTime + (k === "ArrowLeft" ? -5 : 5)); }
@@ -641,6 +642,7 @@ function onClick(e){
     case "fk-drill": fkDrill(k, +v || 0); break;
     case "fk-dgo": fkDrillGo(+v || 0); break;
     case "fk-dloop": fkDrillLoop(); break;
+    case "fk-sloop": fkStepLoop(+v); break;
     case "fx-go": fxGo(k); break;
     case "c-add": courseAddSheet(); break;
     case "c-paste": coursePasteSheet(); break;

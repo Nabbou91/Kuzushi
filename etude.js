@@ -66,7 +66,7 @@ function renderFiche(id, i){
     ${W ? "" : sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "", "", "fk-pos")}
     ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>${c.steps ? "Étapes" : "Étapes et détails"}</h2>
       ${steps.length && fkHint(k) ? `<p class="small fk-fxhint">Une ligne fausse ? ${PC() ? "Clic droit dessus" : "Garde le doigt dessus"}.</p>` : ""}
-      <ul class="vc-d fk-stepl">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${esc(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul></section>` : ""}
+      <ul class="vc-d fk-stepl">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${esc(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button>${Number.isFinite(+t) && (has || vInfo[v.id]) ? `<button class="fk-sloop" data-act="fk-sloop" data-v="${n}" aria-label="Boucler l'étape ${n + 1}" aria-pressed="false">${I_LOOP}</button>` : ""}</li>`).join("")}</ul></section>` : ""}
     ${sec("Pourquoi ça marche", li(c.pourquoi, "pourquoi"), " fs-why", "fk-why")}
     ${rep ? `<div class="fk-sec2">${rep}</div>` : ""}
     ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map((z, n) => `<p data-fx="err:${n}">${esc(z)}</p>`).join("")}</div>` : "", " fs-err", "fk-err")}
@@ -150,6 +150,7 @@ function fkSpy(){
 }
 function fkStepPaint(){
   FK.lis.forEach((li, i) => li.classList.toggle("on", i === FK.step));
+  const cp = document.querySelector("#vstudy .vs-capt"); if (cp) { const r = vsRoute(), st = r?.v ? drSteps(r.v.ch[r.i])[FK.step] : null; const tx = st ? `${FK.step + 1}. ${st[0]}` : ""; if (cp.textContent !== tx) cp.textContent = tx; cp.classList.toggle("on", !!tx); }
   const bar = document.getElementById("fk-stepbar"); if (!bar || !FK.steps.length) return;
   const N = FK.steps.length, cur = FK.step < 0 ? 0 : Math.min(FK.step, N - 1), now = bar.querySelector(".fk-stepnow");
   if (now) now.textContent = `Étape ${cur + 1} sur ${N} · ${mmss(FK.steps[cur])}`;
@@ -164,6 +165,7 @@ function fkStepPick(n){
 }
 function fkStepSync(t){
   if (!FK.steps.length) return;
+  if (VS.sl != null) { if (FK.step !== VS.sl) { FK.step = VS.sl; fkStepPaint(); } return; }
   if (FK.holdT != null && Math.abs(t - FK.holdT) < 1.5) return;
   FK.holdT = null;
   let idx = -1; for (let i = 0; i < FK.steps.length; i++) if (FK.steps[i] <= t + .25) idx = i;
@@ -290,7 +292,7 @@ async function vStudySync(){
     const media = kind === "file" ? `<video src="${(vPlayer.urls ||= {})[r.v.id] ||= URL.createObjectURL(blob)}" playsinline preload="auto"></video>` : `<div class="vs-yt"><div id="vs-ytp"></div></div>`;
     /* 2.49 : façon YouTube. Les commandes sont sur la vidéo (un toucher les montre ou les cache), le bouton plein écran
        met en paysage, et les réglages de l'extrait sont dessous (ou sur la vidéo en paysage). */
-    el.innerHTML = `<div class="vs-media">${media}<div class="vs-tap" aria-hidden="true"><span class="vs-bub l">− 5 s</span><span class="vs-bub r">+ 5 s</span></div>
+    el.innerHTML = `<div class="vs-media">${media}<div class="vs-tap" aria-hidden="true"><span class="vs-bub l">− 5 s</span><span class="vs-bub r">+ 5 s</span></div><p class="vs-capt" aria-live="polite"></p><span class="vs-swp" aria-hidden="true"></span>
         <div class="vs-ov"><div class="vs-top"><span class="vs-seg"></span><button class="vs-o vs-big" data-act="vs-big" aria-label="Agrandir la vidéo">${I_FS}<span>Agrandir</span></button><button class="vs-o vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">${I.fiche}<span>Fiche</span></button></div>
           <div class="vs-mid"><button class="vs-o vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-o vs-rs" data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-o vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button><span class="vs-o vs-ghost" aria-hidden="true"></span><button class="vs-o vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
           <div class="vs-bot"><span class="vs-tm"><span class="vs-t">0:00</span><span class="vs-dur"></span></span><button class="vs-o vs-rot" data-act="vs-rot" aria-label="Plein écran">${I_FS}</button></div></div>
@@ -314,8 +316,8 @@ async function vStudySync(){
   document.body.classList.add("studying"); document.body.classList.toggle("vs-solo", vsSolo());
   if (typeof nOrient === "function") nOrient();
   const k = fkey(r.v, r.i);
-  if (VS.key !== k) { const [s, e] = vsBounds(r.v, r.i); Object.assign(VS, {key:k, s, e, loops:0}); vsSeek(s, true); }
-  vsUi(); vsMiniBind(); vsMiniSync(); vsPad();
+  if (VS.key !== k) { const [s, e] = vsBounds(r.v, r.i); Object.assign(VS, {key:k, s, e, loops:0, sl:null}); vsSeek(s, true); }
+  vsUi(); vsTicks(); vsMiniBind(); vsMiniSync(); vsPad();
 }
 /* ---------- Lecteur YouTube ----------
    Le lecteur officiel (rien n'est téléchargé), habillé avec les commandes de Tako : même boucle, mêmes boutons.
@@ -405,14 +407,19 @@ function vsTapBind(tp){
 /* 2.65 : comme YouTube, glisser la vidéo vers le bas la quitte (retour à la liste du cours) ; en plein écran, ça sort du plein écran.
    La vidéo suit le doigt ; lâchée trop tôt, elle reprend sa place. */
 function vsSwipeBind(el){
-  const md = el.querySelector(".vs-media"); if (!md) return; let y0 = 0, x0 = 0, t0 = 0, dy = 0, on = false, off = false;
+  const md = el.querySelector(".vs-media"); if (!md) return; let y0 = 0, x0 = 0, t0 = 0, dy = 0, on = false, off = false, hz = 0;
   md.addEventListener("touchstart", ev => { const t = ev.touches[0]; off = ev.touches.length > 1 || !!ev.target.closest(".vs-scrub,.vstudy.ui .vs-o");
-    y0 = t.clientY; x0 = t.clientX; t0 = performance.now(); dy = 0; on = false; }, {passive:true});
+    y0 = t.clientY; x0 = t.clientX; t0 = performance.now(); dy = 0; on = false; hz = 0; }, {passive:true});
   md.addEventListener("touchmove", ev => { if (off) return; const t = ev.touches[0], d = t.clientY - y0, dx = t.clientX - x0;
-    if (!on) { if (d > 12 && d > Math.abs(dx) * 1.4) { on = true; VS.swiped = true; el.style.transition = "none"; } else { if (Math.abs(dx) > 12 || d < -12) off = true; return; } }
+    if (hz) { hz = dx; const sw = el.querySelector(".vs-swp"); sw?.classList.toggle("on", Math.abs(dx) > 70); if (sw) sw.textContent = dx < 0 ? "Fiche suivante ›" : "‹ Fiche précédente"; return; }
+    if (!on) { if (d > 12 && d > Math.abs(dx) * 1.4) { on = true; VS.swiped = true; el.style.transition = "none"; }
+      else { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(d) * 1.4 && !document.body.classList.contains("vs-wide")) { hz = dx; VS.swiped = true; const sw = el.querySelector(".vs-swp"); if (sw) { sw.textContent = dx < 0 ? "Fiche suivante ›" : "‹ Fiche précédente"; sw.classList.toggle("on", Math.abs(dx) > 70); } return; }
+        if (Math.abs(dx) > 12 || d < -12) off = true; return; } }
     ev.preventDefault(); dy = Math.max(0, d - 12);
     el.style.transform = `translateY(${dy}px) scale(${Math.max(.82, 1 - dy / 1600)})`; el.style.opacity = Math.max(.35, 1 - dy / 600); }, {passive:false});
-  const end = () => { if (!on) return; on = false; const fast = dy / Math.max(1, performance.now() - t0) > .55;
+  const end = () => { if (hz) { const d = hz, sw = el.querySelector(".vs-swp"); hz = 0; sw?.classList.remove("on"); setTimeout(() => { VS.swiped = false; }, 400);
+      const r = vsRoute(); if (Math.abs(d) > 70 && r?.v) { const j = r.i + (d < 0 ? 1 : -1); if (j >= 0 && j < r.v.ch.length) go("ecole", `fiche:${r.v.id}:${j}`); } return; }
+    if (!on) return; on = false; const fast = dy / Math.max(1, performance.now() - t0) > .55;
     if (dy > 110 || fast && dy > 40) {
       if (document.body.classList.contains("vs-wide")) { el.style.cssText = ""; vsAct("vs-rot"); return; }
       el.style.transition = "transform .18s ease-in,opacity .18s ease-in"; el.style.transform = `translateY(${innerHeight * .6}px) scale(.8)`; el.style.opacity = "0";
@@ -470,7 +477,8 @@ function vsUi(){
   el.querySelector('[data-act="vs-full"]').setAttribute("aria-pressed", VS.full);
   el.querySelector('[data-act="vs-side"]')?.setAttribute("aria-pressed", !vsSolo());
   el.querySelector('[data-act="vs-rate"]').textContent = String(vd.playbackRate).replace(".", ",") + "×";
-  el.querySelector(".vs-seg").textContent = VS.full ? "Vidéo entière" : `Extrait ${mmss(VS.s)} à ${mmss(VS.e)}`;
+  el.querySelector(".vs-seg").textContent = VS.full ? "Vidéo entière" : VS.sl != null ? `Étape ${VS.sl + 1} en boucle` : `Extrait ${mmss(VS.s)} à ${mmss(VS.e)}`;
+  document.querySelectorAll(".fk-stepl > li").forEach((li, n) => { const on = VS.sl === n; li.classList.toggle("loop", on); li.querySelector(".fk-sloop")?.setAttribute("aria-pressed", on); });
   const [ra, rb] = vsRange(); el.querySelector(".vs-dur").textContent = " / " + mmss(Math.floor(rb));
 }
 function vsAct(a, v){
@@ -479,8 +487,8 @@ function vsAct(a, v){
   if (a === "vs-play") vsToggle();
   else if (a === "vs-restart") vsSeek(VS.full ? 0 : VS.s, true);
   else if (a === "vs-loop") VS.loop = !VS.loop;
-  else if (a === "vs-full") { VS.full = !VS.full; if (!VS.full && (vd.currentTime < VS.s || vd.currentTime > VS.e)) vsSeek(VS.s, !vd.paused); }
-  else if (a === "vs-rate") { const R = [1, .5, .75, 1.25, 1.5, 2], i = R.indexOf(vd.playbackRate); vd.playbackRate = R[(i + 1) % R.length]; try { localStorage.setItem("kuzushi.vsrate", String(vd.playbackRate)); } catch {} }
+  else if (a === "vs-full") { VS.full = !VS.full; setTimeout(vsTicks); if (!VS.full && (vd.currentTime < VS.s || vd.currentTime > VS.e)) vsSeek(VS.s, !vd.paused); }
+  else if (a === "vs-rate") { const R = [1, .75, .5, 1.25, 1.5, 2], i = R.indexOf(vd.playbackRate); vd.playbackRate = R[(i + 1) % R.length]; try { localStorage.setItem("kuzushi.vsrate", String(vd.playbackRate)); } catch {} }
   else if (a === "vs-cap") capTake();
   else if (a === "vs-mir") VS.mir = !VS.mir;
   else if (a === "vs-fr") { vd.pause(); const [x, y] = vsRange(); try { vd.currentTime = clamp(vd.currentTime + (+v || 1) / 30, x, y); } catch {} vsDraw(); }
@@ -494,8 +502,23 @@ function vsAct(a, v){
   else return false;
   vsUi(); return true;
 }
+/* 2.126 : les étapes de la fiche marquées sur la barre de lecture */
+function vsTicks(){
+  const el = document.getElementById("vstudy"), tr = el?.querySelector(".vs-track"), r = vsRoute(); if (!tr) return;
+  tr.querySelectorAll(".vs-tk").forEach(x => x.remove()); if (!r?.v || VS.sl != null) return;
+  const [a, b] = vsRange(), S = drSteps(r.v.ch[r.i]);
+  S.forEach(([, t], n) => { t = +t; if (!Number.isFinite(t) || t <= a + .3 || t >= b) return; const i = document.createElement("i"); i.className = "vs-tk"; i.style.left = ((t - a) / Math.max(.1, b - a) * 100) + "%"; tr.appendChild(i); });
+}
+/* 2.126 : boucler une seule étape (de son début au début de la suivante), puis revenir à toute la fiche */
+function fkStepLoop(n){
+  const r = vsRoute(); if (!r?.v || !VS.vd || VS.vid !== r.v.id) return;
+  const S = drSteps(r.v.ch[r.i]), [fs, fe] = vsBounds(r.v, r.i);
+  if (VS.sl === n) { Object.assign(VS, {s:fs, e:fe, sl:null}); vsUi(); vsTicks(); return; }
+  const s = Math.max(0, +S[n][1] - 1), nx = +S[n + 1]?.[1], e = Math.max(s + 2, Number.isFinite(nx) ? nx : fe);
+  Object.assign(VS, {s, e, sl:n, loop:true, full:false}); fkStepPick(n); vsSeek(s, true); vsUi(); vsTicks();
+}
 /* Toucher un détail : lecture à partir de là (2 s avant), sans quitter la fiche. Sans fichier : la seconde où avancer. */
-function fkAt(id, t){ if (VS.vd && VS.vid === id) { if (t < VS.s || t > VS.e) VS.full = true; vsSeek(Math.max(0, t - 2), true); vsUi(); toTop(); } else vAt(id, t); }
+function fkAt(id, t){ if (VS.vd && VS.vid === id) { if (t < VS.s || t > VS.e) VS.full = true; vsSeek(Math.max(0, t - 2), true); vsUi(); } else vAt(id, t); }
 
 /* ---------- Image de la fiche ----------
    Prise sur le téléphone, depuis la vidéo de l'utilisateur, au moment qu'il choisit. Gardée sur ce téléphone seulement. */

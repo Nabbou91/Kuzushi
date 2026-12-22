@@ -2283,3 +2283,17 @@ body.fk-stuck .fkenav{box-shadow:none}
 .vc-plus{margin-top:16px}
 .cd-entry.linkbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:2px;text-decoration:none;color:var(--c-t,var(--c));font-weight:600}
 .cd-entry.linkbtn svg{width:17px;height:17px}
+/* 2.126 : boucler une étape, repères des étapes sur la barre, sous-titre de l'étape en plein écran, glisser pour changer de fiche */
+.fk-stepl>li{position:relative}
+.fk-stepl .fk-sloop{display:none;position:absolute;right:8px;bottom:6px;align-items:center;justify-content:center;width:40px;height:32px;border:0;border-radius:10px;background:color-mix(in srgb,var(--tapis) 16%,transparent);color:var(--tapis);cursor:pointer}
+.fk-stepl .fk-sloop svg{width:17px;height:17px}
+.fk-stepl li:is(.on,.loop) .fk-sloop{display:flex}
+.fk-stepl li:is(.on,.loop)>button[data-act="fk-at"]{padding-bottom:40px}
+.fk-stepl li.loop>button[data-act="fk-at"]{box-shadow:inset 0 0 0 2px var(--tapis)}
+.fk-stepl .fk-sloop[aria-pressed=true]{background:var(--tapis);color:#fff}
+.vs-tk{position:absolute;top:-2px;width:3px;height:calc(100% + 4px);margin-left:-1.5px;border-radius:2px;background:rgba(255,255,255,.75);pointer-events:none}
+.vs-capt{display:none}
+body.vs-wide .vs-capt.on{display:block;position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:3;max-width:min(86%,720px);margin:0;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.62);color:#fff;font:600 15px/1.35 var(--t);text-align:center;pointer-events:none}
+body.vs-wide .vstudy.ui .vs-capt{bottom:96px}
+.vs-swp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:6;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.7);color:#fff;font:600 14px var(--t);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;white-space:nowrap}
+.vs-swp.on{opacity:1;transform:translate(-50%,-50%) scale(1)}

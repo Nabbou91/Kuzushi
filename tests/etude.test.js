@@ -47,7 +47,7 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   // relecture depuis le début, vidéo entière, vitesse
   await p.click('[data-act="vs-play"]'); await p.waitForTimeout(300); if (await p.evaluate(() => VS.vd.currentTime > 11)) fail('relecture depuis le début');
   await p.click('[data-act="vs-full"]'); await p.click('[data-act="vs-rate"]');
-  if (!await p.evaluate(() => VS.full && VS.vd.playbackRate === .5)) fail('vidéo entière ou vitesse');
+  if (!await p.evaluate(() => VS.full && VS.vd.playbackRate === .75)) fail('vidéo entière ou vitesse');
   await p.click('[data-act="vs-full"]');
   // un détail : lecture 2 s avant, sans quitter la fiche
   await p.click('.vc-d [data-act="fk-at"] >> nth=1'); await p.waitForTimeout(400);
