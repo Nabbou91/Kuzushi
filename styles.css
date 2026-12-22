@@ -2277,3 +2277,9 @@ body.fk-stuck .fkenav{box-shadow:none}
 .fk-pl .fk-notes>summary{min-height:40px}
 .fk-pl .fk-hist,.fk-pl .fk-ret,.fk-pl .fk-more{margin:0}
 .fk-st2 .chip{font-size:12.5px;padding:4px 2px;letter-spacing:-.01em}
+/* 2.125 : page d'un cours plus légère */
+.vc-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.vc-desc.open{display:block}
+.vloc-yt{display:flex;align-items:center;gap:8px}.vloc-yt>div{flex:1;min-width:0}.vloc-yt .btn{flex:none}
+.vc-plus{margin-top:16px}
+.cd-entry.linkbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:2px;text-decoration:none;color:var(--c-t,var(--c));font-weight:600}
+.cd-entry.linkbtn svg{width:17px;height:17px}

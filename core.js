@@ -1,9 +1,12 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.124.1";
+const VERSION = "2.125.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
+/* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
+function hintOnce(k){ try { const ss = "kz-h-" + k, was = sessionStorage.getItem(ss); if (was != null) return was === "1";
+  const n = +(localStorage.getItem("kuzushi.hint." + k) || 0), on = n < 3; if (on) localStorage.setItem("kuzushi.hint." + k, String(n + 1)); sessionStorage.setItem(ss, on ? "1" : "0"); return on; } catch { return true; } }
 const ICI = () => PC() ? "cet ordinateur" : "ce téléphone";
 
 /* ============================== ICÔNES ============================== */

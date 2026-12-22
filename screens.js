@@ -101,7 +101,7 @@ function navFx(pk, nk){
   clearTimeout(navFx.t); navFx.t = setTimeout(() => v.classList.remove("nav-push", "nav-pop", "nav-tab"), 460);
 }
 /* Les volets repliables gardent leur état quand l'écran se redessine */
-document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.fk-plus")) state.fkPlus = d.open ? (state.sub || "") : null; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.k-calc")) state.kCalc = d.open; else if (d?.matches?.("details.vc-plus")) state.vcPlus = d.open ? (state.sub || "").split(":")[1] : null; else if (d?.matches?.("details.fk-plus")) state.fkPlus = d.open ? (state.sub || "") : null; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
 addEventListener("popstate", () => {
   if (NAV.skip) { NAV.skip = false; return; }
   if ($("#scrim")) { closeSheet(); return; }
@@ -273,15 +273,14 @@ function renderSeances(){
   </section>`;
   const placed = x => dowsOf(x.id).length > 0, loose = DB.order.map(S).filter(x => x && !placed(x));
   const rl = Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(x => (x.items || []).join() === R.items.join()));
-  view().innerHTML = `<header class="top"><div><div class="eyebrow">${DB.order.length} séance${DB.order.length > 1 ? "s" : ""}</div><h1>Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button></div></header>
-  ${pastBanner()}${todayCard}
+  view().innerHTML = `<header class="top"><div><h1>Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button></div></header>
+  ${pastBanner()}
   <div class="tday-wk"><span class="eyebrow">Ta semaine</span><button class="linkbtn" data-act="go" data-tab="seances" data-sub="semaine">Modifier</button></div>${weekStrip()}
   ${typeof progCard === "function" ? progCard() : ""}
   ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k).filter(placed); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, " · " + days(x.id)), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
-  ${loose.length ? `<section class="sec"><h2>Pas dans ta semaine</h2><p class="small">Ouvre-les quand tu veux, ou place-les sur un jour dans « Ta semaine ».</p><div class="list">${loose.map(x => swipe(sessRow(x, " · non placée"), "sess", x.id)).join("")}</div></section>` : ""}
+  ${loose.length ? `<details class="sec rt-more sess-loose"><summary><span>Pas dans ta semaine · ${loose.length}</span></summary><div class="list">${loose.map(x => swipe(sessRow(x, ""), "sess", x.id)).join("")}</div></details>` : ""}
   ${rl.length ? `<details class="sec rt-more"><summary><span>${I.add}Ajouter une routine toute prête</span><small>${rl.length} routines de mobilité et de prévention</small></summary><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div></details>` : ""}
-  <section class="sec"><div class="grid2"><button class="btn sm" data-act="new-sess">${I.add}Nouvelle séance</button><button class="btn sm sec" data-act="go-perso">${I.pencil}Mes exercices</button></div></section>
-  ${DB.order.length ? `<p class="small" style="margin-top:22px;text-align:center">Glisse une séance vers la gauche pour la supprimer.</p>` : ""}`;
+  <section class="sec"><button class="btn sm sec block" data-act="go-perso">${I.pencil}Mes exercices</button></section>`;
 }
 /* L'ordre d'une journée, avec des flèches pour le changer. */
 function orderList(d, compact){
@@ -590,19 +589,19 @@ function renderNutrition(){
   <section class="sec"><h2>Calories du jour</h2><div class="today"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b>${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b>${m.pr}<small> g</small></b></div></div>
     <div class="kpis"><div class="kpi"><span>Glucides</span><b>${m.carb}<small> g</small></b></div><div class="kpi"><span>Lipides</span><b>${m.fat}<small> g</small></b></div></div>
-    <p class="small">Calculé sur ton poids, ton objectif et tes séances du jour, puis réajusté chaque semaine selon la tendance de ton poids.</p></div></section>
-  <details class="sec k-calc"><summary><span>Comment c'est calculé</span>${I.chev}</summary><div class="card">
+    </div></section>
+  <details class="sec k-calc"${state.kCalc ? " open" : ""}><summary><span>Réglages et calcul</span>${I.chev}</summary><div class="card">
     ${manual ? `<p style="margin:0">Tu as fixé ${n0(manual)} kcal à la main. Tako ajoute ou retire un peu selon les séances du jour.</p>` : `<div class="kv">${[["Ton corps au repos", n0(bmr()) + " kcal"], ["Ta journée (" + ACTN[p.activity].toLowerCase() + ")", "+" + n0(k.base - bmr()) + " kcal"], ["Tes séances (" + (k.day ? n0(k.day) + " kcal aujourd'hui, lissées" : "repos, part de la semaine") + ")", "+" + n0(k.sport) + " kcal"], ["Ton objectif", (k.goal >= 0 ? "+" : "−") + n0(Math.abs(k.goal)) + " kcal"], ...(k.adj ? [["Ajusté selon ta balance", (k.adj > 0 ? "+" : "−") + n0(Math.abs(k.adj)) + " kcal"]] : []), ["Total", n0(m.k) + " kcal"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
     <p class="small">Corps au repos : formule de Mifflin-St Jeor (poids, taille, âge, sexe). Séances : leur durée et leur intensité. Les jours chargés comptent pour moitié, l'autre moitié est répartie sur la semaine pour lisser.</p>`}
     <p class="small" style="margin-top:8px"><button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Âge, taille et sexe dans Profil</button></p>
-  </div></details>
-  <section class="sec"><h2>Réglages du calcul</h2><div class="card" style="display:flex;flex-direction:column;gap:14px">
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:14px;margin-top:10px">
     <div class="field"><label>Objectif</label>${seg("pf-goal", p.goal, Object.entries(GOALS).map(([k, v]) => [k, v.replace("Prise de masse", "Masse").replace("Performance", "Perf")]))}</div>
     ${p.goal === "masse" || p.goal === "seche" ? `<div class="field"><label>Rythme par semaine</label>${seg("pf-rate", num(p.rate) || .5, [[.25,"0,25 kg"],[.5,"0,5 kg"],[.75,"0,75 kg"]])}<p class="small">${p.goal === "masse" ? "0,25 à 0,5 kg par semaine limite la prise de gras." : "Au-delà de 0,75 kg par semaine, tu risques de perdre du muscle et de la force au tapis."}</p></div>` : ""}
     <div class="field"><label>En dehors du sport</label>${seg("pf-activity", p.activity, Object.entries(ACTN).map(([k, v]) => [k, v.split(",")[0].replace(" la plupart du temps", "")]))}</div>
     <div class="grid2">${field("pf-goalW", "Poids visé", num(p.goalW) ? fin(num(p.goalW)) : "", `data-pf="goalW" data-decimal="1" inputmode="decimal" placeholder="–"`, "kg")}${field("pf-kcalManual", "Calories fixes", manual ? fin(manual) : "", `data-pf="kcalManual" inputmode="numeric" placeholder="auto"`, "kcal")}</div>
     <p class="small" style="margin-top:-6px">Laisse les calories fixes vides pour le calcul automatique.${k.adj ? ` <button class="linkbtn" data-act="kcal-reset">Remettre l'ajustement à zéro</button>` : ""}</p>
-  </div></section>
+  </div></details>
   <section class="sec"><h2>Poids</h2><div class="card wcard">
     ${corpsWeightHead(st)}
     <div class="wlab">Ce matin</div><div class="wtop" style="margin-top:0"><label class="wval"><input id="wIn" inputmode="decimal" value="${esc(f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70))}" style="--len:${esc(f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70)).length};font-size:30px" aria-label="Poids ce matin en kg"><span class="u">kg</span></label>${p.goalW ? `<p class="wtr"><b>${f1(num(p.goalW))} kg</b><span>objectif</span></p>` : ""}</div>
@@ -683,8 +682,8 @@ const MENU = [
   ["regles","Comment ça marche","Réserve, progression, bloc, douleurs",I.rules,"var(--cardio)"],
   ["fond","Fond d'écran","Illustrations ou ta propre image",I.image,"var(--souple)"],
   ["rappels","Rappels","Bilan du matin, collation, cours, repas",I.bell,"var(--salle)"],
-  ["guide","Guide pour les amis","Comment utiliser Tako, pas à pas",I.rules,"var(--tapis)"],
-  ["donnees","Sauvegarde","Exporter ou restaurer tes données",I.save,"var(--souple)"],
+  ["guide","Aide","Le guide pas à pas, et comment Tako calcule",I.rules,"var(--tapis)"],
+  ["donnees","Sauvegardes","Sur ce téléphone ou sur GitHub",I.save,"var(--souple)"],
   ["pc","Sauvegardes GitHub","Retrouve tes données sur n'importe quel appareil",I.upload,"var(--salle)"],
   ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
 ];
@@ -710,7 +709,8 @@ function renderGuide(){
     ${sec("8. Sauvegarde : très important", `<p>Tes données sont seulement sur ton téléphone. Si tu supprimes l'app ou changes de téléphone, tu les perds sans sauvegarde.</p><ol class="steps"><li>Va dans <b>Profil</b>.</li><li>Touche <b>Sauvegarde</b>.</li><li>Touche <b>Sauvegarder mes données</b> et garde le fichier en sécurité (par exemple dans iCloud Drive).</li><li>Pour tout remettre : <b>Restaurer une sauvegarde</b>.</li></ol><p class="small">Si tu ajoutes des cours vidéo, utilise aussi <b>Sauvegarde complète</b> : elle garde en plus les vidéos et les images des fiches.</p>`)}
     ${sec("9. Mises à jour", `<p>Les mises à jour s'installent toutes seules, sans rien toucher : à l'ouverture, quand tu quittes l'app, ou au moment où tu changes d'écran (jamais pendant une séance, un minuteur ou une vidéo). Tes données ne sont pas effacées par une mise à jour. Ne désinstalle pas l'app pour la mettre à jour.</p>`)}
     ${sec("10. Petits problèmes fréquents", `<ul class="racc"><li><b>Écran vide ou bizarre après une mise à jour</b> : ferme et rouvre l'app, ou utilise <b>Recharger l'app</b> si le message apparaît.</li><li><b>La révision est vide</b> : travaille d'abord une fiche ; elle revient en révision le lendemain.</li><li><b>Un cours n'a pas de vidéo</b> : c'est normal pour un cours pris dans la Bibliothèque ; les fiches et les images sont là.</li><li><b>Pas de réseau</b> : l'app marche hors ligne pour ce qui est déjà sur ton téléphone ; la Bibliothèque a besoin d'Internet pour télécharger un nouveau cours.</li><li><b>Changer de téléphone</b> : fais d'abord <b>Profil › Sauvegarde</b>, puis restaure le fichier sur le nouveau téléphone.</li></ul>`)}
-    ${sec("Message prêt à envoyer aux amis", `<p>Salut ! Installe Tako sur ton iPhone :</p><ol class="steps"><li>Ouvre https://nabbou91.github.io/Kuzushi/ dans Safari.</li><li>Touche Partager › Sur l'écran d'accueil › Ajouter.</li><li>Ouvre l'icône Tako, puis va dans <b>Dojo › Bibliothèque</b> : les cours partagés sont là, touche <b>Prendre</b> pour les ajouter.</li></ol><p class="small">Pas de compte à créer. Tes notes restent sur ton téléphone.</p>`)}`;
+    ${sec("Message prêt à envoyer aux amis", `<p>Salut ! Installe Tako sur ton iPhone :</p><ol class="steps"><li>Ouvre https://nabbou91.github.io/Kuzushi/ dans Safari.</li><li>Touche Partager › Sur l'écran d'accueil › Ajouter.</li><li>Ouvre l'icône Tako, puis va dans <b>Dojo › Bibliothèque</b> : les cours partagés sont là, touche <b>Prendre</b> pour les ajouter.</li></ol><p class="small">Pas de compte à créer. Tes notes restent sur ton téléphone.</p>`)}
+    <div class="list" style="margin-top:16px">${PM("regles")}</div>`;
 }
 function renderProfil(){
   setAccent(P().belt && P().belt !== "blanche" ? BELTS[P().belt][1] : "var(--salle)");
@@ -722,7 +722,7 @@ function renderProfil(){
     <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
       <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("corps")}</div>
     <h2 class="pgrp">L'app</h2>
-    <div class="list">${PM("guide", "donnees", "pc", "installer", "fond", "rappels", "regles")}</div>
+    <div class="list">${PM("guide", "donnees", ...(standalone() ? [] : ["installer"]), "fond", "rappels")}</div>
     ${typeof nProfileCard === "function" ? nProfileCard() : ""}
     <details class="pgrp-adv"><summary>Avancé</summary>
       <div class="list">${PM("fiches-claude", "montre")}</div>
@@ -938,7 +938,7 @@ function renderOnb(){
 /* ============================== PARTAGÉ ============================== */
 function weightChart(W, days = 42){
   const w = weights().filter(([d]) => dayDiff(today(), d) <= days);
-  if (w.length < 2) return `<p class="small" style="margin-top:12px">La courbe apparaît après deux pesées.</p>`;
+  if (w.length < 2) return "";
   const Hh = 150, padL = 34, padB = 20, x0 = addDays(today(), -days);
   const vals = w.map(x => x[1]), goal = num(P().goalW);
   let mn = Math.min(...vals), mx = Math.max(...vals); const pad = Math.max(.3, (mx - mn) * .15); mn -= pad; mx += pad;

@@ -295,8 +295,8 @@ function renderJeu(){
   const plans = VIDEOS.filter(x => (x.ch || []).length > 1);
   const planList = plans.length ? `<div class="list">${plans.map(x => `<button class="li" data-act="crf-open" data-k="${esc(x.id)}"><span class="ic" style="--k:var(--c)">${I.tjeu}</span><span><b>${esc(x.n)}</b><span>${pl(x.ch.length, "fiche")} · ${pl(crRxN(x), "réaction")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>` : `<p class="small">Les cours de l'École apparaissent ici avec leur plan.</p>`;
   if (!state.jxEdit) {
-    view().innerHTML = H("Mon jeu", "Les jeux des vidéos et ton propre jeu.") + `
-      <section class="sec"><h2>Les jeux des vidéos</h2><p class="small">Le plan de chaque cours : les options par position, les réactions et les suites. Touche un cours pour l'ouvrir.</p>${planList}</section>
+    view().innerHTML = H("Mon jeu", hintOnce("jeu") ? "Les jeux des vidéos et ton propre jeu." : "") + `
+      <section class="sec"><h2>Les jeux des vidéos</h2>${hintOnce("jeu") ? `<p class="small">Le plan de chaque cours : les options par position, les réactions et les suites. Touche un cours pour l'ouvrir.</p>` : ""}${planList}</section>
       <section class="sec"><h2>Ton jeu</h2>${(() => {
         /* 2.104 : un jeu déjà commencé s'ouvre directement, avec où il en est */
         const G = Object.entries(typeof jGames === "function" ? jGames() : {}).filter(([, g]) => (g.e || []).length);

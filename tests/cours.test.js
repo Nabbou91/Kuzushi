@@ -49,7 +49,7 @@ const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test
   await p.evaluate(id => vkSet(fkey(vidOf(id), 0), {note:'ma note', fav:true}), C.id);
   // partage : les fiches seules, déjà validées
   await p.evaluate(id => go("seances", "video:" + id), C.id); await p.waitForTimeout(300);
-  const [dl] = await Promise.all([p.waitForEvent('download', {timeout:5000}).catch(() => null), p.click('[data-act="c-share"]')]);
+  await p.evaluate(() => { const d = document.querySelector('details.vc-plus'); if (d && !d.open) d.open = true; }); await p.waitForTimeout(100); const [dl] = await Promise.all([p.waitForEvent('download', {timeout:5000}).catch(() => null), p.click('[data-act="c-share"]')]);
   let shared = null; if (dl) { const fs = require('fs'); shared = JSON.parse(fs.readFileSync(await dl.path(), 'utf8')); }
   console.log('partage', shared && JSON.stringify({valide:shared.valide, n:shared.n, ch:shared.ch.length, video:'blob' in shared || 'file' in shared}));
   if (!shared || !shared.valide || shared.ch.length !== 2) fail('fichier partagé');

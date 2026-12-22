@@ -104,12 +104,12 @@ const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'b
 
   // 4. L'interrupteur sur la page du cours : retiré (fichiers partis, ne repart pas), puis remis
   await A.evaluate(() => go('ecole', 'video:mon-cours')); await A.waitForTimeout(300);
-  await A.click('[data-act="bib-tgl"][data-k="mon-cours"]'); await idle(A); await A.waitForTimeout(300);
+  await A.evaluate(() => { const d = document.querySelector('details.vc-plus'); if (d && !d.open) d.open = true; }); await A.waitForTimeout(100); await A.click('[data-act="bib-tgl"][data-k="mon-cours"]'); await idle(A); await A.waitForTimeout(300);
   if ([...G.files.keys()].some(k => k.startsWith('c/'))) fail('fichiers du cours retiré restés : ' + [...G.files.keys()]);
   await sweep(A); if ([...G.files.keys()].some(k => k.startsWith('c/'))) fail('un cours retiré ne doit pas repartir');
   if (!/Pas dans la bibliothèque/.test(await A.evaluate(() => document.querySelector('[data-act="bib-tgl"]').innerText))) fail('interrupteur éteint');
   if (!(await F.evaluate(() => vidOf('mon-cours')?.n))) fail('l\'ami a perdu son cours');
-  await A.click('[data-act="bib-tgl"][data-k="mon-cours"]'); await A.waitForTimeout(300); await idle(A); await A.waitForTimeout(300);
+  await A.evaluate(() => { const d = document.querySelector('details.vc-plus'); if (d && !d.open) d.open = true; }); await A.waitForTimeout(100); await A.click('[data-act="bib-tgl"][data-k="mon-cours"]'); await A.waitForTimeout(300); await idle(A); await A.waitForTimeout(300);
   if (!G_has(G, 'c/mon-cours.bin')) fail('cours remis dans la bibliothèque');
 
   // 5. Une clé qui ne peut pas écrire dans la bibliothèque : dit clairement quoi faire

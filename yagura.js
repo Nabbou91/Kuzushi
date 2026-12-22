@@ -250,7 +250,7 @@ function progOffer(){
   return {off, plan, upd};
 }
 function progCard(){ const o = progOffer(); if (!o) return "";
-  return `<button class="card ec-last" data-act="prog-see"><span class="ec-th">${I.salle}</span><span><span class="eyebrow">Yagura</span><b>${o.upd ? "Programme revu après audit" : "Programme rééquilibré pour le grappling"}</b><small>${o.upd ? "Audit complet : chaque muscle dans sa cible, presse profonde, landmine press" : o.off.length ? `${o.off.length} muscle${o.off.length > 1 ? "s" : ""} hors de sa cible aujourd'hui` : "Séances trop longues"} · 3 séances de 5 ou 6 exercices</small></span>${I.chev}</button>`; }
+  return `<button class="card ec-last" data-act="prog-see"><span class="ec-th">${I.salle}</span><span><span class="eyebrow">Yagura</span><b>${o.upd ? "Programme revu après audit" : "Programme rééquilibré pour le grappling"}</b><small>${o.upd ? "Audit complet : chaque muscle dans sa cible, presse profonde, landmine press" : o.off.length ? `${o.off.length} muscle${o.off.length > 1 ? "s" : ""} hors de sa cible aujourd'hui` : "Séances trop longues"} </small></span>${I.chev}</button>`; }
 function progSheet(){
   const o = progOffer(); if (!o) return;
   const A = musWeek(), B = progMus(o.plan), fr = v => String(v).replace(".", ","), tag = m => m.plan < m.lo ? "sous" : m.plan > m.hi ? "au-dessus" : "ok";

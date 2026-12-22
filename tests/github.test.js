@@ -76,7 +76,7 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
     if (!/écoute Whisper/.test(C.lang)) fail('langue du cours : ' + C.lang); }
   if (M.gem) fail(M.gem + ' appel(s) à Gemini dans le circuit GitHub');
   await p.evaluate(id => go("ecole", "video:" + id), C?.id); await p.waitForTimeout(500);
-  await p.evaluate(() => { const d = document.querySelector('.v-about'); if (d) d.open = true; }); await p.waitForTimeout(200);
+  await p.evaluate(() => { document.querySelectorAll('.vc-plus, .v-about').forEach(d => d.open = true); }); await p.waitForTimeout(200);
   const vt = await p.evaluate(() => document.querySelector('#view')?.innerText || '');
   if (!/écouté en entier par Whisper/.test(vt)) fail('« À propos de l\'analyse » doit dire Whisper');
   await shot({path:OUT + '2-cours.png'}); await ov('cours');
