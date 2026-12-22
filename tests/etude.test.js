@@ -93,19 +93,19 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.setViewportSize({width:1024, height:768}); await p.evaluate(() => go("seances", "fiche:clip:1")); await p.waitForTimeout(800);
   const W = await p.evaluate(() => ({v:document.getElementById('vstudy').getBoundingClientRect().right, f:document.querySelector('.screen h1').getBoundingClientRect().left}));
   if (W.f < W.v) fail('côte à côte ' + JSON.stringify(W)); await shot({path:OUT + '3-large.png'});
-  // iPhone tourné en paysage : vidéo à gauche (toute la hauteur), fiche à droite, plus de barre d'onglets ; « Fiche » la masque
+  // iPhone tourné en paysage : 2.130, la vidéo seule sur tout l'écran (plus de barre d'onglets) ; « Fiche » met la fiche à côté
   await p.setViewportSize({width:844, height:390}); await p.waitForTimeout(500);
-  const L1 = await p.evaluate(() => { const v = document.getElementById('vstudy').getBoundingClientRect(), vd = document.querySelector('#vstudy video').getBoundingClientRect(), h = document.querySelector('.screen h1').getBoundingClientRect(), side = document.querySelector('.vs-side'), tb = document.querySelector('.tabbar');
-    return {vw:Math.round(v.width), vh:Math.round(v.height), vdh:Math.round(vd.height), f:Math.round(h.left), side:getComputedStyle(side).display, tab:tb ? getComputedStyle(tb).display : 'none', sw:document.documentElement.scrollWidth}; });
+  const L1 = await p.evaluate(() => ({vw:Math.round(document.getElementById('vstudy').getBoundingClientRect().width), vh:Math.round(document.getElementById('vstudy').getBoundingClientRect().height), screen:getComputedStyle(document.querySelector('.screen')).display, side:getComputedStyle(document.querySelector('.vs-side')).display, pressed:document.querySelector('.vs-side').getAttribute('aria-pressed'), tab:document.querySelector('.tabbar') ? getComputedStyle(document.querySelector('.tabbar')).display : 'none', sw:document.documentElement.scrollWidth}));
   console.log('paysage', JSON.stringify(L1));
-  if (L1.vw < 480 || L1.vw > 540 || L1.vh < 380 || L1.vdh < 230 || L1.f < L1.vw || L1.side === 'none' || L1.tab !== 'none' || L1.sw > 844) fail('paysage : vidéo et fiche côte à côte ' + JSON.stringify(L1));
-  await shot({path:OUT + '4-paysage.png'});
-  await p.click('[data-act="vs-side"]'); await p.waitForTimeout(300);
-  const L2 = await p.evaluate(() => ({vw:Math.round(document.getElementById('vstudy').getBoundingClientRect().width), screen:getComputedStyle(document.querySelector('.screen')).display, pressed:document.querySelector('.vs-side').getAttribute('aria-pressed'), keep:localStorage.getItem('kuzushi.vssolo')}));
-  console.log('vidéo seule', JSON.stringify(L2)); if (L2.vw < 840 || L2.screen !== 'none' || L2.pressed !== 'false' || L2.keep !== '1') fail('paysage : masquer la fiche ' + JSON.stringify(L2));
+  if (L1.vw < 840 || L1.vh < 380 || L1.screen !== 'none' || L1.side === 'none' || L1.pressed !== 'false' || L1.tab !== 'none' || L1.sw > 844) fail('paysage : la vidéo seule ' + JSON.stringify(L1));
   await shot({path:OUT + '5-paysage-video.png'});
   await p.click('[data-act="vs-side"]'); await p.waitForTimeout(300);
-  if (await p.evaluate(() => getComputedStyle(document.querySelector('.screen')).display) === 'none') fail('paysage : réafficher la fiche');
+  const L2 = await p.evaluate(() => { const v = document.getElementById('vstudy').getBoundingClientRect(), vd = document.querySelector('#vstudy video').getBoundingClientRect(), h = document.querySelector('.screen h1').getBoundingClientRect();
+    return {vw:Math.round(v.width), vdh:Math.round(vd.height), f:Math.round(h.left), pressed:document.querySelector('.vs-side').getAttribute('aria-pressed')}; });
+  console.log('fiche à côté', JSON.stringify(L2)); if (L2.vw < 480 || L2.vw > 540 || L2.vdh < 230 || L2.f < L2.vw || L2.pressed !== 'true') fail('paysage : fiche à côté ' + JSON.stringify(L2));
+  await shot({path:OUT + '4-paysage.png'});
+  await p.click('[data-act="vs-side"]'); await p.waitForTimeout(300);
+  if (await p.evaluate(() => getComputedStyle(document.querySelector('.screen')).display) !== 'none') fail('paysage : ranger la fiche');
   await p.setViewportSize({width:390, height:844}); await p.waitForTimeout(500);
   const P1 = await p.evaluate(() => ({side:getComputedStyle(document.querySelector('.vs-side')).display, tab:getComputedStyle(document.querySelector('.tabbar')).display, vw:Math.round(document.getElementById('vstudy').getBoundingClientRect().width)}));
   /* 2.121 : sur une fiche en portrait, la barre d'onglets laisse la place à la lecture */

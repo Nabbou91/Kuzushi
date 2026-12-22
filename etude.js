@@ -485,8 +485,9 @@ function vsScrubBind(sc){
   sc.addEventListener("pointerup", up); sc.addEventListener("pointercancel", up);
   sc.addEventListener("keydown", ev => { if (!VS.vd || !["ArrowLeft", "ArrowRight"].includes(ev.key)) return; ev.preventDefault(); ev.stopPropagation(); vsJump(ev.key === "ArrowLeft" ? -5 : 5, ev.key === "ArrowLeft" ? -1 : 1); });
 }
-/* En paysage : la fiche à côté de la vidéo, ou la vidéo seule (choix gardé sur ce téléphone) */
-const vsSolo = () => { try { return localStorage.getItem("kuzushi.vssolo") === "1"; } catch { return false; } };
+/* En paysage : la vidéo seule, ou la fiche à côté */
+/* 2.130 : le plein écran montre la vidéo seule, comme YouTube. « Fiche » l'affiche à côté, le temps de ce plein écran. */
+const vsSolo = () => !VS.side;
 /* Sur la vidéo (comme YouTube) : un toucher montre ou cache les commandes ; deux touchers à gauche ou à droite = 5 s en arrière ou en avant */
 function vsTapBind(tp){
   if (!tp) return; let last = 0, side = 0, tm = null, hold = null, hx = 0, hy = 0, run = null;
@@ -568,7 +569,8 @@ function vsFrBind(el){
     bt.addEventListener("contextmenu", ev => ev.preventDefault()); });
 }
 /* Grand format : téléphone tenu en paysage, ou paysage dessiné par l'app */
-function vsWide(){ const b = document.body, w = b.classList.contains("studying") && (b.classList.contains("vs-fake") || matchMedia("(orientation:landscape) and (max-height:560px)").matches); b.classList.toggle("vs-wide", w); return w; }
+function vsWide(){ const b = document.body, w = b.classList.contains("studying") && (b.classList.contains("vs-fake") || matchMedia("(orientation:landscape) and (max-height:560px)").matches);
+  if (!w && VS.side) { VS.side = false; b.classList.add("vs-solo"); } b.classList.toggle("vs-wide", w); return w; }
 addEventListener("resize", () => { vsWide(); vsUi(); });
 /* Pencher le téléphone : le capteur de mouvement passe en paysage (même rotation verrouillée), et revient en portrait.
    iOS demande l'autorisation une fois, au premier toucher sur le lecteur. Sans autorisation, le bouton plein écran suffit. */
@@ -632,7 +634,7 @@ function vsAct(a, v){
       /* 2.129 : sur PC, le plein écran prend tout l'écran (comme la touche F de YouTube), pas seulement la fenêtre */
       if (typeof PC === "function" && PC() && document.fullscreenEnabled && !document.fullscreenElement) { VS.fsPc = true; document.documentElement.requestFullscreen?.().catch(() => { VS.fsPc = false; }); } }
     if (typeof nOrient === "function") nOrient(); }
-  else if (a === "vs-side") { const solo = !vsSolo(); try { localStorage.setItem("kuzushi.vssolo", solo ? "1" : ""); } catch {} document.body.classList.toggle("vs-solo", solo); }
+  else if (a === "vs-side") { VS.side = !VS.side; document.body.classList.toggle("vs-solo", vsSolo()); }
   else return false;
   vsUi(); return true;
 }

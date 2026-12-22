@@ -211,9 +211,14 @@ function heroSess(s, verb){
     <button class="btn block hs-go" data-act="open" data-k="${s.id}">${I.play}${verb}</button></div>`;
 }
 /* Les autres activités du jour : un trait de leur couleur au lieu de l'icône */
+/* 2.130 : une séance faite dit ce qui a été noté (comme une activité terminée dans Forme ou Strava), plus le programme prévu */
+function doneSub(s){
+  const d = getLog(wday(), s.id) || {}, n = Object.values(d.sets || {}).reduce((a, x) => a + (x || []).filter(z => z && z.done).length, 0);
+  return ["Fait", s.type === "salle" && n ? `${n} série${n > 1 ? "s" : ""}` : null, d.minutes ? `${d.minutes} min` : null, d.rpe ? `intensité ${d.rpe}/10` : null, d.km ? `${String(d.km).replace(".", ",")} km` : null].filter(Boolean).join(" · ");
+}
 function jrRow(s){
   const done = sessDone(s), started = !done && sessStarted(s), yd = !done ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : null) : null;
-  return `<button class="li noic jr-row" data-act="open" data-k="${s.id}" style="--k:${colOf(s)}"><i class="jb" aria-hidden="true"></i><span><b>${esc(s.name)}</b><span>${esc(subOf(s))}${yd ? ` · <span class="yg-sub">櫓 ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
+  return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}" style="--k:${colOf(s)}"><i class="jb" aria-hidden="true"></i><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : subOf(s))}${yd ? ` · <span class="yg-sub">櫓 ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
 }
 /* 2.50 : en tête d'Aujourd'hui, la tour Yagura de nuit, recadrée sur ses toits. */
 function jrArt(){
@@ -667,13 +672,13 @@ function renderProgres(){
   const hist = ex ? allLogs().filter(d => d.sets?.[ex.k]).sort((a, b) => a.date < b.date ? -1 : 1).map(d => { let best = null; doneSets(d, ex).forEach(x => { const e = scoreOf(ex, x); if (e && (!best || e > best.e)) best = {e, x}; }); return best ? {date:d.date, ...best} : null; }).filter(Boolean) : [];
   const rec = hist.reduce((m, h) => h.e > (m?.e || 0) ? h : m, null), nl = ex && noLoad(ex);
   view().innerHTML = backTo("seances", "Séances") + `
-  <header class="top" style="padding-top:2px"><div><div class="eyebrow">Depuis le ${esc(fmtDate(r.mon, {weekday:"long", day:"numeric", month:"long"}))}</div><h1>Progrès</h1></div></header>
+  <header class="top" style="padding-top:2px"><div><h1>Progrès</h1></div></header>
   ${loadCard()}
   ${streakCard()}
-  <div class="card" style="margin-top:10px"><h3 class="h3">Ta semaine</h3>
+  <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h3 class="h3">Ta semaine</h3><span class="small" style="margin:0">depuis ${esc(fmtDate(r.mon, {weekday:"long", day:"numeric"}))}</span></div>
     <div class="tiles"><div class="tile"><span>Salle</span><b>${r.gym}<small> / ${r.gymPlan}</small></b></div><div class="tile"><span>Tapis</span><b>${r.mat}<small> / ${r.matPlan}</small></b></div><div class="tile"><span>Cardio</span><b>${r.car}<small> / ${r.carPlan}</small></b></div></div>
     ${r.up + r.same + r.down ? `<div class="tiles"><div class="tile"><span>En hausse</span><b style="color:var(--green-t)">${r.up}</b></div><div class="tile"><span>Stables</span><b>${r.same}</b></div><div class="tile"><span>En baisse</span><b style="color:var(--warn)">${r.down}</b></div></div>
-    <p class="small">Exercices comparés à leur séance précédente, d'après ton max estimé.${r.rpe != null ? ` Intensité moyenne au tapis : ${f1(r.rpe)} sur 10.` : ""}</p>` : `<p class="small">Tes exercices de salle seront comparés à leur séance précédente dès que tu en auras noté deux.</p>`}
+    <p class="small">Exercices comparés à leur séance précédente, d'après ton max estimé.${r.rpe != null ? ` Intensité moyenne au tapis : ${f1(r.rpe)} sur 10.` : ""}</p>` : hintOnce("compare") ? `<p class="small">Tes exercices de salle seront comparés à leur séance précédente dès que tu en auras noté deux.</p>` : ""}
     <button class="btn block sm sec" style="margin-top:12px" data-act="month">${I.week}Bilan du mois</button></div>
   ${calCard()}
   ${matCard()}
@@ -682,7 +687,7 @@ function renderProgres(){
     ${!hist.length ? `<p class="small pg-e">Note une séance avec cet exercice : ton record et sa courbe apparaîtront ici.</p></div></section>` : ""}${!hist.length ? "" : `<div class="tiles"><div class="tile"><span>${nl ? "Meilleure série" : ex.t === "carry" ? "Charge max" : "Max estimé"}</span><b>${rec ? (nl ? rec.e : fk(Math.round(rec.e * 2) / 2)) : "–"}<small> ${nl ? repsLabel(ex) : "kg"}</small></b></div><div class="tile"><span>Le</span><b style="font-size:20px">${rec ? esc(fmtDate(rec.date, {day:"numeric", month:"short"})) : "–"}</b></div><div class="tile"><span>Séances</span><b>${hist.length}</b></div></div>
     ${hist.length >= 2 ? lineSeries(hist.map(h => [h.date, h.e]), W, "var(--c)") : `<p class="small" style="margin-top:12px">La courbe apparaît après deux séances notées sur cet exercice.</p>`}
     ${hist.length ? `<div class="kv" style="margin-top:12px">${hist.slice(-6).reverse().map(h => `<div><span>${esc(fmtDate(h.date))}</span><b>${nl ? "" : fk(num(h.x.kg)) + " kg × "}${esc(h.x.r)}${h.x.rir != null ? " · réserve " + h.x.rir : ""}</b></div>`).join("")}</div>` : ""}
-    ${nl ? "" : `<p class="small">Le max estimé, c'est ce que tu soulèverais une fois, calculé à partir de ta meilleure série (charge, reps et réserve). Il sert à suivre la tendance, pas à tester.</p>`}</div></section>`}` : ""}`;
+    ${nl || !hintOnce("max") ? "" : `<p class="small">Le max estimé, c'est ce que tu soulèverais une fois, calculé à partir de ta meilleure série (charge, reps et réserve). Il sert à suivre la tendance, pas à tester.</p>`}</div></section>`}` : ""}`;
 }
 
 /* ============================== PROFIL ============================== */
@@ -951,6 +956,8 @@ function renderOnb(){
 function weightChart(W, days = 42){
   const w = weights().filter(([d]) => dayDiff(today(), d) <= days);
   if (w.length < 2) return "";
+  /* 2.130 : l'axe part de la première pesée (au plus 42 jours), comme Santé : la courbe occupe toute la largeur */
+  days = clamp(Math.max(...w.map(([d]) => dayDiff(today(), d))), 7, days);
   const Hh = 150, padL = 34, padB = 20, x0 = addDays(today(), -days);
   const vals = w.map(x => x[1]), goal = num(P().goalW);
   let mn = Math.min(...vals), mx = Math.max(...vals); const pad = Math.max(.3, (mx - mn) * .15); mn -= pad; mx += pad;
@@ -1028,12 +1035,12 @@ function loadCard(){
   /* 2.108 : rien de noté sur 6 semaines : un message au lieu de cases à zéro et d'un graphique vide */
   if (!ls.weeks.some(w => w.salle + w.combat + w.cardio) && !ls.acute) return `<div class="card pg-empty"><h3 class="h3">Charge d'entraînement</h3><p>Elle s'affiche dès ta première séance notée : durée × intensité ressentie.</p></div>`;
   return `<div class="card"><h3 class="h3">Charge d'entraînement</h3>
-    <div class="tiles"><div class="tile"><span>7 jours</span><b>${n0(ls.acute)}<small> UA</small></b></div><div class="tile"><span>Moy. / sem.</span><b>${ls.chronic ? n0(ls.chronic) : "–"}<small> UA</small></b></div><div class="tile"><span>Ratio</span><b style="color:${ls.zone === "trop" ? "var(--warn)" : ls.zone === "haute" ? "var(--cardio-t)" : "var(--ink)"}">${ls.ratio != null ? f1(ls.ratio) : "–"}</b></div></div>
+    <div class="tiles"><div class="tile"><span>7 jours</span><b>${n0(ls.acute)}<small> UA</small></b></div><div class="tile"><span>Moy. / sem.</span><b>${ls.chronic ? n0(ls.chronic) : "–"}<small> UA</small></b></div>${ls.ratio != null ? `<div class="tile"><span>Ratio</span><b style="color:${ls.zone === "trop" ? "var(--warn)" : ls.zone === "haute" ? "var(--cardio-t)" : "var(--ink)"}">${f1(ls.ratio)}</b></div>` : ""}</div>
     <svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Charge des 6 dernières semaines">${bars}</svg>
     <div class="legend"><span><i style="--k:var(--tapis)"></i>Tapis</span><span><i style="--k:var(--salle)"></i>Salle</span><span><i style="--k:var(--cardio)"></i>Cardio</span></div>
     <p style="margin-top:10px">${esc(ls.msg)}</p>
     ${ra != null ? `<p class="small">Forme moyenne au réveil sur 7 jours : ${f1(ra)} sur 5.</p>` : ""}
-    <p class="small">Charge d'une séance = durée × intensité ressentie de 1 à 10 (méthode sRPE). Note l'intensité à la fin de chaque séance : sans note, Tako l'estime selon le type de séance.</p></div>`;
+    ${hintOnce("charge") ? `<p class="small">Charge d'une séance = durée × intensité ressentie de 1 à 10 (méthode sRPE). Note l'intensité à la fin de chaque séance : sans note, Tako l'estime selon le type de séance.</p>` : ""}</div>`;
 }
 function painSheet(p){
   const z = sheetState.pain = {id:p?.id || null, zone:p?.zone || null, side:p?.side || "deux", lv:p ? (p.lv?.[today()] ?? painLevel(p)) : null};
@@ -1150,7 +1157,7 @@ function matCard(){
   const months = [5,4,3,2,1,0].map(k => { const t = new Date(), a = new Date(t.getFullYear(), t.getMonth() - k, 1), z = new Date(t.getFullYear(), t.getMonth() - k + 1, 0); return [a, matMin(ds(a), ds(z)) / 60]; });
   const mx = Math.max(1, ...months.map(m => m[1]));
   return `<section class="sec"><div class="card"><div class="row" style="flex-wrap:nowrap;gap:12px"><span class="beltbar" style="--k:${b[1]}"></span><div><h3 class="h3">Ceinture ${b[0].toLowerCase()}</h3><p class="small" style="margin:0">${since ? "depuis le " + esc(fmtDate(since, {day:"numeric", month:"long", year:"numeric"})) : "Indique la date d'obtention dans Profil"}</p></div></div>
-    ${!tot ? `<p class="small pg-e">Tes heures de tapis s'additionnent ici à chaque cours noté.</p></div></section>` : ""}${!tot ? "" : `<div class="tiles"><div class="tile"><span>${since ? "Depuis la ceinture" : "Heures de tapis"}</span><b>${f1(h).replace(",0", "")}<small> h</small></b></div><div class="tile"><span>Au total</span><b>${f1(tot).replace(",0", "")}<small> h</small></b></div><div class="tile"><span>Ce mois</span><b>${f1(months[5][1]).replace(",0", "")}<small> h</small></b></div></div>
+    ${!tot ? `<p class="small pg-e">Tes heures de tapis s'additionnent ici à chaque cours noté.</p></div></section>` : ""}${!tot ? "" : `<div class="tiles">${since ? `<div class="tile"><span>Depuis la ceinture</span><b>${f1(h).replace(",0", "")}<small> h</small></b></div>` : ""}<div class="tile"><span>${since ? "Au total" : "Heures de tapis"}</span><b>${f1(tot).replace(",0", "")}<small> h</small></b></div><div class="tile"><span>Ce mois</span><b>${f1(months[5][1]).replace(",0", "")}<small> h</small></b></div></div>
     <div class="mbars">${months.map(([a, v]) => `<span><i style="height:${(v / mx * 100).toFixed(0)}%"></i><b>${esc(a.toLocaleDateString("fr-FR", {month:"short"}).replace(".", ""))}</b></span>`).join("")}</div></div></section>`}`;
 }
 function radar(vals, prev, W){

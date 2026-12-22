@@ -18,7 +18,7 @@ function streakCard(){
   const c = S_.cur, left = c && !c.ok ? Math.max(0, Math.ceil(c.plan * .75) - c.done) : 0;
   return `<div class="card streak"><div class="streak-h"><div><span class="eyebrow">Semaines tenues</span><b>${S_.n}<small> d'affilée</small></b></div>
     <div class="streak-m" aria-hidden="true">${S_.marks.map(m => `<i class="m-${m}"></i>`).join("")}</div></div>
-    <p class="small">${c?.ok ? "Cette semaine est déjà tenue." : c ? `Encore ${left} séance${left > 1 ? "s" : ""} pour tenir cette semaine (${c.done} sur ${c.plan} prévues).` : ""} Une semaine tenue : 3 séances sur 4 prévues, salle et tapis.</p></div>`;
+    <p class="small">${c?.ok ? "Cette semaine est déjà tenue." : c ? `Encore ${left} séance${left > 1 ? "s" : ""} pour tenir cette semaine (${c.done} sur ${c.plan} prévues).` : ""}${hintOnce("streak") ? " Une semaine tenue : 3 séances sur 4 prévues, salle et tapis." : ""}</p></div>`;
 }
 
 /* 2.59 : titres, trophées et vitrine retirés (P().troph reste dans les anciennes données, sans effet). */

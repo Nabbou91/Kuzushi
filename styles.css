@@ -2412,3 +2412,14 @@ body.vs-mini .vs-seg{visibility:hidden}
 /* PC : en plein écran, la fiche reprend toute la place à droite de la vidéo */
 @media (min-width:1000px){body.vs-wide #scroller{left:0}body.vs-wide .fk-flip{left:calc(var(--vs-w) + (var(--W) - var(--vs-w)) / 2)}}
 @media (prefers-reduced-motion:reduce){.vs-amb{transition:none}.vs-next{animation:none}.vs-nx-r circle{animation:none;stroke-dashoffset:0;opacity:.45}}
+
+/* 2.130 : s'inspirer des meilleures apps, sans rien charger */
+/* Aujourd'hui : une séance faite porte une vraie coche, lisible dans les deux thèmes, et ce qui a été noté */
+.li .chev .okmark{display:grid;place-items:center;color:var(--on);margin:-3px}
+.li .okmark svg{stroke-width:3}
+.li.jr-ok b{color:var(--ink2)}
+.wt-mini{text-align:center;margin:0}
+.wt-mini .linkbtn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;color:var(--ink2)}
+.wt-mini svg{width:16px;height:16px}
+/* deux cases seulement : elles se partagent la largeur au lieu de laisser un trou */
+.tiles:has(>.tile:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}

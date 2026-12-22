@@ -34,6 +34,8 @@ function hrChart(w, W){
   <div class="legend"><span><i style="--k:var(--yellow)"></i>Zone 4 (80-90 %)</span><span><i style="--k:var(--red)"></i>Zone 5 (90 % et plus)</span></div>`;
 }
 function watchBlock(target, w){
+  /* 2.130 : tant que la montre n'a jamais servi, une ligne discrète suffit (comme « Ajouter depuis un appareil » dans Strava) */
+  if (!w && !Object.values(DB.logs).some(l => l && l.watch)) return `<p class="small wt-mini"><button class="linkbtn" data-act="watch" data-target="${target}">${I.watch}Importer depuis l'Apple Watch</button></p>`;
   const W = chartW();
   const tiles = w ? [["Durée", w.min != null ? `${w.min}<small> min</small>` : null],["FC moy.", w.avg ? `${w.avg}<small> bpm</small>` : null],["FC max", w.max ? `${w.max}<small> bpm</small>` : null],["Calories", w.kcal != null ? `${w.kcal}<small> kcal</small>` : null]].filter(x => x[1]) : [];
   return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Apple Watch</h3>${w ? `<span class="small">${esc(w.start ? w.start + " → " + w.end : "")}</span>` : ""}</div>
