@@ -109,32 +109,32 @@ function jGameSheet(id){
     <button class="btn block" style="margin-top:14px" data-act="jx-gsave" data-k="${id || ""}">${g ? "Renommer" : "Créer"}</button>
     ${g && Object.keys(jGames()).length > 1 ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-gdel" data-k="${id}">${I.trash}Supprimer ce jeu</button>` : ""}`);
 }
-/* ---------- La page Mon jeu (2.137) ----------
-   Ton jeu d'abord, en affiche ; puis le plan de chaque cours, avec son propre dessin. */
-const MJ_VIDE = {st:[0, 1, 2, 3].map(i => ({id:"v" + i, num:i + 1, h:285 - i * 45, rows:[[], [0], [0, 0], [0]][i].map(() => ({w:"moi", to:[], fin:1}))})), links:[{a:"v0", b:"v1", w:"moi"}, {a:"v0", b:"v2", w:"moi"}, {a:"v1", b:"v3", w:"lui"}, {a:"v2", b:"v3", w:"moi"}]};
-MJ_VIDE.by = new Map(MJ_VIDE.st.map(s => [s.id, s]));
-const mjSum = M => `${pl(M.st.length, "position")} · ${pl(M.nO, "option")}`;
+/* ---------- La page Mon jeu (2.138) ----------
+   Ton jeu d'abord : ses positions par leur nom, chacune s'ouvre d'un toucher. Puis le plan de chaque cours : son image, d'où il part, ce qu'il contient. */
+const mjSum = M => `${pl(M.st.length, "position")} · ${pl(M.nO, "option")}`, mjNom = n => !n || n === "Mon jeu" ? "Ton jeu" : n;
+/* D'où part un plan : les positions où aucune option n'arrive */
+const mjDe = M => { const L = M.st.filter(s => !s.from.size && s.rows.length).map(s => s.n); return (L.length ? L : M.st.slice(0, 1).map(s => s.n)).map((n, i) => i ? jLow(n) : n).join(", "); };
 function renderJeu(){
   if (jGc()) persist();
   if (state.crf) { const cv = vidOf(state.crf); if (cv && (cv.ch || []).length) return crfPlanView(cv); state.crf = null; }
   if (state.jxEdit) return jMineView();
-  PN.key = null; const plans = VIDEOS.filter(x => (x.ch || []).length > 1), G = Object.entries(jGames()).filter(([, g]) => (g.e || []).length), cur = G.find(([id]) => id === P().jeuId) || G[0], W = Math.round(Math.min(view().clientWidth || 390, 780));
-  const card = (act, id, n, M, st) => `<button class="mj-c" data-act="${act}" data-k="${esc(id)}" style="${st}"><span class="mj-a">${pnArt(M, 312, 104, {r:8, max:64, tip:30}).svg}</span><b>${esc(n)}</b><small>${mjSum(M)}</small></button>`;
-  const M = cur ? pnJeu(cur[0]) : MJ_VIDE, due = cur && cur[0] === P().jeuId ? jRevDue().length : 0;
-  const mine = `<section class="mj-me">${cur ? `<button class="mj-p" data-act="jx-open" data-k="${esc(cur[0])}"><span class="mj-a">${pnArt(M, Math.min(W - 64, 620), 168, {r:11, max:92, tip:46}).svg}</span><span class="mj-t"><small>Ton jeu</small><b style="${bigT(cur[1].n || "Mon jeu", 34)}">${esc(cur[1].n || "Mon jeu")}</b><small>${mjSum(M)}${M.nQ ? `<em>${M.nQ} sans réponse</em>` : ""}</small></span><i class="mj-go">${I.chev}</i></button>
-      ${due ? `<button class="btn block sec mj-rev" data-act="jx-rev">Réviser mon jeu<em>${due}</em></button>` : ""}`
-    : `<div class="mj-p vide"><span class="mj-a">${pnArt(M, Math.min(W - 64, 620), 168, {r:11, max:92, tip:46}).svg}</span><span class="mj-t"><small>Ton jeu</small><b style="${bigT("Dessine ton combat", 34)}">Dessine ton combat</b><small>Tes options depuis chaque position, ce qu'il peut faire, et ta réponse.</small></span></div>
-      <button class="btn block cta" data-act="jx-edit">Créer mon jeu</button>${plans.length ? `<button class="btn block sec mj-rev" data-act="crf-from">Partir d'un cours</button>` : ""}`}</section>`;
-  const others = G.filter(z => z !== cur);
+  PN.key = null; const plans = VIDEOS.filter(x => (x.ch || []).length > 1), G = Object.entries(jGames()).filter(([, g]) => (g.e || []).length), cur = G.find(([id]) => id === P().jeuId) || G[0], others = G.filter(z => z !== cur);
+  const M = cur ? pnJeu(cur[0]) : null, due = cur && cur[0] === P().jeuId ? jRevDue().length : 0, max = pnPc() ? 12 : 5, L = M ? M.st.length <= max + 1 ? M.st : M.st.slice(0, max) : [];
+  const mine = cur ? `<section class="mj-me"><button class="mj-p" data-act="jx-open" data-k="${esc(cur[0])}"><span><b style="${bigT(mjNom(cur[1].n), 30)}">${esc(mjNom(cur[1].n))}</b><small>${mjSum(M)}${M.nQ ? ` · ${M.nQ} sans réponse` : ""}</small></span>${I.chev}</button>
+      ${L.map(s => { const [t, k] = pnCompte(M, s); return `<button class="mj-r" data-act="jx-open" data-k="${esc(cur[0])}" data-v="${esc(s.id)}"><b>${esc(s.n)}</b><small class="${k}">${t}</small></button>`; }).join("")}
+      ${L.length < M.st.length ? `<button class="mj-r tout" data-act="jx-open" data-k="${esc(cur[0])}"><b>Les ${M.st.length} positions</b></button>` : ""}
+      ${due ? `<div class="mj-b"><button class="btn block cta mj-rev" data-act="jx-rev">Réviser ton jeu · ${pl(Math.min(12, due), "question")}</button></div>` : ""}</section>`
+    : `<section class="mj-me"><div class="mj-v"><h2>Écris ton jeu</h2><p>Tes positions, ce que tu y fais, ce qu'il peut répondre. ${plans.length ? "Pars du plan d'un cours et garde ce qui te va." : ""}</p></div>
+      <div class="mj-b">${plans.length ? `<button class="btn block cta" data-act="crf-from">Partir d'un cours</button><button class="btn block sec" data-act="jx-edit">Écrire le mien</button>` : `<button class="btn block cta" data-act="jx-edit">Écrire mon jeu</button>`}</div></section>`;
   view().innerHTML = H("Mon jeu") + mine
-    + (others.length ? `<section class="sec"><h2>Tes autres jeux</h2><div class="mj-l">${others.map(([id, g]) => card("jx-open", id, g.n || "Mon jeu", pnJeu(id), "--ch:262;--cs:38%")).join("")}</div></section>` : "")
-    + `<section class="sec"><h2>Plans de cours</h2>${plans.length ? `<div class="mj-l">${plans.map(x => { const [h, s] = cvHue(x); return card("crf-open", x.id, x.n, pnCoursLu(x), `--ch:${h};--cs:${s}%`); }).join("")}</div>` : `<p class="small">Chaque cours du Dojo apparaît ici avec son plan.</p>`}</section>`;
+    + (others.length ? `<section class="sec"><h2>Tes autres jeux</h2><div class="mj-l">${others.map(([id, g]) => { const M = pnJeu(id); return `<button class="mj-c jeu" data-act="jx-open" data-k="${esc(id)}"><span><b>${esc(mjNom(g.n))}</b><small class="de">Depuis : ${esc(mjDe(M))}</small><small>${mjSum(M)}</small></span>${I.chev}</button>`; }).join("")}</div></section>` : "")
+    + `<section class="sec"><h2>Plans de cours</h2>${plans.length ? `<div class="mj-l">${plans.map(x => { const M = pnCoursLu(x); return `<button class="mj-c" data-act="crf-open" data-k="${esc(x.id)}"><span class="cv-i">${cvImg(x)}</span><span><b>${esc(x.n)}</b><small class="de">Depuis : ${esc(mjDe(M))}</small><small>${mjSum(M)}</small></span></button>`; }).join("")}</div>` : `<p class="small">Chaque cours du Dojo apparaît ici avec son plan.</p>`}</section>`;
 }
 /* Ton jeu, ouvert : le même plan que pour un cours, avec de quoi l'écrire */
 function jMineView(){
   if (typeof vSync === "function") vSync();
   const M = pnJeu(), G = Object.keys(jGames()).length, n = jGames()[P().jeuId].n, vide = !M.nO && !M.nR;
-  view().innerHTML = `<button class="back" data-act="jx-home" data-pk="jeu/">${I.back}Mon jeu</button><header class="top pn-top"><div><h1 style="${bigT(n, 34)}">${esc(n)}</h1><p class="sub">${vide ? "Ton combat depuis le check : tes options, ses réactions, tes réponses." : mjSum(M) + (M.nR ? ` · ${pl(M.nR, "réaction")}` : "")}</p></div></header>
+  view().innerHTML = `<button class="back" data-act="jx-home" data-pk="jeu/">${I.back}Mon jeu</button><header class="top pn-top"><div><h1 style="${bigT(mjNom(n), 34)}">${esc(mjNom(n))}</h1><p class="sub">${vide ? "Ton combat depuis le check : tes options, ses réactions, tes réponses." : mjSum(M) + (M.nR ? ` · ${pl(M.nR, "réaction")}` : "")}</p></div></header>
     ${G > 1 ? jGameBar() : ""}${pnHtml(M)}
     <details class="cf-adv"><summary>Plus <small>· partir d'un cours, plusieurs jeux</small></summary><div class="mj-plus">
       ${VIDEOS.some(x => (x.ch || []).length > 1) ? `<button class="btn block sec" data-act="crf-from">${I.tecole}Ajouter le plan d'un cours</button>` : ""}
@@ -196,8 +196,8 @@ function jDrill(id){
 /* ---------- Actions ---------- */
 function jAct(a, k, v, b){
   const j = jeu();
-  if (a === "jx-open") { if (jGames()[k]) P().jeuId = k; persist(); a = "jx-edit"; }
-  if (a === "jx-edit") { navKeep(); state.jxEdit = true; state.crf = null; state.pnO = new Set(); state.pnF = new Set(); PN.back = null; closeSheet(); render(); toTop(); }
+  if (a === "jx-open") { if (jGames()[k]) P().jeuId = k; if (v) state.pnTo = {st:v, o:null}; persist(); a = "jx-edit"; }
+  if (a === "jx-edit") { navKeep(); state.jxEdit = true; state.crf = null; state.pnO = new Set(); PN.back = null; closeSheet(); render(); toTop(); }
   else if (a === "jx-home") { navKeep(); state.jxEdit = false; state.crfHide = false; PN.back = null; NAV.hint = "pop"; go("jeu"); }
   else if (a === "jx-add") { closeSheet(); setTimeout(() => jEdgeSheet(k, v), 60); }
   else if (a === "jx-e") { const e = jE(k); if (e) jEdgeSheet(e.a, e.w, e.id); }
@@ -754,7 +754,7 @@ function crfOpen(id, o = {}){
   navKeep(); closeSheet(); $("#toast")?.remove();
   /* le retour ramène d'où l'on vient : la page du cours ou une de ses fiches ; une fiche ouverte depuis le plan n'y compte pas */
   if (!(same && state.crfFrom)) state.crfV = state.tab === "ecole" && [`video:${id}`, `fiche:${id}`].some(z => (state.sub || "") === z || (state.sub || "").startsWith(z + ":")) ? state.sub : null;
-  if (!same) { state.pnO = new Set(); state.pnF = new Set(); state.crfHide = false; state.cxShow = new Set(); state.crfAdv = false; state.crfPdfMode = "full"; state.crfPdfFull = false; }
+  if (!same) { state.pnO = new Set(); state.crfHide = false; state.cxShow = new Set(); state.crfAdv = false; state.crfPdfMode = "full"; state.crfPdfFull = false; }
   state.tab = "jeu"; state.sub = null; state.mode = null; state.jxEdit = false; state.crf = id; state.crfFrom = null; PN.back = null;
   if (stage != null) state.pnTo = {st:"p:" + stage, o:o.opt != null ? "o:" + o.opt : null};
   render(); toTop(); return true;
@@ -883,7 +883,7 @@ function cxData(v, ch){
   const nexts = i => (v.ch[i].next || []).map(crTx).filter(tx => tx && !isSuite(tx)).map(tx => { const j = crRef(v, i, tx, fl.strict); return {tx:tx.replace(/\.$/, ""), j:j >= 0 && j !== i && !crfIsNote(v.ch[j]) ? j : -1}; });
   return {fl, lab, cond, opts, dests, outs, ins, rxs, nexts, num:b => ch.num.get(b) || ""};
 }
-/* 2.137 : la page d'un plan. Une seule vue (plan.js), et « Plus » pour le reste : vérifier, placer dans ton jeu, PDF. */
+/* La page d'un plan. Une seule vue (plan.js), et « Plus » pour le reste : vérifier, placer dans ton jeu, PDF. */
 function crfPlanView(v){
   const M = pnCours(v), marks = crfMarksRead(v.id);
   const pdfMode = state.crfPdfMode === "plan" || state.crfPdfMode === "steps" ? state.crfPdfMode : "full";
@@ -900,7 +900,7 @@ function crfPlanView(v){
       : `<p class="small">Vérifie les options et là où elles mènent. Si tout est juste, valide.</p>${vIss.length ? `<ul class="small cf-vlist">${vIss.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small cf-vok">${I.check}Aucun défaut repéré.</p>`}<button class="btn block sec" data-act="crf-ok">Oui, ce plan est juste</button>`}
     ${vIss.length ? `<button class="btn block sec cf-tidy" style="margin-top:8px" data-act="crf-tidy">Remettre ce plan au propre</button><p class="small">${v.tidy ? `Déjà remis au propre le ${esc(v.tidy)}. ` : ""}Sans réanalyser la vidéo : l'IA de ton téléphone range les positions, réécrit les réactions et ajoute les suites écrites dans les fiches.</p>` : ""}</section>`;
   const from = state.crfV || "", back = /^video:/.test(from) ? "Le cours" : /^fiche:/.test(from) ? "La fiche" : "Mon jeu";
-  view().innerHTML = `<button class="back" data-act="crf-back" data-pk="${from ? "ecole/" + esc(from) : "jeu/"}">${I.back}${back}</button><header class="top pn-top"><div><h1 style="${bigT(v.n, 34)}">${esc(v.n)}</h1><p class="sub">Le plan · ${pl(M.st.length, "position")} · ${pl(M.nO, "option")}${M.nR ? ` · ${pl(M.nR, "réaction")}` : ""}</p></div></header>
+  view().innerHTML = `<button class="back" data-act="crf-back" data-pk="${from ? "ecole/" + esc(from) : "jeu/"}">${I.back}${back}</button><header class="top pn-top"><div><h1 style="${bigT(v.n, 34)}">${esc(v.n)}</h1><p class="sub">${mjSum(M)}${M.nR ? ` · ${pl(M.nR, "réaction")}` : ""}</p></div></header>
     ${pnHtml(M)}
     <details class="cf-adv"${state.crfAdv ? " open" : ""}><summary>Plus <small>· ton jeu, PDF, vérifier le plan</small></summary>
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque position reliée devient une situation, chaque fiche ton option, chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block sec" data-act="crf-jeu">${I.tjeu}Placer dans « ${esc(jGames()[P().jeuId].n)} »</button></section>

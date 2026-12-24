@@ -1,5 +1,5 @@
-// 2.70, refait en 2.137 : Mon jeu. Un onglet ; rien de pré-rempli à part le départ (« on checke ») ; ton jeu est le même plan que celui
-// d'un cours : chaque position numérotée, tes options, ses réactions avec ta réponse dessous, « Ta réponse ? » quand elle manque ;
+// 2.70, refait en 2.138 : Mon jeu. Un onglet ; rien de pré-rempli à part le départ (« on checke ») ; ton jeu est le même plan que celui
+// d'un cours : la carte de tes positions, tes options rangées par destination, ses réactions avec ta réponse dessous, « Ta réponse ? » quand elle manque ;
 // une action sans arrivée porte sa suite ; une branche supprimée emporte sa technique ; tout se modifie sur place.
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-J';
@@ -30,13 +30,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // 1. L'onglet, et le départ seul
   if (await p.locator('.tabbar button').count() !== 5) fail('cinq onglets');
   await p.click('.tabbar [data-tab="jeu"]'); await p.waitForTimeout(300);
-  // la page Mon jeu : l'affiche de ton jeu à dessiner, un seul bouton plein, et les plans des cours
+  // la page Mon jeu : ton jeu à écrire, un seul bouton plein, et les plans des cours
   const hub = await txt();
-  if (!/Mon jeu/.test(hub) || !/Dessine ton combat/.test(hub) || !/Plans de cours/.test(hub) || !/Créer mon jeu/.test(hub) || await p.locator('#view .btn.cta').count() !== 1 || await p.locator('.pn').count()) fail('page Mon jeu : ' + hub.slice(0, 300));
+  if (!/Mon jeu/.test(hub) || !/Écris ton jeu/.test(hub) || !/Plans de cours/.test(hub) || !/Écrire mon jeu/.test(hub) || await p.locator('#view .btn.cta').count() !== 1 || await p.locator('.pn').count()) fail('page Mon jeu : ' + hub.slice(0, 300));
   await p.click('[data-act="jx-edit"]'); await p.waitForTimeout(300);
-  const t0 = await txt(); if (!/Mon jeu/.test(t0) || !/Début du combat : on checke/.test(t0) || !/Qu'est-ce que tu fais/.test(t0) || !await p.locator('[data-act="jx-home"]').count() || await p.locator('.pn-r').count()) fail('départ seul : ' + t0.slice(0, 300));
+  const t0 = await txt(); if (!/Ton jeu/.test(t0) || await p.locator('.pn-map, [data-act="crf-hide"]').count() || !/Début du combat : on checke/.test(t0) || !/Qu'est-ce que tu fais/.test(t0) || !await p.locator('[data-act="jx-home"]').count() || await p.locator('.pn-r').count()) fail('départ seul : ' + t0.slice(0, 300));
   await shot('0-vide'); await ov('vide');
-  // Le retour ramène à la page Mon jeu, et « Créer mon jeu » rouvre le plan
+  // Le retour ramène à la page Mon jeu, et « Écrire mon jeu » rouvre le plan
   await p.click('[data-act="jx-home"]'); await p.waitForTimeout(300);
   if (!/Plans de cours/.test(await txt())) fail('retour à la page Mon jeu');
   await p.click('[data-act="jx-edit"]'); await p.waitForTimeout(300);
@@ -47,22 +47,22 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const g = await sid('Ma garde'); if (!g) fail('situation « Ma garde » créée');
   await add(g, 'lui', 'Il passe en knee cut', 'Sous le côté');
   // la réaction mène « Sous le côté » : la position où il t'emmène, et c'est là qu'il manque ta réponse
-  if (!/S'il passe en knee cut → Sous le côté/.test(await pos(g))) fail('réaction et son arrivée : ' + await pos(g));
+  if (!/S'il réagit S'il passe en knee cut Sous le côté/.test(await pos(g))) fail('réaction et son arrivée : ' + await pos(g));
   if (!/1 sans réponse/.test(await txt())) fail('le compte des réactions sans réponse');
   const c = await sid('Sous le côté');
   await add(c, 'moi', 'Recomposer la garde', 'ma garde');
   await add(g, 'moi', 'Triangle', 'Soumission');
-  if (!/Ta réponse \?/.test(await pos(c)) && !/Recomposer la garde → Ma garde/.test(await pos(c))) fail('ta réponse sous sa position : ' + await pos(c));
-  const tg = await txt(); if (/sans réponse/.test(tg) || !/Triangle ✓ Soumission/.test(await pos(g))) fail('réponse donnée, et une option qui finit : ' + (await pos(g)));
-  const PL = await p.evaluate(() => ({n:[...document.querySelectorAll('.pn-s')].map(s => s.querySelector('.pn-o').textContent + ' ' + s.querySelector('.pn-hb b').textContent), w:[...document.querySelectorAll('.pn-wi')].map(w => w.dataset.a + '>' + w.dataset.b + (w.classList.contains('lui') ? '!' : '')).sort(), art:document.querySelectorAll('#pn-art .pa-s').length}));
-  if (PL.n.join('|') !== '1 Début du combat : on checke|2 Ma garde|3 Sous le côté' || PL.art !== 3 || PL.w.join() !== [`p:start>p:${g}`, `p:${g}>p:${c}!`, `p:${c}>p:${g}`].sort().join()) fail('trois positions, un fil par arrivée : ' + JSON.stringify(PL));
+  if (!/Ta réponse \?/.test(await pos(c)) && !/Ma garde Recomposer la garde/.test(await pos(c))) fail('ta réponse sous sa position : ' + await pos(c));
+  const tg = await txt(); if (/sans réponse/.test(tg) || !/Fin : soumission Triangle/.test(await pos(g))) fail('réponse donnée, et une option qui finit : ' + (await pos(g)));
+  const PL = await p.evaluate(() => ({n:[...document.querySelectorAll('.pn-s h2')].map(s => s.textContent), nd:[...document.querySelectorAll('.pn-side .pn-nd')].map(b => b.innerText.replace(/\s+/g, ' ')), w:[...document.querySelectorAll('.pn-wi')].map(w => w.dataset.a + '>' + w.dataset.b + (w.classList.contains('lui') ? '!' : '')).sort()}));
+  if (PL.n.join('|') !== 'Début du combat : on checke|Ma garde|Sous le côté' || PL.nd.join('|') !== 'Début du combat : on checke 1 option|Ma garde 1 option|Sous le côté 1 option' || PL.w.join() !== [`p:start>p:${g}`, `p:${g}>p:${c}!`, `p:${c}>p:${g}`].sort().join()) fail('trois positions, une flèche par arrivée : ' + JSON.stringify(PL));
   const J = await p.evaluate(() => ({s:jeu().s.length, e:jeu().e.length, techs:DB.techs.map(t => t.n)}));
   if (J.s !== 4 || J.e !== 4 || J.techs.join() !== 'Tirer la garde,Recomposer la garde,Triangle') fail('jeu construit : ' + JSON.stringify(J));
   await shot('1-situation'); await ov('situation');
 
-  // 3. Le numéro d'une option mène à sa position ; en quittant l'onglet puis en revenant, on retrouve son endroit
-  await at('start'); await p.click(`.pn-s[data-id="p:start"] .pn-r .pn-p[data-k="p:${g}"]`); await p.waitForTimeout(800);
-  if (!await p.locator(`.pn-s[data-id="p:${g}"]`).evaluate(e => { const t = e.getBoundingClientRect().top; return t > 20 && t < 400; })) fail('le numéro mène à la position');
+  // 3. Le titre d'un bloc mène à sa position ; en quittant l'onglet puis en revenant, on retrouve son endroit
+  await at('start'); await p.click(`.pn-s[data-id="p:start"] .pn-gh[data-k="p:${g}"]`); await p.waitForTimeout(800);
+  if (!await p.locator(`.pn-s[data-id="p:${g}"]`).evaluate(e => { const t = e.getBoundingClientRect().top; return t > -4 && t < 400; })) fail('le titre du bloc mène à la position');
   const y0 = await p.evaluate(() => { const s = document.querySelector('#scroller'); s.scrollTop = 260; return s.scrollTop; }); await p.waitForTimeout(150);
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(200); await p.click('.tabbar [data-tab="jeu"]'); await p.waitForTimeout(350);
   const y1 = await p.evaluate(() => [document.querySelector('#scroller').scrollTop, !!document.querySelector('#pn')]);
@@ -76,12 +76,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.evaluate(() => { document.querySelector('#scroller').scrollTop = 0; }); await p.click('[data-act="pn-miss"]'); await p.waitForTimeout(800);
   if (!await p.locator(`.pn-s[data-id="p:${fh}"].hl`).count()) fail('« sans réponse » mène à la position où elle manque');
 
-  // 5. Tout replier : le jeu tient dans l'écran, une ligne par position ; réviser cache tes options, pas ses réactions
-  await p.click('[data-act="pn-all"]'); await p.waitForTimeout(300);
-  if (await p.locator('.pn-s.fold').count() !== 5 || await p.locator('.pn-r').count()) fail('tout replier');
-  await shot('2-replie'); await ov('replié'); await p.click('[data-act="pn-all"]'); await p.waitForTimeout(300);
+  // 5. Réviser cache tes options, pas ses réactions
   await p.click('[data-act="crf-hide"]'); await p.waitForTimeout(300); const hd = await p.evaluate(() => document.querySelector('#pn-l').innerText);
-  if (/Triangle|Tirer la garde/.test(hd) || !/Tu fais quoi \?/.test(hd) || !/S'il passe en knee cut/.test(hd)) fail('réviser son jeu sur le plan : ' + hd.slice(0, 300));
+  if (/Triangle|Tirer la garde/.test(hd) || !/Tu fais quoi \?/.test(hd) || !/S'il\s+passe en knee cut/.test(hd)) fail('réviser son jeu sur le plan : ' + hd.slice(0, 300));
   await p.click('[data-act="crf-hide"]'); await p.waitForTimeout(300);
 
   // 6. La séance positionnelle d'une situation
@@ -108,7 +105,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await add(x, 'lui', 'Il se relève et recule', '');
   const y = await p.evaluate(() => jeu().s.find(s => s.x && s.n === 'se relève et recule')?.id);
   // la réaction se lit sous l'action dépliée, avec « Ta réponse ? » ; repliée, l'action dit qu'une réaction attend
-  if (!/S'il se relève et recule Ta réponse \?/.test(await row('tire la garde assis'))) fail('après une action : ' + await row('tire la garde assis'));
+  if (!/S'il se relève et recule Toi Ta réponse \?/.test(await row('tire la garde assis'))) fail('après une action : ' + await row('tire la garde assis'));
   await p.click(`.pn-r[data-id="e:${await p.evaluate(() => jeu().e.find(e => e.n === 'tire la garde assis').id)}"] > .pn-b`); await p.waitForTimeout(400);
   if (!/1 réaction/.test(await p.evaluate(() => document.querySelector(`.pn-r[data-id="e:${jeu().e.find(e => e.n === 'tire la garde assis').id}"]`).textContent))) fail('« 1 réaction » sur l\'action repliée');
   await add(y, 'moi', 'Je le suis en single leg', '');
@@ -128,11 +125,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('#toast button'); await p.waitForTimeout(300);
   if (await p.evaluate(() => DB.techs.some(t => t.n === 'Fais une erreur') && jeu().e.some(e => e.n === 'fais une erreur')) !== true) fail('annuler remet la branche et sa technique');
 
-  // 11. Rechargé : tout est là ; la page Mon jeu montre ton jeu dessiné, et l'ouvre d'un geste
+  // 11. Rechargé : tout est là ; la page Mon jeu liste tes positions et ce qu'il y a dedans, et l'ouvre d'un geste
   const before = await p.evaluate(() => jeu().e.length);
   await p.reload(); await p.waitForTimeout(700); if (await p.evaluate(() => jeu().e.length) !== before) fail('après rechargement');
   await p.evaluate(() => { state.jxEdit = false; go('jeu'); }); await p.waitForTimeout(300);
-  if (!/Mon jeu\s+\d+ positions · \d+ options/.test(await p.evaluate(() => document.querySelector('.mj-p')?.innerText || '')) || await p.locator('.mj-p svg.pa .pa-s').count() < 3 || /Créer mon jeu/.test(await txt())) fail('ton jeu sur la page Mon jeu : ' + (await txt()).slice(0, 300));
+  if (!/Ton jeu\s+\d+ positions · \d+ options/.test(await p.evaluate(() => document.querySelector('.mj-p')?.innerText || '')) || !/Début du combat : on checke\s+\d+ options/.test(await p.evaluate(() => document.querySelector('.mj-r')?.innerText || '')) || /Écris ton jeu/.test(await txt())) fail('ton jeu sur la page Mon jeu : ' + (await txt()).slice(0, 300));
   await shot('3-page'); await ov('page'); await p.click('.mj-p'); await p.waitForTimeout(300); if (!await p.locator('#pn').count()) fail('ouvrir ton jeu');
 
   console.log(errs.length ? errs.join('\n') : 'jeu OK');

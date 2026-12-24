@@ -65,14 +65,14 @@ const TR = [["L1", 10, "he is in open guard, look at his legs"], ["L3", 40, "we 
   if (mj.note !== "Fin : soumission (d'arce)") fail('fin dans Mon jeu : ' + JSON.stringify(mj));
   if (mj.flank !== "Stack") fail('arrivée dans Mon jeu : ' + JSON.stringify(mj));
 
-  // 4. Le plan : une option qui finit le travail le dit sous son nom, une option qui mène ailleurs porte le numéro de sa position
+  // 4. Le plan : une option qui finit le travail est sous « Fin : … », une option qui mène ailleurs sous le nom de sa position
   await p.evaluate(() => go('jeu')); await p.waitForTimeout(300);
   await p.click('[data-act="crf-open"][data-k="vers-c"]'); await p.waitForTimeout(400);
-  const pl = await p.evaluate(() => [...document.querySelectorAll('#pn-l .pn-s')].map(s => ({n:s.querySelector('.pn-hb b').textContent, u:s.querySelector('.pn-u').textContent.trim(), end:s.querySelector('.pn-end')?.textContent || '', o:[...s.querySelectorAll('.pn-r[data-id^="o:"]')].map(r => [r.querySelector('.pn-b b').textContent, r.querySelector('.pn-d')?.textContent.trim() || '', r.querySelector('.pn-ps').textContent.trim()])})));
-  const o = Object.fromEntries(pl.flatMap(s => s.o.map(([n, d, k]) => [n, {d, k}]))), num = n => String(pl.findIndex(s => s.n === n) + 1);
-  if (!/soumission \(d'arce\)/.test(o["Stack et d'arce"]?.d || '')) fail('« ✓ soumission (d\'arce) » sous l\'option : ' + JSON.stringify(pl));
-  if (o["Entrée par un flank"]?.k !== num('Stack') || !/→ Stack/.test(o["Entrée par un flank"]?.d) || o["Back step"]?.k !== num('Side control')) fail('le numéro de la position d\'arrivée : ' + JSON.stringify(pl));
-  if (pl[0]?.n !== 'Garde ouverte adverse' || pl[0].u !== 'Départ' || pl.length !== 3 || Object.keys(o).length !== 4) fail('le départ en premier, toutes les positions et toutes les options : ' + JSON.stringify(pl));
+  const pl = await p.evaluate(() => [...document.querySelectorAll('#pn-l .pn-s')].map(s => ({n:s.querySelector('.pn-h h2').textContent, u:s.querySelector('.pn-u').textContent.trim(), end:s.querySelector('.pn-end')?.textContent || '', o:[...s.querySelectorAll('.pn-r[data-id^="o:"]')].map(r => [r.querySelector('.pn-b b').textContent, r.querySelector('.pn-d')?.textContent.trim() || '', r.closest('.pn-g').querySelector('.pn-gh')?.textContent.trim() || ''])})));
+  const o = Object.fromEntries(pl.flatMap(s => s.o.map(([n, d, k]) => [n, {d, k}])));
+  if (o["Stack et d'arce"]?.k !== 'Fin : soumission' || !/d'arce/i.test(o["Stack et d'arce"]?.d || '')) fail('« Fin : soumission », et laquelle sous l\'option : ' + JSON.stringify(pl));
+  if (o["Entrée par un flank"]?.k !== 'Stack' || o["Back step"]?.k !== 'Side control') fail('le nom de la position d\'arrivée : ' + JSON.stringify(pl));
+  if (pl[0]?.n !== 'Garde ouverte adverse' || pl[0].u !== 'Le départ' || pl.length !== 3 || Object.keys(o).length !== 4) fail('le départ en premier, toutes les positions et toutes les options : ' + JSON.stringify(pl));
   if (!/s'arrête ici/.test(pl.find(s => s.n === 'Side control')?.end || '')) fail('une position d\'arrivée sans suite le dit : ' + JSON.stringify(pl));
   try { await p.screenshot({path:OUT + '-plan.png', fullPage:true, timeout:15000}); } catch {}
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) errs.push('OVERFLOW plan');

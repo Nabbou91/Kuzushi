@@ -1,6 +1,7 @@
-// 2.137 : le plan (plan.js), ce que plancours, vers et jeu ne regardent pas : sur PC, les positions en colonnes de gauche à droite, sans
-// carte l'une sur l'autre ; survoler une option allume son fil ; au clavier, une option se déplie ; sur téléphone, l'ordre de lecture (VoiceOver)
-// suit les numéros ; les boutons sont assez grands ; le dessin ne pousse qu'à l'ouverture, et jamais avec « Réduire les animations ».
+// 2.138 : le plan (plan.js), ce que plancours, vers et jeu ne regardent pas : sur PC, la carte reste à gauche et les positions défilent à droite,
+// la position qu'on lit s'allume dans la carte, survoler une option allume sa flèche ; au clavier, une option se déplie ; sur téléphone,
+// l'ordre de lecture (VoiceOver) suit la carte, les boutons sont assez grands, la carte se rouvre en feuille depuis n'importe quelle position ;
+// elle ne se pose qu'à l'ouverture, et jamais avec « Réduire les animations ».
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-PLAN';
 const f = (n, pos, vers, x = {}) => ({t:0, n, pos, vers, det:[['Un geste', 1]], ...x});
@@ -18,45 +19,52 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
     await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
     const p = await ctx.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(700); await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; });
-    await p.evaluate(() => { go('jeu'); }); await p.waitForTimeout(300); await p.click('.mj-c[data-k="plan-c"]'); await p.waitForTimeout(500); return p; };
+    await p.evaluate(() => { go('jeu'); }); await p.waitForTimeout(300); await p.click('.mj-c[data-k="plan-c"]'); await p.waitForTimeout(700); return p; };
+  /* La carte : où est chaque nom, et les flèches */
+  const carte = (p, box = '.pn-side') => p.evaluate(box => ({N:Object.fromEntries([...document.querySelectorAll(box + ' .pn-nd')].map(e => { const r = e.getBoundingClientRect(); return [e.querySelector('b').textContent, {k:e.dataset.k, ici:e.classList.contains('ici'), c:e.className, l:r.left, r:r.right, t:r.top, b:r.bottom, w:r.width, h:r.height}]; })), ici:[...document.querySelectorAll(box + ' .pn-nd.ici b')].map(e => e.textContent), w:[...document.querySelectorAll(box + ' .pn-wi')].map(g => [g.dataset.a.slice(2), g.dataset.b.slice(2), g.classList.contains('ret')])}), box);
+  const touche = N => { const L = Object.values(N); return L.some((a, i) => L.some((c, j) => i < j && a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1)); };
 
-  // 1. PC : des colonnes, dans le sens du combat
+  // 1. PC : la carte à gauche, les positions à droite sur deux colonnes
   let p = await open({viewport:{width:1440, height:900}});
-  const G = await p.evaluate(() => { const L = document.querySelector('#pn-l'), S = [...L.querySelectorAll('.pn-s')].map(e => { const r = e.getBoundingClientRect(); return {n:e.querySelector('.pn-hb b').textContent, id:e.dataset.id, l:r.left, r:r.right, t:r.top, b:r.bottom}; });
-    return {S, grid:getComputedStyle(L).display, side:document.querySelector('.tabbar').getBoundingClientRect().right, sw:document.documentElement.scrollWidth, w:[...L.querySelectorAll('.pn-wi')].map(g => [g.dataset.a, g.dataset.b]), dock:getComputedStyle(document.querySelector('#pn-dock')).display}; });
-  const X = Object.fromEntries(G.S.map(s => [s.n, s]));
-  if (G.grid !== 'grid' || G.dock !== 'none' || G.sw > 1440 || G.S.some(s => s.l < G.side)) fail('PC : les colonnes ' + JSON.stringify(G));
-  if (G.S.some((a, i) => G.S.some((c, j) => i < j && a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1))) fail('PC : des positions se chevauchent');
-  if (!(X['Debout'].l < X['Front headlock'].l && X['Front headlock'].l < X['Il a ton dos'].l && X['Demi-garde'].l < X['Side control'].l && X['Ta tortue'].l <= X['Debout'].l)) fail('PC : de gauche à droite ' + JSON.stringify(G.S.map(s => [s.n, Math.round(s.l)])));
-  if (!G.w.some(w => w[0] === 'p:Demi-garde' && w[1] === 'p:Debout') || !G.w.some(w => w[0] === 'p:Ta tortue')) fail('PC : le retour en arrière et l\'autre départ ont leur fil ' + JSON.stringify(G.w));
+  let C = await carte(p), N = C.N;
+  const G = await p.evaluate(() => { const r = s => { const x = document.querySelector(s).getBoundingClientRect(); return [x.left, x.right, x.top].map(Math.round); }; return {side:r('.pn-side'), l:r('#pn-l'), menu:r('.tabbar'), col:document.querySelectorAll('.pn-s[data-id="p:Debout"] .pn-gs > div').length, sw:document.documentElement.scrollWidth}; });
+  if (G.sw > 1440 || G.side[0] < G.menu[1] || G.l[0] < G.side[1] - 20 || G.col !== 2) fail('PC : la carte à gauche, les positions à droite ' + JSON.stringify(G));
+  if (Object.keys(N).length !== 6 || touche(N)) fail('PC : les six noms sans se toucher ' + JSON.stringify(N));
+  if (!(N['Debout'].b < N['Front headlock'].t && N['Front headlock'].b < N['Il a ton dos'].t && N['Demi-garde'].b < N['Side control'].t && N['Ta tortue'].b < N['Debout'].t)) fail('PC : de haut en bas, dans le sens du combat ' + JSON.stringify(N));
+  if (!C.w.some(w => w[0] === 'Demi-garde' && w[1] === 'Debout' && w[2]) || !C.w.some(w => w[0] === 'Ta tortue' && w[1] === 'Debout' && !w[2])) fail('PC : le retour en arrière (en pointillé) et l\'autre départ ont leur flèche ' + JSON.stringify(C.w));
+  if (!/ok/.test(N['Side control'].c) || /ok/.test(N['Demi-garde'].c)) fail('PC : en vert, les positions où tout finit');
   await p.hover('.pn-r[data-id="o:0"] .pn-b'); await p.waitForTimeout(200);
-  if (await p.evaluate(() => [...document.querySelectorAll('.pn-wi.on')].map(g => g.dataset.r).join()) !== 'o:0') fail('PC : survoler une option allume son fil, et lui seul');
+  if (await p.evaluate(() => [...document.querySelectorAll('.pn-wi.on')].map(g => g.dataset.a + '>' + g.dataset.b).join()) !== 'p:Debout>p:Front headlock') fail('PC : survoler une option allume sa flèche, et elle seule');
   await p.focus('.pn-r[data-id="o:0"] > .pn-b'); await p.keyboard.press('Enter'); await p.waitForTimeout(450);
   if (!await p.locator('.pn-r[data-id="o:0"].open .pn-x').count() || !await p.evaluate(() => document.activeElement?.closest('.pn-r')?.dataset.id === 'o:0' && document.activeElement.getAttribute('aria-expanded') === 'true')) fail('PC : au clavier, l\'option se déplie et garde le focus');
-  /* sous une réaction, l'arrivée de la réponse a son fil aussi (« reviens debout ») ; ici, juste vérifier que les fils suivent la carte agrandie */
-  const F = await p.evaluate(() => { const g = document.querySelector('.pn-wi[data-r="o:1"] path'), b = document.querySelector('.pn-r[data-id="o:1"] .pn-p i').getBoundingClientRect(), L = document.querySelector('#pn-l').getBoundingClientRect(); return Math.abs(+/^M[\d.]+,([\d.]+)/.exec(g.getAttribute('d'))[1] - (b.top + b.height / 2 - L.top)); });
-  if (F > 2) fail('PC : les fils suivent quand une ligne se déplie : ' + F);
   try { await p.screenshot({path:OUT + '-pc.png'}); } catch {}
+  // la position qu'on lit s'allume, et la carte reste à l'écran
+  await p.click('.pn-side .pn-nd[data-k="p:Demi-garde"]'); await p.waitForTimeout(900); C = await carte(p);
+  if (C.ici.join() !== 'Demi-garde' || C.N['Ta tortue'].t < 0 || C.N['Il a ton dos'].b > 900) fail('PC : la position lue s\'allume dans la carte ' + JSON.stringify(C.ici));
   await p.setViewportSize({width:800, height:900}); await p.waitForTimeout(500);
-  if (await p.evaluate(() => getComputedStyle(document.querySelector('#pn-l')).display === 'grid' || document.querySelectorAll('.pn-col').length !== 1 || document.documentElement.scrollWidth > 800)) fail('fenêtre rétrécie : une seule colonne');
+  if (await p.evaluate(() => document.querySelector('.pn-side').getBoundingClientRect().bottom > document.querySelector('#pn-l').getBoundingClientRect().top + 1 || !!document.querySelector('.pn-gs.deux') || document.documentElement.scrollWidth > 800)) fail('fenêtre rétrécie : la carte au-dessus, une seule colonne');
   await p.context().close();
 
-  // 2. Téléphone : l'ordre de lecture, la taille des boutons, le dessin qui ne pousse qu'à l'ouverture
+  // 2. Téléphone : l'ordre de lecture, la taille des boutons, la carte en feuille
   p = await open({...devices['iPhone 13'], viewport:{width:390, height:844}, deviceScaleFactor:1, colorScheme:CS});
-  const M = await p.evaluate(() => ({ord:[...document.querySelectorAll('.pn-s .pn-o')].map(e => +e.textContent), top:[...document.querySelectorAll('.pn-s')].map(e => e.getBoundingClientRect().top), sw:document.documentElement.scrollWidth, neuf:!!document.querySelector('.pn-art.neuf'),
-    small:[...document.querySelectorAll('#pn button')].filter(b => !b.closest('[inert]') && !b.matches('.mini')).map(b => { const r = b.getBoundingClientRect(); return [b.className || b.dataset.act, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[1] < 40 || x[2] < 40),
-    lab:[...document.querySelectorAll('#pn .pn-p, #pn .pa-b')].every(b => /\S/.test(b.getAttribute('aria-label') || ''))}));
-  if (M.ord.some((n, i) => n !== i + 1) || M.top.some((t, i) => i && t <= M.top[i - 1])) fail('ordre de lecture : ' + JSON.stringify(M));
-  if (M.small.length || !M.lab || M.sw > 390) fail('boutons du plan : ' + JSON.stringify(M));
-  if (!M.neuf) fail('à l\'ouverture, le dessin pousse');
-  await p.click('[data-act="pn-all"]'); await p.waitForTimeout(250);
-  if (await p.locator('.pn-art.neuf').count()) fail('le dessin ne repousse pas à chaque geste');
-  const H = await p.evaluate(() => { const L = document.querySelector('#pn-l').getBoundingClientRect(); return [Math.round(L.height), document.querySelectorAll('.pn-s.fold').length, [...document.querySelectorAll('.pn-s .pn-hb b')].some(b => b.scrollWidth > b.clientWidth + 1)]; });
-  if (H[1] !== 6 || H[0] > 700 || H[2]) fail('tout replié : ' + JSON.stringify(H));
-  try { await p.screenshot({path:OUT + '-replie.png', fullPage:true}); } catch {}
-  // une position repliée montre encore où elle mène ; y aller la déplie
-  await p.click('.pn-s[data-id="p:Debout"] .pn-h .pn-p[data-k="p:Front headlock"]'); await p.waitForTimeout(700);
-  if (await p.locator('.pn-s[data-id="p:Front headlock"].fold').count()) fail('aller à une position repliée la déplie');
+  const M = await p.evaluate(() => ({nd:[...document.querySelectorAll('.pn-side .pn-nd')].map(e => e.dataset.k).join(), st:[...document.querySelectorAll('.pn-s')].map(e => e.dataset.id).join(), top:[...document.querySelectorAll('.pn-s')].map(e => e.getBoundingClientRect().top), sw:document.documentElement.scrollWidth, neuf:!!document.querySelector('.pn.neuf'),
+    small:[...document.querySelectorAll('#pn button')].filter(b => !b.closest('[inert]') && !b.hidden).map(b => { const r = b.getBoundingClientRect(); return [b.className || b.dataset.act, Math.round(r.width), Math.round(r.height)]; }).filter(x => x[1] < 40 || x[2] < 40),
+    sans:[...document.querySelectorAll('#pn button:not([hidden])')].filter(b => !/\S/.test(b.getAttribute('aria-label') || b.innerText)).map(b => b.className)}));
+  if (M.nd !== M.st || M.top.some((t, i) => i && t <= M.top[i - 1])) fail('ordre de lecture : ' + JSON.stringify(M));
+  if (M.small.length || M.sans.length || M.sw > 390) fail('boutons du plan : ' + JSON.stringify(M));
+  if (!M.neuf) fail('à l\'ouverture, la carte se pose');
+  await p.click('[data-act="pn-rx"]'); await p.waitForTimeout(250);
+  if (await p.locator('.pn.neuf').count()) fail('la carte ne se repose pas à chaque geste');
+  await p.click('[data-act="pn-rx"]'); await p.waitForTimeout(250);
+  if (await p.evaluate(() => getComputedStyle(document.querySelector('.pn-m')).visibility) !== 'hidden') fail('le bouton de la carte ne se montre que quand elle est hors de l\'écran');
+  await p.evaluate(() => { const s = document.querySelector('#scroller'), e = document.querySelector('.pn-s[data-id="p:Demi-garde"]'); s.scrollTop += e.getBoundingClientRect().top + 60; }); await p.waitForTimeout(300);
+  await p.click('.pn-s[data-id="p:Demi-garde"] .pn-m'); await p.waitForTimeout(500);
+  C = await carte(p, '#pn-mapbox');
+  if (Object.keys(C.N).length !== 6 || C.ici.join() !== 'Demi-garde' || touche(C.N) || Object.values(C.N).some(n => n.l < 0 || n.r > 390)) fail('la carte en feuille, avec l\'endroit où l\'on est : ' + JSON.stringify(C));
+  try { await p.screenshot({path:OUT + '-feuille.png'}); } catch {}
+  await p.click('#pn-mapbox .pn-nd[data-k="p:Front headlock"]'); await p.waitForTimeout(900);
+  const V = await p.evaluate(() => ({t:document.querySelector('.pn-s[data-id="p:Front headlock"]').getBoundingClientRect().top, sheet:!!document.querySelector('#pn-mapbox'), ret:document.querySelector('#pn-ret').hidden ? '' : document.querySelector('#pn-ret').innerText.trim()}));
+  if (V.t < -4 || V.t > 90 || V.sheet || V.ret !== 'Demi-garde') fail('la feuille mène à la position, avec de quoi revenir : ' + JSON.stringify(V));
   await p.context().close();
 
   // 3. « Réduire les animations » : tout arrive d'un coup

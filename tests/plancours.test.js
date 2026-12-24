@@ -1,5 +1,5 @@
-// 2.77, refait en 2.137 : le plan d'un cours dans Mon jeu. Une seule vue : chaque position a son numéro et sa couleur, ses options en
-// dessous, un fil de l'option jusqu'à la position où elle mène ; une option se déplie sur place ; Réviser cache les réponses ;
+// 2.77, refait en 2.138 : le plan d'un cours dans Mon jeu. Une seule vue : la carte (chaque position par son nom, une flèche vers celles où
+// ses options mènent), puis les options de chaque position rangées par destination ; une option se déplie sur place ; Réviser cache les réponses ;
 // l'export du plan dans le jeu (annulable, sans doublon) et le PDF flowchart créé sur l'appareil.
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
@@ -26,34 +26,33 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const openAdv = async () => { if (await p.locator('.cf-adv:not([open]) > summary').count()) { await p.click('.cf-adv > summary'); await p.waitForTimeout(200); } };
   await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, COURSE); await p.waitForTimeout(300);
 
-  // 1. La page Mon jeu : l'affiche de ton jeu, et les plans de tes cours dessinés
+  // 1. La page Mon jeu : ton jeu à écrire, et les plans de tes cours : leur image, d'où ils partent, ce qu'ils contiennent
   let t = await txt();
   if (!/Plans de cours/.test(t)) fail('section Plans de cours : ' + t.slice(0, 400));
-  if (!/Créer mon jeu/.test(t) || !await p.locator('[data-act="crf-from"]').count()) fail('Créer mon jeu, ou partir d\'un cours');
+  if (!/Écris ton jeu/.test(t) || !await p.locator('.cta[data-act="crf-from"]').count() || !await p.locator('[data-act="jx-edit"]').count()) fail('écrire son jeu, ou partir d\'un cours');
   if (/Dans tes cours/.test(t)) fail('« Dans tes cours » ne doit pas revenir');
-  if (!/Half guard system\s+2 positions · 3 options/.test(t) || await p.locator('.mj-c[data-act="crf-open"][data-k="demi-c"] svg.pa .pa-s').count() !== 2) fail('le cours et son dessin : ' + t.slice(-300));
+  if (!/Half guard system\s+Depuis : Demi-garde dessous, face à la demi-garde\s+2 positions · 3 options/.test(t) || await p.locator('.mj-c[data-act="crf-open"][data-k="demi-c"] .cv-i').count() !== 1) fail('le cours, d\'où il part, ce qu\'il contient : ' + t.slice(-300));
   await shot('1-liste'); await ov('liste');
 
-  /* Ce que le plan montre : positions numérotées, options, où elles mènent (le même numéro et la même couleur), fils. */
+  /* Ce que le plan montre : la carte (noms et flèches), puis chaque position, ses options et le titre du bloc où elles sont rangées. */
   const PL0 = () => p.evaluate(() => { const q = (e, s) => e.querySelector(s)?.textContent.replace(/\s+/g, ' ').trim() || '';
-    const st = [...document.querySelectorAll('#pn-l .pn-s')].map(e => ({id:e.dataset.id, num:+q(e, '.pn-o'), n:q(e, '.pn-hb b'), sub:q(e, '.pn-u'), hu:e.style.getPropertyValue('--hu'), fold:e.classList.contains('fold'),
-      base:[...e.querySelectorAll('.pn-r.base b')].map(b => b.textContent),
-      rows:[...e.querySelectorAll('.pn-r[data-id^="o:"]')].map(r => ({id:r.dataset.id, n:q(r, '.pn-b b'), cond:q(r, '.pn-c'), d:q(r, '.pn-d'), hid:r.classList.contains('hid'), open:r.classList.contains('open'), to:[...r.children].find(c => c.className === 'pn-ps') ? [...[...r.children].find(c => c.className === 'pn-ps').querySelectorAll('.pn-p:not(.lui)')].map(b => b.dataset.k) : []}))}));
-    const nums = [...document.querySelectorAll('#pn .pn-p')].every(b => { const s = st.find(x => x.id === b.dataset.k); return s && +b.textContent === s.num && b.style.getPropertyValue('--hu') === s.hu; });
-    const wires = [...document.querySelectorAll('#pn-l .pn-wi')].map(g => [g.dataset.a, g.dataset.b, g.dataset.r]);
-    return {st, nums, wires, art:document.querySelectorAll('#pn-art .pa-s').length, h2:document.querySelectorAll('#view .btn.cta').length, sw:document.documentElement.scrollWidth}; });
-  const planOk = (C, nm) => { if (C.st.some((s, i) => s.num !== i + 1)) fail(nm + ' : positions numérotées dans l\'ordre ' + C.st.map(s => s.num)); if (!C.nums) fail(nm + ' : un numéro garde partout sa couleur et mène à sa position');
-    if (new Set(C.st.map(s => s.id)).size !== C.st.length) fail(nm + ' : chaque position une seule fois'); if (C.st.length > 1 && C.art !== C.st.length) fail(nm + ' : un rond par position sur le dessin');
-    const need = C.st.filter(s => !s.fold).flatMap(s => s.rows.flatMap(r => r.to.filter(k => k !== s.id).map(k => s.id + '>' + k + '>' + r.id))), got = new Set(C.wires.map(w => w.join('>')));
-    if (need.some(k => !got.has(k))) fail(nm + ' : un fil par arrivée ' + JSON.stringify(need.filter(k => !got.has(k)))); if (C.sw > 390) fail(nm + ' : largeur ' + C.sw); };
+    const st = [...document.querySelectorAll('#pn-l .pn-s')].map(e => ({id:e.dataset.id, n:q(e, '.pn-h h2'), sub:q(e, '.pn-u'), base:[...e.querySelectorAll('.pn-g.base .pn-b b')].map(b => b.textContent),
+      rows:[...e.querySelectorAll('.pn-r[data-id^="o:"]')].map(r => { const g = r.closest('.pn-g').querySelector('.pn-gh'), ps = [...r.children].find(c => c.className === 'pn-ps'); return {id:r.dataset.id, n:q(r, '.pn-b b'), cond:q(r, '.pn-c'), d:q(r, '.pn-d'), hid:r.classList.contains('hid'), open:r.classList.contains('open'), g:g?.textContent.trim() || '', to:[g?.dataset.k, ...(ps ? [...ps.querySelectorAll('.pn-go')].map(b => b.dataset.k) : [])].filter(Boolean)}; })}));
+    const nd = [...document.querySelectorAll('.pn-side .pn-nd')].map(b => { const r = b.getBoundingClientRect(); return {k:b.dataset.k, n:q(b, 'b'), c:q(b, 'small'), l:r.left, r:r.right, t:r.top, b:r.bottom, cut:b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1}; });
+    return {st, nd, wires:[...document.querySelectorAll('.pn-side .pn-wi')].map(g => [g.dataset.a, g.dataset.b]), links:PN.m.links.map(l => l.a + '>' + l.b), cta:document.querySelectorAll('#view .btn.cta').length, sw:document.documentElement.scrollWidth}; });
+  const planOk = (C, nm) => { if (new Set(C.st.map(s => s.id)).size !== C.st.length) fail(nm + ' : chaque position une seule fois');
+    if (C.st.length > 1 && JSON.stringify(C.nd.map(n => [n.k, n.n])) !== JSON.stringify(C.st.map(s => [s.id, s.n]))) fail(nm + ' : la carte nomme chaque position, dans l\'ordre de lecture ' + JSON.stringify(C.nd));
+    if (C.nd.some(n => n.l < 0 || n.r > 390.5 || n.cut) || C.nd.some((a, i) => C.nd.some((c, j) => i < j && a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1))) fail(nm + ' : les noms de la carte tiennent dans l\'écran sans se toucher ' + JSON.stringify(C.nd));
+    const need = C.st.flatMap(s => s.rows.flatMap(r => r.to.filter(k => k !== s.id).map(k => s.id + '>' + k))), got = C.wires.map(w => w.join('>'));
+    if (need.some(k => !got.includes(k)) || new Set(got).size !== got.length) fail(nm + ' : une flèche par destination ' + JSON.stringify([need, got])); if (got.some(k => !C.links.includes(k))) fail(nm + ' : aucune flèche inventée ' + JSON.stringify(got)); if (C.sw > 390) fail(nm + ' : largeur ' + C.sw); };
 
   // 2. Ouvrir le plan : toutes les positions et toutes les options sont là, sans zoom
   await p.click('[data-act="crf-open"][data-k="demi-c"]'); await p.waitForTimeout(600);
   t = await txt();
-  if (!/Half guard system/.test(t) || !/Le plan · 2 positions · 3 options · 2 réactions/.test(t)) fail('en-tête du plan : ' + t.slice(0, 300));
+  if (!/Half guard system/.test(t) || !/2 positions · 3 options · 2 réactions/.test(t)) fail('en-tête du plan : ' + t.slice(0, 300));
   let C = await PL0(); planOk(C, 'plan');
   if (JSON.stringify(C.st.map(s => s.n)) !== JSON.stringify(['Demi-garde dessous', 'Face à la demi-garde'])) fail('les deux positions : ' + JSON.stringify(C.st.map(s => s.n)));
-  if (!/^Départ/.test(C.st[0].sub) || !/^Autre départ/.test(C.st[1].sub) || C.wires.length) fail('l\'étape sans lien est un autre départ, sans fil inventé ' + JSON.stringify([C.st.map(s => s.sub), C.wires]));
+  if (!/^Le départ/.test(C.st[0].sub) || !/^Un autre départ/.test(C.st[1].sub) || C.wires.length) fail('l\'étape sans lien est un autre départ, sans flèche inventée ' + JSON.stringify([C.st.map(s => s.sub), C.wires]));
   if (JSON.stringify(C.st.flatMap(s => s.rows.map(r => r.n))) !== JSON.stringify(['Sous-crochet et retour', 'Renversement old school', 'Passage knee cut'])) fail('une ligne par fiche : ' + JSON.stringify(C.st));
   if (!/2 réactions/.test(C.st[0].rows[0].d)) fail('le nombre de réactions se voit replié : ' + C.st[0].rows[0].d);
   const FZ = await p.evaluate(() => Math.min(...[...document.querySelectorAll('.pn-r .pn-b b')].map(e => parseFloat(getComputedStyle(e).fontSize))));
@@ -61,27 +60,23 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await shot('2-plan'); await ov('plan');
   // une option se déplie sur place : ses réactions, ta réponse ou la fiche nommée, les suites
   await p.click('.pn-r[data-id="o:0"] > .pn-b'); await p.waitForTimeout(450);
-  const X = await p.evaluate(() => { const e = document.querySelector('.pn-r[data-id="o:0"]'), f = c => [...e.querySelectorAll('.pn-x .pn-r.' + c + ' > .pn-b b')].map(b => b.textContent.replace(/\s+/g, ' ')); return {open:e.classList.contains('open'), lui:f('lui'), moi:f('moi'), dit:f('dit'), suite:f('suite'), go:[...e.querySelectorAll('.pn-x .pn-p')].map(b => b.dataset.k + '|' + b.dataset.v), x:e.querySelector('.pn-x').getBoundingClientRect().height, sw:document.documentElement.scrollWidth}; });
-  if (!X.open || JSON.stringify(X.lui) !== JSON.stringify(['S\'il recule la hanche', 'S\'il écrase ta tête'])) fail('réactions : ' + JSON.stringify(X));
-  if (JSON.stringify(X.moi) !== JSON.stringify(['Toi : renversement old school', 'Toi : reprends le cadre']) || !X.go.includes('p:Demi-garde dessous|o:1')) fail('après la réaction : la fiche nommée, ou ta réponse ' + JSON.stringify(X));
+  const X = await p.evaluate(() => { const e = document.querySelector('.pn-r[data-id="o:0"]'), f = c => [...e.querySelectorAll('.pn-x .pn-r.' + c + ' > .pn-b b')].map(b => b.textContent.replace(/\s+/g, ' ')); return {open:e.classList.contains('open'), lui:f('lui'), moi:f('moi'), dit:f('dit'), suite:f('suite'), w:[...e.querySelectorAll('.pn-x .pn-w')].map(b => b.textContent).join(), go:[...e.querySelectorAll('.pn-x .pn-go')].map(b => b.dataset.k + '|' + b.dataset.v), x:e.querySelector('.pn-x').getBoundingClientRect().height, sw:document.documentElement.scrollWidth}; });
+  if (!X.open || JSON.stringify(X.lui) !== JSON.stringify(['recule la hanche', 'écrase ta tête']) || !/^S'il,Toi,S'il,Toi/.test(X.w)) fail('réactions : ' + JSON.stringify(X));
+  if (JSON.stringify(X.moi) !== JSON.stringify(['Renversement old school', 'Reprends le cadre']) || !X.go.includes('p:Demi-garde dessous|o:1')) fail('après la réaction : la fiche nommée, ou ta réponse ' + JSON.stringify(X));
   if (!X.dit.some(n => /crossface/.test(n))) fail('une ligne sans « S\'il » n\'est pas une réaction ' + JSON.stringify(X));
-  if (!X.suite.some(n => /prendre le dos/.test(n)) || X.x < 100 || X.sw > 390) fail('les suites : ' + JSON.stringify(X));
+  if (!X.suite.some(n => /prendre le dos/i.test(n)) || X.x < 100 || X.sw > 390) fail('les suites : ' + JSON.stringify(X));
   await shot('2-deplie'); await ov('déplié');
-  // le numéro de la réponse mène à la ligne de la fiche nommée, qui s'allume
-  await p.click('.pn-r[data-id="o:0"] .pn-x .pn-p[data-v="o:1"]'); await p.waitForTimeout(250);
+  // « Voir l'option » mène à la ligne de la fiche nommée, qui s'allume
+  await p.click('.pn-r[data-id="o:0"] .pn-x .pn-go[data-v="o:1"]'); await p.waitForTimeout(250);
   if (!await p.locator('.pn-r[data-id="o:1"].hl').count()) fail('aller à l\'option nommée');
   await p.click('.pn-r[data-id="o:0"] > .pn-b'); await p.waitForTimeout(450);
   if (await p.locator('.pn-r[data-id="o:0"].open, .pn-r[data-id="o:0"] .pn-x').count()) fail('replier l\'option');
-  // replier une position, puis la déplier ; tout replier, tout déplier
-  await p.click('.pn-s[data-id="p:Demi-garde dessous"] .pn-hb'); await p.waitForTimeout(450);
-  C = await PL0(); planOk(C, 'replié');
-  if (!C.st[0].fold || C.st[0].rows.length || !/2 options/.test(C.st[0].sub)) fail('replier une position : ' + JSON.stringify(C.st[0]));
-  await p.click('.pn-s[data-id="p:Demi-garde dessous"] .pn-hb'); await p.waitForTimeout(450);
-  if ((await PL0()).st[0].rows.length !== 2) fail('déplier une position');
-  await p.click('[data-act="pn-all"]'); await p.waitForTimeout(300);
-  if (!(await PL0()).st.every(s => s.fold) || !/Tout déplier/.test(await txt())) fail('tout replier');
-  await p.click('[data-act="pn-all"]'); await p.waitForTimeout(300);
-  if ((await PL0()).st.some(s => s.fold)) fail('tout déplier');
+  // « Réactions » : toutes ses réactions sous leur option, d'un coup, sans rien déplier d'autre ; puis plus rien
+  await p.click('[data-act="pn-rx"]'); await p.waitForTimeout(300);
+  C = await PL0(); planOk(C, 'réactions');
+  if (await p.locator('.pn-r.lui').count() !== 2 || C.st.some(s => s.rows.some(r => r.open)) || await p.locator('[data-act="pn-f"]').count() || await p.getAttribute('[data-act="pn-rx"]', 'aria-pressed') !== 'true') fail('montrer toutes les réactions');
+  await shot('2-reactions'); await ov('réactions'); await p.click('[data-act="pn-rx"]'); await p.waitForTimeout(300);
+  if (await p.locator('.pn-r.lui').count()) fail('cacher les réactions');
   // 3. La fiche d'une option s'ouvre ; au retour, on retrouve son option
   await p.click('.pn-r[data-id="o:1"] > .pn-b'); await p.waitForTimeout(400); await p.click('.pn-r[data-id="o:1"] [data-act="pn-f"]'); await p.waitForTimeout(450);
   if (await p.evaluate(() => state.sub) !== 'fiche:demi-c:1') fail('ouvrir la fiche depuis le plan');
@@ -102,8 +97,8 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const GL = await p.evaluate(() => { const B = document.body, out = {}, was = B.className;
     const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.appendChild(x); const m = getComputedStyle(x).color.match(/[\d.]+/g).map(Number); x.remove(); return m.slice(0, 3); };
     const lum = v => v.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
-    const e = document.querySelector('.pn-r .pn-b b'), k = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
-    for (const tone of ['bg-dark', 'bg-light']) { B.className = was; B.classList.add('bg-on', tone); const cs = getComputedStyle(B), a = lum(rgb(getComputedStyle(e).color)); out[tone] = ['--cl1', '--cl2'].map(v => +k(a, lum(rgb(`hsl(${cs.getPropertyValue('--ch') || 228} ${cs.getPropertyValue('--cs') || '30%'} ${cs.getPropertyValue(v)})`))).toFixed(1)); }
+    const k = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05), C = s => getComputedStyle(document.querySelector(s));
+    for (const tone of ['bg-dark', 'bg-light']) { B.className = was; B.classList.add('bg-on', tone); out[tone] = [['.pn-r .pn-b b', '.pn-g'], ['.pn-nd:not(.ici) b', '.pn-nd:not(.ici)'], ['.pn-nd.ici b', '.pn-nd.ici']].map(([t, f]) => +k(lum(rgb(C(t).color)), lum(rgb(C(f).backgroundColor))).toFixed(1)); }
     B.className = was; return out; });
   if (Object.values(GL).flat().some(r => r < 7)) fail('texte lisible avec un fond d\'écran : ' + JSON.stringify(GL));
 
@@ -187,7 +182,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (FL.n < 8 || FL.n >= 28) fail('parcours : étapes regroupées au lieu de 28 départs séparés : ' + FL.n);
   // 2.99 : « Posture… », « Gérer la distance » et « Pourquoi… » sont les bases de l'étape, pas des options
   if (FL.rootOpts !== 5 || JSON.stringify(FL.rootNotes) !== '[0,1,2]') fail('parcours : 5 actions et 3 fiches de base depuis la garde assise : ' + FL.rootOpts + ' ' + JSON.stringify(FL.rootNotes));
-  /* Le plan d'un ancien cours : chaque position dessinée une fois, les suites sous l'option qui y mène, les fiches de base sous leur position. */
+  /* Le plan d'un ancien cours : chaque position une fois dans la carte, les options rangées par destination, les fiches de base en tête de leur position. */
   await p.click('[data-act="crf-open"][data-k="olivarez-outside"]'); await p.waitForTimeout(700);
   let DC = await PL0(); planOk(DC, 'ancien cours'); const OPT = DC.st.flatMap(s => s.rows);
   const DCH = await p.evaluate(() => { const ch = state.cxChart.ch, par = new Map(); ch.nodes.forEach(x => x.kids.forEach(k => par.set(k.id, x)));
@@ -205,22 +200,25 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (!OPT.some(r => r.cond === 'La tête en avant')) fail('ancien cours : la situation fine au-dessus de l\'option ' + JSON.stringify(OPT.map(r => r.cond).filter(Boolean).slice(0, 8)));
   if (OPT.some(r => /^(Pourquoi|Posture)/.test(r.n))) fail('ancien cours : « Pourquoi… » et « Posture… » ne sont pas des options');
   if (DC.st.length < FL.n || OPT.length < 20 || DC.st[0].base.length !== 3 || DC.st[0].rows.length !== 5) fail('tout le plan se voit d\'un coup : ' + JSON.stringify([DC.st.length, OPT.length, DC.st[0].base, DC.st[0].rows.length]));
-  /* Cheville-épaule, cheville-poignet, collar tie (une variante) et la guillotine mettent toutes l'adversaire sur le dos : quatre fils vers une seule position. */
-  const DOS = DC.st.find(s => s.n === 'Adversaire sur le dos'), VERS = DC.wires.filter(w => w[1] === DOS.id && w[0] === 'p:Garde assise adverse').map(w => DC.st[0].rows.find(r => r.id === w[2])?.n || '');
-  if (VERS.length < 4 || !['épaule', 'oignet', 'collar tie', 'guillotine'].every(w => VERS.some(n => n.includes(w))) || !/^depuis 1/.test(DOS.sub)) fail('plusieurs options vers une seule position : ' + JSON.stringify([VERS, DOS.sub]));
+  /* Cheville-épaule, cheville-poignet, collar tie (une variante) et la guillotine mettent toutes l'adversaire sur le dos : un seul bloc, une seule flèche. */
+  const DOS = DC.st.find(s => s.n === 'Adversaire sur le dos'), VERS = DC.st[0].rows.filter(r => r.to[0] === DOS.id).map(r => r.n);
+  if (VERS.length < 4 || !['épaule', 'oignet', 'collar tie', 'guillotine'].every(w => VERS.some(n => n.includes(w))) || DC.wires.filter(w => w[0] === DC.st[0].id && w[1] === DOS.id).length !== 1 || !/^Depuis : Garde assise adverse/.test(DOS.sub)) fail('plusieurs options vers une seule position : ' + JSON.stringify([VERS, DOS.sub]));
   if (OPT.some(r => !r.d && !r.to.length && /undefined|null/.test(r.n))) fail('une option sans nom');
   await shot('6-plan'); await ov('ancien-plan');
-  // le numéro mène à la position (elle s'allume), et « revenir » ramène à l'option d'où l'on vient ; la ligne des numéros suit la lecture
-  const N0 = DOS.num; await p.click('.pn-s[data-id="p:Garde assise adverse"] .pn-r[data-id="' + DC.st[0].rows[0].id + '"] .pn-p'); await p.waitForTimeout(900);
-  const GO = await p.evaluate(() => { const e = document.querySelector('.pn-s[data-id="p:Adversaire sur le dos"]').getBoundingClientRect(), d = document.querySelector('#pn-dock'); return {top:Math.round(e.top), on:d.classList.contains('on'), cur:d.querySelector('.pn-p.cur')?.textContent, n:d.querySelectorAll('.pn-line .pn-p').length, back:!d.querySelector('.pn-back').hidden, sub:state.sub || ''}; });
-  if (GO.top < 30 || GO.top > 160 || !GO.on || GO.cur !== String(N0) || GO.n !== DC.st.length || !GO.back || GO.sub) fail('aller à la position : ' + JSON.stringify(GO));
-  await shot('6-ligne'); await p.click('#pn-dock .pn-back'); await p.waitForTimeout(900);
-  const BK = await p.evaluate(id => { const r = document.querySelector('.pn-r[data-id="' + id + '"]').getBoundingClientRect(); return {t:Math.round(r.top), hid:document.querySelector('.pn-back').hidden}; }, DC.st[0].rows[0].id);
+  // le titre d'un bloc mène à la position, dont le nom reste en haut ; « revenir » ramène au bloc d'où l'on vient
+  const R0 = DC.st[0].rows.find(r => r.to[0] === DOS.id).id; await p.click('.pn-s[data-id="p:Garde assise adverse"] .pn-gh[data-k="' + DOS.id + '"]'); await p.waitForTimeout(900);
+  const GO = await p.evaluate(() => { const e = document.querySelector('.pn-s[data-id="p:Adversaire sur le dos"]').getBoundingClientRect(), b = document.querySelector('#pn-ret'); return {top:Math.round(e.top), back:!b.hidden && b.innerText.trim(), sub:state.sub || ''}; });
+  if (GO.top < -4 || GO.top > 90 || GO.back !== 'Garde assise adverse' || GO.sub) fail('aller à la position : ' + JSON.stringify(GO));
+  await p.evaluate(() => { document.querySelector('#scroller').scrollTop += 260; }); await p.waitForTimeout(250);
+  const HD = await p.evaluate(() => { const h = document.querySelector('.pn-s[data-id="p:Adversaire sur le dos"] .pn-h'); return [Math.round(h.getBoundingClientRect().top), h.classList.contains('col'), getComputedStyle(h.querySelector('.pn-m')).visibility]; });
+  if (HD[0] < 0 || HD[0] > 60 || !HD[1] || HD[2] !== 'visible') fail('le nom de la position reste en haut, avec la carte : ' + JSON.stringify(HD));
+  try { await p.screenshot({path:OUT + '6-ligne.png'}); } catch {} await p.click('#pn-ret'); await p.waitForTimeout(900);
+  const BK = await p.evaluate(id => { const r = document.querySelector('.pn-r[data-id="' + id + '"]').getBoundingClientRect(); return {t:Math.round(r.top), hid:document.querySelector('#pn-ret').hidden}; }, R0);
   if (BK.t < 40 || BK.t > 700 || !BK.hid) fail('revenir où j\'étais : ' + JSON.stringify(BK));
-  // depuis le dessin du haut
+  // depuis la carte du haut
   await p.evaluate(() => { document.querySelector('#scroller').scrollTop = 0; }); await p.waitForTimeout(200);
-  await p.click('#pn-art .pa-b[data-k="p:Toreando"]'); await p.waitForTimeout(900);
-  if (await p.evaluate(() => { const t = document.querySelector('.pn-s[data-id="p:Toreando"]').getBoundingClientRect().top; return t < 30 || t > 700; })) fail('toucher un rond du dessin mène à sa position');
+  await p.click('.pn-side .pn-nd[data-k="p:Toreando"]'); await p.waitForTimeout(900);
+  if (await p.evaluate(() => { const t = document.querySelector('.pn-s[data-id="p:Toreando"]').getBoundingClientRect().top; return t < -4 || t > 700; })) fail('toucher un nom de la carte mène à sa position');
   await p.evaluate(() => { document.querySelector('#scroller').scrollTop = 0; }); await p.waitForTimeout(200);
   const DP = await p.evaluate(() => { const b = crfPdf(vidOf('olivarez-outside')); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {bytes:b.length, pages:(s.match(/\/Type \/Page\b/g) || []).length, note:/Pourquoi le mettre sur le dos/.test(s), tj:(s.match(/\) Tj ET/g) || []).length, curves:(s.match(/ c /g) || []).length, box:/MediaBox \[0 0 595\.28 841\.89\]/.test(s), title:/Garde assise adverse/.test(s), dos:/Adversaire sur le dos/.test(s), option:/Régler ses prises sur tes jambes/.test(s), leg:/Lien vers une étape déjà placée/.test(s), appx:/Annexe/.test(s), sil:/S'il : /.test(s), ens:/Ensuite : /.test(s), fin:/Aucune réaction ni suite\./.test(s), som:/Sommaire/.test(s), liens:/Liens entre étapes/.test(s), link:(s.match(/\/Subtype \/Link/g) || []).length, dest:(s.match(/\/Dest \[/g) || []).length, badArrow:/p\. \d+ \? p\./.test(s), arrow:/p\. \d+ -> p\./.test(s), num:/1\. Garde assise adverse/.test(s), outl:/\/Type \/Outlines/.test(s)}; });
   // 2.87 : sommaire + annexe sur deux colonnes + liste des liens = moins de pages qu'une page par étape
@@ -366,12 +364,12 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const SF = await p.evaluate(() => { const ch = crfChart(vidOf('so-t')); return {pos:ch.nodes.filter(x => x.t === 'pos').map(x => x.base), base:ch.nodes.filter(x => x.t === 'base').map(x => x.label), opt:ch.nodes.filter(x => x.t === 'opt').map(x => x.label)}; });
   if (JSON.stringify(SF.pos) !== JSON.stringify(['Ta tortue', 'Sit out']) || !SF.base.includes('Trois raisons de faire sit out') || !SF.base.includes('Sous la jambe ou par-dessus')
     || ['Seal off contre le double under', 'Seal off depuis la tortue', 'Rotation pour attraper une jambe'].some(n => !SF.opt.some(o => n.startsWith(o) || o.startsWith(n)))) fail('ancien cours sit out : ' + JSON.stringify(SF));
-  // la même convergence dans Mon jeu : trois options, trois fils, une seule position ; et sur le dessin, un seul tentacule, plus épais
+  // la même convergence dans Mon jeu : trois options dans un seul bloc, une seule flèche
   const JC = await p.evaluate(async () => { jGames().gc = {n:'Convergence', s:[{id:'start', n:'Début du combat : on checke'}, {id:'dos', n:'Il est sur le dos'}],
       e:[{id:'e1', a:'start', b:'dos', w:'moi', n:'cheville et nuque'}, {id:'e2', a:'start', b:'dos', w:'moi', n:'cheville et poignet'}, {id:'e3', a:'start', b:'dos', w:'moi', n:'cheville et épaule'}]};
     P().jeuId = 'gc'; state.crf = null; state.jxEdit = true; go('jeu'); await new Promise(r => setTimeout(r, 400));
-    return {pos:document.querySelectorAll('.pn-s').length, fils:document.querySelectorAll('.pn-wi[data-b="p:dos"]').length, art:document.querySelectorAll('#pn-art .pa-l').length, sub:document.querySelector('.pn-s[data-id="p:dos"] .pn-u').textContent}; });
-  if (JC.pos !== 2 || JC.fils !== 3 || JC.art !== 1 || !/^depuis 1/.test(JC.sub)) fail('Mon jeu : trois options vers une seule situation ' + JSON.stringify(JC));
+    return {pos:document.querySelectorAll('.pn-s').length, fils:document.querySelectorAll('.pn-wi[data-b="p:dos"]').length, bloc:document.querySelector('.pn-gh[data-k="p:dos"]').closest('.pn-g').querySelectorAll('.pn-r.moi').length, sub:document.querySelector('.pn-s[data-id="p:dos"] .pn-u').textContent}; });
+  if (JC.pos !== 2 || JC.fils !== 1 || JC.bloc !== 3 || !/^Depuis : Début du combat/.test(JC.sub)) fail('Mon jeu : trois options vers une seule situation ' + JSON.stringify(JC));
   // la carte Bibliothèque de l'École garde son espace avec la carte qui suit
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(400);
   const GAP = await p.evaluate(() => { const b = document.querySelector('#ec-amis'), a = b?.previousElementSibling; return a && b ? b.getBoundingClientRect().top - a.getBoundingClientRect().bottom : -1; });

@@ -1,13 +1,14 @@
-/* ============================== LE PLAN (2.137) ==============================
-   Un seul dessin pour le plan d'un cours et pour ton jeu (avant : « une étape », « tout le plan », « liste », et deux vues dans Mon jeu).
-   Comme un plan de métro : chaque position a son numéro et sa couleur, repris partout où l'on y va.
-   Comme un arbre de coups aux échecs : une ligne par option, qui se déplie sur place (ses réactions, ta réponse, la fiche).
-   Rien à zoomer, rien à faire glisser. Sur PC, les positions se rangent en colonnes, de gauche à droite.
-   Le modèle : {src, st:[{id, num, h (teinte), n, from, col, notes, rows:[{id, w:"moi"|"lui"|"dit"|"suite", n, cond, to:[{st, o}], fin, lv, fi, kids}]}]} */
+/* ============================== LE PLAN (2.137, redessiné en 2.138) ==============================
+   Un seul dessin pour le plan d'un cours et pour ton jeu.
+   En haut, la carte : chaque position par son nom, et des flèches vers celles où ses options mènent. Toucher un nom y descend.
+   Dessous, chaque position avec toutes ses options, rangées par l'endroit où elles mènent (« ↓ Nord-sud », « Pour finir ») :
+   c'est la question qu'on se pose dans le combat. Une option se déplie sur place : « S'il… », « Toi… », la fiche.
+   Aucun numéro ni code couleur à apprendre : le bleu mène quelque part, le vert finit, l'orange est sa réaction.
+   Le modèle : {src, st:[{id, num, n, from, notes, rows:[…], gr:[{k, rows}]}]}, une ligne : {id, w:"moi"|"lui"|"dit"|"suite", n, cond, to:[{st, o}], fin, lv, fi, kids} */
 "use strict";
-const PN = {m:null, art:new WeakMap(), cur:null, raf:0, until:0};
+const PN = {m:null, lu:new WeakMap(), cur:null};
 const pnPc = () => matchMedia("(min-width:1000px)").matches; /* la même limite que dans styles.css */
-const pnFold = () => state.pnF ||= new Set(), pnOpen = () => state.pnO ||= new Set(), pnShow = () => state.cxShow ||= new Set();
+const pnOpen = () => state.pnO ||= new Set(), pnShow = () => state.cxShow ||= new Set();
 
 /* ---------- Le modèle : d'un cours ---------- */
 function pnCours(v){
@@ -24,8 +25,8 @@ function pnCours(v){
       /* une position décrite comme venant d'une autre (anciens cours) : la suite du cours, sans option qui la porte */
       flow:[...D.outs(b)].filter(([, L]) => !L.length).map(([d]) => ({st:"p:" + d})), rows:D.opts(b).map(row)}; })});
 }
-/* Pour les dessins de la page Mon jeu : relu seulement si les fiches ou leur état ont changé */
-function pnCoursLu(v){ const k = v.ch.length + "|" + v.ch.map((c, i) => vkStatus(fkey(v, i))[0]).join(""), c = PN.art.get(v.ch); if (c?.k === k) return c.M; const M = pnCours(v); PN.art.set(v.ch, {k, M}); return M; }
+/* Pour la page Mon jeu : relu seulement si les fiches ou leur état ont changé */
+function pnCoursLu(v){ const k = v.ch.length + "|" + v.ch.map((c, i) => vkStatus(fkey(v, i))[0]).join(""), c = PN.lu.get(v.ch); if (c?.k === k) return c.M; const M = pnCours(v); PN.lu.set(v.ch, {k, M}); return M; }
 /* ---------- Le modèle : de ton jeu ---------- */
 function pnJeu(id){
   if (id && id !== P().jeuId && jGames()[id]) { const cur = P().jeuId; P().jeuId = id; try { return pnJeu(); } finally { P().jeuId = cur; } }
@@ -42,179 +43,190 @@ function pnJeu(id){
     R.node = b.id; R.fin = /^Fin : (.+)/.exec(b.note || "")?.[1] || ""; R.kids = k.map(x => row(x, [...path, b.id])); R.q = e.w === "lui" && !k.some(x => x.w === "moi"); return R; };
   return pnFin({src:"j", root0:empty && L[0] !== root, st:L.map(s => ({id:"p:" + s.id, k:s.id, n:s.n, sub:"", note:s.note || "", root:s.id === JROOT, tag:jTag(s), q:jImp(s) && j.e.some(e => e.b === s.id && e.w === "lui"), notes:[], flow:[], rows:[...out(s.id)].sort((x, y) => (x.w === "lui") - (y.w === "lui")).map(e => row(e, []))}))});
 }
-/* Numéros, teintes (du violet au vert, dans l'ordre), par où l'on arrive, colonnes sur PC */
+/* L'ordre, par où l'on arrive, les liens, et les options rangées par l'endroit où elles mènent */
 function pnFin(M){
-  const n = M.st.length; M.by = new Map(M.st.map(s => [s.id, s])); M.rows = new Map(); M.links = []; M.nO = M.nR = M.nQ = 0;
-  M.st.forEach((s, i) => { s.num = i + 1; s.h = Math.round(285 - (n > 1 ? i / (n - 1) : 0) * 135); s.from = new Set(); });
+  M.by = new Map(M.st.map(s => [s.id, s])); M.rows = new Map(); M.links = []; M.nO = M.nR = M.nQ = 0; M.st.forEach((s, i) => { s.num = i + 1; s.from = new Set(); });
   const walk = (s, top, r, w) => { M.rows.set(r.id, {r, s, top}); if (r.w === "moi" && (r === top || (M.src === "j" && !w))) M.nO++; if (r.w === "lui") M.nR++; if (r.q) M.nQ++;
     r.to = r.to.filter(t => M.by.has(t.st)); r.to.forEach(t => { if (t.st !== s.id) { M.by.get(t.st).from.add(s.id); M.links.push({a:s.id, b:t.st, r:top.id, w:r === top ? r.w : w || r.w}); } });
     r.kids.forEach(k => walk(s, top, k, r.w === "lui" ? "lui" : w)); };
-  M.st.forEach(s => { s.rows.forEach(r => walk(s, r, r, "")); s.flow = s.flow.filter(t => M.by.has(t.st)); s.flow.forEach(t => { M.by.get(t.st).from.add(s.id); M.links.push({a:s.id, b:t.st, r:null, w:"moi"}); }); if (s.q) M.nQ++; });
-  /* colonnes (PC) : une position se range après toutes celles qui y mènent ; un retour en arrière ne compte pas, un autre départ se range juste avant sa suite */
-  const O = new Map(M.st.map(s => [s.id, [...new Set(M.links.filter(l => l.a === s.id).map(l => l.b))]])), done = new Set(), way = new Set(), topo = [];
-  const visit = id => { way.add(id); O.set(id, O.get(id).filter(b => { if (way.has(b)) return false; if (!done.has(b)) visit(b); return true; })); way.delete(id); done.add(id); topo.unshift(id); };
-  M.st.filter(s => !s.from.size).concat(M.st).forEach(s => { if (!done.has(s.id)) visit(s.id); });
-  M.st.forEach(s => { s.col = 0; }); topo.forEach(id => O.get(id).forEach(b => { const s = M.by.get(b); s.col = Math.max(s.col, M.by.get(id).col + 1); }));
-  M.st.forEach(s => { if (!s.from.size && O.get(s.id).length) s.col = Math.max(0, Math.min(...O.get(s.id).map(b => M.by.get(b).col)) - 1); });
+  M.st.forEach(s => { s.rows.forEach(r => walk(s, r, r, "")); s.flow = s.flow.filter(t => M.by.has(t.st)); s.flow.forEach(t => { M.by.get(t.st).from.add(s.id); M.links.push({a:s.id, b:t.st, r:null, w:"moi"}); }); if (s.q) M.nQ++;
+    const G = new Map(), F = s.rows.filter(r => r.w === "moi" && !r.to.length && r.fin).map(r => jNorm(pnTete(r.fin))), n1 = [...new Set(F)].filter(h => F.filter(x => x === h).length === 1).length,
+      /* les options qui finissent pareil ensemble ; celles qui finissent chacune à leur façon, sous « Pour finir » */
+      fin = r => { const h = jNorm(pnTete(r.fin)); return pnTete(r.fin).length < 24 && (F.filter(x => x === h).length > 1 || n1 === 1) ? "fin:" + h : "fin"; },
+      k = r => r.w === "lui" ? "rx" : r.to[0]?.st || (r.fin ? fin(r) : ""), rang = k => k === "" ? 0 : k.startsWith("fin:") ? 2 : k === "fin" ? 3 : k === "rx" ? 4 : 1;
+    s.rows.forEach(r => (G.get(k(r)) || G.set(k(r), []).get(k(r))).push(r)); s.gr = [...G].map(([k, rows]) => ({k, rows})).sort((a, b) => rang(a.k) - rang(b.k)); });
   return M;
 }
 
-/* ---------- L'affiche : chaque position est un rond, chaque option un tentacule ----------
-   Il va jusqu'à la position où l'option mène ; une option qui finit le travail se dresse, le bout vert. En orange : c'est sa réaction qui t'y emmène. */
-function pnTent(p0, c1, c2, p1, w0, w1){
-  const A = [], B = [], N = 26, at = (t, k) => { const u = 1 - t; return u * u * u * p0[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t * t * t * p1[k]; };
-  for (let i = 0; i <= N; i++) { const t = i / N, e = .01, dx = at(Math.min(1, t + e), 0) - at(Math.max(0, t - e), 0), dy = at(Math.min(1, t + e), 1) - at(Math.max(0, t - e), 1), L = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2, x = at(t, 0), y = at(t, 1);
-    A.push(`${(x - dy / L * w).toFixed(1)},${(y + dx / L * w).toFixed(1)}`); B.unshift(`${(x + dy / L * w).toFixed(1)},${(y - dx / L * w).toFixed(1)}`); }
-  return `M${A.join("L")}L${B.join("L")}Z`;
+/* ---------- La carte : les noms des positions, et où elles mènent ----------
+   Une position se range sous toutes celles qui y mènent (un retour en arrière ne compte pas) ; trois au plus par ligne, pour que les noms restent lisibles. */
+const pnTw = (() => { let c; return x => { c ||= document.createElement("canvas").getContext("2d"); c.font = "600 14px Inter, system-ui, sans-serif"; return c.measureText(x).width; }; })();
+/* combien de lignes prend ce nom dans cette largeur */
+const pnLn = (n, w) => { let l = 1, x = 0; n.split(/\s+/).forEach(m => { const k = pnTw(m); if (x && x + 4 + k > w) { l++; x = k; } else x += (x ? 4 : 0) + k; }); return l; };
+function pnRange(M, W, cap = 3){
+  const S = M.st, E = new Map(), at = new Map(S.map((s, i) => [s.id, i])); M.links.forEach(l => { const k = l.a + ">" + l.b, e = E.get(k); if (e) { if (l.w !== "lui") e.w = l.w; } else E.set(k, {a:l.a, b:l.b, w:l.w}); });
+  const edges = [...E.values()], way = new Set(), done = new Set(), topo = [];
+  const visit = id => { way.add(id); edges.filter(e => e.a === id).forEach(e => { if (way.has(e.b)) e.back = 1; else if (!done.has(e.b)) visit(e.b); }); way.delete(id); done.add(id); topo.unshift(id); };
+  S.filter(s => !edges.some(e => e.b === s.id)).concat(S).forEach(s => { if (!done.has(s.id)) visit(s.id); });
+  const fw = edges.filter(e => !e.back), seul = S.filter(s => !edges.some(e => e.a === s.id || e.b === s.id)), L = new Map(), cnt = [], put = (id, l) => { while ((cnt[l] || 0) >= cap) l++; L.set(id, l); cnt[l] = (cnt[l] || 0) + 1; };
+  topo.forEach(id => { if (seul.some(s => s.id === id)) return; const p = fw.filter(e => e.b === id).map(e => L.get(e.a)); put(id, p.length ? Math.max(...p) + 1 : 0); });
+  /* un autre départ se range juste au-dessus de sa suite */
+  [...L.keys()].forEach(id => { if (fw.some(e => e.b === id)) return; const k = fw.filter(e => e.a === id).map(e => L.get(e.b)); for (let l = Math.min(...k) - 1; l > L.get(id); l--) if ((cnt[l] || 0) < cap) { cnt[L.get(id)]--; cnt[l] = (cnt[l] || 0) + 1; L.set(id, l); break; } });
+  /* une position sans lien se range à côté des dernières */
+  if (seul.length) { const l = Math.max(0, ...L.values()); seul.forEach(s => put(s.id, l)); }
+  let R = []; [...L].sort((a, b) => at.get(a[0]) - at.get(b[0])).forEach(([id, l]) => (R[l] ||= []).push({id, s:M.by.get(id)})); R = Array.from(R, r => r || []); const vide = R.map((r, i) => r.length ? -1 : i).filter(i => i >= 0); if (vide.length) { R = R.filter(r => r.length); L.forEach((l, id) => L.set(id, l - vide.filter(i => i < l).length)); }
+  /* une flèche qui saute une ligne y garde un passage étroit */
+  fw.forEach(e => { e.p = [e.a]; for (let l = L.get(e.a) + 1; l < L.get(e.b); l++) { const d = {id:`·${e.a}>${e.b}:${l}`, d:1}; R[l].push(d); e.p.push(d.id); } e.p.push(e.b); });
+  const seg = fw.flatMap(e => e.p.slice(1).map((b, i) => [e.p[i], b])), up = id => seg.filter(s => s[1] === id).map(s => s[0]), dn = id => seg.filter(s => s[0] === id).map(s => s[1]);
+  /* l'ordre de chaque ligne : celui qui croise le moins de flèches */
+  const pos = () => new Map(R.flatMap(r => r.map((n, i) => [n.id, r.length > 1 ? i / (r.length - 1) : .5]))), croise = () => { const m = new Map(R.flatMap((r, l) => r.map((n, i) => [n.id, [l, i]]))); let c = 0; seg.forEach((a, i) => seg.slice(i + 1).forEach(b => { const x = m.get(a[0]), y = m.get(b[0]); if (x[0] === y[0] && (x[1] - y[1]) * (m.get(a[1])[1] - m.get(b[1])[1]) < 0) c++; })); return c; };
+  let best = R.map(r => [...r]), bc = croise();
+  for (let k = 0; k < 16 && bc; k++) { const f = k % 2 ? dn : up, P = pos(); (k % 2 ? [...R].reverse() : R).forEach(r => { const v = new Map(r.map(n => { const z = f(n.id).map(x => P.get(x)); return [n.id, z.length ? z.reduce((a, b) => a + b) / z.length : P.get(n.id)]; })); r.sort((a, b) => v.get(a.id) - v.get(b.id)); r.forEach((n, i) => P.set(n.id, r.length > 1 ? i / (r.length - 1) : .5)); }); const c = croise(); if (c < bc) { bc = c; best = R.map(r => [...r]); } }
+  R = best; const g = 10, dw = 8, libre = r => (W - g * (r.length - 1) - dw * r.filter(n => n.d).length) / Math.max(1, r.filter(n => !n.d).length), base = Math.floor(Math.min(150, ...R.map(libre)));
+  R.forEach(r => r.forEach(n => { if (n.d) { n.w = dw; return; } const t = pnTw(n.s.n) + 24, max = Math.min(200, libre(r)); n.w = Math.floor(Math.max(base, Math.min(max, t <= 156 ? t : t / 2 + 26))); n.l = pnLn(n.s.n, n.w - 18); }));
+  const N = new Map(R.flat().map(n => [n.id, n])); R.forEach(r => { let x = (W - r.reduce((a, n) => a + n.w, 0) - g * (r.length - 1)) / 2; r.forEach(n => { n.x = x + n.w / 2; x += n.w + g; }); });
+  /* chacun sous ce qui y mène, sans se toucher ni sortir de l'écran */
+  const cale = r => { const e = i => (r[i - 1].w + r[i].w) / 2 + g; r[0].x = Math.max(r[0].x, r[0].w / 2); for (let i = 1; i < r.length; i++) r[i].x = Math.max(r[i].x, r[i - 1].x + e(i)); const z = r.length - 1; r[z].x = Math.min(r[z].x, W - r[z].w / 2); for (let i = z; i > 0; i--) r[i - 1].x = Math.min(r[i - 1].x, r[i].x - e(i)); };
+  for (let k = 0; k < 9; k++) (k % 2 ? [...R].reverse() : R).forEach(r => { r.forEach(n => { const z = [...(k > 5 ? up(n.id) : (k % 2 ? dn : up)(n.id))].map(i => N.get(i).x); if (z.length) n.x = z.reduce((a, b) => a + b) / z.length; }); cale(r); });
+  return {R, N, fw, back:edges.filter(e => e.back)};
 }
-function pnArt(M, W, H, o = {}){
-  const n = M.st.length, r = o.r || 13, pad = o.pad || r + 9, gap = n > 1 ? Math.min(o.max || 118, Math.max(o.min || 0, (W - pad * 2) / (n - 1))) : 0, tw = Math.max(o.left ? 0 : W, pad * 2 + gap * (n - 1)), x0 = (tw - gap * (n - 1)) / 2, y = H - r - 5, id = "pa" + (pnArt.n = (pnArt.n || 0) + 1);
-  const X = {}; M.st.forEach((s, i) => X[s.id] = x0 + i * gap); const top = y - r - 4, defs = [], back = [], front = [];
-  const col = s => `oklch(var(--pnl) var(--pnk) ${s.h})`, seen = new Map();
-  M.links.forEach(l => { const k = l.a + ">" + l.b + (l.w === "lui" ? "!" : ""); seen.set(k, {...l, c:(seen.get(k)?.c || 0) + 1}); });
-  [...seen.values()].sort((a, b) => Math.abs(X[b.a] - X[b.b]) - Math.abs(X[a.a] - X[a.b])).forEach((l, i) => { const a = X[l.a], b = X[l.b], d = Math.abs(a - b), h = Math.min(top, 26 + d * .62) * 1.3, lui = l.w === "lui";
-    if (!lui) defs.push(`<linearGradient id="${id}-${i}" gradientUnits="userSpaceOnUse" x1="${a}" x2="${b}" y1="0" y2="0"><stop offset=".1" stop-color="${col(M.by.get(l.a))}"/><stop offset=".9" stop-color="${col(M.by.get(l.b))}"/></linearGradient>`);
-    back.push(`<path class="pa-l${lui ? " lui" : ""}" style="--i:${i}" fill="${lui ? "var(--warn)" : `url(#${id}-${i})`}" d="${pnTent([a, y - r + 3], [a, y - r - h], [b, y - r - h], [b, y - r - 1], lui ? 3.4 : Math.min(9, 4.4 + l.c * 1.2), 1.8)}"/>`); });
-  M.st.forEach((s, i) => { const F = s.rows.filter(z => z.w === "moi" && !z.to.length), k = F.length, sp = Math.min(gap || 60, 46) * .4; if (!k) return;
-    F.forEach((z, m) => { const q = k === 1 ? .35 * (i % 2 ? -1 : 1) : m / (k - 1) * 2 - 1, x = X[s.id], tx = x + q * sp, ty = y - r - Math.min(top - 4, (o.tip || 34) - Math.abs(q) * 11);
-      front.push(`<path class="pa-f" style="--i:${i}" fill="${col(s)}" d="${pnTent([x + q * r * .5, y - r + 4], [x + q * r * .5, y - r - 12], [tx - q * 5, ty + 12], [tx, ty], 3.8, 1.5)}"/><circle class="pa-t${z.fin ? "" : " nf"}" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="2.5"/>`); }); });
-  const dots = M.st.map(s => `<g class="pa-s" data-st="${esc(s.id)}"><circle cx="${X[s.id]}" cy="${y}" r="${r}" fill="${col(s)}"/>${r > 9 ? `<text x="${X[s.id]}" y="${y}" dy=".36em" font-size="${r}">${s.num}</text>` : ""}</g>`).join("");
-  return {w:tw, y, r, X, svg:`<svg class="pa" viewBox="0 0 ${tw} ${H}" width="${tw}" height="${H}" aria-hidden="true"><defs>${defs.join("")}</defs>${back.join("")}${front.join("")}${dots}</svg>`};
+/* Ce qu'une position offre, en deux mots */
+const pnCompte = (M, s) => { const k = s.rows.filter(r => r.w === "moi").length, q = s.rows.length - k; return !k ? M.src === "j" ? ["à compléter", "q"] : [s.notes.length ? pl(s.notes.length, "fiche") : "arrivée", ""] : s.rows.every(r => r.w === "lui" || (!r.to.length && r.fin)) ? [`${PNF.ok}${pl(k, "option")}`, "ok"] : [pl(k, "option"), ""]; };
+function pnMap(M, W, ici){
+  const C = pnRange(M, W), H = 34 + 17 * Math.min(3, Math.max(...C.R.flat().map(n => n.l || 1))), G = 36, y = new Map(), T = C.R.length * (H + G) - G; C.R.forEach((r, l) => r.forEach(n => y.set(n.id, l * (H + G))));
+  /* plusieurs flèches sur une même position : chacune son point de départ et d'arrivée */
+  const port = new Map(); C.fw.forEach(e => [["b", e.a], ["t", e.b]].forEach(([c, id]) => (port.get(c + id) || port.set(c + id, []).get(c + id)).push(e))); port.forEach((L, k) => L.sort((a, b) => k[0] === "b" ? C.N.get(a.p[1]).x - C.N.get(b.p[1]).x : C.N.get(a.p.at(-2)).x - C.N.get(b.p.at(-2)).x));
+  const px = (c, id, e) => { const L = port.get(c + id), n = C.N.get(id), k = L.length; return n.x + (k > 1 ? (L.indexOf(e) / (k - 1) - .5) * Math.min(n.w - 36, (k - 1) * 18) : 0); }, f = x => x.toFixed(1);
+  const fil = (e, d, ar) => `<g class="pn-wi${e.w === "lui" ? " lui" : ""}${e.back ? " ret" : ""}" data-a="${esc(e.a)}" data-b="${esc(e.b)}"><path d="${d}"/><path class="ar" d="${ar}"/></g>`;
+  const W1 = C.fw.map(e => { let d = "", u, v; e.p.forEach((id, i) => { const n = C.N.get(id), z = i === e.p.length - 1, x = !i ? px("b", id, e) : z ? px("t", id, e) : n.x, t = !i ? H : y.get(id) - (z ? 6 : 0); if (!i) { d = `M${f(x)},${y.get(id) + H}`; v = y.get(id) + H; } else { const m = (v + t) / 2; d += `C${f(u)},${f(m)} ${f(x)},${f(m)} ${f(x)},${f(t)}`; if (!z) d += `V${y.get(id) + H}`; v = z ? t : y.get(id) + H; } u = x; }); return fil(e, d, `M${f(u)},${v + 5}l-4.6,-7h9.2Z`); });
+  const W2 = C.back.map(e => { const a = C.N.get(e.a), b = C.N.get(e.b), x1 = a.x + a.w / 2, x2 = b.x + b.w / 2, y1 = y.get(e.a) + H / 2 - 6, y2 = y.get(e.b) + H / 2 + 6, k = Math.max(x1, x2) + 15; return fil(e, `M${f(x1)},${y1}C${f(k)},${y1} ${f(k)},${y2} ${f(x2 + 5)},${y2}`, `M${f(x2 + 1)},${y2}l7,-4.6v9.2Z`); });
+  return `<div class="pn-map" style="width:${W}px;height:${T}px"><svg width="${W}" height="${T}" aria-hidden="true">${W2.join("")}${W1.join("")}</svg>${C.R.flat().filter(n => !n.d).sort((a, b) => a.s.num - b.s.num).map(n => { const [c, k] = pnCompte(M, n.s); return `<button class="pn-nd ${k}${n.id === ici ? " ici" : ""}" data-act="pn-go" data-k="${esc(n.id)}" style="left:${f(n.x - n.w / 2)}px;top:${y.get(n.id)}px;width:${n.w}px;height:${H}px;--l:${y.get(n.id) / (H + G)}"${n.id === ici ? ` aria-current="true"` : ""}><b>${esc(n.s.n)}</b><small class="${k}">${c}</small></button>`; }).join("")}</div>`;
 }
 
 /* ---------- Les lignes ---------- */
-const pnNum = (M, t, cls = "") => { const s = M.by.get(t.st); return s ? `<button class="pn-p${cls}" style="--hu:${s.h}" data-act="pn-go" data-k="${esc(s.id)}"${t.o ? ` data-v="${esc(t.o)}"` : ""} aria-label="Aller à : ${esc(s.n)}"><i>${s.num}</i></button>` : ""; };
 const pnHid = r => !!state.crfHide && r.w === "moi" && !pnShow().has(r.id);
-/* Ce qu'une ligne repliée laisse voir : sa situation, son nom, où elle mène, et combien de réactions attendent dessous */
-function pnRow(M, r, d = 0){
-  const open = pnOpen().has(r.id), hid = pnHid(r), lui = r.w === "lui", J = M.src === "j", nrx = r.kids.filter(k => k.w === "lui").length, nk = r.kids.length - nrx;
-  const via = lui || hid ? [] : r.kids.filter(k => k.w === "lui").flatMap(k => k.kids.flatMap(x => x.to)).concat(r.kids.filter(k => k.w === "lui").flatMap(k => k.to)).filter((t, i, L) => !r.to.some(z => z.st === t.st) && L.findIndex(z => z.st === t.st) === i && M.rows.get(r.id)?.s.id !== t.st);
-  const where = r.to.map(t => t.o ? "" : M.by.get(t.st).n).filter(Boolean).join(" ou "), dest = where ? `<span class="pn-go">→ ${esc(where)}</span>` : r.fin && !hid ? `<span class="pn-fin">✓ ${esc(r.fin)}</span>` : "";
-  const more = lui || open ? "" : (nrx ? `<span class="pn-rx" title="${pl(nrx, "réaction")}"><i></i>${nrx}<span class="vh"> ${nrx > 1 ? "réactions" : "réaction"}</span></span>` : "") + (J && nk ? `<span class="pn-sx">puis ${pl(nk, "suite")}</span>` : "");
-  const plain = r.txt || r.w === "dit" || (r.w === "suite") || (d && !J), tap = hid || !plain;
-  const name = hid ? `<b class="pn-q">Tu fais quoi ?</b>` : lui ? `<b><em>S'il</em> ${esc(r.n)}</b>` : r.w === "moi" && d ? `<b><em>Toi :</em> ${esc(jLow(r.n))}</b>` : r.w === "suite" ? `<b><em>Ensuite :</em> ${esc(jLow(r.n))}</b>` : `<b>${esc(r.n)}</b>`;
-  const inner = `<i class="pn-n ${r.lv || ""}"${r.lv && VST[r.lv] ? ` title="${esc(VST[r.lv][0])}"` : ""}></i><span class="pn-t">${r.cond ? `<small class="pn-c">${esc(r.cond)}</small>` : ""}${name}${dest || more ? `<small class="pn-d">${dest}${more}</small>` : ""}${r.lv && VST[r.lv] ? `<span class="vh">${esc(VST[r.lv][0])}</span>` : ""}</span>`;
-  const ask = r.q ? `<button class="pn-ask" data-act="jx-add" data-k="${r.node}" data-v="moi">Ta réponse ?</button>` : "";
+const PNF = {d:`<svg class="fl" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></svg>`, u:`<svg class="fl" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.5v-11M3.5 7 8 2.5 12.5 7"/></svg>`, ok:`<svg class="fl" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5 6.5 12.5 13.5 4"/></svg>`, x:`<svg class="fl pn-cv" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>`};
+/* « Aller là » : une flèche vers le bas ou vers le haut, et le nom de la position */
+const pnGo = (M, s, t) => { const z = M.by.get(t.st), ici = z === s; return `<button class="pn-go" data-act="pn-go" data-k="${esc(t.st)}"${t.o ? ` data-v="${esc(t.o)}"` : ""} aria-label="Aller à : ${esc(z.n)}">${PNF[z.num < s.num ? "u" : "d"]}${ici ? "Voir l'option" : esc(z.n)}</button>`; };
+/* « passage, poitrine contre poitrine » : ce que toutes les options d'un groupe ont en commun passe dans son titre */
+const pnTete = f => String(f || "").split(/,\s|\s\(/)[0].trim();
+function pnRow(M, r, d = 0, tete = ""){
+  const open = pnOpen().has(r.id), hid = pnHid(r), lui = r.w === "lui", J = M.src === "j", s = M.rows.get(r.id).s, nrx = r.kids.filter(k => k.w === "lui").length, nk = r.kids.length - nrx, voir = lui || ((open || (state.pnRx && !d)) && !hid);
+  const ligne = d > 0 || lui, tap = hid || J || (!d && !r.txt), mot = {lui:"S'il", moi:"Toi", suite:"Puis"}[r.w] || "";
+  const reste = tete && r.fin ? r.fin.slice(tete.length).replace(/^[,\s]+/, "").replace(/^\((.*)\)$/, "$1") : r.fin;
+  const bas = [!voir && !hid && nrx ? `<span class="pn-rx">${pl(nrx, "réaction")}</span>` : "", !voir && !hid && nk && (J || d) ? `<span>${pl(nk, "suite")}</span>` : "", (r.lv === "retravailler" || r.lv === "maitrise") && !hid ? `<span>${VST[r.lv][0]}</span>` : ""].filter(Boolean).join(" · ");
+  const nom = hid ? `<b class="pn-q">Tu fais quoi ?</b>` : `<b>${esc(ligne && r.w === "lui" ? r.n : ligne ? jCap(r.n) : r.n)}</b>`;
+  const inner = `${ligne ? `<em class="pn-w">${mot}</em>` : ""}<span class="pn-t">${r.cond ? `<small class="pn-c">${esc(r.cond)}</small>` : ""}${nom}${reste && !hid ? `<small class="pn-d">${esc(jCap(reste))}</small>` : ""}${bas ? `<small class="pn-d">${bas}</small>` : ""}</span>${tap && !hid && (!d || !J) ? PNF.x : ""}`;
+  const to = hid ? [] : ligne ? r.to : r.to.slice(1); /* la première arrivée d'une option est le titre de son bloc */
   return `<div class="pn-r ${r.w}${open ? " open" : ""}${d ? " in" : ""}${hid ? " hid" : ""}" data-id="${esc(r.id)}">
     ${tap ? `<button class="pn-b" data-act="pn-x" data-k="${esc(r.id)}"${hid ? "" : ` aria-expanded="${open}"`}>${inner}</button>` : `<div class="pn-b">${inner}</div>`}
-    <span class="pn-ps">${ask}${r.to.map(t => pnNum(M, t)).join("")}${open ? "" : via.map(t => pnNum(M, t, " lui")).join("")}</span>
-    ${lui && r.kids.length ? `<div class="pn-kids">${r.kids.map(k => pnRow(M, k, d + 1)).join("")}</div>` : ""}
-    ${open && !hid ? pnX(M, r, d) : ""}</div>`;
+    ${to.length ? `<div class="pn-ps">${to.map(t => pnGo(M, s, t)).join("")}</div>` : ""}
+    ${r.q ? `<div class="pn-r in moi"><div class="pn-b"><em class="pn-w">Toi</em><button class="pn-ask" data-act="jx-add" data-k="${r.node}" data-v="moi">Ta réponse ?</button></div></div>` : ""}
+    ${lui ? r.kids.map(k => pnRow(M, k, d + 1)).join("") : ""}
+    ${voir && !lui || (open && lui) ? pnX(M, r, d, open) : ""}</div>`;
 }
-function pnX(M, r, d = 0){
-  const J = M.src === "j", v = r.fi && vidOf(r.fi[0]), c = v?.ch[r.fi[1]], idee = r.idee || (J && c?.idee ? String(crTx(c.idee)) : ""), t = !J && c && typeof techOfFiche === "function" ? techOfFiche(v, r.fi[1]) : null, inJ = t && jPlaced(t.id);
-  const acts = [c ? `<button class="btn sm pn-f" data-act="pn-f" data-k="${esc(v.id)}" data-v="${r.fi[1]}">${I.play}La fiche</button>` : "",
+/* Ce qu'une option déplie : l'idée, ses réactions et ta réponse, la fiche */
+function pnX(M, r, d, open){
+  const J = M.src === "j", v = r.fi && vidOf(r.fi[0]), c = v?.ch[r.fi[1]], idee = r.idee || (J && c?.idee ? String(crTx(c.idee)) : ""), t = !J && c && typeof techOfFiche === "function" ? techOfFiche(v, r.fi[1]) : null, inJ = t && jPlaced(t.id), kids = r.w === "lui" ? "" : r.kids.map(k => pnRow(M, k, d + 1)).join("");
+  const acts = !open ? "" : [c ? `<button class="btn sm pn-f" data-act="pn-f" data-k="${esc(v.id)}" data-v="${r.fi[1]}">${I.play}La fiche</button>` : "",
     J && r.node ? `<button class="btn sm sec" data-act="jx-add" data-k="${r.node}" data-v="${r.w === "lui" ? "moi" : "lui"}">${I.add}${r.w === "lui" ? "Une réponse" : "S'il réagit"}</button>` : "",
     J && r.node && r.w === "moi" ? `<button class="btn sm sec" data-act="jx-add" data-k="${r.node}" data-v="moi">${I.add}La suite</button>` : "",
     J ? `<button class="btn sm sec pn-ed" data-act="jx-e" data-k="${r.e}">${I.pencil}Modifier</button>` : "",
     !J && c ? inJ ? `<span class="pn-in">${I.check}Dans ton jeu</span>` : `<button class="btn sm sec" data-act="jx-placef" data-k="${esc(v.id)}" data-v="${r.fi[1]}">${I.add}Mon jeu</button>` : ""].filter(Boolean).join("");
-  return `<div class="pn-x"><div class="pn-xi">${idee ? `<p class="pn-i">${esc(idee)}</p>` : ""}${r.w === "lui" ? "" : r.kids.map(k => pnRow(M, k, d + 1)).join("")}${acts ? `<div class="pn-a">${acts}</div>` : ""}</div></div>`;
+  return !kids && !acts && !(open && idee) ? "" : `<div class="pn-x"><div class="pn-xi">${open && idee ? `<p class="pn-i">${esc(idee)}</p>` : ""}${kids}${acts ? `<div class="pn-a">${acts}</div>` : ""}</div></div>`;
+}
+/* Une position : son nom (il reste en haut de l'écran tant qu'on lit ses options), puis un bloc par destination */
+const pnTit = g => g?.k.startsWith("fin:") ? pnTete(g.rows[0].fin) : "";
+function pnGrp(M, s, g){
+  const z = M.by.get(g.k), tete = pnTit(g);
+  const h = z ? `<button class="pn-gh" data-act="pn-go" data-k="${esc(g.k)}" aria-label="Aller à : ${esc(z.n)}">${PNF[z.num < s.num ? "u" : "d"]}<b>${esc(z.n)}</b></button>` : g.k.startsWith("fin") ? `<p class="pn-gh ok">${PNF.ok}<b>${tete ? "Fin : " + esc(jLow(tete)) : "Pour finir"}</b></p>` : g.k === "rx" ? `<p class="pn-gh lui"><b>S'il réagit</b></p>` : s.gr.length > 1 ? `<p class="pn-gh"><b>Tes actions</b></p>` : "";
+  return `<div class="pn-g">${h}${g.rows.map(r => pnRow(M, r, 0, tete)).join("")}</div>`;
+}
+/* Sur PC, les blocs se partagent deux colonnes de même longueur ; déplier une option n'allonge que la sienne */
+function pnCols(L){
+  L = L.filter(Boolean); if (!pnPc() || L.length < 2) return `<div class="pn-gs">${L.join("")}</div>`;
+  const C = [[], []], h = [0, 0], n = (x, r) => (x.match(r) || []).length; L.forEach(x => { const c = h[1] < h[0] ? 1 : 0; C[c].push(x); h[c] += 60 + n(x, /class="pn-b"/g) * 52 + n(x, /<small/g) * 20; });
+  return `<div class="pn-gs deux">${C.map(c => `<div>${c.join("")}</div>`).join("")}</div>`;
 }
 function pnSt(M, s){
-  const J = M.src === "j", his = J && s.q, fold = pnFold().has(s.id), outs = [...new Set(M.links.filter(l => l.a === s.id && l.b !== s.id).map(l => l.b))], hisN = s.rows.filter(r => r.w === "lui").length, mine = s.rows.length - hisN;
-  const from = [...s.from], sub = from.length ? `<span class="pn-from">depuis ${from.map(id => pnNum(M, {st:id}, " mini")).join("")}</span>` : s.rows.length || !J ? (s.num === 1 && (s.root || J) ? "Départ" : "Autre départ") : "";
-  const cnt = [mine ? pl(mine, "option") : "", hisN ? pl(hisN, "réaction") : ""].filter(Boolean).join(" · ");
-  return `<section class="pn-s${fold ? " fold" : ""}" data-id="${esc(s.id)}" style="--hu:${s.h}">
-    <header class="pn-h"><button class="pn-hb" data-act="pn-fold" data-k="${esc(s.id)}" aria-expanded="${!fold}"><i class="pn-o">${s.num}</i><span><b>${esc(s.n)}</b></span></button>
-      ${fold ? outs.length ? `<span class="pn-ps">${outs.map(id => pnNum(M, {st:id})).join("")}</span>` : "" : J ? `<button class="pn-e" data-act="jx-s" data-k="${s.k}" aria-label="Modifier « ${esc(s.n)} »">${I.pencil}</button>` : ""}
-      <p class="pn-u">${[sub, s.sub && !fold ? esc(s.sub) : "", fold && cnt ? `<span class="k">${cnt}</span>` : ""].filter(Boolean).join(" · ")}</p></header>
-    ${fold ? "" : `<div class="pn-c0"><div>
-      ${s.note ? `<p class="pn-note">${esc(s.note)}</p>` : ""}
-      ${s.notes.map(z => `<div class="pn-r base"><button class="pn-b" data-act="pn-f" data-k="${esc(M.v.id)}" data-v="${z.i}"><i class="pn-n"></i><span class="pn-t"><small class="pn-c">La base</small><b>${esc(z.n)}</b></span></button>${I.chev}</div>`).join("")}
-      ${s.rows.map(r => pnRow(M, r)).join("")}
-      ${s.flow.length ? `<div class="pn-r suite"><div class="pn-b"><i class="pn-n"></i><span class="pn-t"><b>La suite du cours</b><small class="pn-d"><span class="pn-go">→ ${esc(s.flow.map(t => M.by.get(t.st).n).join(" ou "))}</span></small></span></div><span class="pn-ps">${s.flow.map(t => pnNum(M, t)).join("")}</span></div>` : ""}
-      ${!s.rows.length && !J && !s.flow.length ? `<p class="pn-end">Le cours s'arrête ici : il ne montre pas de suite depuis cette position.</p>` : ""}
-      ${J ? `${s.root && !s.rows.length ? `<p class="pn-end">Vous checkez, debout. Qu'est-ce que tu fais ?</p>` : ""}<div class="pn-add"><button class="jv-add" data-act="jx-add" data-k="${s.k}" data-v="moi">${I.add}${his ? "Ta réponse ?" : "Une option"}</button><button class="jv-add" data-act="jx-add" data-k="${s.k}" data-v="lui">${I.add}Une réaction</button></div>` : ""}</div></div>`}</section>`;
+  const J = M.src === "j", from = [...s.from].map(id => M.by.get(id).n), sub = J && s.root ? (s.num === 1 ? "Le départ" : "") : from.length ? `Depuis : ${esc(from.map((n, i) => i ? jLow(n) : n).join(", "))}` : s.rows.length || !J ? (s.num === 1 ? "Le départ" : "Un autre départ") : "";
+  return `<section class="pn-s" data-id="${esc(s.id)}">
+    <header class="pn-h"><h2>${esc(s.n)}</h2>${M.st.length > 1 ? `<button class="pn-m" data-act="pn-map" data-k="${esc(s.id)}" aria-label="Voir la carte du plan">${I.tjeu}</button>` : ""}${J ? `<button class="pn-e" data-act="jx-s" data-k="${s.k}" aria-label="Modifier « ${esc(s.n)} »">${I.pencil}</button>` : ""}</header>
+    ${sub || s.sub ? `<p class="pn-u">${[s.sub ? esc(s.sub) : "", sub].filter(Boolean).join("<br>")}</p>` : ""}
+    ${s.note ? `<p class="pn-note">${esc(s.note)}</p>` : ""}
+    ${pnCols([s.notes.length ? `<div class="pn-g base"><p class="pn-gh nt"><b>À savoir d'abord</b></p>${s.notes.map(z => `<div class="pn-r"><button class="pn-b" data-act="pn-f" data-k="${esc(M.v.id)}" data-v="${z.i}"><span class="pn-t"><b>${esc(z.n)}</b></span>${I.chev}</button></div>`).join("")}</div>` : "", ...s.gr.map(g => pnGrp(M, s, g)),
+      s.flow.length ? `<div class="pn-g">${s.flow.map(t => `<button class="pn-gh" data-act="pn-go" data-k="${esc(t.st)}">${PNF[M.by.get(t.st).num < s.num ? "u" : "d"]}<b>La suite du cours : ${esc(M.by.get(t.st).n)}</b></button>`).join("")}</div>` : ""])}
+    ${!s.rows.length && !J && !s.flow.length ? `<p class="pn-end">Le cours s'arrête ici : il ne montre pas de suite depuis cette position.</p>` : ""}
+    ${J ? `${s.root && !s.rows.length ? `<p class="pn-end">Vous checkez, debout. Qu'est-ce que tu fais ?</p>` : ""}<div class="pn-add"><button class="jv-add" data-act="jx-add" data-k="${s.k}" data-v="moi">${I.add}${s.q ? "Ta réponse ?" : "Une option"}</button><button class="jv-add" data-act="jx-add" data-k="${s.k}" data-v="lui">${I.add}Une réaction</button></div>` : ""}</section>`;
 }
-/* Le plan entier : l'affiche, les deux réglages, les positions, et la ligne des numéros qui prend le relais en bas quand on descend */
+/* Le plan entier. Téléphone : la carte puis les positions, l'une sous l'autre. PC : la carte reste à gauche, les positions défilent à droite. */
 function pnHtml(M){
-  const W = Math.round(Math.min(view().clientWidth - parseFloat(getComputedStyle(view()).paddingLeft) * 2, 1180)) || 358, A = pnArt(M, W, 132, {min:40, tip:42, left:pnPc()}), key = M.src + (M.v?.id || P().jeuId), neuf = PN.key !== key, pc = pnPc(), cols = pc ? Math.max(0, ...M.st.map(s => s.col)) + 1 : 1, all = pnFold().size >= M.st.length && M.st.length > 0;
-  const hit = M.st.map(s => `<button class="pa-b" style="left:${A.X[s.id] - 20}px;top:${A.y - 22}px" data-act="pn-go" data-k="${esc(s.id)}" aria-label="${s.num} : ${esc(s.n)}"></button>`).join("");
-  PN.m = M; PN.cur = null; PN.key = key; PN.pc = pc;
-  return `<div class="pn" id="pn">${M.st.length > 1 ? `<div class="pn-art${neuf ? " neuf" : ""}" id="pn-art"><div style="width:${A.w}px">${A.svg}${hit}</div></div>` : ""}
-    <div class="pn-tools"><button class="chip" data-act="crf-hide" aria-pressed="${!!state.crfHide}">${I.eye}${state.crfHide ? "Tout montrer" : "Réviser"}</button>${M.st.length > 1 ? `<button class="chip" data-act="pn-all" data-v="${all ? 0 : 1}">${all ? "Tout déplier" : "Tout replier"}</button>` : ""}${M.nQ ? `<button class="chip pn-miss" data-act="pn-miss">${M.nQ} sans réponse</button>` : ""}</div>
-    <div class="pn-l" id="pn-l" style="--cols:${cols}"><svg class="pn-w" aria-hidden="true"></svg>${Array.from({length:cols}, (_, c) => `<div class="pn-col">${M.st.filter(s => !pc || s.col === c).map(s => pnSt(M, s)).join("")}</div>`).join("")}${M.root0 ? `<button class="pn-root" data-act="jx-add" data-k="${JROOT}" data-v="moi">${I.add}Depuis le début du combat</button>` : ""}</div>
-    ${M.st.length > 1 ? `<div class="pn-dock" id="pn-dock" inert><button class="pn-back" data-act="pn-back" hidden aria-label="Revenir où j'étais">${I.back}</button><div class="pn-line">${M.st.map(s => pnNum(M, {st:s.id})).join("")}</div></div><i class="pn-fade"></i>` : ""}</div>`;
+  const pc = pnPc(), W = pc ? 392 : Math.min(560, Math.round(view().clientWidth - parseFloat(getComputedStyle(view()).paddingLeft) * 2) || 358), key = M.src + (M.v?.id || P().jeuId), carte = M.st.length > 1, rx = M.st.some(s => s.rows.some(r => r.w !== "lui" && r.kids.length)), neuf = PN.key !== key;
+  PN.m = M; PN.cur = null; PN.key = key; PN.pc = pc; PN.w = innerWidth;
+  return `<div class="pn${carte ? "" : " seul"}${neuf ? " neuf" : ""}" id="pn"><div class="pn-side"><div>${carte ? pnMap(M, W, M.st[0].id) : ""}
+    <div class="pn-tools">${M.nO ? `<button class="chip" data-act="crf-hide" aria-pressed="${!!state.crfHide}">${I.eye}${state.crfHide ? "Tout montrer" : "Réviser"}</button>` : ""}${rx ? `<button class="chip" data-act="pn-rx" aria-pressed="${!!state.pnRx}">Réactions</button>` : ""}${M.nQ ? `<button class="chip pn-miss" data-act="pn-miss">${M.nQ} sans réponse</button>` : ""}</div></div></div>
+    <div class="pn-l" id="pn-l">${M.st.map(s => pnSt(M, s)).join("")}${M.root0 ? `<button class="pn-root" data-act="jx-add" data-k="${JROOT}" data-v="moi">${I.add}Depuis le début du combat</button>` : ""}</div>
+    <button class="pn-ret" id="pn-ret" data-act="pn-back" hidden></button></div>`;
 }
-/* Après l'affichage : les fils, le repère, et l'endroit demandé (une position ouverte depuis une fiche, un ajout…) */
-function pnAfter(){
-  requestAnimationFrame(() => { pnDraw(); pnSpy(); const to = state.pnTo; state.pnTo = null; if (to) pnLand(to.st, to.o, true); }); setTimeout(pnDraw, 260);
-  document.fonts?.ready?.then(pnDraw);
-}
+/* Après l'affichage : le repère, et l'endroit demandé (une position ouverte depuis une fiche, un ajout…) */
+function pnAfter(){ requestAnimationFrame(() => { pnSpy(); const to = state.pnTo; state.pnTo = null; if (to) pnLand(to.st, to.o, true); }); pnRet(); }
+/* Les noms sont mesurés : la carte se refait si la police arrive après, ou si la fenêtre change de largeur */
+const pnRefait = () => { const m = $("#pn .pn-map"), M = PN.m; if (!m || !M) return; if (pnPc() !== PN.pc || Math.abs(innerWidth - PN.w) > 1) return render(); m.outerHTML = pnMap(M, m.offsetWidth, M.st[0].id); PN.cur = null; pnSpy(); };
+document.fonts?.load?.("600 14px Inter").then(pnRefait).catch(() => {});
+addEventListener("resize", () => { if ($("#pn")) { clearTimeout(PN.rz); PN.rz = setTimeout(() => { if ($("#pn") && Math.abs(innerWidth - PN.w) > 1) pnRefait(); }, 140); } });
 
-/* ---------- Les fils : d'une option à la position où elle mène ---------- */
-function pnDraw(){
-  const box = $("#pn-l"), M = PN.m, svg = box?.querySelector(".pn-w"); if (!svg || !M) return;
-  const pc = getComputedStyle(box).display === "grid", B = box.getBoundingClientRect(), ox = B.left - box.scrollLeft, S = new Map();
-  box.querySelectorAll(".pn-s").forEach(e => { const r = e.getBoundingClientRect(), h = e.querySelector(".pn-o").getBoundingClientRect(); S.set(e.dataset.id, {l:r.left - ox, r:r.right - ox, y:h.top + h.height / 2 - B.top}); });
-  const P = [...box.querySelectorAll(".pn-ps>.pn-p")].map(b => { const r = b.firstElementChild.getBoundingClientRect(), s = b.closest(".pn-s").dataset.id, row = b.closest(".pn-r"); return {a:s, b:b.dataset.k, lui:b.classList.contains("lui") || !!row?.closest(".pn-r.lui"), id:row?.dataset.id || "", x:r.right - ox, y:r.top + r.height / 2 - B.top}; }).filter(p => p.a !== p.b && S.has(p.b));
-  let out = "";
-  if (pc) out = P.map(p => { const A = S.get(p.a), D = S.get(p.b), x1 = p.x + 1, fw = D.l > A.r, x2 = fw ? D.l - 7 : D.r + 7, k = fw ? Math.max(46, (x2 - A.r) * .55) : 54;
-    return pnWire(M, p, fw ? `M${x1},${p.y}H${A.r}C${A.r + k},${p.y} ${x2 - k},${D.y} ${x2},${D.y}` : `M${x1},${p.y}H${A.r}C${A.r + k},${p.y} ${x2 + k},${D.y} ${x2},${D.y}`, x2, D.y, fw ? 1 : -1); }).join("");
-  else {
-    /* un couloir par position d'arrivée, à droite des cartes ; deux couloirs qui ne se croisent pas partagent la même place */
-    const G = new Map(); P.forEach(p => { (G.get(p.b) || G.set(p.b, []).get(p.b)).push(p); });
-    const L = [...G].map(([b, ps]) => { const ys = [S.get(b).y, ...ps.map(p => p.y)]; return {b, ps, y0:Math.min(...ys), y1:Math.max(...ys)}; }).sort((a, b) => (a.y1 - a.y0) - (b.y1 - b.y0)), lanes = [];
-    L.forEach(g => { let k = lanes.findIndex(z => z.every(q => q.y1 + 16 < g.y0 || q.y0 - 16 > g.y1)); if (k < 0) k = lanes.push([]) - 1; lanes[k].push(g); g.k = Math.min(k, 4); });
-    const n = Math.min(5, lanes.length), was = +box.dataset.ln || 0; if (n > was) { box.dataset.ln = n; box.style.setProperty("--ln", n); return pnDraw(); }
-    out = L.map(g => { const D = S.get(g.b), x = D.r + 9 + g.k * 7; return g.ps.map((p, i) => { const s = Math.sign(D.y - p.y) || 1, r = Math.min(7, Math.abs(D.y - p.y) / 2);
-      return pnWire(M, p, `M${p.x + 1},${p.y}H${x - r}Q${x},${p.y} ${x},${p.y + s * r}V${D.y - s * r}Q${x},${D.y} ${x - r},${D.y}H${D.r + 7}`, i ? 0 : D.r + 7, D.y, -1); }).join(""); }).join("");
-  }
-  svg.setAttribute("width", pc ? box.scrollWidth : B.width); svg.setAttribute("height", box.scrollHeight); svg.innerHTML = out;
-}
-const pnWire = (M, p, d, ax, ay, dir) => `<g class="pn-wi${p.lui ? " lui" : ""}${Math.abs(M.by.get(p.a).num - M.by.get(p.b).num) > 2 ? " far" : ""}" style="--hu:${M.by.get(p.b).h}" data-r="${esc(p.id)}" data-a="${esc(p.a)}" data-b="${esc(p.b)}"><path d="${d}" pathLength="1"/>${ax ? `<path class="ar" d="M${ax + dir * 6},${ay}L${ax - dir * 1.5},${ay - 4.6}V${ay + 4.6}Z"/>` : ""}</g>`;
-/* Pendant qu'une ligne se déplie, les fils suivent */
-function pnFlow(ms = 280){ PN.until = performance.now() + ms; if (PN.raf) return; const step = () => { pnDraw(); PN.raf = performance.now() < PN.until ? requestAnimationFrame(step) : 0; }; PN.raf = requestAnimationFrame(step); }
-addEventListener("resize", () => { if ($("#pn")) { clearTimeout(PN.rz); PN.rz = setTimeout(() => { const l = $("#pn-l"); if (l && pnPc() !== PN.pc) return render(); if (l) { l.dataset.ln = 0; l.style.removeProperty("--ln"); pnDraw(); } }, 120); } });
-
-/* ---------- Se repérer : la position à l'écran s'allume, la ligne des numéros prend le relais de l'affiche ---------- */
+/* ---------- Se repérer : le nom de la position reste en haut ; sur PC, elle s'allume dans la carte ---------- */
+const pnTop = () => { const h = $("#pn-l .pn-h"); return h ? parseFloat(getComputedStyle(h).top) || 0 : 0; };
 function pnSpy(){
-  const box = $("#pn-l"), dock = $("#pn-dock"); if (!box || !dock) return; const sc = scroller().getBoundingClientRect(), mid = sc.top + sc.height * .38;
-  let cur = null, best = -1e9; box.querySelectorAll(".pn-s").forEach(e => { const t = e.getBoundingClientRect().top; if (t <= mid && t > best) { best = t; cur = e.dataset.id; } });
-  const art = $("#pn-art")?.getBoundingClientRect(), end = box.getBoundingClientRect().bottom, on = !!art && art.bottom < sc.top + 40 && end > sc.top + 160;
-  if (dock.classList.contains("on") !== on) { dock.classList.toggle("on", on); dock.inert = !on; }
-  if (cur === PN.cur) return; PN.cur = cur;
-  dock.querySelectorAll(".pn-line .pn-p").forEach(b => { const me = b.dataset.k === cur; b.classList.toggle("cur", me); if (me) { b.setAttribute("aria-current", "true"); const l = b.parentElement; l.scrollTo({left:b.offsetLeft - l.clientWidth / 2 + 20, behavior:calm() ? "auto" : "smooth"}); } else b.removeAttribute("aria-current"); });
+  const box = $("#pn-l"); if (!box) return; const sc = scroller().getBoundingClientRect().top + pnTop(), L = [...box.querySelectorAll(".pn-s")]; let cur = null;
+  L.forEach(e => { const r = e.getBoundingClientRect(), on = r.top < sc - 1 && r.bottom > sc + 60; e.firstElementChild.classList.toggle("col", on); if (r.top <= sc + 130) cur = e.dataset.id; }); cur ||= L[0]?.dataset.id;
+  const ret = $("#pn-ret"); if (ret && !ret.hidden && Date.now() > (PN.back?.t || 0) && Math.abs(scroller().scrollTop - (PN.back?.y ?? 0)) > innerHeight * 1.6) { PN.back = null; pnRet(); }
+  if (cur === PN.cur || !PN.pc) return; PN.cur = cur; const M = $("#pn .pn-side .pn-map");
+  M?.querySelectorAll(".pn-nd").forEach(b => { const me = b.dataset.k === cur; b.classList.toggle("ici", me); if (me) { b.setAttribute("aria-current", "true"); const s = b.closest(".pn-side"); if (b.offsetTop < s.scrollTop || b.offsetTop + b.offsetHeight > s.scrollTop + s.clientHeight - 80) s.scrollTo({top:b.offsetTop - s.clientHeight / 2, behavior:calm() ? "auto" : "smooth"}); } else b.removeAttribute("aria-current"); });
+  M?.querySelectorAll(".pn-wi").forEach(g => g.classList.toggle("cur", g.dataset.a === cur));
 }
 document.addEventListener("scroll", e => { if (e.target?.id !== "scroller" || !$("#pn") || pnSpy.r) return; pnSpy.r = requestAnimationFrame(() => { pnSpy.r = 0; pnSpy(); }); }, {capture:true, passive:true});
 const pnEl = id => [...($("#pn-l")?.querySelectorAll("[data-id]") || [])].find(e => e.dataset.id === id) || null;
+/* Après un saut : de quoi revenir à l'option d'où l'on vient */
+function pnRet(){ const b = $("#pn-ret"), z = PN.back, s = z && PN.m?.by.get(z.st); if (!b) return; b.hidden = !s; if (s) { b.innerHTML = `${I.back}<span>${esc(s.n)}</span>`; b.setAttribute("aria-label", `Revenir à : ${s.n}`); } }
 /* Amener une position (ou une ligne) sous les yeux, et l'allumer un instant */
 function pnLand(st, o, jump){
-  if (pnFold().delete(st)) pnRedo(st); const s = pnEl(st), r = o ? pnEl(o) : null, el = r || s, sc = scroller(); if (!el) return;
-  const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (r ? sc.clientHeight * .3 : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0) + 62);
-  sc.scrollTo({top:Math.max(0, y), behavior:jump || calm() ? "auto" : "smooth"}); const l = $("#pn-l"); if (l.scrollWidth > l.clientWidth + 4) l.scrollTo({left:s.offsetLeft - 60, behavior:jump || calm() ? "auto" : "smooth"});
-  el.classList.remove("hl"); void el.offsetWidth; el.classList.add("hl"); setTimeout(() => el.classList.remove("hl"), 1500);
+  const s = pnEl(st), r = o ? pnEl(o) : null, el = r || s, sc = scroller(); if (!el) return;
+  const y = Math.max(0, el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (r ? sc.clientHeight * .3 : pnTop() + 2)); if (PN.back) { PN.back.y = y; PN.back.t = Date.now() + 1200; }
+  sc.scrollTo({top:y, behavior:jump || calm() ? "auto" : "smooth"}); el.classList.remove("hl"); void el.offsetWidth; el.classList.add("hl"); setTimeout(() => el.classList.remove("hl"), 1500);
 }
 /* De retour d'une fiche : son option s'allume ; si on a changé de fiche en route, l'écran la suit */
 function pnWas(o){ const e = pnEl(o), z = PN.m?.rows.get(o); if (!z) return; const r = e?.getBoundingClientRect(), s = scroller().getBoundingClientRect(); if (r && r.top > s.top + 50 && r.bottom < s.bottom - 90) { e.classList.add("hl"); setTimeout(() => e.classList.remove("hl"), 1500); } else pnLand(z.s.id, o, true); }
 /* Redessiner une seule position, sans toucher au reste de l'écran */
-function pnRedo(st){ const e = pnEl(st), M = PN.m, s = M?.by.get(st); if (!e || !s) return null; const t = document.createElement("template"); t.innerHTML = pnSt(M, s).trim(); const n = t.content.firstElementChild; e.replaceWith(n); frTypo(n); pnDraw(); return n; }
-function pnGrow(el, open, done){
-  if (!el) return done?.(); if (calm() || !el.animate) { done?.(); return pnDraw(); } const h = el.scrollHeight, K = [{height:"0px", opacity:0}, {height:h + "px", opacity:1}]; el.style.overflow = "hidden"; pnFlow(300);
-  const a = el.animate(open ? K : K.reverse(), {duration:open ? 260 : 200, easing:"cubic-bezier(.3,.8,.3,1)", fill:open ? "none" : "forwards"}); a.onfinish = () => { el.style.overflow = ""; done?.(); pnDraw(); };
+function pnRedo(st){ const e = pnEl(st), M = PN.m, s = M?.by.get(st); if (!e || !s) return null; const t = document.createElement("template"); t.innerHTML = pnSt(M, s).trim(); const n = t.content.firstElementChild; e.replaceWith(n); frTypo(n); pnSpy(); return n; }
+function pnGrow(el, open, done, h0 = 0){
+  if (!el) return done?.(); if (calm() || !el.animate) return done?.(); const h = el.scrollHeight, K = [{height:h0 + "px", opacity:h0 ? 1 : 0}, {height:h + "px", opacity:1}]; el.style.overflow = "hidden";
+  const a = el.animate(open ? K : K.reverse(), {duration:open ? 260 : 200, easing:"cubic-bezier(.3,.8,.3,1)", fill:open ? "none" : "forwards"}); a.onfinish = () => { el.style.overflow = ""; done?.(); };
 }
 
 /* ---------- Actions ---------- */
 function pnClick(a, k, v, b){
   const M = PN.m; if (!M) return false;
-  if (a === "pn-x") { const z = M.rows.get(k), el = b.closest(".pn-r"); if (!z || !el) return true; const O = pnOpen();
-    const swap = () => { const d = el.classList.contains("in") ? 1 : 0, t = document.createElement("template"); t.innerHTML = pnRow(M, z.r, d).trim(); const n = t.content.firstElementChild; el.replaceWith(n); frTypo(n); pnDraw(); return n; };
+  if (a === "pn-x") { const z = M.rows.get(k), el = b.closest(".pn-r"); if (!z || !el) return true; const O = pnOpen(), x = e => [...e.children].find(c => c.classList.contains("pn-x"));
+    const swap = () => { const d = el.classList.contains("in") ? 1 : 0, g = !d && z.s.gr.find(g => g.rows.includes(z.r)), t = document.createElement("template"); t.innerHTML = pnRow(M, z.r, d, pnTit(g || null)).trim(); const n = t.content.firstElementChild; el.replaceWith(n); frTypo(n); return n; };
     if (pnHid(z.r)) { pnShow().add(k); const n = swap(); if (!calm()) n.querySelector(".pn-t").animate([{opacity:0, transform:"translateY(4px)"}, {opacity:1, transform:"none"}], {duration:220, easing:"ease-out"}); return true; }
-    if (O.has(k)) { O.delete(k); b.setAttribute("aria-expanded", "false"); el.classList.remove("open"); const f = document.activeElement === b; pnGrow([...el.children].find(e => e.classList.contains("pn-x")), false, () => { const n = swap(); if (f) n.querySelector(".pn-b").focus({preventScroll:true}); }); }
-    else { O.add(k); const f = document.activeElement === b, n = swap(); if (f) n.querySelector(".pn-b").focus({preventScroll:true}); pnGrow([...n.children].find(e => e.classList.contains("pn-x")), true); }
+    const f = document.activeElement === b, h0 = x(el)?.offsetHeight || 0, foc = n => { if (f) n.querySelector(".pn-b").focus({preventScroll:true}); };
+    if (O.has(k)) { O.delete(k); if (state.pnRx) { foc(swap()); return true; } b.setAttribute("aria-expanded", "false"); el.classList.remove("open"); pnGrow(x(el), false, () => foc(swap())); }
+    else { O.add(k); const n = swap(); foc(n); pnGrow(x(n), true, null, h0); }
     return true; }
-  if (a === "pn-fold") { const F = pnFold(), e = pnEl(k); if (F.has(k)) { F.delete(k); pnGrow(pnRedo(k)?.querySelector(".pn-c0"), true); } else pnGrow(e?.querySelector(".pn-c0"), false, () => { F.add(k); pnRedo(k); }); return true; }
-  if (a === "pn-all") { state.pnF = new Set(+v ? M.st.map(s => s.id) : []); state.pnO = new Set(); render(); return true; }
-  if (a === "pn-go") { const from = b.closest(".pn-s"), row = b.closest(".pn-r"), top = row && M.rows.get(row.dataset.id)?.top.id;
-    if (from && from.dataset.id !== k) { PN.back = {st:from.dataset.id, o:top || null}; const bk = $("#pn-dock .pn-back"); if (bk) { bk.hidden = false; bk.style.setProperty("--hu", M.by.get(PN.back.st).h); } }
-    const w = [...($("#pn-l")?.querySelectorAll(".pn-wi") || [])].find(g => g.dataset.b === k && row && g.dataset.r === row.dataset.id); if (w) { w.parentNode.append(w); w.classList.add("go"); setTimeout(() => w.classList.remove("go"), 1400); }
-    if (typeof hap === "function") hap("tap"); pnLand(k, v || null); return true; }
-  if (a === "pn-back") { const z = PN.back; PN.back = null; b.hidden = true; if (z) pnLand(z.st, z.o); return true; }
+  if (a === "pn-rx") { state.pnRx = !state.pnRx; const y = $("#pn-l").getBoundingClientRect().top, S = pnSeen(); render(); if (y < 0 && S) { const e = pnEl(S.id); if (e) scroller().scrollTop += e.getBoundingClientRect().top - S.y; } return true; }
+  if (a === "pn-map") { openSheet(`<h2>Où aller</h2><div id="pn-mapbox"></div>`); const x = $("#pn-mapbox"); if (x) x.innerHTML = pnMap(M, Math.min(560, x.clientWidth), k); return true; }
+  if (a === "pn-go") { const from = b.closest(".pn-s"), row = b.closest(".pn-r"), top = row && M.rows.get(row.dataset.id)?.top.id, map = !!b.closest("#pn-mapbox"), deja = map ? $("#pn-mapbox .ici")?.dataset.k : null;
+    if (map) closeSheet(); const src = from?.dataset.id || deja; PN.back = src && src !== k ? {st:src, o:top || b.closest(".pn-g")?.querySelector(".pn-r[data-id]")?.dataset.id || null} : null;
+    if (typeof hap === "function") hap("tap"); pnLand(k, v || null); pnRet(); return true; }
+  if (a === "pn-back") { const z = PN.back; PN.back = null; if (z) pnLand(z.st, z.o); pnRet(); return true; }
   if (a === "pn-miss") { const z = [...M.rows.values()].filter(x => x.r.q), S0 = M.st.filter(s => s.q), n = z.length + S0.length; if (!n) return true; const i = (PN.miss = ((PN.miss ?? -1) + 1) % n);
-    if (i < z.length) { const {r, s, top} = z[i]; if (r !== top && !pnOpen().has(top.id)) { pnOpen().add(top.id); pnFold().delete(s.id); pnRedo(s.id); } pnLand(s.id, r.id); } else pnLand(S0[i - z.length].id); return true; }
+    if (i < z.length) { const {r, s, top} = z[i]; if (r !== top && !pnOpen().has(top.id)) { pnOpen().add(top.id); pnRedo(s.id); } pnLand(s.id, r.id); } else pnLand(S0[i - z.length].id); return true; }
   if (a === "pn-f") { state.crfFrom = k; go("ecole", `fiche:${k}:${+v || 0}`); return true; }
   return false;
 }
-/* Sur PC, survoler une option allume son fil */
-document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse" || !PN.m) return; const l = $("#pn-l"); if (!l) return; const r = e.target.closest?.(".pn-r[data-id]"), id = r && l.contains(r) ? PN.m.rows.get(r.dataset.id)?.top.id : ""; if (PN.hov === id) return; PN.hov = id;
-  l.classList.toggle("hov", !!id && !!l.querySelector(`.pn-wi[data-r="${CSS.escape(id)}"]`)); l.querySelectorAll(".pn-wi").forEach(g => g.classList.toggle("on", !!id && g.dataset.r === id)); }, {passive:true});
+/* La première ligne visible : montrer les réactions ne doit pas faire sauter la lecture */
+const pnSeen = () => { const t = scroller().getBoundingClientRect().top + pnTop() + 60, e = [...($("#pn-l")?.querySelectorAll(".pn-r[data-id]:not(.in)") || [])].find(e => e.getBoundingClientRect().bottom > t); return e ? {id:e.dataset.id, y:e.getBoundingClientRect().top} : null; };
+/* Sur PC, survoler une option allume sa flèche dans la carte */
+document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse" || !PN.pc || !PN.m) return; const l = $("#pn-l"); if (!l) return; const s = e.target.closest?.(".pn-s")?.dataset.id, r = e.target.closest?.(".pn-r[data-id]"), g = e.target.closest?.(".pn-g"), id = r && l.contains(r) ? PN.m.rows.get(r.dataset.id)?.top.id : g ? g.querySelector(".pn-gh[data-k]")?.dataset.k : ""; if (PN.hov === id) return; PN.hov = id;
+  const to = new Set(PN.m.links.filter(x => x.a === s && (x.r === id || x.b === id)).map(x => x.b)), M = $("#pn .pn-side .pn-map"); if (!M) return; M.classList.toggle("hov", !!to.size); M.querySelectorAll(".pn-wi").forEach(w => w.classList.toggle("on", w.dataset.a === s && to.has(w.dataset.b))); M.querySelectorAll(".pn-nd").forEach(n => n.classList.toggle("on", to.has(n.dataset.k))); }, {passive:true});

@@ -31,11 +31,11 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.evaluate(() => { const t = ficheTechObj('demi-c', 0); t.jeu = 1; DB.techs.push(t); const j = jeu(); j.s.push({id:'x1', n:'Sous-crochet et retour', note:'', x:1}); j.e.push({id:'e1', a:'dg', b:'x1', w:'moi', n:'Sous-crochet et retour', t:t.id});
     j.s.push({id:'cf', n:'cherche le crossface', note:'', x:1}); j.e.push({id:'e9', a:'dg', b:'cf', w:'lui', n:'cherche le crossface'}); j.s.push({id:'x2', n:'reprends le cadre', note:'', x:1}); j.e.push({id:'e10', a:'cf', b:'x2', w:'moi', n:'reprends le cadre'}); persist(); render(); });
   await p.waitForTimeout(200);
-  const opt = () => p.evaluate(() => { const r = document.querySelector('.pn-r[data-id="e:e1"]'); return {t:r.innerText.replace(/\s+/g, ' '), vh:r.querySelector('.pn-t > .vh')?.textContent || '', n:r.querySelector('.pn-n').className, f:!!r.querySelector('[data-act="pn-f"]')}; });
-  let O = await opt(); if (!/à apprendre/i.test(O.vh)) fail('l\'avancement de la fiche sur l\'option : ' + JSON.stringify(O));
+  const opt = () => p.evaluate(() => { const r = document.querySelector('.pn-r[data-id="e:e1"]'); return {t:r.innerText.replace(/\s+/g, ' '), f:!!r.querySelector('[data-act="pn-f"]')}; });
+  let O = await opt(); if (/maîtrisé|à retravailler/i.test(O.t)) fail('une fiche pas encore vue ne dit rien : ' + JSON.stringify(O));
   await p.click('.pn-r[data-id="e:e1"] > .pn-b'); await p.waitForTimeout(400); O = await opt(); if (!O.f) fail('ouvrir la fiche depuis l\'option');
   await p.evaluate(() => { const k = fkey(vidOf('demi-c'), 0); VK()[k] = {...vk(k), know:2, prac:2}; persist(); render(); }); await p.waitForTimeout(200);
-  O = await opt(); if (!/maîtrisé/i.test(O.vh)) fail('option maîtrisée : ' + JSON.stringify(O));
+  O = await opt(); if (!/maîtrisé/i.test(O.t)) fail('option maîtrisée : ' + JSON.stringify(O));
   try { await p.screenshot({path:OUT + '1-options.png', fullPage:true}); } catch {} await ov('options');
   // sa fiche, puis retour : on retrouve l'option, encore dépliée
   await p.click('.pn-r[data-id="e:e1"] [data-act="pn-f"]'); await p.waitForTimeout(450); if (await p.evaluate(() => state.sub) !== 'fiche:demi-c:0') fail('▶ ouvre la fiche');
@@ -48,7 +48,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.fill('#jq-n', 'Je sors la tête'); await p.click('[data-act="jx-save"][data-v="again"]'); await p.waitForTimeout(350);
   if (!await p.locator('#jq-n').count()) fail('enregistrer et en ajouter une autre : la fiche reste');
   await p.fill('#jq-n', 'Je fais le cadre'); await p.click('[data-act="jx-save"]:not([data-v])'); await p.waitForTimeout(300);
-  if (await p.evaluate(() => jOut('cf').filter(e => e.w === 'moi').length) !== 3 || !/Toi : sors la tête/.test(await p.evaluate(() => document.querySelector('.pn-r[data-id="e:e9"]').innerText.replace(/\s+/g, ' ')))) fail('deux réponses d\'affilée');
+  if (await p.evaluate(() => jOut('cf').filter(e => e.w === 'moi').length) !== 3 || !/Toi Sors la tête/.test(await p.evaluate(() => document.querySelector('.pn-r[data-id="e:e9"]').innerText.replace(/\s+/g, ' ')))) fail('deux réponses d\'affilée');
 
   // 3. Plusieurs jeux : créer, changer, renommer, supprimer puis annuler
   const plus = async () => { await p.click('.cf-adv:not([open]) > summary'); await p.waitForTimeout(200); };
@@ -82,12 +82,14 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(250); if (await p.locator('.jr-c').count()) fail('rien à réviser : pas de carte sur Aujourd\'hui');
   await p.evaluate(() => { P().jrev = {}; render(); }); await p.waitForTimeout(200); if (!await p.locator('.jr-c').count()) fail('carte sur Aujourd\'hui');
 
-  /* Un jeu commencé s'ouvre depuis la page Mon jeu (plus de « Créer mon jeu ») */
+  /* Un jeu commencé s'ouvre depuis la page Mon jeu, en entier ou à une position (plus de « Écris ton jeu ») */
   await p.evaluate(() => { closeSheet(); state.jxEdit = false; state.crf = null; go('jeu'); }); await p.waitForTimeout(300);
-  const HOME = await p.evaluate(() => ({open:document.querySelectorAll('.mj-p[data-act="jx-open"]').length, create:/Créer mon jeu/.test(document.querySelector('#view').innerText), t:document.querySelector('.mj-p')?.innerText || '', rev:!!document.querySelector('.mj-rev[data-act="jx-rev"]')}));
+  const HOME = await p.evaluate(() => ({open:document.querySelectorAll('.mj-p[data-act="jx-open"]').length, create:/Écris ton jeu/.test(document.querySelector('#view').innerText), t:document.querySelector('.mj-p')?.innerText || '', rev:!!document.querySelector('.mj-rev[data-act="jx-rev"]')}));
   if (!HOME.open || HOME.create || !HOME.rev || !/\d+ options?/.test(HOME.t)) errs.push('accueil : ouvrir son jeu ' + JSON.stringify(HOME));
   await p.click('.mj-p'); await p.waitForTimeout(300);
   if (!await p.evaluate(() => state.jxEdit)) errs.push('ouvrir son jeu depuis l\'accueil');
+  await p.click('[data-act="jx-home"]'); await p.waitForTimeout(300); await p.click('.mj-r[data-v="p:dg"]'); await p.waitForTimeout(500);
+  if (await p.evaluate(() => { const t = document.querySelector('.pn-s[data-id="p:dg"]')?.getBoundingClientRect().top; return !(t > -4 && t < 700); })) errs.push('ouvrir son jeu à une position');
 
   /* Ajouter le plan d'un cours à son jeu, depuis « Plus » : le choix du cours, l'aperçu, puis il est dedans */
   await plus(); await p.click('[data-act="crf-from"]'); await p.waitForTimeout(300);
@@ -95,7 +97,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('.sheet [data-act="crf-from-go"][data-k="demi-c"]'); await p.waitForTimeout(350);
   if (!/Aperçu/.test(await p.evaluate(() => document.querySelector('.sheet').innerText))) errs.push('partir d\'un cours : l\'aperçu ' + await p.evaluate(() => document.querySelector('.sheet')?.innerText));
   await p.click('.sheet [data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
-  const FR = await p.evaluate(() => ({tab:state.tab, mine:!!state.jxEdit && !state.crf, knee:jeu().e.some(e => e.n === 'Renversement old school'), pos:[...document.querySelectorAll('.pn-s .pn-hb b')].map(b => b.textContent)}));
+  const FR = await p.evaluate(() => ({tab:state.tab, mine:!!state.jxEdit && !state.crf, knee:jeu().e.some(e => e.n === 'Renversement old school'), pos:[...document.querySelectorAll('.pn-s .pn-h h2')].map(b => b.textContent)}));
   if (FR.tab !== 'jeu' || !FR.mine || !FR.knee || !FR.pos.some(n => /Demi-garde dessous/.test(n))) errs.push('partir d\'un cours : dans ton jeu ' + JSON.stringify(FR));
   await ov('partir d\'un cours');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
