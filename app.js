@@ -204,9 +204,9 @@ function keepAwake(){ try { if (!wake && navigator.wakeLock && !document.hidden)
 /* Écran allumé tant qu'une séance de salle, de cardio ou de mobilité est ouverte, ou qu'un chrono tourne.
    iOS rend le verrou dès que l'app passe en arrière-plan : on le reprend au retour. */
 function wakeWanted(){ const x = state.tab === "seances" && state.sub && S(state.sub), t = $("#timer"); return !!run || (t && !t.hidden) || !!(x && ["salle", "cardio", "mobilite"].includes(x.type))
-  || state.tab === "ecole" && /^fiche:/.test(state.sub || "") && Date.now() - (wakeSync.act || 0) < 6e5; }
+  || state.tab === "ecole" && /^(?:fiche:|devine$)/.test(state.sub || "") && Date.now() - (wakeSync.act || 0) < 6e5; }
 /* 2.127 : sur une fiche, chaque toucher garde l'écran allumé dix minutes de plus */
-document.addEventListener("pointerdown", () => { wakeSync.act = Date.now(); if (state.tab === "ecole" && /^fiche:/.test(state.sub || "")) wakeSync(); }, {passive:true, capture:true});
+document.addEventListener("pointerdown", () => { wakeSync.act = Date.now(); if (state.tab === "ecole" && /^(?:fiche:|devine$)/.test(state.sub || "")) wakeSync(); }, {passive:true, capture:true});
 setInterval(() => { if (wake && !wakeWanted()) wakeSync(); }, 60000);
 function wakeSync(){ if (document.hidden) return; const w = wakeWanted();
   if (NATIVE) { const K = CP("KeepAwake"); if (K && w !== wakeSync.on) { wakeSync.on = w; (w ? K.keepAwake() : K.allowSleep()).catch(() => {}); } return; }
@@ -447,7 +447,7 @@ function renderPc(){
     <section class="sec"><h2>Récupérer une sauvegarde</h2><div class="card">${bkRows()}<button class="btn block sec" style="margin-top:12px" data-act="bk-load">Actualiser la liste</button></div></section>
     <section class="sec"><h2>Sur un autre appareil</h2><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
       <button class="btn block" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></section>`)
-    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Fiche : plein écran", "F"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Devine la suite : continuer / revoir", "Espace / R"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Fiche : plein écran", "F"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
 }
 /* Raccourcis clavier (PC) : cartes, fiche, retour */
 document.addEventListener("keydown", ev => {
@@ -461,6 +461,9 @@ document.addEventListener("keydown", ev => {
     else if ((k === "1" || k === "ArrowLeft") && g(0)) { ev.preventDefault(); g(0).click(); }
     else if ((k === "2" || k === "ArrowRight") && g(2)) { ev.preventDefault(); g(2).click(); }
     return; }
+  if (state.tab === "ecole" && state.sub === "devine") { const go_ = q('#view [data-act="dv-go"]'), re = q('[data-act="dv-replay"]');
+    if ((k === " " || k === "Enter") && go_) { ev.preventDefault(); go_.click(); return; }
+    if (/^r$/i.test(k) && re) { ev.preventDefault(); re.click(); return; } }
   /* 2.124 : 1 à 5 changent d'onglet ; sur une fiche, ← → (ou Maj + ← → quand la vidéo est chargée) changent de fiche */
   if (/^[1-5]$/.test(k) && !ev.shiftKey) { const b = document.querySelectorAll(".tabbar button")[+k - 1]; if (b) { ev.preventDefault(); b.click(); } return; }
   if ((k === "ArrowLeft" || k === "ArrowRight") && /^fiche:/.test(state.sub || "") && (ev.shiftKey || typeof VS === "undefined" || !VS.vd)) {
@@ -721,6 +724,7 @@ function onClick(e){
     case "fk-rm-ask": { const fv = vidOf(k); openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">${fv?.ch.length < 2 ? "C'est la dernière fiche du cours : le cours entier sera retiré. " : ""}Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="fk-rm" data-k="${esc(k)}" data-v="${esc(v)}">${I.trash}Supprimer</button>`); break; }
     case "fk-rm": closeSheet(); ficheRemove(k, +v); break;
     case "rv-show": case "rv-grade": revAct(a, v); break;
+    case "dv": case "dv-go": case "dv-re": case "dv-replay": case "dv-again": dvAct(a, v, k); break;
     case "cards": cardsStart(k === "cours" ? "cours" : "tout", v || null); break;
     case "cd-show": case "cd-grade": case "cd-again": cardsAct(a, v); break;
     case "rev-again": state.revScope = null; state.qz = null; go("ecole", "revision"); break;

@@ -34,7 +34,7 @@ function fkSur(c){
   return {par, pris};
 }
 /* 2.133 : lire des heures. Le fond de lecture (Plus) vaut pour les fiches, les cartes et les exercices ; ailleurs l'app garde le sien. */
-const fkLit = () => state.tab === "ecole" && /^(?:fiche:|cartes$|revision$|quiz$)/.test(state.sub || "");
+const fkLit = () => state.tab === "ecole" && /^(?:fiche:|cartes$|devine$|revision$|quiz$)/.test(state.sub || "");
 function fkFond(){
   const h = document.documentElement, b = fkLit() ? P().fkBg || 0 : 0, was = h.classList.contains("rd-papier") || h.classList.contains("rd-noir");
   h.classList.toggle("rd-papier", b === 1); h.classList.toggle("rd-noir", b === 2);
@@ -331,8 +331,10 @@ const I_RW = sv('<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>'), I_FW = sv('<path d=
 const VS = {kind:null, vd:null, vid:null, key:null, s:0, e:0, loop:true, full:false, loops:0, land:false, mir:false};
 /* Petite fenêtre (image dans l'image) : seulement pour une vidéo du téléphone ; YouTube l'interdit dans un lecteur intégré */
 const vsPipOk = vd => !!vd && vd.tagName === "VIDEO" && (typeof vd.webkitSupportsPresentationMode === "function" ? vd.webkitSupportsPresentationMode("picture-in-picture") : !!document.pictureInPictureEnabled);
-const vsRoute = () => { const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
-function vsClose(){ vsNextHide(); vsMetaOff(); const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide", "vs-mini"); VS.big = false;
+/* 2.135 : « Devine la suite » (devine.js) se sert du même lecteur : dv est le moment en cours */
+const vsRoute = () => { if (state.sub === "devine") { const z = dvNow(); return z ? {v:vidOf(z.vid), i:z.i, dv:z} : null; }
+  const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
+function vsClose(){ vsNextHide(); vsMetaOff(); const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.dv = false; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide", "vs-mini"); VS.big = false;
   /* la hauteur du lecteur ne doit pas rester écrite : la barre de la fiche et le retour flottant s'y appuieraient pour rien */
   document.documentElement.style.removeProperty("--vs-h"); if (typeof nOrient === "function") nOrient(); }
 async function vStudySync(){
@@ -363,7 +365,7 @@ async function vStudySync(){
       VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
     else { VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v.yt); el.classList.add("amb"); }
     try { const sr = +localStorage.getItem("kuzushi.vsrate"); if ([1, .5, .75, 1.25, 1.5, 2].includes(sr)) VS.vd.playbackRate = sr; } catch {}
-    VS.vd.addEventListener("play", vsUi); VS.vd.addEventListener("pause", vsUi); VS.vd.addEventListener("play", vsNextHide);
+    VS.vd.addEventListener("play", vsUi); VS.vd.addEventListener("pause", vsUi); VS.vd.addEventListener("play", vsNextHide); VS.vd.addEventListener("play", dvPlay);
     /* 2.128 : une image qui se fait attendre (chargement, recherche lente) l'annonce par un anneau, au lieu d'une image figée sans explication */
     { const vd0 = VS.vd, w = () => { clearTimeout(vsWait.t); vsWait.t = setTimeout(() => { if (!VS.drag && VS.vd === vd0) el.classList.add("wait"); }, 400); };
       vd0.addEventListener("waiting", w); vd0.addEventListener("seeking", () => { if (!VS.drag) w(); });
@@ -379,8 +381,10 @@ async function vStudySync(){
   }
   document.body.classList.add("studying"); document.body.classList.toggle("vs-solo", vsSolo());
   if (typeof nOrient === "function") nOrient();
-  const k = fkey(r.v, r.i);
-  if (VS.key !== k) { const [s, e] = vsBounds(r.v, r.i); vsNextHide(); Object.assign(VS, {key:k, s, e, loops:0, sl:null}); vsSeek(s, true); vsMeta(r.v, r.i); }
+  const dv = r.dv && dvNow(), k = dv ? dvKey() : fkey(r.v, r.i);
+  /* rien ne doit donner la réponse avant l'heure : ni le nom de l'étape, ni ses repères */
+  VS.dv = !!dv; if (dv) { VS.full = false; el.querySelectorAll(".vs-capt,.vs-ch").forEach(x => { x.textContent = ""; }); } dvPeint();
+  if (VS.key !== k) { const [s, e] = dv ? dvSeg(dv) : vsBounds(r.v, r.i); vsNextHide(); Object.assign(VS, {key:k, s, e, loops:0, sl:null, arm:false}); vsSeek(s, true); vsMeta(r.v, r.i); }
   vsUi(); vsTicks(); vsMiniBind(); vsMiniSync(); vsPad();
 }
 /* ---------- Lecteur YouTube ----------
@@ -473,7 +477,7 @@ function vsMeta(v, i){
   const ms = navigator.mediaSession; if (!ms) return;
   try { if (window.MediaMetadata) { const art = vThumb(v); ms.metadata = new MediaMetadata({title:v.ch[i].n, artist:v.a || "Tako", album:v.n, ...(art ? {artwork:[{src:art, sizes:"320x180", type:"image/jpeg"}]} : {})}); } } catch {}
   if (vsMeta.on) return; vsMeta.on = true;
-  const fiche = d => { const r = vsRoute(), j = r ? r.i + d : -1; if (r?.v && j >= 0 && j < r.v.ch.length) go("ecole", `fiche:${r.v.id}:${j}`); };
+  const fiche = d => { if (VS.dv) { if (d > 0) dvAct("dv-go"); return; } const r = vsRoute(), j = r ? r.i + d : -1; if (r?.v && j >= 0 && j < r.v.ch.length) go("ecole", `fiche:${r.v.id}:${j}`); };
   const H = {play:() => VS.vd?.play().catch(() => {}), pause:() => VS.vd?.pause(), seekbackward:() => vsJump(-5, -1), seekforward:() => vsJump(5, 1),
     previoustrack:() => fiche(-1), nexttrack:() => fiche(1), seekto:d => { if (VS.vd && Number.isFinite(d?.seekTime)) vsSeekTo(d.seekTime); }};
   VS_MS.forEach(a => { try { ms.setActionHandler(a, H[a]); } catch {} });
@@ -483,7 +487,9 @@ function vsMetaOff(){ const ms = navigator.mediaSession; if (!ms || !vsMeta.on) 
    2.128 : à l'arrêt, rien ne se redessine tant que rien ne bouge (des heures d'étude sans chauffer le téléphone). */
 function vsTick(){
   const vd = VS.vd; if (!vd || !vd.isConnected) return;
-  if (!VS.drag && !vd.paused && !VS.full && vd.currentTime >= VS.e - .04) { if (VS.loop) { vd.currentTime = VS.s; VS.loops++; vsDip(); } else { vd.pause(); vd.currentTime = VS.e - .05; vsNextOffer(); } }
+  /* YouTube donne encore l'ancienne position juste après une recherche : la coupe attend d'avoir vu l'élan */
+  if (VS.dv && !VS.arm && !vd.paused && vd.currentTime >= VS.s - 1.5 && vd.currentTime < VS.e - .3) VS.arm = true;
+  if (!VS.drag && !vd.paused && !VS.full && vd.currentTime >= VS.e - .04 && (!VS.dv || VS.arm)) { if (VS.dv && state.dv?.ph !== "a") dvCut(); /* YouTube met un instant à s'arrêter : à la coupe, on ne relance rien */ else if (VS.loop || VS.dv) { vd.currentTime = VS.s; VS.loops++; vsDip(); } else { vd.pause(); vd.currentTime = VS.e - .05; vsNextOffer(); } }
   if (VS.kind === "file" && !vd.paused) { const now = performance.now(); if (now - (VS.ambAt || 0) > 250) { VS.ambAt = now; vsAmb(); } }
   const t = vsNow(); if (!vd.paused || VS.drag || t !== VS.lastT) { VS.lastT = t; vsDraw(); }
   requestAnimationFrame(vsTick);
@@ -503,7 +509,7 @@ function vsDraw(){
 const VS_FIN = {.5:"½", .25:"¼", .1:"⅒"};
 function vsTipDraw(el, t, f){
   const tp = el.querySelector(".vs-tip"); if (!tp) return;
-  const r = vsRoute(), S = r?.v ? drSteps(r.v.ch[r.i]) : [], st = FK.step >= 0 ? S[FK.step] : null, fine = VS.fine || 1;
+  const r = vsRoute(), S = r?.v && !r.dv ? drSteps(r.v.ch[r.i]) : [], st = FK.step >= 0 ? S[FK.step] : null, fine = VS.fine || 1;
   const tm = fine < 1 ? `${mmss(Math.floor(t))},${Math.floor(t * 10) % 10}` : mmss(Math.floor(t));
   const sub = fine < 1 ? `Précis ×${VS_FIN[fine]}` : VS.tipHint && performance.now() - VS.dragAt < 1800 ? "Monte le doigt : plus précis" : st ? `${FK.step + 1}. ${st[0]}` : "";
   const h = `<b>${tm}</b>${sub ? `<small>${esc(sub)}</small>` : ""}`;
@@ -527,7 +533,7 @@ function vsScrubBind(sc){
   /* une vidéo du téléphone suit le doigt image par image ; YouTube, lui, ne supporte qu'une recherche tous les 90 ms */
   const seek = fin => { if (VS.kind === "file") return vsSeekTo(VS.dragT); const now = performance.now(); if (fin || now - last > 90) { last = now; try { VS.vd.currentTime = VS.dragT; } catch {} } };
   sc.addEventListener("pointerdown", ev => { if (!VS.vd) return; ev.preventDefault(); try { sc.setPointerCapture(ev.pointerId); } catch {}
-    const r = vsRoute(), [a, b] = vsRange(); tks = (r?.v ? drSteps(r.v.ch[r.i]) : []).map(([, t], n) => [n, +t]).filter(([, t]) => Number.isFinite(t) && t > a + .3 && t < b);
+    const r = vsRoute(), [a, b] = vsRange(); tks = (r?.v && !r.dv ? drSteps(r.v.ch[r.i]) : []).map(([, t], n) => [n, +t]).filter(([, t]) => Number.isFinite(t) && t > a + .3 && t < b);
     Object.assign(VS, {drag:true, fine:1, snap:-1, dragAt:performance.now(), trW:sc.querySelector(".vs-track")?.offsetWidth || sc.offsetWidth, tipHint:typeof hintOnce === "function" && hintOnce("vsfin")});
     vsNextHide(); sc.classList.add("on"); was = !VS.vd.paused; VS.vd.pause(); y0 = ev.clientY; ax = ev.clientX; VS.dragT = a0 = snap(pos(ev)); last = 0; seek(true); vsDraw(); });
   sc.addEventListener("pointermove", ev => { if (!VS.drag) return; VS.dragT = at(ev); seek(); vsDraw(); });
@@ -552,6 +558,7 @@ function vsTapBind(tp){
      Après un double toucher, chaque toucher du même côté ajoute 5 s, comme sur YouTube : 10 s, 15 s… */
   tp.addEventListener("pointerup", ev => { if (holdEnd()) { last = 0; return; } if (!VS.vd || ev.pointerType === "mouse" && ev.button) return; vsMotionAsk();
     if (VS.swiped) { VS.swiped = false; return; }
+    if (VS.dv && state.dv?.ph === "cut") { last = 0; dvReplay(); return; }
     const r = tp.getBoundingClientRect(), sd = (ev.clientX - r.left) < r.width / 2 ? -1 : 1, now = performance.now();
     if (run && now - run.at < 700) { if (sd !== run.sd) run = {sd, n:0}; run.n++; run.at = now; clearTimeout(tm); tm = null; last = 0; vsJump(sd * 5, sd, run.n); vsShowUi(); return; }
     if (now - last < 300 && sd === side) { clearTimeout(tm); tm = null; last = 0; run = {sd, n:1, at:now}; vsJump(sd * 5, sd, 1); vsShowUi(); return; }
@@ -576,7 +583,7 @@ function vsSwipeBind(el){
     /* 2.129 : glisser vers le haut met en plein écran, comme sur YouTube ; la vidéo monte un peu sous le doigt */
     if (upd) { upd = Math.min(-1, d); ev.preventDefault(); el.style.transform = `translateY(${Math.max(-26, upd * .25)}px)`; return; }
     if (!on) { if (d > 12 && d > Math.abs(dx) * 1.4) { on = true; VS.swiped = true; el.style.transition = "none"; }
-      else { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(d) * 1.4 && !document.body.classList.contains("vs-wide")) { hz = dx; VS.swiped = true; md.style.transition = "none"; ev.preventDefault(); follow(dx); return; }
+      else { if (!VS.dv && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(d) * 1.4 && !document.body.classList.contains("vs-wide")) { hz = dx; VS.swiped = true; md.style.transition = "none"; ev.preventDefault(); follow(dx); return; }
         if (d < -12 && -d > Math.abs(dx) * 1.4 && !document.body.classList.contains("vs-wide")) { upd = d; VS.swiped = true; el.style.transition = "none"; ev.preventDefault(); return; }
         if (Math.abs(dx) > 12 || d < -12) off = true; return; } }
     ev.preventDefault(); dy = Math.max(0, d - 12);
@@ -657,7 +664,7 @@ function vsUi(){
   el.querySelector('[data-act="vs-full"]').setAttribute("aria-pressed", VS.full);
   el.querySelector('[data-act="vs-side"]')?.setAttribute("aria-pressed", !vsSolo());
   el.querySelector('.vs-rt').textContent = String(vd.playbackRate).replace(".", ",") + "×";
-  { const sg = VS.full ? "Vidéo entière" : VS.sl != null ? `Étape ${VS.sl + 1} en boucle` : `Extrait ${mmss(VS.s)} à ${mmss(VS.e)}`, rt = wide ? vsRoute() : null;
+  { const sg = VS.dv ? "Devine la suite" : VS.full ? "Vidéo entière" : VS.sl != null ? `Étape ${VS.sl + 1} en boucle` : `Extrait ${mmss(VS.s)} à ${mmss(VS.e)}`, rt = wide ? vsRoute() : null;
     /* 2.129 : en plein écran, la fiche n'est plus sous les yeux : son nom s'affiche en haut, comme le titre sur YouTube */
     el.querySelector(".vs-seg").textContent = rt?.v ? `${rt.v.ch[rt.i].n} · ${sg}` : sg; }
   document.querySelectorAll(".fk-stepl > li").forEach((li, n) => { const on = VS.sl === n; li.classList.toggle("loop", on); li.querySelector(".fk-sloop")?.setAttribute("aria-pressed", on); });
@@ -693,7 +700,7 @@ document.addEventListener("fullscreenchange", () => { if (document.fullscreenEle
 /* 2.126 : les étapes de la fiche marquées sur la barre de lecture */
 function vsTicks(){
   const el = document.getElementById("vstudy"), tr = el?.querySelector(".vs-track"), r = vsRoute(); if (!tr) return;
-  tr.querySelectorAll(".vs-tk").forEach(x => x.remove()); if (!r?.v || VS.sl != null) return;
+  tr.querySelectorAll(".vs-tk").forEach(x => x.remove()); if (!r?.v || r.dv || VS.sl != null) return;
   const [a, b] = vsRange(), S = drSteps(r.v.ch[r.i]);
   S.forEach(([, t], n) => { t = +t; if (!Number.isFinite(t) || t <= a + .3 || t >= b) return; const i = document.createElement("i"); i.className = "vs-tk"; i.dataset.n = n; i.style.left = ((t - a) / Math.max(.1, b - a) * 100) + "%"; tr.appendChild(i); });
 }
