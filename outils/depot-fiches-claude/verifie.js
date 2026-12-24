@@ -24,6 +24,7 @@ const CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
 const L = Object.fromEntries((D.lignes || []).map(x => [x.id, x])), VU = D.vu || [];
 /* 2.132 : une vidéo où rien n'est enseigné : l'app affiche la raison, pas des fiches inventées */
 if (R.erreur && !(R.ch || []).length) { console.log("OK : aucune fiche, raison donnée : " + R.erreur); process.exit(0); }
+if (String(R.n || "").length > 70) P.push(`Titre du cours trop long (${R.n.length} caractères) : 70 au plus, sans la liste des techniques.`);
 if (!Array.isArray(R.ch) || !R.ch.length) P.push("Aucune fiche (\"ch\" vide ou absent).");
 /* Noms de techniques à ne jamais traduire (voir lexique.md) */
 const TRAD = [[/quartier[- ]g[ée]n[ée]ral/i, "headquarters"], [/\btissage\b/i, "weave"], [/verrouillage de corps/i, "reverse body lock / body lock"], [/[ée]pinglage de jambe/i, "leg pin"]];
@@ -185,6 +186,9 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     if (id_ && (/(?:^|[^a-z])(?:c'est|est) (?:tres |vraiment )?(?:important|essentiel)/.test(it) || /^\s*(?:un|deux|trois|\d)\s*:/i.test(id_.texte) || it === plat(f.n))) P.push(`${nom} : l'objectif « ${String(id_.texte).slice(0, 70)} » ne dit pas ce qu'on obtient. Écris le résultat de l'action, avec les mots de l'instructeur.`);
     const nb = r => l.filter(x => x.r === r).length;
     if (nb("ctrl") > 3) P.push(`${nom} : ${nb("ctrl")} lignes "ctrl". Garde les trois qui décident si ça marche, passe les autres en "instr".`);
+    /* 2.132 : chaque étape a déjà son bouton vers la vidéo : « voir » à la même seconde n'apporte rien */
+    const sec = x => Math.min(...(String(x.ids || "").match(/L\d+/g) || []).map(k => L[k]?.s ?? Infinity)), SE = new Set(l.filter(x => x.r === "etape").map(sec));
+    l.filter(x => x.r === "voir" && Number.isFinite(sec(x)) && SE.has(sec(x))).forEach(x => P.push(`${nom}, ligne "voir" « ${String(x.texte).slice(0, 70)} » : une étape ouvre déjà la vidéo à cette seconde. Retire-la, ou cite le moment où le geste est montré sans être décrit.`));
     if (nb("voir") > 3) P.push(`${nom} : ${nb("voir")} lignes "voir" : trois au plus. Ce qui est dit s'écrit en "etape".`);
   });
   const def = new Set(LEX.flatMap(x => [x.terme, x.ecrire].map(plat)));
