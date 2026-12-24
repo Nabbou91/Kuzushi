@@ -51,6 +51,23 @@ Ces trois fichiers servent à **comprendre et à nommer juste**, jamais à ajout
 - La transcription peut avoir mal entendu un nom de technique (voir `comprendre.md`, « Les mots mal entendus ») : écris le bon terme seulement si le contexte le confirme, sinon n'utilise pas la phrase.
 - `termes` : les termes que l'instructeur emploie vraiment dans ce cours, chacun avec son écriture de `lexique.md`.
 
+## Une fiche qui sert vraiment
+
+Une fiche fidèle peut rester inutile. Imagine un élève sur le tapis, sans la vidéo, avec un partenaire : il doit savoir quoi bouger, où, dans quel ordre, et ce qui décide si ça marche.
+
+- **Une `etape` est un geste que tu fais.** Elle commence par un verbe à l'impératif, ou par sa condition (« Si tu sépares ses mains, tourne-toi face à lui »). Un constat (« le flank devient plus difficile »), un but ou une règle générale n'est pas une étape : il va dans `idee`, `ctrl`, `pourquoi` ou `instr`.
+- **Chaque geste est précis** : quel membre (quelle main, quel genou), où il va, dans quelle direction. Cherche ces détails dans toute la démonstration, pas seulement dans la première phrase : l'instructeur les donne souvent en refaisant le geste.
+- **Un geste de la séquence reste dans la séquence.** Une prise à prendre ou un pas à faire au bon moment est une `etape`, à sa place : « Fais un pas, ta jambe la plus proche derrière ses fesses ». `grip` et `appui` servent seulement à ce qui reste vrai pendant toute l'action. Sinon l'élève saute le pas décisif.
+- **Ce qui est montré sans être dit devient une ligne `voir`.** Tu n'as que le son. Quand l'instructeur montre un geste nécessaire sans le décrire (« from here I just go like this »), n'invente pas et ne laisse pas une étape floue : écris `{"r":"voir","texte":"Regarde comment il change de genou","ids":"L41","cite":"from here I just go like this"}`. Tako en fait un bouton qui ouvre la vidéo à cette seconde. Trois au plus par fiche, seulement pour un geste qu'on ne peut pas refaire sans le voir ; ce qui est dit reste une `etape`.
+- **Une seule démonstration dans la fiche.** L'instructeur refait presque toujours la technique deux ou trois fois. Fusionne : une suite d'étapes, dans l'ordre du geste, et chaque étape cite les phrases des différentes démonstrations. Un détail donné la deuxième fois complète son étape, à sa place. Jamais deux lignes pour le même geste. Tako affiche les étapes dans l'ordre où tu les écris.
+- **L'essentiel tient en trois lignes.** `ctrl` : les détails qui décident si ça marche, trois au plus. Tako les montre en haut, sous « L'essentiel ». Les autres conseils vont dans `instr`.
+- **`idee` dit ce que tu obtiens** : « Dégager sa jambe du dessous pour passer en double under ». Jamais « c'est très important », jamais le titre répété, jamais un morceau de liste (« Un : … »).
+- **Une raison entière.** `pourquoi` donne l'effet et sa cause : « Tu ne risques pas d'être renversé, car tu contrôles la jambe avec laquelle il pousse », pas seulement « Tu ne risques pas d'être renversé ».
+- **Une erreur et sa correction.** `err` dit ce qui ne va pas, puis quoi faire à la place ou ce qui arrive, quand l'instructeur le dit.
+- **Une réaction et ta réponse.** Si la réponse est donnée plus loin dans le cours, va la chercher et cite les deux phrases. « S'il … » sans réponse : seulement si le cours ne la donne nulle part.
+- **« Il » et « tu » ne laissent aucun doute**, et les pronoms non plus : « tends sa jambe avec ton mollet », pas « tends-la avec ». Une ligne dit une seule consigne, en 25 mots au plus.
+- **Un terme, une définition utile.** Dans `termes`, `fr` explique le mot (« scoop grip (prise en cuillère sous la jambe) »), jamais le même mot répété. Donne le sens qu'il a **dans ce cours** : « double under » désigne tantôt les bras, tantôt les jambes. Tako montre ces définitions au bas de chaque fiche : liste chaque nom de technique ou de prise que tes fiches emploient.
+
 ## Le format de `resultats/<id>.json`
 
 ```json
@@ -63,10 +80,11 @@ Ces trois fichiers servent à **comprendre et à nommer juste**, jamais à ajout
    {"r":"vu","texte":"détail montré sans être dit","ids":"","s":131},
    {"r":"grip","texte":"…","ids":"L15"},
    {"r":"err","texte":"…","ids":"L20"},
+   {"r":"voir","texte":"Regarde comment …","ids":"L22","cite":"mots exacts de L22"},
    {"r":"vers","texte":"Side control"}]}]}
 ```
 
-Rubriques (`r`) : `etape` (étapes et détails), `idee` (objectif, une par fiche), `pos` (position de départ, une par fiche), `ctrl` (ce sur quoi il insiste), `grip` (prises et contrôles), `appui` (appuis et déplacements), `err` (erreurs), `react` (réactions de l'adversaire), `next` (enchaînements), `instr` (autres conseils), `pourquoi` (les raisons qu'il donne : pourquoi ça marche, à quoi sert un détail), `test` (un point à tenter au sparring, une par fiche), `vu`, `vers` (où mène l'action, une par fiche d'action, sans `ids`).
+Rubriques (`r`) : `etape` (étapes et détails), `idee` (objectif, une par fiche), `pos` (position de départ, une par fiche), `ctrl` (l'essentiel : ce sur quoi il insiste, trois au plus), `grip` (prises et contrôles), `appui` (appuis et déplacements), `err` (erreurs), `react` (réactions de l'adversaire), `next` (enchaînements), `instr` (autres conseils), `pourquoi` (les raisons qu'il donne : pourquoi ça marche, à quoi sert un détail), `voir` (un geste montré sans être décrit, à regarder dans la vidéo, trois au plus), `test` (seulement si l'instructeur donne lui-même un exercice à faire au sparring), `vu`, `vers` (où mène l'action, une par fiche d'action, sans `ids`).
 
 ## La méthode, pour chaque demande
 
@@ -75,6 +93,6 @@ Rubriques (`r`) : `etape` (étapes et détails), `idee` (objectif, une par fiche
 3. **Relis-toi ligne par ligne** contre les phrases citées : le sens est-il exactement celui de l'instructeur ? le bon côté ? rien d'ajouté ? aucun nom de technique traduit ? Corrige ou retire. Vérifie aussi que les fiches s'enchaînent et qu'aucune ne se contredit. Suis le plan comme un élève : depuis la position de départ du cours, chaque `vers` t'amène à une position dont les options continuent ; aucune position ne reste seule.
 4. **Dernière relecture, fiche par fiche** (`comprendre.md`, « La relecture finale ») : chaque côté, chaque rôle et chaque négation est-il celui de la phrase citée ?
 5. Lance `node verifie.js <id>` et corrige chaque problème signalé, jusqu'à « OK ».
-   Puis lance `node plan.js <id>` : c'est le plan que verra l'élève. Chaque flèche est-elle ce que dit le cours ? Chaque position a-t-elle des options ? Tranche chaque point « À vérifier » en relisant les phrases citées.
+   Puis lance `node plan.js <id>` : c'est le plan que verra l'élève. Chaque flèche est-elle ce que dit le cours ? Chaque position a-t-elle des options ? Tranche chaque point « À vérifier » en relisant les phrases citées. La liste « Phrases non reprises » montre ce que tu as laissé de côté : reprends chaque détail qui aide à refaire une technique, ignore le reste.
    Un relecteur (`relecture.md`) repasse ensuite derrière toi : écris pour qu'il n'ait rien à corriger.
 6. Ne modifie aucun autre fichier.

@@ -89,7 +89,7 @@ const REPONSE = {n:"Cours fait sur le téléphone", a:"Coach Test", lang:"anglai
   });
   if (U.j1 !== 1 || U.j2.join() !== "1,2" || !U.cut) fail('lecture des morceaux JSON : ' + JSON.stringify([U.j1, U.j2, U.cut]));
   if (U.fuse.join() !== "Cours,2,1") fail('fusion des morceaux : ' + JSON.stringify(U.fuse));
-  if (JSON.stringify(U.vu) !== '[[5,null],[132,"vu"]]' || !U.ret.some(r => /note visuelle/.test(r))) fail('contrôle des notes visuelles : ' + JSON.stringify([U.vu, U.ret]));
+  if (JSON.stringify(U.vu) !== '[[132,"vu"],[5,null]]' || !U.ret.some(r => /note visuelle/.test(r))) fail('contrôle des notes visuelles : ' + JSON.stringify([U.vu, U.ret]));
   await ov('texte IA'); await shot({path:OUT + '1-texte.png'});
   const P1 = {...REPONSE, partie:1, total:2, ch:[REPONSE.ch[0]]}, P2 = {partie:2, total:2, ch:[REPONSE.ch[1]]};
   await p.fill('#gm-rep', '```json\n' + JSON.stringify(P1) + '\n```');

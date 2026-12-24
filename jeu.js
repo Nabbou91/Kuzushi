@@ -1679,7 +1679,7 @@ function crfPdf(v, opt = {}){
           if (c.pos) secP("Position de départ", [c.pos]);
           secP(c.steps ? "Étapes" : "Étapes et détails", c.steps || c.det);
           secP("Pourquoi ça marche", c.pourquoi);
-          secP("Points de contrôle", c.ctrl);
+          secP("L'essentiel", c.ctrl);
           secP("Prises et contrôles", c.grip);
           secP("Appuis et déplacements", c.appui);
           secP("Détails de l'instructeur", c.instr);

@@ -54,5 +54,23 @@ F.filter(f => !f.base && f.fin && /soumission|finis|tap/i.test(f.fin) && !/soumi
 const titres = new Map(); F.filter(f => !f.base).forEach(f => { const k = plat(f.n); if (titres.has(k) && titres.get(k) !== f.b) warn.push(`« ${f.n} » est une option de deux positions différentes : une technique, une fiche.`); titres.set(k, f.b); });
 ordre.filter(b => !vu.has(b)).forEach(b => warn.push(`« ${nom(b)} » n'est atteinte par aucune arrivée depuis le départ.`));
 F.filter(f => !f.base && f.vb && f.vb === f.b).forEach(f => warn.push(`« ${f.n} » arrive là où elle part : c'est une base, ou son arrivée est ailleurs.`));
+/* 2.131 : ce qu'aucune règle sûre ne peut refuser, mais qu'un relecteur doit regarder */
+const NONGESTE = /^(?:ça |ca |c'est|ce |cette|il |elle |ses |son |sa |le |la |les |un |une |règle|tu es|tu as|tu ne|en général|mais)(?!\s*(?:fois|main|mains|genou|genoux|jambe|pied|bras|coude|tête|poitrine|hanches?)\b)/i;
+(R.ch || []).forEach(f => {
+  const E = lig(f, "etape");
+  E.filter(t => NONGESTE.test(t)).forEach(t => warn.push(`« ${f.n} », étape « ${t.slice(0, 80)} » : est-ce un geste que tu fais ? Sinon, change de rubrique ou écris le geste.`));
+  const sac = t => new Set(plat(t.replace(/\([^)]*\)/g, " ")).split(" ").filter(w => w.length > 3));
+  E.forEach((t, k) => { const A = sac(t), j = E.slice(0, k).findIndex(u => { const B = sac(u), m = Math.min(A.size, B.size); return m >= 3 && [...A].filter(w => B.has(w)).length / m >= .8; });
+    if (j >= 0) warn.push(`« ${f.n} », étapes ${j + 1} et ${k + 1} (« ${t.slice(0, 60)} ») : le même geste redit à une autre démonstration ? Fusionne-les.`); });
+  if (E.length > 10) warn.push(`« ${f.n} » a ${E.length} étapes : deux démonstrations de la même technique à fusionner, ou deux techniques à séparer ?`);
+  lig(f, "react").filter(t => !t.includes(":")).forEach(t => warn.push(`« ${f.n} », réaction « ${t.slice(0, 80)} » : la réponse est-elle dite ailleurs dans le cours ?`));
+  [...E, ...lig(f, "ctrl"), ...lig(f, "err"), ...lig(f, "instr")].filter(t => t.split(/\s+/).length > 32).forEach(t => warn.push(`« ${f.n} », ligne « ${t.slice(0, 60)}… » : ${t.split(/\s+/).length} mots, sans doute deux consignes.`));
+});
+/* Les phrases qui parlent du corps ou d'une réaction et qu'aucune ligne ne cite : l'auteur vérifie qu'il n'a rien perdu */
+{ const D = JSON.parse(require("fs").readFileSync(`demandes/${id}.json`, "utf8"));
+  const cit = new Set((R.ch || []).flatMap(f => (f.l || []).flatMap(x => String(x.ids || "").match(/L\d+/g) || [])));
+  const CORPS = /\b(?:hands?|arms?|elbows?|knees?|legs?|foot|feet|hips?|heads?|shoulders?|chest|grips?|hooks?|wrists?|ankles?|thighs?|weight|pressure|frames?|because|so that|if he|if they|when he|when they)\b/i, HORS = /subscrib|patreon|link in|description|comment|channel|discount/i;
+  const N = (D.lignes || []).filter(x => !cit.has(x.id) && CORPS.test(x.dit || "") && String(x.dit).split(/\s+/).length >= 7 && !HORS.test(x.dit));
+  if (N.length) out.push(`\nPhrases non reprises (${N.length}) : un détail utile s'y cache-t-il ?\n` + N.map(x => `- ${x.id} ${String(x.dit).slice(0, 170)}`).join("\n")); }
 console.log(out.join("\n"));
 console.log(warn.length ? `\nÀ vérifier (${warn.length}) :\n- ` + warn.join("\n- ") : "\nÀ vérifier : rien.");

@@ -929,4 +929,11 @@ const LEX_FIX = [[/position de quartier général/gi, "headquarters"], [/quartie
   [/épinglage de jambe/gi, "leg pin"], [/contrôle de col inversé/gi, "reverse collar tie"], [/passage par-dessus \(smash pass\)/gi, "smash pass"]] ;
 /* Le sens d'un terme (pour la liste des termes d'un cours) */
 const lexOf = t => { const n = String(t || "").toLowerCase().trim(); return LEX.find(e => e[1].toLowerCase() === n) || null; };
+/* 2.131 : le sens d'un terme dans un cours : la définition écrite pour ce cours d'abord (« double under » des bras ou des jambes),
+   sinon celle du lexique ; rien si ce n'est que le mot répété ou traduit. */
+function lexSens(t, fr){
+  const L = lexOf(t), n = lexNorm(t), f = String(fr || "").trim(), m = /^(.*?)\s*\(([^)]+)\)$/.exec(f), same = x => { const k = lexNorm(x); return k === n || !k.trim() || (L && k === lexNorm(L[2])); };
+  if (f && !same(f)) { if (!m) { if (!L) return f; if (f.split(/\s+/).length >= 4) return f; } else if (!same(m[2])) return lexNorm(m[1]) === n || same(m[1]) ? m[2] : f; }
+  return L ? L[3] : m && same(m[2]) && !same(m[1]) ? m[1] : "";
+}
 const lexFix = t => typeof t === "string" ? LEX_FIX.reduce((a, [r, w]) => a.replace(r, m => m[0] !== m[0].toLowerCase() ? w[0].toUpperCase() + w.slice(1) : w), t) : t;

@@ -2423,3 +2423,10 @@ body.vs-mini .vs-seg{visibility:hidden}
 .wt-mini svg{width:16px;height:16px}
 /* deux cases seulement : elles se partagent la largeur au lieu de laisser un trou */
 .tiles:has(>.tile:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+/* ---------- 2.131 : des fiches qui se lisent dans l'ordre du geste ---------- */
+/* L'essentiel : ce qui décide si ça marche, avant les étapes */
+.fs-ess .fs-l{list-style:none;padding:0;gap:6px}
+.fs-ess .fs-l li{padding-left:14px;border-left:3px solid var(--c);border-radius:2px;font-weight:600}
+/* Les mots de la fiche : repliés, tout en bas de la carte */
+.fk-mots{margin-top:18px;padding-top:4px;border-top:1px solid var(--line)}
+.fk-mots summary{padding:12px 0}

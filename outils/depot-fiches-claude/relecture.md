@@ -1,6 +1,6 @@
 # Relecture des fiches d'un cours
 
-Tu es le relecteur. Un premier Claude a écrit `resultats/<id>.json` à partir de `demandes/<id>.json` en suivant `CLAUDE.md`. Ton travail : trouver et corriger ses erreurs. Tu n'ajoutes jamais d'enseignement nouveau.
+Tu es le relecteur. Un premier Claude a écrit `resultats/<id>.json` à partir de `demandes/<id>.json` en suivant `CLAUDE.md`. Ton travail : trouver et corriger ses erreurs. Tu n'ajoutes jamais d'enseignement que l'instructeur ne dit pas.
 
 Lis d'abord `CLAUDE.md` et `comprendre.md`, puis toute la demande (`lignes` : les phrases dites, avec leurs identifiants `L…`), puis le résultat.
 
@@ -24,6 +24,12 @@ Lance `node plan.js <id>` : il montre le plan tel que Tako le dessine (chaque po
 9. **Rien de hors sujet.** Une ligne qui ne sert pas à refaire la technique (anecdote, publicité, abonnement, compétition racontée, blague, présentation de l'instructeur) est retirée. Une fiche entière hors sujet est retirée.
 10. **Rien d'incohérent.** Deux fiches ne se contredisent pas (un côté, une prise, un ordre d'étapes) ; si l'instructeur montre deux versions, chacune le dit (« variante : … »). Les étapes d'une fiche se suivent dans l'ordre où on les fait, et la dernière mène bien à son `vers`. Un « tu » n'est jamais l'adversaire.
 11. **Tout le monde comprend.** Chaque ligne se lit seule, sans la vidéo : pas de « il » ambigu quand deux personnes sont en jeu, pas de « cette jambe » sans dire laquelle (la jambe du dessus, celle qu'il tend…).
+
+12. **Un élève peut la refaire.** Lis la fiche sans la transcription, comme un élève sur le tapis : à chaque étape, sais-tu quel membre bouge, où et dans quelle direction ? Sinon, cherche le détail dans les phrases de cette démonstration et des suivantes ; s'il n'est dit nulle part, mets une ligne `voir` à ce moment (« Regarde comment… », trois au plus).
+13. **Une étape est un geste.** Un constat, un but ou une règle rangé en `etape` change de rubrique. Deux étapes pour le même geste, venues de deux démonstrations, n'en font qu'une, avec les `ids` des deux. Un pas ou une prise à faire à un moment précis, rangé en `appui` ou `grip`, passe en `etape`, à sa place. Les étapes sont dans l'ordre du geste, même si la vidéo donne un détail plus tard.
+14. **L'essentiel, le but, les raisons.** `ctrl` : trois lignes au plus, celles qui décident si ça marche. `idee` dit ce qu'on obtient. `pourquoi` donne l'effet et sa cause.
+15. **Rien d'utile n'est perdu.** `node plan.js <id>` finit par « Phrases non reprises » : un détail de geste, une raison ou une réponse à une réaction qui y figure rejoint sa fiche. C'est la seule chose que tu peux ajouter, toujours avec `ids` et `cite`.
+16. **Les mots sont expliqués.** Chaque nom de technique ou de prise employé dans les fiches est dans `termes`, avec une définition qui a le sens de ce cours.
 
 ## Comment tu corriges
 

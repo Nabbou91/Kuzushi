@@ -32,7 +32,7 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   if (!await p.locator('#vstudy video').count()) fail('pas de lecteur au-dessus de la fiche');
   const pad = await p.evaluate(() => { const h = document.getElementById('vstudy').getBoundingClientRect().bottom, t = document.querySelector('.screen h1').getBoundingClientRect().top; return {h, t}; });
   if (pad.t < pad.h) fail('la fiche passe sous le lecteur ' + JSON.stringify(pad));
-  if (await p.locator('.fs h2:text("Points de contrôle")').count() !== 1) fail('rubrique présente non affichée');
+  if (await p.locator('.fs h2:text("L\'essentiel")').count() !== 1) fail('rubrique présente non affichée');
   if (await p.locator('.fs h2:text("Réactions de l\'adversaire")').count()) fail('rubrique vide affichée');
   // boucle : l'extrait 10–13 s repart au début
   if (await p.evaluate(() => VS.vd.paused)) await p.click('[data-act="vs-play"]'); /* iOS peut refuser la lecture automatique : bouton lecture */

@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.130.0";
+const VERSION = "2.131.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -159,7 +159,7 @@ function migrate1(o){
 /* Plus de « à vérifier » (déc. 2026) : un point incertain rejoint les étapes à sa seconde, ou les détails de l'instructeur s'il n'a pas de seconde. */
 function dmerge(f){ if (!f || !Array.isArray(f.doute)) return f; const D = f.doute.filter(z => Array.isArray(z) && z[0]);
   const T = D.filter(z => Number.isFinite(z[1])), N = D.filter(z => !Number.isFinite(z[1])).map(z => z[0]);
-  f.det = [...(f.det || []), ...T].sort((a, b) => a[1] - b[1]); if (N.length) f.instr = [...(f.instr || []), ...N]; delete f.doute; return f; }
+  if (T.length) f.det = [...(f.det || []), ...T].sort((a, b) => a[1] - b[1]); if (N.length) f.instr = [...(f.instr || []), ...N]; delete f.doute; return f; }
 /* Ajouts de versions : une seule fois par appareil. */
 function upgrade(db){
   if (!db.meta.tapisWarm && db.meta.onboarded) { const id = "avant-tapis"; if (!db.sessions[id]) { db.sessions[id] = {id, type:"mobilite", name:"Avant le tapis", items:[...CATALOG.ROUTINES.tapis.items], dur:7}; db.order.push(id); } db.meta.tapisWarm = true; }

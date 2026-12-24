@@ -12,7 +12,7 @@ const gSave = j => { try { j ? localStorage.setItem(GJOB, JSON.stringify(j)) : l
 /* Fiches extraites : chaque ligne cite les phrases dites (identifiants « L12 ») d'où elle vient.
    Format volontairement plat (une liste de lignes par fiche, rubrique en étiquette, identifiants en simple texte) :
    le même format que celui que Claude écrit sur GitHub. */
-const GRUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test", "vers"];
+const GRUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test", "vers", "voir"];
 /* 2.117 : l'arrivée d'une fiche (où mène l'action) : une position de la liste fermée, ou « Fin : … ». Pas de citation : c'est la structure du plan. */
 const gVers = t => { t = String(t || "").trim().slice(0, 80); if (!t) return null; if (/^fin\s*:/i.test(t)) return "Fin : " + t.replace(/^fin\s*:\s*/i, "").trim(); const h = t.split(/[,;(:]/)[0]; return (typeof CRF_POS !== "undefined" && typeof jNorm === "function" && CRF_POS.find(b => jNorm(b) === jNorm(h))) || null; };
 /* Lignes plates → fiches à rubriques (étapes et détails « det », listes, objectif…) */
@@ -26,6 +26,7 @@ function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; o = lexDeep(o);
     GLS.forEach(r => { if (Array.isArray(f[r])) g[r] = f[r].map(it_); }); GL1.forEach(r => { if (f[r]) g[r] = it_(f[r]); });
     gArr(f.l || f.lignes).forEach(x => { const r = String(x?.r || "etape"), it = {texte:x?.texte, ids:ids(x?.ids), ...(x?.cite ? {cite:String(x.cite)} : {})};
       if (r === "vers") { if (!g.vers && x?.texte) g.vers = String(x.texte); return; }
+      if (r === "voir") { (g.voir ||= []).push(it); return; } /* 2.131 : un geste montré sans être décrit : le moment à regarder */
       if (r === "vu") g.det.push({...it, source:"vu", seconde:x.s ?? x.seconde}); else if (r === "etape" || !GRUB.includes(r)) g.det.push({...it, source:"dit"});
       else if (["idee", "pos", "test"].includes(r)) { if (!g[r]) g[r] = it; } else (g[r] ||= []).push(it); });
     return g; })}; }
@@ -91,7 +92,7 @@ function gAssemble(J){
   const SRC = Object.fromEntries(KK.map(k => { const A = J.fa?.[k], B = J.fb?.[k], sa = A ? score(A) : -1, sb = B ? score(B) : -1; return [k, sb > sa * 1.15 ? B : A || B]; }).filter(([, o]) => o));
   const K = Object.keys(SRC).map(Number).sort((a, b) => a - b); if (!K.length) return {err:"vide"};
   const fa = J.fa?.[Object.keys(J.fa || {}).map(Number).sort((a, b) => a - b)[0]] || SRC[K[0]], dur = J.dur || Math.max(0, ...(J.tr || []).map(x => x.s)) + 30; /* 2.56.4 : jamais la durée « estimée » par Gemini */
-  const termes = [...new Map(KK.flatMap(k => [...gArr(J.fa?.[k]?.termes), ...gArr(J.fb?.[k]?.termes)]).filter(x => x?.terme).map(x => [String(x.terme).toLowerCase(), x])).values()].map(x => { const L = typeof lexOf === "function" && lexOf(x.terme); return L ? {...x, fr:L[3]} : x; });
+  const termes = [...new Map(KK.flatMap(k => [...gArr(J.fa?.[k]?.termes), ...gArr(J.fb?.[k]?.termes)]).filter(x => x?.terme).map(x => [String(x.terme).toLowerCase(), x])).values()].map(x => { return typeof lexSens === "function" ? {...x, fr:lexSens(x.terme, x.fr) || x.fr} : x; });
   let dropped = 0;
   const ch = K.flatMap(k => gArr(SRC[k].ch).map(f => ({...f, _k:k}))).map((f, fi) => {
     const [ea, eb] = gEsl(J, f._k);
@@ -110,8 +111,10 @@ function gAssemble(J){
     GLS.forEach(fl => { const A = gArr(f[fl]).filter(it => { const tx = String(it?.texte || "").trim(); if (!tx) return false; if (gCite(it, T)) return true; retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); return false; }).map(it => String(it.texte).trim());
       if (A.length) g[fl] = A; });
     GL1.forEach(fl => { const it = f[fl], tx = String(it?.texte || "").trim(); if (!tx) return; if (gCite(it, T) || (fl === "pos" && !/^fin/i.test(tx) && gVers(tx))) g[fl] = tx; /* 2.117 : un départ de la liste fermée est un repère du plan */ else retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); });
+    const voir = gArr(f.voir).map(it => [String(it?.texte || "").trim().slice(0, 300), gCite(it, T)]).filter(z => z[0] && z[1]).map(([tx, c]) => [tx, c.s]).slice(0, 3); if (voir.length) g.voir = voir;
     if (!det.length) { dropped++; return null; } /* rien d'enseigné qui tienne : la fiche ne sert à rien */
-    det.sort((a, b) => a[1] - b[1]); const first = Math.min(...det.map(d => d[1]).filter(Number.isFinite)); if (Number.isFinite(first) && first < g.t) g.t = Math.max(0, first - 2);
+    /* 2.131 : les étapes restent dans l'ordre où on les fait (celui de l'auteur). Triées par seconde, un détail redonné à la deuxième démonstration passait après la fin du geste. */
+    const first = Math.min(...det.map(d => d[1]).filter(Number.isFinite)); if (Number.isFinite(first) && first < g.t) g.t = Math.max(0, first - 2);
     while (names.has(g.n)) g.n += " (suite)"; names.add(g.n);
     return {...g, det, ...(retire.length ? {retire} : {}), _fi:fi};
   }).filter(Boolean);
@@ -555,7 +558,8 @@ Une question n'est pas une affirmation : seule la réponse est l'enseignement.
 "grip" = prises et contrôles (collar tie, underhook…).
 "appui" = pieds, appuis, déplacements. "ctrl" = ce sur quoi il insiste (« le plus important », « always »).
 "err" = une erreur à éviter. "react" = « S'il <ce qu'il fait> : <ce que tu fais> ». "next" = une vraie suite de cette fiche.
-"instr" = un autre conseil. "pourquoi" = la raison qu'il donne. "test" = un point à tenter au sparring (une seule par fiche).
+"instr" = un autre conseil. "pourquoi" = la raison qu'il donne, en entier (l'effet et sa cause).
+"voir" = un geste montré sans être décrit : « Regarde comment… » (trois au plus par fiche, avec "ids" et "cite" de la phrase dite à ce moment). "test" = un point à tenter au sparring (une seule par fiche).
 Une phrase qui contient un geste et sa raison peut donner deux lignes, chacune citant la même phrase.
 
 === LE PLAN : DES SITUATIONS ET DES OPTIONS, PAS L'ORDRE DE LA VIDÉO ===
@@ -581,6 +585,16 @@ exact dans cette ligne « react ». N'utilise pas « next » pour une réaction 
 - 2.102 : Tako dessine le plan en flowchart : chaque position, ses options en dessous, et une flèche de chaque option vers la position de son « vers ». Chaque position doit donc être reliée : le « vers » d'une fiche d'une autre position y mène, ou l'instructeur la présente comme un nouveau point de départ, et la première fiche de cette position porte « Départ : <position> » dans « next ». Deux fiches qui commencent au même endroit ont exactement le même « pos ».
 - 2.102 : une ligne « react » commence toujours par « S'il … ». Ce qui suit les deux-points est seulement ce que TU fais ; si l'adversaire fait deux choses (« il arrache ton bras puis attaque en kimura »), tout reste avant les deux-points. Une remarque (« ça marche aussi de l'autre côté ») va dans « ctrl » ou « instr », pas dans « react ».
 - 2.118 : rien de hors sujet : pas d'anecdote, de publicité, d'abonnement, de compétition racontée ni de présentation de l'instructeur. Une fiche d'action a au moins deux lignes d'enseignement ; une même ligne n'est jamais recopiée dans deux fiches. Deux fiches ne se contredisent jamais (côté, prise, ordre) ; si l'instructeur montre deux versions, écris « variante : … ». Les étapes suivent l'ordre où on les fait, et la dernière mène au « vers ». Avant de répondre, suis ton plan comme un élève : depuis la première position, chaque « vers » mène à une position qui a ses options, et aucune position ne reste seule.
+
+=== 2.131 : UNE FICHE QUI SERT VRAIMENT ===
+- Une « etape » est un geste que TU fais : elle commence par un verbe à l'impératif, ou par sa condition (« S'il bloque, tourne… »). Un constat, un but ou une règle va dans "idee", "ctrl", "pourquoi" ou "instr".
+- Chaque geste dit quoi (quelle main, quel pied, quel genou), où, et dans quelle direction, dès que l'instructeur le dit. S'il montre sans le dire, n'invente pas : écris une ligne "voir".
+- Un geste de la séquence est une "etape", même si c'est une prise ou un pas. "grip" et "appui" : seulement ce qui reste vrai pendant toute l'action.
+- L'instructeur refait souvent la technique deux ou trois fois : une seule suite d'étapes, dans l'ordre du geste. Un détail donné à la deuxième démonstration complète l'étape concernée et cite les deux phrases. Jamais deux lignes pour le même geste.
+- « idee » dit ce que tu obtiens (« Dégager sa jambe pour passer en double under »), jamais « c'est très important » ni le titre répété.
+- « ctrl » : trois lignes au plus, les détails qui décident si ça marche. Tako les montre en haut de la fiche, sous « L'essentiel ». Le reste va dans "instr".
+- « err » dit quoi faire à la place, quand l'instructeur le dit. « react » donne ta réponse dès qu'elle est dite, même plus loin dans le cours.
+- « termes » : chaque terme a une définition courte et utile, jamais le même mot répété (« scoop grip » = « prise en cuillère sous la jambe »).
 
 === CE QUI EST VU À L'IMAGE (notes visuelles) ===
 Quand des notes visuelles sont fournies plus bas, tu peux ajouter une ligne "vu" pour un détail utile montré à l'image : reprends

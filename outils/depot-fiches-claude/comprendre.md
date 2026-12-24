@@ -57,14 +57,15 @@ Ne mets pas dans une fiche :
 | Il dit… | Rubrique |
 |---|---|
 | un geste, dans l'ordre | `etape` |
-| où et comment tenir (main sur le poignet, collar tie, underhook…) | `grip` |
-| où mettre les pieds, comment se déplacer | `appui` |
+| où et comment tenir pendant toute l'action (main sur le poignet, collar tie, underhook…) | `grip` |
+| où garder ses appuis pendant toute l'action (un pas à faire à un moment précis est une `etape`) | `appui` |
 | ce sur quoi il insiste (« le plus important », « the key is », « always ») | `ctrl` |
 | une erreur à éviter | `err` |
 | ce que le partenaire peut faire, et la réponse | `react` |
 | où l'on va ensuite | `next` |
 | pourquoi ça marche, à quoi sert un détail | `pourquoi` |
 | un autre conseil (entraînement, rythme, mentalité appliquée au geste) | `instr` |
+| un geste qu'il montre sans le décrire (« like this », « right here ») et qu'il faut voir | `voir` |
 | le but de la technique (une ligne) | `idee` |
 | la position de départ (une ligne) | `pos` |
 

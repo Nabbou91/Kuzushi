@@ -7,9 +7,9 @@ const lire = f => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch
 const D = lire(`demandes/${id}.json`), R = lire(`resultats/${id}.json`), P = [];
 if (D.__err) { console.error("Demande illisible : " + D.__err); process.exit(2); }
 if (R.__err) { console.log("PROBLÈME resultats/" + id + ".json n'est pas un JSON valide : " + R.__err); process.exit(1); }
-const RUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test", "vers"];
+const RUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test", "vers", "voir"];
 /* 2.117 : des mots qui renvoient à l'image de la vidéo (« ici », « comme ça ») : à l'écrit, on ne sait pas de quoi il s'agit. */
-const DEIC = /(?<![\wÀ-ÿ])(?:ici|comme (?:ça|ca|ceci|cela)|de cette fa[çc]on|ce truc|là-dessus|par là|et voilà|boom|finis là)(?![\wÀ-ÿ])/i;
+const DEIC = /(?<![\wÀ-ÿ])(?:ici|comme (?:ça|ca|ceci|cela)|de cette fa[çc]on|ce truc|là-dessus|par là|et voilà|boom|finis là|tu y es)(?![\wÀ-ÿ])/i;
 const STOP = new Set("avec dans pour sous vers entre comme mais plus tres bien donc puis quand cette leur leurs elle elles ils nous vous sont etre avoir fait faire tout tous toute toutes votre notre aussi alors encore ainsi chaque".split(" "));
 const mots = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP.has(w)).map(w => w.slice(0, 5));
 /* Texte « à plat » pour comparer une citation : minuscules, sans accents ni ponctuation, espaces simples */
@@ -169,6 +169,22 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
       else vus.set(k, i);
     });
   });
+}
+/* 2.131 : une fiche qui sert : pas deux fois le même geste, un vrai objectif, l'essentiel en trois lignes, des mots expliqués. */
+{
+  const ENS = ["etape", "ctrl", "grip", "appui", "err", "instr", "pourquoi"];
+  const sac = t => new Set(mots(t)), pareil = (a, b) => { const A = sac(a), B = sac(b); if (Math.min(A.size, B.size) < 4) return false; const n = [...A].filter(w => B.has(w)).length; return n / (A.size + B.size - n) >= .8; };
+  (R.ch || []).forEach((f, i) => {
+    const nom = `Fiche ${i + 1} « ${f.n || "?"} »`, l = Array.isArray(f.l) ? f.l : [], E = l.filter(x => ENS.includes(x.r));
+    E.forEach((x, k) => { const y = E.slice(0, k).find(z => pareil(z.texte, x.texte)); if (y) P.push(`${nom}, ligne « ${String(x.texte).slice(0, 70)} » : dit la même chose que « ${String(y.texte).slice(0, 70)} ». Une seule ligne, qui cite les phrases des deux démonstrations.`); });
+    const id_ = l.find(x => x.r === "idee"), it = plat(id_?.texte);
+    if (id_ && (/(?:^|[^a-z])(?:c'est|est) (?:tres |vraiment )?(?:important|essentiel)/.test(it) || /^\s*(?:un|deux|trois|\d)\s*:/i.test(id_.texte) || it === plat(f.n))) P.push(`${nom} : l'objectif « ${String(id_.texte).slice(0, 70)} » ne dit pas ce qu'on obtient. Écris le résultat de l'action, avec les mots de l'instructeur.`);
+    const nb = r => l.filter(x => x.r === r).length;
+    if (nb("ctrl") > 3) P.push(`${nom} : ${nb("ctrl")} lignes "ctrl". Garde les trois qui décident si ça marche, passe les autres en "instr".`);
+    if (nb("voir") > 3) P.push(`${nom} : ${nb("voir")} lignes "voir" : trois au plus. Ce qui est dit s'écrit en "etape".`);
+  });
+  const def = new Set(LEX.flatMap(x => [x.terme, x.ecrire].map(plat)));
+  (Array.isArray(R.termes) ? R.termes : []).forEach(x => { const t = plat(x?.terme), fr = plat(x?.fr); if (t && (!fr || fr === t) && !def.has(t)) P.push(`Terme « ${x.terme} » : pas de définition. Écris dans "fr" ce qu'il désigne dans ce cours, ou retire-le.`); });
 }
 if (P.length) { console.log(`${P.length} problème(s) :\n- ` + P.join("\n- ")); process.exit(1); }
 console.log(`OK : ${R.ch.length} fiches, ${R.ch.reduce((s, f) => s + f.l.length, 0)} lignes, toutes appuyées sur ce que dit l'instructeur.`);

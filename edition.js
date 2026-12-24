@@ -16,7 +16,7 @@ function timedParse(txt, needTime){
   });
   return {out, bad};
 }
-const EDF = [["ctrl", "Points de contrôle"], ["grip", "Prises et contrôles"], ["appui", "Appuis et déplacements"], ["err", "Erreurs à éviter"], ["react", "Réactions de l'adversaire"], ["next", "Enchaînements"], ["instr", "Détails de l'instructeur"], ["pourquoi", "Pourquoi ça marche"]];
+const EDF = [["ctrl", "L'essentiel"], ["grip", "Prises et contrôles"], ["appui", "Appuis et déplacements"], ["err", "Erreurs à éviter"], ["react", "Réactions de l'adversaire"], ["next", "Enchaînements"], ["instr", "Détails de l'instructeur"], ["pourquoi", "Pourquoi ça marche"]];
 function renderEdit(id, i){
   const v = vidOf(id); if (!v) { state.sub = null; return renderVideos(); }
   const isNew = String(i).startsWith("new"), at = isNew ? +String(i).slice(3) : +i, c = isNew ? {t:(v.ch[at]?.t ?? 0) + 30, n:"", det:[]} : v.ch[at];
@@ -50,7 +50,7 @@ function editSave(id, i){
   opt("chap", val("chap").slice(0, 60)); opt("pos", val("pos").slice(0, 120)); opt("idee", val("idee").slice(0, 400)); opt("test", val("test").slice(0, 200));
   EDF.forEach(([k]) => opt(k, val(k).split("\n").map(x => x.trim()).filter(Boolean).slice(0, 15)));
   const {local, over, ...base} = v, ch = v.ch.map(c => ({...c}));
-  if (isNew) ch.push(f); else { const {steps, ...old} = ch[at]; ch[at] = old.retire ? {...f, retire:old.retire} : f; }
+  if (isNew) ch.push(f); else { const {steps, ...old} = ch[at]; ch[at] = {...f, ...Object.fromEntries(["type", "vers", "voir", "retire"].filter(k => old[k]).map(k => [k, old[k]]))}; } /* 2.131 : corriger une fiche garde sa place dans le plan */
   ch.sort((a, b) => a.t - b.t);
   courseSave({...base, ch}, v); if (!isNew) renameKey(v, v.ch[at], f);
   go("ecole", `fiche:${id}:${vidOf(id).ch.findIndex(c => c.n === n)}`); toast(isNew ? "Fiche ajoutée." : "Fiche corrigée."); return null;
