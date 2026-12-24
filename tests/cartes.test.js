@@ -22,7 +22,7 @@ const COURSE = {id:"cartes-c", n:"Passer la garde", a:"Coach Test (analyse vidé
 
   // 1. L'accueil propose les cartes, et le nom de l'instructeur est propre
   const home = await p.evaluate(() => document.querySelector('#view').innerText);
-  if (!/Réviser en cartes/.test(home)) fail('accueil : entrée « Réviser en cartes »');
+  if (!/En cartes/.test(home) || await p.locator('#view .cd-entries [data-act="cards"]').count() !== 1) fail('accueil : entrée « En cartes »');
   if (/analyse vidéo/.test(home) || !/Coach Test/.test(home)) fail('auteur nettoyé : ' + home.slice(0, 400));
   if (await p.evaluate(() => [vAuthor({a:"Instructeur non nommé"}), vAuthor({a:"Inconnu"}), vAuthor({a:"Joseph Chen (analyse vidéo)"})].join('|')) !== '||Joseph Chen') fail('vAuthor');
   await ov('accueil');

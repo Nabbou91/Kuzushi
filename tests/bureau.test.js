@@ -20,7 +20,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.keyboard.press('4'); await p.waitForTimeout(500);
   if (await p.evaluate(() => state.tab) !== 'ecole') fail('touche 4 → Dojo');
   // fenêtre au milieu
-  await p.click('#view .btn:has-text("Ajouter")'); await p.waitForTimeout(600);
+  await p.click('#view [data-act="c-add"]'); await p.waitForTimeout(600);
   const sh = await p.evaluate(() => { const r = document.querySelector('.sheet').getBoundingClientRect(); return {top:r.top, bottom:innerHeight - r.bottom}; });
   if (sh.top < 20 || Math.abs(sh.top - sh.bottom) > 40) fail('fenêtre centrée : ' + JSON.stringify(sh));
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);

@@ -77,6 +77,6 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   // 5. L'image animée du fond s'arrête quand on lit, et repart ailleurs
   const anim = await p.evaluate(() => { const o = [], vid = BGX.vid; BGX.vid = {play:() => { o.push('joue'); return Promise.resolve(); }, pause:() => o.push('pause')};
     const va = s => { o.length = 0; go('ecole', s); return o[o.length - 1]; }, r = [va('fiche:c-lec:0'), va('video:c-lec'), va('cartes'), va(null)].join(' '); BGX.vid = vid; return r; });
-  if (anim !== 'pause joue pause joue') fail('fond animé pendant la lecture : ' + anim);
+  if (anim !== 'pause pause pause joue') /* 2.136 : la page d'un cours couvre le fond de ses couleurs, il se repose aussi */ fail('fond animé pendant la lecture : ' + anim);
   console.log(errs.length ? errs.join('\n') : 'lecture OK'); await b.close(); if (errs.length) process.exit(1);
 })();

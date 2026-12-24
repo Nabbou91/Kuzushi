@@ -937,6 +937,7 @@ function crfOpen(id, o = {}){
   const fl = crfFlow(cv), steps = crfFlowList(fl), saved = crfPosRead(id);
   const step = o.step != null && steps[+o.step] ? steps[+o.step].g.base : null;
   const stage = o.stage != null ? o.stage : step;
+  state.crfV = state.tab === "ecole" && state.sub === "video:" + id; /* 2.136 : ouvert depuis la page du cours, le plan y revient */
   state.tab = "jeu"; state.sub = null; state.jxEdit = false; state.crfAdv = false;
   state.crf = id; state.cxFitFor = null; state.jxFull = false; state.crfZoom = 1; state.crfZoomPos = null; state.crfPdfMode = "full"; state.crfPdfFull = false; state.crfHist = []; state.crfFrom = false;
   state.crfHide = false; state.cxFold = new Set(); state.cxShow = new Set(); state.cxFit = false; state.cxFocusBase = stage;
@@ -1289,7 +1290,7 @@ function crfPlanView(v){
     ${vOk ? `<p class="small cf-vok">${I.check}Plan validé le ${esc(vRec.at || "")}. Le jeu et la carte suivent ce plan. Une nouvelle analyse le redemandera.</p><button class="linkbtn" data-act="crf-ok-del">Annuler la validation</button>`
       : `<p class="small">Vérifie les cases et les flèches. Si tout est juste, valide : le jeu utilisera ce plan tel quel.</p>${vIss.length ? `<ul class="small cf-vlist">${vIss.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small cf-vok">${I.check}Aucun défaut repéré.</p>`}<button class="btn block" data-act="crf-ok">Oui, ce plan est juste</button>`}
     ${vIss.length ? `<button class="btn block sec cf-tidy" style="margin-top:8px" data-act="crf-tidy">Remettre ce plan au propre</button><p class="small">${v.tidy ? `Déjà remis au propre le ${esc(v.tidy)}. ` : ""}Sans réanalyser la vidéo : l'IA de ton téléphone range les positions, réécrit les réactions et ajoute les suites écrites dans les fiches.</p>` : ""}</section>`;
-  view().innerHTML = `<button class="back" data-act="crf-back">${I.back}${(state.crfHist && state.crfHist.length) ? "Retour" : "Mon jeu"}</button>` + H(esc(v.n), `Plan du cours · ${pl(steps.length, "étape")} · ${pl(nOpt, "option")} · ${pl(nR, "réaction")}`) + `
+  view().innerHTML = `<button class="back" data-act="crf-back">${I.back}${(state.crfHist && state.crfHist.length) ? "Retour" : state.crfV ? "Le cours" : "Mon jeu"}</button>` + H(esc(v.n), `Plan du cours · ${pl(steps.length, "étape")} · ${pl(nOpt, "option")} · ${pl(nR, "réaction")}`) + `
     ${mapBlock}
     <details class="cf-adv"${state.crfAdv ? " open" : ""}><summary>Plus d'options <small>· valider le plan, l'envoyer dans ton jeu, PDF</small></summary>
     ${validHtml}
@@ -1975,7 +1976,7 @@ function crfAct(a, k, v){
   if (a === "crf-hide") { state.crfHide = !state.crfHide; state.cxShow = new Set(); render(); return true; }
   if (a === "crf-cx") { const cv = vidOf(state.crf); if (cv) crfCxTap(cv, k); return true; }
   if (a === "crf-cxf") { const F = state.cxFold ||= new Set(); F.has(k) ? F.delete(k) : F.add(k); render(); return true; }
-  if (a === "crf-back") { if (!crfPop()) crfClose(false); return true; }
+  if (a === "crf-back") { if (!crfPop()) { const id = state.crfV && state.crf; crfClose(false); if (id) { state.crfV = false; go("ecole", "video:" + id); } } return true; }
   if (a === "crf-go-back") { state.crfFrom = false; go("jeu"); return true; }
   if (a === "crf-full") { if (!state.jxFull) crfPush(); state.jxFull = !state.jxFull; render(); return true; }
   if (a === "crf-zoom" && v === "fit") { state.cxFit = true; render(); return true; }

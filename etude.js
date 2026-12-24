@@ -339,6 +339,8 @@ function vsClose(){ vsNextHide(); vsMetaOff(); const el = document.getElementByI
   document.documentElement.style.removeProperty("--vs-h"); if (typeof nOrient === "function") nOrient(); }
 async function vStudySync(){
   const r = vsRoute(); if (!r || !r.v) return vsClose();
+  /* 2.136 : la place de la vidéo est réservée tout de suite (sa hauteur de la dernière fois) : le texte ne saute plus quand le lecteur arrive */
+  if ((vInfo[r.v.id] || r.v.yt) && !document.getElementById("vstudy")) { document.body.classList.add("studying"); document.documentElement.style.setProperty("--vs-h", (vsPad.h?.[innerWidth] || Math.round(innerWidth * 9 / 16) + 62) + "px"); }
   const blob = await vBlob(r.v.id), r2 = vsRoute(); if (!r2 || r2.v !== r.v || r2.i !== r.i) return;
   /* Le fichier sur le téléphone passe en premier (hors ligne, images) ; sinon, un cours YouTube se lit dans le lecteur officiel. */
   const kind = blob ? "file" : r.v.yt ? "yt" : null;
@@ -419,7 +421,7 @@ function ytPlayer(host, id){
 /* La page démarre sous le lecteur, quelle que soit sa hauteur (largeur de l'écran, barre d'état) */
 function vsPad(){ const el = document.getElementById("vstudy"); if (!el || document.body.classList.contains("vs-mini")) return;
   /* mesurée sans animation : en plein rétrécissement ou agrandissement, la hauteur lue serait fausse */
-  el.classList.add("vs-now"); document.documentElement.style.setProperty("--vs-h", el.offsetHeight + "px"); el.classList.remove("vs-now"); }
+  el.classList.add("vs-now"); const h = el.offsetHeight; if (!document.body.classList.contains("vs-wide")) (vsPad.h ||= {})[innerWidth] = h; document.documentElement.style.setProperty("--vs-h", h + "px"); el.classList.remove("vs-now"); }
 /* 2.121 : lire une fiche longtemps. Quand on descend dans le texte, la vidéo se réduit (sans la rangée de réglages) et laisse
    la place à la lecture ; elle reprend sa taille en remontant en haut, ou d'un toucher sur « Agrandir ». */
 function vsMiniSync(){

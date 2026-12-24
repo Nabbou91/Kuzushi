@@ -36,6 +36,8 @@ function render(){
   document.body.classList.toggle("jt-full", state.tab === "jeu" && !state.sub && (state.jxView === "all" || !!state.crf) && !!state.jxFull);
   /* L'école a son onglet depuis la 2.37 : les anciens chemins (Séances › Mes vidéos, Aujourd'hui › révision) y mènent. */
   if ((state.tab === "seances" && /^(videos$|video:|fiche:|import$|analyse$)/.test(state.sub || "")) || (state.tab === "jour" && state.sub === "revision")) { state.tab = "ecole"; if (state.sub === "videos") state.sub = null; }
+  /* 2.136 : l'écran qui part est mis de côté avant que le nouveau s'écrive (mouv.js) */
+  { const nk = state.tab + "/" + (state.sub || ""); if (render.k && render.k !== nk) mvTake(render.k, nk); }
   const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t; if (typeof timerMini === "function") timerMini();
   if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
   document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === TAB_OF(t) ? "page" : "false")); { const bs = [...document.querySelectorAll(".tabbar button")], i = bs.findIndex(b => b.dataset.tab === TAB_OF(t)), tb = document.querySelector(".tabbar"); if (tb) { if (i >= 0) tb.style.setProperty("--ti", i); tb.classList.toggle("tb-none", i < 0); } }
@@ -43,11 +45,13 @@ function render(){
   ({jour:renderJour, seances:renderSeances, jeu:typeof renderJeu === "function" ? renderJeu : renderJour, ecole:renderEcole, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   /* Vitrine : sur les onglets principaux, un bouton pour contempler le fond. */
   const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child");
+  if (hd && !state.sub && !state.mode && TABS.some(z => z[0] === t)) hd.classList.add("top-tab"); /* 2.136 : les cinq titres au même endroit */
   if (hd && !state.sub && !state.mode && ["jour", "seances", "jeu", "ecole", "nutrition"].includes(t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages">${LOGO}</button>`);
   if (pk && pk !== nk) navFx(pk, nk);
-  frTypo(view());
+  frTypo(view()); mvCars();
   if (typeof ygAfter === "function") ygAfter();
   if (typeof wakeSync === "function") wakeSync();
+  if (typeof cvSync === "function") cvSync();
   if (typeof fkFond === "function") fkFond();
   if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
@@ -73,7 +77,10 @@ function navBackSync(){
   navBackSync.io = new IntersectionObserver(([en]) => nb.classList.toggle("on", en.intersectionRatio < .98 && en.boundingClientRect.top < innerHeight / 2), {threshold:[0, .98, 1], root:$("#scroller") || null, rootMargin:`-${Math.round(top() + (document.body.classList.contains("studying") ? document.getElementById("vstudy")?.offsetHeight || 0 : 0))}px 0px 0px 0px`});
   navBackSync.io.observe(b);
 }
-function go(tab, sub = null){ if (typeof updGo === "function" && updGo(tab, sub)) return; const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); const pk0 = render.k; render(); toTop(); navLand(pk0, render.k); enterFx(tabChange); }
+function go(tab, sub = null){ if (typeof updGo === "function" && updGo(tab, sub)) return; const tabChange = tab !== state.tab; state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = tab; state.sub = sub; state.mode = null; $("#toast")?.remove(); closeSheet(); const pk0 = render.k; render(); toTop();
+  /* 2.136 : revenir rouvre la page d'avant là où on l'avait laissée */
+  if (NAV.last === "pop" && pk0 !== render.k) { const y = state.scroll[tab + (sub || "")]; if (y) scroller().scrollTop = y; }
+  navLand(pk0, render.k); mvCover(); enterFx(tabChange); }
 /* 2.127 : en revenant d'une fiche à la page du cours, la liste s'ouvre sur cette fiche, qui s'allume un instant */
 function navLand(pk, nk){
   const m = /^ecole\/fiche:([^:]+):(\d+)$/.exec(pk || ""), n = /^ecole\/video:(.+)$/.exec(nk || ""); if (!m || !n || m[1] !== n[1]) return;
@@ -106,7 +113,7 @@ function navFx(pk, nk){
     if (dir === "push" || dir === "next" || dir === "prev") { try { history.pushState({kz:1}, ""); } catch {} }
     else if (dir === "pop" && !NAV.fromPop && history.state?.kz) { NAV.skip = true; history.back(); }
   }
-  const v = view(); if (!v || calm() || (dir === "pop" && NAV.fromPop)) return;
+  const v = view(); if (!v || calm()) return; mvGo(dir); if (MV.still || (dir === "pop" && NAV.fromPop)) return;
   v.classList.remove("nav-push", "nav-pop", "nav-tab", "nav-next", "nav-prev"); void v.offsetWidth; v.classList.add("nav-" + dir);
   clearTimeout(navFx.t); navFx.t = setTimeout(() => v.classList.remove("nav-push", "nav-pop", "nav-tab", "nav-next", "nav-prev"), 460);
 }
@@ -121,12 +128,14 @@ addEventListener("popstate", () => {
   const b = view()?.querySelector(".back"); if (!b) return;
   NAV.fromPop = true; NAV.hint = "pop"; b.click(); NAV.fromPop = false;
 });
-function enterFx(tabChange){
+/* 2.136 : les blocs n'arrivent plus un par un à chaque onglet (l'écran restait vide un quart de seconde) : seulement à l'ouverture de l'app */
+function enterFx(tabChange, boot){
   if (calm()) return; const v = view(); if (!v) return;
   v.querySelectorAll("[data-count]").forEach(countUp);
   if (["push", "pop", "next", "prev"].includes(NAV.last)) return;
+  v.classList.toggle("boot", !!boot);
   v.classList.remove("enter"); void v.offsetWidth; [...v.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 9)));
-  v.classList.add("enter"); clearTimeout(enterFx.t); enterFx.t = setTimeout(() => v.classList.remove("enter"), 1300);
+  v.classList.add("enter"); clearTimeout(enterFx.t); enterFx.t = setTimeout(() => v.classList.remove("enter", "boot"), 1300);
   if (tabChange) { const b = document.querySelector('.tabbar button[aria-current="page"]'); if (b) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } }
 }
 function countUp(el){
@@ -199,17 +208,19 @@ function jourCardsSheet(){
   openSheet(`<h2>Cartes d'Aujourd'hui</h2><p class="small">La séance du jour, la carte Reprendre et la révision restent toujours affichées.</p>
     <div class="list" style="margin-top:12px">${JOUR_CARDS.map(([k, t, d]) => `<button class="li noic" data-act="jour-card" data-v="${k}" aria-pressed="${!jh(k)}"><span><b>${t}</b><span>${d}</span></span><span class="tgl${jh(k) ? "" : " on"}" aria-hidden="true"></span></button>`).join("")}</div>`);
 }
-/* 2.50 : la séance du jour en vedette — nom en grand, ce qui t'attend, le bouton dedans. */
+/* 2.136 : la séance du jour, posée en grand sur le fond : ce que c'est, son nom, un bouton. Les exercices attendent dans la séance. */
 function heroSess(s, verb){
-  const c = getLog(wday(), s.id) || {sets:{}}, yd = s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null;
-  let body = "";
-  if (s.type === "salle") { const L = exsToday(s, c), sh = L.slice(0, 4);
-    body = `<ul class="hs-ex">${sh.map(ex => { const es = exState(ex, c), nl = noLoad(ex), sug = suggest(ex, c);
-      return `<li class="${es.done ? "ok" : ""}"><span>${esc(ex.n)}</span><b>${es.done ? I.check : `${ex.s} × ${esc(rangeTxt(ex))}${!nl && sug.kg != null ? ` · <strong>${fk(sug.kg)} ${unitShort(ex)}</strong>` : ""}`}</b></li>`; }).join("")}</ul>${L.length > sh.length ? `<p class="hs-more">et ${L.length - sh.length} autre${L.length - sh.length > 1 ? "s" : ""}</p>` : ""}`; }
+  const yd = s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null;
   const kick = s.type === "combat" ? subOf(s) : `${TYPES[s.type].n} · ${subOf(s)}`;
-  return `<div class="hero-s"><button class="hs-head" data-act="open" data-k="${s.id}"><span class="hs-k">${esc(kick)}${sessStarted(s) ? `<span class="hs-st">en cours</span>` : ""}</span><span class="hs-n">${esc(s.name)}</span></button>
-    ${yd ? `<p class="hs-yg"><i lang="ja">櫓</i>${esc(yd.t.split(" : ").slice(1).join(" : ") || yd.t)}</p>` : ""}${body}
-    <button class="btn block hs-go" data-act="open" data-k="${s.id}">${I.play}${verb}</button></div>`;
+  return `<div class="hero-s"><button class="hs-head" data-act="open" data-k="${s.id}"><span class="hs-k">${esc(kick)}${sessStarted(s) ? " · en cours" : ""}</span><span class="hs-n" style="${bigT(s.name, 58)}">${esc(s.name)}</span></button>
+    ${yd ? `<p class="hs-yg"><i lang="ja">櫓</i>${esc(yd.t.split(" : ").slice(1).join(" : ") || yd.t)}</p>` : ""}
+    <button class="btn block cta hs-go" data-act="open" data-k="${s.id}">${I.play}${verb}</button></div>`;
+}
+/* 2.136 : la semaine en sept ronds : coché quand une séance a été faite, cerclé aujourd'hui. Un jour passé se touche pour le compléter. */
+function weekDots(){
+  const t = today(), m = mondayOf(t), did = new Set(allLogs().filter(l => l.date >= m && S(l.kind) && S(l.kind).type !== "mobilite" && (l.done || l.rpe || l.minutes || l.watch || Object.values(l.sets || {}).some(A => (A || []).some(x => x?.done)))).map(l => l.date));
+  return `<div class="jw" role="group" aria-label="Ta semaine">${Array.from({length:7}, (_, i) => { const d = addDays(m, i), dw = pd(d).getDay(), rest = !daySess(dw).some(s => s.type !== "mobilite"), ok = did.has(d);
+    return `<button class="${[ok ? "f" : "", d === t ? "n" : "", rest && !ok ? "z" : ""].filter(Boolean).join(" ")}" data-act="day-set" data-v="${d === t ? "" : d}"${d > t ? " disabled" : ""} aria-label="${esc(DAYN[dw])}${d === t ? ", aujourd'hui" : ""} : ${ok ? "fait" : rest ? "repos" : d > t ? "prévu" : "rien de noté"}"><b>${DAYN[dw].slice(0, 1)}</b><i>${ok ? I.check : ""}</i></button>`; }).join("")}</div>`;
 }
 /* Les autres activités du jour : un trait de leur couleur au lieu de l'icône */
 /* 2.130 : une séance faite dit ce qui a été noté (comme une activité terminée dans Forme ou Strava), plus le programme prévu */
@@ -221,15 +232,6 @@ function jrRow(s){
   const done = sessDone(s), started = !done && sessStarted(s), yd = !done ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : null) : null;
   return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}" style="--k:${colOf(s)}"><i class="jb" aria-hidden="true"></i><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : subOf(s))}${yd ? ` · <span class="yg-sub">櫓 ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
 }
-/* 2.50 : en tête d'Aujourd'hui, la tour Yagura de nuit, recadrée sur ses toits. */
-function jrArt(){
-  const cv = document.querySelector("canvas.jr-art"); if (!cv || typeof ygShot !== "function" || typeof TOUR === "undefined") return;
-  const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H || cv.dataset.p === W + "x" + H) return;
-  const d = Math.min(3, devicePixelRatio || 1), sh = ygShot(), {k, wy} = sh.geo, sw = 390, sH = sw * H / W, safe = Math.max(0, H - 214);
-  const y0 = clamp(wy - 405 * k - (safe + 18) * sw / W, 0, 844 - sH);
-  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
-  cv.getContext("2d").drawImage(sh.cv, 0, y0 * sh.cv.width / sw, sh.cv.width, sH * sh.cv.width / sw, 0, 0, cv.width, cv.height); cv.dataset.p = W + "x" + H;
-}
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
   if (state.sub === "bilan") return renderBilan();
@@ -237,27 +239,25 @@ function renderJour(){
   setAccent("var(--nuit2)");
   const main = list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? "Noter" : "Lancer";
-  view().innerHTML = `
-  <header class="top jr-hero"><canvas class="jr-art" aria-hidden="true"></canvas><div class="jr-in"><button class="eyebrow daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}${I.chev}</button><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1><div class="jr-wk" title="Semaine ${Math.max(1, w)} du bloc de 12"><b>Semaine ${Math.max(1, w)}</b>sur 12<i aria-hidden="true" style="--p:${(clamp(Math.max(1, w) / 12, 0, 1) * 100).toFixed(1)}%"></i></div></div>
-    </header>
-  ${state.dayPick || past ? dayStrip() : ""}${pastBanner()}
+  const rest_ = list.filter(s => s !== main), next = rest_.filter(s => !sessDone(s)), did = rest_.filter(s => sessDone(s)), big = (k, t) => `<div class="hero-s"><span class="hs-k">${k}</span><span class="hs-n" style="${bigT(t, 58)}">${t}</span></div>`;
+  view().innerHTML = `<header class="top"><div><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div></header>
+  ${state.dayPick || past ? dayStrip() : weekDots()}<button class="daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))} · semaine ${Math.max(1, w)} sur 12${I.chev}</button>${pastBanner()}
   ${past ? "" : installCard() + (typeof drJourCard === "function" ? drJourCard() : "") + (jh("checkin") ? "" : checkinCard()) + painsCard()}
-  <section class="sec jr-prog"><div class="h2row"><h2>Au programme</h2>${list.length > 1 ? `<button class="tbtn" data-act="day-ord">${state.reorder ? "Terminé" : "Changer l'ordre"}</button>` : ""}</div>
-    ${!list.length ? `<div class="card"><b>Repos</b><p class="small">Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}.</p></div>`
-      : state.reorder ? orderList(dow) + `<p class="small" style="margin-top:8px">L'ordre vaut pour tous les ${DAYN[dow].toLowerCase()}s. Il se règle aussi dans Séances → Ma semaine.</p>`
-      : (main ? heroSess(main, verb(main)) : `<p class="small jr-done">${I.check}Tout est fait pour ${past ? "ce jour-là" : "aujourd'hui"}.</p>`) + (list.filter(s => s !== main).length ? `<div class="list">${list.filter(s => s !== main).map(s => jrRow(s)).join("")}</div>` : "")}
+  <section class="sec jr-prog"><h2 class="${state.reorder ? "" : "vh"}">Au programme</h2>
+    ${state.reorder ? orderList(dow) + `<p class="small" style="margin-top:8px">L'ordre vaut pour tous les ${DAYN[dow].toLowerCase()}s. Il se règle aussi dans Séances → Ma semaine.</p><button class="btn block sec" data-act="day-ord">Terminé</button>`
+      : !list.length ? big(`Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}`, "Repos") : main ? heroSess(main, verb(main)) : big(past ? "Ce jour-là" : "Aujourd'hui", "Tout est fait")}
   </section>
+  ${state.reorder || !rest_.length ? "" : `<section class="sec jr-next"><div class="h2row"><h2>${next.length ? "Ensuite" : "Fait"}</h2>${next.length && !past ? `<button class="tbtn" data-act="day-ord">Changer l'ordre</button>` : ""}</div><div class="list">${next.concat(did).map(s => jrRow(s)).join("")}</div></section>`}
   ${past || jh("yagura") ? "" : ygCard()}
   ${jh("kcal") ? "" : `<button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>`}
   ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : blockNote() + backupCard())}
-  ${!past && !jh("revision") && typeof revCard === "function" && revCard(true) ? `<section class="sec">${revCard(true)}</section>` : ""}
-  ${!past && typeof allFiches === "function" ? (() => { const A = allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1)[0]; return A ? `<section class="sec"><button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${typeof vThumb === "function" && vThumb(A.v) ? `<img src="${vThumb(A.v)}" alt="" onerror="this.remove()">` : I.play}</span><span><span class="eyebrow">Reprendre</span><b>${esc(A.c.n)}</b><small>${esc(A.v.n)} · fiche ${A.i + 1} sur ${A.v.ch.length}</small></span>${I.chev}</button></section>` : ""; })() : ""}
+  ${(r => r ? `<section class="sec">${r}</section>` : "")(!past && !jh("revision") ? revCard() : "")}
+  ${!past && typeof allFiches === "function" ? (() => { const A = allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : vk(a.k).seen > vk(b.k).seen ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0]; return A ? `<section class="sec"><h2>Reprendre</h2><button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${cvImg(A.v)}</span><span><b>${esc(A.c.n)}</b><small>${vAuthor(A.v) ? esc(vAuthor(A.v)) : esc(A.v.n)} · fiche ${A.i + 1} sur ${A.v.ch.length}</small></span></button></section>` : ""; })() : ""}
   ${!past && typeof jRevCard === "function" ? jRevCard("jour") : ""}
   ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
   ${past ? "" : `<p class="small" style="text-align:center;margin-top:18px"><button class="pbtn" data-act="jour-cards">Choisir les cartes de cette page</button></p>`}`;
-  setTimeout(jrArt, 0);
 }
 
 /* ============================== SÉANCES ============================== */
@@ -427,13 +427,18 @@ function renderSalle(x){
   ${!finished && !quickOn(c) ? `<div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>` : ""}
   <p class="small" style="margin-top:20px;text-align:center">Séance du ${esc(fmtDate(c.date, {weekday:"long", day:"numeric", month:"long"}))} · <button class="linkbtn" data-act="clear-sess">Effacer</button></p>`;
 }
-function finishCard(c, x){
+/* Ce qu'une séance de salle a donné : durée, tonnage, records (la carte et l'écran de fin) */
+function finData(c, x){
   const times = [], recs = [], ton = log => exsToday(x, log).reduce((a, ex) => a + (ex.t === "carry" || noLoad(ex) ? 0 : doneSets(log, ex).reduce((t, s) => t + (num(s.kg) || 0) * (num(s.r) || 0), 0)), 0);
   exsToday(x, c).forEach(ex => { doneSets(c, ex).forEach(s => { if (s.t) times.push(s.t); }); const b = bestOf(c, ex); const prev = Math.max(0, ...exLogs(ex).filter(d => d.date < c.date).map(d => bestOf(d, ex))); if (b && prev && b > prev * 1.005) recs.push({n:ex.n, d:Math.round((b / prev - 1) * 100)}); });
   const vol = ton(c), last = allLogs().filter(l => l.kind === x.id && l.date < c.date && l.sets).sort((a, b) => a.date < b.date ? 1 : -1)[0], pv = last ? ton(last) : 0;
   const dv = pv ? Math.round((vol / pv - 1) * 100) : null;
   const dur = times.length > 1 ? Math.round((Math.max(...times) - Math.min(...times)) / 6e4) + 3 : null;
-  const mob = sessions("mobilite")[0];
+  return {recs, vol, dv, dur};
+}
+const finSalle = (c, x) => { const F = finData(c, x), t = Math.round(F.vol / 100) / 10; return [[F.dur, "min"], t >= .1 ? [t, t >= 2 ? "tonnes" : "tonne"] : [null], F.recs.length ? [F.recs.length, F.recs.length > 1 ? "records" : "record"] : [null]]; };
+function finishCard(c, x){
+  const {recs, vol, dv, dur} = finData(c, x), mob = sessions("mobilite")[0];
   const say = recs.length ? `Record sur ${recs.slice(0, 2).map(r => r.n).join(" et ")}${recs.length > 2 ? ` et ${recs.length - 2} autre${recs.length > 3 ? "s" : ""}` : ""}. La prochaine séance part de là.` : dv != null && dv >= 0 ? "Pas de record, mais autant de travail ou plus que la dernière fois : c'est ce qui fait progresser." : "Pas de record aujourd'hui. Une séance seule ne dit rien : c'est la tendance sur plusieurs semaines qui compte.";
   return `<div class="finish"><h2 class="h2" style="margin:0">Séance terminée</h2>
     <div class="tiles"><div class="tile"><span>Durée</span><b>${dur ?? "–"}<small> min</small></b></div><div class="tile"><span>Tonnage</span><b>${(vol/1000).toLocaleString("fr-FR", {maximumFractionDigits:1})}<small> t</small></b>${dv != null ? `<small class="dlt ${dv >= 0 ? "up" : "dn"}">${dv >= 0 ? "+" : "−"}${Math.abs(dv)} % vs dernière</small>` : ""}</div><div class="tile"><span>Records</span><b>${recs.length}</b></div></div>

@@ -57,15 +57,16 @@ function storeWatch(target, w){
 }
 
 /* ============================== FEUILLES ET MESSAGES ============================== */
-function openSheet(html, closable = true){ closeSheet(); const s = document.createElement("div"); s.className = "scrim"; s.id = "scrim"; s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}${closable ? `<button class="btn block sec" style="margin-top:12px" data-act="close-sheet">Fermer</button>` : ""}</div>`; document.body.appendChild(s); frTypo(s); }
-function closeSheet(){ $("#scrim")?.remove(); state.pick = null; }
+function openSheet(html, closable = true){ const was = $("#scrim"); document.querySelectorAll(".scrim-out").forEach(x => x.remove()); closeSheet(true); const s = document.createElement("div"); s.className = "scrim" + (was ? " swap" : ""); s.id = "scrim"; s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}${closable ? `<button class="btn block sec" style="margin-top:12px" data-act="close-sheet">Fermer</button>` : ""}</div>`; document.body.appendChild(s); frTypo(s); }
+/* 2.136 : elle redescend par où elle est montée ; remplacée par une autre, elle part tout de suite */
+function closeSheet(now){ const s = $("#scrim"); state.pick = null; if (!s) return; if (now === true || calm()) s.remove(); else mvSheetOut(s, now === "drag"); }
 let toastT = null;
 function toast(msg, action, fn, ms){
   $("#toast")?.remove(); clearTimeout(toastT);
   const t = document.createElement("div"); t.className = "toast"; t.id = "toast"; t.setAttribute("role", "status");
   t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action)}</button>` : ""}`;
   if (action) t.querySelector("button").onclick = () => { fn(); t.remove(); };
-  document.body.appendChild(t); toastT = setTimeout(() => t.remove(), ms || (action ? 5000 : 2600));
+  document.body.appendChild(t); toastT = setTimeout(() => mvToastOut(t), ms || (action ? 5000 : 2600));
 }
 function openCoach(q = "", extra = ""){
   sheetState.coachExtra = extra;
@@ -221,16 +222,17 @@ function startRest(sec, label, next = false){
 }
 function tickTimer(){
   const el = $("#timer"); if (!el || el.hidden) return;
-  const left = (timer.end - Date.now()) / 1000, R = 21, C = 2 * Math.PI * R, pct = clamp(left / timer.total, 0, 1);
+  const left = (timer.end - Date.now()) / 1000, R = 21, C = 2 * Math.PI * R, pct = clamp(left / timer.total, 0, 1), say = timer.say && Date.now() < timer.say.until ? timer.say : (timer.say = null);
+  el.classList.toggle("say", !!say);
   el.querySelector(".tn").textContent = (left < 0 ? "+" : "") + mmss(Math.abs(left));
-  el.querySelector(".tl").innerHTML = `<b>${left > 0 ? (timer.next ? "Exercice suivant" : "Repos") : "C'est reparti"}</b><span>${esc(timer.label)}</span>`;
+  el.querySelector(".tl").innerHTML = say ? `<b>${esc(say.t)}</b><span>${esc(say.s)}</span>` : `<b>${left > 0 ? (timer.next ? "Exercice suivant" : "Repos") : "C'est reparti"}</b><span>${esc(timer.label)}</span>`;
   el.querySelector(".arc").setAttribute("stroke-dasharray", `${(C * pct).toFixed(1)} ${C.toFixed(1)}`);
   if (NATIVE && !document.hidden && left > 0 && left <= 1.5 && !timer.nOff) { timer.nOff = true; nCancel(); }
   if (left <= 0 && !timer.done) { timer.done = true; el.classList.add("done"); if (!lbOn() && !(NATIVE && left < -1.5)) beep(3); }
 }
 /* Loin de la séance (Profil, École…), la minuterie se fait petite pastille à droite : elle ne cache plus les listes. La toucher ramène à la séance. */
 function timerMini(){ const el = $("#timer"); if (el) el.classList.toggle("mini", !!timer.from && !(state.tab === timer.from.tab && state.sub === timer.from.sub)); }
-function stopRest(){ clearInterval(timer.iv); $("#timer").hidden = true; lbStop(); wakeSync(); }
+function stopRest(){ clearInterval(timer.iv); timer.say = null; $("#timer").hidden = true; lbStop(); wakeSync(); }
 
 /* ============================== SÉANCES GUIDÉES (cardio, mobilité) ============================== */
 let run = null;
@@ -247,7 +249,7 @@ function startRunner(id){
 }
 function drawRunner(full){
   if (!run) return;
-  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = phEnd(run.p[run.k]); run.t0 = Date.now(); SFX.soft(); full = true; } else { SFX.finish(); const id = run.id; stopRunner(); const d = getLog(wday(), id) || {kind:id, date:wday()}; d.done = true; putLog(d); render(); toast("Séance terminée. Bien joué."); return; } }
+  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = phEnd(run.p[run.k]); run.t0 = Date.now(); SFX.soft(); full = true; } else { SFX.finish(); const id = run.id, run0 = run; stopRunner(); const d = getLog(wday(), id) || {kind:id, date:wday()}; d.done = true; putLog(d); render(); const x = S(id), s = run0.p.reduce((a, q) => a + (q.s || 0), 0); if (wday() !== today() || !finShow(x, [[Math.max(1, Math.round(s / 60)), "min"], [run0.p.length, "étapes"]])) toast("Séance terminée. Bien joué."); return; } }
   const ph = run.p[run.k], l = Math.ceil(remain() / 1000), el = $("#runner"), R = 46, C = 2 * Math.PI * R;
   if (full) {
     el.style.setProperty("--k", ph.k);
@@ -321,12 +323,17 @@ function logSet(i, v){
     else { const first = g.find(k => !exState(L[k], c).done), after = L.findIndex(e => !exState(e, c).done); state.open = first != null ? first : after < 0 ? null : after; rest = Math.max(...g.map(k => L[k].rest)); label = state.open != null ? L[state.open].n : ""; next = first == null; }
   } else if (es.done) { const nx = L.findIndex(e => !exState(e, c).done); state.open = nx < 0 ? null : nx; label = L[state.open]?.n || ""; next = true; }
   render();
+  const undo = () => { const c2 = cur(); c2.sets[ex.k] = JSON.parse(before); putLog(c2); if (!exState(ex, c2).done) state.open = +i; stopRest(); render(); };
   const art = document.getElementById("ex" + i); if (art) { const ds = art.querySelectorAll(".ds"); popFx(ds[ds.length - 1]); const pf = art.querySelectorAll(".pips i.f"); popFx(pf[pf.length - 1]); if (es.done) popFx(art.querySelector(".badge")); }
-  if (allDone) { setTimeout(() => { const f = document.querySelector(".finish"); if (f) { f.scrollIntoView({behavior:"smooth", block:"center"}); popFx(f); burst(f); } }, 80); }
+  /* 2.136 : la dernière série ouvre l'écran de fin (la tour, une fenêtre de plus) ; le détail attend dessous */
+  const fin = allDone && wday() === today() && finShow(x, finSalle(c, x), undo);
+  if (allDone) setTimeout(() => { const f = document.querySelector(".finish"); if (f) { f.scrollIntoView({behavior:fin ? "auto" : "smooth", block:"center"}); if (!fin) { popFx(f); burst(f); } } }, fin ? 300 : 80);
   if (allDone) SFX.finish(); else if (es.done) SFX.done(); else SFX.set(idx);
   if (!allDone) startRest(rest, label, next); else stopRest();
   if (state.open != null && state.open !== +i) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60);
-  toast(`Série ${idx + 1} : ${kg != null ? fk(kg) + " × " : ""}${r}${noLoad(ex) ? " " + repsLabel(ex) : ""}, réserve ${v >= 4 && ex.t !== "carry" ? "4+" : v}.`, "Annuler", () => { const c2 = cur(); c2.sets[ex.k] = JSON.parse(before); putLog(c2); if (!exState(ex, c2).done) state.open = +i; stopRest(); render(); });
+  /* 2.136 : le message et « Annuler » s'affichent dans le chrono, cinq secondes : plus rien ne couvre la série suivante */
+  const did = `${kg != null ? fk(kg) + " × " : ""}${r}${noLoad(ex) ? " " + repsLabel(ex) : ""}, réserve ${v >= 4 && ex.t !== "carry" ? "4+" : v}`;
+  if (!allDone) { timer.say = {t:`Série ${idx + 1} notée`, s:did, fn:undo, until:Date.now() + 5000}; tickTimer(); } else if (!fin) toast(`Série ${idx + 1} : ${did}.`, "Annuler", undo);
 }
 
 /* ============================== SAUVEGARDE ============================== */
@@ -557,18 +564,20 @@ function shMove(e){ const sh = SHD.el; if (!sh) return; const dy = e.touches[0].
   SHD.dy = Math.max(0, dy); sh.style.transform = `translateY(${SHD.dy}px)`; }
 function shEnd(){ const sh = SHD.el; SHD.el = null; if (!sh || !SHD.on) return; const v = SHD.dy / Math.max(1, Date.now() - SHD.t);
   sh.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
-  if (SHD.dy > 110 || (v > .5 && SHD.dy > 30)) { sh.style.transform = "translateY(110%)"; setTimeout(closeSheet, 190); } else sh.style.transform = ""; }
+  if (SHD.dy > 110 || (v > .5 && SHD.dy > 30)) { sh.style.transform = "translateY(110%)"; closeSheet("drag"); } else sh.style.transform = ""; }
 const EDG = {b:null, x:0, y:0, dx:0, on:false};
 function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast")) return;
   if (document.body.classList.contains("studying") && innerWidth > innerHeight) return;
   const b = view()?.querySelector(".back"); if (!b) return; Object.assign(EDG, {b, x:t.clientX, y:t.clientY, dx:0, on:false, t:Date.now()}); }
 function edgeMove(e){ if (!EDG.b) return; const t = e.touches[0], dx = t.clientX - EDG.x, dy = t.clientY - EDG.y;
   if (!EDG.on) { if (dx > 8 && dx > Math.abs(dy) * 1.2) { EDG.on = true; prsOff(); swp.el = null; view().style.transition = "none"; } else if (Math.abs(dy) > 10 || dx < -10) { EDG.b = null; return; } else return; }
-  EDG.dx = Math.max(0, dx); view().style.transform = `translateX(${Math.round(EDG.dx)}px)`; }
+  EDG.dx = Math.max(0, dx); view().style.transform = `translateX(${Math.round(EDG.dx)}px)`; mvEdge(EDG.b, Math.round(EDG.dx)); }
 function edgeEnd(){ const b = EDG.b, v = view(); EDG.b = null; if (!b || !EDG.on || !v) return;
   v.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1)";
-  if (EDG.dx > 70 || EDG.dx > 50 && EDG.dx / Math.max(1, Date.now() - EDG.t) > .5) { v.style.transform = "translateX(100%)"; setTimeout(() => { v.style.transition = v.style.transform = ""; swp.block = 0; b.click(); }, 180); }
-  else { v.style.transform = ""; setTimeout(() => { v.style.transition = ""; }, 220); } }
+  if (EDG.dx > 70 || EDG.dx > 50 && EDG.dx / Math.max(1, Date.now() - EDG.t) > .5) { v.style.transform = "translateX(100%)"; mvEdge(b, innerWidth, true);
+    /* la page d'avant est déjà là : l'écran suivant s'affiche sans rejouer le retour */
+    setTimeout(() => { v.style.transition = v.style.transform = ""; swp.block = 0; MV.still = true; try { b.click(); } finally { MV.still = false; mvEdgeOff(); } }, 200); }
+  else { v.style.transform = ""; mvEdge(b, 0, true); setTimeout(() => { v.style.transition = ""; mvEdgeOff(); }, 220); } }
 
 /* ============================== ACTIONS ============================== */
 function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; state.quick = undefined; state.qd = null; } state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); toTop(); enterFx(false); if (x.type === "salle") keepAwake(); }
@@ -843,6 +852,9 @@ function onClick(e){
     case "rest-back": if ($("#timer").classList.contains("mini") && timer.from) go(timer.from.tab, timer.from.sub); break;
     case "rest-add": timer.end = Math.max(timer.end, Date.now()) + 30000; timer.total += 30; timer.done = false; $("#timer").classList.remove("done"); tickTimer(); lbStart((timer.end - Date.now()) / 1000); break;
     case "rest-stop": stopRest(); break;
+    case "rest-undo": { const f = timer.say?.fn; timer.say = null; if (f) f(); break; }
+    case "fin-ok": finHide(); break;
+    case "fin-undo": { const f = finShow.undo; finHide(); if (f) f(); break; }
     /* montre */
     case "watch": importWatch(b.dataset.target); break;
     case "watch-go": { const w = parseShortcut($("#wpaste")?.value); if (!w) { $("#wmsg").textContent = "Je ne reconnais pas ces données. Relance le raccourci juste après ta séance, puis colle à nouveau."; break; } storeWatch(b.dataset.target, w); break; }
@@ -1008,9 +1020,9 @@ function peek(on){
   if (on) { document.body.insertAdjacentHTML("beforeend", `<button id="peekout" aria-label="Revenir à l'app"><span>Touche pour revenir</span></button>`); $("#peekout").addEventListener("click", e => { e.stopPropagation(); peek(false); }, {once:true}); }
 }
 function shell(){
-  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><div id="scroller"><main id="view" class="screen"></main></div>
+  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><div id="cvbg" aria-hidden="true"></div><div id="scroller"><main id="view" class="screen"></main></div><i class="tb-fade" aria-hidden="true"></i>
   <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}<a class="tb-prof" data-act="go" data-tab="profil" role="button" tabindex="0" aria-label="Profil">${I.user}<span>Profil</span></a></nav>
-  <div class="timer" id="timer" hidden role="timer"><div class="tr" data-act="rest-back"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num" data-act="rest-back">0:00</span><span class="tl"></span><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
+  <div class="timer" id="timer" hidden role="timer"><div class="tr" data-act="rest-back"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num" data-act="rest-back">0:00</span><span class="tl"></span><button class="tundo" data-act="rest-undo">Annuler</button><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);
   document.addEventListener("change", onChange);
   document.addEventListener("input", onInput);
@@ -1098,7 +1110,7 @@ else {
   let openedLink = false;
   if (planLink) { history.replaceState(null, "", location.pathname); openedLink = crfOpen(planLink.id, {step: planLink.step}); if (!openedLink) toast("Ce lien pointe vers un cours que tu n'as pas."); }
   if (!openedLink) render();
-  setTimeout(() => enterFx(false), $("#intro") ? 1150 : 0);
+  setTimeout(() => enterFx(false, true), $("#intro") ? 1150 : 0);
   if (incoming) importShareSheet(incoming);
 }
 registerSW();

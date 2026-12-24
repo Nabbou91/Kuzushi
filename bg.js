@@ -295,7 +295,7 @@ function bgVid(sc, im){
   v.src = sc.vid; im.after(v); BGX.vid = v; bgVidPlay();
   if (!bgVid.on) { bgVid.on = 1; document.addEventListener("visibilitychange", bgVidPlay); }
 }
-function bgVidPlay(){ const v = BGX.vid; if (!v) return; if (document.hidden || (typeof fkLit === "function" && fkLit())) v.pause(); /* 2.133 : rien ne bouge derrière ce qu'on lit, et la batterie va à la vidéo du cours */ else v.play()?.catch(() => {}); }
+function bgVidPlay(){ const v = BGX.vid; if (!v) return; if (document.hidden || document.body.classList.contains("cv-on") || (typeof fkLit === "function" && fkLit())) v.pause(); /* 2.133 : rien ne bouge derrière ce qu'on lit, et la batterie va à la vidéo du cours */ else v.play()?.catch(() => {}); }
 function bgResize(){ if (!BGX.s && !BGX.el) return; const W = innerWidth, H = document.querySelector("#aura")?.clientHeight || innerHeight;
   /* Safari change la hauteur de la fenêtre quand sa barre d'adresse se replie : on ne reconstruit le fond que pour un vrai changement. */
   if (bgResize.w != null && W === bgResize.w && Math.abs(H - bgResize.h) < 120) { bgResize.h = H; return; }

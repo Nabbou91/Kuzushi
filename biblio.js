@@ -56,7 +56,7 @@ async function bibLoad(force){
   if (bibState.loading || (bibState.list && !force)) return; bibState.loading = true; bibState.err = null;
   try { const key = await bibKeyGet(), u8 = await bibGet("index.bin"); bibState.list = u8 ? (await bibJson(key, u8)).c || [] : []; }
   catch (e) { bibState.err = e.message || "Bibliothèque illisible."; }
-  bibState.loading = false; if (state.tab === "ecole" && state.sub === "biblio") render();
+  bibState.loading = false; if (state.tab === "ecole" && state.sub === "biblio") render(); else cvAmisFill();
 }
 
 /* ---------- Écriture (clé GitHub) : un seul commit par partage, via l'API git ---------- */
@@ -179,7 +179,7 @@ async function bibShare(id, quiet){
     const cu8 = await bibSeal(key, course);
     await bibCommit(async () => {
       const A = await bibIndexNow(key), old = A.find(x => x.id === bid), L = A.filter(x => x.id !== bid);
-      L.unshift({id:bid, n:v.n, a:v.a, dur:v.dur, nf:v.ch.length, ni:imgs.length, d:String(v.d || "").slice(0, 200), disc:v.disc || "", by:P().name, at:today(), ver, ...(old ? {maj:1} : {}), ...(v.yt || v.src === "bilibili" ? {vid:v.yt ? "YouTube" : "Bilibili"} : {})});
+      L.unshift({id:bid, n:v.n, a:v.a, dur:v.dur, nf:v.ch.length, ni:imgs.length, d:String(v.d || "").slice(0, 200), disc:v.disc || "", by:P().name, at:today(), ver, ...(old ? {maj:1} : {}), ...(v.yt || v.src === "bilibili" ? {vid:v.yt ? "YouTube" : "Bilibili"} : {}), ...(v.yt ? {yt:v.yt} : {})});
       /* une mise à jour : les images d'avant qui n'ont plus de fiche sont retirées */
       const stale = old ? (await bibFiles(bid)).filter(p => /\/\d+\.bin$/.test(p) && !pics.some(f => f.path === p)).map(path => ({path, u8:null})) : [];
       return [...pics, {path:`c/${bid}.bin`, u8:cu8}, {path:"index.bin", u8:await bibSeal(key, {v:1, c:L})}, ...stale];
@@ -277,7 +277,7 @@ function renderBiblio(){
   view().innerHTML = head + `
     ${can && bibState.werr ? `<div class="alert">${esc(bibState.werr)} <button class="linkbtn" data-act="bib-recheck">Réessayer</button></div>` : ""}
     ${bibState.err ? `<div class="alert">${esc(bibState.err)} <button class="linkbtn" data-act="bib-reload">Réessayer</button></div>` : ""}
-    ${(bibState.list || []).length > 5 ? `<div class="field"><input class="input" id="bib-q" type="search" placeholder="Chercher un cours, un instructeur…" value="${esc(bibState.q || "")}"></div>` : ""}
+    ${(bibState.list || []).length > 5 ? `<div class="field bib-q"><input class="input" id="bib-q" type="search" placeholder="Chercher un cours, un instructeur…" value="${esc(bibState.q || "")}"></div>` : ""}
     ${!bibState.list && !bibState.err ? `<p class="small">Chargement…</p>` : bibState.list && !bibState.list.length ? `<div class="note">La bibliothèque est vide pour l'instant.</div>` : ""}
     <div class="bib-l">${L.map(row).join("")}</div>
     ${B && !B.id ? `<p class="small" id="bib-prog" role="status">${esc(B.what)}…</p>` : ""}
@@ -297,7 +297,9 @@ function bibRow(v){ const on = !bibNo(v.id), s = (P().bibOut || {})[v.id], fail 
 function bibAct(a, k){
   if (a === "bib-join") bibJoin($("#bib-join")?.value);
   else if (a === "bib-create") bibCreate($("#bib-repo")?.value);
-  else if (a === "bib-take") bibTake(k);
+  else if (a === "bib-take") { closeSheet(); bibTake(k); }
+  /* 2.136 : un cours d'ami touché au Dojo : ce qu'il contient, et un bouton pour le prendre */
+  else if (a === "bib-see") { const e = (bibState.list || []).find(x => x.id === k); if (e) openSheet(`<div class="cv-i cv-see">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]})}</div><h2>${esc(e.n)}</h2><p class="small">${esc([vAuthor(e), e.dur ? Math.round(e.dur / 60) + " min" : "", `${e.nf} fiches`, e.by ? "partagé par " + e.by : ""].filter(Boolean).join(" · "))}</p>${e.d ? `<p>${esc(e.d)}</p>` : ""}<button class="btn block" style="margin-top:14px" data-act="bib-take" data-k="${esc(e.id)}">Prendre ce cours</button>`); }
   else if (a === "bib-share") bibShare(k);
   else if (a === "bib-unshare") bibUnshare(k);
   else if (a === "bib-invite") bibInvite();

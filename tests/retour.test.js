@@ -50,13 +50,11 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   await p.evaluate(() => go('ecole', 'fiche:c-mine:5')); await p.waitForTimeout(400);
   await p.click('details.fk-plus > summary'); await p.click('[data-act="fk-rm-ask"]'); await p.click('[data-act="fk-rm"]'); await p.waitForTimeout(400);
   if (await p.evaluate(() => vidOf('c-mine').ch.length) !== 5 || await p.evaluate(() => state.sub) !== 'video:c-mine') fail('fiche supprimée depuis sa page');
-  // 5. un cours glissé vers la gauche dans l'École
-  await p.evaluate(() => go('ecole', null)); await p.waitForTimeout(300);
-  const yc = await p.evaluate(() => { const e = document.querySelector('[data-sub="video:c-mine"]'); e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
-  await touch([[330, yc], [310, yc], [270, yc], [220, yc], [200, yc]]); await p.waitForTimeout(400);
-  try { await p.screenshot({path:OUT + '3-glisser-cours.png'}); } catch {}
-  await p.evaluate(() => document.querySelector('[data-sub="video:c-mine"]').closest('.sw').querySelector('.sw-del').click()); await p.waitForTimeout(400);
-  if (await p.evaluate(() => !!vidOf('c-mine'))) fail('cours supprimé en glissant');
+  // 5. supprimer un cours : dans « Plus », en bas de sa page (2.136 : le Dojo montre des affiches, on ne les glisse plus)
+  await p.evaluate(() => go('ecole', 'video:c-mine')); await p.waitForTimeout(400);
+  await p.click('details.vc-plus > summary'); await p.evaluate(() => document.querySelector('.vc-plus [data-act="c-del-ask"]').scrollIntoView({block:'center'})); await p.click('.vc-plus [data-act="c-del-ask"]'); await p.waitForTimeout(500); await p.click('#scrim [data-act="c-rm"]'); await p.waitForTimeout(400);
+  try { await p.screenshot({path:OUT + '3-supprimer-cours.png'}); } catch {}
+  if (await p.evaluate(() => !!vidOf('c-mine'))) fail('cours supprimé depuis sa page');
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');
   console.log(errs.length ? errs.join('\n') : 'retour OK'); await b.close(); if (errs.length) process.exit(1);
 })();

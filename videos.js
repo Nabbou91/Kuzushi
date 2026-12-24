@@ -32,26 +32,69 @@ function relDiag(d){ const T = Object.entries(d.t || {}).sort((a, b) => a[0] - b
   const D = d.dur || [], dl = D.some(Boolean) ? `<li>Durée retenue ${D[0] ? mmss(D[0]) : "–"} · lue par le téléphone ${D[1] ? mmss(D[1]) : "–"} · lue par Google ${D[2] ? mmss(D[2]) : "–"}</li>` : "";
   return `<details class="v-diag"><summary>Détails de l'analyse</summary><ul class="fs-l">${dl}${T.map(([k, x]) => `<li>Écoute ${mmss(k * (x.u != null ? 300 : 600))} : ${x.a} phrases (autre écoute ${x.b}${x.x ? `, troisième ${x.x}` : ""})${x.u != null ? ` · ${x.u} en tout` : ""} · ${x.ok} confirmées, ${x.no} démenties${x.guard ? " · comparaison écartée" : ""} · caractères chinois ${x.cjk.map(pc).join(" / ")}</li>`).join("")}
     ${E.map(([a, fa, fb, ma, mb, msg]) => `<li>Fiches dès ${mmss(a)} : ${fa === "done" ? "faites" : fa || "–"}${ma ? ` (essai ${ma + 1})` : ""}, seconde extraction ${fb === "done" ? "faite" : fb || "–"}${mb ? ` (essai ${mb + 1})` : ""}${msg && (fa !== "done" || fb !== "done") ? ` · ${esc(msg)}` : ""}</li>`).join("")}</ul></details>`; }
+/* 2.136 : l'image d'un cours (affiche, couverture). Dessous, une couverture dessinée : jamais de case vide, même hors ligne */
+const cvSrc = v => v.yt ? `https://i.ytimg.com/vi/${encodeURIComponent(v.yt)}/hqdefault.jpg` : vThumb(v);
+function cvImg(v, big){ const s = cvSrc(v), yt = v.yt && /^https/.test(s);
+  return vCover(v) + (s ? `<img${/hqdefault/.test(s) ? ` class="cv-hq"` : ""} src="${s}" alt=""${yt ? ` crossorigin="anonymous"` : ""} onerror="this.remove()">` : "") + (big && yt ? `<img class="cv-max" src="https://i.ytimg.com/vi/${encodeURIComponent(v.yt)}/maxresdefault.jpg" alt="" crossorigin="anonymous" onload="this.naturalWidth > 200 ? this.classList.add('on') : this.remove()" onerror="this.remove()">` : ""); }
+const cvProg = v => { const ks = v.ch.map((c, i) => fkey(v, i)); return {n:ks.length, seen:ks.filter(k => vkStatus(k) !== "apprendre").length, m:ks.filter(k => vkStatus(k) === "maitrise").length}; };
+/* La fiche à ouvrir : la dernière ouverte (2.126), sinon la première encore à apprendre */
+function cvNext(v){ const K = v.ch.map((c, i) => fkey(v, i)), lastD = K.map(k => vk(k).seen || "").reduce((a, b) => b > a ? b : a, ""), lv = P().vlast?.[v.id];
+  const l = Number.isInteger(lv) && lv < K.length ? lv : lastD ? K.map((k, i) => vk(k).seen === lastD ? i : -1).filter(i => i >= 0).pop() : -1, i = l >= 0 ? l : K.findIndex(k => vkStatus(k) === "apprendre");
+  return i < 0 ? null : {i, w:l >= 0 ? "Reprendre" : cvProg(v).seen ? "Continuer" : "Commencer"}; }
+/* Un grand titre qui tient toujours : plus il est long, plus il est petit, et aucun mot n'est coupé */
+function bigT(t, max){ const n = t.length, w = Math.max(...t.split(/[\s-]+/).map(x => x.length)), f = Math.round(Math.min(max * (n <= 16 ? 1 : n <= 28 ? .88 : n <= 44 ? .74 : .6), 350 / (.5 * w))); return `font-size:min(${f}px,${(f / 3.9).toFixed(1)}vw)`; }
+/* Une rangée d'affiches : elle défile de côté sur le téléphone, elle passe à la ligne sur PC */
+const cvCard = v => { const g = cvProg(v), a = vAuthor(v); return `<button class="cv-c" data-act="go" data-tab="ecole" data-sub="video:${v.id}"><span class="cv-i" data-cov="${esc(v.id)}">${cvImg(v)}${g.seen ? `<span class="cv-p"><i style="--p:${g.seen / g.n}"></i></span>` : ""}</span><b>${esc(v.n)}</b><small>${a ? esc(a) + " · " : ""}${g.n} fiche${g.n > 1 ? "s" : ""}</small></button>`; };
+/* Les cours des amis pas encore pris ; sans rien de nouveau, la ligne Bibliothèque */
+function cvAmis(){
+  const mine = new Set(Object.values(P().bibOut || {}).map(x => x.id)), L = bibOn() ? (bibState.list || []).filter(e => !mine.has(e.id) && !bibMine(e.id) && !vidOf(e.id)) : [];
+  return L.length ? `<div class="h2row"><h2>Chez tes amis</h2><button class="tbtn" data-act="go" data-tab="ecole" data-sub="biblio">Tout voir</button></div>
+    <div class="cv-row" data-car="amis">${L.slice(0, 12).map(e => `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]})}</span><b>${esc(e.n)}</b><small>${e.a ? esc(vAuthor(e) || e.by || "") + " · " : ""}${e.nf} fiche${e.nf > 1 ? "s" : ""}</small></button>`).join("")}</div>`
+    : `<div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="biblio"><span class="ic" style="--k:var(--tapis)">${I.share}</span><span><b>Bibliothèque</b><span>${bibOn() ? "Les cours de tes amis" : "Partage tes cours entre amis"}</span></span><span class="chev">${I.chev}</span></button></div>`;
+}
+/* La liste arrive d'Internet : elle se pose à sa place sans redessiner la page */
+function cvAmisFill(){ const el = document.getElementById("ec-amis"); if (el && state.tab === "ecole" && !state.sub) { el.innerHTML = cvAmis(); frTypo(el); } }
 function renderVideos(){
   if (typeof vSync === "function") vSync();
   setAccent("var(--tapis)");
-  const A = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)}))), last = A.filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : -1)[0];
-  const thumb = v => { const src = vThumb(v); return vCover(v) + I.play + (src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ""); }; /* 2.121 : la couverture reste dessous, jamais de case vide */
-  const prog = v => { const ks = v.ch.map((c, i) => fkey(v, i)), seen = ks.filter(k => vkStatus(k) !== "apprendre").length, m = ks.filter(k => vkStatus(k) === "maitrise").length; return {seen, m, n:ks.length}; };
+  const last = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, i, s:vk(fkey(v, i)).seen || ""}))).filter(z => z.s).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0];
+  /* l'affiche : le cours en cours, sinon la première fiche à apprendre */
+  const pv = last?.v || VIDEOS.find(v => v.ch.length), nx = pv ? (last && P().vlast?.[pv.id] == null ? {i:last.i, w:"Reprendre"} : cvNext(pv)) : null, g = pv && cvProg(pv);
+  const due = revQueue().length, Z = state.qz, going = Z?.rev && Z.day === today() && (Z.scope || "tout") === "tout" && Z.at > 0 && Z.at < (Z.items?.length || 0), dv = dvAny("tout");
+  const three = pv ? [revStudied().length ? `<button class="btn sec" data-act="${going ? "rev-resume" : !due && (P().revDays || {})[today()] ? "rev-again" : "rev-day"}">${going ? "Reprendre" : "Réviser"}${due && !going ? `<em>${Math.min(REV_MAX, due)}</em>` : ""}</button>` : "", `<button class="btn sec" data-act="cards" data-k="tout">En cartes</button>`, dv ? `<button class="btn sec" data-act="dv" data-k="tout" aria-label="Devine la suite, en vidéo">En vidéo</button>` : ""].filter(Boolean) : [];
   view().innerHTML = `<header class="top"><div><h1>Dojo</h1></div><button class="ibtn" data-act="ec-search" aria-label="Rechercher dans tes fiches et tes notes">${I.search}</button></header>
-    <section class="sec ec-bib" style="margin-top:0"><div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="biblio"><span class="ic" style="--k:var(--tapis)">${I.share}</span><span><b>Bibliothèque</b><span>${bibOn() ? "Les cours de tes amis" : "Partage tes cours entre amis"}</span></span><span class="chev">${I.chev}</span></button></div></section>
-    ${typeof drHomeCard === "function" ? drHomeCard() : ""}
-    ${(() => { const rc = typeof revCard === "function" ? revCard() : ""; /* 2.125 : une seule carte pour reprendre ; les cartes de toutes tes fiches en lien dessous */
-      const dv = dvAny("tout"); /* 2.135 : à côté des cartes, la même chose en vidéo */
-      return rc + (typeof cardsStart === "function" && VIDEOS.some(v => v.ch?.length) ? `<div class="cd-entries"><button class="linkbtn cd-entry" data-act="cards" data-k="tout">${I.fiche}Réviser en cartes${dv ? "" : " : toutes tes fiches"}</button>${dv ? `<button class="linkbtn cd-entry" data-act="dv" data-k="tout">${I.play}Devine la suite</button>` : ""}</div>` : ""); })()}
     ${typeof gJob === "function" && gJob() ? `<button class="card ga-mini" data-act="go" data-tab="ecole" data-sub="analyse"><span class="eyebrow">${gJob().published ? "Vérification en cours" : "Analyse en cours"}</span><b>${esc(gJob().draft?.n || "Nouveau cours")}</b><small>${gJob().published ? "Les fiches sont déjà là. Touche pour suivre" : "Touche pour suivre"}${gQueue().length ? ` · ${gQueue().length} autre${gQueue().length > 1 ? "s" : ""} en attente` : ""}</small></button>` : ""}
-    ${last && !(typeof revCard === "function" && revCard()) ? `<button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${last.v.id}:${last.i}"><span class="ec-th">${vThumb(last.v) ? `<img src="${vThumb(last.v)}" alt="" onerror="this.remove()">` : I.play}</span><span><span class="eyebrow">Reprendre</span><b>${esc(last.c.n)}</b><small>${esc(last.v.n)} · fiche ${last.i + 1} sur ${last.v.ch.length}</small></span>${I.chev}</button>` : ""}
-    <section class="sec"><div class="h2row"><h2>Mes cours</h2><button class="btn sm sec" data-act="c-add">${I.add}Ajouter</button></div>
-    <div class="ec-list">${VIDEOS.map(v => { const g = prog(v); return swipe(`<button class="card ec-c swc" data-act="go" data-tab="ecole" data-sub="video:${v.id}"><span class="ec-th">${thumb(v)}</span><span class="ec-b"><b>${esc(v.n)}</b><small>${vAuthor(v) ? esc(vAuthor(v)) + " · " : ""}${Math.round(v.dur / 60)} min · ${g.n} fiches${v.disc ? " · " + esc(v.disc) : ""}${vInfo[v.id] ? " · vidéo sur le téléphone" : v.yt ? " · vidéo en ligne" : ""}</small>
-      <span class="ec-p"><i style="--p:${g.n ? g.seen / g.n : 0}"></i></span><small>${g.seen ? `${g.seen} étudiée${g.seen > 1 ? "s" : ""}${g.m ? ` · ${g.m} maîtrisée${g.m > 1 ? "s" : ""}` : ""}` : "Pas encore commencé"}</small></span></button>`, "course", v.id); }).join("")}</div>${(P().vhide || []).length ? `<p class="small" style="margin-top:8px">${P().vhide.length} cours retiré${P().vhide.length > 1 ? "s" : ""} · <button class="linkbtn" data-act="c-unhide">Rétablir</button></p>` : ""}</section>
-    ${VIDEOS.length ? "" : `<p class="small" style="margin-top:10px">Aucun cours pour l'instant : ouvre la <b>Bibliothèque</b> ci-dessous et prends ceux que tu veux.</p>`}
+    ${nx ? `<button class="cv-post" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}"><span class="cv-pi">${cvImg(pv, true)}</span><span class="cv-px"><small>${nx.w} · fiche ${nx.i + 1} sur ${g.n}</small><b style="${bigT(pv.ch[nx.i].n, 28)}">${esc(pv.ch[nx.i].n)}</b><span class="cv-p"><i style="--p:${g.seen / g.n}"></i></span></span><span class="cv-go" aria-hidden="true">${I.play}</span></button>` : ""}
+    ${three.length ? `<div class="cd-entries" style="--n:${three.length}">${three.join("")}</div>` : ""}
+    ${typeof drHomeCard === "function" ? drHomeCard() : ""}
+    <section class="sec"><div class="h2row"><h2>Mes cours</h2>${VIDEOS.length ? `<button class="tbtn" data-act="c-add">Ajouter</button>` : ""}</div>
+    ${VIDEOS.length ? `${(L => `<div class="cv-row" data-car="cours:${esc(L[0].v.id)}">${L.map(z => cvCard(z.v)).join("")}</div>`)(VIDEOS.map(v => ({v, s:v.ch.reduce((a, c, i) => { const s = vk(fkey(v, i)).seen || ""; return s > a ? s : a; }, "")})).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : 0))}` : `<div class="card"><p class="small" style="margin:0 0 12px">Aucun cours pour l'instant. Ajoute une vidéo, ou prends un cours dans la Bibliothèque.</p><button class="btn block" data-act="c-add">${I.add}Ajouter un cours</button></div>`}
+    ${(P().vhide || []).length ? `<p class="small" style="margin-top:8px">${P().vhide.length} cours retiré${P().vhide.length > 1 ? "s" : ""} · <button class="linkbtn" data-act="c-unhide">Rétablir</button></p>` : ""}</section>
+    <section class="sec" id="ec-amis">${cvAmis()}</section>
     ${typeof vkQuick === "function" ? vkQuick() : ""}`;
   VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); if (!(v.id in vInfo)) vLocalCheck(v.id); });
+  if (bibOn() && !bibState.list && !bibState.err && navigator.onLine !== false) setTimeout(() => bibLoad(), 0);
+}
+/* ---------- La couleur d'un cours ----------
+   La page d'un cours prend la teinte de son image : la couleur vive la plus présente, assombrie (ou éclaircie en clair). Gardée à part, sur ce téléphone. */
+const CVC = "kuzushi.cvc";
+let cvHues = null; try { cvHues = JSON.parse(localStorage.getItem(CVC) || "{}"); } catch {} cvHues ||= {};
+function cvHue(v){ const c = cvHues[v.id]; if (c) return c; let h = 0; for (const ch of v.n || v.id) h = (h * 31 + ch.charCodeAt(0)) % 360; return [h, 45]; }
+function cvPick(im){
+  const c = document.createElement("canvas"); c.width = 32; c.height = 18; const x = c.getContext("2d", {willReadFrequently:true}); x.drawImage(im, 0, 0, 32, 18);
+  const d = x.getImageData(0, 0, 32, 18).data, B = Array.from({length:24}, () => [0, 0, 0, 0]);
+  for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, M = Math.max(r, g, b), m = Math.min(r, g, b), k = M - m; if (k < .08 || M < .12) continue;
+    const h = (M === r ? ((g - b) / k + 6) % 6 : M === g ? (b - r) / k + 2 : (r - g) / k + 4) * 60, s = k / (1 - Math.abs(M + m - 1) || 1), sk = h > 10 && h < 45 && s < .65 ? .3 : 1, w = k * sk, q = B[Math.floor(h / 15) % 24]; /* la peau compte moins : elle est sur toutes les images */
+    q[0] += w; q[1] += Math.cos(h * Math.PI / 180) * w; q[2] += Math.sin(h * Math.PI / 180) * w; q[3] += Math.min(1, s) * w; }
+  const q = B.sort((a, b) => b[0] - a[0])[0]; if (q[0] < 1.2) return [228, 22]; /* une image en noir et blanc : un bleu nuit discret */
+  return [Math.round((Math.atan2(q[2], q[1]) * 180 / Math.PI + 360) % 360), Math.round(clamp(q[3] / q[0] * 100, 30, 64))];
+}
+function cvSync(){
+  const m = state.tab === "ecole" && /^video:([^:]+)/.exec(state.sub || ""), v = m && vidOf(m[1]), el = document.getElementById("cvbg"); document.body.classList.toggle("cv-on", !!v); view()?.classList.toggle("cv-v", !!v); if (!v || !el) return;
+  const put = () => { const [h, s] = cvHue(v); document.body.style.setProperty("--ch", h); document.body.style.setProperty("--cs", s + "%"); }; put();
+  if (cvHues[v.id]) return; const src = cvSrc(v); if (!src) return;
+  const im = new Image(); if (/^https/.test(src)) im.crossOrigin = "anonymous";
+  im.onload = () => { try { cvHues[v.id] = cvPick(im); localStorage.setItem(CVC, JSON.stringify(cvHues)); if (state.sub === "video:" + v.id) put(); } catch {} }; im.src = src;
 }
 /* Recherche : tout le texte des fiches (nom, position, étapes, détails, erreurs, réactions, pourquoi, à tester), ta note sur chaque fiche, et « Mes techniques » */
 function ecSearch(q, cid){
@@ -73,35 +116,37 @@ function ecSearchSheet(){
   const draw = () => { state.ecQ = inp.value; const R = ecSearch(inp.value, state.ecCourse); box.innerHTML = inp.value.trim().length < 2 ? `<p class="small">Cherche dans tout le texte des fiches : noms, positions, étapes, erreurs, réactions, tes notes et tes techniques.</p>` : R.length ? R.map(r => r.tech ? `<button class="li noic" data-act="tech-edit" data-k="${r.tech}"><span><b>${esc(r.t)}</b><span>${esc(r.s)}</span></span><span class="chev">${I.chev}</span></button>` : `<button class="li noic" data-act="go" data-tab="ecole" data-sub="${r.sub}"><span><b>${esc(r.t)}</b><span>${esc(r.s.length > 110 ? r.s.slice(0, 108) + "…" : r.s)}</span></span><span class="chev">${I.chev}</span></button>`).join("") : `<p class="small">Rien trouvé pour « ${esc(inp.value.trim())} »${state.ecCourse && vidOf(state.ecCourse) ? " dans ce cours" : ""}.</p>`; };
   inp.addEventListener("input", draw); draw(); if (!state.ecFocus) setTimeout(() => inp.focus(), 60); state.ecFocus = false;
 }
+/* 2.136 : la page d'un cours. Son image prend tout le haut, la page prend sa couleur ; un seul gros bouton, puis les fiches par chapitre. */
 function renderVideo(id){
   const v = vidOf(id); if (!v) { state.sub = null; return renderVideos(); }
-  const T = VT(), keys = v.ch.map((c, i) => fkey(v, i)), favs = keys.filter(k => vk(k).fav).length, f = state.vf === "fav" && favs ? "fav" : state.vf === "tr" ? "tr" : "";
-  const L = v.ch.map((c, i) => ({c, i, k:keys[i]})).filter(z => !f || (f === "fav" ? vk(z.k).fav : vkStatus(z.k) === "retravailler"));
-  const n = st => keys.filter(k => vkStatus(k) === st).length;
-  view().innerHTML = backTo("ecole", "Dojo") + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">${vAuthor(v) ? esc(vAuthor(v)) + " · " : ""}${Math.round(v.dur / 60)} min${v.disc ? " · " + esc(v.disc) : ""}</div><h1>${esc(v.n)}</h1></div></header>
-    ${(() => { const cap = vThumb(v); /* 2.108 : l'image du cours une seule fois, en haut, au lieu de la répéter sur chaque fiche */
-      return cap ? `<div class="vc-cover"><img src="${cap}" alt="" onerror="this.parentNode.remove()"><p class="vc-desc" onclick="this.classList.toggle('open')">${esc(v.d)}</p></div>` : `<p class="small vc-desc" style="margin-top:-6px" onclick="this.classList.toggle('open')">${esc(v.d)}</p>`; })()}
-    ${typeof renderCarte === "function" && v.ch.length > 1 ? `<button class="btn block sec cr-go" data-act="go" data-tab="ecole" data-sub="carte:${esc(v.id)}">${I.tjeu}Carte du cours : tout relié</button>` : ""}
-    ${vLocalCard(v)}
+  const T = VT(), keys = v.ch.map((c, i) => fkey(v, i)), favs = keys.filter(k => vk(k).fav).length, tr = keys.filter(k => vkStatus(k) === "retravailler").length, f = state.vf === "fav" && favs ? "fav" : state.vf === "tr" && tr ? "tr" : "";
+  const L = v.ch.map((c, i) => ({c, i, k:keys[i], st:vkStatus(keys[i])})).filter(z => !f || (f === "fav" ? vk(z.k).fav : z.st === "retravailler"));
+  const g = cvProg(v), nx = cvNext(v), dv = dvAny("cours", v.id), need = !vInfo[v.id] && !v.yt;
+  /* les fiches qui se suivent dans le même chapitre font un groupe */
+  const G = []; L.forEach(z => { const n = z.c.chap || "", q = G[G.length - 1]; if (q && q.n === n) q.L.push(z); else G.push({n, L:[z]}); });
+  const row = ({c, i, k, st}) => { const x = vk(k), isT = T && T.v === v.id && T.c === i, sub = [st === "retravailler" ? `<em>À retravailler</em>` : "", isT ? "à tester" : "", x.note ? "note" : ""].filter(Boolean).join(" · ");
+    return swipe(`<button class="card vc vrow swc" id="vc${i}" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="vc-n" aria-label="Fiche ${i + 1}, ${VST[st][0].toLowerCase()}">${i + 1}</span><span><b>${esc(c.n)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${st === "cours" || st === "maitrise" ? `<i class="vc-ok${st === "maitrise" ? " m" : ""}">${I.check}</i>` : ""}</button>`, "fiche", `${v.id}:${i}`); };
+  view().innerHTML = `<button class="back cv-back" data-act="go" data-tab="ecole">${I.back}<span>Dojo</span></button><div class="cv-hero" aria-hidden="true">${cvImg(v, true)}</div>
+    <header class="cv-t"><h1 style="${bigT(v.n, 42)}">${esc(v.n)}</h1><p class="cv-m">${vAuthor(v) ? esc(vAuthor(v)) + " · " : ""}${Math.round(v.dur / 60)} min · ${g.n} fiche${g.n > 1 ? "s" : ""}${v.disc ? " · " + esc(v.disc) : ""}</p></header>
+    ${nx ? `<button class="btn block cta vprog-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${nx.i}" aria-label="${nx.w}, fiche ${nx.i + 1} : ${esc(v.ch[nx.i].n)}">${I.play}${nx.w} · fiche ${nx.i + 1}</button>` : ""}
+    <div class="vprog-2${dv ? " tri" : ""}"><button class="btn sec" data-act="rev-course" data-k="${v.id}">Réviser</button><button class="btn sec" data-act="cards" data-k="cours" data-v="${esc(v.id)}">En cartes</button>${dv ? `<button class="btn sec" data-act="dv" data-k="cours" data-v="${esc(v.id)}" aria-label="Devine la suite, en vidéo">En vidéo</button>` : ""}</div>
+    ${g.n > 1 ? `<div class="cv-seg" role="img" aria-label="${g.seen} fiche${g.seen > 1 ? "s" : ""} travaillée${g.seen > 1 ? "s" : ""} sur ${g.n}${g.m ? `, ${g.m} maîtrisée${g.m > 1 ? "s" : ""}` : ""}">${g.n > 70 ? `<span class="cv-p"><i style="--p:${g.seen / g.n}"></i></span>` : v.ch.reduce((A, c, i) => { if (!i || (c.chap || "") !== (v.ch[i - 1].chap || "")) A.push([]); A[A.length - 1].push(i); return A; }, []).map(A => `<span style="flex:${A.length}">${A.map(i => `<i class="${vkStatus(keys[i]) !== "apprendre" ? "f" : ""}"></i>`).join("")}</span>`).join("")}</div>` : ""}
+    ${v.d ? `<p class="vc-desc" onclick="this.classList.toggle('open')">${esc(v.d)}</p>` : ""}
+    ${v.ch.length > 1 ? `<button class="btn block sec cr-go" data-act="crf-open" data-k="${esc(v.id)}">${I.tjeu}Plan du cours</button>` : ""}
+    ${need ? vLocalCard(v) : ""}
     ${v.rel?.holes?.length && !v.chk ? `<div class="alert v-holes"><b>Passage${v.rel.holes.length > 1 ? "s" : ""} sans fiche : ${v.rel.holes.map(([a, b]) => `${mmss(a)} à ${mmss(b)}`).join(", ")}.</b> L'instructeur y enseigne, mais l'analyse n'en a rien gardé. ${v.src === "file" ? `<button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}</div>` : ""}
     ${v.rel?.by === "gemini" && !v.chk ? `<div class="note v-gem">Fiches faites par Gemini seul : moins complètes.${v.src === "file" ? ` <button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse avec Whisper et Claude</button>` : " Pour les refaire, télécharge la vidéo et ajoute-la comme fichier."}</div>` : ""}
     ${v.chk ? `<div class="note">Vérification automatique en cours : chaque détail est revu à l'aveugle, ce qui n'est pas confirmé sera retiré. Les exercices attendent la fin.${gJob()?.cid === v.id ? ` <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="analyse">Voir où elle en est</button>` : ""}</div>` : ""}
-    ${(() => { const tot = keys.length, done = tot - n("apprendre");
-      /* 2.126 : « Reprendre » rouvre la dernière fiche ouverte de ce cours ; sinon la première encore à apprendre */
-      const lastD = keys.map(k => vk(k).seen || "").reduce((a, b) => b > a ? b : a, ""), lv = P().vlast?.[v.id], lastI = Number.isInteger(lv) && lv < tot ? lv : lastD ? keys.map((k, i) => vk(k).seen === lastD ? i : -1).filter(i => i >= 0).pop() : -1;
-      const nx = lastI >= 0 ? lastI : v.ch.findIndex((c, i) => vkStatus(keys[i]) === "apprendre"), resume = lastI >= 0;
-      return `<div class="card vprog"><div class="vprog-h"><b>${done} sur ${tot}</b><span>fiche${tot > 1 ? "s" : ""} travaillée${tot > 1 ? "s" : ""}${n("maitrise") ? ` · ${n("maitrise")} maîtrisée${n("maitrise") > 1 ? "s" : ""}` : ""}</span></div><span class="ec-p"><i style="--p:${tot ? done / tot : 0}"></i></span>
-        ${nx >= 0 ? `<button class="btn block vprog-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${nx}">${I.play}<span class="vprog-t"><b>${resume ? "Reprendre" : done ? "Continuer" : "Commencer"} · fiche ${nx + 1}</b><small>${esc(v.ch[nx].n)}</small></span></button>` : ""}
-        <div class="vprog-2${dvAny("cours", v.id) ? " tri" : ""}"><button class="btn ${nx >= 0 ? "sec" : ""}" data-act="rev-course" data-k="${v.id}">Réviser</button><button class="btn sec" data-act="cards" data-k="cours" data-v="${esc(v.id)}">En cartes</button>${dvAny("cours", v.id) ? `<button class="btn sec" data-act="dv" data-k="cours" data-v="${esc(v.id)}" aria-label="Devine la suite, en vidéo">En vidéo</button>` : ""}</div></div>`; })()}
-    ${favs || n("retravailler") ? `<div class="chips" style="margin-top:10px"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${n("retravailler") ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${n("retravailler")}</button>` : ""}</div>` : ""}
-    <div class="vch">${L.map(({c, i, k}, j) => { const x = vk(k), st = vkStatus(k), isT = T && T.v === v.id && T.c === i, chap = c.chap && c.chap !== L[j - 1]?.c.chap ? `<h3 class="vc-chap">${esc(c.chap)}</h3>` : "";
-      return chap + swipe(`<button class="card vc vrow swc" id="vc${i}" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="vc-n" style="--k:${VST[st][1]}" title="${VST[st][0]}" aria-label="Fiche ${i + 1}, ${VST[st][0].toLowerCase()}">${i + 1}</span><span><b>${esc(c.n)}</b><small>${c.pos ? esc(c.pos) + " · " : ""}${mmss(c.t)}${isT ? " · à tester" : ""}${x.note ? " · note" : ""}</small>${st !== "apprendre" ? `<em style="--k:${VST[st][1]}">${VST[st][0]}</em>` : ""}</span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${I.chev}</button>`, "fiche", `${v.id}:${i}`); }).join("")}</div>
+    ${favs || tr ? `<div class="chips cv-f"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${tr ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${tr}</button>` : ""}</div>` : ""}
+    ${G.map(q => { const ok = q.L.filter(z => z.st !== "apprendre").length; return `<section class="sec cv-ch"><div class="h2row"><h2>${esc(q.n || (G.length > 1 ? "Autres fiches" : "Les fiches"))}</h2><span class="cv-k">${ok ? `${ok} sur ${q.L.length}` : ""}</span></div><div class="vch">${q.L.map(row).join("")}</div></section>`; }).join("")}
     ${v.bib && bibNewer(v) ? `<div class="note">Une nouvelle version de ce cours est dans la bibliothèque. <button class="linkbtn" data-act="bib-take" data-k="${esc(v.bib.id)}">La prendre</button> (tes notes et révisions suivent).</div>` : ""}
     ${v.local && !v.bib && bibOn() && clOn() ? `<div class="list" style="margin-top:8px">${bibRow(v)}</div>` : ""}
     <details class="fk-plus vc-plus"${state.vcPlus === v.id ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
+    ${need ? "" : vLocalCard(v)}
     <p class="small">${v.rel?.ecoute === "whisper" ? "Fiches écrites par Claude à partir de ce que dit l'instructeur (écoute Whisper)" : v.raw ? "Fiches tirées de ce que dit l'instructeur" : `Fiches écrites à partir des sous-titres (${esc(v.lang)})`}.</p>
     ${v.rel && !v.chk ? `<details class="v-about"${state.vAbout ? " open" : ""}><summary>À propos de l'analyse</summary><p class="small v-rel">${esc(relTxt(v.rel))}</p>${v.rel.diag ? relDiag(v.rel.diag) : ""}</details>` : ""}
     ${v.termes?.length ? `<details class="fs vc-termes"><summary>Termes techniques · ${v.termes.length}</summary><dl>${v.termes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>` : ""}
+    ${v.ch.length > 1 ? `<button class="btn block line cr-all-go" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="carte:${esc(v.id)}">${I.tjeu}Réactions et suites, fiche par fiche</button>` : ""}
     ${v.src === "file" ? `<button class="btn block line" style="margin-top:8px" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}
     <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${v.ch.length - 1}">${I.add}Ajouter une fiche</button>
     ${v.bib?.from ? `<p class="small">Pris dans la bibliothèque, partagé par ${esc(v.bib.from)}.</p>` : ""}
@@ -167,10 +212,9 @@ function vPlayer(v, blob, t){
   if (vd.readyState >= 1) go_(); else vd.addEventListener("loadedmetadata", go_, {once:true});
   vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true});
 }
-/* 2.59 : un cours sans image (Bilibili, fichier sans capture) reçoit une couverture : un dégradé dont la teinte vient de son nom, et ses initiales */
+/* 2.59 : un cours sans image (Bilibili, fichier sans capture) reçoit une couverture : un dégradé dont la teinte vient de son nom, et le nom de l'instructeur (2.136) */
 function vCover(v){ let h = 0; for (const ch of v.n || v.id) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  const ini = (v.n || "").split(/\s+/).filter(w => w.length > 2 && !/^(of|the|and|des|les|une|pour)$/i.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join("");
-  return `<span class="ec-gen" style="--h:${h}" aria-hidden="true"><b>${esc(ini)}</b></span>`; }
+  return `<span class="ec-gen" style="--h:${h}" aria-hidden="true"><b>${esc(vAuthor(v) || String(v.n || "").split(/\s+/).slice(0, 3).join(" ").replace(/\s+(de|du|des|la|le|les|à|en|of|the|from)$/i, ""))}</b></span>`; }
 
 /* 2.121 : le nom de l'instructeur seul : sans « (analyse vidéo) », et rien quand il est inconnu */
 function vAuthor(v){ const a = String(v?.a || "").replace(/\s*\((?:analyse|vid[ée]o|transcription|whisper|youtube)[^)]*\)\s*/gi, " ").trim();

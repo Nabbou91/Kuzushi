@@ -410,7 +410,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (JC.cards !== 2 || JC.conv !== 2 || !/3 chemins y mènent/.test(JC.n)) fail('Mon jeu : trois options vers une seule situation ' + JSON.stringify(JC));
   // la carte Bibliothèque de l'École garde son espace avec la carte qui suit
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(400);
-  const GAP = await p.evaluate(() => { const a = document.querySelector('.ec-bib'), b = a?.nextElementSibling; return a && b ? b.getBoundingClientRect().top - a.getBoundingClientRect().bottom : -1; });
+  const GAP = await p.evaluate(() => { const b = document.querySelector('#ec-amis'), a = b?.previousElementSibling; return a && b ? b.getBoundingClientRect().top - a.getBoundingClientRect().bottom : -1; });
   if (GAP < 10) fail('École : espace sous la Bibliothèque ' + GAP);
   console.log(errs.length ? errs.join('\n') : 'plancours OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

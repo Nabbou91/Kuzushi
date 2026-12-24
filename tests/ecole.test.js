@@ -16,7 +16,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // l'onglet École existe et mène aux cours
   if (!await p.locator('.tabbar [data-tab="ecole"]').count()) fail('onglet École absent');
   await p.click('.tabbar [data-tab="ecole"]'); await p.waitForTimeout(300); await ov('école');
-  if (!await p.locator('.ec-c').count()) fail('cours absents de l\'École');
+  if (!await p.locator('.cv-c').count()) fail('cours absents de l\'École');
   // 2.58 : un cours analysé (sur GitHub) avec sa source, publié sur le téléphone ; son analyse est testée dans github.test.js
   const C = {c:await p.evaluate(async () => {
     const c = {id:'c-test', n:"Garde papillon", a:"Coach B", dur:61, lang:"chinois, écoute Whisper", disc:"no-gi", d:"Les sweeps en papillon.", src:'file', by:'claude', raw:true, termes:[["butterfly hook", "crochet papillon"]],
