@@ -65,26 +65,17 @@ const TR = [["L1", 10, "he is in open guard, look at his legs"], ["L3", 40, "we 
   if (mj.note !== "Fin : soumission (d'arce)") fail('fin dans Mon jeu : ' + JSON.stringify(mj));
   if (mj.flank !== "Stack") fail('arrivée dans Mon jeu : ' + JSON.stringify(mj));
 
-  // 4. La pieuvre du plan : à « Stack », l'option montre sa fin
-  await p.evaluate(() => { P().cxMode = 'sit'; go('jeu'); }); await p.waitForTimeout(300);
+  // 4. Le plan : une option qui finit le travail le dit sous son nom, une option qui mène ailleurs porte le numéro de sa position
+  await p.evaluate(() => go('jeu')); await p.waitForTimeout(300);
   await p.click('[data-act="crf-open"][data-k="vers-c"]'); await p.waitForTimeout(400);
-  if (await p.locator('[data-act="cx-at"][data-k="p"][data-v="Stack"]').count()) { await p.click('[data-act="cx-at"][data-k="p"][data-v="Stack"]'); await p.waitForTimeout(400); }
-  const fin = await p.evaluate(() => [...document.querySelectorAll('.ox-to.fin')].map(e => e.textContent));
-  if (!fin.some(t => /soumission \(d'arce\)/.test(t))) fail('« ✓ soumission (d\'arce) » sous l\'option : ' + JSON.stringify(fin) + ' | ' + (await p.evaluate(() => document.querySelector('#view').innerText)).slice(0, 500));
+  const pl = await p.evaluate(() => [...document.querySelectorAll('#pn-l .pn-s')].map(s => ({n:s.querySelector('.pn-hb b').textContent, u:s.querySelector('.pn-u').textContent.trim(), end:s.querySelector('.pn-end')?.textContent || '', o:[...s.querySelectorAll('.pn-r[data-id^="o:"]')].map(r => [r.querySelector('.pn-b b').textContent, r.querySelector('.pn-d')?.textContent.trim() || '', r.querySelector('.pn-ps').textContent.trim()])})));
+  const o = Object.fromEntries(pl.flatMap(s => s.o.map(([n, d, k]) => [n, {d, k}]))), num = n => String(pl.findIndex(s => s.n === n) + 1);
+  if (!/soumission \(d'arce\)/.test(o["Stack et d'arce"]?.d || '')) fail('« ✓ soumission (d\'arce) » sous l\'option : ' + JSON.stringify(pl));
+  if (o["Entrée par un flank"]?.k !== num('Stack') || !/→ Stack/.test(o["Entrée par un flank"]?.d) || o["Back step"]?.k !== num('Side control')) fail('le numéro de la position d\'arrivée : ' + JSON.stringify(pl));
+  if (pl[0]?.n !== 'Garde ouverte adverse' || pl[0].u !== 'Départ' || pl.length !== 3 || Object.keys(o).length !== 4) fail('le départ en premier, toutes les positions et toutes les options : ' + JSON.stringify(pl));
+  if (!/s'arrête ici/.test(pl.find(s => s.n === 'Side control')?.end || '')) fail('une position d\'arrivée sans suite le dit : ' + JSON.stringify(pl));
   try { await p.screenshot({path:OUT + '-plan.png', fullPage:true, timeout:15000}); } catch {}
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) errs.push('OVERFLOW plan');
-
-  // 5. 2.119 : « Une étape » s'ouvre au départ, avec toutes les étapes à choisir ; « Tout le plan » montre positions et options
-  await p.evaluate(() => { P().cxMode = 'sit'; crfClose(); crfOpen('vers-c'); }); await p.waitForTimeout(400);
-  const st = await p.evaluate(() => ({cur:document.querySelector('.cx-steps .chip[aria-pressed="true"]')?.textContent.trim(), all:[...document.querySelectorAll('.cx-steps .chip')].map(c => c.textContent.trim())}));
-  if (!/^Départ\s+Garde ouverte adverse$/.test(st.cur || '') || st.all.length !== 3) fail('choix des étapes : ' + JSON.stringify(st));
-  await p.click('.cx-steps .chip[data-v="Side control"]'); await p.waitForTimeout(300);
-  const sc = await p.evaluate(() => document.querySelector('.ox-c')?.innerText || '');
-  if (!/Side control/.test(sc) || !/s'arrête ici/.test(sc)) fail('une position d\'arrivée s\'ouvre (et ne renvoie pas au départ) : ' + sc);
-  await p.evaluate(() => { P().cxMode = 'all'; render(); }); await p.waitForTimeout(400);
-  const big = await p.evaluate(() => [...document.querySelectorAll('#jt [data-id]')].map(w => w.dataset.id));
-  if (big.filter(x => x.startsWith('o:')).length !== 4 || big.filter(x => x.startsWith('p:')).length !== 3) fail('Tout le plan : positions et options : ' + JSON.stringify(big));
-  if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) errs.push('OVERFLOW tout le plan');
   // 6. Un titre d'explication s'affiche comme l'action
   const tt = await p.evaluate(() => [crfTitle("Pourquoi mettre l'adversaire sur le dos"), crfTitle("Objectif : garder la tête basse"), crfTitle("Knee cut")]);
   if (JSON.stringify(tt) !== JSON.stringify(["Mettre l'adversaire sur le dos", "Garder la tête basse", "Knee cut"])) fail('crfTitle : ' + JSON.stringify(tt));

@@ -73,17 +73,17 @@ function renderFiche(id, i){
   const rq = typeof revQueue === "function" ? revQueue().length : 0, rd = typeof srDue === "function" ? srDue(k) : null;
   const rev = rq ? `${rq} fiche${rq > 1 ? "s" : ""} à réviser aujourd'hui` : rd ? `Prochaine révision : ${fmtDate(rd, {day:"numeric", month:"short"})}` : "Révision du jour";
   /* 2.90 : une fiche ouverte depuis le plan y revient d'un cran (au lieu du cours ou de l'accueil). */
-  const fromPlan = !!state.crf && !!state.crfFrom && state.crf === v.id;
+  const fromPlan = !!state.crfFrom && (state.crfFrom === v.id || state.crfFrom === state.crf) && (state.crf ? state.crf === v.id : !!state.jxEdit); /* 2.137 : aussi depuis ton jeu */
   /* 2.99 : le fil du combat : d'où part cette fiche, et où elle t'amène ; chaque étape ouvre le plan à cet endroit */
   const W = typeof crfWhere === "function" ? crfWhere(v, i) : null;
-  const pchip = (b, nx) => `<button class="fk-pstep${nx ? " nx" : ""}" data-act="crf-at" data-v="${esc(v.id)}" data-k="${esc(b)}">${esc(b)}</button>`;
+  const pchip = (b, nx) => `<button class="fk-pstep${nx ? " nx" : ""}" data-act="crf-at" data-v="${esc(v.id)}" data-k="${esc(b)}"${nx || W.note ? "" : ` data-i="${i}"`}>${esc(b)}</button>`;
   const pathHtml = W ? `<nav class="fk-path" aria-label="Place dans le combat"><span class="fk-pk">${W.note ? "Les bases de" : "Depuis"}</span>${pchip(W.from)}${!W.note && W.to.length ? `<span class="fk-psep">→</span><span class="fk-pk">mène à</span>${W.to.map(b => pchip(b, 1)).join("")}` : ""}</nav>` : "";
   /* 2.99 : les réactions en cartes : « S'il … » (lui, orange) puis « Tu … » (toi, vert), et la fiche de ta réponse quand le cours la nomme */
   const rxHtml = (c.react || []).length ? `<div class="fk-rxs">${c.react.map((tx0, rn) => { const tx = typeof crTx === "function" ? crTx(tx0) : tx0, z = typeof crSplit === "function" ? crSplit(tx) : {}, j = typeof crRef === "function" ? crRef(v, i, tx, true) : -1;
     const go = j >= 0 ? `<button class="fk-rx-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${j}">${I.chev}<span>Fiche : ${esc(v.ch[j].n)}</span></button>` : "";
     return z.lui ? `<div class="fk-rx" data-fx="react:${rn}"><p class="fk-rx-l"><b>S'il</b> ${esc(z.lui)}</p>${z.moi ? `<p class="fk-rx-m"><b>Toi :</b> ${esc(z.moi)}</p>` : ""}${go}</div>` : `<div class="fk-rx raw" data-fx="react:${rn}"><p>${esc(tx)}</p>${go}</div>`; }).join("")}</div>` : "";
   /* 2.124.1 : fiche réduite à l'essentiel : retour, titre, contenu, statut ; tout le reste dans « Plus » */
-  const backB = fromPlan ? `<button class="back fk-back" data-act="crf-go-back" aria-label="Retour au plan">${I.back}<span class="fk-bl">Retour au plan</span></button>`
+  const backB = fromPlan ? `<button class="back fk-back" data-act="crf-go-back" data-pk="jeu/${state.crf ? "plan:" + esc(state.crf) : "mien"}" aria-label="${state.crf ? "Retour au plan" : "Retour à ton jeu"}">${I.back}<span class="fk-bl">${state.crf ? "Retour au plan" : "Ton jeu"}</span></button>`
     : `<button class="back fk-back" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="Revenir : ${esc(v.n)}">${I.back}<span class="fk-bl">${esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n)}</span></button>`;
   const noteOn = !!x.note, noteH = `<textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea>`;
   view().innerHTML = `

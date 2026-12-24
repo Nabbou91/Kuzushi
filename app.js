@@ -580,7 +580,7 @@ function edgeEnd(){ const b = EDG.b, v = view(); EDG.b = null; if (!b || !EDG.on
   else { v.style.transform = ""; mvEdge(b, 0, true); setTimeout(() => { v.style.transition = ""; mvEdgeOff(); }, 220); } }
 
 /* ============================== ACTIONS ============================== */
-function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; state.quick = undefined; state.qd = null; } state.scroll[state.tab + (state.sub || "")] = scrTop(); state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); toTop(); enterFx(false); if (x.type === "salle") keepAwake(); }
+function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; state.quick = undefined; state.qd = null; } navKeep(); state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); toTop(); enterFx(false); if (x.type === "salle") keepAwake(); }
 function setPressed(b){ b.parentElement.querySelectorAll("[aria-pressed]").forEach(z => z.setAttribute("aria-pressed", String(z === b))); }
 function onClick(e){
   const it = e.target.closest("#intro"); if (it) { it.classList.add("out"); setTimeout(() => it.remove(), 450); return; }
@@ -592,6 +592,7 @@ function onClick(e){
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
+  if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
   if (a.startsWith("jx-") && typeof jAct === "function" && jAct(a, k, v, b)) return;
   if ((a.startsWith("crf-") || a.startsWith("cx-")) && typeof crfAct === "function" && crfAct(a, k, v, b)) return;
   if (a === "cr-tg" && state.crOpen) { const S0 = state.crOpen.s, i = +k; S0.has(i) ? S0.delete(i) : S0.add(i); render(); return; }

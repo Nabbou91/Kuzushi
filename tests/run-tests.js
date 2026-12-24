@@ -21,7 +21,7 @@ const ROOT = path.join(__dirname, "..");
    Pour faire basculer un test d'une liste à l'autre : changer son nom ici. */
 const VISUAL = new Set(['mouvements', 'lecture', 'perso', 'drill', 'lecteur', 'devine',
   "ergonomie", "fonds", "yagura-heure",        // couleurs, fonds, barre du ciel
-  "jeu", "jeucours", "plancours", "carte",      // Mon jeu et son arbre
+  "jeu", "jeucours", "plancours", "plan", "carte",      // Mon jeu et les plans
   "etude", "lecteur", "orientation", "videos",  // fiche vidéo et plein écran
   "retour", "suppression", "saut-chrono"        // gestes et zones de toucher
 ]);

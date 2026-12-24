@@ -337,7 +337,7 @@ function bgFoot(){ try { const a = bgAvg(bgPix(.98, .02) || []); if (a) document
 function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);
   /* 2.88 : rien à dessiner quand un plein écran opaque (arbre ou plan) couvre le fond. */
-  if (document.hidden || BGX.hold || document.body?.classList.contains("jt-full")) { BGX.last = now; return; }
+  if (document.hidden || BGX.hold) { BGX.last = now; return; }
   /* Illustration fixe : rien à redessiner. On rafraîchit seulement les couleurs du haut et du bas. */
   if (BGX.id !== "image") { if (BGX.img && now - (BGX.footAt || 0) > 12000) { BGX.footAt = now; bgFoot(); bgBand(); bgTop(); } return; }
   const el = now - BGX.last; if (el < 32) return; const dt = Math.min(.08, el / 1000) * BGX.slow; BGX.last = now; BGX.t += dt;

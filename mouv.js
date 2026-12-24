@@ -57,7 +57,7 @@ const mvCars = () => view()?.querySelectorAll("[data-car]").forEach(c => { const
 /* Le geste depuis le bord gauche (app installée) : la page d'avant est dessous, un peu décalée, et rejoint sa place avec le doigt */
 function mvEdge(b, dx, end){
   const w = innerWidth, k = clamp(dx / w, 0, 1); let P_ = MV.swp;
-  if (!P_ && b) { const key = b.dataset.act === "go" ? `${b.dataset.tab}/${b.dataset.sub || ""}` : null, el = key && MV.pages.get(key); P_ = MV.swp = {el:el || null}; if (el) { el.className = "mv-old mv-under"; scroller().before(el); } }
+  if (!P_ && b) { const key = b.dataset.act === "go" ? `${b.dataset.tab}/${b.dataset.sub || ""}` : b.dataset.pk || null, el = key && MV.pages.get(key); P_ = MV.swp = {el:el || null}; if (el) { el.className = "mv-old mv-under"; scroller().before(el); } }
   const vs = document.getElementById("vstudy"); if (vs) { vs.style.transition = end ? "translate .2s cubic-bezier(.2,.8,.2,1)" : "none"; vs.style.translate = dx ? `${dx}px 0` : ""; }
   if (!P_?.el) return; const t = end ? "clip-path .2s cubic-bezier(.2,.8,.2,1)" : "none", tr = end ? "transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s" : "none", p = P_.el.firstElementChild;
   P_.el.style.transition = t; P_.el.style.clipPath = `inset(0 ${(1 - k) * 100}% 0 0)`; p.style.transition = tr; p.style.transform = `translateX(${-(1 - k) * 26}%)`; p.style.opacity = .45 + .55 * k;

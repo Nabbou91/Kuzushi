@@ -1,4 +1,5 @@
-// 2.73-2.74 : le ▶ sur une option venue d'un cours, l'avancement de sa fiche comme badge, l'arbre dessiné et la révision de ton jeu.
+// 2.73-2.74, refait en 2.137 : une option venue d'un cours porte l'avancement de sa fiche et l'ouvre ; ajouter depuis le plan ; plusieurs jeux ;
+// partir du plan d'un cours ; la révision de ton jeu.
 const { chromium, devices } = require('playwright');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-JC';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -30,38 +31,34 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.evaluate(() => { const t = ficheTechObj('demi-c', 0); t.jeu = 1; DB.techs.push(t); const j = jeu(); j.s.push({id:'x1', n:'Sous-crochet et retour', note:'', x:1}); j.e.push({id:'e1', a:'dg', b:'x1', w:'moi', n:'Sous-crochet et retour', t:t.id});
     j.s.push({id:'cf', n:'cherche le crossface', note:'', x:1}); j.e.push({id:'e9', a:'dg', b:'cf', w:'lui', n:'cherche le crossface'}); j.s.push({id:'x2', n:'reprends le cadre', note:'', x:1}); j.e.push({id:'e10', a:'cf', b:'x2', w:'moi', n:'reprends le cadre'}); persist(); render(); });
   await p.waitForTimeout(200);
-  if (!/Sous-crochet et retour\s*à apprendre/.test(await txt())) fail('badge : avancement de la fiche');
-  if (!await p.locator('.jc .jc-pl').count()) fail('▶ sur l\'option');
+  const opt = () => p.evaluate(() => { const r = document.querySelector('.pn-r[data-id="e:e1"]'); return {t:r.innerText.replace(/\s+/g, ' '), vh:r.querySelector('.pn-t > .vh')?.textContent || '', n:r.querySelector('.pn-n').className, f:!!r.querySelector('[data-act="pn-f"]')}; });
+  let O = await opt(); if (!/à apprendre/i.test(O.vh)) fail('l\'avancement de la fiche sur l\'option : ' + JSON.stringify(O));
+  await p.click('.pn-r[data-id="e:e1"] > .pn-b'); await p.waitForTimeout(400); O = await opt(); if (!O.f) fail('ouvrir la fiche depuis l\'option');
   await p.evaluate(() => { const k = fkey(vidOf('demi-c'), 0); VK()[k] = {...vk(k), know:2, prac:2}; persist(); render(); }); await p.waitForTimeout(200);
-  if (!/Sous-crochet et retour\s*maîtrisé/.test(await txt())) fail('badge maîtrisé');
+  O = await opt(); if (!/maîtrisé/i.test(O.vh)) fail('option maîtrisée : ' + JSON.stringify(O));
   try { await p.screenshot({path:OUT + '1-options.png', fullPage:true}); } catch {} await ov('options');
+  // sa fiche, puis retour : on retrouve l'option, encore dépliée
+  await p.click('.pn-r[data-id="e:e1"] [data-act="pn-f"]'); await p.waitForTimeout(450); if (await p.evaluate(() => state.sub) !== 'fiche:demi-c:0') fail('▶ ouvre la fiche');
+  await p.click('#view .back'); await p.waitForTimeout(450); if (await p.evaluate(() => state.tab) !== 'jeu' || !await p.locator('.pn-r[data-id="e:e1"].open').count()) fail('de la fiche, retour à ton jeu');
 
-  // 2. L'arbre : cartes reliées avec flèches, recentré sur où tu en es, repliable, plein écran, + sous les cartes
-  await p.click('[data-act="jx-view"][data-v="all"]'); await p.waitForTimeout(400);
-  if (await p.locator('.jt-c').count() !== 5 || await p.locator('.jt-w.at').count() !== 1 || await p.locator('.jt-l[marker-end]').count() !== 4) fail('arbre : ' + await p.locator('.jt-c').count());
-  /* 2.104 : le résumé est dans l'en-tête du jeu (situations · options · sans réponse) */
-  if (!/\d+ situations? · 3 options/.test(await txt())) fail('résumé de l\'arbre ' + (await txt()).slice(-200));
-  try { await p.screenshot({path:OUT + '2-arbre.png'}); } catch {} await ov('arbre');
-  await p.click('.jt-f[data-k="dg"]'); await p.waitForTimeout(300);
-  if (await p.locator('.jt-c').count() !== 2 || !/\+3/.test(await p.textContent('.jt-f[data-k="dg"]'))) fail('replier une branche');
-  await p.click('.jt-f[data-k="dg"]'); await p.waitForTimeout(300); if (await p.locator('.jt-c').count() !== 5) fail('déplier');
-  await p.click('[data-act="jx-full"]'); await p.waitForTimeout(300);
-  if (!await p.locator('.jt.full').count()) fail('plein écran');
-  try { await p.screenshot({path:OUT + '3-plein.png'}); } catch {} await ov('plein');
-  await p.click('.jt-plus[data-k="cf"]'); await p.waitForTimeout(250); await p.click('.sheet [data-act="jx-add"][data-v="moi"]'); await p.waitForTimeout(300);
+  // 2. Deux positions, un fil ; ajouter deux réponses d'affilée depuis la réaction
+  if (await p.locator('.pn-s').count() !== 2 || await p.locator('.pn-wi').count() !== 1) fail('le plan de ton jeu : ' + await p.locator('.pn-s').count());
+  if (!/2 positions · 2 options · 1 réaction/.test(await txt())) fail('le résumé du jeu ' + (await txt()).slice(0, 200));
+  await p.click('.pn-r[data-id="e:e9"] > .pn-b'); await p.waitForTimeout(400); await p.click('.pn-r[data-id="e:e9"] [data-act="jx-add"][data-v="moi"]'); await p.waitForTimeout(300);
   await p.fill('#jq-n', 'Je sors la tête'); await p.click('[data-act="jx-save"][data-v="again"]'); await p.waitForTimeout(350);
   if (!await p.locator('#jq-n').count()) fail('enregistrer et en ajouter une autre : la fiche reste');
   await p.fill('#jq-n', 'Je fais le cadre'); await p.click('[data-act="jx-save"]:not([data-v])'); await p.waitForTimeout(300);
-  if (await p.evaluate(() => jOut('cf').filter(e => e.w === 'moi').length) !== 3) fail('deux options d\'affilée');
-  await p.click('.jt-c[data-k="cf"]'); await p.waitForTimeout(250); if (await p.evaluate(() => state.jxView + jeu().at + !!state.jxFull) !== 'sitcffalse') fail('ouvrir une carte');
+  if (await p.evaluate(() => jOut('cf').filter(e => e.w === 'moi').length) !== 3 || !/Toi : sors la tête/.test(await p.evaluate(() => document.querySelector('.pn-r[data-id="e:e9"]').innerText.replace(/\s+/g, ' ')))) fail('deux réponses d\'affilée');
 
   // 3. Plusieurs jeux : créer, changer, renommer, supprimer puis annuler
-  await p.click('[data-act="jx-gnew"]'); await p.waitForTimeout(200); await p.fill('#jg-n', 'Debout'); await p.fill('#jg-r', 'Face à face en no-gi'); await p.click('[data-act="jx-gsave"]'); await p.waitForTimeout(300);
+  const plus = async () => { await p.click('.cf-adv:not([open]) > summary'); await p.waitForTimeout(200); };
+  if (await p.locator('.jg-c').count()) fail('un seul jeu : pas de barre de choix');
+  await plus(); await p.click('[data-act="jx-gnew"]'); await p.waitForTimeout(200); await p.fill('#jg-n', 'Debout'); await p.fill('#jg-r', 'Face à face en no-gi'); await p.click('[data-act="jx-gsave"]'); await p.waitForTimeout(300);
   let t2 = await txt(); if (!/Face à face en no-gi/.test(t2) || /Ma demi-garde/.test(t2)) fail('nouveau jeu vide ' + t2.slice(0, 300));
   if (await p.locator('.jg-c[aria-pressed="true"]').textContent() !== 'Debout') fail('nouveau jeu sélectionné');
-  await p.click('.jg-c:text("Mon jeu")'); await p.waitForTimeout(300); if (!await p.evaluate(() => jeu().s.some(s => s.id === 'dg') && jeu().at === 'cf')) fail('revenir au premier jeu, là où on était');
-  await p.click('.jg-c:text("Debout")'); await p.waitForTimeout(200); await p.click('[data-act="jx-gedit"]'); await p.waitForTimeout(200); await p.click('[data-act="jx-gdel"]'); await p.waitForTimeout(300);
-  if (await p.locator('.jg-c[data-act="jx-game"]').count() !== 1) fail('supprimer un jeu');
+  await p.click('.jg-c:text("Mon jeu")'); await p.waitForTimeout(300); if (!await p.evaluate(() => jeu().s.some(s => s.id === 'dg'))) fail('revenir au premier jeu');
+  await p.click('.jg-c:text("Debout")'); await p.waitForTimeout(200); await plus(); await p.click('[data-act="jx-gedit"]'); await p.waitForTimeout(200); await p.click('[data-act="jx-gdel"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jg-c[data-act="jx-game"]').count() || await p.evaluate(() => Object.keys(jGames()).length) !== 1) fail('supprimer un jeu');
   await p.click('#toast button, .toast button'); await p.waitForTimeout(300); if (await p.locator('.jg-c[data-act="jx-game"]').count() !== 2) fail('annuler la suppression');
   await p.click('.jg-c:text("Mon jeu")'); await p.waitForTimeout(200);
   await at('dg');
@@ -85,11 +82,21 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(250); if (await p.locator('.jr-c').count()) fail('rien à réviser : pas de carte sur Aujourd\'hui');
   await p.evaluate(() => { P().jrev = {}; render(); }); await p.waitForTimeout(200); if (!await p.locator('.jr-c').count()) fail('carte sur Aujourd\'hui');
 
-  /* 2.104 : un jeu commencé s'ouvre depuis l'accueil de Mon jeu (plus de « Créer mon jeu »), avec ses options et ce qui est sans réponse */
+  /* Un jeu commencé s'ouvre depuis la page Mon jeu (plus de « Créer mon jeu ») */
   await p.evaluate(() => { closeSheet(); state.jxEdit = false; state.crf = null; go('jeu'); }); await p.waitForTimeout(300);
-  const HOME = await p.evaluate(() => ({open:document.querySelectorAll('[data-act="jx-open"]').length, create:/Créer mon jeu/.test(document.querySelector('#view').innerText), t:document.querySelector('[data-act="jx-open"]')?.innerText || ''}));
-  if (!HOME.open || HOME.create || !/\d+ options?/.test(HOME.t)) errs.push('accueil : ouvrir son jeu ' + JSON.stringify(HOME));
-  await p.click('[data-act="jx-open"]'); await p.waitForTimeout(300);
+  const HOME = await p.evaluate(() => ({open:document.querySelectorAll('.mj-p[data-act="jx-open"]').length, create:/Créer mon jeu/.test(document.querySelector('#view').innerText), t:document.querySelector('.mj-p')?.innerText || '', rev:!!document.querySelector('.mj-rev[data-act="jx-rev"]')}));
+  if (!HOME.open || HOME.create || !HOME.rev || !/\d+ options?/.test(HOME.t)) errs.push('accueil : ouvrir son jeu ' + JSON.stringify(HOME));
+  await p.click('.mj-p'); await p.waitForTimeout(300);
   if (!await p.evaluate(() => state.jxEdit)) errs.push('ouvrir son jeu depuis l\'accueil');
+
+  /* Ajouter le plan d'un cours à son jeu, depuis « Plus » : le choix du cours, l'aperçu, puis il est dedans */
+  await plus(); await p.click('[data-act="crf-from"]'); await p.waitForTimeout(300);
+  if (!/Half guard system/.test(await p.evaluate(() => document.querySelector('.sheet').innerText))) errs.push('partir d\'un cours : le choix');
+  await p.click('.sheet [data-act="crf-from-go"][data-k="demi-c"]'); await p.waitForTimeout(350);
+  if (!/Aperçu/.test(await p.evaluate(() => document.querySelector('.sheet').innerText))) errs.push('partir d\'un cours : l\'aperçu ' + await p.evaluate(() => document.querySelector('.sheet')?.innerText));
+  await p.click('.sheet [data-act="crf-jeu-go"]'); await p.waitForTimeout(500);
+  const FR = await p.evaluate(() => ({tab:state.tab, mine:!!state.jxEdit && !state.crf, knee:jeu().e.some(e => e.n === 'Renversement old school'), pos:[...document.querySelectorAll('.pn-s .pn-hb b')].map(b => b.textContent)}));
+  if (FR.tab !== 'jeu' || !FR.mine || !FR.knee || !FR.pos.some(n => /Demi-garde dessous/.test(n))) errs.push('partir d\'un cours : dans ton jeu ' + JSON.stringify(FR));
+  await ov('partir d\'un cours');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();
