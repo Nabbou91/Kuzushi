@@ -3,6 +3,7 @@
 // l'app avait envoyé la vidéo, puis relance l'Écoute (Whisper) : la suite ne change pas.
 //   node lien.js prochaine   → id=… de la prochaine demande par lien (rien s'il n'y en a pas). Sur une machine de GitHub.
 //   node lien.js telecharge  → sur le PC (runner « tako ») : yt-dlp, branche envoi/<id>, demande complétée, Écoute relancée.
+//                              Avec "vue": true, il prend aussi l'image (480p au plus), pour que Claude voie ce qui est montré sans être dit.
 // En cas d'échec, resultats/<id>.json dit l'erreur à l'app, qui s'arrête et le dit.
 "use strict";
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
@@ -36,9 +37,11 @@ if (cmd === "telecharge") (async () => {
       // le son seul (pas de conversion : ffmpeg le lit tel quel sur GitHub) ; node sert à déchiffrer la page de YouTube
       // YouTube refuse parfois un téléchargement (403) : on réessaie, puis avec d'autres clients
       let info = "", err = null;
-      for (const extra of [[], [], ["--extractor-args", "youtube:player_client=mweb"], ["--extractor-args", "youtube:player_client=mweb"]]) {
+      // 2.134 : avec l'image quand la demande le veut ; si elle ne vient pas, le son seul suffit pour faire les fiches
+      const MWEB = ["--extractor-args", "youtube:player_client=mweb"], SON = "ba/b", FILM = "b[height<=480][filesize_approx<?900M]/bv*[height<=480][filesize_approx<?900M]+ba";
+      for (const [format, extra] of [...(d.vue === true ? [[FILM, []], [FILM, MWEB]] : []), [SON, []], [SON, []], [SON, MWEB], [SON, MWEB]]) {
         for (const f of fs.readdirSync(tmp)) fs.rmSync(path.join(tmp, f), { force: true });
-        try { info = run("yt-dlp", ["-f", "ba/b", "--no-playlist", "--no-progress", "--no-warnings", ...extra, "-o", path.join(tmp, "son.%(ext)s"),
+        try { info = run("yt-dlp", ["-f", format, "--no-playlist", "--no-progress", "--no-warnings", ...extra, "-o", path.join(tmp, "son.%(ext)s"),
           "--print", "after_move:%(duration)s\t%(title)s", "--", "https://www.youtube.com/watch?v=" + yt]); err = null; break; }
         catch (e) { err = e; console.log("  essai raté : " + String(e.stderr || e.message).trim().split("\n").pop());
           if (/private|unavailable|removed|members/i.test(String(e.stderr || ""))) break; } }
@@ -47,13 +50,19 @@ if (cmd === "telecharge") (async () => {
       if (!f) throw new Error("yt-dlp n'a rien téléchargé");
       const file = path.join(tmp, f), taille = fs.statSync(file).size;
       console.log(`  ${f} : ${(taille / 1e6).toFixed(1)} Mo, ${dur} s`);
-      // la branche envoi/<id>, avec un seul morceau, comme un envoi de l'app
-      const blob = git("hash-object", "-w", file);
-      const tree = run("git", ["mktree"], { input: `100644 blob ${blob}\tvideo.000\n` });
+      // la branche envoi/<id>, comme un envoi de l'app : des morceaux de 45 Mo (GitHub refuse un fichier de plus de 100 Mo)
+      const M = 45e6, morceaux = Math.max(1, Math.ceil(taille / M)), src = fs.openSync(file, "r"), arbre = [];
+      for (let k = 0; k < morceaux; k++) {
+        const B = Buffer.alloc(Math.min(M, taille - k * M)), p = path.join(tmp, "morceau");
+        for (let lu = 0; lu < B.length;) { const n = fs.readSync(src, B, lu, B.length - lu, k * M + lu); if (!n) break; lu += n; }
+        fs.writeFileSync(p, B); arbre.push(`100644 blob ${git("hash-object", "-w", "--no-filters", p)}\tvideo.${String(k).padStart(3, "0")}\n`);
+      }
+      fs.closeSync(src);
+      const tree = run("git", ["mktree"], { input: arbre.join("") });
       const cm = git("commit-tree", tree, "-m", `envoi ${id} (lien YouTube, son récupéré par le PC)`);
       git("push", "-q", "-f", "origin", `${cm}:refs/heads/envoi/${id}`);
       const D = lire(`demandes/${id}.json`);
-      fs.writeFileSync(`demandes/${id}.json`, JSON.stringify({ ...D, envoi: `envoi/${id}`, morceaux: 1, taille, duree: Math.round(+dur) || D.duree || null,
+      fs.writeFileSync(`demandes/${id}.json`, JSON.stringify({ ...D, envoi: `envoi/${id}`, morceaux, taille, duree: Math.round(+dur) || D.duree || null,
         titre: D.titre || t.join("\t").trim(), source: "https://www.youtube.com/watch?v=" + yt }));
       pousse(`lien ${id} : son récupéré`); fait++;
     } catch (e) {

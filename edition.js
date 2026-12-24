@@ -50,7 +50,10 @@ function editSave(id, i){
   opt("chap", val("chap").slice(0, 60)); opt("pos", val("pos").slice(0, 120)); opt("idee", val("idee").slice(0, 400)); opt("test", val("test").slice(0, 200));
   EDF.forEach(([k]) => opt(k, val(k).split("\n").map(x => x.trim()).filter(Boolean).slice(0, 15)));
   const {local, over, ...base} = v, ch = v.ch.map(c => ({...c}));
-  if (isNew) ch.push(f); else { const {steps, ...old} = ch[at]; ch[at] = {...f, ...Object.fromEntries(["type", "vers", "voir", "retire", "sur"].filter(k => old[k]).map(k => [k, old[k]]))}; } /* 2.131 : corriger une fiche garde sa place dans le plan */
+  if (isNew) ch.push(f); else { const {steps, ...old} = ch[at]; ch[at] = {...f, ...Object.fromEntries(["type", "vers", "voir", "retire", "sur", "vus"].filter(k => old[k]).map(k => [k, old[k]]))};
+    /* 2.134 : une étape reformulée garde sa raison, son erreur et son détail vu à l'image (ils se retrouvent par le texte de l'étape) */
+    const S0 = steps || old.det || [], N = new Map(S0.length === f.det.length ? S0.map((z, k) => [z[0].slice(0, 300), f.det[k][0]]).filter(([a, b]) => a !== b) : []);
+    if (N.size) ["sur", "vus"].forEach(k => { if (ch[at][k]) ch[at][k] = ch[at][k].map(z => [...z.slice(0, -1), N.get(z.at(-1)) || z.at(-1)]); }); } /* 2.131 : corriger une fiche garde sa place dans le plan */
   ch.sort((a, b) => a.t - b.t);
   courseSave({...base, ch}, v); if (!isNew) renameKey(v, v.ch[at], f);
   go("ecole", `fiche:${id}:${vidOf(id).ch.findIndex(c => c.n === n)}`); toast(isNew ? "Fiche ajoutée." : "Fiche corrigée."); return null;

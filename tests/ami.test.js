@@ -56,8 +56,13 @@ const GOOD = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch
   if (await p.getAttribute('[data-act="cl-who"][data-v="ami"]', 'aria-pressed') !== 'true' || !/L'abonnement Claude du dépôt n'est pas utilisé/.test(await p.textContent('#view'))) fail('réglage « Qui écrit les fiches ? »');
   await p.click('[data-act="cl-who"][data-v="repo"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => !!clCfg().ami)) fail('revenir au Claude du dépôt');
+  // 2.134 : « Claude regarde aussi les images ? » : oui par défaut, seulement quand c'est le Claude du dépôt qui écrit
+  if (await p.getAttribute('[data-act="cl-vue"][data-v="1"]', 'aria-pressed') !== 'true') fail('les images sont regardées par défaut');
+  await p.click('[data-act="cl-vue"][data-v="0"]'); await p.waitForTimeout(150); if (await p.evaluate(() => P().vue) !== false || await p.getAttribute('[data-act="cl-vue"][data-v="0"]', 'aria-pressed') !== 'true') fail('couper les images');
+  await p.click('[data-act="cl-vue"][data-v="1"]'); await p.waitForTimeout(150);
   await p.click('[data-act="cl-who"][data-v="ami"]'); await p.waitForTimeout(200);
   if (!await p.evaluate(() => clCfg().ami)) fail('choisir « Mon IA »');
+  if (await p.locator('[data-act="cl-vue"]').count()) fail('« Mon IA » : pas de réglage des images');
   // 2. Un lien YouTube : la demande dit "fiches":"ami" (le workflow Fiches la saute), Whisper seul tourne
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(300);
   await p.fill('#g-url', 'https://youtu.be/AbCdEfGhIjK'); await p.click('[data-act="g-lien"]');

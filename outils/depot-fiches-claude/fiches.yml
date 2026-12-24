@@ -122,14 +122,28 @@ jobs:
               node verifie.js "$id" || echo "Des lignes seront retirées par l'app."
             fi
           done
-      # Les images des fiches : seulement quand ce workflow suit l'écoute (les images du cours sont dans ce même passage).
-      # Un échec ici n'empêche jamais les fiches de partir : l'app tire alors elle-même une image par fiche.
+      # Les images du cours : seulement quand ce workflow suit l'écoute (elles sont tirées dans ce même passage, si la demande dit "vue": true).
+      # Un échec ici n'empêche jamais les fiches de partir.
       - uses: actions/download-artifact@v4
         if: always() && steps.todo.outputs.ids != ''
         continue-on-error: true
         with:
           pattern: images-*
           path: img
+      # 2.134 : ce que l'instructeur montre sans le dire (« ici », « comme ça ») : Claude regarde ces moments, puis contre-vérifie ce qu'il a vu
+      - name: Claude regarde ce qui est montré sans être dit
+        if: always() && steps.todo.outputs.ids != ''
+        continue-on-error: true
+        timeout-minutes: 75
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          for id in ${{ steps.todo.outputs.ids }}; do
+            [ -d "img/images-$id" ] && node -e 'process.exit(require("./demandes/" + process.argv[1] + ".json").vue === true ? 0 : 1)' "$id" || continue
+            python3 -c "import PIL" 2> /dev/null || pip install -q pillow || pip install -q --break-system-packages pillow
+            command -v claude > /dev/null || npm install -g @anthropic-ai/claude-code --silent
+            bash regarde.sh "$id" "img/images-$id"
+          done
       - name: Claude choisit les images
         if: always() && steps.todo.outputs.ids != ''
         continue-on-error: true
@@ -138,7 +152,8 @@ jobs:
         run: |
           for id in ${{ steps.todo.outputs.ids }}; do
             [ -d "img/images-$id" ] && [ -s "resultats/$id.json" ] || continue
-            node -e 'process.exit(require("./resultats/" + process.argv[1] + ".json").erreur ? 1 : 0)' "$id" || continue
+            # une image par fiche : seulement si la demande le veut ("images": true ; l'app ne le demande plus depuis 2.68.1)
+            node -e 'process.exit(require("./resultats/" + process.argv[1] + ".json").erreur || require("./demandes/" + process.argv[1] + ".json").images !== true ? 1 : 0)' "$id" || continue
             pip install -q pillow; rm -rf planches
             python3 illustre.py planches "$id" "img/images-$id" || continue
             [ -s planches/index.json ] || continue
@@ -152,6 +167,6 @@ jobs:
         run: |
           git config user.name "Kuzushi fiches"
           git config user.email "kuzushi-fiches@users.noreply.github.com"
-          git add resultats
+          git add resultats demandes
           git commit -m "fiches ${{ steps.todo.outputs.ids }}" || exit 0
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

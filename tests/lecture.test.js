@@ -6,7 +6,8 @@ const course = {id:"c-lec", n:"Passages", a:"Coach Test", dur:600, lang:"anglais
   ch:[{t:0, n:"Tourner autour : knee cut", pos:"Headquarters", idee:"Passer du côté libre.", vers:"Side control",
     det:[["Plante le genou entre ses jambes", 5], ["Pousse sa tête loin de toi", 12], ["Glisse le genou jusqu'au sol", 18]],
     pourquoi:["Le genou bloque sa hanche", "Il ne peut plus se tourner nulle part"], err:["Ne lève pas les hanches", "Ne lâche pas sa tête"],
-    sur:[["Ne lâche pas sa tête", "Pousse sa tête loin de toi"], ["Le genou bloque sa hanche", "Plante le genou entre ses jambes"], ["Une raison disparue", "Pousse sa tête loin de toi"]]},
+    sur:[["Ne lâche pas sa tête", "Pousse sa tête loin de toi"], ["Le genou bloque sa hanche", "Plante le genou entre ses jambes"], ["Une raison disparue", "Pousse sa tête loin de toi"]],
+    vus:[["Ta main libre reste au sol", 13, "Pousse sa tête loin de toi"], ["Un détail sans étape", 14, "Une étape disparue"]]},
   {t:60, n:"Leg pin", pos:"Headquarters", idee:"Plaquer sa jambe.", det:[["Plaque sa jambe", 62]], err:["Ne marche pas trop haut"]}]};
 const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[course]}, sessions:{}, meta:{onboarded:true, hideInstall:true}};
 (async () => {
@@ -20,10 +21,15 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
 
   // 1. Le trajet du champ : résultat de Claude → fiche, fichier de cours, cours partagé, fiche corrigée à la main
   const T = await p.evaluate(() => { const l = (id, s, dit) => ({id, s, dit, ens:true}), tr = [l('L1', 10, 'then plant your knee between his legs'), l('L2', 100, 'plant your knee between his legs again'), l('L3', 104, 'because the knee blocks his hip'), l('L4', 160, 'now pin his far leg down'), l('L5', 5, 'pin his far leg down every time')];
-    const o = {n:'X', a:'Y', ch:[{t:98, n:'Knee cut', l:[{r:'pos', texte:'Headquarters', ids:'L2'}, {r:'pourquoi', sur:1, texte:'Le genou bloque sa hanche', ids:'L3', cite:'the knee blocks his hip'}, {r:'etape', texte:'Plante le genou entre ses jambes', ids:'L1 L2', cite:'plant your knee between his legs'}, {r:'err', sur:4, texte:'Ne recule pas le genou', ids:'L3', cite:'the knee blocks his hip'}]},
-      {t:158, n:'Leg pin', l:[{r:'pos', texte:'Headquarters', ids:'L4'}, {r:'etape', texte:'Plaque sa jambe éloignée au sol', ids:'L4 L5', cite:'pin his far leg down'}]}]};
-    const a = gAssemble({tr, dur:200, fa:{0:gFrom3(JSON.parse(JSON.stringify(o)))}, meta:{}}).course, f = courseParse(JSON.stringify(o)).course, r = courseParse(JSON.stringify({kuzushi:'cours', v:1, ...a})).course;
-    return {a:a.ch.map(c => [c.t, c.det[0][1], c.sur]), f:f?.ch[0].sur, r:r?.ch[0].sur}; });
+    const o = {n:'X', a:'Y', ch:[{t:98, n:'Knee cut', l:[{r:'pos', texte:'Headquarters', ids:'L2'}, {r:'pourquoi', sur:1, texte:'Le genou bloque sa hanche', ids:'L3', cite:'the knee blocks his hip'}, {r:'etape', texte:'Plante le genou entre ses jambes', ids:'L1 L2', cite:'plant your knee between his legs'}, {r:'err', sur:4, texte:'Ne recule pas le genou', ids:'L3', cite:'the knee blocks his hip'},
+        {r:'vu', sur:1, s:100, texte:'Ton autre pied reste loin derrière', ids:''}, {r:'vu', sur:1, s:100, texte:'Un deuxième détail sur la même étape', ids:''}]},
+      {t:158, n:'Leg pin', l:[{r:'pos', texte:'Headquarters', ids:'L4'}, {r:'etape', texte:'Plaque sa jambe éloignée au sol', ids:'L4 L5', cite:'pin his far leg down'}, {r:'vu', sur:1, s:160, texte:'Ton pied droit est au sol', ids:''}, {r:'vu', sur:1, s:20, texte:'Une seconde sans note', ids:''}]}]};
+    const a = gAssemble({tr, dur:200, vu:[{s:100, texte:'x'}, {s:160, texte:'y'}], fa:{0:gFrom3(JSON.parse(JSON.stringify(o)))}, meta:{}}).course, f = courseParse(JSON.stringify(o)).course, r = courseParse(JSON.stringify({kuzushi:'cours', v:1, ...a})).course;
+    return {a:a.ch.map(c => [c.t, c.det[0][1], c.sur]), f:f?.ch[0].sur, r:r?.ch[0].sur, V:[a.ch[0].vus, r?.ch[0].vus], F:f?.ch[0].vus?.[0], n:a.ch.map(c => c.det.length), W:a.ch[1].vus || null, ret:(a.ch[1].retire || []).map(z => z[2])}; });
+  // 2.134 : le détail vu à l'image suit le même chemin, attaché à son étape (jamais une étape de plus) ; un côté lu à l'image ou une seconde sans note sont retirés
+  { const V1 = JSON.stringify([['Ton autre pied reste loin derrière', 100, 'Plante le genou entre ses jambes']]);
+    if (JSON.stringify(T.V[0]) !== V1 || JSON.stringify(T.V[1]) !== V1 || JSON.stringify([T.F]) !== V1 || T.n.join() !== '1,1') fail('« vu » se perd ou devient une étape ' + JSON.stringify(T));
+    if (T.W || T.ret.length !== 2 || !/gauche ou droite/.test(T.ret.join()) || !/note visuelle/.test(T.ret.join())) fail('« vu » douteux gardé ' + JSON.stringify([T.W, T.ret])); }
   const S1 = JSON.stringify([['Le genou bloque sa hanche', 'Plante le genou entre ses jambes']]);
   if (JSON.stringify(T.a[0][2]) !== S1 || JSON.stringify(T.f) !== S1 || JSON.stringify(T.r) !== S1) fail('« sur » se perd en route ' + JSON.stringify(T));
   if (T.a[0][0] !== 98 || T.a[0][1] !== 100 || T.a[1][0] !== 158 || T.a[1][1] !== 160) fail("la seconde d'une étape sort de son extrait " + JSON.stringify(T.a));
@@ -31,7 +37,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   // 2. La fiche : sous chaque étape ce qui la concerne, le reste dans sa section, rien en double, rien de perdu
   await p.evaluate(() => go('ecole', 'fiche:c-lec:0')); await p.waitForTimeout(500);
   let u = await sous(); const txt = await p.evaluate(() => document.querySelector('.fk-card').textContent);
-  if (u.join('|') !== 'Pourquoi Le genou bloque sa hanche|À éviter Ne lâche pas sa tête|') fail('sous les étapes : ' + u.join('|'));
+  if (u.join('|') !== "Pourquoi Le genou bloque sa hanche|À l'image Ta main libre reste au sol / À éviter Ne lâche pas sa tête|") fail('sous les étapes : ' + u.join('|'));
   if (!/nulle part/.test(await p.textContent('.fs-why')) || !/hanches/.test(await p.textContent('.fs-err'))) fail('les lignes générales gardent leur section');
   for (const t of ['Le genou bloque sa hanche', 'Ne lâche pas sa tête', 'nulle part', 'Ne lève pas les hanches']) if (txt.split(t).length !== 2) fail(`« ${t} » affichée ${txt.split(t).length - 1} fois`);
   if (/ :/.test(await p.evaluate(() => document.querySelector('.fk-h2 h1').textContent))) fail('titre : espace sécable avant « : »');
@@ -40,10 +46,10 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   // la révision les pose toujours
   if (!await p.evaluate(() => { const v = vidOf('c-lec'); return revAsks({v, c:v.ch[0], i:0}).some(a => /bloque sa hanche/.test(a.a)); })) fail('révision : la raison rattachée est encore demandée');
   // « C'est faux » sur une ligne sous une étape retire la bonne, et les autres restent à leur place
-  await p.evaluate(() => fxAsk(document.querySelector('.fk-stepl>li:nth-child(2) .fk-sur p').dataset.fx)); await p.waitForTimeout(150);
+  await p.evaluate(() => fxAsk(document.querySelector('.fk-stepl>li:nth-child(2) .fk-sur p.ko').dataset.fx)); await p.waitForTimeout(150);
   if (!/Ne lâche pas sa tête/.test(await p.textContent('.fx-q'))) fail("« C'est faux » vise une autre ligne");
   await p.click('[data-act="fx-go"]'); await p.waitForTimeout(250); u = await sous();
-  if (u.join('|') !== 'Pourquoi Le genou bloque sa hanche||' || !/hanches/.test(await p.textContent('.fs-err'))) fail('après retrait : ' + u.join('|'));
+  if (u.join('|') !== "Pourquoi Le genou bloque sa hanche|À l'image Ta main libre reste au sol|" || !/hanches/.test(await p.textContent('.fs-err'))) fail('après retrait : ' + u.join('|'));
 
   // 3. Cacher les étapes : un toucher montre l'étape sans lancer la vidéo, puis tout revient ; l'autre fiche n'est pas cachée
   await p.click('[data-act="fk-hide"]'); await p.waitForTimeout(150);

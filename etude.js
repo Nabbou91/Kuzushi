@@ -28,7 +28,9 @@ function fkSur(c){
   const S = (c.steps || c.det || []).map(z => z[0]), par = {}, pris = new Set();
   (c.sur || []).forEach(([tx, et]) => { const n = S.findIndex(z => z.slice(0, 300) === et.slice(0, 300)); if (n < 0) return;
     for (const r of ["pourquoi", "err"]) { const m = (c[r] || []).findIndex((z, k) => z.slice(0, 300) === tx.slice(0, 300) && !pris.has(r + ":" + k)); if (m >= 0) { pris.add(r + ":" + m); (par[n] ||= []).push([r, m, c[r][m]]); return; } } });
-  Object.values(par).forEach(A => A.sort((a, b) => (a[0] === "err") - (b[0] === "err"))); /* la raison d'abord, puis l'erreur */
+  (c.vus || []).forEach(([tx, s, et], m) => { const n = S.findIndex(z => z.slice(0, 300) === et.slice(0, 300)); if (n >= 0) (par[n] ||= []).push(["vus", m, tx]); });
+  /* le geste vu à l'image d'abord (il précise l'étape), puis la raison, puis l'erreur */
+  const rg = {vus:0, pourquoi:1, err:2}; Object.values(par).forEach(A => A.sort((a, b) => rg[a[0]] - rg[b[0]]));
   return {par, pris};
 }
 /* 2.133 : lire des heures. Le fond de lecture (Plus) vaut pour les fiches, les cartes et les exercices ; ailleurs l'app garde le sien. */
@@ -95,7 +97,7 @@ function renderFiche(id, i){
     ${W ? "" : sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "", "", "fk-pos")}
     ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>${c.steps ? "Étapes" : "Étapes et détails"}</h2>${steps.length > 1 ? `<button class="fk-hide" data-act="fk-hide" aria-pressed="${cache}">${cache ? "Tout montrer" : "Cacher"}</button>` : ""}
       ${steps.length && fkHint(k) ? `<p class="small fk-fxhint">Une ligne fausse ? ${PC() ? "Clic droit dessus" : "Garde le doigt dessus"}.</p>` : ""}
-      <ul class="vc-d fk-stepl${cache ? " cache" : ""}">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${fkTx(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button>${Number.isFinite(+t) && (has || vInfo[v.id]) ? `<button class="fk-sloop" data-act="fk-sloop" data-v="${n}" aria-label="Boucler l'étape ${n + 1}" aria-pressed="false">${I_LOOP}</button>` : ""}${sous.par[n] ? `<div class="fk-sur">${sous.par[n].map(([r, m, z]) => `<p class="${r === "err" ? "ko" : ""}" data-fx="${r}:${m}"><b>${r === "err" ? "À éviter" : "Pourquoi"}</b> ${esc(z)}</p>`).join("")}</div>` : ""}</li>`).join("")}</ul></section>` : ""}
+      <ul class="vc-d fk-stepl${cache ? " cache" : ""}">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${fkTx(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button>${Number.isFinite(+t) && (has || vInfo[v.id]) ? `<button class="fk-sloop" data-act="fk-sloop" data-v="${n}" aria-label="Boucler l'étape ${n + 1}" aria-pressed="false">${I_LOOP}</button>` : ""}${sous.par[n] ? `<div class="fk-sur">${sous.par[n].map(([r, m, z]) => `<p class="${r === "err" ? "ko" : r === "vus" ? "vu" : ""}" data-fx="${r}:${m}"><b>${r === "err" ? "À éviter" : r === "vus" ? "À l'image" : "Pourquoi"}</b> ${esc(z)}</p>`).join("")}</div>` : ""}</li>`).join("")}</ul></section>` : ""}
     ${sec("À regarder dans la vidéo", c.voir?.length ? `<ul class="vc-d fk-voir">${c.voir.map(([tx, t], n) => `<li data-fx="voir:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span>${esc(tx)}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>` : "", "", "fk-voir")}
     ${sec("Pourquoi ça marche", liN(libre("pourquoi"), "pourquoi"), " fs-why", "fk-why")}
     ${rep ? `<div class="fk-sec2">${rep}</div>` : ""}
@@ -133,7 +135,7 @@ function renderFiche(id, i){
    Un terme sans vraie définition n'est pas montré. */
 function fkMotsOf(v, c){
   if (typeof lexSens === "undefined") return [];
-  let T = lexNorm([c.n, c.idee, c.pos, ...[c.steps || c.det, c.voir].flatMap(a => (a || []).map(z => z[0])), ...["ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi"].flatMap(r => c[r] || [])].filter(Boolean).join(" . "));
+  let T = lexNorm([c.n, c.idee, c.pos, ...[c.steps || c.det, c.voir, c.vus].flatMap(a => (a || []).map(z => z[0])), ...["ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi"].flatMap(r => c[r] || [])].filter(Boolean).join(" . "));
   const E = (v.termes || []).map(([a, b]) => { const L = lexOf(a), ec = L ? L[2] : b, bare = String(ec).replace(/\s*\([^)]*\)/g, ""); return {n:L ? bare || a : a, d:lexSens(a, b), k:[...new Set([a, ...(L || /\(/.test(b) ? [bare] : [])].map(lexNorm))].filter(x => x.trim().length > 2)}; }).filter(e => e.d);
   /* le terme le plus long d'abord : « reverse collar tie » ne fait pas venir aussi « collar tie » */
   const out = []; E.flatMap(e => e.k.map(k => ({k, e}))).sort((a, b) => b.k.length - a.k.length).forEach(({k, e}) => { const i = T.indexOf(k); if (i < 0) return;
@@ -230,7 +232,7 @@ function fkStep(d){
    Un appui long sur une ligne de fiche (ou un clic droit) propose de la retirer : elle part dans « Retiré » de la fiche
    (on la revoit, on annule), et dans le carnet d'erreurs (kuzushi.gemerr) envoyé avec la prochaine analyse, pour que
    Claude ou l'IA du téléphone ne la refasse pas. */
-const FX_R = {etape:"étape", det:"étape", steps:"étape", ctrl:"point de contrôle", grip:"prise", appui:"appui", instr:"conseil", err:"erreur à éviter", react:"réaction", next:"enchaînement", pourquoi:"raison", voir:"passage à regarder"};
+const FX_R = {etape:"étape", det:"étape", steps:"étape", ctrl:"point de contrôle", grip:"prise", appui:"appui", instr:"conseil", err:"erreur à éviter", react:"réaction", next:"enchaînement", pourquoi:"raison", voir:"passage à regarder", vus:"détail vu à l'image"};
 let fxT = null;
 function fxLine(v, i, fx){
   const [r, n] = String(fx || "").split(":"), c = v?.ch?.[i], a = c?.[r], z = Array.isArray(a) ? a[+n] : null; if (z == null) return null;

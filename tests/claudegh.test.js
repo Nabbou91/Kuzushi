@@ -8,7 +8,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
 const OLD = {fid:'vieux-f', name:'Ancien fichier', size:2048, at:1, fileUri:'https://generativelanguage.googleapis.com/v1beta/files/abc', tx:{a:{}, b:{}}, req:{ta0:{st:'run'}}, pv:5, mods:{a:['gemini-3.8-flash']}};
 const GH = 'github_pat_' + 'A1b2'.repeat(10), REPO = 'Nabbou91/kuzushi-fiches';
 const LIGNES = [[5, "Grab the pants low."], [20, "Drag the leg across."]].map(([s, dit], i) => ({id:'L' + i, s, dit}));
-const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n:"Le pantalon", l:[{r:"etape", texte:"Saisis le pantalon en bas", ids:"L0"}]}, {t:19, n:"Le drag", l:[{r:"etape", texte:"Tire sa jambe en travers", ids:"L1"}]}]});
+const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n:"Le pantalon", l:[{r:"etape", texte:"Saisis le pantalon en bas", ids:"L0"}]}, {t:19, n:"Le drag", l:[{r:"etape", texte:"Tire sa jambe en travers", ids:"L1"}, {r:"vu", sur:1, s:20, texte:"Ta main tient sa cheville", ids:""}]}]});
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
@@ -30,7 +30,7 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
     let m = path.match(/^\/contents\/demandes\/([\w-]+)\.json$/);
     if (m && r.method() === 'PUT') { const o = JSON.parse(Buffer.from(JSON.parse(r.postData()).content, 'base64').toString('utf8')); M.demandes[m[1]] = o;
       /* sur GitHub : Whisper écrit les phrases, Claude fait les fiches */
-      if (M.auto) { M.demandes[m[1]] = {...o, duree:30, transcription:'whisper', lignes:LIGNES}; if (!M.hold) M.res[m[1]] = RESULT(m[1]); } return json({}, 201); }
+      if (M.auto) { M.demandes[m[1]] = {...o, vu:[{s:20, texte:'Ta main tient sa cheville'}], duree:30, transcription:'whisper', lignes:LIGNES}; if (!M.hold) M.res[m[1]] = RESULT(m[1]); } return json({}, 201); }
     if (m) { const d = M.demandes[m[1]]; return d ? route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:JSON.stringify(d)}) : json({message:'Not Found'}, 404); }
     // 2.65 : les images choisies par Claude, pour la seconde fiche seulement (« Le drag »), désignée par son titre
     m = path.match(/^\/contents\/resultats\/([\w-]+)\/images\.json$/);
@@ -87,6 +87,9 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   clearInterval(done2);
   const QC = await p.evaluate(() => VIDEOS.filter(v => v.jid).map(v => [v.id, v.by, v.rel?.ecoute, v.ch.length]));
   if (QC.length !== 2 || QC.some(c => c[1] !== 'claude' || c[2] !== 'whisper' || c[3] !== 2)) fail('deux cours publiés par Claude : ' + JSON.stringify(QC));
+  // 2.134 : la demande dit à Claude de regarder les images ; ce qu'il y voit arrive sous son étape, sans devenir une étape
+  const VU = await p.evaluate(() => VIDEOS.filter(v => v.jid).map(v => [v.ch[1].det.length, v.ch[1].vus?.[0]?.join('|')]));
+  if (VU.some(x => x[0] !== 1 || x[1] !== 'Ta main tient sa cheville|20|Tire sa jambe en travers') || !Object.values(M.demandes).every(d => d.vue === true)) fail('détails vus à l\'image : ' + JSON.stringify([VU, Object.values(M.demandes).map(d => d.vue)]));
   // 2.65 : « Titre [identifiant].mp4 » (raccourci « Pour Tako ») : le titre seul, et le lien YouTube gardé
   const YT = await p.evaluate(() => VIDEOS.filter(v => v.jid).map(v => [v.yt || '', v.url || '']));
   if (!YT.some(x => x[0] === 'dQw4w9WgXcQ' && /watch\?v=dQw4w9WgXcQ/.test(x[1])) || !Object.values(M.demandes).some(d => /dQw4w9WgXcQ/.test(d.source || ''))) fail('lien YouTube tiré du nom du fichier : ' + JSON.stringify(YT));

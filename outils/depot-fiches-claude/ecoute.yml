@@ -55,7 +55,8 @@ jobs:
           name: son
           path: cours.opus
           retention-days: 1
-  # Les images du cours (une toutes les 2 s), tirées pendant que Whisper écoute : elles serviront à illustrer les fiches (illustre.py).
+  # Les images du cours (une toutes les 2 s), tirées pendant que Whisper écoute : Claude y regardera ce qui est montré sans être dit (regarde.sh).
+  # round=up : 00001.jpg est bien l'image de la seconde 0 (sinon ffmpeg décale tout d'une seconde). Une vidéo sans image (un son seul) n'en donne aucune.
   images:
     needs: son
     if: needs.son.outputs.n != '' && needs.son.outputs.images == '1'
@@ -71,7 +72,7 @@ jobs:
           for k in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep 10; done
           git init -q v && cd v && git fetch -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}" "refs/heads/$ENVOI"
           for f in $(git ls-tree --name-only FETCH_HEAD | sort); do git cat-file blob "FETCH_HEAD:$f"; done > ../video && cd ..
-          mkdir img && ffmpeg -nostdin -loglevel error -i video -an -vf "fps=1/2,scale=640:-2" -q:v 5 img/%05d.jpg
+          mkdir img && ffmpeg -nostdin -loglevel error -i video -an -vf "fps=1/2:round=up,scale=640:-2" -q:v 5 img/%05d.jpg || true
           echo "$(ls img | wc -l) images, $(du -sh img | cut -f1)"
       - uses: actions/upload-artifact@v4
         with:

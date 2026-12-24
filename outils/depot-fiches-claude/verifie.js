@@ -191,8 +191,15 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     l.filter(x => x.r === "voir" && Number.isFinite(sec(x)) && SE.has(sec(x))).forEach(x => P.push(`${nom}, ligne "voir" « ${String(x.texte).slice(0, 70)} » : une étape ouvre déjà la vidéo à cette seconde. Retire-la, ou cite le moment où le geste est montré sans être décrit.`));
     /* 2.133 : « sur » rattache une raison ou une erreur à l'étape qu'elle explique (son numéro dans la fiche, 1 = la première) */
     l.filter(x => x.sur != null).forEach(x => { const ou = `${nom}, ligne « ${String(x.texte).slice(0, 70)} »`, n = nb("etape");
-      if (x.r !== "pourquoi" && x.r !== "err") P.push(`${ou} : "sur" ne va que sur "pourquoi" et "err".`);
+      if (!["pourquoi", "err", "vu"].includes(x.r)) P.push(`${ou} : "sur" ne va que sur "pourquoi", "err" et "vu".`);
       else if (!Number.isInteger(x.sur) || x.sur < 1 || x.sur > n) P.push(`${ou} : "sur" vaut ${JSON.stringify(x.sur)}, mais la fiche a ${n} étape${n > 1 ? "s" : ""} (numéros 1 à ${n}).`); });
+    /* 2.134 : un détail vu à l'image (regarde.md) : court, sans côté (la vue peut être retournée), un par étape, trois par fiche */
+    const V = l.filter(x => x.r === "vu" && x.sur != null);
+    V.forEach((x, k) => { const ou = `${nom}, ligne "vu" « ${String(x.texte).slice(0, 70)} »`;
+      if (/(?<![\wÀ-ÿ])(?:gauches?|droites?|(?:bras|pied|genou|coude|poignet|tibia|côté) droit)(?![\wÀ-ÿ])/i.test(x.texte)) P.push(`${ou} : pas de gauche ni de droite d'après une image, la vue peut être retournée.`);
+      if (String(x.texte).trim().split(/\s+/).length > 24) P.push(`${ou} : trop long, 24 mots au plus.`);
+      if (V.findIndex(y => y.sur === x.sur) !== k) P.push(`${ou} : l'étape ${x.sur} a déjà un détail vu à l'image.`); });
+    if (V.length > 3) P.push(`${nom} : ${V.length} détails vus à l'image : trois au plus.`);
     if (nb("voir") > 3) P.push(`${nom} : ${nb("voir")} lignes "voir" : trois au plus. Ce qui est dit s'écrit en "etape".`);
   });
   const def = new Set(LEX.flatMap(x => [x.terme, x.ecrire].map(plat)));

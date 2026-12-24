@@ -2464,7 +2464,7 @@ body.vs-wide.vs-solo #view:has(.fk-flip)::after{display:none}
 .fk-stepl>li{display:grid}.fk-stepl>li>*{grid-column:1}.fk-stepl>li>button[data-act="fk-at"]{grid-row:1}
 .fk-stepl .fk-sloop{position:relative;right:auto;bottom:auto;grid-row:1;align-self:end;justify-self:end;margin:0 8px 6px 0}
 .fk-sur{grid-row:2;padding:6px 10px 8px 44px;display:grid;gap:6px}
-.fk-sur p{margin:0;font-size:15px;line-height:1.48;color:var(--lu)}.fk-sur b{font-weight:600;color:var(--sur-t,var(--or-t,#8a6212))}.fk-sur .ko b{color:var(--warn)}
+.fk-sur p{margin:0;font-size:15px;line-height:1.48;color:var(--lu)}.fk-sur b{font-weight:600;color:var(--sur-t,var(--or-t,#8a6212))}.fk-sur .ko b{color:var(--warn)}.fk-sur .vu b{color:var(--ink2)}
 @media (prefers-color-scheme:dark){:root{--sur-t:#e3b45f}}
 /* Cacher les étapes : les retrouver de tête, puis toucher pour vérifier */
 .fs-steps{position:relative}.fk-hide{position:absolute;right:-6px;top:-13px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--c-t,var(--c));font:600 14px var(--t)}

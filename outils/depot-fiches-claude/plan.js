@@ -21,7 +21,7 @@ const lig = (f, r) => (f.l || []).filter(x => x.r === r).map(x => String(x.texte
 if (process.argv[3] === "fiches") {
   const T = [["pourquoi", "Pourquoi"], ["grip", "Prises"], ["appui", "Appuis"], ["instr", "Conseils"], ["err", "À éviter"], ["react", "Réactions"], ["next", "Enchaînements"], ["voir", "À regarder"]];
   const B = (R.ch || []).map((f, i) => { const l = f.l || [], E = l.filter(x => x.r === "etape"), o = [`## ${i + 1}. ${f.n}`, ...lig(f, "idee"), ...lig(f, "pos").map(t => "Départ : " + t), ...lig(f, "ctrl").map(t => "Essentiel : " + t)];
-    E.forEach((x, k) => { o.push(`${k + 1}. ${x.texte}`); l.filter(y => y.sur === k + 1).forEach(y => o.push(`     (${y.r === "err" ? "à éviter" : "pourquoi"}) ${y.texte}`)); });
+    E.forEach((x, k) => { o.push(`${k + 1}. ${x.texte}`); l.filter(y => y.sur === k + 1).forEach(y => o.push(`     (${y.r === "err" ? "à éviter" : y.r === "vu" ? "à l'image" : "pourquoi"}) ${y.texte}`)); });
     T.forEach(([r, n]) => l.filter(x => x.r === r && x.sur == null).forEach(x => o.push(`${n} : ${x.texte}`)));
     return o.concat(lig(f, "vers").map(t => "→ " + t)).join("\n"); });
   const G = [[]]; let t = 0; B.forEach(b => { if (t + b.length > 18000) { G.push([]); t = 0; } G[G.length - 1].push(b); t += b.length; });

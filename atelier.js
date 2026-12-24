@@ -25,10 +25,13 @@ function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; o = lexDeep(o);
   return {...o, roles, ch:o.ch.map(f => { const g = {t:f.t, n:f.n, chap:f.chap, ...(f.type === "base" ? {type:"base"} : {}), det:gArr(f.det).map(d => ({...it_(d), source:d?.source === "vu" ? "vu" : "dit", ...(d?.source === "vu" ? {seconde:d.seconde ?? d.s} : {})}))};
     GLS.forEach(r => { if (Array.isArray(f[r])) g[r] = f[r].map(it_); }); GL1.forEach(r => { if (f[r]) g[r] = it_(f[r]); });
     /* 2.133 : une raison ou une erreur dit l'étape qu'elle explique ("sur": son numéro) : gardée comme une paire de textes, qui survit à une ligne retirée */
-    { const L = gArr(f.l || f.lignes), E = L.filter(x => String(x?.r || "etape") === "etape"), S = L.filter(x => (x?.r === "pourquoi" || x?.r === "err") && E[+x.sur - 1]?.texte && x.texte).map(x => [String(x.texte), String(E[+x.sur - 1].texte)]); if (S.length) g.sur = S; }
+    { const L = gArr(f.l || f.lignes), E = L.filter(x => String(x?.r || "etape") === "etape"), S = L.filter(x => (x?.r === "pourquoi" || x?.r === "err") && E[+x.sur - 1]?.texte && x.texte).map(x => [String(x.texte), String(E[+x.sur - 1].texte)]); if (S.length) g.sur = S;
+      /* 2.134 : un détail vu à l'image (regarde.md) : attaché à son étape, jamais une étape de plus */
+      const V = L.filter(x => x?.r === "vu" && E[+x.sur - 1]?.texte && x.texte).map(x => ({texte:String(x.texte), seconde:x.s ?? x.seconde, etape:String(E[+x.sur - 1].texte)})); if (V.length) g.vus = V; }
     gArr(f.l || f.lignes).forEach(x => { const r = String(x?.r || "etape"), it = {texte:x?.texte, ids:ids(x?.ids), ...(x?.cite ? {cite:String(x.cite)} : {})};
       if (r === "vers") { if (!g.vers && x?.texte) g.vers = String(x.texte); return; }
       if (r === "voir") { (g.voir ||= []).push(it); return; } /* 2.131 : un geste montré sans être décrit : le moment à regarder */
+      if (r === "vu" && x.sur != null) return; /* déjà dans g.vus */
       if (r === "vu") g.det.push({...it, source:"vu", seconde:x.s ?? x.seconde}); else if (r === "etape" || !GRUB.includes(r)) g.det.push({...it, source:"dit"});
       else if (["idee", "pos", "test"].includes(r)) { if (!g[r]) g[r] = it; } else (g[r] ||= []).push(it); });
     return g; })}; }
@@ -120,6 +123,12 @@ function gAssemble(J){
     GL1.forEach(fl => { const it = f[fl], tx = String(it?.texte || "").trim(); if (!tx) return; if (gCite(it, T) || (fl === "pos" && !/^fin/i.test(tx) && gVers(tx))) g[fl] = tx; /* 2.117 : un départ de la liste fermée est un repère du plan */ else retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); });
     const voir = gArr(f.voir).map(it => [String(it?.texte || "").trim().slice(0, 300), gCite(it, T)]).filter(z => z[0] && z[1]).map(([tx, c]) => [tx, c.s]).slice(0, 3); if (voir.length) g.voir = voir;
     if (gArr(f.sur).length) g.sur = f.sur;
+    /* 2.134 : les détails vus à l'image : une note de la demande à cette seconde, jamais de côté (la vue peut être retournée), un par étape gardée, trois par fiche */
+    { const V = [], ko = (tx, s, r) => retire.push([tx, s, r]); gArr(f.vus).forEach(x => { const tx = String(x?.texte || "").trim().slice(0, 300), s = Math.round(+x?.seconde), et = String(x?.etape || "").trim().slice(0, 300); if (!tx) return;
+        if (!Number.isFinite(s) || s < 0 || Array.isArray(J.vu) && !J.vu.some(v => Number.isFinite(+v?.s) && Math.abs(+v.s - s) <= 5)) return ko(tx, null, "aucune note visuelle à cette seconde");
+        if (/(?<![\wÀ-ÿ])(?:gauches?|droites?|(?:bras|pied|genou|coude|poignet|tibia|côté) droit)(?![\wÀ-ÿ])/i.test(tx)) return ko(tx, s, "gauche ou droite d'après une image");
+        if (V.length < 3 && det.some(d => d[0] === et) && !V.some(z => z[2] === et)) V.push([tx, s, et]); });
+      if (V.length) g.vus = V; }
     if (!det.length) { dropped++; return null; } /* rien d'enseigné qui tienne : la fiche ne sert à rien */
     /* 2.131 : les étapes restent dans l'ordre où on les fait (celui de l'auteur). Triées par seconde, un détail redonné à la deuxième démonstration passait après la fin du geste. */
     /* le début de l'extrait recule jusqu'à la première étape, sans jamais passer avant la fiche d'avant (2.133 : une étape qui citait le début du cours y envoyait toute la fiche) */
@@ -291,7 +300,7 @@ function gLien(){
 async function gGhDemande(J, jid, more){
   /* 2.103 : un ami (lien d'invitation) : GitHub fait seulement l'écoute Whisper, son IA à lui écrit les fiches sur son téléphone */
   const ami = !!clCfg().ami;
-  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : {}), titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
+  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : P().vue === false ? {} : {vue:true}), titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
   if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true})) await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(D))}), to:120000});
   if (ami && gJob()) gSave({...gJob(), ami:1});
 }
@@ -317,7 +326,7 @@ async function gGh(){
       if (!gJob() || gState.halt) return;
       if (!D?.lignes?.length) { gNoCl(J, "les phrases de l'écoute sont introuvables sur GitHub"); continue; }
       const tr = D.lignes.filter(x => x?.id && Number.isFinite(+x.s) && String(x.dit || "").trim()).map(x => ({id:x.id, s:+x.s, dit:String(x.dit), fr:String(x.fr || ""), ens:true, st:"ok"}));
-      gSave({...gJob(), tr, dur:D.duree || null, trN:{ok:tr.length, all:tr.length}}); continue; }
+      gSave({...gJob(), tr, vu:Array.isArray(D.vu) ? D.vu : [], dur:D.duree || null, trN:{ok:tr.length, all:tr.length}}); continue; }
     if (!J.draft) { const d = gAssemble(J); if (d.err) { gNoCl(J, d.err === "vide" ? "aucune de ses lignes n'a passé les contrôles" : "réponse illisible"); continue; }
       const {fa, fb, ...rest} = J; gSave({...rest, draft:d.course, holes:d.holes}); continue; }
     return gPublish();
@@ -348,7 +357,7 @@ async function clImport(jid){
     const [d, r] = (await Promise.all([ghApi(`contents/demandes/${jid}.json`, {raw:true, ok404:true, to:120000}), ghApi(`contents/resultats/${jid}.json`, {raw:true, ok404:true, to:120000})])).map(t => gJson(t || ""));
     if (!r || r.erreur) return toast(r?.erreur ? "Claude n'a pas fait ces fiches : " + r.erreur : "Ces fiches sont illisibles.");
     const tr = (d?.lignes || []).filter(x => x?.id && Number.isFinite(+x.s)).map(x => ({id:x.id, s:+x.s, dit:String(x.dit || ""), fr:String(x.fr || ""), ens:true, st:"ok"}));
-    const f3 = gFrom3(r), a = f3 && gAssemble({tr, dur:d?.duree || null, fa:{0:f3}, eN:1}); if (!a || a.err) return toast("Aucune de ces fiches n'a passé les contrôles de l'app.");
+    const f3 = gFrom3(r), a = f3 && gAssemble({tr, ...(Array.isArray(d?.vu) && d.vu.length ? {vu:d.vu} : {}), dur:d?.duree || null, fa:{0:f3}, eN:1}); if (!a || a.err) return toast("Aucune de ces fiches n'a passé les contrôles de l'app.");
     const yt = /[?&]v=([\w-]{11})/.exec(d?.source || "")?.[1];
     const base = VIDEOS.find(v => v.jid === jid) || d?.refait && VIDEOS.find(v => v.jid === d.refait || (v.was || []).includes(d.refait)) || d?.cours && vidOf(d.cours) || VIDEOS.find(v => !v.side && (yt ? v.yt === yt : v.src === "file" && d?.duree && Math.abs((v.dur || 0) - d.duree) <= 3));
     const maj = !!base && (base.jid === jid || (base.was || []).includes(jid) || !!d?.refait); /* 2.119.1 : « Mettre à jour » remplace le cours par la version corrigée ; 2.132.1 : un cours refait exprès aussi, même avec moins de fiches (elles sont regroupées) */
@@ -476,7 +485,10 @@ function renderClaudeCfg(){
       <div class="field" style="margin-top:10px"><label for="cl-tok">Clé GitHub, limitée à ce dépôt</label><input class="input" id="cl-tok" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       ${c.token ? `<div class="field" style="margin-top:12px"><label>Qui écrit les fiches ?</label><div class="seg cl-who" role="group">
         <button data-act="cl-who" data-v="repo" aria-pressed="${!c.ami}">Le Claude du dépôt</button><button data-act="cl-who" data-v="ami" aria-pressed="${!!c.ami}">Mon IA</button></div>
-        <p class="small" style="margin:6px 0 0">${c.ami ? "Whisper écoute sur GitHub, puis Tako te prépare tout le texte pour l'IA de ton téléphone (Claude gratuit, ChatGPT…) et contrôle sa réponse. L'abonnement Claude du dépôt n'est pas utilisé." : "Whisper écoute, puis le Claude du dépôt (l'abonnement de son propriétaire) écrit les fiches sur GitHub."}</p></div>` : ""}
+        <p class="small" style="margin:6px 0 0">${c.ami ? "Whisper écoute sur GitHub, puis Tako te prépare tout le texte pour l'IA de ton téléphone (Claude gratuit, ChatGPT…) et contrôle sa réponse. L'abonnement Claude du dépôt n'est pas utilisé." : "Whisper écoute, puis le Claude du dépôt (l'abonnement de son propriétaire) écrit les fiches sur GitHub."}</p></div>
+        ${c.ami ? "" : `<div class="field" style="margin-top:12px"><label>Claude regarde aussi les images ?</label><div class="seg cl-vue" role="group">
+        <button data-act="cl-vue" data-v="1" aria-pressed="${P().vue !== false}">Oui</button><button data-act="cl-vue" data-v="0" aria-pressed="${P().vue === false}">Non</button></div>
+        <p class="small" style="margin:6px 0 0">Quand l'instructeur montre sans dire (« je fais comme ça »), Claude regarde ce moment et précise l'étape. Les fiches arrivent un peu plus tard et chaque cours prend un peu plus de ton abonnement.</p></div>`}` : ""}
       <button class="btn block" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
     <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, l'app ne peut pas analyser de nouveaux cours.</p>

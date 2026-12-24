@@ -690,6 +690,7 @@ function onClick(e){
     case "gm-force": gmUse(true); break;
     case "gm-file": gmFile(); break;
     case "gm-fixcopy": gmCopy("gm-fix"); break;
+    case "cl-vue": P().vue = v === "1"; persist(); render(); break;
     case "cl-who": { const c = clCfg(); if (c.token) { if (v === "ami") c.ami = true; else delete c.ami; clSet(c); render(); } break; }
     case "gm-pub": gmPub(); break;
     case "yt-add": closeSheet(); setTimeout(ytSheet, 60); break;
