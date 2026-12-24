@@ -137,6 +137,9 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   const E3 = await p.evaluate(async () => { const o = VIDEOS.find(v => v.jid === 'essai-1'), nb = VIDEOS.length; [0, 1].forEach(i => vkSet(fkey(o, i), {note:'note ' + i, ...(i ? {fav:true} : {})}));
     await clImport('essai-3'); const v = VIDEOS.find(v => v.jid === 'essai-3'); return v && {id:v.id === o.id, side:v.side || null, plus:VIDEOS.length - nb, ch:v.ch.length, note:vk(fkey(v, 0)).note, fav:vk(fkey(v, 0)).fav}; });
   if (!E3?.id || E3.side || E3.plus || E3.ch !== 1 || !/note 0/.test(E3.note) || !/note 1/.test(E3.note) || !E3.fav) fail('cours refait : ' + JSON.stringify(E3));
+  // 2.133.1 : la liste des fiches GitHub ne propose plus l'ancienne version d'un cours refait
+  M.res['essai-3'].refait = 'essai-1'; const E4 = await p.evaluate(async () => { await clList(); return Array.isArray(clState.list) ? clState.list.map(x => x.id) : clState.list; });
+  if (!Array.isArray(E4) || !E4.includes('essai-3') || E4.includes('essai-1')) fail('ancienne version encore proposée : ' + JSON.stringify(E4));
   await shot({path:OUT + '5-ajoute.png'});
   console.log(errs.length ? errs.join('\n') : 'github OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

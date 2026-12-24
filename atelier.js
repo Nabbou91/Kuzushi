@@ -336,8 +336,9 @@ async function clList(){
     /* 2.119.1 : le titre et le nombre de fiches viennent du résultat lui-même (avant : le code du travail, « kre12274 », quand le message de dépôt était trop ancien) */
     clState.ld = 1; render();
     await Promise.all(clState.list.slice(0, 40).map(async x => { try { const o = gJson(await ghApi(`contents/resultats/${x.id}.json`, {raw:true, ok404:true, to:60000}) || "");
-      if (o?.erreur) Object.assign(x, {err:1}); else if (o) Object.assign(x, {t:String(o.n || o.titre || x.t || "").slice(0, 120), nf:Array.isArray(o.ch) ? o.ch.length : 0}); } catch {} }));
-    clState.list = clState.list.filter(x => !x.err); }
+      if (o?.erreur) Object.assign(x, {err:1}); else if (o) Object.assign(x, {t:String(o.n || o.titre || x.t || "").slice(0, 120), nf:Array.isArray(o.ch) ? o.ch.length : 0, re:o.refait}); } catch {} }));
+    /* 2.133.1 : l'ancienne version d'un cours refait ne se propose plus : un toucher l'aurait remise à la place de la nouvelle */
+    const vieux = new Set(clState.list.map(x => x.re).filter(Boolean)); clState.list = clState.list.filter(x => !x.err && !vieux.has(x.id)); }
   catch (e) { clState.list = e.message; }
   clState.ld = 0; render();
 }
