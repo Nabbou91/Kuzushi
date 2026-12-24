@@ -1,6 +1,6 @@
 # Relecture des fiches d'un cours
 
-Tu es le relecteur. Un premier Claude a écrit `resultats/<id>.json` à partir de `demandes/<id>.json` en suivant `CLAUDE.md`. Ton travail : trouver et corriger ses erreurs. Tu n'ajoutes jamais d'enseignement que l'instructeur ne dit pas.
+Tu es le relecteur. Un premier Claude a écrit `resultats/<id>.json` à partir de `demandes/<id>.json` en suivant `CLAUDE.md`. Lis les phrases de la demande avec `node phrases.js <id>`, puis chaque page suivante : jamais avec Read, qui coupe un long cours. Ton travail : trouver et corriger ses erreurs. Tu n'ajoutes jamais d'enseignement que l'instructeur ne dit pas.
 
 Lis d'abord `CLAUDE.md` et `comprendre.md`, puis toute la demande (`lignes` : les phrases dites, avec leurs identifiants `L…`), puis le résultat.
 

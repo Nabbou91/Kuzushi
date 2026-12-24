@@ -28,13 +28,17 @@ function revGrade(k, g){
 function memText(k){ const sr = srOf(k); if (!sr) return null; const lv = sr.iv >= 14 ? "Solide" : sr.iv >= 4 ? "En place" : "Fragile";
   return `${lv} · ${["difficile", "moyen", "facile"][sr.g]} la dernière fois · ${sr.n} révision${sr.n > 1 ? "s" : ""} · prochaine le ${fmtDate(sr.due, {day:"numeric", month:"short"})}`; }
 /* Les questions qu'une fiche permet, sans rien inventer : seulement ce qu'elle contient */
+const maj = t => { const s = String(t || "").trim(); return s ? s[0].toUpperCase() + s.slice(1) : s; };
 function revAsks(z){
   const {v, c, i} = z, A = [];
   if (c.det?.length) A.push({q:`Retrouve les étapes et les détails de « ${c.n} ».`, a:`<ul class="vc-d rv-a">${c.det.map(([t, s]) => `<li><span>${esc(t)}</span></li>`).join("")}</ul>`});
   if (c.err?.length) A.push({q:`Quelles erreurs faut-il éviter dans « ${c.n} » ?`, a:`<div class="vc-e">${c.err.map(e => `<p>${esc(e)}</p>`).join("")}</div>`});
-  if (v.ch[i + 1]) A.push({q:`Après « ${c.n} », quelle est la suite dans le cours ?`, a:`<p class="fs-p">${esc(v.ch[i + 1].n)}</p><p class="small">${esc(v.ch[i + 1].idee || "")}</p>`});
-  if (c.idee) A.push({q:`Explique en une phrase à quoi sert « ${c.n} » ${c.pos ? `(${esc(c.pos.toLowerCase())})` : ""}.`, a:`<p class="fs-p">${esc(c.idee)}</p>`});
-  if (c.ctrl?.length) A.push({q:`Quels sont les points de contrôle de « ${c.n} » ?`, a:`<ul class="fs-l">${c.ctrl.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`});
+  /* 2.132 : ce qu'il faut savoir répondre en roulant : sa réaction, ta réponse ; et où l'action te mène */
+  (c.react || []).forEach(t => { const r = typeof crSplit === "function" ? crSplit(typeof crTx === "function" ? crTx(t) : t) : {}; if (r.lui && r.moi) A.push({q:`« ${c.n} » : s'il ${r.lui}, que fais-tu ?`, a:`<p class="fs-p">${esc(maj(r.moi))}</p>`}); });
+  if (c.vers) A.push({q:`Où te mène « ${c.n} » ?`, a:`<p class="fs-p">${esc(maj(String(c.vers).replace(/^\s*fin\s*:\s*/i, "")))}</p>`});
+  else if (!A.length && v.ch[i + 1]) A.push({q:`Après « ${c.n} », quelle est la suite dans le cours ?`, a:`<p class="fs-p">${esc(v.ch[i + 1].n)}</p><p class="small">${esc(v.ch[i + 1].idee || "")}</p>`});
+  if (c.idee) A.push({q:`Explique en une phrase à quoi sert « ${c.n} » ${c.pos ? `(${c.pos.toLowerCase()})` : ""}.`, a:`<p class="fs-p">${esc(c.idee)}</p>`});
+  if (c.ctrl?.length) A.push({q:`Qu'est-ce qui décide si « ${c.n} » marche ?`, a:`<ul class="fs-l">${c.ctrl.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`});
   if (c.pourquoi?.length) A.push({q:`Pourquoi « ${c.n} » marche-t-il ? Retrouve les raisons données.`, a:`<ul class="fs-l">${c.pourquoi.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`});
   if (c.test) A.push({q:`Dans « ${c.n} », que dois-tu chercher à placer en sparring ?`, a:`<p class="fs-p">${esc(c.test)}</p>`});
   return A;
@@ -142,10 +146,10 @@ function renderCartes(){
   if (!c) { C.at++; return renderCartes(); }
   view().innerHTML = B + `<div class="cd-top"><span class="eyebrow">${v0 ? "Cartes du cours" : dr ? "Cartes du drill" : "Cartes · tous tes cours"} · ${C.at + 1} sur ${C.items.length}</span>
       <span class="ec-p cd-p"><i style="--p:${C.at / C.items.length}"></i></span></div>
-    <article class="card cd-card"><span class="cd-src">${esc(v.n)}${c.chap ? " · " + esc(c.chap) : ""}</span><h1 class="cd-q">${esc(it.q.q)}</h1>
-      ${C.show ? `<div class="cd-a">${it.q.a}</div>` : `<p class="small cd-hint">Réponds de tête, ou à voix haute, puis regarde.</p>`}</article>
-    ${C.show ? `<div class="cd-btns"><button class="btn line cd-b" data-act="cd-grade" data-v="0">À revoir</button><button class="btn cd-b" data-act="cd-grade" data-v="2">Je savais</button></div>
-      <button class="linkbtn cd-open" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${it.i}">Ouvrir la fiche « ${esc(c.n)} »</button>`
+    <article class="card cd-card"${fkZoom()}${C.show ? "" : ' data-act="cd-show"'}><span class="cd-src">${esc([v0 ? "" : v.n, c.chap].filter(Boolean).join(" · "))}</span><h1 class="cd-q">${esc(it.q.q)}</h1>
+      ${C.show ? `<div class="cd-a">${it.q.a}</div>` : `<p class="small cd-hint">Réponds de tête, ou à voix haute, puis regarde.</p>`}
+      ${C.show ? `<button class="linkbtn cd-open" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${it.i}">Ouvrir la fiche</button>` : ""}</article>
+    ${C.show ? `<div class="cd-btns"><button class="btn line cd-b" data-act="cd-grade" data-v="0">À revoir</button><button class="btn cd-b" data-act="cd-grade" data-v="2">Je savais</button></div>`
       : `<button class="btn block cd-b" data-act="cd-show">Voir la réponse</button>`}`;
 }
 function cardsAct(a, v){

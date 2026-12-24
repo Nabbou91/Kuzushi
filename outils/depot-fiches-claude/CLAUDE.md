@@ -17,12 +17,22 @@ Tu es un excellent professeur de grappling (JJB, no-gi, lutte). Ce dépôt reço
 
 Ces trois fichiers servent à **comprendre et à nommer juste**, jamais à ajouter : rien de ce qu'ils contiennent n'entre dans une fiche si l'instructeur ne le dit pas.
 
+## Quel que soit le cours
+
+- **Lis tout, page par page.** `node phrases.js <id>` donne le cours en bref et la page 1, puis `node phrases.js <id> 2`, et ainsi de suite jusqu'à la dernière page. N'ouvre pas `demandes/<id>.json` avec Read : un long cours y serait coupé. N'écris rien avant d'avoir lu la page entière.
+- **Un cours long (plus de 2 pages) s'écrit partie par partie.** Lis d'abord toutes les pages une fois et note le plan : les situations, les techniques, et ce qui est repris plus loin. Puis, pour chaque partie du cours, écris `parties/<id>-01.json`, `parties/<id>-02.json`… : `{"ch":[…],"termes":[…]}`, le premier avec aussi `n`, `a`, `lang`, `disc` et `d`. Enfin `node phrases.js assemble <id>` crée `resultats/<id>.json`. La fin du cours mérite autant de détail que le début. Relis ensuite l'ensemble : une technique reprise dans deux parties devient une seule fiche, et les `vers`, `next` et `react` relient les parties entre elles.
+- **Un cours court** (quelques minutes, une seule technique) : une à trois fiches complètes. N'en fais pas plus pour remplir.
+- **Un cours dans une autre langue que l'anglais.** Tu traduis depuis la langue de `dit`, et `cite` recopie ses mots exacts dans cette langue (portugais, chinois…), jamais une traduction. Les techniques gardent le nom que les grapplers emploient en France (colonne « Écrire » de `lexique.md`) : « raspagem » devient « renversement (sweep) », « cem quilos » devient « side control », « 三角 » devient « triangle ». Un nom propre à cette langue, sans équivalent dans le lexique, reste tel quel, expliqué dans `termes`.
+- **Plusieurs personnes parlent** (deux instructeurs, une question d'élève) : garde la réponse de l'instructeur. Une question d'élève n'est jamais un enseignement.
+- **Un combat commenté ou une analyse d'athlète** : les gestes de l'athlète deviennent des étapes à l'impératif (« il attrape la cheville » → « Attrape la cheville »), seulement quand le commentaire explique comment refaire la technique.
+- **Rien n'est enseigné** (vlog, musique, entretien, publicité, transcription incompréhensible) : n'invente pas de fiche. Écris seulement `{"erreur":"Cette vidéo n'explique aucune technique : <ce qu'elle contient, en quelques mots>."}` dans `resultats/<id>.json`.
+
 ## La règle d'or : la parole fait foi
 
 1. Chaque ligne de fiche reprend une ou plusieurs phrases de `lignes` et cite leurs identifiants dans `"ids"`, séparés par des espaces (`"L12 L13"`). Reformule clairement, à l'impératif pour un geste, **en gardant les mots de ces phrases**. N'ajoute rien : aucun détail, aucune explication, aucune connaissance de JJB qui ne soit pas dans les phrases citées. Si tu as un doute sur ce qu'une phrase veut dire, ne l'utilise pas.
 2. Seulement l'enseignement : pas l'introduction, la publicité, les anecdotes, les remerciements ni les généralités.
 3. Gauche et droite, near et far, inside et outside : exactement comme les dit l'instructeur. Garde les rôles : chaque ligne dit qui agit (toi ou le partenaire) comme dans la phrase citée. Une négation reste une négation.
-4. **La preuve, mot pour mot** (demandes Whisper) : chaque ligne porte aussi `"cite"`, les mots exacts de l'instructeur, recopiés en anglais depuis `dit`, qui disent ce que dit ta ligne (au moins 3 mots, sans rien changer). Si tu ne trouves pas ces mots, ta ligne ajoute quelque chose : retire-la. `verifie.js` contrôle que `cite` est bien dans les phrases citées, et qu'une ligne ne dit pas « gauche » quand il dit « right » (ni l'inverse).
+4. **La preuve, mot pour mot** (demandes Whisper) : chaque ligne porte aussi `"cite"`, les mots exacts de l'instructeur, recopiés depuis `dit`, dans sa langue, qui disent ce que dit ta ligne (au moins 3 mots, sans rien changer). Si tu ne trouves pas ces mots, ta ligne ajoute quelque chose : retire-la. `verifie.js` contrôle que `cite` est bien dans les phrases citées, et qu'une ligne ne dit pas « gauche » quand il dit « right » (ni l'inverse).
 5. Une ligne `"r": "vu"` ne peut reprendre qu'une note de `vu`, avec sa seconde dans `"s"` et `"ids": ""`. Seulement si elle est utile pour refaire la technique.
 
 ## Ce qui fait une bonne fiche

@@ -61,10 +61,11 @@ const gCitable = J => (J.tr || []).filter(x => x.st !== "no" && x.ens !== false)
 const GWS = new Set("avec dans pour sous vers entre comme mais plus tres bien donc puis quand cette leur leurs elle elles ils nous vous sont etre avoir fait faire tout tous toute toutes votre notre aussi alors encore ainsi chaque".split(" "));
 const gWords = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !GWS.has(w)).map(w => w.slice(0, 5));
 /* Une ligne est valable si elle cite des phrases citables et en reprend au moins la moitié des mots */
-const gPlat = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
+const gPlat = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/[’']/g, "'").replace(/[^\p{L}\p{N}']+/gu, " ").trim();
 /* même règle que verifie.js : « gauche » quand l'instructeur ne dit que « right » (ou l'inverse) */
+const gGau = / (?:left|gauche|esquerd[ao]s?|izquierd[ao]s?|лев(?:ая|ую|ои|ыи|ое|ого|ым|ом)) |左/, gDro = / (?:right|droite?|direit[ao]s?|derech[ao]s?|прав(?:ая|ую|ои|ыи|ое|ого|ым|ом)) |右/;
 const gCote = (t, dits) => { const l = String(t || "").toLowerCase().replace(/en ligne droite/g, ""), d = " " + gPlat(dits) + " ";
-  return (/\bgauche\b/.test(l) && !/ left /.test(d) && / right /.test(d)) || (/\bdroite\b|\b(bras|pied|genou|coude|c[oô]t[ée]|poignet|talon|crochet|underhook|overhook|grip) droit\b/.test(l) && !/ right /.test(d) && / left /.test(d)); };
+  return (/\bgauche\b/.test(l) && !gGau.test(d) && gDro.test(d)) || (/\bdroite\b|\b(bras|pied|genou|coude|c[oô]t[ée]|poignet|talon|crochet|underhook|overhook|grip) droit\b/.test(l) && !gDro.test(d) && gGau.test(d)); };
 function gCite(it, T){
   const L = (Array.isArray(it?.ids) ? it.ids : []).map(id => T[id]).filter(x => x && x.st !== "no" && x.ens); if (!L.length || !String(it.texte || "").trim()) return null;
   /* Les mots de la traduction et ceux du texte d'origine : un nom de technique gardé en anglais (« headquarters ») compte même si la traduction l'avait traduit */
@@ -213,7 +214,7 @@ async function gAmiStep(){
     J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
     if (run?.status === "completed" && run.conclusion !== "success" && Date.now() - Date.parse(run.updated_at || 0) > 60000) return gNoCl(J, `l'écoute sur GitHub a échoué (${run.conclusion})`);
   }
-  if (Date.now() - q.at > (J.lien ? 26 * 60 : 180) * 60e3) return gNoCl(gJob(), J.lien ? "pas d'écoute en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas d'écoute en 3 h");
+  if (Date.now() - q.at > (J.lien ? 26 * 60 : 360) * 60e3) return gNoCl(gJob(), J.lien ? "pas d'écoute en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas d'écoute en 6 h");
 }
 function gNoCl(J, why){ J = {...gJob()}; J.clStop = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
 const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);
@@ -233,7 +234,7 @@ async function gClaudeStep(){
     J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
     if (run?.status === "completed" && run.conclusion !== "success" && Date.now() - Date.parse(run.updated_at || 0) > 60000) return gNoCl(J, `l'action GitHub a échoué (${run.conclusion})`);
   }
-  if (Date.now() - q.at > (J.lien ? 26 * 60 : 180) * 60e3) return gNoCl(gJob(), J.lien ? "pas de réponse en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas de réponse de Claude en 3 h");
+  if (Date.now() - q.at > (J.lien ? 26 * 60 : 360) * 60e3) return gNoCl(gJob(), J.lien ? "pas de réponse en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas de réponse de Claude en 6 h");
 }
 /* ---------- 2.57 : une vidéo en fichier, tout sur GitHub (Whisper écoute, Claude fait les fiches) ----------
    La vidéo part en morceaux dans le dépôt privé (branche envoi/<id>), puis une demande sans phrases. Sur GitHub, le workflow Écoute
@@ -530,7 +531,7 @@ Tu réponds UNIQUEMENT par un objet JSON valide : aucun commentaire, aucune bali
 Chaque ligne de fiche reprend une ou plusieurs phrases du cours et cite leurs identifiants dans "ids" (exemple : "L12 L13").
 Reformule clairement, à l'impératif pour un geste, en gardant les mots des phrases citées. N'ajoute RIEN : aucun détail,
 aucune connaissance de JJB qui ne soit pas dans les phrases citées. Si une phrase est douteuse, ne l'utilise pas.
-Chaque ligne porte aussi "cite" : les mots EXACTS de l'instructeur, recopiés en anglais depuis "dit" (au moins 3 mots,
+Chaque ligne porte aussi "cite" : les mots EXACTS de l'instructeur, recopiés depuis "dit", dans sa langue (au moins 3 mots,
 sans rien changer), qui disent ce que dit ta ligne. C'est la preuve : Tako vérifie que "cite" est dans les phrases citées.
 
 === LES RÔLES ===
@@ -731,6 +732,7 @@ function gKitPrompt(D, tr, K){
 - La demande demandes/${id}.json est recopiée tout en bas : ses informations, son lexique, puis chaque phrase dite (« lignes »), une par ligne.
 - Là où CLAUDE.md dit d'écrire resultats/${id}.json : écris ce JSON dans ta réponse, et rien d'autre (pas de texte autour).
 - Là où il dit de lancer node verifie.js : Tako le lance lui-même sur ta réponse. Son code est recopié plus bas pour que tu saches exactement ce qu'il contrôle ; s'il trouve un problème, on te le renverra à corriger.
+- Là où il parle de node phrases.js ou de parties/ : toutes les phrases du cours sont déjà recopiées en bas, lis-les toutes ; un long cours s'écrit en plusieurs morceaux, comme expliqué plus bas.
 - Tu es aussi le relecteur : avant de répondre, fais toi-même sur ton JSON toute la relecture de relecture.md (sans outil : corrige dans ta réponse).
 - Écris en français, sauf "cite" (les mots exacts de l'instructeur, dans sa langue) et les noms de techniques (voir le lexique).
 

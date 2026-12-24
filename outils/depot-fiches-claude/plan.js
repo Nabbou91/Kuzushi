@@ -7,7 +7,7 @@ const fs = require("fs");
 const id = process.argv[2];
 if (!id) { console.error("Usage : node plan.js <id>"); process.exit(2); }
 const R = JSON.parse(fs.readFileSync(`resultats/${id}.json`, "utf8"));
-const plat = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
+const plat = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/[’']/g, "'").replace(/[^\p{L}\p{N}']+/gu, " ").trim();
 /* la liste fermée vient de verifie.js, pour rester la même */
 const POS = JSON.parse(fs.readFileSync(__dirname + "/verifie.js", "utf8").match(/const POS_FIX = (\[[^\]]+\])/)[1]);
 const NOM = Object.fromEntries(POS.map(p => [plat(p), p]));

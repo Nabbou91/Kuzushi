@@ -2430,3 +2430,24 @@ body.vs-mini .vs-seg{visibility:hidden}
 /* Les mots de la fiche : repliés, tout en bas de la carte */
 .fk-mots{margin-top:18px;padding-top:4px;border-top:1px solid var(--line)}
 .fk-mots summary{padding:12px 0}
+/* ---------- 2.132 : lire et réviser longtemps ---------- */
+/* Le texte prend toute la largeur ; l'heure suit la dernière ligne au lieu de garder une colonne pour elle */
+.fk-card,.cd-card{text-wrap:pretty}.fk-h2 h1,.cd-q,.fs-obj .fs-p{text-wrap:balance}
+.fk-stepl button[data-act="fk-at"],.fk-voir button[data-act="fk-at"]{display:block;position:relative}
+.fk-stepl button[data-act="fk-at"]{padding-left:44px}
+.fk-stepl .fk-num{position:absolute;left:11px;top:11px}
+.fk-stepl button[data-act="fk-at"]>i,.fk-voir button[data-act="fk-at"]>i{display:inline-flex;white-space:nowrap;padding:0;margin-left:8px;vertical-align:baseline}
+/* Le bas de l'écran s'efface sous « 15 / 37 » : une ligne n'est plus coupée par la pastille */
+#view:has(.fk-flip)::after{content:"";position:fixed;z-index:23;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 104px);pointer-events:none;background:linear-gradient(to top,var(--solid) 42%,transparent)}
+#view:has(.fk-flip){padding-bottom:104px}
+@media (min-width:1000px){#view:has(.fk-flip)::after{left:var(--side)}body.studying #view:has(.fk-flip)::after{left:calc(var(--side) + (100vw - var(--side)) * .56)}body.vs-wide #view:has(.fk-flip)::after{left:var(--vs-w)}}
+body.vs-wide.vs-solo #view:has(.fk-flip)::after{display:none}
+.fk-szr{border:0}
+/* La barre du bas est sombre dans les deux thèmes : ses textes aussi doivent être clairs dans les deux */
+.tabbar button{color:rgba(255,255,255,.7)}.tabbar button[aria-current=page]{color:#b9c2ff}
+/* Cartes : les boutons restent à la même place, sous le pouce, avant et après la réponse */
+.cd-card{min-height:max(240px,calc(100dvh - 292px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
+.cd-card[data-act]{cursor:pointer}
+.cd-card .cd-open{margin:auto 0 0;padding-top:12px;text-align:left}
+@media (min-width:1000px){.cd-card{min-height:380px}}
+.fk-stepl .nb{white-space:nowrap}

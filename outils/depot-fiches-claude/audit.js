@@ -3,7 +3,7 @@
 //         node audit.js tout              (tous les résultats qui ont des fiches)
 // Ne modifie rien. Le contrôle complet reste `node verifie.js <id>`.
 const fs = require("fs"), { execFileSync } = require("child_process");
-const plat = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "'").replace(/[^a-z0-9']+/g, " ").trim();
+const plat = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/[’']/g, "'").replace(/[^\p{L}\p{N}']+/gu, " ").trim();
 const DEIC = /(?<![\wÀ-ÿ])(?:ici|comme (?:ça|ca|ceci|cela)|de cette fa[çc]on|ce truc|là-dessus|par là|et voilà|boom|finis là)(?![\wÀ-ÿ])/i;
 const tete = t => plat(String(t || "").split(/[,;(:]/)[0]);
 let ids = process.argv.slice(2);
