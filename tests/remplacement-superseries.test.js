@@ -8,7 +8,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="volume"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="tab"][data-tab="seances"]'); await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click('.sm-all [data-act="open"][data-k="volume"]'); await p.waitForTimeout(150);
   // remplacement juste aujourd'hui du pendulum (exercice 2)
   await p.click('[data-act="toggle"][data-i="1"]'); await p.click('#ex1 [data-act="swap"]'); await p.waitForTimeout(150);
   await p.screenshot({path:OUT + '1-swap.png'}); await ov('swap');

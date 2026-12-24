@@ -83,7 +83,7 @@ function cardioLogCard(x, d){
     <div class="grid3" style="margin-top:14px">${field("cdl-min", "Durée", d.minutes ?? x.dur ?? "", `inputmode="numeric"`, "min")}${field("cdl-km", "Distance", km === "" ? "" : String(km).replace(".", ","), `inputmode="decimal" placeholder="–"`, "km")}${field("cdl-fc", "FC moy.", d.fc ?? "", `inputmode="numeric" placeholder="–"`, "bpm")}</div>
     ${d.km && d.minutes ? `<p class="small">Allure : <b>${paceTxt(d.minutes, d.km)}</b></p>` : ""}
     <button class="btn block ${done ? "sec " : ""}" style="margin-top:12px" data-act="cd-done">${I.check}${done ? "Mettre à jour" : "Séance faite"}</button>
-    ${hist.length ? `<div class="cd-hist"><span class="eyebrow">Tes dernières fois</span>${hist.map(l => `<div><span>${esc(fmtDate(l.date))}</span><b>${[l.minutes ? l.minutes + " min" : "", l.km ? String(l.km).replace(".", ",") + " km" : "", paceTxt(l.minutes, l.km), l.fc ? l.fc + " bpm" : "", l.rpe ? "RPE " + l.rpe : ""].filter(Boolean).join(" · ") || "faite"}</b></div>`).join("")}</div>` : ""}`;
+    ${hist.length ? `<div class="cd-hist"><span class="eyebrow">Tes dernières fois</span>${hist.map(l => `<div><span>${esc(fmtDate(l.date))}</span><b>${[l.minutes ? l.minutes + " min" : "", l.km ? String(l.km).replace(".", ",") + " km" : "", paceTxt(l.minutes, l.km), l.fc ? l.fc + " bpm" : "", l.rpe ? `intensité ${l.rpe}/10` : ""].filter(Boolean).join(" · ") || "faite"}</b></div>`).join("")}</div>` : ""}`;
 }
 
 /* ---------- Ton catalogue : exercices et étirements ---------- */

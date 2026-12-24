@@ -8,7 +8,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); }`);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(400);
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="tab"][data-tab="seances"]'); await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click('.sm-all [data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
   // une série sur le 1er exercice, puis on l'arrête là
   await p.click('#ex0 [data-act="log"][data-v="2"]'); await p.waitForTimeout(200);
   const pos = () => p.evaluate(() => [document.querySelector('.tabbar').getBoundingClientRect().top, document.querySelector('#timer').getBoundingClientRect().top]);

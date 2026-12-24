@@ -36,7 +36,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.setInputFiles('#bgIn', __dirname + '/fond-test.jpg'); await p.waitForTimeout(800);
   console.log('image set:', await p.evaluate(() => bgPrefs().id + ' ' + Math.round(bgPrefs().img.length / 1024) + ' Ko'));
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(1500); await p.screenshot({path:OUT + '2-image.png'});
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="tab"][data-tab="seances"]'); await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click('.sm-all [data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
   console.log('focus:', await p.evaluate(() => document.body.classList.contains('bg-focus') && BGX.slow));
   const fps = await p.evaluate(() => new Promise(r => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 1000) requestAnimationFrame(f); else r(n); }; requestAnimationFrame(f); }));
   console.log('raf/s', fps);

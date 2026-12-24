@@ -55,7 +55,7 @@ const seed = `Object.defineProperty(navigator, 'standalone', {get:() => true}); 
   // 6. Le jour : la semaine, la séance en grand, un seul grand bouton ; un rond passé ouvre ce jour-là
   await tab('jour'); await w(700); try { await p.screenshot({path:OUT + 'jour.png'}); } catch {}
   const D = await J(() => { const n = document.querySelector('.hs-n'), r = n.getBoundingClientRect(); return {j:document.querySelectorAll('.jw button').length, auj:document.querySelectorAll('.jw .n').length, fut:document.querySelectorAll('.jw button:disabled').length, h:Math.min(...[...document.querySelectorAll('.jw button')].map(x => x.getBoundingClientRect().height)), cta:document.querySelectorAll('.btn.cta').length, dr:r.right, coupe:n.scrollWidth > n.clientWidth + 1, h2:[...document.querySelectorAll('#view h2')].map(x => x.textContent)}; });
-  if (D.j !== 7 || D.auj !== 1 || D.fut !== 4 || D.h < 44 || D.cta !== 1 || D.dr > 390 || D.coupe || !D.h2.includes('Au programme') || !D.h2.includes('Ensuite')) fail('Le jour : ' + JSON.stringify(D));
+  if (D.j !== 7 || D.auj !== 1 || D.fut !== 0 || D.h < 44 || D.cta !== 1 || D.dr > 390 || D.coupe || !D.h2.includes('Au programme') || !D.h2.includes('Ensuite')) fail('Le jour : ' + JSON.stringify(D));
   await p.evaluate(() => document.querySelector('.jw button').click()); await w(500); if (await J(() => state.day) !== '2026-12-21' && !/lundi/i.test(await J(() => document.querySelector('#view').textContent))) fail('un jour passé ne s\'ouvre pas');
   await J(() => { state.day = null; state.dayPick = false; go('jour'); });
 

@@ -625,7 +625,9 @@ function onClick(e){
     case "tab": if (b.closest(".tabbar")) goTab(b.dataset.tab); else go(b.dataset.tab); break;
     case "me": state.profBack = TAB_OF(state.tab); go("profil"); break;
     case "go": go(b.dataset.tab, b.dataset.sub || null); break;
-    case "open": openSession(k); break;
+    /* 2.139 : depuis la semaine, la séance s'ouvre au jour touché (un jour à venir : la séance d'aujourd'hui, pour la regarder) */
+    case "open": { const d = b.dataset.d; if (d) { const n = d < today() ? d : null; if (n !== (state.day || null)) { state.day = n; state.dayAt = Date.now(); state.draft = {}; } state.dayVia = !!n; state.dayPick = false; } openSession(k); break; }
+    case "jw-see": state.jwD = state.jwD === v ? null : v; render(); break;
     case "edit-mode": state.mode = "edit"; state.edit = null; render(); toTop(); break;
     case "edit-done": state.mode = null; state.open = null; state.draft = {}; render(); toTop(); break;
     case "new-sess": {
@@ -885,7 +887,7 @@ function onClick(e){
     case "bk-link": bkLinkCopy(); break;
     case "import-go": if (pendingImport) { const m = pendingImport.meta || {}, full = pendingFull; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; pendingFull = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; if (typeof vSync === "function") vSync(); render(); if (full) { toast("Restauration des fichiers…", null, null, 60000); restoreFiles(full); } else toast("Sauvegarde restaurée."); } break;
     case "day-pick": state.dayPick = !state.dayPick; render(); break;
-    case "day-set": state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.quick = undefined; state.qd = null; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
+    case "day-set": state.dayVia = false; state.jwD = null; state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.quick = undefined; state.qd = null; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
     case "yg-why": state.ygWhy = !state.ygWhy; render(); break;
     case "bil-ok": case "bil-no": { const B = bilanWeek(), p = bilanProps(B).find(z => z.id === v), Y = YG(); if (!p) break; const rec = (Y.bilans ||= {})[B.mon] ||= {}; (rec.acc ||= {})[v] = a === "bil-ok";
       if (a === "bil-ok") bilanApply(p); ygLog(`Bilan du dimanche : ${a === "bil-ok" ? "accepté" : "refusé"} « ${p.t} ».`); ygState.memo = null; persist(); render(); toast(a === "bil-ok" ? "Appliqué pour la semaine prochaine." : "Noté : rien ne change."); break; }

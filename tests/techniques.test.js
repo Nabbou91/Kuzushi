@@ -10,10 +10,10 @@ const v1 = {v:1, logs:{[d(2) + '_grappling']:{kind:'grappling', date:d(2), rpe:7
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   console.log('warm session:', await p.evaluate(() => !!S("avant-tapis") && S("avant-tapis").items.join(",")));
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="grappling"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="tab"][data-tab="seances"]'); await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click('.sm-all [data-act="open"][data-k="grappling"]'); await p.waitForTimeout(150);
   /* 2.73 : la séance tapis n'a plus de « Techniques travaillées » ni de sparring express ; une technique se règle par sa fiche (nom, note, vidéo) */
   if (await p.locator('[data-act="tech-link"], .pg-sp').count()) errs.push('FAIL techniques ou sparring encore sur la séance');
-  if (!/Tes dernières notes[\s\S]*perdu le menton/.test(await p.evaluate(() => document.querySelector('#view').innerText))) errs.push('FAIL avant le cours : dernières notes');
+  if (!/Ta dernière note[\s\S]*perdu le menton/.test(await p.evaluate(() => document.querySelector('#view').innerText))) errs.push('FAIL avant le cours : dernières notes');
   await p.evaluate(() => { DB.techs.push({id:'g1', n:'Guillotine bras dedans', pos:'Debout', disc:'both', status:'decouverte', review:false, created:'2026-12-01', updated:'2026-12-01', note:'', video:null}); techSheet(techOf('g1')); }); await p.waitForTimeout(150);
   await p.fill('#tq-video', 'https://www.youtube.com/watch?v=abc'); await p.fill('#tq-note', 'Coude serré'); await p.screenshot({path:OUT + '1-sheet.png'});
   await p.click('[data-act="tech-save"]'); await p.waitForTimeout(150);

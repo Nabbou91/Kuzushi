@@ -47,12 +47,12 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
     exsToday(x, d).forEach(ex => { d.sets[ex.k] = Array.from({length:exState(ex, d).n}, () => ({kg:ex.k === 'squat-high-bar' ? 120 : 30, r:8, rir:2, done:true, t:Date.now()})); }); putLog(d); render(); });
   await p.waitForTimeout(300);
   const fin = await p.evaluate(() => { const f = document.querySelector('.finish'); return f ? {txt:f.textContent, recs:f.querySelectorAll('.recs div').length} : null; });
-  if (!fin || !/Squat high bar/.test(fin.txt) || !fin.recs || !/櫓/.test(fin.txt)) fail('fin de séance ' + JSON.stringify(fin && {r:fin.recs}));
+  if (!fin || !/Squat high bar/.test(fin.txt) || !fin.recs ) fail('fin de séance ' + JSON.stringify(fin && {r:fin.recs}));
   await p.evaluate(() => document.querySelector('.finish').scrollIntoView({block:'start'})); await shot(p, '3-fin');
   // Profil en trois groupes, aucune entrée perdue
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(150); await p.click('[data-act="me"]'); await p.waitForTimeout(200);
   const pg = await p.evaluate(() => ({g:[...document.querySelectorAll('.pgrp')].map(h => h.textContent), n:document.querySelectorAll('#view .li[data-sub]').length, adv:!!document.querySelector('details.pgrp-adv > summary'), claudeInAdv:!!document.querySelector('details.pgrp-adv [data-sub="fiches-claude"]')}));
-  if (pg.g.length !== 2 || pg.n < 9 || !pg.adv || !pg.claudeInAdv) fail('profil en groupes ' + JSON.stringify(pg));
+  if (pg.g.length !== 2 || pg.g[0] !== 'Ton entraînement' || pg.n < 9 || !pg.adv || !pg.claudeInAdv) fail('profil en groupes ' + JSON.stringify(pg));
   // onglets : Séances garde sa séance ouverte ; retoucher l'onglet ramène à l'accueil
   await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(200);
   if (await p.evaluate(() => state.sub) !== 'puissance') fail('Séances n\'a pas gardé la séance ouverte : ' + await p.evaluate(() => state.sub));

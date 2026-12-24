@@ -2462,3 +2462,81 @@ body[data-tab] .mj-me .btn.sec{height:50px;border-radius:15px;background:var(--p
 /* le message court ne cache ni le bouton d'une fenêtre ouverte, ni le retour */
 body:has(#scrim) .toast{bottom:auto;top:calc(var(--safe-t) + 12px)}
 body:not(:has(#scrim)):has(.pn-ret:not([hidden])) .toast{bottom:calc(var(--tab-h) + var(--safe-b) + 84px)}
+
+/* ============================== 2.139 : Le jour, Séances et les réglages ==============================
+   Des noms au lieu de points de couleur, la réponse avant le détail, une couleur seulement quand elle dit quelque chose. */
+.hs-x{display:block;margin-top:12px;font:400 16px/1.4 var(--t);color:var(--fg2);text-wrap:pretty}body.bg-on.bg-dark .hs-x{text-shadow:0 1px 14px rgba(0,0,0,.5)}
+.jw button[aria-expanded=true] i{box-shadow:inset 0 0 0 2px var(--pac)}
+.jo-a>:first-child:is(.jr-prog){margin-top:clamp(26px,6vh,56px)}
+/* ce qui est prévu un autre jour */
+.jw-c{margin-top:26px}.daybtn+.jw-c{margin-top:18px;padding:14px 16px 12px;border-radius:20px;background:var(--pcd)}
+.jw-c .h2row{margin-bottom:4px}.jw-c h2,body.bg-on .screen .jw-c h2{margin:0}
+.jw-c ul{list-style:none;margin:0;padding:0}.jw-c li{display:flex;align-items:center;gap:12px;min-height:36px}
+.jw-c li::before,.sm-r>i{content:"";flex:none;width:4px;height:20px;border-radius:2px;background:var(--k)}
+.jw-c b{flex:1;min-width:0;font:600 16px/1.3 var(--t);color:var(--fg)}.jw-c span,.jw-c p{margin:0;font:400 15px/1.4 var(--t);color:var(--fg2)}
+.jr-cfg{margin:22px 0 0;text-align:center}.jr-cfg .tbtn{min-height:44px;font:500 15px var(--t);color:var(--fg2)}
+.rappels{margin-top:26px}
+
+/* la semaine en agenda */
+.sm-s{margin-top:14px}.sm-n{margin:-2px 0 10px;font:400 15px/1.4 var(--t);color:var(--fg2)}
+.smw{border-radius:20px;background:var(--pcd);overflow:hidden}
+.sm-d{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr);padding:4px 0}
+.sm-d+.sm-d::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--phr)}
+.smw h3{margin:0;padding:12px 0 4px 16px}.smw h3 b{display:block;font:700 15px/20px var(--t);color:var(--fg)}.smw h3 span{display:block;font:400 14px/18px var(--t);color:var(--fg2);font-variant-numeric:tabular-nums}
+.sm-d p{margin:0;padding:12px 0;font:400 16px/20px var(--t);color:var(--fg2)}
+.sm-r{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;margin:0;padding:6px 16px 6px 0;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.sm-r b{flex:1;min-width:0;font:600 16px/1.25 var(--t);overflow-wrap:break-word}.sm-r>span{flex:none;font:400 15px/1.3 var(--t);color:var(--fg2);white-space:nowrap}
+.sm-r .sm-ok{color:var(--pok)}.sm-ok svg{display:block;width:18px;height:18px;stroke-width:3}
+.sm-d.now{background:color-mix(in srgb,var(--pac) 15%,transparent)}.sm-d.now h3 b{color:var(--pac)}
+.sm-d.av .sm-r:not(.ok) :is(b,span){color:var(--fg2)}
+.sm-t{margin-top:10px;padding:10px 0 4px 16px;border-radius:20px;background:var(--pcd)}.sm-t h3{margin:0;font:700 15px/20px var(--t);color:var(--fg)}
+.sm-b{display:grid;gap:10px;margin-top:24px}.sm-b>*{margin:0!important}
+/* les lignes sous la semaine : même forme, qu'elles ouvrent une page ou se déplient */
+.sm-l,.sm-b>details>summary,.wo>details>summary,.screen details.cmore.pgrp-adv>summary,.screen details.cmore.sec>summary{display:flex;box-sizing:border-box;width:100%;min-height:60px;margin:0;padding:11px 44px 11px 16px;border:0;border-radius:18px;background:var(--pcd);color:var(--fg);box-shadow:none;font:inherit;text-align:left;cursor:pointer}
+.sm-l{align-items:center;padding-right:16px}.sm-l>span{flex:1;min-width:0}.sm-l>svg{flex:none;width:18px;height:18px;color:var(--fg2)}
+.sm-b summary,.wo summary,.screen details.cmore:is(.pgrp-adv,.sec)>summary{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;position:relative;list-style:none}
+.sm-b summary::-webkit-details-marker{display:none}
+:is(.sm-l,.sm-b summary,.wo summary,details.cmore>summary) b{display:block;font:600 16px/1.3 var(--t);color:var(--fg)}
+:is(.sm-l,.sm-b summary,.wo summary,details.cmore>summary) small{display:block;font:400 14px/1.4 var(--t);color:var(--fg2)}
+.sm-b .rt-more>summary::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border-right:2px solid var(--fg2);border-bottom:2px solid var(--fg2);transform:translateY(-70%) rotate(45deg)}.sm-b .rt-more[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+.sm-b .rt-more .list{margin-top:10px}.sm-all>.small{margin:12px 4px 4px;color:var(--fg2)}
+.wo{display:grid;gap:8px}.wko{margin-top:8px}.wo .ordl{margin:0}
+.screen details.cmore.sec>summary+.card{margin-top:10px}
+
+/* les réglages */
+.pf-l .li .ic{background:var(--pnd);color:var(--fg)}.pf-l .li>span>span{font-size:14px;line-height:1.35;color:var(--fg2)}
+.pgrp.pgrp{margin:26px 2px 10px;font:750 20px/1.15 var(--h);font-stretch:84%;color:var(--fg)}.pgrp-adv.pgrp-adv{margin-top:26px}
+.pgrp-adv>.list{margin-top:10px}
+.bk-l{display:flex;flex-direction:column;gap:3px;margin:0}.bk-l span{font:400 15px/1.35 var(--t);color:var(--fg2)}.bk-l b{font:700 22px/1.2 var(--t)}.bk-l b.no{color:var(--plui)}
+
+@media (min-width:1000px){
+  .pf-main{min-width:0}.pf-nav{display:block}
+  /* Le jour : la journée à gauche, le reste à droite */
+  body[data-tab=jour] .screen{max-width:1080px}
+  .jo{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 56px;align-items:start;margin-top:36px}
+  body .jo .jr-prog.jr-prog,body.bg-on .jo .jr-prog.jr-prog{margin-top:0}.jo-b>:first-child{margin-top:0}
+  body[data-tab=jour] .jw{max-width:560px}body[data-tab=jour] .daybtn{margin-left:4px}.daybtn+.jw-c{max-width:560px}
+  /* Séances : la semaine en sept colonnes */
+  body[data-tab=seances] .screen{max-width:1240px;padding-left:40px;padding-right:40px}
+  .smw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;background:none;border-radius:0;overflow:visible}
+  .sm-d{display:block;min-height:250px;padding:4px 0 10px;border-radius:18px;background:var(--pcd)}.sm-d+.sm-d::before{display:none}
+  .sm-d.now{background:color-mix(in srgb,var(--pac) 15%,var(--pcd));box-shadow:inset 0 0 0 1.5px var(--pac)}
+  .smw h3{display:flex;align-items:baseline;gap:7px;padding:12px 14px 8px}.sm-d p{padding:8px 14px}
+  .sm-d .sm-r{display:grid;grid-template-columns:4px minmax(0,1fr);gap:1px 10px;padding:8px 10px 8px 14px}.sm-d .sm-r>i{grid-row:1/3;height:auto;align-self:stretch}.sm-d .sm-r b{font-size:15px}.sm-d .sm-r>span{font-size:14px}
+  .sm-t{max-width:420px;border-radius:18px}
+  .sm-b{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.sm-b>details[open]{grid-column:1/-1}
+  /* les réglages : la liste reste, la page s'ouvre à côté */
+  .screen:has(.pf-nav){display:grid;grid-template-columns:340px minmax(0,640px);gap:0 48px;max-width:1120px;align-items:start}
+  .pf-nav{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:thin;margin:0 -12px;padding:0 12px 16px}
+  .pf-nav .li[aria-current]{background:color-mix(in srgb,var(--pac) 17%,transparent)}.pf-nav .li{min-height:54px}
+  .pf-main .back,body:has(.pf-nav) #navback{display:none}
+}
+@media (min-width:1000px) and (hover:hover){.sm-r:hover b,.sm-l:hover b{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}}
+
+.dr-jour.dr-jour{border:0;margin-top:26px;padding:14px 16px;border-radius:20px;background:var(--pcd);color:var(--fg);box-shadow:none;font:inherit;text-align:left;cursor:pointer}.dr-jour .eyebrow{font:700 15px/1.3 var(--t);color:var(--pok)}.dr-jour b{font:600 16px/1.35 var(--t)}.dr-jour small{color:var(--fg2)}
+@media (min-width:1000px){
+  .jo-b>.dr-jour.dr-jour:first-child{margin-top:0}
+  /* Forme : les calories à gauche, le poids à droite */
+  body[data-tab=nutrition] .screen{display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:0 40px;max-width:1120px;align-items:start}
+  body[data-tab=nutrition] .screen>header{grid-column:1/-1}body[data-tab=nutrition] .screen>.sec{margin-top:18px;grid-column:1}body[data-tab=nutrition] .screen>.sec:last-child{grid-column:2;grid-row:2/4}
+}

@@ -24,7 +24,7 @@ const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-1
   await p.click('[data-act="pain-save"]'); await p.waitForTimeout(200);
   await p.screenshot({path:OUT + '3-jour.png', fullPage:true}); await ov('jour');
   console.log('load', await p.evaluate(() => { const l = loadStats(); return [Math.round(l.acute), Math.round(l.chronic), l.ratio && l.ratio.toFixed(2), l.zone].join(' '); }));
-  await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="open"][data-k="puissance"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="tab"][data-tab="seances"]'); await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click('.sm-all [data-act="open"][data-k="puissance"]'); await p.waitForTimeout(150);
   await p.click('[data-act="toggle"][data-i="1"]'); await p.waitForTimeout(150);
   console.log('forme:', await p.evaluate(() => cur().forme), '| squat why:', (await p.textContent('#ex1 .why')).trim());
   await p.screenshot({path:OUT + '4-salle.png', fullPage:true}); await ov('salle');

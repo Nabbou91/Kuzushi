@@ -168,15 +168,15 @@ function blockNote(){
 }
 function compLine(){
   const c = compPlan(); if (!c) return "";
-  const [t, txt] = PHASES[c.phase];
-  return `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="comp"><b>Compét dans ${c.days} jour${c.days > 1 ? "s" : ""} · ${t}.</b> ${esc(txt)}${c.need != null && c.need > 0 ? ` Poids : encore ${f1(c.need)} kg à perdre.` : ""}</button>`;
+  const [t] = PHASES[c.phase];
+  return `<button class="note notebtn" data-act="go" data-tab="profil" data-sub="comp"><b>Compét dans ${c.days} jour${c.days > 1 ? "s" : ""} · ${t}</b>${c.need != null && c.need > 0 ? `<br>Encore ${f1(c.need)} kg à perdre.` : ""}</button>`;
 }
 function sessDone(s, date = wday()){ const d = getLog(date, s.id); if (!d) return false; if (s.type === "salle") { const L = exsToday(s, d); return L.length > 0 && L.every(ex => exState(ex, d).done); } return !!(d.done || d.rpe || d.minutes || d.watch); }
 function sessStarted(s){ const d = getLog(wday(), s.id); return !!d && (s.type !== "salle" || Object.values(d.sets || {}).some(a => (a || []).some(x => x && x.done))); }
 const swipe = (html, type, id) => `<div class="sw"><button class="sw-del" data-act="del" data-v="${type}" data-k="${id}" tabindex="-1">${I.trash}Supprimer</button>${html}</div>`;
 function sessRow(s, extra = ""){
   const done = sessDone(s), started = !done && sessStarted(s), yd = !done && !extra ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null) : null;
-  if (yd) extra = ` · <span class="yg-sub">櫓 ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>`;
+  if (yd) extra = ` · <span class="yg-sub">Yagura : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>`;
   return `<button class="li" data-act="open" data-k="${s.id}"><span class="ic" style="--k:${colOf(s)}">${icOf(s)}</span><span><b>${esc(s.name)}</b><span>${esc(subOf(s))}${extra}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
 }
 function weighCard(){
@@ -202,7 +202,7 @@ function installCard(){
   return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Tako sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
 /* Cartes d'Aujourd'hui que l'on peut masquer (le bilan du matin et la séance restent toujours) */
-const JOUR_CARDS = [["yagura","Yagura","Ce que la tour a réglé aujourd'hui"],["kcal","Calories du jour","Ton objectif de calories et de protéines"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Corps"],["checkin","Ce matin","Sommeil, forme et douleurs au réveil"]];
+const JOUR_CARDS = [["yagura","Yagura","Ce que la tour a réglé aujourd'hui"],["kcal","Calories du jour","Ton objectif de calories et de protéines"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Forme"],["checkin","Ce matin","Sommeil, forme et douleurs au réveil"]];
 /* 2.97 : par défaut, Aujourd'hui garde la séance du jour, Reprendre et la révision. Les autres cartes se rallument dans « Choisir les cartes ». */
 const JH_OFF = ["video", "yagura", "kcal", "pesee", "checkin"];
 const jh = k => (P().jourHide || JH_OFF).includes(k);
@@ -210,19 +210,33 @@ function jourCardsSheet(){
   openSheet(`<h2>Cartes d'Aujourd'hui</h2><p class="small">La séance du jour, la carte Reprendre et la révision restent toujours affichées.</p>
     <div class="list" style="margin-top:12px">${JOUR_CARDS.map(([k, t, d]) => `<button class="li noic" data-act="jour-card" data-v="${k}" aria-pressed="${!jh(k)}"><span><b>${t}</b><span>${d}</span></span><span class="tgl${jh(k) ? "" : " on"}" aria-hidden="true"></span></button>`).join("")}</div>`);
 }
+/* 2.139 : les premiers exercices, par leur nom : on sait ce qui attend sans ouvrir la séance */
+function exNames(s, n = 3){
+  const L = exsToday(s, getLog(wday(), s.id)).map(e => e.n), r = L.length - n; if (!L.length) return "";
+  return r > 1 ? `${L.slice(0, n).join(", ")} et ${r} autres` : L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L[L.length - 1]}` : L[0];
+}
 /* 2.136 : la séance du jour, posée en grand sur le fond : ce que c'est, son nom, un bouton. Les exercices attendent dans la séance. */
 function heroSess(s, verb){
   const yd = s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null;
-  const kick = s.type === "combat" ? subOf(s) : `${TYPES[s.type].n} · ${subOf(s)}`;
-  return `<div class="hero-s"><button class="hs-head" data-act="open" data-k="${s.id}"><span class="hs-k">${esc(kick)}${sessStarted(s) ? " · en cours" : ""}</span><span class="hs-n" style="${bigT(s.name, 58)}">${esc(s.name)}</span></button>
-    ${yd ? `<p class="hs-yg"><i lang="ja">櫓</i>${esc(yd.t.split(" : ").slice(1).join(" : ") || yd.t)}</p>` : ""}
+  const kick = s.type === "mobilite" && !daySess(pd(wday()).getDay()).some(x => x.type !== "mobilite") ? `Jour de repos · ${s.dur || 10} min de mobilité` : s.type === "combat" ? subOf(s) : `${TYPES[s.type].n} · ${subOf(s)}`;
+  return `<div class="hero-s"><button class="hs-head" data-act="open" data-k="${s.id}"><span class="hs-k">${esc(kick)}${sessStarted(s) ? " · en cours" : ""}</span><span class="hs-n" style="${bigT(s.name, 58)}">${esc(s.name)}</span>${s.type === "salle" ? `<span class="hs-x">${esc(exNames(s))}</span>` : ""}</button>
+    ${yd ? `<p class="hs-yg">Yagura : ${esc(yd.t.split(" : ").slice(1).join(" : ") || yd.t)}</p>` : ""}
     <button class="btn block cta hs-go" data-act="open" data-k="${s.id}">${I.play}${verb}</button></div>`;
 }
 /* 2.136 : la semaine en sept ronds : coché quand une séance a été faite, cerclé aujourd'hui. Un jour passé se touche pour le compléter. */
 function weekDots(){
   const t = today(), m = mondayOf(t), did = new Set(allLogs().filter(l => l.date >= m && S(l.kind) && S(l.kind).type !== "mobilite" && (l.done || l.rpe || l.minutes || l.watch || Object.values(l.sets || {}).some(A => (A || []).some(x => x?.done)))).map(l => l.date));
   return `<div class="jw" role="group" aria-label="Ta semaine">${Array.from({length:7}, (_, i) => { const d = addDays(m, i), dw = pd(d).getDay(), rest = !daySess(dw).some(s => s.type !== "mobilite"), ok = did.has(d);
-    return `<button class="${[ok ? "f" : "", d === t ? "n" : "", rest && !ok ? "z" : ""].filter(Boolean).join(" ")}" data-act="day-set" data-v="${d === t ? "" : d}"${d > t ? " disabled" : ""} aria-label="${esc(DAYN[dw])}${d === t ? ", aujourd'hui" : ""} : ${ok ? "fait" : rest ? "repos" : d > t ? "prévu" : "rien de noté"}"><b>${DAYN[dw].slice(0, 1)}</b><i>${ok ? I.check : ""}</i></button>`; }).join("")}</div>`;
+    return `<button class="${[ok ? "f" : "", d === t ? "n" : "", rest && !ok ? "z" : ""].filter(Boolean).join(" ")}" data-act="${d > t ? "jw-see" : "day-set"}" data-v="${d === t ? "" : d}"${d > t ? ` aria-expanded="${state.jwD === d}"` : ""} aria-label="${esc(DAYN[dw])}${d === t ? ", aujourd'hui" : ""} : ${ok ? "fait" : rest ? "repos" : d > t ? "prévu" : "rien de noté"}"><b>${DAYN[dw].slice(0, 1)}</b><i>${ok ? I.check : ""}</i></button>`; }).join("")}</div>`;
+}
+/* 2.139 : un jour à venir se touche : ce qui est prévu ce jour-là, par le nom des séances. En bas de page, la même chose pour demain.
+   Ce qui revient tous les jours (la souplesse du soir) n'apprend rien : il n'est pas répété. */
+const daily = id => dowsOf(id).length === 7;
+const planOf = d => daySess(pd(d).getDay()).filter(s => s && !daily(s.id));
+function aheadCard(d, close){
+  const L = planOf(d), t = dayDiff(d, today()) === 1 ? "Demain" : DAYN[pd(d).getDay()];
+  return `<div class="jw-c"><div class="h2row"><h2>${t}</h2>${close ? `<button class="tbtn" data-act="jw-see" data-v="${d}">Fermer</button>` : `<button class="tbtn" data-act="go" data-tab="seances">Ma semaine</button>`}</div>
+    ${L.length ? `<ul>${L.map(s => `<li style="--k:${colOf(s)}"><b>${esc(s.name)}</b><span>${s.dur ? s.dur + " min" : ""}</span></li>`).join("")}</ul>` : `<p>Repos.</p>`}</div>`;
 }
 /* Les autres activités du jour : un trait de leur couleur au lieu de l'icône */
 /* 2.130 : une séance faite dit ce qui a été noté (comme une activité terminée dans Forme ou Strava), plus le programme prévu */
@@ -232,40 +246,66 @@ function doneSub(s){
 }
 function jrRow(s){
   const done = sessDone(s), started = !done && sessStarted(s), yd = !done ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : null) : null;
-  return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}" style="--k:${colOf(s)}"><i class="jb" aria-hidden="true"></i><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : subOf(s))}${yd ? ` · <span class="yg-sub">櫓 ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
+  return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}" style="--k:${colOf(s)}"><i class="jb" aria-hidden="true"></i><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : subOf(s))}${yd ? ` · <span class="yg-sub">Yagura : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
 }
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
   if (state.sub === "bilan") return renderBilan();
+  if (state.dayVia) { state.day = null; state.dayVia = false; }
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = daySess(dow), w = blockWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent("var(--nuit2)");
   const main = list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? "Noter" : "Lancer";
   const rest_ = list.filter(s => s !== main), next = rest_.filter(s => !sessDone(s)), did = rest_.filter(s => sessDone(s)), big = (k, t) => `<div class="hero-s"><span class="hs-k">${k}</span><span class="hs-n" style="${bigT(t, 58)}">${t}</span></div>`;
+  const tm = addDays(today(), 1), see = !past && state.jwD > today() && state.jwD <= addDays(mondayOf(today()), 6) ? state.jwD : null;
+  /* 2.139 : dans l'ordre des questions du matin : ce que je fais, ce qui suit, ce qui m'attend demain. Les rappels passent après.
+     Sur PC, la journée est à gauche, le reste à droite. */
   view().innerHTML = `<header class="top"><div><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div></header>
-  ${state.dayPick || past ? dayStrip() : weekDots()}<button class="daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))} · semaine ${Math.max(1, w)} sur 12${I.chev}</button>${pastBanner()}
-  ${past ? "" : installCard() + (typeof drJourCard === "function" ? drJourCard() : "") + (jh("checkin") ? "" : checkinCard()) + painsCard()}
+  ${state.dayPick || past ? dayStrip() : weekDots()}<button class="daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))} · semaine ${Math.max(1, w)} sur 12${I.chev}</button>${see ? aheadCard(see, true) : ""}${pastBanner()}
+  <div class="jo"><div class="jo-a">
+  ${past ? "" : installCard() + (jh("checkin") ? "" : checkinCard()) + painsCard()}
   <section class="sec jr-prog"><h2 class="${state.reorder ? "" : "vh"}">Au programme</h2>
     ${state.reorder ? orderList(dow) + `<p class="small" style="margin-top:8px">L'ordre vaut pour tous les ${DAYN[dow].toLowerCase()}s. Il se règle aussi dans Séances → Ma semaine.</p><button class="btn block sec" data-act="day-ord">Terminé</button>`
       : !list.length ? big(`Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}`, "Repos") : main ? heroSess(main, verb(main)) : big(past ? "Ce jour-là" : "Aujourd'hui", "Tout est fait")}
   </section>
   ${state.reorder || !rest_.length ? "" : `<section class="sec jr-next"><div class="h2row"><h2>${next.length ? "Ensuite" : "Fait"}</h2>${next.length && !past ? `<button class="tbtn" data-act="day-ord">Changer l'ordre</button>` : ""}</div><div class="list">${next.concat(did).map(s => jrRow(s)).join("")}</div></section>`}
+  </div><div class="jo-b">
+  ${past || typeof drJourCard !== "function" ? "" : drJourCard()}
   ${past || jh("yagura") ? "" : ygCard()}
-  ${jh("kcal") ? "" : `<button class="today" data-act="tab" data-tab="nutrition"><div class="band"></div>
+  ${jh("kcal") ? "" : `<button class="today" data-act="tab" data-tab="nutrition">
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>`}
-  ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : blockNote() + backupCard())}
   ${(r => r ? `<section class="sec">${r}</section>` : "")(!past && !jh("revision") ? revCard() : "")}
   ${!past && typeof allFiches === "function" ? (() => { const A = allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : vk(a.k).seen > vk(b.k).seen ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0]; return A ? `<section class="sec"><h2>Reprendre</h2><button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${cvImg(A.v)}</span><span><b>${esc(A.c.n)}</b><small>${vAuthor(A.v) ? esc(vAuthor(A.v)) : esc(A.v.n)} · fiche ${A.i + 1} sur ${A.v.ch.length}</small></span></button></section>` : ""; })() : ""}
   ${!past && typeof jRevCard === "function" ? jRevCard("jour") : ""}
   ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
-  ${past ? "" : `<p class="small" style="text-align:center;margin-top:18px"><button class="pbtn" data-act="jour-cards">Choisir les cartes de cette page</button></p>`}`;
+  ${past || see === tm ? "" : aheadCard(tm)}
+  ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : compLine() + blockNote() + backupCard())}
+  ${past ? "" : `<p class="jr-cfg"><button class="tbtn" data-act="jour-cards">Choisir ce que cette page affiche</button></p>`}
+  </div></div>`;
 }
 
 /* ============================== SÉANCES ============================== */
-function weekStrip(){
-  const t = new Date().getDay();
-  return `<button class="wkstrip" data-act="go" data-tab="seances" data-sub="semaine" aria-label="Modifier ma semaine">${ORDER.map(d => `<span class="${d === t ? "on" : ""}"><b>${DAYN[d].slice(0, 1)}</b><i>${daySess(d).filter(s => s.type !== "mobilite").map(s => `<em style="--k:${colOf(s)}"></em>`).join("") || `<em class="z"></em>`}</i></span>`).join("")}</button>`;
+/* 2.139 : la semaine se lit comme un agenda : chaque jour, ses séances par leur nom (avant, des points de couleur, puis une liste
+   par type où il fallait chercher « lun, mer, ven »). Ce qui revient tous les jours est dit une fois, en bas.
+   Toucher une séance d'un jour passé l'ouvre à cette date : c'est là qu'on rattrape un oubli. */
+function semWeek(){
+  const t = today(), m = mondayOf(t), logs = allLogs();
+  let plan = 0, ok = 0;
+  const days = Array.from({length:7}, (_, i) => { const d = addDays(m, i), L = planOf(d);
+    /* une séance notée ce jour-là sans être prévue compte aussi */
+    logs.forEach(l => { const s = l.date === d && S(l.kind); if (s && !daily(s.id) && !L.includes(s) && sessDone(s, d)) L.push(s); });
+    const R = L.map(s => { const done = d <= t && sessDone(s, d); if (s.type !== "mobilite") { plan++; if (done) ok++; } return {s, done}; });
+    return {d, dw:pd(d).getDay(), R}; });
+  return {days, plan, ok, chaque:DB.order.map(S).filter(s => s && daily(s.id))};
+}
+function semHtml(){
+  const W = semWeek(), t = today(), pl = n => n > 1 ? "s" : "";
+  const row = (s, d, done) => `<button class="sm-r${done ? " ok" : ""}" data-act="open" data-k="${s.id}" data-d="${d}" style="--k:${colOf(s)}"><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? `<span class="sm-ok">${I.check}<span class="vh">faite</span></span>` : d === t && sessStarted(s) ? `<span>en cours</span>` : `<span>${s.dur ? s.dur + " min" : ""}</span>`}</button>`;
+  return `<section class="sec sm-s"><div class="h2row"><h2>Ta semaine</h2><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Modifier</button></div>
+    ${W.plan ? `<p class="sm-n">${W.ok ? `${W.ok} séance${pl(W.ok)} faite${pl(W.ok)} sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)}`}</p>` : ""}
+    <div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}"><h3><b>${d === t ? "Auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3><div>${R.map(x => row(x.s, d, x.done)).join("") || `<p>Repos</p>`}</div></div>`).join("")}</div>
+    ${W.chaque.length ? `<div class="sm-t"><h3>Chaque jour</h3>${W.chaque.map(s => row(s, t, sessDone(s, t))).join("")}</div>` : ""}</section>`;
 }
 function renderSeances(){
   const s = state.sub;
@@ -280,27 +320,23 @@ function renderSeances(){
   if (s && S(s)) { const x = S(s); setAccent(colOf(x)); if (x.type === "salle") { state.sel = x.id; return state.mode === "edit" ? renderSalleEdit(x) : renderSalle(x); } if (x.type === "combat") return renderCombat(x); if (x.type === "cardio") return renderCardio(x); return renderMob(x); }
   state.sub = null; setAccent("var(--salle)");
   if (typeof sessRename === "function" && sessRename()) persist();
-  const days = id => dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
-  /* 2.107 : d'abord ce que tu fais aujourd'hui, avec un seul gros bouton ; puis les séances de ta semaine par type ;
-     celles qui ne sont dans aucun jour sont rangées à part, et les routines toutes prêtes sont repliées. */
-  const dow = pd(wday()).getDay(), today_ = daySess(dow).filter(Boolean), main = today_.filter(x => x.type !== "mobilite"), mob = today_.filter(x => x.type === "mobilite");
-  const nextS = main.find(x => !sessDone(x)) || mob.find(x => !sessDone(x));
-  const todayCard = `<section class="tday card">
-    <div class="tday-h"><span class="eyebrow">${pastDay() ? esc(dayLabel()) : "Aujourd'hui"} · ${esc(DAYN[dow].toLowerCase())}</span>${main.length ? "" : `<b class="tday-rest">Jour de repos</b>`}</div>
-    ${nextS ? `<button class="btn block tday-go" data-act="open" data-k="${nextS.id}" style="--k:${colOf(nextS)}">${I.play}<span>${sessStarted(nextS) ? "Reprendre" : "Commencer"} : <b>${esc(nextS.name)}</b></span></button>`
-      : today_.length ? `<p class="tday-ok">${I.check}Tout est fait pour aujourd'hui. Bravo.</p>` : `<p class="small">Rien de prévu. Récupère, marche, dors bien.</p>`}
-    ${today_.length > 1 || (today_.length && !nextS) ? `<div class="tday-l">${today_.filter(x => x !== nextS).map(x => `<button class="tday-r" data-act="open" data-k="${x.id}"><i style="--k:${colOf(x)}">${sessDone(x) ? I.check : icOf(x)}</i><span>${esc(x.name)}</span><small>${sessDone(x) ? "fait" : x.type === "mobilite" ? (x.dur ? x.dur + " min" : "") : sessStarted(x) ? "en cours" : esc(subOf(x).split(" · ").slice(-1)[0])}</small></button>`).join("")}</div>` : ""}
-  </section>`;
-  const placed = x => dowsOf(x.id).length > 0, loose = DB.order.map(S).filter(x => x && !placed(x));
+  /* un jour ouvert depuis la semaine se referme en revenant : on ne reste pas à « hier » sans le vouloir */
+  if (state.dayVia) { state.day = null; state.dayVia = false; }
+  const days = id => daily(id) ? "chaque jour" : dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
+  const all = DB.order.map(S).filter(Boolean), loose = all.filter(x => !dowsOf(x.id).length), pl = n => n > 1 ? "s" : "";
   const rl = Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(x => (x.items || []).join() === R.items.join()));
-  view().innerHTML = `<header class="top"><div><h1>Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button><button class="ibtn" data-act="go" data-tab="progres" aria-label="Progrès">${I.progres}</button></div></header>
+  view().innerHTML = `<header class="top"><div><h1>Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></div></header>
   ${pastBanner()}
-  <div class="tday-wk"><span class="eyebrow">Ta semaine</span><button class="linkbtn" data-act="go" data-tab="seances" data-sub="semaine">Modifier</button></div>${weekStrip()}
+  ${all.length ? semHtml() : `<div class="card empty-st"><b>Aucune séance</b><p>Touche + pour créer la première.</p></div>`}
+  <div class="sm-b">
   ${typeof progCard === "function" ? progCard() : ""}
-  ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k).filter(placed); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, " · " + days(x.id)), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
-  ${loose.length ? `<details class="sec rt-more sess-loose"><summary><span>Pas dans ta semaine · ${loose.length}</span></summary><div class="list">${loose.map(x => swipe(sessRow(x, ""), "sess", x.id)).join("")}</div></details>` : ""}
-  ${rl.length ? `<details class="sec rt-more"><summary><span>${I.add}Ajouter une routine toute prête</span><small>${rl.length} routines de mobilité et de prévention</small></summary><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div></details>` : ""}
-  <section class="sec"><button class="btn sm sec block" data-act="go-perso">${I.pencil}Mes exercices</button></section>`;
+  <button class="sm-l" data-act="go" data-tab="progres"><span><b>Progrès</b><small>Charge, records, calendrier</small></span>${I.chev}</button>
+  ${all.length ? `<details class="cmore sm-all" data-k="sess"${state.cmore?.sess ? " open" : ""}><summary><b>Toutes tes séances</b><small>${all.length} séance${pl(all.length)}${loose.length ? `, dont ${loose.length} hors de ta semaine` : ""}</small></summary>
+    ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · hors semaine"), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
+    <p class="small">Glisse une séance vers la gauche pour la supprimer.</p></details>` : ""}
+  ${rl.length ? `<details class="rt-more"><summary><b>Ajouter une routine toute prête</b><small>${rl.length} routines de mobilité et de prévention</small></summary><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div></details>` : ""}
+  <button class="sm-l" data-act="go-perso"><span><b>Mes exercices</b><small>Ceux que tu as créés toi-même</small></span>${I.chev}</button>
+  </div>`;
 }
 /* L'ordre d'une journée, avec des flèches pour le changer. */
 function orderList(d, compact){
@@ -312,13 +348,13 @@ function renderSemaine(){
   /* 2.107 : une grille (séances × jours) qui tient sur un écran, au lieu de toutes les séances sous chaque jour */
   const W = weekWarnings(), all = DB.order.map(S).filter(Boolean).sort((a, b) => (a.type === "mobilite") - (b.type === "mobilite")), t = new Date().getDay();
   const cell = (s, d) => { const on = dayIds(d).includes(s.id); return `<button class="wkc${on ? " on" : ""}" data-act="wk-tog" data-d="${d}" data-k="${s.id}" aria-pressed="${on}" aria-label="${esc(DAYN[d])} : ${esc(s.name)}" style="--k:${colOf(s)}">${on ? I.check : ""}</button>`; };
-  view().innerHTML = backTo("seances", "Séances") + H("Ma semaine", "Coche les jours de chaque séance. Les calories et l'écran du jour suivent.") + `
+  view().innerHTML = backTo("seances", "Séances") + H("Ma semaine", "Coche les jours de chaque séance.") + `
   <div class="card wkg-card"><div class="wkg">
-    <span></span>${ORDER.map(d => `<b class="wkd${d === t ? " now" : ""}${isRest(d) ? " rest" : ""}">${DAYN[d].slice(0, 1)}<small>${isRest(d) ? "repos" : ((kcalFor(d) / 1000).toFixed(1).replace(".", ",") + "k")}</small></b>`).join("")}
+    <span></span>${ORDER.map(d => `<b class="wkd${d === t ? " now" : ""}${isRest(d) ? " rest" : ""}">${DAYN[d].slice(0, 1)}${isRest(d) ? "<small>repos</small>" : ""}</b>`).join("")}
     ${all.map((s, i) => `${i && s.type === "mobilite" && all[i - 1].type !== "mobilite" ? `<span class="wkg-sep">Mobilité</span>` : ""}<span class="wkn">${dotC(colOf(s))}<span>${esc(s.name)}</span></span>${ORDER.map(d => cell(s, d)).join("")}`).join("")}
-  </div><p class="small wkg-k">Sous chaque jour : les calories du jour, en milliers.</p></div>
-  ${ORDER.some(d => dayIds(d).length > 1) ? `<section class="sec"><h2>L'ordre de chaque journée</h2><div class="card" style="padding-top:4px;padding-bottom:4px">${ORDER.filter(d => dayIds(d).length > 1).map(d => `<div class="wk"><div class="wkh"><b>${DAYN[d]}</b><span>${isRest(d) ? "repos" : n0(kcalFor(d)) + " kcal"}</span></div><div class="wko">${orderList(d, true)}</div></div>`).join("")}</div></section>` : ""}
-  ${W.map(w => `<div class="alert"><b>Attention :</b> ${esc(w)}</div>`).join("")}`;
+  </div></div>
+${W.map(w => `<div class="alert"><b>Attention :</b> ${esc(w)}</div>`).join("")}
+  ${ORDER.some(d => dayIds(d).length > 1) ? `<section class="sec"><h2>L'ordre de chaque journée</h2><div class="wo">${ORDER.filter(d => dayIds(d).length > 1).map(d => `<details class="cmore" data-k="wo${d}"${state.cmore?.["wo" + d] ? " open" : ""}><summary><b>${DAYN[d]}</b><small>${dayIds(d).map(id => esc(S(id).name)).join(", puis ")}</small></summary><div class="wko">${orderList(d, true)}</div></details>`).join("")}</div></section>` : ""}`;
 }
 
 /* ---------- Salle : séance en cours ---------- */
@@ -445,7 +481,7 @@ function finishCard(c, x){
   return `<div class="finish"><h2 class="h2" style="margin:0">Séance terminée</h2>
     <div class="tiles"><div class="tile"><span>Durée</span><b>${dur ?? "–"}<small> min</small></b></div><div class="tile"><span>Tonnage</span><b>${(vol/1000).toLocaleString("fr-FR", {maximumFractionDigits:1})}<small> t</small></b>${dv != null ? `<small class="dlt ${dv >= 0 ? "up" : "dn"}">${dv >= 0 ? "+" : "−"}${Math.abs(dv)} % vs dernière</small>` : ""}</div><div class="tile"><span>Records</span><b>${recs.length}</b></div></div>
     ${recs.length ? `<div class="recs">${recs.map(r => `<div><span>${esc(r.n)}</span><b>+${r.d} %</b></div>`).join("")}</div>` : ""}
-    <p class="yg-say"><span aria-hidden="true">櫓</span>${esc(say)}</p>
+    <p class="yg-say">${esc(say)}</p>
     <div class="field" style="margin-top:14px"><label>Séance ressentie</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(c.rpe) === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></div></div>
     <div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>
     ${mob ? `<button class="btn sm sec block" style="margin-top:10px" data-act="open" data-k="${mob.id}">${I.stretch}${esc(mob.name)}</button>` : ""}`;
@@ -529,7 +565,7 @@ function renderCombat(x){
     ${getLog(wday(), x.id) ? `<p class="small">Enregistré automatiquement.</p>` : `<button class="btn block" style="margin-top:12px" data-act="mat-save">Enregistrer la séance</button>`}
   </div>
   <section class="sec"><h2>Journal</h2>
-    ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? " · RPE " + esc(j.rpe) : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}${j.sit?.length ? " · " + esc(j.sit.join(", ")) : ""}</span>${j.techs?.length ? `<p class="small" style="margin-top:2px">${esc(j.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
+    ${journal.length ? journal.map(j => `<div class="journal" style="--k:${colOf(S(j.kind))}"><div><b>${esc(S(j.kind).name)}</b> <span class="m">· ${esc(fmtDate(j.date))}${j.rpe ? ` · intensité ${esc(j.rpe)}/10` : ""}${j.tags?.length ? " · " + esc(j.tags.join(", ")) : ""}${j.sit?.length ? " · " + esc(j.sit.join(", ")) : ""}</span>${j.techs?.length ? `<p class="small" style="margin-top:2px">${esc(j.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}${j.notes ? `<p>${esc(j.notes)}</p>` : ""}</div></div>`).join("") : `<p class="small">Tes notes de cours apparaîtront ici. Relis-les avant chaque séance : c'est comme ça que la technique s'ancre.</p>`}
   </section>`;
 }
 function combatSheet(x){
@@ -569,15 +605,15 @@ function renderCardio(x){
   ${ph.length ? `<div class="card" style="margin-top:12px"><div class="kv">${ph.filter((p, i, a) => a.findIndex(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")) === i).map(p => { const n = ph.filter(q => q.l.replace(/\d+ sur \d+/, "") === p.l.replace(/\d+ sur \d+/, "")).length; return `<div><span>${esc(p.l.replace(/ \d+ sur \d+/, ""))}${n > 1 ? " × " + n : ""}</span><b>${mmss(p.s)}</b></div>`; }).join("")}<div><span>Total</span><b>${phasesDur(ph) ? (km ? "≈ " : "") + phasesDur(ph) + " min" : ""}${km ? (phasesDur(ph) ? " + " : "") + String(km).replace(".", ",") + " km" : ""}</b></div></div>${km ? `<p class="small" style="margin:8px 0 0">Les efforts en distance n'ont pas de minuteur : la séance guidée chronomètre, et tu touches « Suivant » une fois la distance faite.</p>` : ""}
     <button class="btn block" style="margin-top:12px" data-act="run" data-k="${x.id}">${I.play}Lancer la séance guidée</button></div>` : `<div class="card" style="margin-top:12px"><p style="margin:0">Fais ta séance, puis note-la ici.</p></div>`}
   ${perso ? `<section class="sec"><h2>Tes blocs</h2>${persoBlocks(x)}</section>` : ""}
-  <section class="sec"><h2>Réglages</h2><div class="card" style="display:flex;flex-direction:column;gap:12px">
-    <div class="field"><label>Méthode</label><div class="chips">${Object.entries(CATALOG.CARDIO).map(([k, c]) => `<button class="chip" data-act="cd-proto" data-v="${k}" aria-pressed="${x.proto === k}">${c.n}</button>`).join("")}</div></div>
-    <div class="field"><label>Matériel</label><div class="chips">${CATALOG.MACHINES.filter(m => m !== "Autre").map(m => `<button class="chip" data-act="cd-mach" data-v="${m}" aria-pressed="${x.machine === m}">${m}</button>`).join("")}${x.machine && !CATALOG.MACHINES.includes(x.machine) ? `<button class="chip" data-act="cd-mach" data-v="Autre" aria-pressed="true">${esc(x.machine)}</button>` : ""}<button class="chip" data-act="cd-mach" data-v="Autre">${I.add}Autre</button></div></div>
-    ${params.map(([f, l, v, u, st]) => `<div class="field"><label>${l}</label>${stepper(`data-act="cd-step" data-f="${f}"`, v, u, -st, st, l, "numeric", "sm")}</div>`).join("")}
-  </div></section>
   <section class="sec"><h2>${pastDay() ? esc(dayLabel().charAt(0).toUpperCase() + dayLabel().slice(1)) : "Aujourd'hui"}</h2><div class="card">
     ${cardioLogCard(x, d)}</div></section>
   <div class="sec">${watchBlock(wday() + "_" + x.id, d.watch)}</div>
-  <section class="sec">${field("cd-name", "Nom de la séance", x.name, `data-sf="name" maxlength="40"`)}<button class="btn block sec" style="margin-top:12px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></section>`;
+  <details class="cmore sec" data-k="cdr"${state.cmore?.cdr ?? !allLogs().some(l => l.kind === x.id && l.done) ? " open" : ""}><summary><b>Régler la séance</b><small>Méthode, matériel, nom, couleur</small></summary><div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="field"><label>Méthode</label><div class="chips">${Object.entries(CATALOG.CARDIO).map(([k, c]) => `<button class="chip" data-act="cd-proto" data-v="${k}" aria-pressed="${x.proto === k}">${c.n}</button>`).join("")}</div></div>
+    <div class="field"><label>Matériel</label><div class="chips">${CATALOG.MACHINES.filter(m => m !== "Autre").map(m => `<button class="chip" data-act="cd-mach" data-v="${m}" aria-pressed="${x.machine === m}">${m}</button>`).join("")}${x.machine && !CATALOG.MACHINES.includes(x.machine) ? `<button class="chip" data-act="cd-mach" data-v="Autre" aria-pressed="true">${esc(x.machine)}</button>` : ""}<button class="chip" data-act="cd-mach" data-v="Autre">${I.add}Autre</button></div></div>
+    ${params.map(([f, l, v, u, st]) => `<div class="field"><label>${l}</label>${stepper(`data-act="cd-step" data-f="${f}"`, v, u, -st, st, l, "numeric", "sm")}</div>`).join("")}
+  </div>
+  <div style="margin-top:12px">${field("cd-name", "Nom de la séance", x.name, `data-sf="name" maxlength="40"`)}<button class="btn block sec" style="margin-top:12px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></div></details>`;
 }
 
 /* ---------- Mobilité ---------- */
@@ -611,14 +647,14 @@ function renderNutrition(){
   const p = P(), dow = new Date().getDay(), m = macros(dow), k = kcalParts(dow), st = weightStats(), manual = num(p.kcalManual);
   setAccent("var(--cardio)");
   view().innerHTML = `<header class="top"><div><div class="eyebrow">${GOALS[p.goal]}${p.goal === "masse" || p.goal === "seche" ? " · " + f1(num(p.rate) || .5).replace(",0", "") + " kg par semaine" : ""}</div><h1>Forme</h1></div></header>
-  <section class="sec"><h2>Calories du jour</h2><div class="today"><div class="band"></div>
+  <section class="sec"><h2>Calories du jour</h2><div class="today">
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b>${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b>${m.pr}<small> g</small></b></div></div>
     <div class="kpis"><div class="kpi"><span>Glucides</span><b>${m.carb}<small> g</small></b></div><div class="kpi"><span>Lipides</span><b>${m.fat}<small> g</small></b></div></div>
     </div></section>
   <details class="sec k-calc"${state.kCalc ? " open" : ""}><summary><span>Réglages et calcul</span>${I.chev}</summary><div class="card">
     ${manual ? `<p style="margin:0">Tu as fixé ${n0(manual)} kcal à la main. Tako ajoute ou retire un peu selon les séances du jour.</p>` : `<div class="kv">${[["Ton corps au repos", n0(bmr()) + " kcal"], ["Ta journée (" + ACTN[p.activity].toLowerCase() + ")", "+" + n0(k.base - bmr()) + " kcal"], ["Tes séances (" + (k.day ? n0(k.day) + " kcal aujourd'hui, lissées" : "repos, part de la semaine") + ")", "+" + n0(k.sport) + " kcal"], ["Ton objectif", (k.goal >= 0 ? "+" : "−") + n0(Math.abs(k.goal)) + " kcal"], ...(k.adj ? [["Ajusté selon ta balance", (k.adj > 0 ? "+" : "−") + n0(Math.abs(k.adj)) + " kcal"]] : []), ["Total", n0(m.k) + " kcal"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
     <p class="small">Corps au repos : formule de Mifflin-St Jeor (poids, taille, âge, sexe). Séances : leur durée et leur intensité. Les jours chargés comptent pour moitié, l'autre moitié est répartie sur la semaine pour lisser.</p>`}
-    <p class="small" style="margin-top:8px"><button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Âge, taille et sexe dans Profil</button></p>
+    <p class="small" style="margin-top:8px"><button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Âge, taille et sexe</button></p>
   </div>
   <div class="card" style="display:flex;flex-direction:column;gap:14px;margin-top:10px">
     <div class="field"><label>Objectif</label>${seg("pf-goal", p.goal, Object.entries(GOALS).map(([k, v]) => [k, v.replace("Prise de masse", "Masse").replace("Performance", "Perf")]))}</div>
@@ -667,7 +703,7 @@ function weekReview(){
   if (gym.length < plan("salle") && new Date().getDay() === 0) tips.push(`${plan("salle") - gym.length} séance(s) de salle manquée(s) : reprends normalement, sans rattraper.`);
   if (tired >= 2) tips.push("Deux séances en mode fatigué : passe une séance de tapis en flow la semaine prochaine et vise 8 h de sommeil.");
   if (down > up && down >= 2) tips.push("Plus d'exercices en baisse qu'en hausse : la récupération ne suit pas. Mange plus et allège le tapis.");
-  if (rpe.length && rpe.reduce((a, b) => a + b, 0) / rpe.length > 8) tips.push("Tapis très intense en moyenne (RPE au-dessus de 8) : garde une ou deux séances en flow.");
+  if (rpe.length && rpe.reduce((a, b) => a + b, 0) / rpe.length > 8) tips.push("Tapis très intense en moyenne (plus de 8 sur 10) : garde une ou deux séances en flow.");
   if (!tips.length) tips.push("Rien à changer pour l'instant : continue comme ça.");
   return {mon, gym:gym.length, gymPlan:plan("salle"), mat:mat.length, matPlan:plan("combat"), car:car.length, carPlan:plan("cardio"), up, same, down, rpe:rpe.length ? rpe.reduce((a, b) => a + b, 0) / rpe.length : null, tips};
 }
@@ -681,13 +717,13 @@ function renderProgres(){
   const rec = hist.reduce((m, h) => h.e > (m?.e || 0) ? h : m, null), nl = ex && noLoad(ex);
   view().innerHTML = backTo("seances", "Séances") + `
   <header class="top" style="padding-top:2px"><div><h1>Progrès</h1></div></header>
-  ${loadCard()}
-  ${streakCard()}
-  <div class="card" style="margin-top:10px"><div class="row" style="justify-content:space-between"><h3 class="h3">Ta semaine</h3><span class="small" style="margin:0">depuis ${esc(fmtDate(r.mon, {weekday:"long", day:"numeric"}))}</span></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Ta semaine</h3><span class="small" style="margin:0">depuis ${esc(fmtDate(r.mon, {weekday:"long", day:"numeric"}))}</span></div>
     <div class="tiles"><div class="tile"><span>Salle</span><b>${r.gym}<small> / ${r.gymPlan}</small></b></div><div class="tile"><span>Tapis</span><b>${r.mat}<small> / ${r.matPlan}</small></b></div><div class="tile"><span>Cardio</span><b>${r.car}<small> / ${r.carPlan}</small></b></div></div>
     ${r.up + r.same + r.down ? `<div class="tiles"><div class="tile"><span>En hausse</span><b style="color:var(--green-t)">${r.up}</b></div><div class="tile"><span>Stables</span><b>${r.same}</b></div><div class="tile"><span>En baisse</span><b style="color:var(--warn)">${r.down}</b></div></div>
     <p class="small">Exercices comparés à leur séance précédente, d'après ton max estimé.${r.rpe != null ? ` Intensité moyenne au tapis : ${f1(r.rpe)} sur 10.` : ""}</p>` : hintOnce("compare") ? `<p class="small">Tes exercices de salle seront comparés à leur séance précédente dès que tu en auras noté deux.</p>` : ""}
     <button class="btn block sm sec" style="margin-top:12px" data-act="month">${I.week}Bilan du mois</button></div>
+  ${loadCard()}
+  ${streakCard()}
   ${calCard()}
   ${matCard()}
   ${ex ? `<section class="sec"><h2>Records</h2><div class="card">
@@ -699,20 +735,39 @@ function renderProgres(){
 }
 
 /* ============================== PROFIL ============================== */
+/* 2.139 : chaque ligne dit ce qui est réglé maintenant (et non ce qu'on trouvera derrière) : la plupart du temps, inutile d'ouvrir.
+   Les pages : toi, ton entraînement, l'app. Les icônes n'ont plus de couleur : elle ne disait rien. */
 const MENU = [
-  ["moi","Mon profil","Âge, taille, poids, bloc, compét",I.user,"var(--salle)"],
-  ["fiches-claude","Claude pour les fiches","Analyse tes cours : Whisper écoute, Claude écrit les fiches",I.fiche,"var(--tapis)"],
-  ["montre","Apple Watch","Le raccourci qui envoie tes données",I.watch,"var(--red)"],
-  ["corps","Douleurs","En cours et passées",I.heart,"var(--red)"],
-  ["regles","Comment ça marche","Réserve, progression, bloc, douleurs",I.rules,"var(--cardio)"],
-  ["fond","Fond d'écran","Illustrations ou ta propre image",I.image,"var(--souple)"],
-  ["rappels","Rappels","Bilan du matin, collation, cours, repas",I.bell,"var(--salle)"],
-  ["guide","Aide","Le guide pas à pas, et comment Tako calcule",I.rules,"var(--tapis)"],
-  ["donnees","Sauvegardes","Sur ce téléphone ou sur GitHub",I.save,"var(--souple)"],
-  ["pc","Sauvegardes GitHub","Retrouve tes données sur n'importe quel appareil",I.upload,"var(--salle)"],
-  ["installer","Installer l'app","Icône, plein écran, hors ligne",I.phone,"var(--tapis)"]
+  ["moi","Toi",I.user,() => { const p = P(); return [num(p.age) ? p.age + " ans" : "", num(p.height) ? p.height + " cm" : "", f1(curW()) + " kg", "ceinture " + (BELTS[p.belt] || BELTS.blanche)[0].toLowerCase()].filter(Boolean).join(" · "); }],
+  ["entrainement","Niveau, horaires, bloc",I.salle,() => `${({debutant:"Débutant", inter:"Intermédiaire", avance:"Avancé"})[P().level] || "Niveau à choisir"} · cours à ${hmTxt(clsStart())} · semaine ${Math.max(1, blockWeek())} sur 12`],
+  ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }],
+  ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${ZONES[p.zone].n}${p.side && p.side !== "deux" ? " " + SIDES[p.side] : ""} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }],
+  ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : "Aujourd'hui"} · sons ${P().sound === false ? "coupés" : "activés"}`],
+  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : BGS[b.id]?.n || "Ensō"; }],
+  ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours, repas" : "Avec l'app Raccourcis de l'iPhone"],
+  ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0); return t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
+  ["guide","Aide",I.rules,() => "Le guide pas à pas"],
+  ["regles","Comment ça marche",I.rules,() => "Réserve, progression, bloc, douleurs"],
+  ["fiches-claude","Claude pour les fiches",I.fiche,() => "Analyse tes cours et écrit les fiches"],
+  ["montre","Apple Watch",I.watch,() => "Le raccourci qui envoie tes données"],
+  ["pc","Sauvegardes GitHub",I.upload,() => "Tes données sur tous tes appareils"],
+  ["installer","",I.phone,() => "Tako " + VERSION]
 ];
-const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, d, ic, col]) => `<button class="li" data-act="go" data-tab="profil" data-sub="${k}"><span class="ic" style="--k:${col}">${ic}</span><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("");
+const pfRow = (ic, t, d, act, on) => `<button class="li" ${act}${on ? ' aria-current="true"' : ""}><span class="ic">${ic}</span><span><b>${t}</b><span>${esc(d)}</span></span><span class="chev">${I.chev}</span></button>`;
+const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, ic, d]) => pfRow(ic, t || (standalone() ? "À propos et mises à jour" : "Installer l'app"), d(), `data-act="go" data-tab="profil" data-sub="${k}"`, state.sub === k)).join("");
+function pfMenu(){
+  const n = t => ORDER.reduce((a, d) => a + daySess(d).filter(s => s.type === t).length, 0), w = [["salle","salle"],["combat","tapis"],["cardio","cardio"]].map(([k, l]) => n(k) ? `${n(k)} ${l}` : "").filter(Boolean).join(" · ");
+  return `<div class="list pf-l">${PM("moi")}</div>
+    <h2 class="pgrp">Ton entraînement</h2>
+    <div class="list pf-l">${pfRow(I.week, "Ma semaine", w || "Aucune séance prévue", `data-act="go" data-tab="seances" data-sub="semaine"`)}${PM("entrainement")}${pfRow(I.nutrition, "Objectif et calories", `${GOALS[P().goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui`, `data-act="tab" data-tab="nutrition"`)}${PM("comp", "corps")}</div>
+    <h2 class="pgrp">L'app</h2>
+    <div class="list pf-l">${PM("donnees", "app", "fond", "rappels", "guide", "installer")}</div>
+    ${typeof nProfileCard === "function" ? nProfileCard() : ""}
+    <details class="cmore pgrp-adv" data-k="pfadv"${state.cmore?.pfadv ? " open" : ""}><summary><b>Avancé</b><small>Claude, Apple Watch, GitHub</small></summary>
+      <div class="list pf-l">${PM("fiches-claude", "montre", "pc")}</div>
+      <button class="btn block line" style="margin-top:10px" data-act="onb-restart">Refaire la configuration</button>
+    </details>`;
+}
 function renderGuide(){
   const B = backTo("profil", "Profil");
   const sec = (t, h) => `<section class="sec"><h2>${t}</h2><div class="card">${h}</div></section>`;
@@ -737,61 +792,67 @@ function renderGuide(){
     ${sec("Message prêt à envoyer aux amis", `<p>Salut ! Installe Tako sur ton iPhone :</p><ol class="steps"><li>Ouvre https://nabbou91.github.io/Kuzushi/ dans Safari.</li><li>Touche Partager › Sur l'écran d'accueil › Ajouter.</li><li>Ouvre l'icône Tako, puis va dans <b>Dojo › Bibliothèque</b> : les cours partagés sont là, touche <b>Prendre</b> pour les ajouter.</li></ol><p class="small">Pas de compte à créer. Tes notes restent sur ton téléphone.</p>`)}
     <div class="list" style="margin-top:16px">${PM("regles")}</div>`;
 }
+/* 2.139 : sur PC, la liste des réglages reste à gauche et la page choisie s'ouvre à droite, sans aller-retour */
 function renderProfil(){
+  if (!PF_ALONE.includes(state.sub) && pnPc()) {
+    const s0 = state.sub; state.sub ||= "moi"; renderProfilPage(); const v = view(), m = document.createElement("div"), n = document.createElement("nav");
+    m.className = "pf-main"; m.append(...v.childNodes); n.className = "pf-nav"; n.setAttribute("aria-label", "Réglages"); n.innerHTML = `<header class="top"><div><h1>${esc(P().name || "Profil")}</h1></div></header>` + pfMenu(); if (!s0) m.querySelector(".back")?.remove(); v.append(n, m); state.sub = s0; return;
+  }
+  renderProfilPage();
+}
+const PF_ALONE = ["jourj"]; /* l'écran du jour J se lit seul */
+function renderProfilPage(){
   setAccent(P().belt && P().belt !== "blanche" ? BELTS[P().belt][1] : "var(--salle)");
   const s = state.sub, p = P();
   if (!s) {
     const pb = ["jour", "seances", "jeu", "ecole", "nutrition"].includes(state.profBack) ? state.profBack : "jour";
-    view().innerHTML = backTo(pb, {jour:"Le jour", seances:"Séances", ecole:"Dojo", nutrition:"Forme"}[pb]) + `<header class="top" style="padding-top:2px"><div><div class="eyebrow">Tako ${VERSION}</div><h1>${esc(p.name || "Profil")}</h1></div></header>
-    <h2 class="pgrp">Toi et ton entraînement</h2>
-    <div class="list">${PM("moi")}<button class="li" data-act="tab" data-tab="nutrition"><span class="ic" style="--k:var(--cardio)">${I.nutrition}</span><span><b>Objectif et calories</b><span>${GOALS[p.goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui</span></span><span class="chev">${I.chev}</span></button>
-      <button class="li" data-act="go" data-tab="seances" data-sub="semaine"><span class="ic" style="--k:var(--salle)">${I.week}</span><span><b>Ma semaine</b><span>Quelles séances, quels jours</span></span><span class="chev">${I.chev}</span></button>${PM("corps")}</div>
-    <h2 class="pgrp">L'app</h2>
-    <div class="list">${PM("guide", "donnees", ...(standalone() ? [] : ["installer"]), "fond", "rappels")}</div>
-    ${typeof nProfileCard === "function" ? nProfileCard() : ""}
-    <details class="pgrp-adv"><summary>Avancé</summary>
-      <div class="list">${PM("fiches-claude", "montre")}</div>
-      <button class="btn block line" style="margin-top:10px" data-act="onb-restart">Refaire la configuration</button>
-    </details>
-    <p class="small" style="text-align:center;margin-top:14px">Tes données restent sur ce téléphone. Pense à faire une sauvegarde de temps en temps.</p>`;
+    view().innerHTML = backTo(pb, {jour:"Le jour", seances:"Séances", jeu:"Mon jeu", ecole:"Dojo", nutrition:"Forme"}[pb]) + `<header class="top" style="padding-top:2px"><div><h1>${esc(p.name || "Profil")}</h1></div></header>${pfMenu()}`;
     return;
   }
   const B = backTo("profil", "Profil");
   if (s === "moi") {
     const F = (k, l, u, im = "decimal", ph = "") => field("pf-" + k, l, typeof p[k] === "number" ? fin(p[k]) : (p[k] ?? ""), `data-pf="${k}" inputmode="${im}" placeholder="${ph}"`, u);
-    view().innerHTML = B + H("Mon profil", "Gardé seulement sur ce téléphone. Sert aux calories et aux zones cardiaques.") + `
-      <section class="sec pf-first"><h2>Toi</h2><div class="card pf-card">
+    view().innerHTML = B + H("Toi", `Gardé seulement sur ${ICI()}. Sert aux calories et aux zones cardiaques.`) + `
+      <section class="sec pf-first"><div class="card pf-card">
         ${F("name", "Prénom", "", "text", "Optionnel")}
         <div class="field"><label>Sexe</label>${seg("pf-sex", p.sex, [["h","Homme"],["f","Femme"]])}</div>
         <div class="grid2">${F("age", "Âge", "ans", "numeric")}${F("height", "Taille", "cm", "numeric")}</div>
         <div class="grid2">${F("startW", "Poids de départ", "kg")}${F("goalW", "Poids visé", "kg")}</div>
-      </div></section>
-      <section class="sec"><h2>Ton entraînement</h2><div class="card pf-card">
-        <div class="field"><label>Niveau en musculation</label>${seg("pf-level", p.level, [["debutant","Débutant"],["inter","Intermédiaire"],["avance","Avancé"]])}</div>
-        <div class="field"><label>Matériel</label>${seg("pf-equip", p.equip, [["complete","Salle complète"],["basique","Salle basique"],["maison","Maison"]])}</div>
-        <div class="field"><label>Tes cours commencent vers</label>${seg("pf-classStart", clsStart(), CLS_START)}</div>
-        <div class="field"><label>et finissent vers</label>${seg("pf-nClassEnd", clsEnd(), CLS_END)}<p class="small" style="margin-top:4px">Sert à placer ta collation (2 h avant) et les rappels d'après le cours.</p></div>
-        ${typeof musPrioField === "function" ? musPrioField() : ""}
-        ${field("pf-blockStart", "Début du bloc (lundi de la semaine 1)", p.blockStart || "", `type="date" data-pf="blockStart"`)}
-      </div></section>
-      <section class="sec"><h2>L'app</h2><div class="card pf-card">
-        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", p.launch === "seance" ? "seance" : "jour", [["jour","Aujourd'hui"],["seance","Ma séance du jour"]])}<p class="small" style="margin-top:4px">« Ma séance du jour » : l'app s'ouvre directement sur ta prochaine séance de la journée. Avec un raccourci « Ouvrir Tako » (bouton Action, Siri ou écran d'accueil), tu arrives sur ta séance en un geste.</p></div>
-        <div class="field"><label>Sons</label>${seg("pf-sound", p.sound === false ? 0 : 1, [[1,"Activés"],[0,"Coupés"]])}<p class="small" style="margin-top:4px">Koto, bol de temple, claquoirs de bois et clochettes de verre. Ils se mélangent à ta musique et respectent le mode silencieux.</p>${p.sound === false ? "" : `<div class="chips" style="margin-top:10px">${[["set","Série"],["done","Exercice fini"],["bell","Fin du repos"],["finish","Séance finie"],["soft","Étape"],["chime","Check-in"]].map(([k, l]) => `<button class="chip" data-act="sfx-try" data-v="${k}">${I.play || ""}${l}</button>`).join("")}</div>`}</div>
-        ${p.sound === false || NATIVE ? "" : `<div class="field"><label>Sonner écran verrouillé</label>${seg("pf-lockBell", p.lockBell ? 1 : 0, [[1,"Oui"],[0,"Non"]])}<p class="small" style="margin-top:4px">La fin du repos sonne même téléphone en veille ou dans une autre app. Contrepartie imposée par iOS : pendant chaque repos, la musique d'une autre app se met en pause, et ne reprend pas toute seule. Laisse « Non » si tu t'entraînes en musique.</p></div>`}
       </div></section>
       <section class="sec"><h2>Ton grappling</h2><div class="card pf-card">
         <div class="field"><label>Ceinture</label><div class="chips">${Object.entries(BELTS).map(([k, [n, col]]) => `<button class="chip belt" data-act="pf-belt" data-v="${k}" aria-pressed="${p.belt === k}"><i class="bdot" style="--k:${col}"></i>${n}</button>`).join("")}</div></div>
         ${field("pf-beltDate", "Ceinture obtenue le", p.beltDate || "", `type="date" data-pf="beltDate"`)}
         <div>${F("matBefore", "Heures de tapis déjà faites", "h", "numeric", "0")}<p class="small" style="margin-top:4px">Avant d'utiliser l'app, pour que ton total d'heures soit juste. Laisse 0 si tu ne sais pas.</p></div>
       </div></section>
-      <p class="small" style="margin-top:12px">Chaque champ est enregistré dès que tu le quittes.</p>
-      <section class="sec"><h2>Reprise après une pause</h2><div class="card">
+      <p class="small" style="margin-top:12px">Chaque champ est enregistré dès que tu le quittes.</p>`;
+  }
+  else if (s === "entrainement") {
+    view().innerHTML = B + H("Niveau, horaires, bloc", "Ce qui sert à calculer tes séances et tes charges.") + `
+      <section class="sec pf-first"><div class="card pf-card">
+        <div class="field"><label>Niveau en musculation</label>${seg("pf-level", p.level, [["debutant","Débutant"],["inter","Intermédiaire"],["avance","Avancé"]])}</div>
+        <div class="field"><label>Matériel</label>${seg("pf-equip", p.equip, [["complete","Salle complète"],["basique","Salle basique"],["maison","Maison"]])}</div>
+        <div class="field"><label>Tes cours commencent vers</label>${seg("pf-classStart", clsStart(), CLS_START)}</div>
+        <div class="field"><label>et finissent vers</label>${seg("pf-nClassEnd", clsEnd(), CLS_END)}<p class="small" style="margin-top:4px">Sert à placer ta collation (2 h avant) et les rappels d'après le cours.</p></div>
+        ${typeof musPrioField === "function" ? musPrioField() : ""}
+      </div></section>
+      <section class="sec"><h2>Ton bloc de 12 semaines</h2><div class="card pf-card">
+        ${field("pf-blockStart", "Début du bloc (lundi de la semaine 1)", p.blockStart || "", `type="date" data-pf="blockStart"`)}
+      </div><div class="card" style="margin-top:10px"><h3 class="h3" style="margin-bottom:6px">Reprendre après une pause</h3>
         <p style="margin:0">${reprise() ? `Reprise en cours depuis le ${esc(fmtDate(blockStart(), {day:"numeric", month:"long"}))} : semaine ${blockWeek()} du bloc.` : "Tu as arrêté quelques semaines ? Le bloc repart à la semaine 1 et les charges reprennent en douceur."}</p>
         <p class="small">Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour par doubles paliers jusqu'à ton niveau.</p>
-        <button class="btn block" style="margin-top:12px" data-act="restart-block">${reprise() ? "Recommencer encore à la semaine 1" : "Reprendre à la semaine 1"}</button>
+        <button class="btn block sec" style="margin-top:12px" data-act="restart-block">${reprise() ? "Recommencer encore à la semaine 1" : "Reprendre à la semaine 1"}</button>
         ${reprise() ? `<button class="btn block line" style="margin-top:8px" data-act="reprise-off">Arrêter le mode reprise</button>` : ""}
         <button class="btn block sec" style="margin-top:8px" data-act="new-block">Nouveau bloc, sans reprise</button>
       </div></section>`;
+  }
+  else if (s === "app") {
+    view().innerHTML = B + H("Ouverture et sons") + `
+      <section class="sec pf-first"><div class="card pf-card">
+        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", p.launch === "seance" ? "seance" : "jour", [["jour","Aujourd'hui"],["seance","Ma séance du jour"]])}<p class="small" style="margin-top:4px">« Ma séance du jour » ouvre directement la prochaine séance de ta journée.</p></div>
+        <div class="field"><label>Sons</label>${seg("pf-sound", p.sound === false ? 0 : 1, [[1,"Activés"],[0,"Coupés"]])}<p class="small" style="margin-top:4px">Ils se mélangent à ta musique et respectent le mode silencieux. Touche un son pour l'écouter.</p>${p.sound === false ? "" : `<div class="chips" style="margin-top:10px">${[["set","Série"],["done","Exercice fini"],["bell","Fin du repos"],["finish","Séance finie"],["soft","Étape"],["chime","Check-in"]].map(([k, l]) => `<button class="chip" data-act="sfx-try" data-v="${k}">${I.play || ""}${l}</button>`).join("")}</div>`}</div>
+        ${p.sound === false || NATIVE ? "" : `<div class="field"><label>Sonner écran verrouillé</label>${seg("pf-lockBell", p.lockBell ? 1 : 0, [[1,"Oui"],[0,"Non"]])}<p class="small" style="margin-top:4px">La fin du repos sonne même téléphone en veille. Mais iOS coupe alors la musique des autres apps à chaque repos : laisse « Non » si tu t'entraînes en musique.</p></div>`}
+      </div></section>
+      <div class="list pf-l" style="margin-top:14px"><button class="li noic" data-act="jour-cards"><span><b>Cartes de la page Aujourd'hui</b><span>${JOUR_CARDS.filter(([k]) => !jh(k)).map(z => z[1]).join(" · ") || "Seulement la séance du jour"}</span></span><span class="chev">${I.chev}</span></button></div>`;
   }
   else if (s === "gemini") { state.sub = "fiches-claude"; renderClaudeCfg(); } /* ancien lien vers la clé Gemini */
   else if (s === "fiches-claude") renderClaudeCfg();
@@ -890,29 +951,29 @@ function renderProfil(){
   else if (s === "donnees") {
     const n = Object.keys(DB.logs).length, last = DB.meta.lastBackup ? fmtDate(ds(new Date(DB.meta.lastBackup)), {day:"numeric", month:"long", year:"numeric"}) : "jamais";
     const size = (JSON.stringify(DB).length / 1024).toLocaleString("fr-FR", {maximumFractionDigits:0});
-    view().innerHTML = B + H("Sauvegarde", "Tes séances sont enregistrées sur ce téléphone, même hors ligne. Une sauvegarde te protège si tu changes de téléphone ou supprimes l'app.") + `
-      <div class="card"><div class="kv">${[["Séances enregistrées", n], ["Taille", size + " Ko"], ["Dernière sauvegarde", last], ["Stockage protégé", `<span id="persist">…</span>`]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
+    view().innerHTML = B + H("Sauvegardes", `Tes données ne sont que sur ${ICI()}. Une sauvegarde les garde si tu le perds, le changes ou supprimes l'app.`) + `
+      <div class="card"><p class="bk-l"><span>Dernière sauvegarde</span><b${last === "jamais" ? ' class="no"' : ""}>${last}</b></p>
       <button class="btn block" style="margin-top:14px" data-act="export">${I.share}Sauvegarder mes données</button>
-      <p class="small">Un fichier léger (tes séances, ton profil, tes cours) s'ouvre dans le menu de partage : choisis « Enregistrer dans Fichiers ».</p>
-      <button class="btn block sec" style="margin-top:12px" data-act="import">${I.upload}Restaurer une sauvegarde</button>
-      <p class="small">Accepte les deux sortes de sauvegarde.</p>
-      <input type="file" id="importIn" hidden></div>
-      <section class="sec"><h2>Sauvegarde complète</h2><div class="card">
-        <p style="margin:0">Tout, y compris les vidéos de tes cours, les images des fiches et les sources des analyses. À faire avant de changer de téléphone ou de passer de l'app web à l'app iPhone.</p>
-        <div class="kv" style="margin-top:10px"><div><span>Vidéos et fichiers</span><b id="fullsz">…</b></div><div><span>Dernière sauvegarde complète</span><b>${DB.meta.lastFull ? fmtDate(ds(new Date(DB.meta.lastFull)), {day:"numeric", month:"long", year:"numeric"}) : "jamais"}</b></div></div>
+      <p class="small">Séances, profil et cours, dans un petit fichier : choisis « Enregistrer dans Fichiers ».</p></div>
+      <section class="sec"><h2>Avec les vidéos</h2><div class="card">
+        <p class="bk-l"><span>Dernière sauvegarde complète</span><b>${DB.meta.lastFull ? fmtDate(ds(new Date(DB.meta.lastFull)), {day:"numeric", month:"long", year:"numeric"}) : "jamais"}</b></p>
         <button class="btn block sec" style="margin-top:12px" data-act="export-full">${I.share}Sauvegarde complète</button>
-        <p class="small">Fichier « .tako », lourd s'il y a des vidéos : garde-le dans iCloud Drive ou sur un ordinateur.</p></div></section>
-      <section class="sec"><h2>Sur GitHub</h2><div class="card"><p style="margin:0">Sauvegarde tes données dans ton dépôt privé et récupère-les sur n'importe quel appareil, ton PC compris.</p>
-        <button class="btn block sec" style="margin-top:12px" data-act="go" data-tab="profil" data-sub="pc">${I.upload}Sauvegardes GitHub</button></div></section>`;
-    fullSize().then(r => { const el = $("#fullsz"); if (el) el.textContent = r.size ? `${r.n} vidéo${r.n > 1 ? "s" : ""} · ${mb(r.size)}` : "aucun"; }).catch(() => {});
+        <p class="small">Tout, y compris les vidéos de tes cours et les images des fiches. À faire avant de changer de téléphone. Vidéos gardées ici : <span id="fullsz">…</span>.</p></div></section>
+      <section class="sec"><h2>Retrouver tes données</h2><div class="card">
+        <button class="btn block sec" data-act="import">${I.upload}Restaurer une sauvegarde</button>
+        <p class="small">Les deux sortes de fichier marchent.</p><input type="file" id="importIn" hidden>
+        <button class="btn block sec" style="margin-top:12px" data-act="go" data-tab="profil" data-sub="pc">${I.upload}Sauvegardes GitHub</button>
+        <p class="small">Dans ton dépôt privé, pour tous tes appareils, ton PC compris.</p></div></section>
+      <p class="small" style="margin-top:16px">${n} séance${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""} · ${size} Ko · stockage protégé : <span id="persist">…</span></p>`;
+    fullSize().then(r => { const el = $("#fullsz"); if (el) el.textContent = r.size ? `${r.n} vidéo${r.n > 1 ? "s" : ""} · ${mb(r.size)}` : "aucune"; }).catch(() => {});
     try { navigator.storage?.persisted?.().then(v => { const el = $("#persist"); if (el) el.textContent = v ? "oui" : "non (normal sur iPhone)"; }); } catch {}
   }
   else if (s === "pc") renderPc();
   else if (s === "guide") renderGuide();
   else if (s === "installer") {
-    view().innerHTML = B + H("Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Tako est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Tako depuis l'icône : plein écran, et ça marche hors ligne.</li><li>Sur PC, dans <b>Chrome</b> ou <b>Edge</b> : l'icône <b>Installer</b> au bout de la barre d'adresse. Pour retrouver tes cours : Profil › Sauvegardes GitHub.</li></ol>`}</div>
+    view().innerHTML = B + H(standalone() ? "À propos" : "Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap">${I.ok}<b>Tako est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Tako depuis l'icône : plein écran, et ça marche hors ligne.</li><li>Sur PC, dans <b>Chrome</b> ou <b>Edge</b> : l'icône <b>Installer</b> au bout de la barre d'adresse. Pour retrouver tes cours : Profil › Sauvegardes GitHub.</li></ol>`}</div>
       <p class="small">Les mises à jour arrivent toutes seules : quand une nouvelle version est prête, un message te propose de recharger.</p>
-      <section class="sec"><h2>À propos</h2><div class="card"><p style="margin:0">Tako ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0">${NATIVE ? "App iPhone (AltStore)" : "Version web (Safari ou écran d'accueil)"}</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
+      <section class="sec"><h2>${standalone() ? "Cette version" : "À propos"}</h2><div class="card"><p style="margin:0">Tako ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0">${NATIVE ? "App iPhone (AltStore)" : "Version web (Safari ou écran d'accueil)"}</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
   }
 }
 
@@ -1043,7 +1104,7 @@ function loadCard(){
   /* 2.108 : rien de noté sur 6 semaines : un message au lieu de cases à zéro et d'un graphique vide */
   if (!ls.weeks.some(w => w.salle + w.combat + w.cardio) && !ls.acute) return `<div class="card pg-empty"><h3 class="h3">Charge d'entraînement</h3><p>Elle s'affiche dès ta première séance notée : durée × intensité ressentie.</p></div>`;
   return `<div class="card"><h3 class="h3">Charge d'entraînement</h3>
-    <div class="tiles"><div class="tile"><span>7 jours</span><b>${n0(ls.acute)}<small> UA</small></b></div><div class="tile"><span>Moy. / sem.</span><b>${ls.chronic ? n0(ls.chronic) : "–"}<small> UA</small></b></div>${ls.ratio != null ? `<div class="tile"><span>Ratio</span><b style="color:${ls.zone === "trop" ? "var(--warn)" : ls.zone === "haute" ? "var(--cardio-t)" : "var(--ink)"}">${f1(ls.ratio)}</b></div>` : ""}</div>
+    <div class="tiles"><div class="tile"><span>Ces 7 jours</span><b>${n0(ls.acute)}</b></div><div class="tile"><span>D'habitude</span><b>${ls.chronic ? n0(ls.chronic) : "–"}</b></div>${ls.ratio != null ? `<div class="tile"><span>Écart</span><b style="color:${ls.zone === "trop" ? "var(--warn)" : ls.zone === "haute" ? "var(--cardio-t)" : "var(--ink)"}">${(q => (q > 0 ? "+" : q < 0 ? "−" : "") + Math.abs(q))(Math.round((ls.ratio - 1) * 100))}<small> %</small></b></div>` : ""}</div>
     <svg class="chart" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Charge des 6 dernières semaines">${bars}</svg>
     <div class="legend"><span><i style="--k:var(--tapis)"></i>Tapis</span><span><i style="--k:var(--salle)"></i>Salle</span><span><i style="--k:var(--cardio)"></i>Cardio</span></div>
     <p style="margin-top:10px">${esc(ls.msg)}</p>
@@ -1076,11 +1137,11 @@ function goalCard(compact){
     <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small" style="margin:0">${h} sur ${g.target}${done ? " · objectif atteint" : ""}${g.hits?.[today()] ? ` · ${g.hits[today()]} aujourd'hui` : ""}</span><button class="btn sm${done ? " sec" : ""}" data-act="goal-hit">${I.add}Réussi</button></div></div>`;
 }
 function beforeClass(x){
-  const notes = lastNotes(x), warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name));
+  const notes = lastNotes(x, 1), warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name));
   return `<div class="card" style="margin-top:12px"><h3 class="h3">Avant ce cours</h3>
-    ${warm ? `<button class="btn sm block" style="margin-top:10px" data-act="run" data-k="${warm.id}">${I.play}${esc(warm.name)} · ${phasesDur(mobPhases(warm))} min</button>` : ""}
+    ${warm ? `<button class="btn sm sec block" style="margin-top:10px" data-act="run" data-k="${warm.id}">${I.play}${esc(warm.name)} · ${phasesDur(mobPhases(warm))} min</button>` : ""}
     ${typeof jRevCard === "function" ? jRevCard("before") : ""}
-    ${notes.length ? `<div class="bc-sec"><span class="eyebrow">Tes dernières notes</span>${notes.map(l => `<div class="bc-n"><span class="small" style="margin:0">${esc(fmtDate(l.date))} · ${esc(S(l.kind).name)}</span>${l.notes ? `<p>${esc(l.notes)}</p>` : ""}${l.techs?.length ? `<p class="small" style="margin-top:2px">${esc(l.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}</div>`).join("")}</div>` : `<p class="small">Tes notes des cours précédents s'afficheront ici, pour les relire avant de monter sur le tapis.</p>`}
+    ${notes.length ? `<div class="bc-sec"><span class="eyebrow">Ta dernière note</span>${notes.map(l => `<div class="bc-n"><span class="small" style="margin:0">${esc(fmtDate(l.date))} · ${esc(S(l.kind).name)}</span>${l.notes ? `<p>${esc(l.notes)}</p>` : ""}${l.techs?.length ? `<p class="small" style="margin-top:2px">${esc(l.techs.map(techOf).filter(Boolean).map(t => t.n).join(", "))}</p>` : ""}</div>`).join("")}</div>` : `<p class="small">Tes notes des cours précédents s'afficheront ici, pour les relire avant de monter sur le tapis.</p>`}
     </div>`;
 }
 /* L'onglet École : accueil, cours, fiche, révision, import, analyse, techniques */
@@ -1210,8 +1271,8 @@ const backupDue = () => !!backupNeed();
 function backupCard(){
   const k = backupNeed(); if (!k) return ""; const d = t => Math.floor((Date.now() - t) / 864e5), M = DB.meta;
   return `<div class="note bak"><b>Sauvegarde :</b> ${k === "full" ? `tes cours, leurs vidéos et leurs images ne sont que sur ce téléphone${M.lastFull ? ` (dernière sauvegarde complète il y a ${d(M.lastFull)} jours)` : ""}. Une sauvegarde complète les met à l'abri : garde le fichier dans iCloud Drive.`
-      : `${M.lastBackup ? `la dernière date de ${d(M.lastBackup)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, 10 secondes.`}
-    <div class="bak-b"><button class="btn sm" data-act="${k === "full" ? "export-full" : "export"}">Sauvegarder maintenant</button><button class="btn sm line" data-act="bak-later">Plus tard</button></div></div>`;
+      : `${M.lastBackup ? `la dernière date de ${d(M.lastBackup)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, dix secondes.`}
+    <div class="bak-b"><button class="btn sm" data-act="${k === "full" ? "export-full" : "export"}">Sauvegarder</button><button class="btn sm line" data-act="bak-later">Plus tard</button></div></div>`;
 }
 function monthSheet(off = 0){
   const r = monthReport(off); state.monthOff = off;

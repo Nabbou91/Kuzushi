@@ -33,10 +33,10 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   console.log('sommeil', JSON.stringify(ck)); if (ck.n !== 9 || !ck.inside || ck.h < 44 || !ck.line || !ck.col) fail('sommeil : tout visible sur une ligne, 44 px, aligné sur la forme');
   await p.locator('.ck-grid').first().screenshot({path:OUT + '0-matin.png'});
   // cibles : contrôles segmentés, puces et boutons ronds de l'écran Profil › Mon profil
-  await p.evaluate(() => go('profil', 'moi')); await p.waitForTimeout(300); await ov(p, 'mon profil');
+  await p.evaluate(() => go('profil', 'entrainement')); await p.waitForTimeout(300); await ov(p, 'niveau, horaires');
   const sz = await p.evaluate(() => ({seg:Math.min(...[...document.querySelectorAll('.seg button')].map(b => b.getBoundingClientRect().height)), chip:Math.min(...[...document.querySelectorAll('.chip:not(.static)')].map(b => b.getBoundingClientRect().height)),
     t:[...document.querySelectorAll('[data-act="pf-classStart"],[data-act="pf-nClassEnd"]')].map(b => Math.round(b.getBoundingClientRect().height))}));
-  console.log('tailles', JSON.stringify(sz)); if (sz.seg < 44 || sz.chip < 40) fail('cibles trop petites');
+  console.log('tailles', JSON.stringify(sz)); if (sz.t.length < 10 || sz.seg < 44 || sz.chip < 40) fail('cibles trop petites');
   if (sz.t.some(h => h > 46)) fail('heure coupée sur deux lignes');
   // retour au toucher : allumé après un instant, éteint dès que le doigt glisse (défilement)
   await p.evaluate(() => go('profil')); await p.waitForTimeout(300);
@@ -111,7 +111,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // Yagura › Séries par muscle et Profil › Muscles prioritaires : plus de gainage
   await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(400);
   const yg = await p.evaluate(() => ({n:document.querySelectorAll('.yg-mb').length, g:[...document.querySelectorAll('.yg-gh span')].some(x => /Gainage/.test(x.textContent))}));
-  await p.evaluate(() => go('profil', 'moi')); await p.waitForTimeout(300);
+  await p.evaluate(() => go('profil', 'entrainement')); await p.waitForTimeout(300);
   const gp = await p.evaluate(() => !!document.querySelector('[data-act="mus-prio"][data-v="gainage"]'));
   console.log('séries par muscle', JSON.stringify(yg), 'priorité gainage', gp); if (yg.n !== 10 || yg.g || gp) fail('gainage encore là');
   // Safari (pas installée) : le bord gauche appartient au navigateur, l'app ne fait rien

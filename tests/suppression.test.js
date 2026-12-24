@@ -15,7 +15,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
     el.dispatchEvent(new TouchEvent('touchend', {bubbles:true, touches:[], changedTouches:[T(r.right - 140)]})); }, sel);
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500);
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.waitForTimeout(150);
-  await swipeLeft('.sw:has([data-k="lutteur"]) > .li'); await p.waitForTimeout(300);
+  await p.click('.sm-all summary'); await swipeLeft('.sw:has([data-k="lutteur"]) > .li'); await p.waitForTimeout(300);
   console.log('open after swipe:', await p.evaluate(() => !!document.querySelector('.sw.open [data-k="lutteur"]')));
   await p.screenshot({path:OUT + '1-glisse.png'});
   await p.click('.sw.open .sw-del'); await p.waitForTimeout(150);
