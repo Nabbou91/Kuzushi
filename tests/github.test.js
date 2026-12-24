@@ -131,6 +131,12 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.waitForFunction(() => VIDEOS.some(v => v.jid === 'essai-2'), null, {timeout:10000}).catch(() => fail('essai-2 pas ajouté'));
   const E2 = await p.evaluate(() => { const v = VIDEOS.find(v => v.jid === 'essai-2'); return v && {side:v.side, al:P().valias?.[v.id], n:v.n}; });
   if (!E2?.side || E2.al !== E2.side || !/nouvelle analyse/.test(E2.n)) fail('cours plus riche gardé, nouvelle version à côté : ' + JSON.stringify(E2));
+  // 2.132.1 : un cours refait exprès (« refait ») remplace l'ancien même avec moins de fiches ; les notes des fiches réunies suivent toutes
+  M.demandes['essai-3'] = {message:'demande essai-3 : refait', body:{...M.demandes['essai-1'].body, id:'essai-3', refait:'essai-1'}};
+  M.res['essai-3'] = {...RESULT, ch:RESULT.ch.slice(0, 1).map(f => ({...f, n:'Une seule fiche'}))};
+  const E3 = await p.evaluate(async () => { const o = VIDEOS.find(v => v.jid === 'essai-1'), nb = VIDEOS.length; [0, 1].forEach(i => vkSet(fkey(o, i), {note:'note ' + i, ...(i ? {fav:true} : {})}));
+    await clImport('essai-3'); const v = VIDEOS.find(v => v.jid === 'essai-3'); return v && {id:v.id === o.id, side:v.side || null, plus:VIDEOS.length - nb, ch:v.ch.length, note:vk(fkey(v, 0)).note, fav:vk(fkey(v, 0)).fav}; });
+  if (!E3?.id || E3.side || E3.plus || E3.ch !== 1 || !/note 0/.test(E3.note) || !/note 1/.test(E3.note) || !E3.fav) fail('cours refait : ' + JSON.stringify(E3));
   await shot({path:OUT + '5-ajoute.png'});
   console.log(errs.length ? errs.join('\n') : 'github OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

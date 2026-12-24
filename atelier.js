@@ -341,8 +341,8 @@ async function clImport(jid){
     const tr = (d?.lignes || []).filter(x => x?.id && Number.isFinite(+x.s)).map(x => ({id:x.id, s:+x.s, dit:String(x.dit || ""), fr:String(x.fr || ""), ens:true, st:"ok"}));
     const f3 = gFrom3(r), a = f3 && gAssemble({tr, dur:d?.duree || null, fa:{0:f3}, eN:1}); if (!a || a.err) return toast("Aucune de ces fiches n'a passé les contrôles de l'app.");
     const yt = /[?&]v=([\w-]{11})/.exec(d?.source || "")?.[1];
-    const base = VIDEOS.find(v => v.jid === jid) || d?.cours && vidOf(d.cours) || VIDEOS.find(v => !v.side && (yt ? v.yt === yt : v.src === "file" && d?.duree && Math.abs((v.dur || 0) - d.duree) <= 3));
-    const maj = !!base && (base.jid === jid || (base.was || []).includes(jid)); /* 2.119.1 : « Mettre à jour » remplace le cours par la version corrigée */
+    const base = VIDEOS.find(v => v.jid === jid) || d?.refait && VIDEOS.find(v => v.jid === d.refait || (v.was || []).includes(d.refait)) || d?.cours && vidOf(d.cours) || VIDEOS.find(v => !v.side && (yt ? v.yt === yt : v.src === "file" && d?.duree && Math.abs((v.dur || 0) - d.duree) <= 3));
+    const maj = !!base && (base.jid === jid || (base.was || []).includes(jid) || !!d?.refait); /* 2.119.1 : « Mettre à jour » remplace le cours par la version corrigée ; 2.132.1 : un cours refait exprès aussi, même avec moins de fiches (elles sont regroupées) */
     const side = !maj && !!base && (base.ch?.length || 0) >= a.course.ch.length * 1.3;
     const id = base && !side ? base.id : (base?.id || "gh") + "-" + jid.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8); if (!maj && vidOf(id)?.jid === jid) return go("ecole", "video:" + id);
     const n = k => a.course.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);

@@ -42,6 +42,9 @@ function ficheMigrate(a, b){
   const VK_ = P().vk ||= {}, at = t => { let j = 0; b.ch.forEach((c, i) => { if (c.t <= t + 1) j = i; }); return j; }, map = {};
   a.ch.forEach((c, i) => { const j = at(c.t); map[i] = j; const ko = a.id + "/" + slug(c.n), kn = b.id + "/" + slug(b.ch[j].n);
     if (ko !== kn && VK_[ko] && !VK_[kn]) { VK_[kn] = VK_[ko]; delete VK_[ko]; }
+    /* 2.132.1 : deux anciennes fiches réunies en une : la note et le favori de la seconde suivent aussi */
+    else if (ko !== kn && VK_[ko] && !b.ch.some(x => slug(x.n) === slug(c.n))) { const o = VK_[ko], x = VK_[kn], nt = String(o.note || "").trim();
+      if (nt && !String(x.note || "").includes(nt)) x.note = [x.note, nt].filter(Boolean).join("\n\n"); if (o.fav) x.fav = true; delete VK_[ko]; }
     const sg = P().vseg?.[ko]; if (sg && ko !== kn) delete P().vseg[ko]; });
   Object.values(P().vres || {}).forEach(r => { if (r.v === a.id && map[r.c] != null) r.c = map[r.c]; });
   if (P().vtest?.v === a.id && map[P().vtest.c] != null) P().vtest.c = map[P().vtest.c];
