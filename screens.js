@@ -48,6 +48,7 @@ function render(){
   frTypo(view());
   if (typeof ygAfter === "function") ygAfter();
   if (typeof wakeSync === "function") wakeSync();
+  if (typeof fkFond === "function") fkFond();
   if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
   navBackSync();

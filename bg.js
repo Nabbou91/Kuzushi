@@ -295,7 +295,7 @@ function bgVid(sc, im){
   v.src = sc.vid; im.after(v); BGX.vid = v; bgVidPlay();
   if (!bgVid.on) { bgVid.on = 1; document.addEventListener("visibilitychange", bgVidPlay); }
 }
-function bgVidPlay(){ const v = BGX.vid; if (!v) return; if (document.hidden) v.pause(); else v.play()?.catch(() => {}); }
+function bgVidPlay(){ const v = BGX.vid; if (!v) return; if (document.hidden || (typeof fkLit === "function" && fkLit())) v.pause(); /* 2.133 : rien ne bouge derrière ce qu'on lit, et la batterie va à la vidéo du cours */ else v.play()?.catch(() => {}); }
 function bgResize(){ if (!BGX.s && !BGX.el) return; const W = innerWidth, H = document.querySelector("#aura")?.clientHeight || innerHeight;
   /* Safari change la hauteur de la fenêtre quand sa barre d'adresse se replie : on ne reconstruit le fond que pour un vrai changement. */
   if (bgResize.w != null && W === bgResize.w && Math.abs(H - bgResize.h) < 120) { bgResize.h = H; return; }
@@ -332,7 +332,7 @@ function bgBand(){
     el.style.backgroundImage = `url(${t.toDataURL("image/jpeg", .75)})`; el.style.backgroundRepeat = "no-repeat"; el.style.backgroundSize = `100% ${g + 2}px`; el.style.backgroundPosition = `0 ${innerHeight - 1}px`; } catch {}
 }
 /* La couleur réelle du haut de la scène, pour la barre d'état ; celle du bas, pour le fond de la page */
-function bgTop(){ try { const a = bgAvg(bgPix(0, .015) || []); if (a && typeof setTop === "function") setTop("#" + a.map(v => v.toString(16).padStart(2, "0")).join("")); } catch {} }
+function bgTop(){ if (/\brd-/.test(document.documentElement.className)) return; try { const a = bgAvg(bgPix(0, .015) || []); if (a && typeof setTop === "function") setTop("#" + a.map(v => v.toString(16).padStart(2, "0")).join("")); } catch {} }
 function bgFoot(){ try { const a = bgAvg(bgPix(.98, .02) || []); if (a) document.documentElement.style.backgroundColor = `rgb(${a.join(",")})`; } catch {} }
 function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);

@@ -645,7 +645,7 @@ function onClick(e){
       toast("Bilan enregistré."); break; }
     /* vidéos */
     case "v-at": vAt(k, +v); break;
-    case "fk-at": { const li = b.closest("#fk-steps li"); if (li) fkStepPick([...li.parentElement.children].indexOf(li)); fkAt(k, +v); break; }
+    case "fk-at": { const li = b.closest("#fk-steps li"); if (li?.closest(".cache") && !li.classList.contains("vu")) { li.classList.add("vu"); break; } /* 2.133 : étape cachée : le premier toucher la montre */ if (li) fkStepPick([...li.parentElement.children].indexOf(li)); fkAt(k, +v); break; }
     case "fk-go": fkGo(v); break;
     case "fk-step": fkStep(+v); break;
     case "fk-drill": fkDrill(k, +v || 0); break;
@@ -724,6 +724,8 @@ function onClick(e){
     case "cd-show": case "cd-grade": case "cd-again": cardsAct(a, v); break;
     case "rev-again": state.revScope = null; state.qz = null; go("ecole", "revision"); break;
     case "fk-sz": P().fkSz = +v; persist(); render(); break;
+    case "fk-bg": P().fkBg = +v; persist(); render(); break;
+    case "fk-hide": state.fkHide = state.fkHide === state.sub ? null : state.sub; render(); break;
     case "fk-fav": { const x = vk(k); vkSet(k, {fav:!x.fav}); render(); toast(x.fav ? "Retirée des favoris." : "Ajoutée aux favoris."); break; }
     case "fk-st": vkSetStatus(k, v); render(); break;
     case "fk-know": vkSet(k, {know:+v}); if (typeof crfAutoMark === "function" && vkStatus(k) === "maitrise") crfAutoMark(k, "done"); render(); break;

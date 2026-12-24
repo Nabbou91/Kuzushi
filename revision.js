@@ -31,7 +31,7 @@ function memText(k){ const sr = srOf(k); if (!sr) return null; const lv = sr.iv 
 const maj = t => { const s = String(t || "").trim(); return s ? s[0].toUpperCase() + s.slice(1) : s; };
 function revAsks(z){
   const {v, c, i} = z, A = [];
-  if (c.det?.length) A.push({q:`Retrouve les étapes et les détails de « ${c.n} ».`, a:`<ul class="vc-d rv-a">${c.det.map(([t, s]) => `<li><span>${esc(t)}</span></li>`).join("")}</ul>`});
+  if (c.det?.length) A.push({st:1, q:c.det.length > 1 ? `Retrouve les ${c.det.length} étapes de « ${c.n} », dans l'ordre.` : `Comment fais-tu « ${c.n} » ?`, a:c.det.length > 1 ? `<ol class="cd-ol">${c.det.map(([t]) => `<li>${esc(t)}</li>`).join("")}</ol>` : `<p class="fs-p">${esc(c.det[0][0])}</p>`});
   if (c.err?.length) A.push({q:`Quelles erreurs faut-il éviter dans « ${c.n} » ?`, a:`<div class="vc-e">${c.err.map(e => `<p>${esc(e)}</p>`).join("")}</div>`});
   /* 2.132 : ce qu'il faut savoir répondre en roulant : sa réaction, ta réponse ; et où l'action te mène */
   (c.react || []).forEach(t => { const r = typeof crSplit === "function" ? crSplit(typeof crTx === "function" ? crTx(t) : t) : {}; if (r.lui && r.moi) A.push({q:`« ${c.n} » : s'il ${r.lui}, que fais-tu ?`, a:`<p class="fs-p">${esc(maj(r.moi))}</p>`}); });
@@ -43,6 +43,9 @@ function revAsks(z){
   if (c.test) A.push({q:`Dans « ${c.n} », que dois-tu chercher à placer en sparring ?`, a:`<p class="fs-p">${esc(c.test)}</p>`});
   return A;
 }
+/* 2.133 : une carte note toute la fiche, alors sa question compte. Au hasard, une fiche sur deux devenait « Solide » sans qu'on ait jamais
+   demandé ses étapes. Une révision sur deux les demande ; entre deux, les autres questions passent chacune leur tour. */
+function revAskNext(z){ const A = revAsks(z), n = vk(z.k).sr?.n || 0, E = A.filter(q => q.st), R = A.filter(q => !q.st); return E.length && (n % 2 === 0 || !R.length) ? E[0] : R[(n >> 1) % R.length]; }
 /* Semaines d'affilée avec au moins un jour de révision (la semaine en cours compte dès qu'elle a commencé) */
 function revWeeks(){ const D = P().revDays || {}; let n = 0, m = mondayOf(today());
   const has = mon => Object.keys(D).some(d => d >= mon && d <= addDays(mon, 6));
@@ -128,23 +131,23 @@ function cardsStart(scope, id, keys){
   const L = allFiches().filter(z => inC(z) && revAsks(z).length), sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const nRev = z => vk(z.k).sr?.n || 0;
   const pick = [...sh(L.filter(z => due.has(z.k))), ...sh(L.filter(z => !due.has(z.k))).sort((a, b) => nRev(a) - nRev(b))].slice(0, CARD_N);
-  state.cards = {scope, id, keys:keys || null, items:pick.map(z => { const A = revAsks(z); return {vid:z.v.id, i:z.i, k:z.k, q:A[Math.floor(Math.random() * A.length)]}; }), at:0, show:false, res:[]};
+  state.cards = {scope, id, keys:keys || null, n:pick.length, items:pick.map(z => ({vid:z.v.id, i:z.i, k:z.k, q:revAskNext(z)})), at:0, show:false, res:[]};
   go("ecole", "cartes");
 }
 function renderCartes(){
   const C = state.cards, v0 = C?.scope === "cours" ? vidOf(C.id) : null, dr = C?.scope === "drill";
   const B = v0 ? backTo("ecole", esc(v0.n.length > 26 ? v0.n.slice(0, 24) + "…" : v0.n), "video:" + v0.id) : dr ? backTo("ecole", "Le drill", "drill:" + C.id) : backTo("ecole", "Dojo");
   if (!C || !C.items.length) { view().innerHTML = B + H("Réviser en cartes", "Aucune fiche à mettre en cartes pour l'instant : ajoute un cours.") ; return; }
-  if (C.at >= C.items.length) { const ok = C.res.filter(Boolean).length, n = C.items.length;
+  if (C.at >= C.items.length) { const n = C.n ?? C.items.length, ok = C.res.slice(0, n).filter(Boolean).length;
     view().innerHTML = B + H("Série terminée", `${n} carte${n > 1 ? "s" : ""} : ${ok} sue${ok > 1 ? "s" : ""}, ${n - ok} à revoir.`) + `
-      ${n - ok ? `<div class="card cd-ko"><h2 class="cd-h2">À revoir</h2><div class="list">${C.items.map((it, j) => C.res[j] ? "" : (z => z ? `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${it.vid}:${it.i}"><span><b>${esc(z.ch[it.i].n)}</b><small>${esc(z.n)}</small></span>${I.chev}</button>` : "")(vidOf(it.vid))).join("")}</div></div>` : ""}
+      ${n - ok ? `<div class="card cd-ko"><h2 class="cd-h2">À revoir</h2><div class="list">${C.items.slice(0, n).map((it, j) => C.res[j] ? "" : (z => z ? `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${it.vid}:${it.i}"><span><b>${esc(z.ch[it.i].n)}</b><small>${esc(z.n)}</small></span>${I.chev}</button>` : "")(vidOf(it.vid))).join("")}</div></div>` : ""}
       <p class="small" style="margin-top:12px">Ce que tu as noté « à revoir » revient demain dans la révision du jour ; ce que tu savais, plus tard.</p>
       <button class="btn block" style="margin-top:14px" data-act="cd-again">Encore ${CARD_N} cartes</button>
       <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="${v0 ? "video:" + v0.id : dr ? "drill:" + C.id : ""}">${v0 ? "Retour au cours" : dr ? "Retour au drill" : "Retour au Dojo"}</button>`;
     return; }
   const it = C.items[C.at], v = vidOf(it.vid), c = v?.ch[it.i];
   if (!c) { C.at++; return renderCartes(); }
-  view().innerHTML = B + `<div class="cd-top"><span class="eyebrow">${v0 ? "Cartes du cours" : dr ? "Cartes du drill" : "Cartes · tous tes cours"} · ${C.at + 1} sur ${C.items.length}</span>
+  view().innerHTML = B + `<div class="cd-top"><span class="eyebrow">${v0 ? "Cartes du cours" : dr ? "Cartes du drill" : "Cartes · tous tes cours"} · ${C.items[C.at].re ? "encore une fois" : `${C.at + 1} sur ${C.n ?? C.items.length}`}</span>
       <span class="ec-p cd-p"><i style="--p:${C.at / C.items.length}"></i></span></div>
     <article class="card cd-card"${fkZoom()}${C.show ? "" : ' data-act="cd-show"'}><span class="cd-src">${esc([v0 ? "" : v.n, c.chap].filter(Boolean).join(" · "))}</span><h1 class="cd-q">${esc(it.q.q)}</h1>
       ${C.show ? `<div class="cd-a">${it.q.a}</div>` : `<p class="small cd-hint">Réponds de tête, ou à voix haute, puis regarde.</p>`}
@@ -156,6 +159,7 @@ function cardsAct(a, v){
   const C = state.cards; if (a === "cd-again") { const s = C?.scope || "tout", id = C?.id || null; return cardsStart(s, id, C?.keys); }
   if (!C) return;
   if (a === "cd-show") C.show = true;
-  else if (a === "cd-grade") { const it = C.items[C.at], g = +v; if (it) { revGrade(it.k, g); C.res[C.at] = g === 2; } C.at++; C.show = false; }
+  else if (a === "cd-grade") { const it = C.items[C.at], g = +v; /* 2.133 : une carte ratée revient en fin de série, jusqu'à ce qu'elle soit sue (deux fois au plus) ; seule la première réponse compte pour la suite */
+    if (it) { if (!it.re) revGrade(it.k, g); C.res[C.at] = g === 2; if (g !== 2 && (it.re || 0) < 2) C.items.push({...it, re:(it.re || 0) + 1}); } C.at++; C.show = false; }
   render(); toTop();
 }

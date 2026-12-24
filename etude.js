@@ -22,6 +22,25 @@ function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e 
 /* « pousse-le » ne se coupe pas en fin de ligne */
 const fkTx = t => esc(t).replace(/([a-zà-ÿ]+)-(le|la|les|lui|leur|toi|moi|en|y)(?![a-zà-ÿ])/gi, '<span class="nb">$1-$2</span>');
 const fkZoom = () => { const z = [1, 1.12, 1.25][P().fkSz || 0] || 1; return z > 1 ? ` style="zoom:${z}"` : ""; };
+/* 2.133 : pour chaque étape, les raisons et les erreurs qui s'y rattachent. La paire se retrouve par ses textes : une ligne corrigée
+   ou retirée ne déplace pas les autres, et ce qui n'a plus d'étape revient dans sa section. */
+function fkSur(c){
+  const S = (c.steps || c.det || []).map(z => z[0]), par = {}, pris = new Set();
+  (c.sur || []).forEach(([tx, et]) => { const n = S.findIndex(z => z.slice(0, 300) === et.slice(0, 300)); if (n < 0) return;
+    for (const r of ["pourquoi", "err"]) { const m = (c[r] || []).findIndex((z, k) => z.slice(0, 300) === tx.slice(0, 300) && !pris.has(r + ":" + k)); if (m >= 0) { pris.add(r + ":" + m); (par[n] ||= []).push([r, m, c[r][m]]); return; } } });
+  Object.values(par).forEach(A => A.sort((a, b) => (a[0] === "err") - (b[0] === "err"))); /* la raison d'abord, puis l'erreur */
+  return {par, pris};
+}
+/* 2.133 : lire des heures. Le fond de lecture (Plus) vaut pour les fiches, les cartes et les exercices ; ailleurs l'app garde le sien. */
+const fkLit = () => state.tab === "ecole" && /^(?:fiche:|cartes$|revision$|quiz$)/.test(state.sub || "");
+function fkFond(){
+  const h = document.documentElement, b = fkLit() ? P().fkBg || 0 : 0, was = h.classList.contains("rd-papier") || h.classList.contains("rd-noir");
+  h.classList.toggle("rd-papier", b === 1); h.classList.toggle("rd-noir", b === 2);
+  const haut = document.querySelector('meta[name="theme-color"]')?.content;
+  if (b) { if (!was) fkFond.haut = haut; setTop(b === 1 ? "#efe7d8" : "#000000"); }
+  else if (was) { if (fkFond.haut) setTop(fkFond.haut); if (document.body.classList.contains("bg-on") && typeof bgTop === "function") bgTop(); }
+  if (typeof bgVidPlay === "function") bgVidPlay();
+}
 function renderFiche(id, i){
   const v = vidOf(id); i = +i; if (!v || !v.ch[i]) { state.sub = null; return renderVideos(); }
   if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
@@ -33,6 +52,10 @@ function renderFiche(id, i){
   const li = (a, r) => a?.length ? `<ul class="fs-l">${a.map((z, n) => `<li${r ? ` data-fx="${r}:${n}"` : ""}>${esc(typeof crTx === "function" ? crTx(z) : z)}</li>`).join("")}</ul>` : "";
   const KN = [[0, "Non"], [1, "À peu près"], [2, "Oui"]], PR = [[0, "Pas encore"], [1, "Parfois"], [2, "Souvent"]];
   const lab = (A, n) => (A.find(z => z[0] === (n || 0)) || A[0])[1];
+  /* 2.133 : la raison et l'erreur se lisent sous le geste qu'elles expliquent (c.sur, écrit par l'auteur, relu) ; le reste garde sa section */
+  const sous = fkSur(c), libre = r => { const A = (c[r] || []).map((z, n) => [z, n]).filter(([, n]) => !sous.pris.has(r + ":" + n)); return A; };
+  const liN = (A, r) => A.length ? `<ul class="fs-l">${A.map(([z, n]) => `<li data-fx="${r}:${n}">${esc(typeof crTx === "function" ? crTx(z) : z)}</li>`).join("")}</ul>` : "";
+  const cache = state.fkHide === state.sub;
   const steps = c.steps || c.det || [], mt = typeof memText === "function" ? memText(k) : null;
   /* Les repères (prises, appuis, détails de l'instructeur) : le secondaire, réuni sous un même trait */
   const rep = [sec("Prises et contrôles", li(c.grip, "grip"), "", "fk-grip"),
@@ -62,7 +85,7 @@ function renderFiche(id, i){
     : `<button class="back fk-back" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="Revenir : ${esc(v.n)}">${I.back}<span class="fk-bl">${esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n)}</span></button>`;
   const noteOn = !!x.note, noteH = `<textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea>`;
   view().innerHTML = `
-    <header class="fk-h2">${backB}<h1>${esc(c.n)}</h1>
+    <header class="fk-h2">${backB}<h1>${esc(c.n).replace(/ ([:;?!»])/g, "&nbsp;$1")}</h1>
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
     ${pathHtml}
     ${has ? "" : vLocalCard(v, true)}
@@ -70,13 +93,13 @@ function renderFiche(id, i){
     <div class="fk-card"${fkZoom()}>${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "", " fs-obj", "fk-obj")}
     ${sec("L'essentiel", li(c.ctrl, "ctrl"), " fs-ess", "fk-ctrl")}
     ${W ? "" : sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "", "", "fk-pos")}
-    ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>${c.steps ? "Étapes" : "Étapes et détails"}</h2>
+    ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>${c.steps ? "Étapes" : "Étapes et détails"}</h2>${steps.length > 1 ? `<button class="fk-hide" data-act="fk-hide" aria-pressed="${cache}">${cache ? "Tout montrer" : "Cacher"}</button>` : ""}
       ${steps.length && fkHint(k) ? `<p class="small fk-fxhint">Une ligne fausse ? ${PC() ? "Clic droit dessus" : "Garde le doigt dessus"}.</p>` : ""}
-      <ul class="vc-d fk-stepl">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${fkTx(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button>${Number.isFinite(+t) && (has || vInfo[v.id]) ? `<button class="fk-sloop" data-act="fk-sloop" data-v="${n}" aria-label="Boucler l'étape ${n + 1}" aria-pressed="false">${I_LOOP}</button>` : ""}</li>`).join("")}</ul></section>` : ""}
+      <ul class="vc-d fk-stepl${cache ? " cache" : ""}">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${fkTx(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button>${Number.isFinite(+t) && (has || vInfo[v.id]) ? `<button class="fk-sloop" data-act="fk-sloop" data-v="${n}" aria-label="Boucler l'étape ${n + 1}" aria-pressed="false">${I_LOOP}</button>` : ""}${sous.par[n] ? `<div class="fk-sur">${sous.par[n].map(([r, m, z]) => `<p class="${r === "err" ? "ko" : ""}" data-fx="${r}:${m}"><b>${r === "err" ? "À éviter" : "Pourquoi"}</b> ${esc(z)}</p>`).join("")}</div>` : ""}</li>`).join("")}</ul></section>` : ""}
     ${sec("À regarder dans la vidéo", c.voir?.length ? `<ul class="vc-d fk-voir">${c.voir.map(([tx, t], n) => `<li data-fx="voir:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span>${esc(tx)}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>` : "", "", "fk-voir")}
-    ${sec("Pourquoi ça marche", li(c.pourquoi, "pourquoi"), " fs-why", "fk-why")}
+    ${sec("Pourquoi ça marche", liN(libre("pourquoi"), "pourquoi"), " fs-why", "fk-why")}
     ${rep ? `<div class="fk-sec2">${rep}</div>` : ""}
-    ${sec("À éviter", c.err?.length ? `<div class="vc-e">${c.err.map((z, n) => `<p data-fx="err:${n}">${esc(z)}</p>`).join("")}</div>` : "", " fs-err", "fk-err")}
+    ${sec("À éviter", libre("err").length ? `<div class="vc-e">${libre("err").map(([z, n]) => `<p data-fx="err:${n}">${esc(z)}</p>`).join("")}</div>` : "", " fs-err", "fk-err")}
     ${sec("Réactions de l'adversaire", rxHtml, " fs-react", "fk-react")}
     ${sec("Enchaînements", li(c.next, "next"), " fs-next", "fk-next")}
     ${fkMots(v, c)}</div>
@@ -97,6 +120,7 @@ function renderFiche(id, i){
       ${fkHist(x)}
       ${c.retire?.length ? `<details class="fs fk-ret"><summary>Retiré par la vérification (${c.retire.length})</summary><ul class="fs-l">${c.retire.map(([tx, t, r]) => `<li><s>${esc(tx)}</s>${r ? ` <small>${esc(r)}</small>` : ""}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul></details>` : ""}
       <div class="fk-dim fk-szr"><span><b>Taille du texte</b></span>${seg("fk-sz", P().fkSz || 0, [[0, "Normale"], [1, "Grande"], [2, "Très grande"]])}</div>
+      <div class="fk-dim fk-szr"><span><b>Fond de lecture</b></span>${seg("fk-bg", P().fkBg || 0, [[0, "Normal"], [1, "Papier"], [2, "Noir"]])}</div>
       <div class="grid2 fk-tools"><button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:${i}">${I.pencil}Corriger</button>${v.raw ? `<button class="btn sm sec" data-act="fk-src" data-k="${v.id}" data-v="${i}">${I.info}Voir la source</button>` : `<button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Fiche après</button>`}</div>
     <button class="linkbtn fk-rm" data-act="fk-rm-ask" data-k="${v.id}" data-v="${i}">Supprimer cette fiche</button>${v.raw ? `<button class="linkbtn fk-rm" style="color:var(--c-t,var(--c));text-decoration:none" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Ajouter une fiche après</button>` : ""}
     

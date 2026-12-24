@@ -71,7 +71,10 @@ Une fiche fidèle peut rester inutile. Imagine un élève sur le tapis, sans la 
 - **Ce qui est montré sans être dit devient une ligne `voir`.** Tu n'as que le son. Quand l'instructeur montre un geste nécessaire sans le décrire (« from here I just go like this »), n'invente pas et ne laisse pas une étape floue : écris `{"r":"voir","texte":"Regarde comment il change de genou","ids":"L41","cite":"from here I just go like this"}`. Tako en fait un bouton qui ouvre la vidéo à cette seconde. Trois au plus par fiche, seulement pour un geste qu'on ne peut pas refaire sans le voir ; ce qui est dit reste une `etape`. Chaque étape a déjà son bouton vers la vidéo : pas de `voir` à la même seconde qu'une étape. La plupart des fiches n'en ont aucun.
 - **Une seule démonstration dans la fiche.** L'instructeur refait presque toujours la technique deux ou trois fois. Fusionne : une suite d'étapes, dans l'ordre du geste, et chaque étape cite les phrases des différentes démonstrations. Un détail donné la deuxième fois complète son étape, à sa place. Jamais deux lignes pour le même geste. Tako affiche les étapes dans l'ordre où tu les écris.
 - **L'essentiel tient en trois lignes.** `ctrl` : les détails qui décident si ça marche, trois au plus. Tako les montre en haut, sous « L'essentiel ». Les autres conseils vont dans `instr`.
-- **`idee` dit ce que tu obtiens** : « Dégager sa jambe du dessous pour passer en double under ». Jamais « c'est très important », jamais le titre répété, jamais un morceau de liste (« Un : … »).
+- **`idee` dit ce que tu obtiens** : « Dégager sa jambe du dessous pour passer en double under ». Une ligne courte, 15 mots environ : l'élève doit voir la première étape sans faire défiler. Jamais « c'est très important », jamais le titre répété, jamais un morceau de liste (« Un : … »).
+- **La raison se lit sous son geste.** Quand un `pourquoi` ou un `err` parle d'une étape précise, ajoute `"sur"` : le numéro de cette `etape` dans la fiche (1 = la première). `{"r":"pourquoi","sur":2,"texte":"…","ids":"L14","cite":"…"}` s'affiche juste sous l'étape 2 : l'élève comprend le geste au moment où il le lit, sans chercher plus bas. Sans `sur` quand la ligne vaut pour toute la technique. Si tu déplaces ou fusionnes une étape, corrige les `sur`.
+- **Une fiche se lit en une minute** : 200 mots et sept étapes au plus. Au-delà, l'élève ne la retient pas. Cherche d'abord ce qui est dit deux fois, puis les étapes qui sont des vérifications (elles vont dans `ctrl`). S'il reste trop de gestes, coupe à la position stable où l'on peut s'arrêter et souffler : deux fiches, reliées par `vers`. Ne retire jamais un geste nécessaire pour tenir dans la limite.
+- **Une réaction apporte du nouveau.** Si ta réponse répète une étape de la fiche, écris plutôt l'étape avec sa condition (« S'il garde le genou serré, tords… ») et retire la réaction.
 - **Une raison entière.** `pourquoi` donne l'effet et sa cause : « Tu ne risques pas d'être renversé, car tu contrôles la jambe avec laquelle il pousse », pas seulement « Tu ne risques pas d'être renversé ».
 - **Une erreur et sa correction.** `err` dit ce qui ne va pas, puis quoi faire à la place ou ce qui arrive, quand l'instructeur le dit.
 - **Une réaction et ta réponse.** Si la réponse est donnée plus loin dans le cours, va la chercher et cite les deux phrases. « S'il … » sans réponse : seulement si le cours ne la donne nulle part.
@@ -91,6 +94,7 @@ Une fiche fidèle peut rester inutile. Imagine un élève sur le tapis, sans la 
    {"r":"etape","texte":"une étape ou un détail","ids":"L13 L14","cite":"mots exacts de L13 ou L14"},
    {"r":"vu","texte":"détail montré sans être dit","ids":"","s":131},
    {"r":"grip","texte":"…","ids":"L15"},
+   {"r":"pourquoi","sur":1,"texte":"la raison de l'étape 1","ids":"L14","cite":"mots exacts de L14"},
    {"r":"err","texte":"…","ids":"L20"},
    {"r":"voir","texte":"Regarde comment …","ids":"L22","cite":"mots exacts de L22"},
    {"r":"vers","texte":"Side control"}]}]}
@@ -106,5 +110,6 @@ Rubriques (`r`) : `etape` (étapes et détails), `idee` (objectif, une par fiche
 4. **Dernière relecture, fiche par fiche** (`comprendre.md`, « La relecture finale ») : chaque côté, chaque rôle et chaque négation est-il celui de la phrase citée ?
 5. Lance `node verifie.js <id>` et corrige chaque problème signalé, jusqu'à « OK ».
    Puis lance `node plan.js <id>` : c'est le plan que verra l'élève. Chaque flèche est-elle ce que dit le cours ? Chaque position a-t-elle des options ? Tranche chaque point « À vérifier » en relisant les phrases citées. La liste « Phrases non reprises » montre ce que tu as laissé de côté : reprends chaque détail qui aide à refaire une technique, ignore le reste.
+   Enfin `node plan.js <id> fiches` affiche tes fiches sans les phrases de l'instructeur, comme sur le téléphone : lis-les en élève, et complète chaque étape où tu te demandes quelle main, où ou dans quel sens.
    Un relecteur (`relecture.md`) repasse ensuite derrière toi : écris pour qu'il n'ait rien à corriger.
 6. Ne modifie aucun autre fichier.

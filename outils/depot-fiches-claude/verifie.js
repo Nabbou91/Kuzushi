@@ -189,6 +189,10 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     /* 2.132 : chaque étape a déjà son bouton vers la vidéo : « voir » à la même seconde n'apporte rien */
     const sec = x => Math.min(...(String(x.ids || "").match(/L\d+/g) || []).map(k => L[k]?.s ?? Infinity)), SE = new Set(l.filter(x => x.r === "etape").map(sec));
     l.filter(x => x.r === "voir" && Number.isFinite(sec(x)) && SE.has(sec(x))).forEach(x => P.push(`${nom}, ligne "voir" « ${String(x.texte).slice(0, 70)} » : une étape ouvre déjà la vidéo à cette seconde. Retire-la, ou cite le moment où le geste est montré sans être décrit.`));
+    /* 2.133 : « sur » rattache une raison ou une erreur à l'étape qu'elle explique (son numéro dans la fiche, 1 = la première) */
+    l.filter(x => x.sur != null).forEach(x => { const ou = `${nom}, ligne « ${String(x.texte).slice(0, 70)} »`, n = nb("etape");
+      if (x.r !== "pourquoi" && x.r !== "err") P.push(`${ou} : "sur" ne va que sur "pourquoi" et "err".`);
+      else if (!Number.isInteger(x.sur) || x.sur < 1 || x.sur > n) P.push(`${ou} : "sur" vaut ${JSON.stringify(x.sur)}, mais la fiche a ${n} étape${n > 1 ? "s" : ""} (numéros 1 à ${n}).`); });
     if (nb("voir") > 3) P.push(`${nom} : ${nb("voir")} lignes "voir" : trois au plus. Ce qui est dit s'écrit en "etape".`);
   });
   const def = new Set(LEX.flatMap(x => [x.terme, x.ecrire].map(plat)));

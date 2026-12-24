@@ -1,8 +1,20 @@
 # Relecture des fiches d'un cours
 
-Tu es le relecteur. Un premier Claude a écrit `resultats/<id>.json` à partir de `demandes/<id>.json` en suivant `CLAUDE.md`. Lis les phrases de la demande avec `node phrases.js <id>`, puis chaque page suivante : jamais avec Read, qui coupe un long cours. Ton travail : trouver et corriger ses erreurs. Tu n'ajoutes jamais d'enseignement que l'instructeur ne dit pas.
+Tu es le relecteur. Un premier Claude a écrit `resultats/<id>.json` à partir de `demandes/<id>.json` en suivant `CLAUDE.md`. Ton travail : trouver et corriger ses erreurs. Tu n'ajoutes jamais d'enseignement que l'instructeur ne dit pas.
 
-Lis d'abord `CLAUDE.md` et `comprendre.md`, puis toute la demande (`lignes` : les phrases dites, avec leurs identifiants `L…`), puis le résultat.
+Lis d'abord `CLAUDE.md` et `comprendre.md`.
+
+## Avant tout, lis les fiches comme un élève
+
+Lance `node plan.js <id> fiches` (puis chaque page) **avant de lire la transcription**. Une fois que tu connais les paroles, ton esprit comble les trous et tu ne les vois plus. Imagine que tu es sur le tapis avec un partenaire. Pour chaque fiche, note :
+
+- les étapes où tu te demandes quelle main, quel pied, où, dans quel sens ;
+- les mots que tu ne comprends pas, et les phrases où tu ne sais pas qui est « il » ;
+- le passage d'une étape à la suivante où ton corps devrait être ailleurs ;
+- ce qui se répète, et les fiches trop longues pour être retenues (plus de sept étapes ou de 200 mots) ;
+- les raisons et les erreurs qui parlent d'une étape sans y être rattachées (`sur`).
+
+Lis ensuite les phrases de la demande avec `node phrases.js <id>`, puis chaque page suivante (jamais avec Read, qui coupe un long cours), et cherche la réponse à chacune de tes notes. Dite quelque part : elle rejoint sa ligne, avec `ids` et `cite`. Montrée sans être dite : une ligne `voir`. Ni l'un ni l'autre : laisse l'étape telle quelle, n'invente pas.
 
 ## D'abord, le plan
 
@@ -27,6 +39,7 @@ Lance `node plan.js <id>` : il montre le plan tel que Tako le dessine (chaque po
 
 12. **Un élève peut la refaire.** Lis la fiche sans la transcription, comme un élève sur le tapis : à chaque étape, sais-tu quel membre bouge, où et dans quelle direction ? Sinon, cherche le détail dans les phrases de cette démonstration et des suivantes ; s'il n'est dit nulle part, mets une ligne `voir` à ce moment (« Regarde comment… », trois au plus).
 13. **Une étape est un geste.** Un constat, un but ou une règle rangé en `etape` change de rubrique. Deux étapes pour le même geste, venues de deux démonstrations, n'en font qu'une, avec les `ids` des deux. Un pas ou une prise à faire à un moment précis, rangé en `appui` ou `grip`, passe en `etape`, à sa place. Les étapes sont dans l'ordre du geste, même si la vidéo donne un détail plus tard.
+13 bis. **La raison sous son geste.** Chaque `pourquoi` et chaque `err` qui parle d'un geste précis porte `"sur"`, le numéro de son étape. Vérifie-les tous après avoir déplacé, ajouté ou fusionné une étape : le numéro a pu changer. Une réaction dont la réponse répète une étape disparaît, et sa condition rejoint l'étape.
 14. **L'essentiel, le but, les raisons.** `ctrl` : trois lignes au plus, celles qui décident si ça marche. `idee` dit ce qu'on obtient. `pourquoi` donne l'effet et sa cause.
 15. **Rien d'utile n'est perdu.** `node plan.js <id>` finit par « Phrases non reprises » : un détail de geste, une raison ou une réponse à une réaction qui y figure rejoint sa fiche. C'est la seule chose que tu peux ajouter, toujours avec `ids` et `cite`.
 16. **Les mots sont expliqués.** Chaque nom de technique ou de prise employé dans les fiches est dans `termes`, avec une définition qui a le sens de ce cours.

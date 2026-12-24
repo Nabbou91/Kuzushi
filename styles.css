@@ -2451,3 +2451,31 @@ body.vs-wide.vs-solo #view:has(.fk-flip)::after{display:none}
 .cd-card .cd-open{margin:auto 0 0;padding-top:12px;text-align:left}
 @media (min-width:1000px){.cd-card{min-height:380px}}
 .fk-stepl .nb{white-space:nowrap}
+/* ---------- 2.133 : lire moins, comprendre plus ---------- */
+/* Trois niveaux de texte : le geste, vif ; ce qui l'explique, plus doux ; les étiquettes. Un blanc plein partout fatigue sur une longue lecture. */
+:root{--lu:#2f3448}
+@media (prefers-color-scheme:dark){:root{--lu:#cdd2e2}}
+.fk-card .fs-l li,.fk-card .vc-e p,.fk-rx p,.cd-a{color:var(--lu)}.fk-card .fs-ess .fs-l li{color:var(--ink)}
+.fk-card .vc-e p{font-size:16px;line-height:1.5}.fk-rx p{font-size:16px}
+/* L'objectif : la phrase sous le titre, sans étiquette (elle reste pour VoiceOver) */
+.fs-obj>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fs-obj .fs-p{font:600 17px/1.4 var(--t);text-wrap:pretty}.fk-card>.fs-obj{margin-top:12px}
+/* La raison et l'erreur sous leur étape */
+.fk-stepl>li{display:grid}.fk-stepl>li>*{grid-column:1}.fk-stepl>li>button[data-act="fk-at"]{grid-row:1}
+.fk-stepl .fk-sloop{position:relative;right:auto;bottom:auto;grid-row:1;align-self:end;justify-self:end;margin:0 8px 6px 0}
+.fk-sur{grid-row:2;padding:6px 10px 8px 44px;display:grid;gap:6px}
+.fk-sur p{margin:0;font-size:15px;line-height:1.48;color:var(--lu)}.fk-sur b{font-weight:600;color:var(--sur-t,var(--or-t,#8a6212))}.fk-sur .ko b{color:var(--warn)}
+@media (prefers-color-scheme:dark){:root{--sur-t:#e3b45f}}
+/* Cacher les étapes : les retrouver de tête, puis toucher pour vérifier */
+.fs-steps{position:relative}.fk-hide{position:absolute;right:-6px;top:-13px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--c-t,var(--c));font:600 14px var(--t)}
+.fk-stepl.cache>li:not(.vu)>button[data-act="fk-at"]>span:nth-child(2){color:transparent;background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone;user-select:none}
+.fk-stepl.cache>li:not(.vu) :is(.fk-sur,.fk-sloop,i){visibility:hidden}.fk-stepl.cache>li:not(.vu)>.fk-sur{display:none}
+/* La réponse d'une carte : les étapes numérotées */
+.cd-ol{margin:0;padding-left:26px;display:grid;gap:10px;font-size:17px;line-height:1.45}.cd-ol li::marker{color:var(--ink2);font-weight:600}
+/* Une longue réponse défile, les deux boutons restent sous le pouce */
+.cd-btns{position:sticky;bottom:calc(var(--safe-b,0px) + 78px);z-index:4}.cd-btns .btn.line{background:var(--solid)}
+@media (min-width:1000px){.cd-btns{bottom:16px}}
+/* Fond de lecture : papier (chaud, peu de contraste) ou noir (écran OLED) ; l'image du fond s'efface */
+html.rd-papier{color-scheme:light;--bg:#efe7d8;--solid:#efe7d8;--s1:#f8f2e6;--s2:#ebe0ca;--s3:#ddd0b6;--line:#e2d7c1;--line2:#cfc2a8;--ink:#2a241a;--ink2:#5c5140;--ink3:#665a48;--lu:#3d3528;--on:#fff;--acc:#4f4dc9;--acc-t:#4543b8;--c:#4f4dc9;--c-t:#4543b8;--tapis:#17713f;--tapis-t:#17693d;--warn:#a9380a;--sur-t:#7a550c;--or:#b5842b;--pop:#f8f2e6;--seg-on:#fbf7ee;--seg-shadow:0 1px 3px rgba(60,45,20,.16);--bar:rgba(239,231,216,.9);--sh:0 1px 2px rgba(60,45,20,.08);--press:rgba(60,45,20,.08)}
+html.rd-noir{color-scheme:dark;--bg:#000;--solid:#000;--s1:#0c0d11;--s2:#17191f;--s3:#262932;--line:#23262e;--line2:#3a3e49;--ink:#e6e8ee;--ink2:#a2a6b2;--ink3:#9095a2;--lu:#c6cad4;--on:#0b0e1c;--acc:#93a5ff;--acc-t:#a6b4ff;--c:#93a5ff;--c-t:#a6b4ff;--tapis:#78d39b;--tapis-t:#86dba7;--warn:#ffa36c;--sur-t:#e3b45f;--pop:#17191f;--seg-on:#2e323c;--seg-shadow:none;--bar:rgba(0,0,0,.88);--sh:0 0 0 1px #1a1c22;--press:rgba(235,235,245,.09)}
+html:is(.rd-papier,.rd-noir),html:is(.rd-papier,.rd-noir) body{background:var(--bg)!important}html:is(.rd-papier,.rd-noir) #aura{visibility:hidden}html:is(.rd-papier,.rd-noir) .fk-rm{color:var(--warn)}

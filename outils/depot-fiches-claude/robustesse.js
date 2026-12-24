@@ -37,6 +37,14 @@ for (const [k, [ph, c1, c2]] of Object.entries(LANG)) {
   ecris(`resultats/l${k}.json`, F("gauche")); v = lance("verifie.js", "l" + k); dit(`${k} : le mauvais côté est refusé`, v.c === 1 && /gauche/.test(v.t), v.t);
   const x = F("droit"); x.ch[0].l[2].cite = k === "zh" ? "从来没有说过的话" : k === "ja" ? "言っていない言葉です" : "never said those words"; ecris(`resultats/l${k}.json`, x); v = lance("verifie.js", "l" + k); dit(`${k} : une citation inventée est refusée`, v.c === 1 && /mot pour mot/.test(v.t), v.t);
 }
+/* 2.133 : « sur » rattache une raison à une étape qui existe, et la lecture de l'élève la montre à cette place */
+{ ecoute("sur", "en", [[1, "Grab his wrist with your left hand."], [9, "Because then he cannot post his hand on the mat."], [17, "Step around his head and sit down."]]);
+  const F = (sur, r = "pourquoi") => ({n:"Essai", a:"X", lang:"anglais", d:"Essai", termes:[], ch:[{t:1, n:"Tourner autour de sa tête", l:[ligne("idee", "Contourner sa tête", "L2", "Step around his head"), ligne("pos", "Nord-sud", "L0", "Grab his wrist"),
+    ligne("etape", "Attrape son poignet avec ta main gauche", "L0", "Grab his wrist with your left hand"), ligne("etape", "Fais un pas autour de sa tête et assieds-toi", "L2", "Step around his head and sit down"), {...ligne(r, "Il ne peut plus poser sa main au sol", "L1", "he cannot post his hand"), sur}, {r:"vers", texte:"Fin : passage"}]}]});
+  const v = x => { ecris("resultats/sur.json", x); return lance("verifie.js", "sur"); };
+  dit("sur : une étape qui existe passe", v(F(1)).c === 0, lance("verifie.js", "sur").t); const p = lance("plan.js", "sur", "fiches").t;
+  dit("sur : lue sous son étape", /1\. Attrape son poignet[^\n]*\n\s+\(pourquoi\) Il ne peut plus/.test(p), p);
+  dit("sur : une étape absente est refusée", /"sur" vaut 3/.test(v(F(3)).t)); dit("sur : pas sur un conseil", /ne va que sur/.test(v(F(1, "instr")).t)); }
 /* Whisper sans ponctuation, et phrase répétée en boucle */
 { const D = ecoute("brut", "en", Array.from({length:30}, (_, i) => [i * 12, `now I put my left hand on his hip and I step around with my right foot number ${i}`]));
   dit("sans ponctuation : coupé aux pauses", D.lignes?.length >= 10 && D.lignes.every(x => x.dit.length <= 400), D.lignes?.length);

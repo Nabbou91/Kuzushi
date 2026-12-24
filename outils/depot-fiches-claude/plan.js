@@ -1,5 +1,6 @@
 // Le plan d'un cours tel que Tako le dessine (2.118), pour le relire comme un élève avant de publier.
-// Usage : node plan.js <id>     (lit resultats/<id>.json). Ne modifie rien.
+// Usage : node plan.js <id>             (lit resultats/<id>.json). Ne modifie rien.
+//         node plan.js <id> fiches [page]   les fiches telles que l'élève les lit, sans les phrases de l'instructeur (2.133)
 // Affiche chaque position, comment on y arrive, ses bases, ses options (→ arrivée ou ✓ fin) et ses réactions,
 // puis « À vérifier » : ce qu'une machine ne peut pas trancher (un passage de dessus à dessous, une fin qui ne se lit pas
 // dans la dernière étape, une même action à deux endroits…). Chaque point se tranche en relisant les phrases citées.
@@ -16,6 +17,17 @@ const DESSOUS = new Set(["Ta garde fermée", "Ta demi-garde", "Ta garde ouverte"
 const NEUTRE = new Set(["Debout", "Jambes emmêlées"].map(plat));
 const tete = t => plat(String(t || "").split(/[,;(:]/)[0]);
 const lig = (f, r) => (f.l || []).filter(x => x.r === r).map(x => String(x.texte || "").trim()).filter(Boolean);
+/* 2.133 : la fiche seule, comme sur le téléphone : la raison et l'erreur sous leur étape. C'est la lecture qui montre ce qui manque. */
+if (process.argv[3] === "fiches") {
+  const T = [["pourquoi", "Pourquoi"], ["grip", "Prises"], ["appui", "Appuis"], ["instr", "Conseils"], ["err", "À éviter"], ["react", "Réactions"], ["next", "Enchaînements"], ["voir", "À regarder"]];
+  const B = (R.ch || []).map((f, i) => { const l = f.l || [], E = l.filter(x => x.r === "etape"), o = [`## ${i + 1}. ${f.n}`, ...lig(f, "idee"), ...lig(f, "pos").map(t => "Départ : " + t), ...lig(f, "ctrl").map(t => "Essentiel : " + t)];
+    E.forEach((x, k) => { o.push(`${k + 1}. ${x.texte}`); l.filter(y => y.sur === k + 1).forEach(y => o.push(`     (${y.r === "err" ? "à éviter" : "pourquoi"}) ${y.texte}`)); });
+    T.forEach(([r, n]) => l.filter(x => x.r === r && x.sur == null).forEach(x => o.push(`${n} : ${x.texte}`)));
+    return o.concat(lig(f, "vers").map(t => "→ " + t)).join("\n"); });
+  const G = [[]]; let t = 0; B.forEach(b => { if (t + b.length > 18000) { G.push([]); t = 0; } G[G.length - 1].push(b); t += b.length; });
+  const p = Math.min(G.length, Math.max(1, +process.argv[4] || 1));
+  console.log(`Les fiches de ${id}, page ${p} sur ${G.length}\n\n` + G[p - 1].join("\n\n") + (p < G.length ? `\n\nSuite : node plan.js ${id} fiches ${p + 1}` : "")); process.exit(0);
+}
 const F = (R.ch || []).map((f, i) => {
   const pos = lig(f, "pos")[0] || "", vers = lig(f, "vers")[0] || "", E = lig(f, "etape");
   return {i, n: f.n, base: f.type === "base", pos, b: tete(pos), vers, vb: /^fin\s*:/i.test(vers) ? null : tete(vers), fin: (vers.match(/^fin\s*:\s*(.+)$/i) || [])[1] || "",
@@ -62,10 +74,18 @@ const NONGESTE = /^(?:ça |ca |c'est|ce |cette|il |elle |ses |son |sa |le |la |l
   const sac = t => new Set(plat(t.replace(/\([^)]*\)/g, " ")).split(" ").filter(w => w.length > 3));
   E.forEach((t, k) => { const A = sac(t), j = E.slice(0, k).findIndex(u => { const B = sac(u), m = Math.min(A.size, B.size); return m >= 3 && [...A].filter(w => B.has(w)).length / m >= .8; });
     if (j >= 0) warn.push(`« ${f.n} », étapes ${j + 1} et ${k + 1} (« ${t.slice(0, 60)} ») : le même geste redit à une autre démonstration ? Fusionne-les.`); });
-  if (E.length > 10) warn.push(`« ${f.n} » a ${E.length} étapes : deux démonstrations de la même technique à fusionner, ou deux techniques à séparer ?`);
+  /* 2.133 : une fiche se lit en une minute, et une suite de gestes se retient jusqu'à sept */
+  if (E.length > 7) warn.push(`« ${f.n} » a ${E.length} étapes : un geste redit à fusionner, une vérification à passer en "ctrl", ou deux fiches à séparer à une position stable ? Si chaque geste est vraiment nécessaire, garde-les.`);
+  const nm = (f.l || []).filter(x => !["pos", "vers"].includes(x.r)).reduce((s, x) => s + String(x.texte || "").split(/\s+/).length, 0);
+  if (nm > 220) warn.push(`« ${f.n} » fait ${nm} mots (plus d'une minute de lecture) : retire ce qui est dit deux fois, ou coupe la fiche à une position stable.`);
+  lig(f, "react").filter(t => t.includes(":")).forEach(t => { const A = sac(t.split(":").slice(1).join(":")), k = E.findIndex(u => { const B = sac(u); return A.size >= 3 && [...A].filter(w => B.has(w)).length / A.size >= .75; });
+    if (k >= 0) warn.push(`« ${f.n} », réaction « ${t.slice(0, 80)} » : ta réponse est déjà l'étape ${k + 1}. Écris la condition dans l'étape et retire la réaction, ou dis ce que la réponse a de différent.`); });
   lig(f, "react").filter(t => !t.includes(":")).forEach(t => warn.push(`« ${f.n} », réaction « ${t.slice(0, 80)} » : la réponse est-elle dite ailleurs dans le cours ?`));
   [...E, ...lig(f, "ctrl"), ...lig(f, "err"), ...lig(f, "instr")].filter(t => t.split(/\s+/).length > 32).forEach(t => warn.push(`« ${f.n} », ligne « ${t.slice(0, 60)}… » : ${t.split(/\s+/).length} mots, sans doute deux consignes.`));
 });
+/* 2.133 : les raisons et les erreurs sans étape */
+{ const X = (R.ch || []).flatMap(f => (f.l || []).filter(x => x.r === "pourquoi" || x.r === "err")), s = X.filter(x => x.sur != null).length;
+  if (X.length > 3 && s / X.length < .3) warn.push(`${s} raison${s > 1 ? "s" : ""} ou erreur${s > 1 ? "s" : ""} sur ${X.length} dit${s > 1 ? "sent" : ""} l'étape qu'elle explique ("sur") : ajoute-le à chaque ligne qui parle d'un geste précis.`); }
 /* Les phrases qui parlent du corps ou d'une réaction et qu'aucune ligne ne cite : l'auteur vérifie qu'il n'a rien perdu */
 { const D = JSON.parse(require("fs").readFileSync(`demandes/${id}.json`, "utf8"));
   const cit = new Set((R.ch || []).flatMap(f => (f.l || []).flatMap(x => String(x.ids || "").match(/L\d+/g) || [])));

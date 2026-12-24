@@ -24,6 +24,8 @@ function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; o = lexDeep(o);
   const it_ = x => typeof x === "string" ? {texte:x, ids:[]} : {texte:x?.texte, ids:ids(x?.ids)};
   return {...o, roles, ch:o.ch.map(f => { const g = {t:f.t, n:f.n, chap:f.chap, ...(f.type === "base" ? {type:"base"} : {}), det:gArr(f.det).map(d => ({...it_(d), source:d?.source === "vu" ? "vu" : "dit", ...(d?.source === "vu" ? {seconde:d.seconde ?? d.s} : {})}))};
     GLS.forEach(r => { if (Array.isArray(f[r])) g[r] = f[r].map(it_); }); GL1.forEach(r => { if (f[r]) g[r] = it_(f[r]); });
+    /* 2.133 : une raison ou une erreur dit l'étape qu'elle explique ("sur": son numéro) : gardée comme une paire de textes, qui survit à une ligne retirée */
+    { const L = gArr(f.l || f.lignes), E = L.filter(x => String(x?.r || "etape") === "etape"), S = L.filter(x => (x?.r === "pourquoi" || x?.r === "err") && E[+x.sur - 1]?.texte && x.texte).map(x => [String(x.texte), String(E[+x.sur - 1].texte)]); if (S.length) g.sur = S; }
     gArr(f.l || f.lignes).forEach(x => { const r = String(x?.r || "etape"), it = {texte:x?.texte, ids:ids(x?.ids), ...(x?.cite ? {cite:String(x.cite)} : {})};
       if (r === "vers") { if (!g.vers && x?.texte) g.vers = String(x.texte); return; }
       if (r === "voir") { (g.voir ||= []).push(it); return; } /* 2.131 : un geste montré sans être décrit : le moment à regarder */
@@ -95,8 +97,12 @@ function gAssemble(J){
   const fa = J.fa?.[Object.keys(J.fa || {}).map(Number).sort((a, b) => a - b)[0]] || SRC[K[0]], dur = J.dur || Math.max(0, ...(J.tr || []).map(x => x.s)) + 30; /* 2.56.4 : jamais la durée « estimée » par Gemini */
   const termes = [...new Map(KK.flatMap(k => [...gArr(J.fa?.[k]?.termes), ...gArr(J.fb?.[k]?.termes)]).filter(x => x?.terme).map(x => [String(x.terme).toLowerCase(), x])).values()].map(x => { return typeof lexSens === "function" ? {...x, fr:lexSens(x.terme, x.fr) || x.fr} : x; });
   let dropped = 0;
+  const TT = [...new Set(K.flatMap(k => gArr(SRC[k].ch).map(f => Math.round(+f.t))).filter(Number.isFinite))].sort((a, b) => a - b);
   const ch = K.flatMap(k => gArr(SRC[k].ch).map(f => ({...f, _k:k}))).map((f, fi) => {
     const [ea, eb] = gEsl(J, f._k);
+    /* 2.133 : une étape cite parfois une phrase dite bien plus tôt : elle ouvre la vidéo dans l'extrait de sa fiche dès qu'une des phrases citées y est */
+    const t0 = Math.round(+f.t), t1 = TT.find(t => t > t0) ?? Infinity, tPrec = TT.filter(t => t < t0).pop() ?? -1;
+    const dedans = c => { const S = c.ids.map(id => T[id]?.s).filter(s => s >= t0 - 2 && s < t1); return S.length ? Math.min(...S) : c.s; };
     const det = [], retire = [], seen = new Set(), dup = t => { const k = gWords(t).join(" ") || t; if (seen.has(k)) return true; seen.add(k); return false; };
     gArr(f.det).forEach(d => { const tx = String(d?.texte || "").trim().slice(0, 300); if (!tx || dup(tx)) return;
       if (d.source === "vu") { const s = Number.isFinite(+d.seconde) ? Math.round(+d.seconde) : null;
@@ -107,15 +113,17 @@ function gAssemble(J){
       const c = gCite(d, T); if (!c) { retire.push([tx, null, "ne reprend aucune phrase dite"]); return; }
       /* 2.56 : une ligne retenue par une seule des deux extractions reste (elle cite des phrases dites et en reprend les mots) :
          la jeter faisait perdre des consignes justes */
-      det.push([tx, c.s]); }); /* phrase « non recoupée » (pas de seconde écoute comparable) : gardée, la ligne Fiabilité le dit */
+      det.push([tx, dedans(c)]); }); /* phrase « non recoupée » (pas de seconde écoute comparable) : gardée, la ligne Fiabilité le dit */
     const g = {t:Number.isFinite(+f.t) ? Math.max(0, Math.round(+f.t)) : 0, n:String(f.n || "").trim().slice(0, 80) || "Fiche", ...(f.chap ? {chap:String(f.chap).slice(0, 60)} : {}), ...(f.type === "base" ? {type:"base"} : {}), ...(gVers(f.vers) ? {vers:gVers(f.vers)} : {})};
     GLS.forEach(fl => { const A = gArr(f[fl]).filter(it => { const tx = String(it?.texte || "").trim(); if (!tx) return false; if (gCite(it, T)) return true; retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); return false; }).map(it => String(it.texte).trim());
       if (A.length) g[fl] = A; });
     GL1.forEach(fl => { const it = f[fl], tx = String(it?.texte || "").trim(); if (!tx) return; if (gCite(it, T) || (fl === "pos" && !/^fin/i.test(tx) && gVers(tx))) g[fl] = tx; /* 2.117 : un départ de la liste fermée est un repère du plan */ else retire.push([tx.slice(0, 300), null, "ne reprend aucune phrase dite"]); });
     const voir = gArr(f.voir).map(it => [String(it?.texte || "").trim().slice(0, 300), gCite(it, T)]).filter(z => z[0] && z[1]).map(([tx, c]) => [tx, c.s]).slice(0, 3); if (voir.length) g.voir = voir;
+    if (gArr(f.sur).length) g.sur = f.sur;
     if (!det.length) { dropped++; return null; } /* rien d'enseigné qui tienne : la fiche ne sert à rien */
     /* 2.131 : les étapes restent dans l'ordre où on les fait (celui de l'auteur). Triées par seconde, un détail redonné à la deuxième démonstration passait après la fin du geste. */
-    const first = Math.min(...det.map(d => d[1]).filter(Number.isFinite)); if (Number.isFinite(first) && first < g.t) g.t = Math.max(0, first - 2);
+    /* le début de l'extrait recule jusqu'à la première étape, sans jamais passer avant la fiche d'avant (2.133 : une étape qui citait le début du cours y envoyait toute la fiche) */
+    const first = det[0][1]; if (Number.isFinite(first) && first < g.t && first > tPrec) g.t = Math.max(0, first - 2);
     while (names.has(g.n)) g.n += " (suite)"; names.add(g.n);
     return {...g, det, ...(retire.length ? {retire} : {}), _fi:fi};
   }).filter(Boolean);
@@ -592,10 +600,13 @@ exact dans cette ligne « react ». N'utilise pas « next » pour une réaction 
 - Chaque geste dit quoi (quelle main, quel pied, quel genou), où, et dans quelle direction, dès que l'instructeur le dit. S'il montre sans le dire, n'invente pas : écris une ligne "voir".
 - Un geste de la séquence est une "etape", même si c'est une prise ou un pas. "grip" et "appui" : seulement ce qui reste vrai pendant toute l'action.
 - L'instructeur refait souvent la technique deux ou trois fois : une seule suite d'étapes, dans l'ordre du geste. Un détail donné à la deuxième démonstration complète l'étape concernée et cite les deux phrases. Jamais deux lignes pour le même geste.
-- « idee » dit ce que tu obtiens (« Dégager sa jambe pour passer en double under »), jamais « c'est très important » ni le titre répété.
+- « idee » dit ce que tu obtiens (« Dégager sa jambe pour passer en double under »), en 15 mots environ, jamais « c'est très important » ni le titre répété.
 - « ctrl » : trois lignes au plus, les détails qui décident si ça marche. Tako les montre en haut de la fiche, sous « L'essentiel ». Le reste va dans "instr".
 - « err » dit quoi faire à la place, quand l'instructeur le dit. « react » donne ta réponse dès qu'elle est dite, même plus loin dans le cours.
 - « termes » : chaque terme a une définition courte et utile, jamais le même mot répété (« scoop grip » = « prise en cuillère sous la jambe »).
+- 2.133 : une ligne "pourquoi" ou "err" qui parle d'un geste précis porte "sur" : le numéro de cette "etape" dans la fiche (1 = la première), par exemple {"r":"pourquoi","sur":2,"texte":"…","ids":"L14","cite":"…"}. Tako l'écrit juste sous cette étape. Pas de "sur" quand la raison vaut pour toute la technique.
+- 2.133 : une fiche se lit en une minute (200 mots) et compte sept étapes au plus. Au-delà, retire ce qui est dit deux fois, ou coupe à la position stable où l'on peut s'arrêter : deux fiches reliées par "vers".
+- 2.133 : ta réponse dans "react" apporte quelque chose de nouveau ; si elle répète une étape, écris l'étape avec sa condition (« S'il garde le genou serré, tords… ») et retire la réaction.
 
 === CE QUI EST VU À L'IMAGE (notes visuelles) ===
 Quand des notes visuelles sont fournies plus bas, tu peux ajouter une ligne "vu" pour un détail utile montré à l'image : reprends
