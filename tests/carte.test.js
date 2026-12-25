@@ -23,7 +23,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // 1. Depuis le cours, la carte : repliée
   await p.click('.vc-plus > summary'); await p.click('.cr-all-go'); await p.waitForTimeout(500);
   let t = await txt();
-  if (!/Carte du cours/.test(t) || !/3 fiches, 3 réactions de l'adversaire, 2 enchaînements/.test(t)) fail('en-tête : ' + t.slice(0, 300));
+  if (!/Réactions et suites/.test(t) || !/3 fiches, 3 réactions de l'adversaire, 2 enchaînements/.test(t)) fail('en-tête : ' + t.slice(0, 300));
   if (!/Ma demi-garde[\s\S]*Sous-crochet et retour[\s\S]*3 réactions · 1 suite[\s\S]*Renversement old school[\s\S]*Sa demi-garde[\s\S]*Passage knee cut/.test(t)) fail('regroupé et replié : ' + t.slice(0, 700));
   if (/S'il recule la hanche/.test(t)) fail('replié par défaut');
   if (await p.locator('.cr-play').count() !== 3) fail('un bouton ▶ par fiche');
