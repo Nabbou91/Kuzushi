@@ -31,8 +31,14 @@ const COURS = require('./fixtures/dorian-course.json');
   await p.click('[data-act="fl-ask"] >> nth=0'); await p.waitForSelector('[data-act="fl-go"]'); const q = await p.textContent('.sheet'); ok(/Revenir à hier à 21 h 30/.test(q) && /1 séance notée depuis partira/.test(q), 'la fenêtre dit ce qui part ' + q); await shot('demande');
   await p.click('[data-act="fl-go"]'); await p.waitForFunction(() => /revenu à hier/.test(document.querySelector('#toast')?.textContent || '')); let n = await J(() => [Object.keys(DB.logs).length, P().courses.length, P().name, state.tab]); ok(n.join() === '3,1,Léa,jour', 'l\'état d\'hier est là, cours compris ' + n); await shot('hier');
   ok(await J(() => JSON.parse(localStorage.getItem('kuzushi.v1')).logs && Object.keys(JSON.parse(localStorage.getItem('kuzushi.v1')).logs).length === 3), 'et il est enregistré');
-  await p.click('#toast button'); await p.waitForFunction(() => Object.keys(DB.logs).length === 4); ok(true, '');
+  await p.click('#toast button'); await p.waitForFunction(() => Object.keys(DB.logs).length === 4 && /comme avant/.test(document.querySelector('#toast')?.textContent || '')); /* dit une fois la copie écrite */
   ok((await liste()).filter(z => /^avant/.test(z[0])).length === 2, 'les états quittés sont gardés');
+
+  /* l'état d'aujourd'hui n'a pas pu être rangé (téléphone plein) : rien ne change, sauf si on insiste */
+  await J(async () => { await FL.busy; window.__tx = FL.tx; FL.tx = function(m, f){ return m === 'readwrite' ? Promise.reject(new Error('plein')) : __tx.call(this, m, f); }; await flRemet('2026-12-15'); });
+  const plein = await J(() => [document.querySelector('#toast')?.textContent, Object.keys(DB.logs).length]); ok(/rien n'a changé/.test(plein[0]) && plein[1] === 4, 'sans place, rien ne change ' + JSON.stringify(plein)); await shot('plein');
+  await p.click('#toast button'); await p.waitForFunction(() => Object.keys(DB.logs).length === 3); ok(await J(() => /revenu à hier/.test(document.querySelector('#toast').textContent) && !document.querySelector('#toast button')), 'et pas d\'« Annuler » qui ramènerait ailleurs');
+  await J(async () => { await FL.busy; FL.tx = __tx; await flRemet('2026-12-16', 'ok'); }); ok(await J(() => Object.keys(DB.logs).length) === 4, 'la copie du jour est toujours là');
 
   /* la mémoire du navigateur est vidée : la première page propose la copie */
   await D('2026-12-17T08:00:00'); await vide(() => localStorage.removeItem('kuzushi.v1')); await open();

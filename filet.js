@@ -39,15 +39,16 @@ async function flLit(k){
   const lire = async q => JSON.parse(await bkUnGz(new Blob([await FL.tx("readonly", (i, d) => d.get(q))])));
   const o = await lire(k); if (z.ch) o.prof.courses = await lire(z.ch); if (!o.logs || !o.sessions) throw new Error("Cette copie n'est pas lisible."); return o;
 }
-/* Remettre une copie à la place des données. L'état qu'on quitte est gardé, sauf quand il n'y a rien (mémoire vidée). */
+/* Remettre une copie à la place des données. L'état qu'on quitte est gardé d'abord, sauf quand il n'y a rien (mémoire vidée) ; s'il n'a pas
+   pu l'être (téléphone plein), rien ne change tant qu'on ne le demande pas une deuxième fois. */
 function dbRemet(o){
-  if (DB.meta.onboarded) flGarde("avant:" + Date.now());
   DB = upgrade(normalize(o)); DB.meta = {...DB.meta, onboarded:true, vu:today()}; FL.sig = ""; FL.perdu = null; flush();
   Object.assign(state, {onb:null, draft:{}, tab:"jour", sub:null, mode:null, day:null, open:null, edit:null}); closeSheet(); if (typeof vSync === "function") vSync(); if (typeof ygState === "function") ygState.memo = null; render(); toTop(); flGarde();
 }
-async function flRemet(k, mot){
-  try { const o = await flLit(k); dbRemet(o); await FL.busy; const a = (await FL.liste()).find(z => /^avant/.test(z.k));
-    toast(mot || `Tu es revenu à ${flDit(k)}.`, a && !mot ? "Annuler" : null, a && !mot ? () => flRemet(a.k, "Tout est comme avant.") : null, 9000); }
+async function flRemet(k, mot, force){
+  try { const o = await flLit(k), av = DB.meta.onboarded ? "avant:" + Date.now() : null, garde = !!av && await flGarde(av);
+    if (av && !garde && !force) return toast("Pas assez de place pour garder ce que tu as maintenant : rien n'a changé.", "Revenir quand même", () => flRemet(k, mot, true), 9000);
+    dbRemet(o); toast(mot || `Tu es revenu à ${flDit(k)}.`, garde && !mot ? "Annuler" : null, garde && !mot ? () => flRemet(av, "Tout est comme avant.") : null, 9000); }
   catch (e) { toast(e.message || "Cette copie n'a pas pu être lue."); }
 }
 const flDit = k => { const d = /^\d/.test(k) ? k : ds(new Date(+k.slice(6))); return d === today() ? "aujourd'hui" : d === addDays(today(), -1) ? "hier" : fmtDate(d, {weekday:"long", day:"numeric", month:"long"}); };
