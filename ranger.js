@@ -158,14 +158,14 @@ function decOrdre(id, d, ids){
 }
 const decDrop = (id, from, to, i, ids) => from === to ? from < today() ? render() : decOrdre(id, from, ids) : decTo(id, from, to, ids);
 RGZ.jour = {ok:(id, to) => !idsOn(to).includes(id), drop:decDrop};
-RGZ.cette = {ok:(id, to) => to >= today() && !idsOn(to).includes(id), drop:decDrop};
+RGZ.cette = {ok:(id, to) => to >= today() && !compOn(to) && !idsOn(to).includes(id), drop:decDrop};
 
 /* « Un autre jour » : le bouton, et la semaine qui vient avec ce qui y est déjà */
 function decBtn(x, cls = "ibtn"){ const f = decFrom(x.id); return daily(x.id) || pastDay() && decFait(x, wday()) || !f && decFait(x, today()) ? "" : `<button class="${cls}" data-act="dec-open" data-k="${x.id}"${f ? ` data-d="${f}"` : ""} aria-label="${f ? "La faire un autre jour" : "Choisir un jour"}">${I.jour}</button>`; }
 function decSheet(id, from){
   const s = S(id), t = today(); if (!s) return;
-  const row = d => { const on = idsOn(d).includes(id), ici = d === from, L = sessOn(d).filter(z => z.id !== id && !daily(z.id));
-    return `<button class="li noic dc-r" ${on ? `disabled${ici ? ' aria-current="true"' : ""}` : `data-act="dec-to" data-k="${id}" data-from="${from || ""}" data-d="${d}"`}><span><b>${decCap(decJour(d))}</b><span>${esc(on && !ici ? "Déjà prévue ce jour-là" : L.map(z => z.name).join(", ") || "Repos")}</span></span>${ici ? `<span class="chev"><span class="okmark">${I.check}</span></span>` : ""}</button>`; };
+  const row = d => { const on = idsOn(d).includes(id) || compOn(d), ici = d === from, L = sessOn(d).filter(z => z.id !== id && !daily(z.id));
+    return `<button class="li noic dc-r" ${on ? `disabled${ici ? ' aria-current="true"' : ""}` : `data-act="dec-to" data-k="${id}" data-from="${from || ""}" data-d="${d}"`}><span><b>${decCap(decJour(d))}</b><span>${esc(compOn(d) ? "Compétition" : on && !ici ? "Déjà prévue ce jour-là" : L.map(z => z.name).join(", ") || "Repos")}</span></span>${ici ? `<span class="chev"><span class="okmark">${I.check}</span></span>` : ""}</button>`; };
   openSheet(`<h2>${esc(s.name)}, quand ?</h2><div class="list" style="margin-top:12px">${Array.from({length:7}, (_, i) => row(addDays(t, i))).join("")}</div>
     ${from ? `<button class="btn block sec" style="margin-top:10px" data-act="dec-to" data-k="${id}" data-from="${from}" data-d="">Pas cette fois</button>` : ""}
     <p class="small" style="margin-top:12px">Ça ne change que cette fois. <button class="linkbtn" data-act="go" data-tab="seances" data-sub="semaine">Changer toutes les semaines</button></p>`);

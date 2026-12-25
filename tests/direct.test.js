@@ -102,7 +102,7 @@ const errs = [];
   await q.keyboard.press('Space'); await q.clock.runFor(300); if (await q.evaluate(() => diRest())) fail('clavier : passer le repos'); await q.keyboard.press('ArrowRight'); await q.clock.runFor(300); if (await q.evaluate(() => state.open) !== 1) fail('clavier : exercice suivant'); await q.context().close();
 
   // 13. le petit coup sous le doigt : réglable, sans effet de bord
-  const H = await J(() => { const n0 = document.head.children.length; hap('set'); hap('finish'); hapIos(); const vu = document.head.children.length === n0; go('profil', 'app'); return {vu, seg:document.querySelectorAll('[data-act="pf-vib"]').length}; }); await run(200); if (!H.vu || H.seg !== 2) fail('vibrations ' + JSON.stringify(H)); await p.click('[data-act="pf-vib"][data-v="0"]'); await run(200); if (await J(() => P().vib) !== false) fail('réglage des vibrations');
+  const H = await J(() => { const n0 = document.head.children.length; hap('set'); hap('finish'); hapIos(); const vu = document.head.children.length === n0; go('profil', 'app'); return {vu, seg:document.querySelectorAll('[data-act="pf-vib"]').length}; }); await run(200); if (!H.vu || H.seg !== 1) fail('vibrations ' + JSON.stringify(H)); await p.click('[data-act="pf-vib"][data-v="0"]'); await run(200); if (await J(() => P().vib) !== false) fail('réglage des vibrations');
 
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })().catch(e => { console.log('errors', JSON.stringify(errs), e.stack.slice(0, 900)); process.exit(1); });

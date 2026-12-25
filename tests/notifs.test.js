@@ -1,4 +1,4 @@
-// Notifications à boutons : collation, « cours fait ? », repas du soir, bilan du dimanche ; réponses écrites sans ouvrir l'app
+// Notifications à boutons : collation, « cours fait ? », bilan du dimanche ; réponses écrites sans ouvrir l'app
 const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-R';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-12-07", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -20,27 +20,25 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   sc.forEach(n => console.log(n.id, n.at, '|', n.t, '|', (n.b || '').slice(0, 90), n.a || ''));
   const types = await p.evaluate(() => (window.__types || []).map(t => t.id + ':' + t.actions.map(a => a.id).join(','))); console.log('types', types.join(' '));
   if (!types.some(t => t.startsWith('kz-mat'))) fail('boutons non enregistrés');
-  const col = sc.find(n => n.id === 111), mat = sc.find(n => n.id === 121), eat = sc.find(n => n.id === 131), bil = sc.find(n => n.id >= 141 && n.id < 150);
+  const col = sc.find(n => n.id === 111), mat = sc.find(n => n.id === 121), bil = sc.find(n => n.id >= 141 && n.id < 150);
   if (!col || !/17:00/.test(col.at) || !/dattes/.test(col.b)) fail('collation de 17 h');
   if (!mat || !/21:45/.test(mat.at) || mat.a !== 'kz-mat') fail('cours fait ?');
-  if (!eat || eat.a !== 'kz-eat') fail('repas du soir');
+  if (sc.some(n => n.id >= 131 && n.id < 138)) fail('le rappel des repas (retiré) est encore posé');
   if (!bil || !/dim/.test(bil.at)) fail('bilan du dimanche');
-  if (sc.some(n => n.id === 115)) fail('pas de collation un jour sans cours (dimanche)'); if (eat.at.slice(-5) !== '22:30') fail('repas du soir à 22 h 30');
+  if (sc.some(n => n.id === 115)) fail('pas de collation un jour sans cours (dimanche)');
   // réponse « Comme d'hab » depuis la notification, sans ouvrir l'app
   await p.evaluate(x => window.__ln({actionId:'habit', notification:{extra:x}}), mat.x);
   const lg = await p.evaluate(x => x.sids.map(s => getLog(x.date, s)), mat.x); console.log('cours notés', JSON.stringify(lg.map(l => l && {m:l.minutes, r:l.rounds, rpe:l.rpe, auto:l.auto})));
   if (!lg.every(l => l && l.auto && l.minutes && l.rpe)) fail('comme d\'hab');
   await p.evaluate(x => window.__ln({actionId:'note', inputValue:'Duck under passé deux fois', notification:{extra:x}}), mat.x);
   if (!/Duck under/.test(await p.evaluate(x => getLog(x.date, x.sids[0]).notes, mat.x))) fail('note depuis la notification');
-  await p.evaluate(x => window.__ln({actionId:'less', notification:{extra:x}}), eat.x);
-  if (await p.evaluate(x => P().eat[x.date], eat.x) !== -1) fail('repas depuis la notification');
   await p.evaluate(x => window.__ln({actionId:'tap', notification:{extra:x}}), bil.x); await p.waitForTimeout(300);
   if (!await p.locator('.yg-pb').count()) fail('ouvrir le bilan depuis la notification');
   // réglages
   await p.evaluate(() => go("profil", "rappels")); await p.waitForTimeout(300); await ov('rappels');
   await p.screenshot({path:OUT + '0-rappels.png', fullPage:true});
-  await p.click('[data-act="pf-nEat"][data-v="0"]'); await p.waitForTimeout(300);
-  if ((await p.evaluate(() => window.__sched.map(n => n.id))).some(id => id >= 131 && id < 138)) fail('couper le rappel du soir');
+  await p.click('[data-act="pf-nCol"][data-v="0"]'); await p.waitForTimeout(300);
+  if ((await p.evaluate(() => window.__sched.map(n => n.id))).some(id => id >= 111 && id < 118)) fail('couper le rappel de la collation');
   await p.click('[data-act="pf-nClassEnd"][data-v="22:00"]'); await p.waitForTimeout(300);
   const m2 = await p.evaluate(() => window.__sched.filter(n => n.id >= 121 && n.id < 128).map(n => new Date(n.schedule.at).toTimeString().slice(0, 5))); console.log('après le cours', m2.join(' ')); if (!m2.length || m2.some(t => t !== '22:15')) fail('heure de fin de cours');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();

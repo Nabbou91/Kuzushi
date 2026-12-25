@@ -1,19 +1,24 @@
-# Kuzushi
+# Tako
 
-Carnet d'entraînement pour les sports de combat et la salle : séances de salle personnalisables, combat (JJB, grappling, judo, lutte, boxe…), cardio, mobilité et nutrition.
-Gratuit : les conseils et programmes passent par le Claude ou le ChatGPT de chaque utilisateur (copier-coller).
-Une app web installable : icône sur l'écran d'accueil, plein écran, fonctionne hors ligne.
+Le carnet d'entraînement des sports de combat et de la salle : la séance de salle guidée série par série, les cours de tapis comptés tout seuls, le cardio et les étirements guidés, les cours vidéo découpés en fiches, et ton propre jeu dessiné en carte.
+Gratuit, sans compte et sans publicité. Une app web installable : icône sur l'écran d'accueil, plein écran, fonctionne hors ligne.
+Le dépôt et l'adresse gardent l'ancien nom de l'app, Kuzushi.
 
 ## Installer sur l'iPhone
 
 1. Ouvrir le site dans **Safari**.
 2. Bouton **Partager** → **Sur l'écran d'accueil** → vérifier que « Ouvrir comme app web » est activé → **Ajouter**.
-3. Lancer Kuzushi depuis l'icône.
+3. Lancer Tako depuis l'icône.
 
 ## Données
 
-Toutes les données restent sur l'appareil (`localStorage`, clé `kuzushi.v1`). Rien n'est envoyé sur un serveur, sauf la vidéo d'un cours à analyser, qui part sur ton propre dépôt GitHub privé.
-Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
+Tout reste sur l'appareil :
+
+- les séances, les réglages et ton jeu dans `localStorage` (clé `kuzushi.v1`) ;
+- les cours, les vidéos et une copie de chaque jour dans IndexedDB (`kuzushi-cours`, `kuzushi-videos`, `kuzushi-filet`).
+
+Rien ne part sans que tu le décides : la vidéo d'un cours à analyser va sur ton propre dépôt GitHub privé, un cours partagé part chiffré dans la bibliothèque, et la sauvegarde quotidienne sur GitHub est éteinte tant que tu ne l'allumes pas.
+Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 
 ## Structure
 
@@ -22,7 +27,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 | `index.html` | Page, balises iOS, écrans de lancement |
 | `styles.css` | Système visuel « Santé / Nuit » (clair et sombre) |
 | `catalog.js` | Catalogue intégré : exercices, étirements, disciplines, cardio, gabarits de programme |
-| `core.js` | Données, migration, moteur de charge, calories, demandes à l'IA |
+| `core.js` | Données, migration, moteur de charge, calories |
 | `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
 | `cours.js` | Ajouter un cours, import d'un fichier de fiches partagé, partage aux potes |
 | `atelier.js` (nommé `analyse.js` avant 2.122.3 : les bloqueurs de pub bloquent ce nom) | Vidéo en fichier → cours : envoi sur le dépôt GitHub privé, Whisper écoute, Claude écrit les fiches avec l'abonnement ; l'app recontrôle chaque ligne, publie, reprend après une coupure, file d'attente, import des fiches faites sur GitHub |
@@ -39,6 +44,8 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 | `attente.js` | Pendant une analyse : l'étape qui tourne vraiment et l'heure d'arrivée ; « Me prévenir » (notifications) |
 | `chercher.js` | La recherche partout : positions, fiches, vocabulaire, exercices, séances, réglages |
 | `ranger.js` | Ranger du doigt : glisser une séance d'un jour à l'autre, la semaine type, l'ordre du jour, les exercices d'une séance |
+| `filet.js` | Le filet : une copie de chaque jour sur l'appareil, « Revenir à un autre jour », et la reprise si la mémoire du navigateur a été vidée |
+| `comp.js` | La compétition : la préparation dans l'ordre du temps, et le jour J (plan de jeu, minuteur entre les combats, bilan) |
 | `tapis.js` | Le tapis sans rien remplir : les cours prévus comptés le lendemain, « C'est fait », la page d'un cours |
 | `suivi.js` | Les courbes qui se lisent au doigt, Progrès, la page d'un mouvement, le calendrier, le bilan du mois et Forme |
 | `plan.js` | Le plan d'un cours et de ton jeu : la carte des positions, les options rangées par destination, les réactions, le mode Réviser |
@@ -60,6 +67,7 @@ Sauvegarde et restauration au format JSON : **Plus → Sauvegarde**.
 
 ## Notes de version
 
+- **2.147.0 — Rien ne se perd, tout va plus vite.** **Tako garde une copie de chaque jour**, à part, sans rien te demander : Profil › Sauvegardes › « Revenir à un autre jour » te remet hier, ou il y a une semaine, et « Annuler » te ramène. Si l'iPhone vide la mémoire du navigateur, la première page te rend tes données au lieu de repartir de zéro ; si elle revient en arrière, Tako le voit et propose la copie la plus récente. **L'app répond bien plus vite** quand tu as des mois de séances : Forme s'ouvre quinze fois plus vite, Le jour trois fois, Profil cinq fois, le lancement une fois et demie. **La compétition est refaite** : « Dans 40 jours », ce qu'on fait en ce moment, puis la suite dans l'ordre, avec ses dates ; ton poids en une phrase ; ton sac, déplié deux semaines avant. **Le jour même**, tes séances s'effacent toutes seules et Le jour ouvre directement ton plan de jeu, écrit en grand ; entre deux combats, un minuteur te dit quand souffler, boire, manger, rester chaud et te réveiller. **Réparé** : « Créer la séance » d'une séance de tapis ne créait rien (elle enregistrait un bilan de compétition vide, effacés eux aussi). Réglages : de vrais interrupteurs. Et 60 Ko de code et de styles qui ne servaient plus sont partis.
 - **2.146.0 — Ranger du doigt.** **Une séance que tu ne peux pas faire aujourd'hui se glisse vers un autre jour** : dans Séances, garde le doigt dessus et pose-la où tu veux. Ça ne change que cette semaine, la suivante repart comme d'habitude, et **Annuler** est toujours là. Le petit calendrier à côté de « Commencer » fait la même chose en deux touchers, avec ce qui est déjà prévu chaque jour. Tu l'as faite un autre jour sans rien déplacer ? **Tako le comprend tout seul** : elle n'est plus attendue le jour prévu. Et si la séance de salle d'hier a sauté, Le jour propose de la faire aujourd'hui. **Ta semaine type** se lit comme l'agenda : chaque séance par son nom, qu'on glisse d'un jour à l'autre ; le + d'un jour en ajoute une. **L'ordre du jour** se range par la poignée, pour aujourd'hui ou, d'un toucher, pour tous les mercredis. **Modifier une séance** n'a plus ni flèches ni formulaire : tire la poignée pour changer l'ordre (posé au milieu d'une supersérie, l'exercice en fait partie), touche un exercice pour régler **séries, reps, réserve et repos d'un toucher chacun** ; la page dit combien de temps prend la séance et ce qu'elle travaille surtout. **Le catalogue reste ouvert** : ajoute plusieurs exercices à la suite, ou écris le tien. Les blocs d'un cardio sur mesure se rangent pareil. Tout marche aussi à la souris et au clavier.
 - **2.145.0 — Yagura comprend ta fatigue sans que tu remplisses rien.** Avant, elle attendait un bilan chaque matin, et restait muette sans lui. Maintenant **elle lit tes séances** : trois jours plus durs que d'habitude, des séries plus près de l'échec que prévu, une semaine sans repos, des charges qui reculent, une douleur que tu as notée. Il faut deux semaines de séances. Un signe seul ne change rien ; **deux signes différents**, et la journée s'allège (une série de moins, technique au tapis). Ta semaine habituelle, même chargée, n'est jamais signalée : elle compare à **tes** mêmes jours. Sans bilan, jamais de « feu vert », et la récupération de cinq jours ne démarre pas toute seule. Noter ta nuit et ta forme reste possible, et la rend plus juste. **Sa page est refaite** : la tour en haut, puis dans l'ordre ce que tu fais aujourd'hui (« Allège aujourd'hui »), **ce que ça change** séance par séance, et **d'où ça vient**, en mots (« 3 derniers jours : plus durs », « Dernier repos : samedi »). Plus de jauges ni d'unités, plus de police à part, et elle suit le thème clair. Tes muscles sont en dessous, le reste dans « Plus ». Sur Le jour, une phrase sous ta séance dit ce qui change, avec **« Pourquoi ? »** ; dans Séances, Yagura a sa ligne. **« Ta semaine »** arrive toute seule du dimanche soir au lundi midi : tes heures, tes records avec la série qui les a faits, ce qui coince, et les réglages à valider pour la suite. Aussi : le haut des titres n'est plus grisé dans l'app installée ; tes **douleurs** passent sous la séance du jour et demandent si c'est guéri quand tu ne les notes plus ; « Genou droite » est devenu « Genou droit ».
 - **2.144.0 — Tako te prévient, et se sauvegarde tout seul.** **« Me prévenir quand c'est prêt »** : pendant une analyse, un toucher, et une **notification** arrive quand les fiches sont faites (ou si l'analyse s'arrête), même app fermée ; la toucher ouvre le cours. Il faut l'app de l'écran d'accueil (iPhone à jour), et ça se coupe dans Profil › Rappels. Le message est chiffré pour ton téléphone et part de ton propre dépôt GitHub : aucun compte, aucun service en plus. **La page d'une analyse dit enfin où ça en est** : « Whisper écoute le cours, 2 morceaux sur 5 », « Claude se relit », et **l'heure d'arrivée** (« Prêt vers 17 h 15 »), calculée sur de vraies analyses. Avant : une seule ligne pour tout, une barre qui ne bougeait pas et l'erreur écrite deux fois. **Une sauvegarde par jour, toute seule**, si tu l'allumes (Profil › Sauvegardes) : quand tu ouvres Tako et que quelque chose a changé, une copie part dans ton dépôt privé, sans rien afficher. Trois mois de copies restent récupérables, et plus aucun rappel de sauvegarde. À savoir : un ami invité à faire ses fiches a la même clé, il pourrait ouvrir ces copies ; la page le dit. Aussi : les pages Rappels et Sauvegardes sont plus courtes, et une analyse en cours interroge GitHub cinq fois moins souvent.

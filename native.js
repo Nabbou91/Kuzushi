@@ -78,10 +78,10 @@ async function nRemindAM(){
 async function nRemind(){ await nRemindAM(); await nPlan(); }
 
 /* ---------- Notifications au bon moment, avec des boutons ----------
-   Collation 2 h avant le cours, « Cours fait ? » après le cours, « Mangé comme prévu ? » le soir, bilan du dimanche.
+   Collation 2 h avant le cours, « Cours fait ? » après le cours, bilan du dimanche.
    Un bouton enregistre sans ouvrir l'app : iOS garde la réponse et Tako l'écrit au prochain réveil. */
-const NIDS = {col:111, mat:121, eat:131, bil:141, rev:151};
-const NDEF = {nRev:"", nCol:1, nMat:1, nEat:1, nBil:1, nClassEnd:"21:30", nEatAt:"22:30"};
+const NIDS = {col:111, mat:121, eat:131, bil:141, rev:151}; /* eat : retirée en 2.147, le numéro reste pour annuler celles déjà posées */
+const NDEF = {nRev:"", nCol:1, nMat:1, nBil:1, nClassEnd:"21:30"};
 const nOpt = k => P()[k] ?? NDEF[k];
 const atOf = (d, hm, plus = 0) => { const [h, m] = String(hm).split(":").map(Number), x = pd(d); x.setHours(h, m + plus, 0, 0); return x; };
 async function nTypes(){
@@ -89,9 +89,7 @@ async function nTypes(){
   const note = {id:"note", title:"Ajouter une note", input:true, inputButtonTitle:"Enregistrer", inputPlaceholder:"Ce qui a marché, ce qui a coincé"};
   try {
     await L.registerActionTypes({types:[
-      {id:"kz-mat", actions:[{id:"habit", title:"Comme d'hab"}, {id:"skip", title:"Pas allé", destructive:true}, note]},
-      {id:"kz-goal", actions:[{id:"g-ok", title:"Objectif réussi"}, {id:"g-try", title:"Tenté, pas réussi"}, {id:"g-no", title:"Pas eu l'occasion"}, {id:"skip", title:"Pas allé", destructive:true}, note]},
-      {id:"kz-eat", actions:[{id:"less", title:"Moins"}, {id:"ok", title:"Comme prévu"}, {id:"more", title:"Plus"}]}
+      {id:"kz-mat", actions:[{id:"habit", title:"Comme d'hab"}, {id:"skip", title:"Pas allé", destructive:true}, note]}
     ]});
     await L.addListener("localNotificationActionPerformed", a => { try { nAction(a); } catch (e) { console.warn(e); } });
   } catch {}
@@ -105,13 +103,11 @@ function matHabit(date, sids){
 function nAction(a){
   const x = a.notification?.extra || {}, id = a.actionId;
   if (id === "tap") { if (x.go) { state.day = null; go(x.go, x.sub || null); } return; }
-  if (x.kind === "eat") { const v = {less:-1, ok:0, more:1}[id]; if (v != null) { (P().eat ||= {})[x.date] = v; persist(); render(); } return; }
   if (x.kind === "mat") {
     const sids = (x.sids || []).filter(S);
     if (id === "skip") { (P().matSkip ||= {})[x.date] = true; persist(); render(); return; }
     matHabit(x.date, sids);
     if (id === "note" && a.inputValue) { const l = getLog(x.date, sids[0]); if (l) { l.notes = (l.notes ? l.notes + "\n" : "") + a.inputValue.trim(); putLog(l); } }
-    if (id.startsWith("g-") && typeof goalResult === "function") goalResult(x.date, id.slice(2));
     render();
   }
 }
@@ -122,11 +118,8 @@ async function nPlan(){
   const now = new Date(), out = [], add = (n, at) => { if (at > now) out.push({...n, schedule:{at, allowWhileIdle:true}}); };
   for (let i = 0; i < 7; i++) {
     const d = addDays(today(), i), dow = pd(d).getDay(), mat = sessOn(d).filter(s => s.type === "combat");
-    if (mat.length && nOpt("nCol") && typeof mealPlan === "function") { const col = mealPlan(dow).M.find(m => m.id === "col"), g = typeof goalFor === "function" ? goalFor(d) : null;
-      add({id:NIDS.col + i, title:"Collation, 2 h avant le cours", body:col.it.map(z => qtyTxt(z.k, z.q).replace(" (cru)", "")).join(", ") + "." + (g ? ` Ce soir, ton objectif : ${g.t}.` : ""), extra:{go:"nutrition"}}, atOf(d, colAt())); }
-    if (mat.length && nOpt("nMat") && !mat.every(s => getLog(d, s.id))) { const g = typeof goalFor === "function" ? goalFor(d) : null;
-      add({id:NIDS.mat + i, title:`${mat.map(s => s.name).join(" + ")} : cours fait ?`, body:g ? `Ton objectif : ${g.t}. Réussi, tenté, ou pas eu l'occasion ?` : "« Comme d'hab » note le cours sans ouvrir l'app. Appuie longuement pour les choix.", actionTypeId:g ? "kz-goal" : "kz-mat", extra:{kind:"mat", date:d, sids:mat.map(s => s.id), go:"seances", sub:mat[0].id}}, atOf(d, nOpt("nClassEnd"), 15)); }
-    if (nOpt("nEat") && (P().eat || {})[d] == null) add({id:NIDS.eat + i, title:"Repas du jour", body:"Tu as mangé comme prévu ? Appuie longuement pour répondre.", actionTypeId:"kz-eat", extra:{kind:"eat", date:d, go:"nutrition"}}, atOf(d, nOpt("nEatAt")));
+    if (mat.length && nOpt("nCol")) add({id:NIDS.col + i, title:"Collation, 2 h avant le cours", body:"Une banane, 4 dattes et un yaourt, ou du pain et du miel.", extra:{go:"nutrition"}}, atOf(d, colAt()));
+    if (mat.length && nOpt("nMat") && !mat.every(s => getLog(d, s.id))) add({id:NIDS.mat + i, title:`${mat.map(s => s.name).join(" + ")} : cours fait ?`, body:"« Comme d'hab » note le cours sans ouvrir l'app. Appuie longuement pour les choix.", actionTypeId:"kz-mat", extra:{kind:"mat", date:d, sids:mat.map(s => s.id), go:"seances", sub:mat[0].id}}, atOf(d, nOpt("nClassEnd"), 15));
     if (nOpt("nRev") && typeof revQueue === "function") { const n = Math.min(REV_MAX, revQueue(d).length);
       if (n) add({id:NIDS.rev + i, title:"Révision du jour", body:`${n} fiche${n > 1 ? "s" : ""} à revoir, environ ${Math.max(2, Math.round(n * .8))} min.`, extra:{go:"ecole", sub:"revision"}}, atOf(d, nOpt("nRev"))); }
     if (dow === 0 && nOpt("nBil") && !YG().bilans?.[mondayOf(d)]?.seen) add({id:NIDS.bil, title:"Le bilan de ta semaine est prêt", body:"Ce qui a marché, ce qui coince, et les réglages proposés pour la semaine prochaine.", extra:{go:"jour", sub:"bilan"}}, atOf(d, "17:00"));
@@ -140,7 +133,6 @@ function nNotifCard(){
     <div class="field"><label>Collation à ${hmTxt(colAt())}, les jours de cours</label>${seg("pf-nCol", on("nCol"), yn)}</div>
     <div class="field"><label>« Cours fait ? » après le cours</label>${seg("pf-nMat", on("nMat"), yn)}
       <p class="small" style="margin:6px 0 4px">Fin de tes cours : la notification arrive 15 minutes après.</p>${seg("pf-nClassEnd", nOpt("nClassEnd"), CLS_END)}</div>
-    <div class="field"><label>« Mangé comme prévu ? » le soir</label>${seg("pf-nEat", on("nEat"), yn)}${nOpt("nEat") ? `<div style="margin-top:6px">${seg("pf-nEatAt", nOpt("nEatAt"), [["21:00","21 h"],["21:45","21 h 45"],["22:30","22 h 30"]])}</div>` : ""}</div>
     <div class="field"><label>Révision du jour (fiches des vidéos)</label>${seg("pf-nRev", nOpt("nRev"), [["","Non"],["12:30","12 h 30"],["18:30","18 h 30"],["21:30","21 h 30"]])}</div>
     <div class="field"><label>Bilan du dimanche à 17 h</label>${seg("pf-nBil", on("nBil"), yn)}</div>
     <p class="small" style="margin:0">Pour répondre sans ouvrir l'app, appuie longuement sur la notification : les boutons apparaissent.</p></div>`;

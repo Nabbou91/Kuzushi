@@ -180,7 +180,7 @@ function ygNotify(){
   const D = ygDecisions().filter(d => d.on), Y = YG(), sig = D.map(d => d.id).join(",");
   if (!D.length || Y.seen[today()] === sig) return;
   Y.seen = {[today()]:sig}; const why = ygState().sig.S.concat(ygState().sig.A).map(s => s.t).join(" "); ygLog(`${D.map(d => d.t).join(" · ")}.${why ? " Pourquoi : " + why : ""}`); persist();
-  const e = ygState().etat, cm = ygComp(); setTimeout(() => toast(`Yagura ${cm ? (cm.days ? "règle ton affûtage" : "te souhaite une bonne compét") : e === "recup" ? "a lancé une récupération" : "a allégé ta journée"} : ${D.length} réglage${D.length > 1 ? "s" : ""}.`, "Voir", () => go("jour", "yagura")), 600);
+  const e = ygState().etat, cm = ygComp(); setTimeout(() => toast(`Yagura ${cm ? (cm.days ? "règle ton affûtage" : "te souhaite une bonne compétition") : e === "recup" ? "a lancé une récupération" : "a allégé ta journée"}${cm && !cm.days ? "." : ` : ${D.length} réglage${D.length > 1 ? "s" : ""}.`}`, "Voir", () => go("jour", "yagura")), 600);
 }
 
 /* ---------- Séries par muscle et par semaine ----------
@@ -311,11 +311,6 @@ function ygConflicts(){
 }
 
 /* ---------- Pour l'IA ---------- */
-function ygText(){
-  const st = ygState(); if (!st.etat) return "";
-  const D = ygDecisions().filter(d => d.on);
-  return `Yagura (surveillance de la charge) : état ${ETATS[st.etat].n}. ${st.sig.S.concat(st.sig.A).map(s => s.t).join(" ")}${D.length ? ` Réglages appliqués : ${D.map(d => d.t).join(" ; ")}.` : ""}\n`;
-}
 
 /* ============================== INTERFACE ==============================
    2.145 : la page répond dans l'ordre à trois questions : je fais quoi aujourd'hui, qu'est-ce que ça change, d'où ça vient. */

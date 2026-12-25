@@ -281,7 +281,7 @@ function monthSheet(off = 0){
    Le poids d'abord (c'est ce qu'on vient faire le matin) : la moyenne sur 7 jours, où elle va, et quand elle y sera. */
 /* La pente des 28 derniers jours (kg par jour), à partir de 8 pesées étalées sur 2 semaines */
 function suPente(){
-  const L = weights().map(([d, v]) => [dayDiff(today(), d), v]).filter(z => z[0] <= 28); if (L.length < 8 || L[0][0] - L[L.length - 1][0] < 14) return null;
+  const b0 = addDays(today(), -28), L = weights().filter(([d]) => d >= b0).map(([d, v]) => [dayDiff(today(), d), v]); if (L.length < 8 || L[0][0] - L[L.length - 1][0] < 14) return null;
   const n = L.length, mx = L.reduce((a, z) => a - z[0], 0) / n, my = L.reduce((a, z) => a + z[1], 0) / n; let a = 0, b = 0; L.forEach(([x, y]) => { a += (-x - mx) * (y - my); b += (-x - mx) ** 2; }); return b ? a / b : null;
 }
 /* Quand le poids visé sera atteint à ce rythme ; de loin, seulement le mois */
@@ -292,7 +292,7 @@ function suQuand(w){
 }
 function suPoids(st){
   const all = weights(), g = num(P().goalW), per = state.suPer || 42, span = all.length ? dayDiff(today(), all[0][0]) : 0; if (all.length < 4 || span < 5) return "";
-  const days = clamp(span, 7, per), d0 = addDays(today(), -days), avgAt = d => { const v = all.filter(([e]) => { const k = dayDiff(d, e); return k >= 0 && k <= 6; }).map(x => x[1]); return v.reduce((a, b) => a + b, 0) / v.length; };
+  const days = clamp(span, 7, per), d0 = addDays(today(), -days), avgAt = d => { const b = addDays(d, -6), v = all.filter(([e]) => e >= b && e <= d).map(x => x[1]); return v.reduce((a, b) => a + b, 0) / v.length; };
   const L = all.filter(([d]) => d >= d0), step = days > 200 ? 7 : days > 80 ? 3 : 1, keep = L.filter((z, i) => (L.length - 1 - i) % step === 0); if (keep.length < 2) return "";
   const pts = keep.map(([d, v]) => { const a = avgAt(d); return {x:dayDiff(d, d0), y:a, big:[f1(a), "kg"], sub:`${fmtDate(d, {weekday:"long", day:"numeric", month:"long"})}, moyenne sur 7 jours${step === 1 ? ` · pesée ${f1(v)}` : ""}`}; });
   const now = st.a1 ?? pts[pts.length - 1].y, q = suQuand(now), Y = (step === 1 ? L.map(z => z[1]) : pts.map(z => z.y)), lo = Math.min(...Y), hi = Math.max(...Y), near = g && (hi - lo) / Math.max(.1, Math.max(hi, g) - Math.min(lo, g)) >= .28, w = q?.j ? Math.min(q.j, Math.max(21, Math.round(days * .6))) : 0;
@@ -304,7 +304,7 @@ function suPoids(st){
 }
 function renderNutrition(){
   const p = P(), dow = new Date().getDay(), m = macros(dow), k = kcalParts(dow), st = weightStats(), manual = num(p.kcalManual), did = p.weights?.[today()] != null, val = f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70), chart = suPoids(st);
-  const low = Math.min(...ORDER.map(kcalFor)), more = m.k - low, N = sessOn(today()).filter(s => s.type !== "mobilite").map(s => s.name), rate = p.goal === "masse" || p.goal === "seche" ? `, ${f1(num(p.rate) || .5).replace(",0", "")} kg par semaine` : "", edit = !did || state.suW;
+  const kg = curW(), low = Math.min(...ORDER.map(d => kcalFor(d, kg))), more = m.k - low, N = sessOn(today()).filter(s => s.type !== "mobilite").map(s => s.name), rate = p.goal === "masse" || p.goal === "seche" ? `, ${f1(num(p.rate) || .5).replace(",0", "")} kg par semaine` : "", edit = !did || state.suW;
   setAccent("var(--cardio)");
   view().innerHTML = `<header class="top"><div><h1>Forme</h1></div></header>
   <section class="sec su-f"><h2 class="vh">Poids</h2><div class="su-k">

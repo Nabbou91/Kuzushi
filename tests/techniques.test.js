@@ -25,6 +25,5 @@ const v1 = {v:1, logs:{[d(2) + '_grappling']:{kind:'grappling', date:d(2), rpe:7
   await p.screenshot({path:OUT + '4-techs.png', fullPage:true}); await ov('techs');
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.waitForTimeout(150);
   console.log('tip:', (await p.$$eval('.tips li', e => e.map(x => x.textContent))).find(t => t.includes('revoir')));
-  console.log('prompt tech:', await p.evaluate(() => promptTech(DB.techs[0]).slice(-80)));
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

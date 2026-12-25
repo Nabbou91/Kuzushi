@@ -250,7 +250,6 @@ function jAct(a, k, v, b){
   else if (a === "jx-reactat") { const p = v.split(":"), r = +p.pop(), i = +p.pop(); jReactAdd(k, p.join(":"), i, r); }
   else if (a === "jx-placef") jPlaceSheet(null, [k, +v]);
   else if (a === "jx-placeat") { closeSheet(); const f = v.startsWith("f:") ? [v.slice(2, v.lastIndexOf(":")), +v.slice(v.lastIndexOf(":") + 1)] : null; setTimeout(() => jEdgeSheet(k, "moi", null, f ? null : v, f), 60); }
-  else if (a === "jx-nojeu") { const t = techOf(k); if (t) { const snap = jSnap(); t.nojeu = 1; persist(); render(); toast(`« ${t.n} » ne sera plus proposée ici.`, "Annuler", jUndo(snap), 5000); } }
   else return false;
   return true;
 }
@@ -408,7 +407,6 @@ function crSitLegacyParts(raw){
   if (lab.length > 56) { const c = lab.slice(0, 56), k = c.lastIndexOf(" "); lab = (k > 24 ? c.slice(0, k) : c).trim() + "…"; }
   return {label: lab.replace(/^./, c => c.toUpperCase()), base: null};
 }
-function crSitLegacy(raw){ const p = crSitLegacyParts(raw); return p ? p.label : null; }
 /* 2.95 : la liste fermée des positions de départ. Une fiche commence à une position de cette liste
    (« Adversaire sur le dos, la jambe tendue » : la position, puis un détail court). */
 const CRF_POS = ["Garde assise adverse", "Demi-garde", "Sa garde fermée", "Nord-sud", "Headquarters", "Toreando", "Jambes en l'air", "Stack", "Adversaire inversé", "Chevilles contrôlées", "Contrôle des tibias", "Back step", "Leg drag", "Adversaire sur le dos", "Debout", "Ta garde fermée", "Ta demi-garde", "Ta garde ouverte", "Garde ouverte adverse", "Mount", "Sous le mount", "Side control", "Sous le side control", "Knee on belly", "Son dos", "Il a ton dos", "Tortue adverse", "Ta tortue", "Sit out", "Front headlock", "Jambes emmêlées"];
@@ -457,7 +455,6 @@ function crSitMeta(v){
   res.forEach((r, i) => { if (r.base) return; const m = counts[chOf(i)]; const b = m ? Object.keys(m).sort((a, b) => m[b] - m[a])[0] : null; r.base = b || r.label; });
   return {labels: res.map(r => r.label), bases: res.map(r => r.base), legacy: true, fixed: false};
 }
-function crSitNames(v){ return crSitMeta(v).labels; }
 const crSitKey = s => jNorm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sit";
 const crSitId = s => "cf:sit:" + crSitKey(s);
 /* Une explication n'est pas une action : « Pourquoi… », « Objectif… », « Principe… » restent dans l'École, pas comme case du plan. */
@@ -704,48 +701,7 @@ function crfLinkGeom(a, b, lay, idx = 0){
   }
   return pts.length > 1 ? {pts} : null;
 }
-function crfGraph(v){
-  const N = new Map(), E = [], branch = [], S = crSitNames(v), seen = new Set();
-  const add = (id, o) => { if (!N.has(id)) N.set(id, {id, ...o}); return N.get(id); };
-  add("cf:root", {n: v.n || "Cours", kind:"root"});
-  S.forEach(label => {
-    const id = crSitId(label); if (seen.has(id)) return; seen.add(id);
-    add(id, {n: label, kind:"sit"});
-    E.push({id:"st:" + id, a:"cf:root", b:id, w:"moi", n:"", sit:1});
-  });
-  v.ch.forEach((c, i) => {
-    const id = "cf:" + i, sid = crSitId(S[i]);
-    add(id, {n: c.n, kind:"fiche", i, t: c.t});
-    branch.push({id:"op" + i, a:sid, b:id, w:"moi", n:"", opt:1});
-    (c.next || []).map(crTx).filter(Boolean).forEach((tx, x) => {
-      const r = crRef(v, i, tx), to = r >= 0 && r !== i ? "cf:" + r : "cf:n" + i + "_" + x;
-      if (to.startsWith("cf:n")) add(to, {n: tx, kind:"act", src:i});
-      branch.push({id:"nx" + i + "_" + x, a:id, b:to, w:"moi", n:"", br:1});
-    });
-    (c.react || []).map(crTx).filter(Boolean).forEach((tx, x) => {
-      const z = crSplit(tx); if (!z.lui) return;
-      const r = crRef(v, i, tx), rid = "cf:r" + i + "_" + x;
-      add(rid, {n: z.lui, kind:"reac", src:i, r:x});
-      branch.push({id:"rc" + i + "_" + x, a:id, b:rid, w:"lui", n:"", br:1});
-      if (z.moi) {
-        const aid = "cf:a" + i + "_" + x;
-        add(aid, {n: z.moi, kind:"ans", src:i});
-        branch.push({id:"an" + i + "_" + x, a:rid, b:aid, w:"moi", n:z.moi.slice(0, 40), br:1});
-        if (r >= 0 && r !== i) branch.push({id:"rf" + i + "_" + x, a:aid, b:"cf:" + r, w:"moi", n:"", br:1});
-      } else if (r >= 0 && r !== i) branch.push({id:"rf" + i + "_" + x, a:rid, b:"cf:" + r, w:"lui", n:"", br:1});
-    });
-  });
-  const all = [...E, ...branch];
-  const home = {"cf:root": null};
-  const q = ["cf:root"], seenN = new Set(q);
-  while (q.length) { const a = q.shift(); all.forEach(e => { if (e.a !== a || !N.has(e.b) || seenN.has(e.b)) return;
-    seenN.add(e.b); if (!(e.b in home)) home[e.b] = e; q.push(e.b); }); }
-  return {N, E: all, home, firstSit: S.length ? crSitId(S[0]) : "cf:root"};
-}
-/* Lien vers une étape, position retenue d'une visite à l'autre. */
-function crfShareUrl(v, idx){
-  return location.origin + location.pathname + "#plan=" + encodeURIComponent(v.id) + ":" + Math.max(0, Math.round(+idx || 0));
-}
+/* « #plan=<cours>:<étape> » ouvre le plan d'un cours */
 function crfHash(){ const m = /^#plan=([^:]+)(?::(\d+))?$/.exec(location.hash || ""); if (!m) return null; let id = m[1]; try { id = decodeURIComponent(id); } catch {} return {id, step:+m[2] || 0}; }
 /* Ouvrir le plan d'un cours : au départ, ou à une position (depuis le fil d'une fiche, un lien, une recherche) */
 function crfOpen(id, o = {}){

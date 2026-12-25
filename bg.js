@@ -259,7 +259,6 @@ function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}
 const bgImg = src => (bgImg.m ||= {})[src] ||= new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete bgImg.m[src]; ko(); }; i.src = src; });
 const BGX = {s:null, el:null, id:null, img:null, raf:0, last:0, t:0, slow:1, run:false};
 /* L'heure de départ change d'un jour à l'autre : la scène n'est jamais deux fois la même à l'ouverture */
-const bgT0 = () => (Date.now() / 1000) % 5000;
 function bgMount(){
   const p = bgPrefs(), host = document.getElementById("aura"); if (!host) return;
   cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelectorAll(".bgc").forEach(e => e.remove()); BGX.vid = null; document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";

@@ -5,23 +5,6 @@
 const VIDEOS = [];
 const vidOf = id => { if (typeof vSync === "function") vSync(); return VIDEOS.find(v => v.id === id); };
 const vidUrl = (v, t) => v.yt ? `https://www.youtube.com/watch?v=${v.yt}${t ? `&t=${Math.max(0, Math.floor(t) - 2)}s` : ""}` : v.src === "bilibili" ? `https://www.bilibili.com/video/${v.bv}/${t ? `?t=${Math.max(0, t - 2)}` : ""}` : v.url;
-/* À tester au prochain cours : un point choisi dans une fiche, et réussi / tenté / pas eu l'occasion après le cours */
-const VT = () => P().vtest || null;
-const vtRes = () => P().vres || {};
-function vtStats(vid, ci){ const R = Object.values(vtRes()).filter(r => r.v === vid && r.c === ci); return {ok:R.filter(r => r.r === "ok").length, tr:R.filter(r => r.r === "try").length, no:R.filter(r => r.r === "no").length}; }
-function goalFor(d = today()){
-  const T = VT(); if (!T || !sessOn(d).some(s => s.type === "combat")) return null;
-  const r = vtRes()[d], v = vidOf(r?.v || T.v), c = v?.ch[r ? r.c : T.c]; if (!c) return null;
-  return {t:c.test, r:r?.r || null, v:v.id, c:r ? r.c : T.c};
-}
-function goalResult(d, r){ const g = goalFor(d); if (!g || !["ok", "try", "no"].includes(r)) return; (P().vres ||= {})[d] = {v:g.v, c:g.c, r}; persist(); }
-function vtCard(d = wday()){
-  const g = goalFor(d); if (!g) return "";
-  const v = vidOf(g.v), c = v.ch[g.c];
-  return `<div class="card vt"><div class="vt-h"><span class="eyebrow">${d === today() ? "À tester ce soir" : "À tester au cours"}</span><button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${g.c}">${esc(c.n)}</button></div>
-    <p class="vt-t">${esc(c.test)}</p>
-    <div class="seg vt-r" role="group" aria-label="Résultat">${[["ok", "Réussi"], ["try", "Tenté"], ["no", "Pas eu l'occasion"]].map(([k, l]) => `<button data-act="vt-res" data-d="${d}" data-v="${k}" aria-pressed="${g.r === k}">${l}</button>`).join("")}</div></div>`;
-}
 /* ============================== ÉCOLE : l'accueil de l'onglet ============================== */
 /* « Fiabilité : … » — ce qui a été confirmé par l'analyse automatique du cours */
 function relTxt(r){ const pc = r.tr?.[1] ? Math.round(r.tr[0] / r.tr[1] * 100) : null;
@@ -104,12 +87,12 @@ function cvSync(){
 /* 2.136 : la page d'un cours. Son image prend tout le haut, la page prend sa couleur ; un seul gros bouton, puis les fiches par chapitre. */
 function renderVideo(id){
   const v = vidOf(id); if (!v) { state.sub = null; return renderVideos(); }
-  const T = VT(), keys = v.ch.map((c, i) => fkey(v, i)), favs = keys.filter(k => vk(k).fav).length, tr = keys.filter(k => vkStatus(k) === "retravailler").length, f = state.vf === "fav" && favs ? "fav" : state.vf === "tr" && tr ? "tr" : "";
+  const keys = v.ch.map((c, i) => fkey(v, i)), favs = keys.filter(k => vk(k).fav).length, tr = keys.filter(k => vkStatus(k) === "retravailler").length, f = state.vf === "fav" && favs ? "fav" : state.vf === "tr" && tr ? "tr" : "";
   const L = v.ch.map((c, i) => ({c, i, k:keys[i], st:vkStatus(keys[i])})).filter(z => !f || (f === "fav" ? vk(z.k).fav : z.st === "retravailler"));
   const g = cvProg(v), nx = cvNext(v), dv = dvAny("cours", v.id), need = !vInfo[v.id] && !v.yt;
   /* les fiches qui se suivent dans le même chapitre font un groupe */
   const G = []; L.forEach(z => { const n = z.c.chap || "", q = G[G.length - 1]; if (q && q.n === n) q.L.push(z); else G.push({n, L:[z]}); });
-  const row = ({c, i, k, st}) => { const x = vk(k), isT = T && T.v === v.id && T.c === i, sub = [st === "retravailler" ? `<em>À retravailler</em>` : "", isT ? "à tester" : "", x.note ? "note" : ""].filter(Boolean).join(" · ");
+  const row = ({c, i, k, st}) => { const x = vk(k), sub = [st === "retravailler" ? `<em>À retravailler</em>` : "", x.note ? "note" : ""].filter(Boolean).join(" · ");
     return swipe(`<button class="card vc vrow swc" id="vc${i}" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="vc-n" aria-label="Fiche ${i + 1}, ${VST[st][0].toLowerCase()}">${i + 1}</span><span><b>${esc(c.n)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${st === "cours" || st === "maitrise" ? `<i class="vc-ok${st === "maitrise" ? " m" : ""}">${I.check}</i>` : ""}</button>`, "fiche", `${v.id}:${i}`); };
   view().innerHTML = `<button class="back cv-back" data-act="go" data-tab="ecole">${I.back}<span>Dojo</span></button><div class="cv-hero" aria-hidden="true">${cvImg(v, true)}</div>
     <header class="cv-t"><h1 style="${bigT(v.n, 42)}">${esc(v.n)}</h1><p class="cv-m">${vAuthor(v) ? esc(vAuthor(v)) + " · " : ""}${Math.round(v.dur / 60)} min · ${g.n} fiche${g.n > 1 ? "s" : ""}${v.disc ? " · " + esc(v.disc) : ""}</p></header>

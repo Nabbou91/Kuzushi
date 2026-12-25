@@ -154,18 +154,11 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const DOR = require('./fixtures/dorian-course.json');
   await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, DOR); await p.waitForTimeout(300);
   const DG = await p.evaluate(() => {
-    const v = vidOf('olivarez-outside'), g = crfGraph(v), names = crSitNames(v);
-    const sits = new Set(g.E.filter(e => e.sit).map(e => e.b));
-    const direct = g.E.filter(e => /^cf:\d+$/.test(e.a) && /^cf:\d+$/.test(e.b));
-    const allowed = new Set();
-    v.ch.forEach((c, i) => [...(c.next || []), ...(c.react || [])].forEach(tx => { const r = crRef(v, i, tx); if (r >= 0 && r !== i) allowed.add('cf:' + i + '>cf:' + r); }));
-    return {S:sits.size, first:names[0], same:names[0] === names[1], cross:names[13] === names[18], split:new Set([names[8], names[9], names[11]]).size,
-      chain:g.E.some(e => e.a === 'cf:0' && e.b === 'cf:1'), spine:g.E.some(e => e.sp), bad:direct.filter(e => !allowed.has(e.a + '>' + e.b)).map(e => e.a + '>' + e.b),
-      opts:v.ch.every((c, i) => g.E.some(e => e.a === e.b || (e.opt && e.b === 'cf:' + i && g.home['cf:' + i] === e)))};
+    const v = vidOf('olivarez-outside'), names = crSitMeta(v).labels;
+    return {S:new Set(names).size, first:names[0], same:names[0] === names[1], cross:names[13] === names[18], split:new Set([names[8], names[9], names[11]]).size, n:names.filter(Boolean).length === v.ch.length};
   });
-  if (DG.S <= 7 || DG.first !== 'Garde assise adverse' || !DG.same || !DG.cross || DG.split < 2 || DG.chain || DG.spine || DG.bad.length)
-    fail('ancien cours : situations par pos sans chaîne ' + JSON.stringify(DG));
-  if (!DG.opts) fail('ancien cours : chaque fiche doit être une option depuis sa situation');
+  if (DG.S <= 7 || DG.first !== 'Garde assise adverse' || !DG.same || !DG.cross || DG.split < 2 || !DG.n)
+    fail('ancien cours : situations par pos ' + JSON.stringify(DG));
   const FL = await p.evaluate(() => {
     const v = vidOf('olivarez-outside'), f = crfFlow(v);
     return {root:f.root, n:f.stages.length, kids:f.children, steps:crfFlowList(f).map(x => [x.g.base, x.parent]),
@@ -227,8 +220,6 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (!DP.som || !DP.liens || !DP.num || !DP.arrow || DP.badArrow) fail('PDF du cours de Dorian : sommaire, liste des liens et flèches lisibles ' + JSON.stringify(DP));
   if (DP.link < FL.n * 3 || DP.dest < DP.link || !DP.outl) fail('PDF : liens cliquables (boîtes, pointillés, sommaire, annexe) et signets ' + JSON.stringify(DP));
   if (DP.note) fail('PDF du cours de Dorian : la fiche « Pourquoi… » ne doit pas être une case ' + JSON.stringify(DP));
-  const NU = await p.evaluate(() => crfShareUrl(vidOf('olivarez-outside'), 4));
-  if (!/#plan=olivarez-outside:4$/.test(NU)) fail('partage d\'une étape : ' + NU);
   const NF = await p.evaluate(() => crfFlow({n:'Test note', ch:[{n:'Pourquoi ceci', pos:'Position note'}, {n:'Action A', pos:'Position action', next:[]}]}).stages.map(g => g.base));
   if (NF.includes('Position note')) fail('une note seule ne doit pas devenir une boîte : ' + JSON.stringify(NF));
   const MP = await p.evaluate(() => {

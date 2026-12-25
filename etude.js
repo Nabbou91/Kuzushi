@@ -48,8 +48,8 @@ function renderFiche(id, i){
   const v = vidOf(id); i = +i; if (!v || !v.ch[i]) { state.sub = null; return renderVideos(); }
   if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
   { const L = (P().vlast ||= {}); if (L[v.id] !== i) { L[v.id] = i; persist(); } }
-  const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id] || !!v.yt, T = VT(), isT = T && T.v === v.id && T.c === i;
-  const pr = vtStats(v.id, i), cap = vThumb(v);
+  const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id] || !!v.yt;
+  const cap = vThumb(v);
   const sec = (t, body, cls = "", id = "") => body ? `<section class="fs${cls}"${id ? ` id="${id}"` : ""}><h2>${t}</h2>${body}</section>` : "";
   /* 2.99 : chaque ligne porte sa rubrique et son rang (data-fx) : un appui long dessus la signale fausse */
   const li = (a, r) => a?.length ? `<ul class="fs-l">${a.map((z, n) => `<li${r ? ` data-fx="${r}:${n}"` : ""}>${esc(typeof crTx === "function" ? crTx(z) : z)}</li>`).join("")}</ul>` : "";
@@ -120,7 +120,7 @@ function renderFiche(id, i){
       <details class="fk-more"${state.fkMore ? " open" : ""}><summary>${lvl}</summary>
       <div class="fk-dim"><span><b>Connaissance</b><small>Tu sais l'expliquer${typeof qzLine === "function" ? esc(qzLine(k)) : ""}</small></span>${seg("fk-know", x.know || 0, KN, `data-k="${esc(k)}"`)}</div>
       <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${mt ? esc(mt) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
-      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring${pr.ok + pr.tr ? ` · réussi ${pr.ok} fois sur ${pr.ok + pr.tr}` : ""}</small></span>${seg("fk-prac", x.prac || 0, PR, `data-k="${esc(k)}"`)}</div></details>
+      <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring</small></span>${seg("fk-prac", x.prac || 0, PR, `data-k="${esc(k)}"`)}</div></details>
       ${fkHist(x)}
       ${c.retire?.length ? `<details class="fs fk-ret"><summary>Retiré par la vérification (${c.retire.length})</summary><ul class="fs-l">${c.retire.map(([tx, t, r]) => `<li><s>${esc(tx)}</s>${r ? ` <small>${esc(r)}</small>` : ""}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul></details>` : ""}
       <div class="fk-dim fk-szr"><span><b>Taille du texte</b></span>${seg("fk-sz", P().fkSz || 0, [[0, "Normale"], [1, "Grande"], [2, "Très grande"]])}</div>
@@ -225,11 +225,6 @@ function fkStepSync(t){
   let idx = -1; for (let i = 0; i < FK.steps.length; i++) if (FK.steps[i] <= t + .25 && (idx < 0 || FK.steps[i] >= FK.steps[idx])) idx = i;
   if (idx !== FK.step) { FK.step = idx; fkStepPaint(); }
 }
-function fkStep(d){
-  const bar = document.getElementById("fk-stepbar"); if (!bar || !FK.steps.length) return;
-  const cur = FK.step < 0 ? 0 : FK.step, n = clamp(cur + d, 0, FK.steps.length - 1);
-  fkStepPick(n); fkAt(bar.dataset.vid, FK.steps[n]);
-}
 /* ---------- 2.99 : « C'est faux » ----------
    Un appui long sur une ligne de fiche (ou un clic droit) propose de la retirer : elle part dans « Retiré » de la fiche
    (on la revoit, on annule), et dans le carnet d'erreurs (kuzushi.gemerr) envoyé avec la prochaine analyse, pour que
@@ -274,14 +269,6 @@ const drSteps = c => c ? (c.steps || c.det || []) : [];
 /* la fin d'une étape : le début de la première étape qui commence après elle dans la vidéo, sinon la fin de l'extrait */
 const stepEnd = (S, n, fe) => { const t = +S[n][1], A = S.map(z => +z[1]).filter(x => Number.isFinite(x) && x > t); return A.length ? Math.min(...A) : fe; };
 /* Aller à une partie de la fiche : la barre reste collée au-dessus de ce qu'on va lire */
-function fkGo(id){
-  const el = document.getElementById(id); if (!el) return;
-  if (el.tagName === "DETAILS" && !el.open) el.open = true;
-  const sc = document.getElementById("scroller"), nav = document.getElementById("fkenav"); if (!sc) return;
-  const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - fkStick() - 16; /* 2.123.1 : la bande ne colle plus, rien à retrancher pour elle */
-  sc.scrollTo({top:Math.max(0, y), behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
-  setTimeout(fkSpyNow, 340);
-}
 
 /* ---------- Lecteur de l'extrait ----------
    Posé hors de la page (qui est redessinée à chaque action) : la lecture ne s'interrompt pas quand on change un statut. */
@@ -648,7 +635,6 @@ function vsAct(a, v){
   else if (a === "vs-loop") { VS.loop = !VS.loop; vsNextHide(); }
   else if (a === "vs-full") { VS.full = !VS.full; setTimeout(vsTicks); if (!VS.full && (vd.currentTime < VS.s || vd.currentTime > VS.e)) vsSeek(VS.s, !vd.paused); }
   else if (a === "vs-rate") { const R = [1, .75, .5, 1.25, 1.5, 2], i = R.indexOf(vd.playbackRate); vd.playbackRate = R[(i + 1) % R.length]; try { localStorage.setItem("kuzushi.vsrate", String(vd.playbackRate)); } catch {} }
-  else if (a === "vs-cap") capTake();
   else if (a === "vs-mir") VS.mir = !VS.mir;
   else if (a === "vs-fr") { if (Date.now() - (VS.frEat || 0) < 400) return true; vsFrame(+v || 1); }
   else if (a === "vs-pip") { try { if (typeof vd.webkitSetPresentationMode === "function") vd.webkitSetPresentationMode(vd.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture"); else if (document.pictureInPictureElement) document.exitPictureInPicture(); else vd.requestPictureInPicture().catch(() => toast("La petite fenêtre n'est pas possible ici.")); } catch { toast("La petite fenêtre n'est pas possible ici."); } }
@@ -726,12 +712,6 @@ async function capAutoRun(v){
   vd.remove(); capBusy[v.id] = false;
   if (n && (state.sub || "").includes(v.id) && !document.getElementById("scrim")) render();
 }
-async function capTake(){
-  const vd = VS.vd, k = VS.key; if (!vd || !k || !vd.videoWidth) return toast("Lance l'extrait d'abord.");
-  try { const b = await capDraw(vd); if (!b) return toast("Image vide : laisse la vidéo avancer une seconde, puis réessaie.");
-    await VDB.put(k, b, "cap"); if (capUrl[k]) URL.revokeObjectURL(capUrl[k]); capUrl[k] = URL.createObjectURL(b); render(); toast("Image gardée : elle illustre la fiche dans la liste et en révision."); }
-  catch { toast("Impossible de prendre l'image ici."); }
-}
 
 /* ---------- Réglage de l'extrait ---------- */
 function segSheet(){
@@ -744,15 +724,6 @@ function segAdj(n, d){
   const r = vsRoute(); if (!r) return; const k = fkey(r.v, r.i), b = vsBounds(r.v, r.i);
   b[n] = clamp(b[n] + d, 0, r.v.dur); if (b[1] - b[0] < 2) return toast("L'extrait doit durer au moins 2 s.");
   (P().vseg ||= {})[k] = b; persist(); Object.assign(VS, {s:b[0], e:b[1]}); if (VS.vd && !VS.full) vsSeek(n ? Math.max(b[0], b[1] - 3) : b[0], true); segSheet(); vsUi();
-}
-
-/* Dans « Mes techniques » : les fiches des vidéos déjà travaillées, avec leur statut, à un tap de leur extrait. */
-function vkWorked(){
-  if (typeof vSync === "function") vSync();
-  const L = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)}))).filter(z => vkStatus(z.k) !== "apprendre" || vk(z.k).fav);
-  if (!L.length) return "";
-  return `<section class="sec"><h2>Fiches des vidéos</h2><div class="list">${L.map(({v, c, i, k}) => { const st = vkStatus(k);
-    return `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="ic" style="--k:${VST[st][1]}">${I.play}</span><span><b>${esc(c.n)}</b><span>${VST[st][0]} · ${esc(v.n)}</span></span><span class="chev">${I.chev}</span></button>`; }).join("")}</div></section>`;
 }
 
 /* Historique de la fiche : changements de statut et révisions, du plus récent au plus ancien */

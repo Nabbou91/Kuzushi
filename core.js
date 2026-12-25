@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.146.0";
+const VERSION = "2.147.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -82,16 +82,16 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ds = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const today = () => ds(new Date());
-const pd = s => { const [y,m,d] = String(s).split("-").map(Number); return new Date(y, m-1, d); };
+const pd = s => { const t = String(s); if (t.length === 10) return new Date(+t.slice(0, 4), t.slice(5, 7) - 1, +t.slice(8)); const [y,m,d] = t.split("-").map(Number); return new Date(y, m-1, d); };
 const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate()+n); return ds(d); };
 const dayDiff = (a, b) => Math.round((pd(a) - pd(b)) / 864e5);
 const mondayOf = s => { const d = pd(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ds(d); };
-const fmtDate = (s, o = {weekday:"short",day:"numeric",month:"short"}) => pd(s).toLocaleDateString("fr-FR", o).replace(/\./g, "");
+const fmtDate = (s, o = {weekday:"short",day:"numeric",month:"short"}) => pd(s).toLocaleDateString("fr-FR", o).replace(/\./g, "").replace(/(^|\s)1(?=\s[a-zéû])/, (m, a) => a + "1er");
 const fk = x => x == null || !isFinite(x) ? "–" : (Math.round(x*100)/100).toLocaleString("fr-FR", {maximumFractionDigits:2});
 const f1 = x => x == null || !isFinite(x) ? "–" : (Math.round(x*10)/10).toLocaleString("fr-FR", {minimumFractionDigits:1, maximumFractionDigits:1});
 const n0 = x => Math.round(x).toLocaleString("fr-FR");
 const rnd = (x, step) => Math.max(0, Math.round(x/step)*step);
-const num = v => { const x = parseFloat(String(v ?? "").replace(/[\s  ]/g, "").replace(",", ".")); return isFinite(x) ? x : null; };
+const num = v => { if (typeof v === "number") return isFinite(v) ? v : null; const x = parseFloat(String(v ?? "").replace(/[\s  ]/g, "").replace(",", ".")); return isFinite(x) ? x : null; };
 const fin = x => x == null || x === "" ? "" : String(x).replace(".", ",");
 const lenOf = v => Math.max(1, String(v ?? "").length);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -127,6 +127,7 @@ const emptyWeek = () => ({0:[],1:[],2:[],3:[],4:[],5:[],6:[]});
 function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), dec:{}, logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null}, meta:{created:today(), gen2612:true}}; }
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
+  if (Array.isArray(o.prof?.compHist)) o.prof.compHist = o.prof.compHist.filter(h => h && (h.res || h.won || h.lost || h.work || h.fights)); /* de la 2.107 à la 2.146, « Créer la séance » de tapis écrivait ici un bilan vide */
   if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, exNotes:o.exNotes && typeof o.exNotes === "object" && !Array.isArray(o.exNotes) ? o.exNotes : {}, dec:o.dec && typeof o.dec === "object" && !Array.isArray(o.dec) ? o.dec : {}, meta:o.meta || {}};
   if (o.logs && o.prof) return migrate1(o);
   return fresh();
@@ -208,6 +209,7 @@ const sortDay = (ids, sess = DB.sessions) => ids.map((id, i) => [id, i]).sort((a
 function dayInsert(arr, id){ const w = sessWhen(S(id)); let i = arr.findIndex(x => sessWhen(S(x)) > w); if (i < 0) i = arr.length; arr.splice(i, 0, id); return arr; }
 function load(){ let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {} return upgrade(normalize(o)); }
 let DB = load();
+const MAJ0 = DB.meta.maj || 0; /* l'heure du dernier enregistrement retrouvé au lancement (filet.js) */
 let saveT = null, saveFail = false;
 function persist(){ clearTimeout(saveT); saveT = setTimeout(flush, 200); }
 /* 2.64 : les cours (P().courses, 40 à 80 Ko chacun) ne tiennent pas longtemps dans localStorage (environ 5 Mo pour tout) :
@@ -221,6 +223,7 @@ const CDB = {
 const CS = {ready:false, saved:null, busy:false, off:false};
 function flush(){ clearTimeout(saveT);
   const c = DB.prof.courses, js = CS.ready && !CS.off && Array.isArray(c) ? JSON.stringify(c) : null, inIdb = js !== null && js === CS.saved;
+  DB.meta.maj = Date.now();
   try { localStorage.setItem(KEY, inIdb ? JSON.stringify({...DB, prof:{...DB.prof, courses:undefined}}) : JSON.stringify(DB)); saveFail = false; } catch { if (!saveFail) toast("Enregistrement impossible : le stockage du téléphone est plein."); saveFail = true; }
   if (js !== null && !inIdb && !CS.busy) { CS.busy = true; CDB.put(JSON.parse(js)).then(() => { CS.saved = js; CS.busy = false; flush(); }).catch(() => { CS.busy = false; CS.off = true; }); }
 }
@@ -278,7 +281,8 @@ const daySess = dow => dayIds(dow).map(S);
    DB.dec["AAAA-MM-JJ"] = {out:[séances parties ailleurs], in:[séances venues d'ailleurs], o:[l'ordre], au:{séance:jour d'où Tako l'a ramenée}}. */
 const dowOn = dow => addDays(mondayOf(today()), (dow + 6) % 7);
 function idsOn(d){
-  const L = dayIds(pd(d).getDay()), z = DB.dec?.[d]; if (!z) return L;
+  let L = dayIds(pd(d).getDay()); const z = DB.dec?.[d]; if (compOn(d)) L = L.filter(id => S(id).type === "mobilite"); /* un jour de compétition, le reste s'efface tout seul */
+  if (!z) return L;
   let R = L.filter(id => !z.out?.includes(id)); (z.in || []).forEach(id => { if (DB.sessions[id] && !R.includes(id)) dayInsert(R, id); });
   if (z.o) { const rest = R.filter(id => !z.o.includes(id)); R = z.o.filter(id => R.includes(id)); rest.forEach(id => dayInsert(R, id)); }
   return R;
@@ -333,23 +337,26 @@ const GOALS = {masse:"Prise de masse", seche:"Sèche", maintien:"Maintien", perf
 /* MET moyens sur toute la séance, pauses comprises (Compendium 2024 : musculation 3,5 à 6 ; un cours de tapis mêle échauffement, technique et rounds). */
 function sessMet(s){ if (s.type === "salle") return 4; if (s.type === "combat") return (CATALOG.MODES[s.mode] || CATALOG.MODES.normal).met; if (s.type === "cardio") return ({"4x4":8, z2:6, rounds:9, frac:9, libre:7})[s.proto] || 7; return 2.3; }
 const sessKcal = (s, kg) => Math.max(0, sessMet(s) - 1) * kg * (num(s.dur) || 60) / 60;
-function curW(){ const w = weights(); const a = avgWin(0, 6); return a ?? (w.length ? w[w.length-1][1] : null) ?? num(P().startW) ?? 75; }
-function bmr(){ const p = P(), w = curW(), h = num(p.height) || (p.sex === "f" ? 165 : 177), a = num(p.age) || 28; return 10*w + 6.25*h - 5*a + (p.sex === "f" ? -161 : 5); }
-const dayEx = dow => sessOn(dowOn(dow)).reduce((a, s) => a + sessKcal(s, curW()), 0);
-const weekAvgEx = () => ORDER.reduce((a, d) => a + dayEx(d), 0) / 7;
+/* 2.147 : le poids du moment se calcule une fois, puis se passe d'une fonction à l'autre (kg). Avant, chaque séance de la semaine
+   retriait toutes les pesées : avec trois ans d'historique, la page Forme mettait un tiers de seconde. */
+function curW(){ return avgWin(0, 6) ?? lastW() ?? num(P().startW) ?? 75; }
+function lastW(){ const W = P().weights || {}; let k = ""; for (const d in W) if (d > k && num(W[d])) k = d; return k ? num(W[k]) : null; }
+function bmr(w = curW()){ const p = P(), h = num(p.height) || (p.sex === "f" ? 165 : 177), a = num(p.age) || 28; return 10*w + 6.25*h - 5*a + (p.sex === "f" ? -161 : 5); }
+const dayEx = (dow, kg = curW()) => sessOn(dowOn(dow)).reduce((a, s) => a + sessKcal(s, kg), 0);
+const weekAvgEx = (kg = curW()) => ORDER.reduce((a, d) => a + dayEx(d, kg), 0) / 7;
 function goalDelta(){ const p = P(), r = num(p.rate) || .5; return p.goal === "masse" ? r * 1100 : p.goal === "seche" ? -r * 1100 : p.goal === "perf" ? 150 : 0; }
 /* Besoin du jour : métabolisme de base × activité quotidienne + séances (moitié du jour, moitié de la moyenne de la semaine, pour lisser) + objectif. */
-function kcalParts(dow){
-  const p = P(), base = bmr() * (PAL[p.activity] || 1.35), de = dayEx(dow), wa = weekAvgEx();
+function kcalParts(dow, kg = curW()){
+  const p = P(), base = bmr(kg) * (PAL[p.activity] || 1.35), de = dayEx(dow, kg), wa = weekAvgEx(kg);
   return {base, sport:.5 * de + .5 * wa, day:de, goal:goalDelta(), adj:num(p.kcalAdj) || 0};
 }
-function kcalFor(dow){
-  const p = P(), k = kcalParts(dow);
-  if (num(p.kcalManual)) return Math.round((num(p.kcalManual) + .5 * (k.day - weekAvgEx())) / 50) * 50;
+function kcalFor(dow, kg = curW()){
+  const p = P(), k = kcalParts(dow, kg);
+  if (num(p.kcalManual)) return Math.round((num(p.kcalManual) + .5 * (k.day - weekAvgEx(kg))) / 50) * 50;
   /* plancher de sécurité : jamais sous le métabolisme de base + 10 % */
-  return Math.round(Math.max(bmr() * 1.1, k.base + k.sport + k.goal + k.adj) / 50) * 50;
+  return Math.round(Math.max(bmr(kg) * 1.1, k.base + k.sport + k.goal + k.adj) / 50) * 50;
 }
-function protFor(){ const p = P(); if (num(p.protManual)) return num(p.protManual); return Math.round(curW() * ({masse:2, seche:2.2, maintien:1.8, perf:1.8}[p.goal] || 2) / 5) * 5; }
+function protFor(kg = curW()){ const p = P(); if (num(p.protManual)) return num(p.protManual); return Math.round(kg * ({masse:2, seche:2.2, maintien:1.8, perf:1.8}[p.goal] || 2) / 5) * 5; }
 /* Lipides à 35 % (27 % avant la 2.22) : à calories égales, beaucoup moins de volume dans l'assiette.
    Les glucides restent largement au-dessus de 5 g par kg, ce qu'il faut pour le tapis. */
 /* Horaires des cours (réglés à la configuration, modifiables dans le profil). La collation tombe 2 h avant. */
@@ -359,11 +366,12 @@ const clsStart = () => P().classStart || "19:00", clsEnd = () => P().nClassEnd |
 const hmShift = (hm, min) => { const [h, m] = hm.split(":").map(Number), t = ((h * 60 + m + min) % 1440 + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
 const hmTxt = hm => { const [h, m] = hm.split(":").map(Number); return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`; };
 const colAt = () => hmShift(clsStart(), -120);
-function macros(dow){ const k = kcalFor(dow), pr = protFor(), fat = Math.round(Math.max(curW() * .8, k * .35 / 9) / 5) * 5; return {k, pr, fat, carb:Math.max(0, Math.round((k - pr*4 - fat*9) / 4 / 5) * 5)}; }
+function macros(dow){ const kg = curW(), k = kcalFor(dow, kg), pr = protFor(kg), fat = Math.round(Math.max(kg * .8, k * .35 / 9) / 5) * 5; return {k, pr, fat, carb:Math.max(0, Math.round((k - pr*4 - fat*9) / 4 / 5) * 5)}; }
 
 /* ============================== POIDS ============================== */
 function weights(){ return Object.entries(P().weights || {}).map(([d, v]) => [d, num(v)]).filter(x => x[1]).sort((a, b) => a[0] < b[0] ? -1 : 1); }
-function avgWin(from, to){ const v = weights().filter(([d]) => { const x = dayDiff(today(), d); return x >= from && x <= to; }).map(x => x[1]); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+/* Moyenne des pesées faites il y a « from » à « to » jours (trois au moins) */
+function avgWin(from, to){ const W = P().weights || {}, a = addDays(today(), -to), b = addDays(today(), -from); let n = 0, t = 0; for (const d in W) if (d >= a && d <= b) { const v = num(W[d]); if (v) { t += v; n++; } } return n >= 3 ? t / n : null; }
 function weightStats(){
   const p = P(), a1 = avgWin(0, 6), a0 = avgWin(7, 13), w = weights(), last = w.length ? w[w.length-1][1] : null;
   const r = num(p.rate) || .5, t = p.goal === "masse" ? r : p.goal === "seche" ? -r : 0, tol = p.goal === "masse" || p.goal === "seche" ? Math.max(.15, r * .5) : .3;
@@ -518,16 +526,6 @@ function promptProgram(n){
   const own = sessions("salle").flatMap(s => s.ex.map(e => e.n));
   return `${profileText()}\n\nConstruis-moi ${n} séance${n > 1 ? "s" : ""} de salle par semaine, pensée${n > 1 ? "s" : ""} pour un pratiquant de JJB et de grappling : explosivité, force, chaîne postérieure, tirage, cou et grip, sans me fatiguer pour le tapis. ${own.length ? "Mes exercices actuels : " + own.join(", ") + ". Garde ceux qui sont pertinents." : ""}\nExplique en quelques lignes la logique du programme et comment placer les séances par rapport au combat.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Tako :\n\`\`\`json\n{"kuzushi":"programme","seances":[{"name":"Nom de la séance","ex":[${EX_JSON}]}]}\n\`\`\`\n${EX_RULES} 4 à 7 exercices par séance, l'exercice explosif en premier.`;
 }
-function promptSession(s){
-  return `${profileText()}\n\nVoici ma séance de salle « ${s.name} » :\n${s.ex.map(e => `- ${e.n} : ${e.s} × ${rangeTxt(e)} ${repsLabel(e)}, réserve ${rirTxt(e)}, repos ${e.rest} s`).join("\n")}\n\nAnalyse-la pour le JJB, le grappling et mon objectif. Corrige ce qui ne va pas (ordre, volume, exercices manquants ou inutiles), en gardant au maximum mes choix. Explique tes changements.\n\nTermine ta réponse par la séance corrigée dans ce bloc JSON, entre trois accents graves, pour que je le colle dans mon app Tako :\n\`\`\`json\n{"kuzushi":"seance","name":"${s.name.replace(/"/g, "")}","ex":[${EX_JSON}]}\n\`\`\`\n${EX_RULES}`;
-}
-function promptCoach(q, extra = ""){
-  const recent = allLogs().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 12).map(d => { const s = S(d.kind); if (!s) return "";
-    if (s.type === "salle") return `${d.date} salle ${s.name} (forme ${d.forme || "normal"}) : ` + exsToday(s, d).map(ex => { const a = doneSets(d, ex); return a.length ? ex.n + " " + a.map(x => (noLoad(ex) ? "" : x.kg + "×") + x.r + (x.rir != null ? " R" + x.rir : "")).join(", ") : ""; }).filter(Boolean).join(" ; ");
-    return `${d.date} ${s.name}${d.minutes ? " " + d.minutes + " min" : ""}${d.rpe ? ", RPE " + d.rpe : ""}${d.tags?.length ? ", thèmes " + d.tags.join("/") : ""}${d.notes ? ", notes : " + String(d.notes).slice(0, 240) : ""}${d.watch?.avg ? `, FC moy. ${d.watch.avg} max ${d.watch.max}` : ""}`; }).filter(Boolean).join("\n");
-  const ls = loadStats(), rd = readiness(checkin());
-  return `${profileText()}\n${rd != null ? `Forme ce matin : ${f1(rd)}/5 (sommeil ${sleepOf(checkin()) != null ? hh(sleepOf(checkin())) : "?"}, ${ckText(checkin())}).\n` : ""}${ygText()}Charge d'entraînement (sRPE) : ${n0(ls.acute)} UA sur 7 jours, moyenne ${n0(ls.chronic)} UA par semaine sur 4 semaines${ls.ratio != null ? `, ratio ${f1(ls.ratio)}` : ""}.\nNutrition : environ ${n0(kcalFor(new Date().getDay()))} kcal et ${protFor()} g de protéines par jour. Semaine ${blockWeek()} de mon bloc de 12 semaines (décharge en semaine 7). Ma salle suit une double progression avec reps en réserve.\n${extra}\nDernières séances :\n${recent || "aucune notée"}\n\nMa question : ${q}\n\nRéponds en français, court et concret.`;
-}
 /* Réponse collée : on prend le premier bloc JSON qui contient "kuzushi". */
 function parseAI(txt){
   const s = String(txt || ""), c = []; let m; const re = /```(?:json)?\s*([\s\S]*?)```/g;
@@ -597,7 +595,6 @@ const ckDone = c => !!c && sleepScore(c) != null && (!!c.forme || (!!c.fresh && 
 const readiness = c => { if (!ckDone(c)) return null; if (c.forme) return (sleepScore(c) + 2 * c.forme) / 3; const v = [sleepScore(c), c.fresh, c.energy, c.stress].filter(Boolean); return v.reduce((a, b) => a + b, 0) / v.length; };
 const ckText = c => c.forme ? `forme ${c.forme} sur 5 (${FORME[c.forme - 1].toLowerCase()})` : `fraîcheur ${c.fresh}, énergie ${c.energy}${c.stress ? `, stress ${c.stress} sur 5 où 5 = aucun` : ""}`;
 const lowReady = () => { const r = readiness(checkin()); return r != null && r <= 2.34; };
-function readyAvg(days = 7){ const v = []; for (let i = 0; i < days; i++) { const r = readiness(checkin(addDays(today(), -i))); if (r != null) v.push(r); } return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 
 /* ============================== DOULEURS ============================== */
 const ZONES = {
@@ -611,7 +608,6 @@ const ZONES = {
   genou:{n:"Genou", x:84, y:224, p:["squat","fente","presse","leg-extension","box-jump","jump","step-up","nordic","leg-curl"]},
   cheville:{n:"Cheville", x:84, y:280, p:["box-jump","jump","fentes-marchees","mollets","farmer"]}
 };
-const SIDES = {gauche:"gauche", droite:"droite", deux:"des deux côtés"};
 /* « Genou droit », « Épaule gauche », « Côtes, à droite » */
 const painN = x => { const n = ZONES[x.zone]?.n || "", s = x.side; return !s || s === "deux" ? n : /^(epaule|coude|genou|cheville)$/.test(x.zone) ? `${n} ${s === "droite" && /^(coude|genou)$/.test(x.zone) ? "droit" : s}` : `${n}, à ${s}`; };
 const activePains = () => (DB.pains || []).filter(x => !x.end);
@@ -628,17 +624,10 @@ function painAdjust(ex, out){
   return {...out, kg, why:out.why + why + (hard ? `charge −20 % (${fk(kg)} kg). Mieux : remplace l'exercice.` : `charge −10 % (${fk(kg)} kg), une rep de plus en réserve. Arrête si la douleur monte.`)};
 }
 
-/* ============================== TECHNIQUES ET OBJECTIF DU MOIS ============================== */
-const monthOf = (d = today()) => d.slice(0, 7);
-const goalNow = () => (DB.goals || []).find(g => g.month === monthOf()) || null;
-const goalHits = g => Object.values(g?.hits || {}).reduce((a, b) => a + b, 0);
-const toReview = () => (DB.techs || []).filter(t => t.review || t.status === "drill" || (typeof pgRusty === "function" && t.status === "sparring" && pgRusty(t))).sort((a, b) => (b.review ? 1 : 0) - (a.review ? 1 : 0) || (a.updated < b.updated ? 1 : -1));
+/* ============================== TECHNIQUES ============================== */
 function lastNotes(x, n = 3){ return allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && (s.id === x.id || s.disc === x.disc) && l.date < wday() && (l.notes || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, n); }
 const techOf = id => (DB.techs || []).find(t => t.id === id);
 const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || "").trim()) ? String(u).trim() : "";
-function promptTech(t){
-  return `${profileText()}\n\nJe travaille la technique « ${t.n} » (${t.pos.toLowerCase()}, ${t.disc === "nogi" ? "no-gi" : t.disc === "jjb" ? "JJB en kimono" : "kimono et no-gi"}). Où j'en suis : ${CATALOG.STAT[t.status].toLowerCase()}.${t.note ? " Mes notes : " + t.note : ""}\nExplique-moi :\n1. Les détails clés de l'exécution, étape par étape.\n2. Les 3 erreurs les plus fréquentes et comment les corriger.\n3. Les réactions de l'adversaire et les enchaînements qui en découlent.\n4. Un drill progressif pour la passer en sparring, sur 2 à 3 semaines.\nRéponds en français, concret, comme un coach au bord du tapis.`;
-}
 
 /* ============================== TAPIS : CEINTURE ET HEURES ============================== */
 const BELTS = {blanche:["Blanche","#f4f4f4"], bleue:["Bleue","#2f6fd1"], violette:["Violette","#7b44b8"], marron:["Marron","#7a4a2a"], noire:["Noire","#161616"]};
@@ -653,11 +642,13 @@ function compPlan(){
   const phase = days <= 7 ? "semaine" : days <= 21 ? "affutage" : days <= 56 ? "prepa" : "loin";
   return {days, weeks, w, lim, gi, target, need, rate, pct, phase};
 }
+const compOn = d => !!d && P().comp === d; /* ce jour-là, il y a compétition */
+/* Les quatre étapes d'une préparation : leur nom, et ce qu'on fait */
 const PHASES = {
-  loin:["Construction", "Programme normal : force, cardio, technique. Fais un essai de pesée en kimono un matin pour savoir où tu en es."],
-  prepa:["Préparation", "Cardio : rounds de grappling à la durée de tes combats à la place du 4×4. Tapis : rounds durs et situations de compét (départ debout, mené au score). Salle : on garde la force, pas de nouvel exercice."],
-  affutage:["Affûtage", "Volume −30 à −40 %, intensité gardée. Salle : 2 séances au plus, une série de moins par exercice, dernière séance lourde 5 jours avant. Tapis : rounds courts et intenses."],
-  semaine:["Semaine de la compét", "Technique, drills et quelques rounds courts. Une seule séance de salle légère, au moins 3 jours avant. Sommeil en priorité, pas de nouvel aliment, pas de régime de dernière minute."]
+  loin:["Construction", [["Séances", "Ton programme normal : force, cardio, technique."], ["À essayer", "Une pesée en kimono, un matin, pour savoir où tu en es."]]],
+  prepa:["Préparation", [["Cardio", "Des rounds à la durée de tes combats, à la place du 4×4."], ["Tapis", "Rounds durs, départ debout, mené au score."], ["Salle", "On garde la force, pas de nouvel exercice."]]],
+  affutage:["Affûtage", [["Salle", "Deux séances au plus, une série de moins par exercice. La dernière lourde, 5 jours avant."], ["Tapis", "Des rounds courts et intenses."], ["En tout", "30 à 40 % de travail en moins, même intensité."]]],
+  semaine:["Dernière semaine", [["Tapis", "Technique, drills, quelques rounds courts."], ["Salle", "Une seule séance légère, au moins 3 jours avant."], ["Repos", "Le sommeil d'abord. Pas de nouvel aliment, pas de régime de dernière minute."]]]
 };
 const COMP_LIST = ["Inscription validée et horaire de ta catégorie","Pièce d'identité et licence","Kimono propre et réglementaire, ceinture","Rashguard et short (no-gi)","Ongles des mains et des pieds coupés","Protège-dents","Gourde, banane, riz ou pain pour la journée","Élastique pour les cheveux, strap","Une tenue chaude entre les combats","Échauffement prêt : 15 min avant le premier combat"];
 

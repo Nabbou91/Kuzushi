@@ -102,13 +102,6 @@ function renderRevision(){
   }
   qzStepView(Z, B, Z.scope === "cours" ? "Révision du cours · " : "Révision · ");
 }
-/* « dans 4 j » : ce que donnera la note, pour que le choix soit concret */
-function revAct(a, v){
-  const R = state.rev; if (!R) return;
-  if (a === "rv-show") R.show = true;
-  else if (a === "rv-grade") { const g = +v; revGrade(R.keys[R.i], g); R.res[R.i] = g; R.i++; R.show = false; }
-  render(); toTop();
-}
 
 /* ---------- Réviser en cartes (2.121) ----------
    Pour une longue séance : toutes les fiches d'un cours ou de tous tes cours, même pas encore travaillées, en cartes :
