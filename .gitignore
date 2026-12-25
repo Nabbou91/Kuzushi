@@ -1,3 +1,6 @@
 node_modules/
 tests/shots/
 __pycache__/
+# Images de fond candidates : licence inconnue, gardées hors du dépôt public (voir outils/fonds/LISEZMOI.md)
+outils/fonds/candidats/*
+!outils/fonds/candidats/LISEZMOI.md
