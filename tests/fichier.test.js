@@ -16,7 +16,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   await open();
   let m = await p.evaluate(() => ({t:document.querySelector('.sheet')?.innerText || '', inp:!!document.querySelector('input[data-gfile]')}));
   // 2.100 : sans GitHub, le lien YouTube (Gemini) est proposé en premier ; la vidéo en fichier (Whisper) attend toujours Claude
-  if (m.inp || !/Claude n'est pas branché/.test(m.t) || !/^Ajouter un cours\s*Un lien YouTube/.test(m.t) || !m.t.includes('Faire les fiches d\'un lien YouTube')) fail('sans Claude : ' + JSON.stringify(m).slice(0, 300));
+  if (m.inp || !/Il faut brancher Claude/.test(m.t) || !/^Ajouter un cours\s*Un lien YouTube\s*Gemini regarde la vidéo/.test(m.t)) fail('sans Claude : ' + JSON.stringify(m).slice(0, 300));
   await p.evaluate(() => clSet({repo:'moi/kuzushi-fiches', token:'github_pat_' + 'x'.repeat(30)})); await open();
   const acc = await p.getAttribute('input[data-gfile]', 'accept'); if (!/\.flv/.test(acc) || /\.mkv/.test(acc)) fail('accept ' + acc);
   // fichier vide

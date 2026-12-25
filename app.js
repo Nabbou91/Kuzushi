@@ -68,39 +68,19 @@ function toast(msg, action, fn, ms){
   if (action) t.querySelector("button").onclick = () => { fn(); t.remove(); };
   document.body.appendChild(t); toastT = setTimeout(() => mvToastOut(t), ms || (action ? 5000 : 2600));
 }
-function openPaste(kind){
-  const label = {exercice:"l'exercice", seance:"la séance", programme:"le programme"}[kind] || "la réponse";
-  openSheet(`<h2>Coller la réponse</h2><p class="small">Dans ${aiName()}, copie toute la réponse (ou juste le bloc de code à la fin), puis colle-la ici. Tako ajoute ${label} tout seul.</p>
-    ${kind === "programme" ? `<div class="field" style="margin-top:10px"><label>Tes séances de salle actuelles</label>${seg("ai-replace", sheetState.ai?.replace ? 1 : 0, [[1,"Les remplacer"],[0,"Garder et ajouter"]])}</div>` : ""}
+/* L'assistant de son choix explique un exercice écrit à la main ; sa réponse se colle ici */
+function openPaste(){
+  openSheet(`<h2>Coller la réponse</h2><p class="small">Dans ${aiName()}, copie toute la réponse, puis colle-la ici : les consignes et les séries se mettent sur l'exercice.</p>
     <textarea id="aipaste" placeholder="Appuie ici, puis Coller" style="margin-top:10px"></textarea>
-    <button class="btn block" style="margin-top:12px" data-act="ai-import" data-v="${kind}">Importer</button><p class="small" id="aimsg"></p>`);
+    <button class="btn block" style="margin-top:12px" data-act="ai-import">Importer</button><p class="small" id="aimsg"></p>`);
 }
-function aiImport(kind){
-  const o = parseAI($("#aipaste")?.value), msg = t => { const el = $("#aimsg"); if (el) el.textContent = t; };
+function aiImport(){
+  const msg = t => { const el = $("#aimsg"); if (el) el.textContent = t; }, o = parseAI($("#aipaste")?.value);
   if (!o) return msg("Je ne trouve pas le bloc de code dans ce texte. Copie toute la réponse, jusqu'au bloc qui commence par { et finit par }.");
-  const ctx = sheetState.ai || {}, x = S(ctx.sid);
-  const k = o.kuzushi || (o.seances ? "programme" : o.ex ? "seance" : "exercice");
-  if (k === "exercice") {
-    const e = cleanEx(o); if (!e) return msg("L'exercice n'a pas de nom : vérifie la réponse.");
-    if (!x || x.type !== "salle") return msg("Ouvre d'abord une séance de salle.");
-    if (ctx.i != null && x.ex[ctx.i]) { const old = x.ex[ctx.i]; x.ex[ctx.i] = {...e, k:old.k, n:old.n, start:old.start}; toast(`« ${old.n} » mis à jour.`); }
-    else { if (x.ex.some(z => z.k === e.k)) e.k = e.k + "-" + x.ex.length; x.ex.push(e); toast(`« ${e.n} » ajouté.`); }
-  } else if (k === "seance") {
-    const ex = (o.ex || []).map(cleanEx).filter(Boolean); if (!ex.length) return msg("La séance ne contient aucun exercice lisible.");
-    dedupe(ex);
-    if (x && x.type === "salle") { x.ex = ex.map(e => { const old = x.ex.find(z => z.k === e.k); return old ? {...e, start:old.start} : e; }); if (o.name) x.name = String(o.name).slice(0, 40); toast("Séance mise à jour."); }
-    else { const s = addSession({id:uid("salle"), type:"salle", name:String(o.name || "Séance").slice(0, 40), dur:60, ex}); state.sub = s.id; toast("Séance ajoutée."); }
-  } else if (k === "programme") {
-    const L = (o.seances || []).map(s => ({name:String(s.name || "Séance").slice(0, 40), ex:dedupe((s.ex || []).map(cleanEx).filter(Boolean))})).filter(s => s.ex.length);
-    if (!L.length) return msg("Le programme ne contient aucune séance lisible.");
-    const replace = !!sheetState.ai?.replace, slots = [];
-    if (replace) { ORDER.forEach(d => dayIds(d).forEach((id, j) => { if (S(id).type === "salle") slots.push([d, j]); })); sessions("salle").forEach(s => removeSession(s.id)); }
-    const made = L.map(s => addSession({id:uid("salle"), type:"salle", name:s.name, dur:60, ex:s.ex}));
-    slots.forEach(([d, j], n) => { const id = made[n % made.length].id; const arr = DB.week[d]; arr.splice(Math.min(j, arr.length), 0, id); });
-    toast(`${made.length} séance${made.length > 1 ? "s" : ""} ajoutée${made.length > 1 ? "s" : ""}.` + (slots.length ? "" : " Choisis leurs jours dans ta semaine type."));
-    state.tab = "seances"; state.sub = slots.length ? null : "semaine";
-  }
-  persist(); closeSheet(); state.draft = {}; render();
+  const {sid, i} = sheetState.ai || {}, x = S(sid), old = x?.ex?.[i], e = cleanEx(o);
+  if (!e) return msg("L'exercice n'a pas de nom : vérifie la réponse.");
+  if (!old) return msg("Cet exercice n'est plus dans ta séance.");
+  x.ex[i] = {...e, k:old.k, n:old.n, start:old.start}; persist(); closeSheet(); state.draft = {}; render(); toast(`« ${old.n} » mis à jour.`);
 }
 function dedupe(ex){ const seen = new Set(); ex.forEach((e, i) => { while (seen.has(e.k)) e.k += "-" + i; seen.add(e.k); }); return ex; }
 
@@ -492,44 +472,6 @@ document.addEventListener("drop", ev => { document.body.classList.remove("droppi
   if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm|mkv|flv|avi|3gp|mpg)$/i.test(f.name)) { toast("Ce fichier n'est pas une vidéo."); return; }
   vSave(m[1], f); });
 
-/* ============================== CONFIGURATION INITIALE ============================== */
-function startOnb(){
-  const p = P(), w = weightStats();
-  state.onb = {step:0, d:{classStart:p.classStart || "19:00", nClassEnd:p.nClassEnd || "21:00", name:p.name || "", sex:p.sex || "h", age:p.age ?? "", height:p.height ?? "", w:w.last ?? p.startW ?? "", activity:p.activity || "assis", goal:p.goal || "masse", rate:num(p.rate) || .5, goalW:p.goalW ?? "",
-    disc:[], week:emptyWeek(), level:p.level || "inter", equip:p.equip || "complete", likes:p.likes || "", dislikes:p.dislikes || "", ai:p.ai || "claude"}};
-  render(); toTop();
-}
-function finishOnb(withAI, quick){
-  if (DB.meta.onboarded) flGarde("avant:" + Date.now()); /* refaire la configuration remplace les séances : l'état d'avant reste dans le filet */
-  const d = state.onb.d, p = P(), nSalle = Object.values(d.week).flat().filter(x => x === "salle").length;
-  Object.assign(p, {name:String(d.name || "").trim(), sex:d.sex, age:num(d.age), height:num(d.height), goal:d.goal, rate:num(d.rate) || .5, goalW:num(d.goalW), activity:d.activity, level:d.level, equip:d.equip, likes:d.likes, dislikes:d.dislikes, ai:d.ai, blockStart:mondayOf(today()), reprise:false, kcalAdj:0});
-  if (d.disc.length) { p.classStart = d.classStart || "19:00"; p.nClassEnd = d.nClassEnd || "21:00"; }
-  const w = num(d.w); if (w) { if (!p.startW || DB.meta.onboarded) { p.startW = w; p.startD = today(); } p.weights = {...(p.weights || {}), [today()]: w}; }
-  DB.sessions = {}; DB.order = []; DB.week = emptyWeek();
-  const avoid = tokens(d.dislikes), salle = genSalle(Math.max(1, nSalle), d.equip, d.level, avoid);
-  tokens(d.likes).forEach(t => { const c = CATALOG.EX.find(e => e.id.includes(t) && !avoid.some(a => e.id.includes(a))); if (!c || salle.some(s => s.ex.some(e => e.k === c.id))) return; const tgt = salle.slice().sort((a, b) => a.ex.length - b.ex.length)[0]; if (tgt) { const at = tgt.ex.findIndex(e => e.k === "cou-a-l-elastique"); tgt.ex.splice(at < 0 ? tgt.ex.length : at, 0, exFromCat(c.id)); } });
-  if (nSalle) salle.forEach(addSession);
-  const disc = {}; d.disc.forEach(id => { disc[id] = addSession({id:uid("combat"), type:"combat", name:CATALOG.DISC.find(x => x.id === id).n.replace(/ \(.*\)/, ""), disc:id, mode:"normal", dur:90}).id; });
-  const hasCardio = Object.values(d.week).flat().includes("cardio");
-  const car = hasCardio ? addSession({id:uid("cardio"), type:"cardio", name:d.goal === "seche" ? "Endurance" : "4×4 norvégien", proto:d.goal === "seche" ? "z2" : "4x4", machine:"Vélo", dur:d.goal === "seche" ? 45 : 38}).id : null;
-  const soup = addSession({id:uid("mob"), type:"mobilite", name:"Souplesse du soir", items:[...CATALOG.ROUTINES.fin.items], dur:12}).id;
-  addSession({id:uid("mob"), type:"mobilite", name:"Échauffement mobilité", items:[...CATALOG.ROUTINES.debut.items], dur:5});
-  if (d.disc.length) addSession({id:"avant-tapis", type:"mobilite", name:"Avant le tapis", items:[...CATALOG.ROUTINES.tapis.items], dur:7});
-  DB.meta.tapisWarm = true;
-  let si = 0;
-  ORDER.forEach(dw => { const day = d.week[dw] || [], ids = [];
-    if (day.includes("salle") && salle.length) ids.push(salle[si++ % salle.length].id);
-    d.disc.forEach(id => { if (day.includes(id)) ids.push(disc[id]); });
-    if (day.includes("cardio") && car) ids.push(car);
-    if (ids.length) ids.push(soup);
-    DB.week[dw] = ids; });
-  DB.meta.onboarded = true; DB.meta.created = DB.meta.created || today();
-  state.onb = null; state.tab = "jour"; state.sub = null; persist();
-  if (withAI && nSalle) { state.tab = "seances"; sheetState.ai = {replace:true}; aiSend(promptProgram(nSalle)); render(); openPaste("programme"); }
-  else { render(); toast(quick ? "C'est prêt. Tu peux tout régler plus tard dans Profil." : "Ton programme est prêt."); if (incoming) importShareSheet(incoming); }
-  toTop();
-}
-
 /* ============================== SUPPRESSIONS (sans confirmation, avec Annuler) ============================== */
 function delItem(type, id){
   closeSheet(); sheetState.cb = sheetState.mob = null;
@@ -567,7 +509,7 @@ function shEnd(){ const sh = SHD.el; SHD.el = null; if (!sh || !SHD.on) return; 
   sh.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
   if (SHD.dy > 110 || (v > .5 && SHD.dy > 30)) { sh.style.transform = "translateY(110%)"; closeSheet("drag"); } else sh.style.transform = ""; }
 const EDG = {b:null, x:0, y:0, dx:0, on:false};
-function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || run || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast,.crv-g")) return;
+function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || run || state.onb || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast,.crv-g")) return;
   if (document.body.classList.contains("studying") && innerWidth > innerHeight) return;
   const b = view()?.querySelector(".back"); if (!b) return; Object.assign(EDG, {b, x:t.clientX, y:t.clientY, dx:0, on:false, t:Date.now()}); }
 function edgeMove(e){ if (!EDG.b) return; const t = e.touches[0], dx = t.clientX - EDG.x, dy = t.clientY - EDG.y;
@@ -623,7 +565,8 @@ function onClick(e){
   if (a === "bg-veil") { bgSave({...bgPrefs(), veil:v}); setPressed(b); applyTone(); return; }
   if (a === "bg-vit") { bgSave({...bgPrefs(), vit:v}); setPressed(b); applyTone(); return; }
   if (a === "peek") { peek(true); return; }
-  if (a === "ai-replace") { sheetState.ai = {...(sheetState.ai || {}), replace:v === "1"}; setPressed(b); return; }
+  if (a === "app-share") return appShare();
+  if (/^(onb|ob)-/.test(a)) return obClick(b); /* la première ouverture (debut.js) */
   /* 2.115 : séances sur mesure, catalogue perso, duplication, création guidée (perso.js) */
   if (typeof persoClick === "function" && persoClick(a, b, v, k)) return;
   /* 2.123 : drills du club (drill.js) */
@@ -778,8 +721,8 @@ function onClick(e){
     case "pick": pickSheet(v, b.dataset.i != null ? +b.dataset.i : null); if (PC()) setTimeout(() => $("#pick-q")?.focus(), 50); break;
     case "pick-g": state.pick.g = v; setPressed(b); drawPick(); $("#scrim .sheet")?.scrollTo?.({top:0}); break;
     case "pick-ex": pickEx(k); break;
-    case "ai-ex": { const s = cs(), i = +b.dataset.i; sheetState.ai = {sid:s.id, i}; aiSend(promptExercise(s.ex[i].n, s.name)); openPaste("exercice"); break; }
-    case "ai-import": aiImport(v); break;
+    case "ai-ex": { const s = cs(), i = +b.dataset.i; sheetState.ai = {sid:s.id, i}; aiSend(promptExercise(s.ex[i].n, s.name)); openPaste(); break; }
+    case "ai-import": aiImport(); break;
     case "del": delItem(v, k); break;
     /* combat */
     case "combat-edit": combatSheet(x); break;
@@ -899,21 +842,6 @@ function onClick(e){
       if (z.link && S(z.link)) { const d = getLog(wday(), z.link) || {kind:z.link, date:wday()}; d.techs = [...new Set([...(d.techs || []), t.id])]; putLog(d); }
       if ($("#tq-video")?.value.trim() && !fields.video) toast("Lien ignoré : il doit commencer par https://"); else toast(z.id ? "Technique enregistrée." : "Technique ajoutée.");
       persist(); closeSheet(); render(); break; }
-    /* configuration initiale */
-    case "onb-restart": openSheet(`<h2>Refaire la configuration ?</h2><p class="small">Tes séances et ta semaine seront remplacées par un nouveau programme. Ton historique, tes charges et tes pesées sont gardés.</p><button class="btn block" style="margin-top:12px" data-act="onb-go">Recommencer</button>`); break;
-    case "onb-go": closeSheet(); startOnb(); break;
-    case "onb-prev": state.onb.step = Math.max(0, state.onb.step - 1); render(); toTop(); break;
-    case "onb-next": { const o = state.onb, d = o.d;
-      if (o.step === 1 && (!num(d.age) || !num(d.height) || !num(d.w))) { toast("Âge, taille et poids : il faut les trois pour tes calories."); break; }
-      if (o.step === 3 && !Object.values(d.week).some(z => z.length)) { toast("Place au moins une séance dans ta semaine."); break; }
-      o.step++; render(); toTop(); break; }
-    case "ob-set": { const f = b.dataset.f; state.onb.d[f] = f === "rate" ? +v : v; render(); break; }
-    case "ob-disc": { const d = state.onb.d, i = d.disc.indexOf(v); if (i >= 0) { d.disc.splice(i, 1); Object.values(d.week).forEach(arr => { const j = arr.indexOf(v); if (j >= 0) arr.splice(j, 1); }); } else d.disc.push(v); render(); break; }
-    case "ob-day": { const arr = state.onb.d.week[b.dataset.d], i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); render(); break; }
-    case "onb-finish": finishOnb(v === "ai"); break;
-    case "onb-skip": { const d = state.onb.d;
-      if (!num(d.age)) d.age = 25; if (!num(d.height)) d.height = 175; if (!num(d.w)) d.w = 70;
-      finishOnb(false, true); break; }
   }
 }
 function onInput(e){
@@ -936,6 +864,7 @@ function onChange(e){
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (/^xe-/.test(t.id)) { xeField(t); return; }
+  if (state.onb && /likes$/.test(t.dataset.ob || "")) { state.onb.plus = 1; renderSoon(); return; }
   if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }
   if (t.dataset.glang) { try { localStorage.setItem(GLANG, t.value); } catch {} return; }
   if (t.dataset.gfile) { const f = t.files?.[0]; t.value = ""; if (f) gNewFile(f); return; }
@@ -1048,6 +977,7 @@ else {
   const direct = typeof diBoot === "function" && !incoming && diBoot();
   matTick();
   if (next && !direct) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
+  else if (P().launch === "ecole" && !direct) state.tab = "ecole"; /* 2.148 : ceux qui viennent pour les cours */
   /* 2.123.2 : rechargé par une mise à jour en changeant d'écran : on arrive sur l'écran demandé */
   { const af = updAfter(); if (af?.tab) { state.tab = af.tab; state.sub = af.sub || null; } }
   /* 2.87 : un lien partagé « #plan=cours:étape » ouvre le plan sur cette étape. */

@@ -69,10 +69,10 @@ const PART2 = {partie:2, total:2, lignes:[L('L6', 40, 'From the backstep, keep h
   await p.evaluate(() => { courseSave({id:'wh-1', n:'Cours Whisper', a:'Coach', dur:300, src:'file', yt:'ZzZzZzZzZzZ', by:'claude', rel:{by:'claude', ecoute:'whisper'}, ch:[{t:0, n:'Une fiche', det:[['x', 1]]}]}); vSync(); closeSheet(); ytSheet(); });
   await p.waitForTimeout(300); await p.fill('#yt-url', 'https://www.youtube.com/watch?v=ZzZzZzZzZzZ'); await p.waitForTimeout(150);
   if (!/fait avec l'écoute Whisper/.test(await p.textContent('#yt-ok')) || !(await p.locator('#yt-copy').isDisabled())) fail('un cours Whisper n\'est pas remplacé par Gemini');
-  // 7. Avec GitHub branché, la vidéo en fichier (Whisper) reste en premier
+  // 7. Avec GitHub branché, Whisper vient en premier (un lien ou un fichier) ; Gemini n'est qu'un secours, replié
   await p.evaluate(() => { localStorage.setItem('kuzushi.ghclaude', JSON.stringify({repo:'moi/kuzushi-fiches', token:'github_pat_test'})); closeSheet(); courseAddSheet(); }); await p.waitForTimeout(300);
-  const ORD = await p.evaluate(() => [...document.querySelectorAll('.sheet h3, .sheet summary')].map(h => h.textContent));
-  if (!/Whisper/.test(ORD[0] || '') || !ORD.some(t => /Le PC est éteint/.test(t))) fail('ordre avec GitHub : ' + JSON.stringify(ORD));
+  const ORD = await p.evaluate(() => [...document.querySelectorAll('.sheet .ca .btn, .sheet .ca summary')].map(h => [h.textContent.trim(), !!h.closest('details')]));
+  if (ORD[0]?.[0] !== 'Faire les fiches' || ORD[1]?.[0] !== 'Choisir une vidéo' || ORD.find(z => /Gemini/.test(z[0]))?.[1] !== true || !/Whisper écoute/.test(await p.textContent('.sheet .ca > .small:not([hidden])'))) fail('ordre avec GitHub : ' + JSON.stringify(ORD));
   console.log(errs.length ? errs.join('\n') : 'youtube-lien OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

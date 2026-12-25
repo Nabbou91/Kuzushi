@@ -51,7 +51,7 @@ const COURS = require('./fixtures/dorian-course.json');
   await J(() => { closeSheet(true); }); await open(); ok(await J(() => !document.querySelector('#scrim') && Object.keys(DB.logs).length === 5), 'au lancement suivant, plus de question');
 
   /* recommencer à zéro le même jour n'écrase pas la copie plus riche : elle reste dans la liste */
-  await quitte(); await vide(() => localStorage.removeItem('kuzushi.v1')); await open(); await p.waitForSelector('.fl-p'); await J(() => { finishOnb(false, true); flush(); }); await quitte(); L = await liste();
+  await quitte(); await vide(() => localStorage.removeItem('kuzushi.v1')); await open(); await p.waitForSelector('.fl-p'); await J(() => { finishOnb(true); flush(); }); await quitte(); L = await liste();
   ok(L.some(z => z[0] === '2026-12-17' && z[1] === 0) && L.some(z => /^avant/.test(z[0]) && z[1] === 5), 'une copie plus riche n\'est jamais écrasée ' + JSON.stringify(L));
   await J(async () => { const a = (await FL.liste()).find(z => /^avant/.test(z.k) && z.n === 5); await flRemet(a.k); }); ok(await J(() => Object.keys(DB.logs).length === 5 && P().courses.length === 1), 'et elle se reprend');
 

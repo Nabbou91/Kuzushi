@@ -28,11 +28,14 @@ function cvNext(v){ const K = v.ch.map((c, i) => fkey(v, i)), lastD = K.map(k =>
 function bigT(t, max){ const n = t.length, w = Math.max(...t.split(/[\s-]+/).map(x => x.length)), f = Math.round(Math.min(max * (n <= 16 ? 1 : n <= 28 ? .88 : n <= 44 ? .74 : .6), 350 / (.5 * w))); return `font-size:min(${f}px,${(f / 3.9).toFixed(1)}vw)`; }
 /* Une rangée d'affiches : elle défile de côté sur le téléphone, elle passe à la ligne sur PC */
 const cvCard = v => { const g = cvProg(v), a = vAuthor(v); return `<button class="cv-c" data-act="go" data-tab="ecole" data-sub="video:${v.id}"><span class="cv-i" data-cov="${esc(v.id)}">${cvImg(v)}${g.seen ? `<span class="cv-p"><i style="--p:${g.seen / g.n}"></i></span>` : ""}</span><b>${esc(v.n)}</b><small>${a ? esc(a) + " · " : ""}${g.n} fiche${g.n > 1 ? "s" : ""}</small></button>`; };
-/* Les cours des amis pas encore pris ; sans rien de nouveau, la ligne Bibliothèque */
+/* Les cours des amis pas encore pris ; sans rien de nouveau, la ligne Bibliothèque.
+   2.148 : sans aucun cours à soi, ce sont eux qu'on montre en grand : choisir le premier est la seule chose à faire ici. */
+const amiCard = e => { const a = vAuthor(e) || e.by; return `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]})}</span><b>${esc(e.n)}</b><small>${a ? esc(a) + " · " : ""}${e.nf} fiche${e.nf > 1 ? "s" : ""}</small></button>`; };
 function cvAmis(){
   const mine = new Set(Object.values(P().bibOut || {}).map(x => x.id)), L = bibOn() ? (bibState.list || []).filter(e => !mine.has(e.id) && !bibMine(e.id) && !vidOf(e.id)) : [];
+  if (!VIDEOS.length && L.length) return `<h2>Choisis ton premier cours</h2><p class="cv-0">Touche-en un pour voir ce qu'il contient. Ses fiches et son plan viennent avec.</p><div class="bib-l">${L.map(amiCard).join("")}</div>`;
   return L.length ? `<div class="h2row"><h2>Chez tes amis</h2><button class="tbtn" data-act="go" data-tab="ecole" data-sub="biblio">Tout voir</button></div>
-    <div class="cv-row" data-car="amis">${L.slice(0, 12).map(e => `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]})}</span><b>${esc(e.n)}</b><small>${e.a ? esc(vAuthor(e) || e.by || "") + " · " : ""}${e.nf} fiche${e.nf > 1 ? "s" : ""}</small></button>`).join("")}</div>`
+    <div class="cv-row" data-car="amis">${L.slice(0, 12).map(amiCard).join("")}</div>`
     : `<div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="biblio"><span class="ic" style="--k:var(--tapis)">${I.share}</span><span><b>Bibliothèque</b><span>${bibOn() ? "Les cours de tes amis" : "Partage tes cours entre amis"}</span></span><span class="chev">${I.chev}</span></button></div>`;
 }
 /* La liste arrive d'Internet : elle se pose à sa place sans redessiner la page */
@@ -47,13 +50,14 @@ function renderVideos(){
   const three = pv ? [revStudied().length ? `<button class="btn sec" data-act="${going ? "rev-resume" : !due && (P().revDays || {})[today()] ? "rev-again" : "rev-day"}">${going ? "Reprendre" : "Réviser"}${due && !going ? `<em>${Math.min(REV_MAX, due)}</em>` : ""}</button>` : "", `<button class="btn sec" data-act="cards" data-k="tout">En cartes</button>`, dv ? `<button class="btn sec" data-act="dv" data-k="tout" aria-label="Devine la suite, en vidéo">En vidéo</button>` : ""].filter(Boolean) : [];
   view().innerHTML = `<header class="top"><div><h1>Dojo</h1></div></header>
     ${gMiniCard()}
-    ${nx ? `<button class="cv-post" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}"><span class="cv-pi">${cvImg(pv, true)}</span><span class="cv-px"><small>${nx.w} · fiche ${nx.i + 1} sur ${g.n}</small><b style="${bigT(pv.ch[nx.i].n, 28)}">${esc(pv.ch[nx.i].n)}</b><span class="cv-p"><i style="--p:${g.seen / g.n}"></i></span></span><span class="cv-go" aria-hidden="true">${I.play}</span></button>` : ""}
+    ${nx ? `<button class="cv-post" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}"><span class="cv-pi">${cvImg(pv, true)}</span><span class="cv-px"><small>${nx.w} · fiche ${nx.i + 1} sur ${g.n}</small><b class="cv-px-t" style="${bigT(pv.ch[nx.i].n, 28)}">${esc(pv.ch[nx.i].n)}</b><span class="cv-p"><i style="--p:${g.seen / g.n}"></i></span></span><span class="cv-go" aria-hidden="true">${I.play}</span></button>` : ""}
     ${three.length ? `<div class="cd-entries" style="--n:${three.length}">${three.join("")}</div>` : ""}
     ${typeof drHomeCard === "function" ? drHomeCard() : ""}
-    <section class="sec"><div class="h2row"><h2>Mes cours</h2>${VIDEOS.length ? `<button class="tbtn" data-act="c-add">Ajouter</button>` : ""}</div>
-    ${VIDEOS.length ? `${(L => `<div class="cv-row" data-car="cours:${esc(L[0].v.id)}">${L.map(z => cvCard(z.v)).join("")}</div>`)(VIDEOS.map(v => ({v, s:v.ch.reduce((a, c, i) => { const s = vk(fkey(v, i)).seen || ""; return s > a ? s : a; }, "")})).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : 0))}${atOn() ? `<div class="list at-row">${atRow()}</div>` : ""}` : `<div class="card"><p class="small" style="margin:0 0 12px">Aucun cours pour l'instant. Ajoute une vidéo, ou prends un cours dans la Bibliothèque.</p><button class="btn block" data-act="c-add">${I.add}Ajouter un cours</button></div>`}
-    ${(P().vhide || []).length ? `<p class="small" style="margin-top:8px">${P().vhide.length} cours retiré${P().vhide.length > 1 ? "s" : ""} · <button class="linkbtn" data-act="c-unhide">Rétablir</button></p>` : ""}</section>
+    ${VIDEOS.length ? `<section class="sec"><div class="h2row"><h2>Mes cours</h2><button class="tbtn" data-act="c-add">Ajouter</button></div>
+    ${(L => `<div class="cv-row" data-car="cours:${esc(L[0].v.id)}">${L.map(z => cvCard(z.v)).join("")}</div>`)(VIDEOS.map(v => ({v, s:v.ch.reduce((a, c, i) => { const s = vk(fkey(v, i)).seen || ""; return s > a ? s : a; }, "")})).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : 0))}${atOn() ? `<div class="list at-row">${atRow()}</div>` : ""}</section>` : ""}
+    ${(P().vhide || []).length ? `<p class="small" style="margin-top:8px">${P().vhide.length} cours retiré${P().vhide.length > 1 ? "s" : ""} · <button class="linkbtn" data-act="c-unhide">Rétablir</button></p>` : ""}
     <section class="sec" id="ec-amis">${cvAmis()}</section>
+    ${VIDEOS.length ? "" : `<button class="btn block sec cv-1" data-act="c-add">${I.add}Ajouter un cours</button>`}
     ${typeof vkQuick === "function" ? vkQuick() : ""}`;
   VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); if (!(v.id in vInfo)) vLocalCheck(v.id); });
   if (bibOn() && !bibState.list && !bibState.err && navigator.onLine !== false) setTimeout(() => bibLoad(), 0);
@@ -84,7 +88,8 @@ function cvSync(){
   const im = new Image(); if (/^https/.test(src)) im.crossOrigin = "anonymous";
   im.onload = () => { try { cvHues[v.id] = cvPick(im); localStorage.setItem(CVC, JSON.stringify(cvHues)); if (state.sub === "video:" + v.id) put(); } catch {} }; im.src = src;
 }
-/* 2.136 : la page d'un cours. Son image prend tout le haut, la page prend sa couleur ; un seul gros bouton, puis les fiches par chapitre. */
+/* 2.136 : la page d'un cours. Son image prend tout le haut, la page prend sa couleur ; un seul gros bouton, puis les fiches par chapitre.
+   2.148 : sur PC, le cours (image, boutons, avancée) reste à gauche et ses fiches défilent à droite. */
 function renderVideo(id){
   const v = vidOf(id); if (!v) { state.sub = null; return renderVideos(); }
   const keys = v.ch.map((c, i) => fkey(v, i)), favs = keys.filter(k => vk(k).fav).length, tr = keys.filter(k => vkStatus(k) === "retravailler").length, f = state.vf === "fav" && favs ? "fav" : state.vf === "tr" && tr ? "tr" : "";
@@ -94,7 +99,7 @@ function renderVideo(id){
   const G = []; L.forEach(z => { const n = z.c.chap || "", q = G[G.length - 1]; if (q && q.n === n) q.L.push(z); else G.push({n, L:[z]}); });
   const row = ({c, i, k, st}) => { const x = vk(k), sub = [st === "retravailler" ? `<em>À retravailler</em>` : "", x.note ? "note" : ""].filter(Boolean).join(" · ");
     return swipe(`<button class="card vc vrow swc" id="vc${i}" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i}"><span class="vc-n" aria-label="Fiche ${i + 1}, ${VST[st][0].toLowerCase()}">${i + 1}</span><span><b>${esc(c.n)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${x.fav ? `<i class="vc-fav">${I.heart}</i>` : ""}${st === "cours" || st === "maitrise" ? `<i class="vc-ok${st === "maitrise" ? " m" : ""}">${I.check}</i>` : ""}</button>`, "fiche", `${v.id}:${i}`); };
-  view().innerHTML = `<button class="back cv-back" data-act="go" data-tab="ecole">${I.back}<span>Dojo</span></button><div class="cv-hero" aria-hidden="true">${cvImg(v, true)}</div>
+  view().innerHTML = `<button class="back cv-back" data-act="go" data-tab="ecole">${I.back}<span>Dojo</span></button><div class="cv-g"><div class="cv-a"><div class="cv-hero" aria-hidden="true">${cvImg(v, true)}</div>
     <header class="cv-t"><h1 style="${bigT(v.n, 42)}">${esc(v.n)}</h1><p class="cv-m">${vAuthor(v) ? esc(vAuthor(v)) + " · " : ""}${Math.round(v.dur / 60)} min · ${g.n} fiche${g.n > 1 ? "s" : ""}${v.disc ? " · " + esc(v.disc) : ""}</p></header>
     ${nx ? `<button class="btn block cta vprog-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${nx.i}" aria-label="${nx.w}, fiche ${nx.i + 1} : ${esc(v.ch[nx.i].n)}">${I.play}${nx.w} · fiche ${nx.i + 1}</button>` : ""}
     <div class="vprog-2${dv ? " tri" : ""}"><button class="btn sec" data-act="rev-course" data-k="${v.id}">Réviser</button><button class="btn sec" data-act="cards" data-k="cours" data-v="${esc(v.id)}">En cartes</button>${dv ? `<button class="btn sec" data-act="dv" data-k="cours" data-v="${esc(v.id)}" aria-label="Devine la suite, en vidéo">En vidéo</button>` : ""}</div>
@@ -104,7 +109,7 @@ function renderVideo(id){
     ${need ? vLocalCard(v) : ""}
     ${v.rel?.holes?.length && !v.chk ? `<div class="alert v-holes"><b>Passage${v.rel.holes.length > 1 ? "s" : ""} sans fiche : ${v.rel.holes.map(([a, b]) => `${mmss(a)} à ${mmss(b)}`).join(", ")}.</b> L'instructeur y enseigne, mais l'analyse n'en a rien gardé. ${v.src === "file" ? `<button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}</div>` : ""}
     ${v.rel?.by === "gemini" && !v.chk ? `<div class="note v-gem">Fiches faites par Gemini seul : moins complètes.${v.src === "file" ? ` <button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse avec Whisper et Claude</button>` : " Pour les refaire, télécharge la vidéo et ajoute-la comme fichier."}</div>` : ""}
-    ${v.chk ? `<div class="note">Vérification automatique en cours : chaque détail est revu à l'aveugle, ce qui n'est pas confirmé sera retiré. Les exercices attendent la fin.${gJob()?.cid === v.id ? ` <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="analyse">Voir où elle en est</button>` : ""}</div>` : ""}
+    ${v.chk ? `<div class="note">Vérification automatique en cours : chaque détail est revu à l'aveugle, ce qui n'est pas confirmé sera retiré. Les exercices attendent la fin.${gJob()?.cid === v.id ? ` <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="analyse">Voir où elle en est</button>` : ""}</div>` : ""}</div><div class="cv-b">
     ${favs || tr ? `<div class="chips cv-f"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${tr ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${tr}</button>` : ""}</div>` : ""}
     ${G.map(q => { const ok = q.L.filter(z => z.st !== "apprendre").length; return `<section class="sec cv-ch"><div class="h2row"><h2>${esc(q.n || (G.length > 1 ? "Autres fiches" : "Les fiches"))}</h2><span class="cv-k">${ok ? `${ok} sur ${q.L.length}` : ""}</span></div><div class="vch">${q.L.map(row).join("")}</div></section>`; }).join("")}
     ${v.bib && bibNewer(v) ? `<div class="note">Une nouvelle version de ce cours est dans la bibliothèque. <button class="linkbtn" data-act="bib-take" data-k="${esc(v.bib.id)}">La prendre</button> (tes notes et révisions suivent).</div>` : ""}
@@ -120,7 +125,7 @@ function renderVideo(id){
     ${v.bib?.from ? `<p class="small">Pris dans la bibliothèque, partagé par ${esc(v.bib.from)}.</p>` : ""}
     <div class="grid2" style="margin-top:12px">${v.local ? `<button class="btn sm sec" data-act="c-share" data-k="${v.id}">${I.share}Partager les fiches</button>` : "<span></span>"}<button class="btn sm line" data-act="c-del-ask" data-k="${v.id}">${I.trash}Supprimer le cours</button></div>
     ${v.local ? `<p class="small">Le partage envoie les fiches, jamais la vidéo : chaque partenaire choisit son propre fichier vidéo.</p>` : ""}
-    <p class="small">Astuce : glisse une fiche vers la gauche pour la supprimer.</p></div></details>`;
+    ${PC() ? "" : `<p class="small">Astuce : glisse une fiche vers la gauche pour la supprimer.</p>`}</div></details></div></div>`;
   vLocalCheck(v.id); capLoad(v);
 }
 

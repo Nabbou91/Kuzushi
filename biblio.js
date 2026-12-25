@@ -260,7 +260,7 @@ async function bibRotate(){
 /* ---------- Écran ---------- */
 function renderBiblio(){
   const c = bibCfg(), can = typeof clOn === "function" && clOn(), B = bibState.busy;
-  const head = backTo("ecole", "Dojo") + H("Bibliothèque", "Les cours de tous ceux qui utilisent Tako : prends ceux que tu veux, avec leurs fiches et leurs images. Tes notes et tes révisions restent à toi.");
+  const head = backTo("ecole", "Dojo") + H("Bibliothèque", "Les cours de tous ceux qui utilisent Tako. Prends ceux que tu veux : tes notes et tes révisions restent à toi.");
   if (!bibOn()) {
     view().innerHTML = head + `<div class="card"><p class="small" style="margin:0 0 8px">Tu as quitté la bibliothèque sur ce téléphone.</p>
         <button class="btn block" data-act="bib-back">Revenir dans la bibliothèque</button></div>`;
@@ -268,11 +268,10 @@ function renderBiblio(){
   }
   if (can && bibState.can == null && !bibState.sweep) bibSweep();
   if (!bibState.list && !bibState.err) bibLoad();
-    const q = norm(bibState.q || ""), L = (bibState.list || []).filter(e => !q || norm(`${e.n} ${e.a} ${e.by} ${e.disc}`).includes(q));
-    const row = e => { const m = bibMine(e.id), up = m && bibNewer(m), mine = Object.values(P().bibOut || {}).some(x => x.id === e.id), busy = B?.id === e.id;
-    return `<div class="card bib-c"><div class="bib-h"><span><b>${esc(e.n)}</b><small>${esc(e.a || "")}${e.dur ? ` · ${Math.round(e.dur / 60)} min` : ""} · ${e.nf} fiches${e.ni ? ` · ${e.ni} image${e.ni > 1 ? "s" : ""}` : ""}${e.vid ? ` · vidéo ${esc(e.vid)}` : ""}</small><small>Partagé par ${esc(e.by || "un ami")}, le ${esc(fmtDate(e.at, {day:"numeric", month:"long"}))}${e.maj ? " · mis à jour" : ""}</small></span>
-      ${busy ? `<span class="btn sm" id="bib-prog">…</span>` : mine ? `<span class="bib-me">Le tien</span>` : m && !up ? `<button class="btn sm line" data-act="go" data-tab="ecole" data-sub="video:${esc(m.id)}">${I.check}Pris</button>` : `<button class="btn sm" data-act="bib-take" data-k="${esc(e.id)}"${B ? " disabled" : ""}>${up ? "Mettre à jour" : "Prendre"}</button>`}</div>
-      ${e.d ? `<p class="small bib-d">${esc(e.d)}</p>` : ""}${mine && can ? `<button class="linkbtn bib-x" data-act="bib-unshare" data-k="${esc(e.id)}">Retirer de la bibliothèque</button>` : ""}</div>`; };
+  const q = norm(bibState.q || ""), L = (bibState.list || []).filter(e => !q || norm(`${e.n} ${e.a} ${e.by} ${e.disc}`).includes(q));
+  /* 2.148 : les mêmes affiches qu'au Dojo ; en toucher une dit ce qu'elle contient et propose de la prendre */
+  const row = e => { const m = bibMine(e.id), a = vAuthor(e), st = B?.id === e.id ? `<small id="bib-prog" role="status">…</small>` : bibEst(e) ? `<small>Le tien</small>` : m ? (bibNewer(m) ? `<small class="bib-up">Nouvelle version</small>` : `<small class="bib-ok">${I.check}Pris</small>`) : `<small>Partagé par ${esc(e.by || "un ami")}</small>`;
+    return `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]})}</span><b>${esc(e.n)}</b><small>${a ? esc(a) + " · " : ""}${e.nf} fiche${e.nf > 1 ? "s" : ""}</small>${st}</button>`; };
   const mineList = can ? bibOwn() : [];
   view().innerHTML = head + `
     ${can && bibState.werr ? `<div class="alert">${esc(bibState.werr)} <button class="linkbtn" data-act="bib-recheck">Réessayer</button></div>` : ""}
@@ -281,14 +280,24 @@ function renderBiblio(){
     ${!bibState.list && !bibState.err ? `<p class="small">Chargement…</p>` : bibState.list && !bibState.list.length ? `<div class="note">La bibliothèque est vide pour l'instant.</div>` : ""}
     <div class="bib-l">${L.map(row).join("")}</div>
     ${B && !B.id ? `<p class="small" id="bib-prog" role="status">${esc(B.what)}…</p>` : ""}
-    ${can && mineList.length ? `<section class="sec"><h2>Tes cours dans la bibliothèque</h2><div class="list">${mineList.map(v => bibRow(v)).join("")}</div>
-      <p class="small">Tes cours y vont tout seuls. Partent les fiches et leurs images, jamais la vidéo, tes notes ni tes révisions.</p>
-      <div class="field"><label class="small" for="bib-me">Ton prénom, affiché à côté de tes cours</label><input class="input" id="bib-me" maxlength="30" autocomplete="given-name" placeholder="Prénom" value="${esc(P().name || "")}"></div></section>` : ""}
-    <section class="sec"><button class="btn block line" data-act="bib-leave">Quitter la bibliothèque</button></section>`;
+    ${can && mineList.length ? `<section class="sec"><h2>Ce que tu partages</h2><div class="list">${mineList.map(v => bibRow(v)).join("")}</div>
+      <p class="small">Tes cours y vont tout seuls. Partent les fiches et leurs images, jamais la vidéo, tes notes ni tes révisions.</p></section>` : ""}
+    <details class="fk-plus"><summary>Plus</summary><div class="fk-pl">
+      ${can && mineList.length ? `<div class="field"><label for="bib-me">Ton prénom, affiché à côté de tes cours</label><input class="input" id="bib-me" maxlength="30" autocomplete="given-name" placeholder="Prénom" value="${esc(P().name || "")}"></div>` : ""}
+      <button class="btn block line" data-act="bib-leave">Quitter la bibliothèque</button></div></details>`;
   bibTick();
   $("#bib-me")?.addEventListener("change", ev => { const n = ev.target.value.trim().slice(0, 30); if (n === (P().name || "")) return; P().name = n;
     Object.values(P().bibOut || {}).forEach(s => { s.sig = ""; }); persist(); bibSweep(); });
   $("#bib-q")?.addEventListener("input", ev => { bibState.q = ev.target.value; const cur = ev.target.selectionStart; render(); const i = $("#bib-q"); if (i) { i.focus(); try { i.setSelectionRange(cur, cur); } catch {} } });
+}
+/* Ce que contient un cours de la bibliothèque, et la seule chose à en faire : le prendre, le mettre à jour, l'ouvrir ; ou, si c'est le tien, l'en retirer */
+const bibEst = e => Object.values(P().bibOut || {}).some(x => x.id === e.id);
+function bibSee(e){
+  const m = bibMine(e.id), up = m && bibNewer(m), mine = bibEst(e), own = mine ? Object.entries(P().bibOut || {}).find(([, x]) => x.id === e.id)?.[0] : m?.id, there = own && vidOf(own);
+  const meta = [vAuthor(e), e.dur ? Math.round(e.dur / 60) + " min" : "", `${e.nf} fiche${e.nf > 1 ? "s" : ""}`, e.vid ? "vidéo " + e.vid : ""].filter(Boolean).join(" · "), par = `${mine ? "Partagé par toi" : `Partagé par ${e.by || "un ami"}`}${e.at ? ", le " + fmtDate(e.at, {day:"numeric", month:"long"}) : ""}`;
+  openSheet(`<div class="cv-i cv-see">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]}, true)}</div><h2>${esc(e.n)}</h2><p class="small">${esc(meta)}<br>${esc(par)}</p>${e.d ? `<p>${esc(e.d)}</p>` : ""}
+    ${there && !up ? `<button class="btn block" style="margin-top:14px" data-act="go" data-tab="ecole" data-sub="video:${esc(own)}">Ouvrir le cours</button>` : mine ? "" : `<button class="btn block" style="margin-top:14px" data-act="bib-take" data-k="${esc(e.id)}">${up ? "Prendre la nouvelle version" : "Prendre ce cours"}</button>`}
+    ${mine && clOn() ? `<button class="btn block line" style="margin-top:8px" data-act="bib-unshare" data-k="${esc(e.id)}">Retirer de la bibliothèque</button>` : ""}`);
 }
 /* La ligne d'un de tes cours, avec son interrupteur (page du cours et écran Bibliothèque) */
 function bibRow(v){ const on = !bibNo(v.id), s = (P().bibOut || {})[v.id], fail = (bibState.fail || {})[v.id];
@@ -299,9 +308,9 @@ function bibAct(a, k){
   else if (a === "bib-create") bibCreate($("#bib-repo")?.value);
   else if (a === "bib-take") { closeSheet(); bibTake(k); }
   /* 2.136 : un cours d'ami touché au Dojo : ce qu'il contient, et un bouton pour le prendre */
-  else if (a === "bib-see") { const e = (bibState.list || []).find(x => x.id === k); if (e) openSheet(`<div class="cv-i cv-see">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]})}</div><h2>${esc(e.n)}</h2><p class="small">${esc([vAuthor(e), e.dur ? Math.round(e.dur / 60) + " min" : "", `${e.nf} fiches`, e.by ? "partagé par " + e.by : ""].filter(Boolean).join(" · "))}</p>${e.d ? `<p>${esc(e.d)}</p>` : ""}<button class="btn block" style="margin-top:14px" data-act="bib-take" data-k="${esc(e.id)}">Prendre ce cours</button>`); }
+  else if (a === "bib-see") { const e = (bibState.list || []).find(x => x.id === k); if (e) bibSee(e); }
   else if (a === "bib-share") bibShare(k);
-  else if (a === "bib-unshare") bibUnshare(k);
+  else if (a === "bib-unshare") { closeSheet(); bibUnshare(k); }
   else if (a === "bib-invite") bibInvite();
   else if (a === "bib-paste") { try { navigator.clipboard.readText().then(t => BIB_RE.test(t) ? bibJoin(t) : toast("Pas de lien d'invitation dans le presse-papier : copie-le d'abord, ou colle-le dans le champ."), () => toast("Colle le lien dans le champ en dessous.")); } catch { toast("Colle le lien dans le champ en dessous."); } }
   else if (a === "bib-copy") { try { navigator.clipboard.writeText(k).then(() => toast("Lien copié : colle-le dans l'app."), () => toast(k, null, null, 15000)); } catch { toast(k, null, null, 15000); } }

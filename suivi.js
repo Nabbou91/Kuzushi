@@ -304,7 +304,7 @@ function suPoids(st){
 }
 function renderNutrition(){
   const p = P(), dow = new Date().getDay(), m = macros(dow), k = kcalParts(dow), st = weightStats(), manual = num(p.kcalManual), did = p.weights?.[today()] != null, val = f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70), chart = suPoids(st);
-  const kg = curW(), low = Math.min(...ORDER.map(d => kcalFor(d, kg))), more = m.k - low, N = sessOn(today()).filter(s => s.type !== "mobilite").map(s => s.name), rate = p.goal === "masse" || p.goal === "seche" ? `, ${f1(num(p.rate) || .5).replace(",0", "")} kg par semaine` : "", edit = !did || state.suW;
+  const kg = curW(), low = Math.min(...ORDER.map(d => kcalFor(d, kg))), more = m.k - low, N = sessOn(today()).filter(s => s.type !== "mobilite").map(s => s.name), rate = p.goal === "masse" || p.goal === "seche" ? `, ${f1(num(p.rate) || .5).replace(",0", "")} kg par semaine` : "", edit = !did || state.suW, manque = manual ? [] : [num(p.age) ? "" : "ton âge", num(p.height) ? "" : "ta taille", st.last != null || num(p.startW) ? "" : "ton poids"].filter(Boolean);
   setAccent("var(--cardio)");
   view().innerHTML = `<header class="top"><div><h1>Forme</h1></div></header>
   <section class="sec su-f"><h2 class="vh">Poids</h2><div class="su-k">
@@ -314,7 +314,7 @@ function renderNutrition(){
     ${chart && st.a0 != null ? `<p class="small su-ms${st.tone ? " w" : ""}">${esc(st.msg)}</p>` : ""}
     ${st.adj && DB.meta.adjWeek !== mondayOf(today()) && !manual ? `<button class="btn sm sec" data-act="kcal-adj" data-v="${st.adj}">${st.adj > 0 ? "Ajouter" : "Enlever"} ${Math.abs(st.adj)} kcal par jour</button>` : ""}</div></section>
   <section class="sec su-eat"><h2>À manger aujourd'hui</h2><div class="jw-c"><p class="su-1"><b>${n0(m.k)}<small> kcal</small></b><span>dont ${m.pr} g de protéines</span></p>
-    <p>${more >= 100 && N.length ? `${n0(more)} de plus qu'un jour de repos, pour ${esc(N.length > 1 ? N.slice(0, -1).join(", ") + " et " + N[N.length - 1] : N[0])}.` : N.length ? `Au programme : ${esc(N.join(", "))}.` : "Jour de repos."}</p></div>
+    <p>${more >= 100 && N.length ? `${n0(more)} de plus qu'un jour de repos, pour ${esc(N.length > 1 ? N.slice(0, -1).join(", ") + " et " + N[N.length - 1] : N[0])}.` : N.length ? `Au programme : ${esc(N.join(", "))}.` : "Jour de repos."}</p>${manque.length ? `<p class="su-mq">Calculé avec des valeurs moyennes. <button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Donne ${manque.length > 1 ? manque.slice(0, -1).join(", ") + " et " + manque[manque.length - 1] : manque[0]}</button> pour un vrai chiffre.</p>` : ""}</div>
   <details class="cmore sec k-calc"${state.kCalc ? " open" : ""}><summary><b>Objectif et calcul</b><small>${GOALS[p.goal]}${rate}</small></summary>
   <div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div class="field"><label>Objectif</label>${seg("pf-goal", p.goal, Object.entries(GOALS).map(([k, v]) => [k, v.replace("Prise de masse", "Masse").replace("Performance", "Perf")]))}</div>

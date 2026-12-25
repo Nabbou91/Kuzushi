@@ -91,7 +91,7 @@ function renderRevision(){
   }
   if (Z.at >= Z.items.length) {
     const Q = revQueue(addDays(today(), 1)), nx = allFiches().map(z => srDue(z.k)).filter(d => d && d > today()).sort()[0], ok = Z.res.filter(Boolean).length, ko = Z.items.length - ok;
-    view().innerHTML = B + H(Z.items.length ? "Révision terminée" : "Rien à revoir", Z.items.length ? `${Z.items.length} fiche${Z.items.length > 1 ? "s" : ""} revue${Z.items.length > 1 ? "s" : ""} : ${ok} réussie${ok > 1 ? "s" : ""}, ${ko} à revoir.` : "Travaille une fiche (statut, connaissance ou exercice réussi) : elle revient ici le lendemain.") + `
+    view().innerHTML = B + H(Z.items.length ? "Révision terminée" : "Rien à revoir", Z.items.length ? `${Z.items.length} fiche${Z.items.length > 1 ? "s" : ""} revue${Z.items.length > 1 ? "s" : ""} : ${ok} réussie${ok > 1 ? "s" : ""}, ${ko} à revoir.` : "Étudie une fiche : elle revient ici le lendemain.") + `
       <div class="card"><div class="kv"><div><span>Demain</span><b>${Q.length} fiche${Q.length > 1 ? "s" : ""}</b></div><div><span>Prochaine révision</span><b>${nx ? esc(fmtDate(nx, {weekday:"long", day:"numeric", month:"long"})) : "aucune prévue"}</b></div><div><span>Semaines de suite</span><b>${revWeeks()}</b></div><div><span>Cette semaine</span>${revStrip()}</div></div></div>
       ${ko ? `<p class="small" style="margin-top:12px">Les fiches ratées reviennent demain. Revois leur extrait en boucle d'ici là.</p>` : ""}
       ${revStudied().length ? `<button class="btn block" style="margin-top:14px" data-act="rev-again">Encore 5 minutes</button>` : (z => z ? `<button class="btn block" style="margin-top:14px" data-act="go" data-tab="ecole" data-sub="fiche:${z.v.id}:${z.i}">Étudier « ${esc(z.c.n)} »</button>` : "")(revNextNew())}

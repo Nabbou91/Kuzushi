@@ -6,7 +6,6 @@ const v1 = {v:1, logs:{
   "2026-12-02_grappling":{kind:"grappling",date:"2026-12-02",rpe:7,tags:["Lutte"],notes:"Front headlock : j'ai perdu le menton.",minutes:90}},
   prof:{name:"", age:24, height:173, startW:71.4, startD:"2026-11-09", goalW:80, kcal:3500, prot:145, blockStart:"2026-11-09", reprise:true, weights:{"2026-12-01":71.2,"2026-12-02":71.5,"2026-12-03":71.4,"2026-12-04":71.6,"2026-12-05":71.8,"2026-11-26":71.0,"2026-11-27":71.1,"2026-11-28":70.9,"2026-11-29":71.2}},
   meta:{onboarded:true, hideInstall:true}};
-const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{"name":"Force A","ex":[{"n":"Power clean du sol","t":"explo","load":"kg","bar":true,"s":5,"r":[2,2],"rir":[3,3],"rest":150,"step":2.5,"cue":"Explose.","tips":["Tire avec les jambes"]},{"n":"Rotation au landmine","t":"hyp","load":"kg","s":3,"r":[8,10],"rir":[1,2],"rest":90,"step":2.5,"cue":"Pivote les hanches.","tips":["Gainage serré"]}]},{"name":"Force B","ex":[{"n":"Tractions lestées","load":"lest","s":4,"r":[6,8],"rir":[1,2],"rest":150,"step":2.5}]}]}\n```';
 (async () => {
   const b = await chromium.launch();
   const errs = [];
@@ -48,15 +47,14 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
   // ---- B. nouvel utilisateur
   [ctx, p] = await mk(null);
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500); await shot(p, 'B0-bienvenue', false);
-  await p.click('[data-act="onb-next"]');
+  await p.click('[data-act="onb-web"]'); await p.click('[data-act="onb-next"]');
   await p.fill('#ob-name', 'Lina'); await p.click('[data-act="ob-set"][data-f="sex"][data-v="f"]'); await p.fill('#ob-age', '29'); await p.fill('#ob-h', '165'); await p.fill('#ob-w', '61,5'); await shot(p, 'B1-toi', false);
   await p.click('[data-act="onb-next"]'); await p.click('[data-act="ob-set"][data-f="goal"][data-v="seche"]'); await shot(p, 'B2-objectif', false);
   await p.click('[data-act="onb-next"]');
-  await p.click('[data-act="ob-disc"][data-v="jjb"]'); await p.click('[data-act="ob-disc"][data-v="nogi"]');
   for (const [d, v] of [[1,'salle'],[1,'jjb'],[2,'nogi'],[3,'jjb'],[4,'salle'],[5,'nogi'],[6,'cardio']]) await p.click(`[data-act="ob-day"][data-d="${d}"][data-v="${v}"]`);
   await shot(p, 'B3-semaine');
-  await p.click('[data-act="onb-next"]'); await p.click('[data-act="ob-set"][data-f="equip"][data-v="basique"]'); await p.fill('#ob-dislikes', 'squat'); await shot(p, 'B4-salle', false);
-  await p.click('[data-act="onb-finish"]:not([data-v])'); await p.waitForTimeout(300);
+  await p.click('[data-act="onb-next"]'); await p.click('[data-act="ob-set"][data-f="equip"][data-v="basique"]'); await p.click('.ob-p summary'); await p.fill('#ob-dislikes', 'squat'); await shot(p, 'B4-salle', false);
+  await p.click('[data-act="onb-finish"]'); await p.waitForTimeout(300);
   console.log('B sessions:', await p.evaluate(() => DB.order.map(id => DB.sessions[id].name + (DB.sessions[id].ex ? ':' + DB.sessions[id].ex.map(e => e.n).join('/') : '')).join(' | ')));
   console.log('B kcal:', await p.evaluate(() => ORDER.map(d => DAYN[d].slice(0,3) + ' ' + kcalFor(d)).join(', ')), 'prot', await p.evaluate(() => protFor()));
   await shot(p, 'B5-jour');

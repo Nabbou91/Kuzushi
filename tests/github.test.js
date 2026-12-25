@@ -47,10 +47,10 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; window.GRETRY = 300; go("ecole", null); }); await p.waitForTimeout(300);
   // « Ajouter un cours » : la vidéo en fichier, plus de lien YouTube ni de Gemini (2.58)
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(400);
-  const sheet = await p.evaluate(() => document.querySelector('.sheet')?.innerText || '');
+  const sheet = await p.evaluate(() => document.querySelector('.sheet')?.textContent.replace(/\s+/g, ' ') || '');
   // 2.100 : avec GitHub branché, la vidéo en fichier (Whisper) reste en premier ; le lien YouTube (Gemini) n'est qu'une voie de secours, après
   // 2.101 : avec GitHub branché, le lien YouTube passe aussi par Whisper (le PC de la maison récupère le son) ; Gemini n'est qu'un secours, à la fin
-  if (!/^Ajouter un cours\s*Un lien YouTube \(écoute Whisper\)[\s\S]*Ou la vidéo en fichier/.test(sheet) || !/Le PC est éteint pour longtemps[\s\S]*moins bien que Whisper/.test(sheet)) fail('« Ajouter un cours » : Whisper d\'abord, le lien YouTube en secours : ' + sheet.slice(0, 300));
+  if (!/^Ajouter un cours\s*Faire les fiches[\s\S]*Whisper écoute tout le cours, puis Claude écrit[\s\S]*Choisir une vidéo/.test(sheet) || !/Le PC est éteint pour longtemps[\s\S]*moins bien que Whisper/.test(sheet)) fail('« Ajouter un cours » : Whisper d\'abord, le lien YouTube en secours : ' + sheet.slice(0, 300));
   await shot({path:OUT + '0-ajouter.png'}); await ov('ajouter');
   await p.locator('input[data-gfile]').setInputFiles(__dirname + '/clip-test.webm');
   await p.waitForFunction(() => gJob()?.up?.done, null, {timeout:60000}).catch(() => fail('envoi de la vidéo pas fini : ' + JSON.stringify(gJob()?.up || null) + ' ' + gState.err));

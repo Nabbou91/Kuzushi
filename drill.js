@@ -12,7 +12,7 @@ try { CLUBDR.list = JSON.parse(localStorage.getItem(DR_K) || "null"); } catch {}
 const drBid = v => v?.bib?.id || (P().bibOut || {})[v?.id]?.id || null;
 const drCourse = b => { if (typeof vSync === "function") vSync(); return VIDEOS.find(v => drBid(v) === b) || null; };
 const drIdx = (v, it) => { if (!v) return -1; const j = v.ch.findIndex(c => c.n === it.t); return j >= 0 ? j : v.ch[it.i] ? it.i : -1; };
-const drDay = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"});
+const drDay = d => fmtDate(d, {weekday:"long", day:"numeric", month:"long"});
 const drWhen = d => { const n = Math.round((Date.parse(d.date + "T12:00:00") - Date.parse(today() + "T12:00:00")) / 864e5);
   return (n === 0 ? "aujourd'hui" : n === 1 ? "demain" : drDay(d.date)) + (d.h ? " à " + d.h.replace(":", " h ").replace(/ h 00$/, " h") : ""); };
 const drSoon = () => (CLUBDR.list || []).filter(d => d.date >= today()).sort((a, b) => (a.date + a.h).localeCompare(b.date + b.h));

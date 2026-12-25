@@ -39,6 +39,8 @@ function render(){
   document.body.classList.remove("onb-on");
   /* L'école a son onglet depuis la 2.37 : les anciens chemins (Séances › Mes vidéos, Aujourd'hui › révision) y mènent. */
   if ((state.tab === "seances" && /^(videos$|video:|fiche:|import$|analyse$)/.test(state.sub || "")) || (state.tab === "jour" && state.sub === "revision")) { state.tab = "ecole"; if (state.sub === "videos") state.sub = null; }
+  /* une séance supprimée ou un vieux lien : la page de l'onglet, entière */
+  if (state.tab === "seances" && state.sub && !S(state.sub) && !/^(semaine|perso|techniques)$/.test(state.sub)) state.sub = null;
   /* 2.136 : l'écran qui part est mis de côté avant que le nouveau s'écrive (mouv.js) */
   { const nk = state.tab + "/" + navSub(); if (render.k && render.k !== nk) mvTake(render.k, nk); }
   const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t; if (typeof timerMini === "function") timerMini();
@@ -273,6 +275,7 @@ function renderJour(){
   const jourJ = !past && compOn(today()), main = jourJ ? null : list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? (matSoon(s) ? "Préparer" : "C'est fait") : pastDay() || !(s.type === "cardio" ? cardioPhases(s) : mobPhases(s)).length ? "Ouvrir" : "Commencer";
   const rest_ = list.filter(s => s !== main), next = jourJ ? [] : rest_.filter(s => !sessDone(s)), did = rest_.filter(s => sessDone(s)), big = (k, t) => `<div class="hero-s"><span class="hs-k">${k}</span><span class="hs-n" style="${bigT(t, 58)}">${t}</span></div>`;
+  const vide = !past && !Object.values(DB.week).flat().length; /* 2.148 : il est venu pour les cours, ou il a tout enlevé */
   const tm = addDays(today(), 1), see = !past && state.jwD > today() && state.jwD <= addDays(mondayOf(today()), 6) ? state.jwD : null;
   /* 2.139 : dans l'ordre des questions du matin : ce que je fais, ce qui suit, ce qui m'attend demain. Les rappels passent après.
      Sur PC, la journée est à gauche, le reste à droite. */
@@ -282,6 +285,7 @@ function renderJour(){
   ${past ? "" : installCard() + (jh("checkin") ? "" : checkinCard())}
   <section class="sec jr-prog"><h2 class="vh">Au programme</h2>
     ${jourJ ? compHero() : state.reorder ? rangeJour()
+      : vide ? `<div class="hero-s"><span class="hs-k">Aucune séance prévue</span><span class="hs-n" style="${bigT("Ta semaine", 58)}">Ta semaine</span><span class="hs-x">Dis tes jours de tapis et de salle : Tako prépare les séances.</span><button class="btn block cta hs-go" data-act="onb-restart">Préparer ma semaine</button></div>`
       : !list.length ? big(`Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}`, "Repos") : main ? heroSess(main, verb(main)) : big(past ? "Ce jour-là" : "Aujourd'hui", "Tout est fait")}
   </section>
   ${state.reorder || !(next.length + did.length) ? "" : `<section class="sec jr-next"><div class="h2row"><h2>${next.length ? "Ensuite" : "Fait"}</h2>${next.length && !past ? `<button class="tbtn" data-act="day-ord">Changer l'ordre</button>` : ""}</div><div class="list">${next.concat(did).map(s => jrRow(s)).join("")}</div></section>`}
@@ -297,7 +301,7 @@ function renderJour(){
   ${!past && typeof allFiches === "function" ? (() => { const A = allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : vk(a.k).seen > vk(b.k).seen ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0]; return A ? `<section class="sec"><h2>Reprendre</h2><button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${cvImg(A.v)}</span><span><b>${esc(A.c.n)}</b><small>${vAuthor(A.v) ? esc(vAuthor(A.v)) : esc(A.v.n)} · fiche ${A.i + 1} sur ${A.v.ch.length}</small></span></button></section>` : ""; })() : ""}
   ${!past && typeof jRevCard === "function" ? jRevCard("jour") : ""}
   ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
-  ${past || see === tm ? "" : aheadCard(tm)}
+  ${past || vide || see === tm ? "" : aheadCard(tm)}
   ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : compLine() + blockNote() + backupCard())}
   ${past ? "" : `<p class="jr-cfg"><button class="tbtn" data-act="jour-cards">Choisir ce que cette page affiche</button></p>`}
   </div></div>`;
@@ -526,11 +530,11 @@ const MENU = [
   ["entrainement","Niveau, horaires, bloc",I.salle,() => `${({debutant:"Débutant", inter:"Intermédiaire", avance:"Avancé"})[P().level] || "Niveau à choisir"} · cours à ${hmTxt(clsStart())} · semaine ${Math.max(1, blockWeek())} sur 12`],
   ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }],
   ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }],
-  ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : "Aujourd'hui"} · sons ${P().sound === false ? "coupés" : "activés"}`],
+  ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : P().launch === "ecole" ? "le Dojo" : "Aujourd'hui"} · sons ${P().sound === false ? "coupés" : "activés"}`],
   ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : BGS[b.id]?.n || "Ensō"; }],
   ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours" : avEtat() === "on" ? "Quand un cours est prêt" : avEtat() ? "Éteints" : "Avec l'app Raccourcis de l'iPhone"],
   ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0, M.lastGh || 0); return bkaOn() ? "Chaque jour, sur GitHub" : t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
-  ["guide","Aide",I.rules,() => "Le guide pas à pas"],
+  ["guide","Aide",I.rules,() => "Installer, s'entraîner, apprendre, sauvegarder"],
   ["regles","Comment ça marche",I.rules,() => "Réserve, progression, bloc, douleurs"],
   ["fiches-claude","Claude pour les fiches",I.fiche,() => "Analyse tes cours et écrit les fiches"],
   ["montre","Apple Watch",I.watch,() => "Le raccourci qui envoie tes données"],
@@ -551,33 +555,6 @@ function pfMenu(){
       <div class="list pf-l">${PM("fiches-claude", "montre", "pc")}</div>
       <button class="btn block line" style="margin-top:10px" data-act="onb-restart">Refaire la configuration</button>
     </details>`;
-}
-function renderGuide(){
-  const B = backTo("profil", "Profil");
-  const sec = (t, h) => `<section class="sec"><h2>${t}</h2><div class="card">${h}</div></section>`;
-  view().innerHTML = B + H("Guide pour les amis", "Tout ce qu'il faut pour installer Tako, prendre les cours de la Bibliothèque, réviser et sauvegarder tes données. Tu peux lire ce guide directement dans l'app.") + `
-    ${sec("1. Installer l'app", `<ol class="steps"><li>Ouvre <b>https://nabbou91.github.io/Kuzushi/</b> dans <b>Safari</b>.</li><li>Touche <b>Partager</b> (le carré avec une flèche).</li><li>Touche <b>Sur l'écran d'accueil</b>.</li><li>Vérifie que <b>Ouvrir comme app web</b> est activé, puis touche <b>Ajouter</b>.</li><li>Ouvre l'icône <b>Tako</b> sur l'écran d'accueil.</li></ol><p class="small">Utilise toujours l'icône installée. Le Safari normal et l'icône ont chacun leurs propres données.</p>`)}
-    ${sec("2. Premier lancement", `<p> Touche <b>Commencer</b>, puis remplis ton profil : âge, taille, poids, objectif et date de compétition si tu en as une. Pour changer quelque chose plus tard : bouton <b>Profil</b> en haut à droite. Si on t'a envoyé une sauvegarde, touche <b>J'ai déjà une sauvegarde</b>.</p>`)}
-    ${sec("3. Les onglets en bas", `<ul class="racc"><li><b>Le jour</b> : ta séance du jour, ce qui suit, et ce qui t'attend demain.</li><li><b>Séances</b> : tes séances de salle, de tapis, de cardio et les routines.</li><li><b>Mon jeu</b> : ton propre jeu, dessiné, et le plan de chaque cours.</li><li><b>Dojo</b> : les cours vidéo, leurs fiches, la révision et la Bibliothèque.</li><li><b>Forme</b> : tes calories du jour, leur calcul et ton poids.</li></ul><p>La <b>loupe</b>, en haut, cherche partout : une technique, un mot entendu en cours (avec son sens), un exercice, une séance, un réglage. En français ou en anglais.</p>`)}
-    ${sec("3 bis. Faire ta séance de salle", `<p>Sur <b>Le jour</b>, touche <b>Commencer</b> et pose le téléphone à côté de toi : un exercice à la fois, la charge et les reps en grand. La charge est déjà proposée, change-la avec − et + (ou touche le chiffre pour l'écrire).</p><p>Une fois ta série finie, touche combien de reps il te <b>restait</b> : c'est noté, le repos démarre, et la série suivante arrive toute seule. C'est ce chiffre qui règle les charges de la prochaine fois. <b>Corriger</b> annule la série notée. Machine prise ? Glisse l'écran de côté pour passer à l'exercice voisin. Remplacer, sauter, raccourcir : bouton <b>Plus</b>.</p><p><b>Pas possible aujourd'hui ?</b> Le petit calendrier à côté de Commencer la met un autre jour, cette semaine seulement. Dans <b>Séances</b>, garde le doigt dessus et glisse-la.</p>`)}
-    ${sec("3 ter. Tapis, cardio, étirements", `<p><b>Au tapis, rien à remplir.</b> Un cours prévu dans ta semaine se compte tout seul le lendemain, et Le jour te le dit : touche <b>Corriger</b> si tu n'y étais pas. Avant d'y aller, ouvre-le pour t'échauffer, <b>driller</b> à deux ou lancer le <b>chrono de rounds</b>.</p><p><b>Cardio et étirements :</b> <b>Commencer</b> lance la séance en plein écran, une étape à la fois. Tu peux verrouiller le téléphone, le temps continue. À la fin, c'est noté tout seul. La <b>voix</b>, en haut à droite, annonce chaque étape si tu veux garder les yeux fermés.</p>`)}
-    ${sec("3 quater. Savoir quand lever le pied", `<p><b>Yagura</b> (dans Séances) lit tes séances : des jours plus durs que d'habitude, des séries plus près de l'échec, une semaine sans repos, une douleur notée. Après deux semaines, elle te dit si tu suis ton plan ou si tu allèges, et elle règle la séance du jour : c'est écrit sous son nom, et tu peux l'annuler. <b>Rien à remplir</b> ; ta nuit et ta forme, si tu les notes le matin, la rendent plus juste.</p><p>Du dimanche soir au lundi midi, <b>Ta semaine</b> arrive sur Le jour : tes heures, tes records, ce qui coince, et les réglages proposés pour la suite.</p>`)}
-    ${sec("4. Dojo : les cours et les fiches", `<p>Dans <b>Dojo</b>, tu trouves <b>Mes cours</b>, la <b>Révision du jour</b> (« Devine la suite », « Que fais-tu ? », « Remets dans l'ordre ») et la <b>Bibliothèque</b>. Dès le deuxième cours, <b>Par position</b> les réunit : tout ce que tu sais faire depuis une position, quel que soit le cours.</p><p>Touche un cours, puis une fiche : tu peux lire les étapes numérotées, les erreurs à éviter, les réactions et les enchaînements, régler l'extrait vidéo en boucle, changer le statut de la fiche (<b>à apprendre</b>, <b>en cours</b>, <b>à retravailler</b>, <b>maîtrisé</b>), écrire une note et prendre une image de la vidéo.</p>`)}
-    ${sec("5. Bibliothèque : accès aux cours", `<p><b>Il n'y a rien à rejoindre et aucun compte à créer.</b> La Bibliothèque est commune et déjà présente dans l'app. Ouvre <b>Dojo</b> › <b>Bibliothèque</b> : la liste s'affiche. Touche <b>Prendre</b> sur un cours pour ajouter ses fiches et ses images à <b>Mes cours</b>. Tu peux aussi chercher un cours, mettre à jour un cours déjà pris avec <b>Mettre à jour</b>, et garder tes notes et tes révisions sur ton téléphone.</p><p>Un cours peut garder un lien vers sa vidéo en ligne (Bilibili, YouTube) : un bouton <b>Ouvrir la vidéo</b> apparaît sur sa page. Le fichier vidéo lui-même n'est pas partagé ; pour les extraits dans l'app, ajoute le fichier vidéo sur ton téléphone.</p><p class="small"><b>Si la Bibliothèque ne montre rien :</b> « La bibliothèque est vide pour l'instant » signifie que personne n'a encore publié de cours. « Tu as quitté la bibliothèque sur ce téléphone » : touche <b>Revenir dans la bibliothèque</b>. Erreur de code ou vieux lien : touche <b>Quitter la bibliothèque</b>, puis <b>Revenir dans la bibliothèque</b>. Pas de réseau : vérifie ta connexion puis <b>Réessayer</b>. N'utilise pas les anciens liens d'invitation.</p>`)}
-    ${sec("6. Ajouter des cours ou des fiches", `<p>Dans <b>Dojo</b>, touche <b>Ajouter</b> à côté de <b>Mes cours</b>.</p><ul class="racc"><li><b>Faire les fiches d'un lien YouTube</b> : colle le lien, copie le texte que Tako prépare, colle-le dans l'app <b>Gemini</b> (gratuite, de Google), puis recolle sa réponse dans Tako. Tako vérifie chaque ligne avant de publier. Si Gemini répond en plusieurs morceaux, dis-lui « suite » et colle chaque morceau.</li><li><b>Importer un fichier de fiches</b> : si un ami t'envoie un fichier <code>.json</code>, importe-le ici. Tako contrôle les fiches avant de les ajouter.</li><li><b>Coller les fiches d'une IA</b> : colle le texte reçu, Tako vérifie les lignes puis tu valides.</li><li><b>Vidéo du cours</b> : pour faire analyser ta propre vidéo, il faut brancher un dépôt GitHub privé et une clé GitHub dans <b>Profil › Claude pour les fiches</b>. C'est optionnel : pour suivre des cours sans cette configuration, utilise la <b>Bibliothèque</b> ou les fiches partagées.</li></ul>`)}
-    ${sec("6 bis. Une vidéo YouTube écoutée par Whisper (le plus fiable)", `<p>Si l'ami qui t'a invité t'envoie <b>son lien pour les fiches</b>, tes cours passent par son GitHub : Whisper écoute toute la vidéo, puis <b>ton IA à toi</b> écrit les fiches (Claude gratuit ou ChatGPT, pas besoin d'abonnement). C'est plus juste que Gemini, et tu n'as rien à télécharger.</p><ol class="steps">
-      <li>Ouvre le <b>lien d'invitation</b> qu'il t'a envoyé : tout se remplit tout seul. Si tu utilises Tako depuis l'écran d'accueil, copie le lien et colle-le dans <b>Profil</b> › <b>Claude pour les fiches</b> › <b>Coller le lien</b>.</li>
-      <li>Dans <b>Dojo</b> › <b>Ajouter</b>, colle le <b>lien YouTube</b> du cours et touche <b>Faire les fiches de ce lien</b>. Touche <b>Me prévenir quand c'est prêt</b>, puis ferme l'app : une notification t'attendra.</li>
-      <li>C'est le PC de ton ami qui récupère la vidéo (YouTube bloque GitHub) : s'il est éteint, la demande attend qu'il se rallume. L'écoute est en général finie en moins d'une heure.</li>
-      <li>Rouvre l'analyse (Dojo) : touche <b>Faire les fiches avec mon IA</b>, puis <b>Copier le texte</b> (ou <b>Envoyer en fichier</b> si ChatGPT le trouve trop long) et colle-le dans ton IA. Il contient tout ce que lit le Claude de ton ami : ses consignes, la carte des positions, le vocabulaire et chaque phrase entendue.</li>
-      <li>Colle la réponse de l'IA dans Tako et touche <b>Vérifier ces fiches</b>. S'il reste des erreurs, Tako te donne un <b>message de correction</b> à renvoyer à l'IA, dans la même conversation. Quand tout passe, touche <b>Publier</b>.</li></ol>
-      <p class="small">L'écoute utilise les minutes GitHub de ton ami (pas son abonnement Claude) : envoie les cours qui te servent vraiment.</p>`)}
-    ${sec("7. Mon jeu", `<p><b>Mon jeu</b> montre ton jeu et le <b>plan de chaque cours</b>. En haut d'un plan, la <b>carte</b> nomme chaque position, avec une flèche vers celles où tes options mènent : en vert, les positions où tout finit. Touche un nom pour y descendre ; une fois en bas, l'icône à côté du nom rouvre la carte.</p><p>Sous chaque position, tes options sont rangées par <b>l'endroit où elles mènent</b>. Touche une option pour voir ses réactions, ta réponse et la fiche. <b>Réactions</b> les montre toutes d'un coup. <b>Réviser</b> cache les options : essaie de les retrouver, puis touche pour vérifier.</p><p><b>Driller</b> : coche des techniques et pose le téléphone au bord du tapis. L'extrait tourne en boucle sans le son, l'étape du moment s'écrit en gros, et Tako dit quand changer de rôle. Rien à remplir à la fin.</p><p><b>Partir d'un cours</b> remplit ton jeu avec le plan d'un cours, que tu modifies ensuite ; <b>Écrire le mien</b> l'ouvre vide : ajoute tes options, ses réactions et tes réponses. Dans « Plus », tu peux avoir plusieurs jeux (gi, no-gi, debout…). Quand ton jeu a des réponses, <b>Réviser ton jeu</b> apparaît sur Le jour.</p>`)}
-    ${sec("8. Sauvegarde : très important", `<p>Tes données sont seulement sur ton téléphone. Si tu supprimes l'app ou changes de téléphone, tu les perds sans sauvegarde.</p><ol class="steps"><li>Va dans <b>Profil</b>.</li><li>Touche <b>Sauvegardes</b>.</li><li>Touche <b>Sauvegarder mes données</b> et garde le fichier en sécurité (par exemple dans iCloud Drive).</li><li>Pour tout remettre : <b>Restaurer un fichier</b>.</li></ol><p class="small">Si tu ajoutes des cours vidéo, utilise aussi <b>Sauvegarde complète</b> : elle garde en plus les vidéos et les images des fiches.</p>`)}
-    ${sec("9. Mises à jour", `<p>Les mises à jour s'installent toutes seules, sans rien toucher : à l'ouverture, quand tu quittes l'app, ou au moment où tu changes d'écran (jamais pendant une séance, un minuteur ou une vidéo). Tes données ne sont pas effacées par une mise à jour. Ne désinstalle pas l'app pour la mettre à jour.</p>`)}
-    ${sec("10. Petits problèmes fréquents", `<ul class="racc"><li><b>Écran vide ou bizarre après une mise à jour</b> : ferme et rouvre l'app, ou utilise <b>Recharger l'app</b> si le message apparaît.</li><li><b>La révision est vide</b> : travaille d'abord une fiche ; elle revient en révision le lendemain.</li><li><b>Un cours n'a pas de vidéo</b> : c'est normal pour un cours pris dans la Bibliothèque ; les fiches et les images sont là.</li><li><b>Pas de réseau</b> : l'app marche hors ligne pour ce qui est déjà sur ton téléphone ; la Bibliothèque a besoin d'Internet pour télécharger un nouveau cours.</li><li><b>Changer de téléphone</b> : fais d'abord <b>Profil › Sauvegardes</b>, puis restaure le fichier sur le nouveau téléphone.</li></ul>`)}
-    ${sec("Message prêt à envoyer aux amis", `<p>Salut ! Installe Tako sur ton iPhone :</p><ol class="steps"><li>Ouvre https://nabbou91.github.io/Kuzushi/ dans Safari.</li><li>Touche Partager › Sur l'écran d'accueil › Ajouter.</li><li>Ouvre l'icône Tako, puis va dans <b>Dojo › Bibliothèque</b> : les cours partagés sont là, touche <b>Prendre</b> pour les ajouter.</li></ol><p class="small">Pas de compte à créer. Tes notes restent sur ton téléphone.</p>`)}
-    <div class="list" style="margin-top:16px">${PM("regles")}</div>`;
 }
 /* 2.139 : sur PC, la liste des réglages reste à gauche et la page choisie s'ouvre à droite, sans aller-retour */
 function renderProfil(){
@@ -623,6 +600,7 @@ function renderProfilPage(){
         <div class="field"><label>Tes cours commencent vers</label>${seg("pf-classStart", clsStart(), CLS_START)}</div>
         <div class="field"><label>et finissent vers</label>${seg("pf-nClassEnd", clsEnd(), CLS_END)}<p class="small" style="margin-top:4px">Avant l'heure, Tako te propose de te préparer ; après, de cocher le cours.</p></div>
         ${typeof musPrioField === "function" ? musPrioField() : ""}
+        <div class="field"><label for="pf-dislikes">Exercices à éviter</label><input class="input" id="pf-dislikes" data-pf="dislikes" value="${esc(p.dislikes || "")}" placeholder="Squat, développé militaire"><p class="small" style="margin-top:4px">Tako ne les met plus dans tes séances.</p></div>
       </div><div class="list pf-l" style="margin-top:10px">${pfTgl("matAuto", "Compter tes cours tout seuls", "Un cours prévu se compte le lendemain. Le jour te le dit, et tu l'enlèves si tu n'y étais pas.", p.matAuto !== false)}</div></section>
       <section class="sec"><h2>Ton bloc de 12 semaines</h2><div class="card pf-card">
         ${field("pf-blockStart", "Début du bloc (lundi de la semaine 1)", p.blockStart || "", `type="date" data-pf="blockStart"`)}
@@ -637,7 +615,7 @@ function renderProfilPage(){
   else if (s === "app") {
     view().innerHTML = B + H("Ouverture et sons") + `
       <section class="sec pf-first"><div class="card pf-card">
-        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", p.launch === "seance" ? "seance" : "jour", [["jour","Aujourd'hui"],["seance","Ma séance du jour"]])}<p class="small" style="margin-top:4px">« Ma séance du jour » ouvre directement la prochaine séance de ta journée.</p></div>
+        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", ["seance", "ecole"].includes(p.launch) ? p.launch : "jour", [["jour","Aujourd'hui"],["seance","Ma séance"],["ecole","Le Dojo"]])}<p class="small" style="margin-top:4px">« Ma séance » ouvre directement la prochaine de ta journée.</p></div>
       </div></section>
       <div class="list pf-l" style="margin-top:14px">
         ${pfTgl("sound", "Sons", "Mélangés à ta musique, muets en mode silencieux.", p.sound !== false)}
@@ -650,19 +628,6 @@ function renderProfilPage(){
   }
   else if (s === "gemini") { state.sub = "fiches-claude"; renderClaudeCfg(); } /* ancien lien vers la clé Gemini */
   else if (s === "fiches-claude") renderClaudeCfg();
-  else if (s === "ia") {
-    view().innerHTML = B + H("Claude ou ChatGPT", "Tako prépare ta demande avec ton profil et ta semaine, puis ouvre ton assistant. C'est gratuit : tu utilises ton propre compte.") + `
-      <div class="card"><div class="field"><label>Ton assistant</label>${seg("pf-ai", p.ai, [["claude","Claude"],["chatgpt","ChatGPT"]])}</div></div>
-      <section class="sec"><h2>Comment ça marche</h2><div class="card"><ol class="steps">
-        <li>Dans Tako, touche un bouton <span class="ic-inl">${I.claude}</span> : conseils sur un exercice, revoir une séance, construire un programme, poser une question.</li>
-        <li>Ton assistant s'ouvre avec la demande déjà écrite (elle est aussi copiée : si le champ est vide, colle-la).</li>
-        <li>Pour un exercice, une séance ou un programme, sa réponse se termine par un bloc de code. Copie toute la réponse.</li>
-        <li>Reviens dans Tako et touche <b>Coller la réponse</b> : l'exercice ou la séance s'ajoute tout seul.</li></ol></div></section>
-      <section class="sec"><h2>Tes préférences</h2><div class="card" style="display:flex;flex-direction:column;gap:12px">
-        <div class="field"><label for="pf-likes">Exercices que tu veux garder</label><textarea id="pf-likes" data-pf="likes" placeholder="Ex. : soulevé de terre, tractions, power clean">${esc(p.likes || "")}</textarea></div>
-        <div class="field"><label for="pf-dislikes">Exercices à éviter</label><textarea id="pf-dislikes" data-pf="dislikes" placeholder="Ex. : développé militaire (épaule fragile)">${esc(p.dislikes || "")}</textarea></div>
-      </div><p class="small">Envoyé avec chaque demande, et utilisé quand Tako crée un programme tout seul.</p></section>`;
-  }
   else if (s === "montre") {
     view().innerHTML = B + H("Apple Watch", "Une app web ne peut pas lire Santé directement. Un raccourci iPhone le fait à sa place et copie ta séance.") + `
       <div class="card"><b>Pendant la séance</b><p class="small">Lance un entraînement sur la montre : « Musculation traditionnelle » à la salle, « Vélo d'intérieur », « Rameur » ou « Course » au cardio. Pas de montre au tapis : elle est interdite en JJB et en grappling, pour toi comme pour ton partenaire. La fréquence cardiaque est alors mesurée toutes les quelques secondes.</p></div>
@@ -752,50 +717,6 @@ function renderProfilPage(){
       <p class="small">Les mises à jour arrivent toutes seules : quand une nouvelle version est prête, un message te propose de recharger.</p>
       <section class="sec"><h2>${standalone() ? "Cette version" : "À propos"}</h2><div class="card"><p style="margin:0">Tako ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0">${NATIVE ? "App iPhone (AltStore)" : "Version web (Safari ou écran d'accueil)"}</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
   }
-}
-
-/* ============================== CONFIGURATION INITIALE ============================== */
-function renderOnb(){
-  const o = state.onb, d = o.d, st = o.step, N = 5;
-  const dots = `<div class="onb-dots">${Array.from({length:N}, (_, i) => `<i class="${i < st ? "f" : i === st ? "c" : ""}"></i>`).join("")}</div>`;
-  const nav = (next = "Continuer") => `<div class="onb-nav">${st > 0 ? `<button class="btn sec" data-act="onb-prev">${I.back}</button>` : ""}<button class="btn block" data-act="onb-next">${next}</button></div>`;
-  const skip = `<button class="btn block line" style="margin-top:10px" data-act="onb-skip">Passer : je viens surtout pour les vidéos et les fiches</button>`;
-  let body = "";
-  if (st === 0) body = flPerdu() + `<span style="width:84px;height:84px;display:block;margin:10px 0 6px">${LOGO}</span><h1 class="onb-h">Bienvenue dans Tako</h1>
-    <p class="onb-p">Le carnet du JJB, du grappling et de la salle. Tes charges se règlent toutes seules, tes calories suivent ta semaine, et ton assistant IA t'aide à construire ton programme.</p>
-    <div class="card" style="margin-top:16px"><div class="kv">${[["Combien de temps","2 minutes"],["Tes données","restent sur ton téléphone"],["Prix","gratuit"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div>
-    ${nav("Commencer")}<button class="btn block line" style="margin-top:10px" data-act="import">${I.upload}J'ai déjà une sauvegarde</button>${skip}<input type="file" id="importIn" accept="application/json,.json" hidden>`;
-  else if (st === 1) body = `<h1 class="onb-h">Toi</h1><p class="onb-p">Pour calculer tes calories et tes zones cardiaques.</p>
-    <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
-      ${field("ob-name", "Prénom", d.name, `data-ob="name" maxlength="30" placeholder="Optionnel"`)}
-      <div class="field"><label>Sexe</label>${seg("ob-set", d.sex, [["h","Homme"],["f","Femme"]], `data-f="sex"`)}</div>
-      <div class="grid3">${field("ob-age", "Âge", d.age, `data-ob="age" inputmode="numeric"`, "ans")}${field("ob-h", "Taille", d.height, `data-ob="height" inputmode="numeric"`, "cm")}${field("ob-w", "Poids", d.w, `data-ob="w" inputmode="decimal"`, "kg")}</div>
-      <div class="field"><label>En dehors du sport, tu es plutôt</label>${seg("ob-set", d.activity, [["assis","Assis"],["debout","Debout"],["physique","Physique"]], `data-f="activity"`)}</div>
-    </div>${nav()}${skip}`;
-  else if (st === 2) body = `<h1 class="onb-h">Ton objectif</h1><p class="onb-p">Tu pourras le changer quand tu veux dans l'onglet Corps.</p>
-    <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
-      <div class="list">${[["masse","Prendre du muscle","Monter de catégorie ou gagner en puissance"],["seche","Perdre du gras","Descendre de catégorie en gardant la force"],["maintien","Rester à mon poids","Progresser sans changer de catégorie"],["perf","Performance","Compétition, le poids passe après"]].map(([k, t, s]) => `<button class="li" data-act="ob-set" data-f="goal" data-v="${k}"><span class="ic" style="--k:${d.goal === k ? "var(--c)" : "var(--s3)"}">${d.goal === k ? I.check : ""}</span><span><b>${t}</b><span>${s}</span></span><span></span></button>`).join("")}</div>
-      ${d.goal === "masse" || d.goal === "seche" ? `<div class="field"><label>Rythme par semaine</label>${seg("ob-set", d.rate, [[.25,"0,25 kg"],[.5,"0,5 kg"],[.75,"0,75 kg"]], `data-f="rate"`)}</div>` : ""}
-      ${field("ob-goalW", "Poids visé (optionnel)", d.goalW, `data-ob="goalW" inputmode="decimal"`, "kg")}
-    </div>${nav()}${skip}`;
-  else if (st === 3) body = `<h1 class="onb-h">Ton tapis</h1><p class="onb-p">JJB, no-gi ou les deux : choisis, puis place tes séances dans la semaine.</p>
-    <div class="chips" style="margin-top:14px">${CATALOG.DISC.map(x => `<button class="chip" data-act="ob-disc" data-v="${x.id}" aria-pressed="${d.disc.includes(x.id)}">${esc(x.n)}</button>`).join("")}</div>
-    <div class="card" style="margin-top:16px;padding-top:4px;padding-bottom:4px">${ORDER.map(dw => `<div class="wk"><div class="wkh"><b>${DAYN[dw]}</b></div><div class="chips">${[["salle","Salle"], ...d.disc.map(id => [id, CATALOG.DISC.find(x => x.id === id).n]), ["cardio","Cardio"]].map(([k, l]) => `<button class="chip" data-act="ob-day" data-d="${dw}" data-v="${k}" aria-pressed="${(d.week[dw] || []).includes(k)}">${esc(l)}</button>`).join("")}</div></div>`).join("")}</div>
-    <p class="small">${d.week ? Object.values(d.week).flat().filter(x => x === "salle").length : 0} jour(s) de salle. Entre 2 et 3, c'est l'idéal avec du tapis.</p>
-    ${d.disc.length ? `<div style="display:flex;flex-direction:column;gap:12px;margin-top:14px"><div class="field"><label>Tes cours commencent vers</label>${seg("ob-set", d.classStart || "19:00", CLS_START, `data-f="classStart"`)}</div>
-      <div class="field"><label>et finissent vers</label>${seg("ob-set", d.nClassEnd || "21:00", CLS_END, `data-f="nClassEnd"`)}</div></div>` : ""}${nav()}${skip}`;
-  else if (st === 4) { const ns = Object.values(d.week).flat().filter(x => x === "salle").length;
-    body = `<h1 class="onb-h">Ta salle</h1><p class="onb-p">${ns ? `Tako prépare ${ns} séance${ns > 1 ? "s" : ""} pensée${ns > 1 ? "s" : ""} pour le tapis. Tu pourras changer chaque exercice.` : "Pas de salle prévue : tu pourras en ajouter plus tard."}</p>
-    <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
-      <div class="field"><label>Ton niveau</label>${seg("ob-set", d.level, [["debutant","Débutant"],["inter","Intermédiaire"],["avance","Avancé"]], `data-f="level"`)}</div>
-      <div class="field"><label>Ton matériel</label>${seg("ob-set", d.equip, [["complete","Salle complète"],["basique","Salle basique"],["maison","Maison"]], `data-f="equip"`)}</div>
-      <div class="field"><label for="ob-likes">Exercices que tu veux absolument</label><textarea id="ob-likes" data-ob="likes" placeholder="Ex. : soulevé de terre, tractions">${esc(d.likes || "")}</textarea></div>
-      <div class="field"><label for="ob-dislikes">Exercices à éviter</label><textarea id="ob-dislikes" data-ob="dislikes" placeholder="Ex. : squat (genou fragile)">${esc(d.dislikes || "")}</textarea></div>
-      <div class="field"><label>Ton assistant IA</label>${seg("ob-set", d.ai, [["claude","Claude"],["chatgpt","ChatGPT"]], `data-f="ai"`)}</div>
-    </div>
-    <div class="onb-nav"><button class="btn sec" data-act="onb-prev">${I.back}</button><button class="btn block" data-act="onb-finish">C'est parti</button></div>
-    ${ns ? `<button class="btn block line" style="margin-top:10px" data-act="onb-finish" data-v="ai">${I.claude}Faire mon programme avec ${AI[d.ai].n}</button>` : ""}${skip}`; }
-  view().innerHTML = `<div class="onb">${st ? dots : ""}${body}</div>`;
 }
 
 /* ============================== PARTAGÉ ============================== */

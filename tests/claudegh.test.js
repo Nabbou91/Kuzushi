@@ -105,7 +105,7 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   await add('troisieme.mp4'); await p.waitForFunction(() => gJob()?.req?.cl?.st === 'run', null, {timeout:30000}).catch(() => fail('troisième envoi'));
   const clSave = await p.evaluate(() => { const c = clCfg(); clSet(null); return c; });
   await p.evaluate(() => { closeSheet(); courseAddSheet(); }); await p.waitForTimeout(250);
-  if (!/Claude n'est pas branché sur ce téléphone/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || ''))) fail('avertissement dans « Ajouter un cours »');
+  if (!/Il faut brancher Claude sur ce téléphone/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || ''))) fail('avertissement dans « Ajouter un cours »');
   await p.evaluate(() => { closeSheet(); go("ecole", "analyse"); gState.err = null; gRun(); });
   await p.waitForFunction(() => gState.code === 'clnone' && gState.err, null, {timeout:30000}).catch(() => fail('Claude pas branché : non signalé'));
   await p.waitForTimeout(300);

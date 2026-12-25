@@ -9,6 +9,8 @@ const mvCourse = k => /^ecole\/video:(.+)$/.exec(k || "")?.[1] || null;
 const mvCov = (root, id) => [...root.querySelectorAll("[data-cov]")].find(e => e.dataset.cov === id && e.getBoundingClientRect().width) || null;
 
 /* Juste avant qu'un nouvel écran s'écrive : l'ancien est mis de côté tel quel, à sa place et à sa hauteur de défilement */
+/* Une copie qui s'en va ne répond plus à rien ; « data-was » garde le style qui dépend de l'action jusqu'au bout */
+const mvMort = x => { x.removeAttribute("id"); if (x.dataset.act) x.dataset.was = x.dataset.act; x.removeAttribute("data-act"); };
 function mvTake(pk, nk){
   MV.old?.el.remove(); MV.old = null; MV.cov = null; mvLand();
   const v = view(), s = scroller(); if (!v || !v.firstElementChild || calm() || document.hidden) return;
@@ -19,7 +21,7 @@ function mvTake(pk, nk){
   const el = document.createElement("div"), p = document.createElement("div");
   el.className = "mv-old"; el.inert = true; el.setAttribute("aria-hidden", "true");
   p.className = v.className.replace(/\b(nav-\w+|enter)\b/g, ""); p.style.cssText = `position:absolute;margin:0;max-width:none;box-sizing:border-box;padding:${getComputedStyle(v).padding};left:${V.left - S.left}px;top:${V.top - S.top}px;width:${V.width}px;min-height:${V.height}px`;
-  p.append(...v.childNodes); p.querySelectorAll("[id],[data-act]").forEach(x => { x.removeAttribute("id"); x.removeAttribute("data-act"); });
+  p.append(...v.childNodes); p.querySelectorAll("[id],[data-act]").forEach(mvMort);
   el.append(p); MV.old = {el, pk};
 }
 /* L'ancienne page s'en va dans le sens du geste ; celle d'où l'on part est gardée pour le geste « retour » */
@@ -67,7 +69,7 @@ function mvEdgeOff(){ const E = MV.swp; MV.swp = null; const vs = document.getEl
 
 /* Une fenêtre redescend par où elle est montée. Elle ne répond plus et n'a plus de nom : le reste de l'app la croit déjà partie. */
 function mvSheetOut(s, drag){
-  s.removeAttribute("id"); s.inert = true; s.className = "scrim-out" + (drag ? " drag" : ""); s.querySelectorAll("[id],[data-act]").forEach(x => { x.removeAttribute("id"); x.removeAttribute("data-act"); });
+  s.removeAttribute("id"); s.inert = true; s.className = "scrim-out" + (drag ? " drag" : ""); s.querySelectorAll("[id],[data-act]").forEach(mvMort);
   setTimeout(() => s.remove(), drag ? 210 : 270);
 }
 /* Un message s'en va en fondu */

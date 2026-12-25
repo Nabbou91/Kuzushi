@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.147.1";
+const VERSION = "2.148.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -521,10 +521,6 @@ function profileText(){
 }
 function promptExercise(name, sessName){
   return `${profileText()}\n\nJe veux ajouter l'exercice « ${name} » à ma séance de salle${sessName ? " « " + sessName + " »" : ""}.\n1. Explique-moi comment bien l'exécuter (placement, mouvement, erreurs fréquentes, ce que je dois sentir).\n2. Dis-moi ce qu'il apporte pour le JJB et le grappling.\n3. Propose les séries, reps, réserve et repos adaptés à mon objectif.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Tako :\n\`\`\`json\n{"kuzushi":"exercice",${EX_JSON.slice(1)}\n\`\`\`\n${EX_RULES}`;
-}
-function promptProgram(n){
-  const own = sessions("salle").flatMap(s => s.ex.map(e => e.n));
-  return `${profileText()}\n\nConstruis-moi ${n} séance${n > 1 ? "s" : ""} de salle par semaine, pensée${n > 1 ? "s" : ""} pour un pratiquant de JJB et de grappling : explosivité, force, chaîne postérieure, tirage, cou et grip, sans me fatiguer pour le tapis. ${own.length ? "Mes exercices actuels : " + own.join(", ") + ". Garde ceux qui sont pertinents." : ""}\nExplique en quelques lignes la logique du programme et comment placer les séances par rapport au combat.\n\nTermine ta réponse par ce bloc JSON rempli, entre trois accents graves, pour que je le colle dans mon app Tako :\n\`\`\`json\n{"kuzushi":"programme","seances":[{"name":"Nom de la séance","ex":[${EX_JSON}]}]}\n\`\`\`\n${EX_RULES} 4 à 7 exercices par séance, l'exercice explosif en premier.`;
 }
 /* Réponse collée : on prend le premier bloc JSON qui contient "kuzushi". */
 function parseAI(txt){

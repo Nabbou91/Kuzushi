@@ -83,14 +83,16 @@ const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'b
   const F = await mk(false);
   await F.evaluate(() => go('ecole', 'biblio')); await F.waitForTimeout(1500);
   const F1 = await F.evaluate(() => document.querySelector('#view').innerText);
-  if (!/Mon cours secret/.test(F1) || !/Partagé par Nassim/.test(F1) || !/vidéo Bilibili/.test(F1)) fail('ami : bibliothèque visible d\'office ' + F1.slice(0, 300));
-  if (/Tes cours dans la bibliothèque/.test(F1)) fail('ami sans clé : pas de partage');
+  if (!/Mon cours secret/.test(F1) || !/Partagé par Nassim/.test(F1) ) fail('ami : bibliothèque visible d\'office ' + F1.slice(0, 300));
+  if (/Ce que tu partages/.test(F1)) fail('ami sans clé : pas de partage');
   await shot(F, {path:OUT + '2-ami.png'}); await ov(F, 'ami');
-  await F.click('[data-act="bib-take"][data-k="mon-cours"]'); await idle(F); await F.waitForTimeout(300);
+  await F.click('.bib-l [data-act="bib-see"][data-k="mon-cours"]'); await F.waitForSelector('.sheet [data-act="bib-take"]'); if (!/2 fiches · vidéo Bilibili/.test(await F.textContent('.sheet'))) fail('ce que contient le cours : ' + await F.textContent('.sheet'));
+  await F.click('.sheet [data-act="bib-take"][data-k="mon-cours"]'); await idle(F); await F.waitForTimeout(300);
   const T = await F.evaluate(async () => { const v = vidOf('mon-cours'), b0 = v && await VDB.get(fkey(v, 0), 'cap'); return {n:v?.n, nf:v?.ch.length, bib:v?.bib, img:b0?.size || 0, d:v?.ch[1]?.det?.[0]?.[0], url:vidUrl(v)}; });
   console.log('pris', JSON.stringify(T));
   if (T.n !== 'Mon cours secret' || T.nf !== 2 || T.img !== 3000 || T.bib?.from !== 'Nassim' || T.d !== 'Second détail' || !/bilibili\.com\/video\/BV17GyWztEkx/.test(T.url || '')) fail('cours pris chez l\'ami : ' + JSON.stringify(T));
   if (!/Pris/.test(await F.evaluate(() => document.querySelector('.bib-l')?.innerText || ''))) fail('bouton « Pris »');
+  await F.click('.bib-l [data-act="bib-see"][data-k="mon-cours"]'); await F.click('.sheet [data-act="go"][data-sub="video:mon-cours"]'); if (await F.evaluate(() => state.sub !== 'video:mon-cours' || !!document.querySelector('#scrim'))) fail('un cours déjà pris s\'ouvre');
 
   // 3. Le propriétaire corrige son cours : la mise à jour repart toute seule ; l'ami la prend, sa note suit
   await F.evaluate(() => { vkSet('mon-cours/passage', {note:'ma note'}); persist(); });
