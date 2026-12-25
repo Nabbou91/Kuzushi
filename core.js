@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.139.0";
+const VERSION = "2.140.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -402,7 +402,7 @@ function suggestBase(ex, c){
   }
   if (!h) {
     if (ex.start != null) { kg = ex.start; why = "Charge de départ proposée. Si tu as progressé, ajuste avec + et −."; }
-    else return {kg:null, reps, why:`Pas encore de charge notée : prends un poids que tu soulèves ${hintOf(ex)} fois au maximum. Le conseil s'ajuste après la 1re série.`};
+    else return {kg:null, reps, why:ex.t === "carry" ? `Pas encore de charge notée : prends un poids que tu portes sur ${ex.r[1]} m en gardant de la marge. Le conseil s'ajuste après la 1re série.` : `Pas encore de charge notée : prends un poids que tu soulèves ${hintOf(ex)} fois au maximum. Le conseil s'ajuste après la 1re série.`};
   } else {
     const last = num(h.sets[h.sets.length-1].kg), rs = h.sets.map(x => num(x.r) || 0);
     const rirs = h.sets.map(x => x.rir).filter(x => x != null), minR = rirs.length ? Math.min(...rirs) : null;
@@ -511,6 +511,9 @@ function cleanEx(o){
    Ratio aigu/chronique = charge des 7 derniers jours / moyenne hebdomadaire des 28 derniers jours.
    Repères usuels : 0,8 à 1,3 stable ; au-delà de 1,5, hausse brutale associée à plus de blessures. C'est un indicateur, pas un diagnostic. */
 const RPE_DEF = s => s.type === "salle" ? 6 : s.type === "combat" ? ({normal:7, sparring:8, technique:4, flow:4, open:6})[s.mode] || 7 : s.type === "cardio" ? ({"4x4":8, z2:4, rounds:8, frac:8, libre:6})[s.proto] || 6 : 2;
+/* 2.140 : l'effort d'une séance de salle se déduit des réserves notées série par série (2 à 3 reps en réserve = 6 sur 10).
+   Rien à remplir après coup ; une note donnée à la main passe toujours devant. */
+const gymRpe = l => { const v = Object.values(l.sets || {}).flat().filter(x => x && x.done && x.rir != null && !x.q).map(x => x.rir); return v.length > 3 ? clamp(Math.round((8.3 - v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10, 4, 9) : null; };
 function logLoad(l){
   const s = S(l.kind); if (!s || s.type === "mobilite") return 0;
   let min;
@@ -524,7 +527,7 @@ function logLoad(l){
     if (!(l.done || l.rpe || l.minutes || l.watch || l.notes || l.tags?.length)) return 0;
     min = num(l.minutes) ?? l.watch?.min ?? num(s.dur) ?? 60;
   }
-  return min * (num(l.rpe) || RPE_DEF(s));
+  return min * (num(l.rpe) || (s.type === "salle" ? gymRpe(l) : null) || RPE_DEF(s));
 }
 function loadsByDay(){ const m = {}; allLogs().forEach(l => { const v = logLoad(l); if (!v) return; const t = S(l.kind).type; (m[l.date] ||= {salle:0, combat:0, cardio:0})[t] += v; }); return m; }
 function loadStats(){

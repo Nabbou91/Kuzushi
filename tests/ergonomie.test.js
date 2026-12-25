@@ -99,10 +99,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await drag(p, 195, 500, 195, 760); await p.waitForTimeout(400);
   if (!await p.locator('#scrim').count()) fail('feuille défilée fermée par erreur');
   await p.evaluate(() => closeSheet());
-  // Séance : les réglages tiennent sur deux rangées
+  // Séance : un seul bouton principal, les réglages repliés mais dits, une rangée par réglage une fois ouverts
   await p.evaluate(() => go('seances', 'puissance')); await p.waitForTimeout(400); await ov(p, 'séance');
-  const rows = await p.evaluate(() => new Set([...document.querySelectorAll('[data-act="q-mode"],[data-act="express"],[data-act="forme"]')].map(b => Math.round(b.getBoundingClientRect().top))).size);
-  console.log('rangées de réglages', rows); if (rows !== 2) fail('réglages de séance');
+  const S0 = await p.evaluate(() => ({cta:document.querySelectorAll('#view .btn.cta').length, open:document.querySelector('.sl-set').open, dit:document.querySelector('.sl-set summary').innerText, ex:document.querySelector('#ex0').getBoundingClientRect().top}));
+  if (S0.cta !== 1 || S0.open || !/Séance complète · forme normale/.test(S0.dit) || S0.ex > 420) fail('haut de la séance ' + JSON.stringify(S0));
+  await p.click('.sl-set summary'); await p.waitForTimeout(150);
+  const rows = await p.evaluate(() => [...document.querySelectorAll('.sl-set .seg')].map(s => new Set([...s.children].map(b => Math.round(b.getBoundingClientRect().top))).size));
+  console.log('rangées de réglages', JSON.stringify(rows)); if (rows.join() !== '1,1,1') fail('réglages de séance');
   await p.screenshot({path:OUT + '1-seance.png'});
   // École : « Ajouter » est un vrai bouton, « Mes techniques » une ligne
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(300); await ov(p, 'école');

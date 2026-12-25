@@ -1,16 +1,31 @@
 /* Kuzushi · ce que la vraie app iPhone ajoute (coque Capacitor). Rien ne s'active dans le navigateur ou l'app web :
    chaque fonction vérifie NATIVE et l'outil natif avant d'agir, et échoue en silence.
-   - Vibrations à chaque série, fin de repos, séance finie
+   - Vibrations à chaque série, fin de repos, séance finie (depuis la 2.140, l'app web aussi)
    - Barre d'état claire ou sombre selon la scène
    - Sauvegarde automatique chaque jour dans Fichiers → Sur mon iPhone → Tako (10 dernières)
    - Export par la feuille de partage d'iOS
    - Rappel du bilan du matin (notifications locales, sautées les jours où le bilan est fait)
    - Santé / Apple Watch : sommeil de la nuit pour le bilan, pesée importée et enregistrée, VFC et pouls au repos pour Yagura */
 
-/* ---------- Vibrations ---------- */
-const HAP = {set:["impact", "MEDIUM"], done:["impact", "HEAVY"], bell:["notification", "WARNING"], finish:["notification", "SUCCESS"], soft:["impact", "LIGHT"], chime:["selection"]};
-function hap(k){ const H = NATIVE && CP("Haptics"), h = HAP[k]; if (!H || !h) return; try { (h[0] === "impact" ? H.impact({style:h[1]}) : h[0] === "notification" ? H.notification({type:h[1]}) : H.selectionChanged()).catch(() => {}); } catch {} }
-if (NATIVE) Object.keys(SFX).forEach(k => { const f = SFX[k]; SFX[k] = (...a) => { hap(k); return f(...a); }; });
+/* ---------- Le petit coup sous le doigt ---------- */
+const HAP = {set:["impact", "MEDIUM"], done:["impact", "HEAVY"], bell:["notification", "WARNING"], finish:["notification", "SUCCESS"], soft:["impact", "LIGHT"], chime:["selection"], tap:["selection"]};
+/* 2.140 : dans l'app web aussi. Android sait vibrer ; l'iPhone (iOS 18 et plus récent) n'offre qu'un détour : basculer un
+   interrupteur caché donne le petit coup du système. Sans effet ailleurs, et jamais bloquant.
+   Les durées sont en millisecondes, une sur deux est une pause. */
+const HAPW = {set:[16], done:[16, 90, 16], bell:[40, 90, 40], finish:[20, 90, 20, 90, 45], soft:[10], chime:[8], tap:[8]};
+const hapCan = () => NATIVE || matchMedia("(pointer:coarse)").matches && (!!navigator.vibrate || "switch" in HTMLInputElement.prototype);
+function hapIos(){
+  try { const l = document.createElement("label"), i = document.createElement("input"); l.style.display = "none"; l.setAttribute("aria-hidden", "true"); i.type = "checkbox"; i.setAttribute("switch", "");
+    ["click", "input", "change"].forEach(t => l.addEventListener(t, e => e.stopPropagation())); l.append(i); document.head.append(l); l.click(); l.remove(); } catch {}
+}
+function hap(k){
+  if (P().vib === false) return;
+  if (NATIVE) { const H = CP("Haptics"), h = HAP[k]; if (!H || !h) return; try { (h[0] === "impact" ? H.impact({style:h[1]}) : h[0] === "notification" ? H.notification({type:h[1]}) : H.selectionChanged()).catch(() => {}); } catch {} return; }
+  const w = HAPW[k]; if (!w || !hapCan() || navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+  if (navigator.vibrate) { try { navigator.vibrate(w); } catch {} return; }
+  let t = 0; w.forEach((ms, i) => { if (i % 2 === 0) { if (t) setTimeout(hapIos, t); else hapIos(); } t += ms; });
+}
+Object.keys(SFX).forEach(k => { const f = SFX[k]; SFX[k] = (...a) => { hap(k); return f(...a); }; });
 
 /* ---------- Barre d'état ---------- */
 function nStatus(){

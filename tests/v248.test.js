@@ -35,11 +35,11 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   if (/ta semaine était dans le plan/.test(bt) || !/Même programme, et toutes les séances/.test(bt)) fail('bilan séances manquées');
   if (await p.$(".yg-dec [data-act=\"bil-ok\"][data-v=\"assid\"]")) fail('proposition d\'information avec des boutons Oui/Non');
   // carte d'exercice : la saisie avant le dessin de la barre, la note d'exercice gardée
-  await p.evaluate(() => openSession('puissance')); await p.waitForTimeout(300);
+  await p.evaluate(() => openSession('puissance')); await p.waitForTimeout(300); await p.click('#ex0 .exh'); await p.waitForTimeout(150);
   const lay = await p.evaluate(() => { const e = document.getElementById('ex0'), y = s => e.querySelector(s)?.getBoundingClientRect().top ?? -1; return {ed:y('.editor'), bar:y('.load.lite svg, .load.lite .bb, .load.lite'), note:y('.exnote')}; });
   if (!(lay.note < lay.ed && lay.ed < lay.bar)) fail('ordre de la carte d\'exercice ' + JSON.stringify(lay));
   await p.click('#ex0 [data-act="ex-note"]'); await p.fill('#exnote-t', 'Prise : pouces sur les marques'); await p.click('[data-act="ex-note-save"]'); await p.waitForTimeout(200);
-  await p.reload(); await p.waitForTimeout(800); await p.evaluate(() => openSession('puissance')); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForTimeout(800); await p.evaluate(() => openSession('puissance')); await p.waitForTimeout(300); await p.click('#ex0 .exh'); await p.waitForTimeout(150);
   if (!/pouces sur les marques/.test(await p.textContent('#ex0 .exnote'))) fail('note d\'exercice perdue');
   await shot(p, '2-exercice');
   // fin de séance : records nommés et une phrase

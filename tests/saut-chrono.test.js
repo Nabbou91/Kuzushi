@@ -10,7 +10,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(400);
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click('.sm-all [data-act="open"][data-k="puissance"]'); await p.waitForTimeout(300);
   // une série sur le 1er exercice, puis on l'arrête là
-  await p.click('#ex0 [data-act="log"][data-v="2"]'); await p.waitForTimeout(200);
+  await p.click('#ex0 .exh'); await p.click('#ex0 [data-act="log"][data-v="2"]'); await p.waitForTimeout(200);
   const pos = () => p.evaluate(() => [document.querySelector('.tabbar').getBoundingClientRect().top, document.querySelector('#timer').getBoundingClientRect().top]);
   const p0 = await pos(); await p.evaluate(() => { scroller().scrollTop = 900; }); await p.waitForTimeout(150); const p1 = await pos();
   console.log('barre/chrono avant', p0, 'après défilement', p1, '| défilé', await p.evaluate(() => scrTop()));

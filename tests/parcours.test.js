@@ -21,7 +21,7 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
   console.log('A migrated v=', db.v, 'sessions=', Object.keys(db.sessions).join(','), '| lundi=', db.week[1].join('+'), '| logs=', Object.keys(db.logs).length);
   await shot(p, 'A1-jour');
   await p.click('[data-act="tab"][data-tab="seances"]'); await shot(p, 'A2-seances');
-  await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click('.sm-all [data-act="open"][data-k="puissance"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click('.sm-all [data-act="open"][data-k="puissance"]'); await p.waitForTimeout(200); await p.click('#ex0 .exh'); await p.waitForTimeout(150);
   console.log('A puissance loads:', (await p.$$eval('.exh .ld', e => e.map(x => x.textContent.trim()))).join(' | '));
   console.log('A why0:', (await p.textContent('#ex0 .why')).trim());
   await shot(p, 'A3-puissance');
@@ -63,7 +63,7 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
   await p.click('[data-act="tab"][data-tab="seances"]'); await shot(p, 'B6-seances');
   const sid = await p.evaluate(() => sessions("salle")[0].id);
   await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click(`.sm-all [data-act="open"][data-k="${sid}"]`); await p.waitForTimeout(150);
-  await p.click('#ex0 [data-act="d-step"][data-f="kg"][data-d="1"]'); await p.click('#ex0 [data-act="log"][data-v="2"]'); await p.waitForTimeout(150);
+  await p.click('#ex0 .exh'); await p.click('#ex0 [data-act="d-step"][data-f="kg"][data-d="1"]'); await p.click('#ex0 [data-act="log"][data-v="2"]'); await p.waitForTimeout(150);
   await shot(p, 'B7-salle', false);
   await p.click('[data-act="tab"][data-tab="seances"]'); const jid = await p.evaluate(() => sessions("combat")[0].id); await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click(`.sm-all [data-act="open"][data-k="${jid}"]`);
   await p.click('[data-act="rpe"][data-v="8"]'); await p.click('[data-act="tag"] >> nth=0'); await shot(p, 'B8-judo');

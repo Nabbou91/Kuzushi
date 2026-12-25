@@ -26,7 +26,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   console.log('after A2 → open', await p.evaluate(() => state.open), 'timer', await p.textContent('#timer .tn'));
   await p.screenshot({path:OUT + '3-salle.png', fullPage:true}); await ov('salle');
   // express
-  await p.click('[data-act="express"][data-v="1"]'); await p.waitForTimeout(150);
+  await p.click('.sl-set summary'); await p.click('[data-act="express"][data-v="1"]'); await p.waitForTimeout(150);
   console.log('express:', await p.evaluate(() => exsToday(cs(), cur()).map(e => e.n + ' ' + e.s + 'x').join(', ')));
   await p.screenshot({path:OUT + '4-express.png'}); await ov('express');
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();

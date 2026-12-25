@@ -1,11 +1,11 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.139.0";
+const VERSION = "2.140.0";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
 const ASSETS = [
-  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "app.js", "native.js", "manifest.webmanifest",
+  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "app.js", "native.js", "manifest.webmanifest",
   "fonts/inter-latin-wght-normal.woff2",
   "fonts/bricolage-latin-standard.woff2",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",

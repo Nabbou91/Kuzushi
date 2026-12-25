@@ -37,7 +37,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('.daynote [data-act="day-set"]').catch(() => {}); await p.evaluate(() => { state.day = null; go("seances", "lutteur"); }); await p.waitForTimeout(300);
   await p.evaluate(() => { const c = cur(), ex = exsToday(S('lutteur'), c)[0]; c.sets = {[ex.k]:Array.from({length:setsToday(ex, c)}, () => ({kg:40, r:8, rir:2, done:true, t:1}))}; putLog(c); render(); });
   if (await p.locator('.quick').count()) fail('aujourd\'hui, le direct reste par défaut');
-  await p.click('[data-act="q-mode"][data-v="1"]'); await p.waitForTimeout(200);
+  await p.click('.sl-set summary'); await p.click('[data-act="q-mode"][data-v="1"]'); await p.waitForTimeout(200);
   await p.click('[data-act="q-n"][data-i="0"][data-d="-1"]'); for (const el of await p.locator('input[data-q="kg"]').all()) if (!(await el.inputValue())) await el.fill('20');
   await p.screenshot({path:OUT + '3-correction.png', fullPage:true});
   await p.click('[data-act="q-save"]'); await p.waitForTimeout(200); console.log('toast', await p.textContent('#toast').catch(() => ''));

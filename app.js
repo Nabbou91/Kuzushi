@@ -216,7 +216,7 @@ function startRest(sec, label, next = false){
   audio(); keepAwake();
   /* la couleur de la séance en cours (state.sel est vide pendant une séance ouverte depuis la liste : le cercle restait gris) */
   { const ss = cs() || (state.tab === "seances" && state.sub && S(state.sub)); $("#timer").style.setProperty("--tc", ss ? colOf(ss) : "var(--c)"); }
-  timer.end = Date.now() + sec*1000; timer.total = sec; timer.label = label; timer.next = next; timer.done = false; timer.from = {tab:state.tab, sub:state.sub};
+  timer.end = Date.now() + sec*1000; timer.total = sec; timer.label = label; timer.next = next; timer.done = false; timer.from = {tab:state.tab, sub:state.sub, mode:state.mode};
   const el = $("#timer"); el.hidden = false; el.classList.remove("done"); timerMini();
   clearInterval(timer.iv); timer.iv = setInterval(tickTimer, 250); tickTimer(); lbStart(sec);
 }
@@ -229,6 +229,7 @@ function tickTimer(){
   el.querySelector(".arc").setAttribute("stroke-dasharray", `${(C * pct).toFixed(1)} ${C.toFixed(1)}`);
   if (NATIVE && !document.hidden && left > 0 && left <= 1.5 && !timer.nOff) { timer.nOff = true; nCancel(); }
   if (left <= 0 && !timer.done) { timer.done = true; el.classList.add("done"); if (!lbOn() && !(NATIVE && left < -1.5)) beep(3); }
+  if (typeof diTick === "function") diTick(left);
 }
 /* Loin de la séance (Profil, École…), la minuterie se fait petite pastille à droite : elle ne cache plus les listes. La toucher ramène à la séance. */
 function timerMini(){ const el = $("#timer"); if (el) el.classList.toggle("mini", !!timer.from && !(state.tab === timer.from.tab && state.sub === timer.from.sub)); }
@@ -307,7 +308,7 @@ function quickSave(){
   toast(`Séance enregistrée${sk ? ` · ${sk} sauté${sk > 1 ? "s" : ""}` : ""}${part ? ` · ${part} incomplet${part > 1 ? "s" : ""}` : ""}.`);
 }
 function logSet(i, v){
-  const x = cs(), ex = exByIndex(i), c = cur(), key = state.sel + ":" + ex.k, d = state.draft[key] || {};
+  const x = cs(), ex = exByIndex(i), c = cur(), key = state.sel + ":" + ex.k, d = state.draft[key] || {}, dir = typeof diOn === "function" && diOn();
   const kg = noLoad(ex) ? null : num(d.kg), r = num(d.r);
   if ((!noLoad(ex) && kg == null) || r == null) { toast(noLoad(ex) ? `Indique les ${repsLabel(ex)}.` : "Indique la charge et les reps."); return; }
   c.sets = c.sets || {}; const arr = c.sets[ex.k] = c.sets[ex.k] || [];
@@ -323,7 +324,7 @@ function logSet(i, v){
     else { const first = g.find(k => !exState(L[k], c).done), after = L.findIndex(e => !exState(e, c).done); state.open = first != null ? first : after < 0 ? null : after; rest = Math.max(...g.map(k => L[k].rest)); label = state.open != null ? L[state.open].n : ""; next = first == null; }
   } else if (es.done) { const nx = L.findIndex(e => !exState(e, c).done); state.open = nx < 0 ? null : nx; label = L[state.open]?.n || ""; next = true; }
   render();
-  const undo = () => { const c2 = cur(); c2.sets[ex.k] = JSON.parse(before); putLog(c2); if (!exState(ex, c2).done) state.open = +i; stopRest(); render(); };
+  const undo = () => { const c2 = cur(); c2.sets[ex.k] = JSON.parse(before); putLog(c2); if (!exState(ex, c2).done) state.open = +i; state.draft[key] = {n:idx, kg, r}; if (dir && state.sub === x.id) state.mode = "direct"; stopRest(); render(); };
   const art = document.getElementById("ex" + i); if (art) { const ds = art.querySelectorAll(".ds"); popFx(ds[ds.length - 1]); const pf = art.querySelectorAll(".pips i.f"); popFx(pf[pf.length - 1]); if (es.done) popFx(art.querySelector(".badge")); }
   /* 2.136 : la dernière série ouvre l'écran de fin (la tour, une fenêtre de plus) ; le détail attend dessous */
   const fin = allDone && wday() === today() && finShow(x, finSalle(c, x), undo);
@@ -333,7 +334,7 @@ function logSet(i, v){
   if (state.open != null && state.open !== +i) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60);
   /* 2.136 : le message et « Annuler » s'affichent dans le chrono, cinq secondes : plus rien ne couvre la série suivante */
   const did = `${kg != null ? fk(kg) + " × " : ""}${r}${noLoad(ex) ? " " + repsLabel(ex) : ""}, réserve ${v >= 4 && ex.t !== "carry" ? "4+" : v}`;
-  if (!allDone) { timer.say = {t:`Série ${idx + 1} notée`, s:did, fn:undo, until:Date.now() + 5000}; tickTimer(); } else if (!fin) toast(`Série ${idx + 1} : ${did}.`, "Annuler", undo);
+  if (!allDone) { timer.say = {t:`Série ${idx + 1} notée`, s:did, fn:undo, until:Date.now() + 5000}; tickTimer(); if (dir) { DI.did = {n:ex.n, t:`Série ${idx + 1} : ${diTxt(ex, kg, r)}, réserve ${v >= 4 && ex.t !== "carry" ? "4+" : v}`, fn:undo}; diRested(); } } else if (!fin) toast(`Série ${idx + 1} : ${did}.`, "Annuler", undo);
 }
 
 /* ============================== SAUVEGARDE ============================== */
@@ -471,6 +472,7 @@ document.addEventListener("keydown", ev => {
   if (state.tab === "ecole" && state.sub === "devine") { const go_ = q('#view [data-act="dv-go"]'), re = q('[data-act="dv-replay"]');
     if ((k === " " || k === "Enter") && go_) { ev.preventDefault(); go_.click(); return; }
     if (/^r$/i.test(k) && re) { ev.preventDefault(); re.click(); return; } }
+  if (typeof diOn === "function" && diOn() && diKey(ev)) return;
   /* 2.124 : 1 à 5 changent d'onglet ; sur une fiche, ← → (ou Maj + ← → quand la vidéo est chargée) changent de fiche */
   if (/^[1-5]$/.test(k) && !ev.shiftKey) { const b = document.querySelectorAll(".tabbar button")[+k - 1]; if (b) { ev.preventDefault(); b.click(); } return; }
   if ((k === "ArrowLeft" || k === "ArrowRight") && /^fiche:/.test(state.sub || "") && (ev.shiftKey || typeof VS === "undefined" || !VS.vd)) {
@@ -590,6 +592,7 @@ function onClick(e){
   if (!sw) document.querySelectorAll(".sw.open").forEach(o => o.classList.remove("open"));
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
+  if (a.startsWith("di-") && typeof diClick === "function" && diClick(a, b)) return;
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
@@ -599,7 +602,7 @@ function onClick(e){
   if (a === "cr-all" && state.crOpen) { const v0 = vidOf(state.crOpen.v); state.crOpen.s = new Set(v === "1" && v0 ? v0.ch.map((_, i) => i) : []); render(); return; }
   if (a === "cr-go" && state.crOpen) { state.crOpen.s.add(+k); state.crFocus = +k; render(); return; }
   if (b.classList.contains("back")) NAV.hint = "pop"; else if (b.closest(".tabbar")) NAV.hint = "tab";
-  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } persist(); render(); if ((f === "remind" || f === "classStart" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
+  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" || f === "vib" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } if (f === "vib") hap("done"); persist(); render(); if ((f === "remind" || f === "classStart" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
@@ -852,7 +855,7 @@ function onClick(e){
     case "run-close": stopRunner(); break;
     case "run-next": if (run) { run.hold = false; run.end = Date.now(); drawRunner(); } break;
     case "run-pause": if (run) { if (run.hold) { run.end = Date.now() + run.left; run.t0 += Date.now() - run.hAt; run.hold = false; } else { run.left = remain(); run.hAt = Date.now(); run.hold = true; } drawRunner(true); } break;
-    case "rest-back": if ($("#timer").classList.contains("mini") && timer.from) go(timer.from.tab, timer.from.sub); break;
+    case "rest-back": if ($("#timer").classList.contains("mini") && timer.from) { if (timer.from.mode === "direct" && typeof diOpen === "function") diOpen(timer.from.sub); else go(timer.from.tab, timer.from.sub); } break;
     case "rest-add": timer.end = Math.max(timer.end, Date.now()) + 30000; timer.total += 30; timer.done = false; $("#timer").classList.remove("done"); tickTimer(); lbStart((timer.end - Date.now()) / 1000); break;
     case "rest-stop": stopRest(); break;
     case "rest-undo": { const f = timer.say?.fn; timer.say = null; if (f) f(); break; }
@@ -987,10 +990,16 @@ function onInput(e){
   if (t.dataset?.jjf != null) { const s = jjState(); if (s) { s.f[+t.dataset.jjf] = {...(s.f[+t.dataset.jjf] || {}), how:t.value}; persist(); } return; }
   if (t.dataset?.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
   if (t.dataset?.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); t.classList.toggle("need", num(t.value) == null); return; }
-  if (t.closest && t.closest(".stepper")) t.style.setProperty("--len", lenOf(t.value));
+  if (t.closest && t.closest(".stepper")) t.style.setProperty("--len", lenOf(t.value)); else if (t.closest?.(".di-f")) t.style.setProperty("--len", diLen(t.value));
   if (t.id === "pick-q" && state.pick) { state.pick.q = t.value; drawPick(); }
   if (t.dataset.ob && state.onb) state.onb.d[t.dataset.ob] = t.value;
 }
+/* 2.140 : un champ perd la main quand on touche un bouton. Redessiner à cet instant remplaçait le bouton avant la fin du toucher :
+   il ne se passait rien, il fallait toucher deux fois. On redessine après le toucher, et jamais pendant qu'on écrit dans un autre champ. */
+let tapOn = false;
+document.addEventListener("pointerdown", () => { tapOn = true; }, {capture:true, passive:true});
+["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, () => { tapOn = false; }, {capture:true, passive:true}));
+function renderSoon(){ clearTimeout(renderSoon.t); renderSoon.t = setTimeout(() => { if (tapOn) return renderSoon(); if (document.activeElement?.matches?.("#view input,#view textarea")) return; render(); }, 80); }
 function onChange(e){
   const t = e.target, x = state.sub ? S(state.sub) : null;
   if (t.id === "progSel") { state.progEx = t.value; render(); return; }
@@ -1003,7 +1012,7 @@ function onChange(e){
   if (t.dataset.vfile) { const f = t.files?.[0], id = t.dataset.vfile; t.value = ""; if (f) vSave(id, f); return; }
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
-  if (t.dataset.draft) { const ex = exByIndex(t.dataset.i), d = state.draft[state.sel + ":" + ex.k]; if (d) { d[t.dataset.draft] = num(t.value); if (t.dataset.draft === "kg") render(); } return; }
+  if (t.dataset.draft) { const ex = exByIndex(t.dataset.i), d = state.draft[state.sel + ":" + ex.k]; if (d) { d[t.dataset.draft] = num(t.value); renderSoon(); } return; }
   if (t.dataset.mf && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
   if (t.dataset.x === "m-step" && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.f] = num(t.value); putLog(d); return; }
   if (t.dataset.x === "p-step") { P()[t.dataset.f] = num(t.value); persist(); return; }
@@ -1012,7 +1021,7 @@ function onChange(e){
     const f = t.dataset.pf, raw = t.value.trim();
     P()[f] = ["name","blockStart","comp","coachNotes","likes","dislikes","beltDate"].includes(f) ? (raw || (f === "blockStart" ? mondayOf(today()) : f === "comp" || f === "beltDate" ? null : "")) : num(raw);
     if (f === "startW" && num(raw)) { if (!P().startD) P().startD = today(); if (!Object.keys(P().weights || {}).length) P().weights = {[today()]: num(raw)}; }
-    persist(); if (state.tab === "nutrition" || f === "comp" || f === "compClass") render(); else toast("Enregistré."); return;
+    persist(); if (state.tab === "nutrition" || f === "comp" || f === "compClass") renderSoon(); else toast("Enregistré."); return;
   }
 }
 
@@ -1105,7 +1114,9 @@ else {
   /* Ouvrir sur la séance du jour : réglage « À l'ouverture » (ou lien …/#seance) ; la mobilité seulement s'il n'y a rien d'autre */
   const L_ = daySess(new Date().getDay()).filter(s => !sessDone(s)), next = started || (P().launch === "seance" || /^#seance$/.test(location.hash) ? L_.find(s => s.type !== "mobilite") || L_[0] : null);
   if (/^#seance$/.test(location.hash)) history.replaceState(null, "", location.pathname);
-  if (next) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
+  /* 2.140 : iOS a fermé l'app entre deux séries : on revient sur la série en cours, avec le repos qui reste */
+  const direct = typeof diBoot === "function" && !incoming && diBoot();
+  if (next && !direct) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
   /* 2.123.2 : rechargé par une mise à jour en changeant d'écran : on arrive sur l'écran demandé */
   { const af = updAfter(); if (af?.tab) { state.tab = af.tab; state.sub = af.sub || null; } }
   /* 2.87 : un lien partagé « #plan=cours:étape » ouvre le plan sur cette étape. */
@@ -1113,6 +1124,7 @@ else {
   let openedLink = false;
   if (planLink) { history.replaceState(null, "", location.pathname); openedLink = crfOpen(planLink.id, {step: planLink.step}); if (!openedLink) toast("Ce lien pointe vers un cours que tu n'as pas."); }
   if (!openedLink) render();
+  if (direct && !openedLink) diBooted();
   setTimeout(() => enterFx(false, true), $("#intro") ? 1150 : 0);
   if (incoming) importShareSheet(incoming);
 }
