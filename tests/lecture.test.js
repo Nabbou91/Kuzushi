@@ -1,6 +1,6 @@
 // 2.133 : lire et apprendre. La raison et l'erreur sous l'étape qu'elles expliquent (« sur »), les étapes à cacher pour les retrouver,
 // le fond de lecture (papier, noir) sur les écrans de lecture seulement, l'image du fond à l'arrêt, et la seconde d'une étape dans son extrait.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-LECTURE';
 const course = {id:"c-lec", n:"Passages", a:"Coach Test", dur:600, lang:"anglais", disc:"no-gi", d:"Cours de test.", src:"file",
   ch:[{t:0, n:"Tourner autour : knee cut", pos:"Headquarters", idee:"Passer du côté libre.", vers:"Side control",
@@ -40,7 +40,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   if (u.join('|') !== "Pourquoi Le genou bloque sa hanche|À l'image Ta main libre reste au sol / À éviter Ne lâche pas sa tête|") fail('sous les étapes : ' + u.join('|'));
   if (!/nulle part/.test(await p.textContent('.fs-why')) || !/hanches/.test(await p.textContent('.fs-err'))) fail('les lignes générales gardent leur section');
   for (const t of ['Le genou bloque sa hanche', 'Ne lâche pas sa tête', 'nulle part', 'Ne lève pas les hanches']) if (txt.split(t).length !== 2) fail(`« ${t} » affichée ${txt.split(t).length - 1} fois`);
-  if (/ :/.test(await p.evaluate(() => document.querySelector('.fk-h2 h1').textContent))) fail('titre : espace sécable avant « : »');
+  if (/ :/.test(await p.evaluate(() => document.querySelector('.fk-h2 h1').innerHTML))) fail('titre : espace sécable avant « : »');
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');
   await shot('-fiche');
   // la révision les pose toujours

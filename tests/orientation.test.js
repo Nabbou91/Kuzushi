@@ -1,6 +1,6 @@
 // App iPhone 1.3 simulée (plugin d'orientation) : portrait partout, rotation libre sur la page d'une fiche avec vidéo,
 // bouton « Paysage » qui force le paysage (même rotation verrouillée), retour au portrait en quittant la fiche
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-O';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", dur:60, lang:"test", d:"Vidéo de test.", ch:[

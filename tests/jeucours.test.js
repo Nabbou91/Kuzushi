@@ -1,6 +1,6 @@
 // 2.73-2.74, refait en 2.137 : une option venue d'un cours porte l'avancement de sa fiche et l'ouvre ; ajouter depuis le plan ; plusieurs jeux ;
 // partir du plan d'un cours ; la révision de ton jeu.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-JC';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'file', lang:'anglais', disc:'no-gi', d:'Un cours.', ch:[

@@ -1,6 +1,6 @@
 // 2.135 : « Devine la suite ». La vidéo joue, se coupe juste avant un geste, puis montre la réponse : fichier du téléphone et YouTube,
 // rien ne donne la réponse avant l'heure, rien n'est noté, et les fiches retrouvent leur lecteur normal ensuite.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-DEVINE-';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 /* Phrases inventées. Fiche 0 : trois étapes qui se suivent. Fiche 1 : dans le désordre, trop proches, trop loin. Fiche 2 : une seule étape. */

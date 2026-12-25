@@ -1,7 +1,7 @@
 // 2.115 : séances sur mesure. Création guidée (modèle de salle, cardio sur mesure), blocs de cardio (temps et distance),
 // séance guidée qui chronomètre une distance, bilan avec allure, exercice libre gardé dans « Mes exercices »,
 // étirement perso dans une routine, duplication, et un nom choisi à la main qui n'est plus changé.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-P';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-12-07", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

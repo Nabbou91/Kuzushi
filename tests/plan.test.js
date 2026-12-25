@@ -2,7 +2,7 @@
 // la position qu'on lit s'allume dans la carte, survoler une option allume sa flèche ; au clavier, une option se déplie ; sur téléphone,
 // l'ordre de lecture (VoiceOver) suit la carte, les boutons sont assez grands, la carte se rouvre en feuille depuis n'importe quelle position ;
 // elle ne se pose qu'à l'ouverture, et jamais avec « Réduire les animations ».
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-PLAN';
 const f = (n, pos, vers, x = {}) => ({t:0, n, pos, vers, det:[['Un geste', 1]], ...x});
 /* Un cours inventé : un départ, une branche qui revient en arrière, un autre départ, et une position d'arrivée seule */

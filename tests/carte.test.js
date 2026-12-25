@@ -1,6 +1,6 @@
 // 2.71 : la carte d'un cours. Les fiches reliées comme « Mon jeu » : regroupées par position de départ, avec les réactions
 // de l'adversaire (« S'il… » → ta réponse), les enchaînements, et un renvoi vers une autre fiche quand elle est nommée.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-C';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'file', lang:'anglais', disc:'no-gi', d:'Un cours.', ch:[

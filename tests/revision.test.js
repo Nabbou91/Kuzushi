@@ -1,6 +1,6 @@
 // Révision du jour (2.49) : file des fiches travaillées dues, chacune en exercice interactif noté tout seul, intervalles, reprise, bilan, mémorisation sur la fiche ;
 // ouvrir une fiche ne la met ni en cours ni en révision
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-R';
 const DORIAN = require('./fixtures/dorian-course.json');
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[DORIAN]}, meta:{onboarded:true, hideInstall:true}};

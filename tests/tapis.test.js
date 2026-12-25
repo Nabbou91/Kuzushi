@@ -1,6 +1,6 @@
 // 2.141 — le tapis sans rien remplir : un cours prévu se compte tout seul le lendemain (jamais le jour même, jamais le passé d'avant la
 // mise à jour, jamais par-dessus une note), « Corriger » l'enlève, une question après une absence, « C'est fait » d'un toucher, réglage coupé.
-const {chromium, devices} = require('playwright');
+const {chromium, devices} = require('./pw');
 const CS = process.env.CS || 'light', OUT = process.env.OUT || 'tests/shots/tapis-' + CS + '-'; const errs = [], fail = m => { errs.push('FAIL ' + m); console.log('FAIL', m); };
 const v1 = {v:1, logs:{'2026-12-01_grappling':{kind:'grappling', date:'2026-12-01', rpe:7, minutes:75, notes:"Garder le coude serré."}}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-09', weights:{}}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

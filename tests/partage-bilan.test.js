@@ -1,4 +1,4 @@
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-P';
 const v1 = {v:1, logs:{"2026-12-01_grappling":{kind:"grappling",date:"2026-12-01",rpe:7,minutes:90}}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-09", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

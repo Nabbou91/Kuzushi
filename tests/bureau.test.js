@@ -1,5 +1,5 @@
 // 2.124 : Tako sur PC. Menu à gauche (avec Profil), fenêtres au milieu, raccourcis clavier, glisser une vidéo sur un cours.
-const { chromium } = require('playwright');
+const { chromium } = require('./pw');
 const D = require('./fixtures/dorian-course.json');
 const CS = process.env.CS || 'light', BASE = process.env.BASE || 'http://localhost:8791';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[D]}, meta:{onboarded:true, hideInstall:true}};

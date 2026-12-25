@@ -1,7 +1,7 @@
 // 2.121 : réviser longtemps. Les cartes (toutes les fiches, même pas encore travaillées, question puis réponse),
 // le quiz sans exercice (plus de « NaN % »), le nom de l'instructeur nettoyé, et la fiche qui laisse la place à la lecture
 // (pas de barre d'onglets, vidéo réduite quand on descend).
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-CARTES';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const det = n => Array.from({length:n}, (_, j) => [`Étape ${j + 1} du passage, avec assez de mots pour une vraie ligne`, 20 + j * 5]);

@@ -233,7 +233,7 @@ function renderCardio(x){
   const base = p => p.l.replace(/ \d+ sur \d+/, ""), G = []; ph.forEach(p => { const g = G.find(z => z.l === base(p) && z.s === p.s); g ? g.n++ : G.push({l:base(p), s:p.s, n:1}); });
   const line = [P_.n === x.name ? "" : P_.n, x.machine, ph.length ? [tot ? `${km ? "≈ " : ""}${tot} min` : "", kmT].filter(Boolean).join(" + ") : `${x.dur || 40} min`].filter(Boolean).join(" · ");
   const hist = allLogs().filter(l => l.kind === x.id && l.done && l.date !== wday()).length;
-  view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
+  view().innerHTML = `${sessBack()}${pastBanner()}
   <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${esc(x.name)}</h1><p class="sub">${esc(line)}</p></div></header>
   ${done ? doneLine(x, d) : ""}
   ${ph.length && !pastDay() ? `<button class="btn block ${done ? "sec" : "cta"} sl-go" data-act="run" data-k="${x.id}">${I.play}${done ? "Refaire" : "Commencer"}</button>` : ""}
@@ -255,7 +255,7 @@ function renderCardio(x){
 function stCard(x){ return `<details class="st" data-k="st-${x.id}"${state.cmore?.["st-" + x.id] ? " open" : ""}><summary><h3 class="h3">${esc(x.n)}</h3><span class="dur">${esc(x.d)}</span></summary><ol>${x.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol>${x.feel ? `<div class="feel">${I.ok}<span><b>Tu dois sentir</b> ${esc(x.feel)}</span></div>` : ""}${x.err ? `<div class="err">${I.warn}<span><b>Erreur fréquente :</b> ${esc(x.err)}</span></div>` : ""}</details>`; }
 function renderMob(x){
   const items = (x.items || []).map(stretchOf).filter(Boolean), ph = mobPhases(x), d = getLog(wday(), x.id), done = !!d?.done;
-  view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
+  view().innerHTML = `${sessBack()}${pastBanner()}
   <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${esc(x.name)}</h1><p class="sub">${items.length} étirement${items.length > 1 ? "s" : ""} · ${phasesDur(ph)} min</p></div><button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></header>
   ${done ? doneLine(x, d) : ""}
   ${ph.length && !pastDay() ? `<button class="btn block ${done ? "sec" : "cta"} sl-go" data-act="run" data-k="${x.id}">${I.play}${done ? "Refaire" : "Commencer"}</button>` : ""}

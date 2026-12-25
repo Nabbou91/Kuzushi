@@ -1,5 +1,5 @@
 // Onglet École : un cours analysé, sa source, correction d'une fiche à la main, source d'une fiche
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-S';
 const DORIAN = require('./fixtures/dorian-course.json');

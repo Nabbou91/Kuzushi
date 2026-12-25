@@ -80,7 +80,7 @@ function renderCombat(x){
   const a = wday().slice(0, 7) + "-01", mn = matLogs(a, wday()).length, mh = Math.round(matMin(a, wday()) / 60), mois = pd(a).toLocaleDateString("fr-FR", {month:"long"});
   const ok = cls => `<button class="btn block ${cls} sl-go" data-act="mat-ok" data-k="${x.id}">${I.check}C'est fait</button>`;
   const plan = !pastDay() && matPlan(today()).some(z => z.id === x.id);
-  view().innerHTML = `${backTo("seances", "Séances")}${pastBanner()}
+  view().innerHTML = `${sessBack()}${pastBanner()}
   <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${esc(x.name)}</h1><p class="sub">${esc(disc.n)} · ${esc(mode.n.toLowerCase())} · ${num(x.dur) || 90} min</p></div><button class="ibtn" data-act="combat-edit" aria-label="Modifier">${I.pencil}</button></header>
   ${done ? doneLine(x, d) : soon ? "" : ok("cta") + (off ? `<p class="small sl-tip">Tu as dit que tu n'y étais pas.</p>` : plan && matAutoOn() && hintOnce("matp") ? `<p class="small sl-tip">Si tu oublies, Tako le comptera demain.</p>` : "")}
   ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygMat(x.id))}

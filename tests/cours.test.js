@@ -1,5 +1,5 @@
 // Ajouter un cours : fichier de fiches refusé s'il est mal formé, validation fiche par fiche, points incertains rangés dans la fiche, publication, partage, retrait
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-C';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test", dur:1800, lang:"anglais, transcription automatique", d:"Les bases de la demi-garde.", ch:[

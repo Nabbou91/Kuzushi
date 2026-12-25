@@ -2,7 +2,7 @@
 // « Préparer le texte pour l'IA » donne les règles, le vocabulaire gi/no-gi et les phrases de Whisper ;
 // la réponse collée (avec ses « cite ») est recontrôlée par l'app, les « ids » manquants sont retrouvés,
 // les lignes qui n'ont rien à voir avec le cours sont retirées, puis le cours est publié.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-M/';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const GH = 'github_pat_' + 'A1b2'.repeat(10), REPO = 'Nabbou91/kuzushi-fiches';

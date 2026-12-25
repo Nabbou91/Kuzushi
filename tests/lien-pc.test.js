@@ -1,7 +1,7 @@
 // 2.101 : un lien YouTube écouté par Whisper. YouTube bloque GitHub : l'app dépose seulement une demande avec "lien" (rien à envoyer),
 // le PC de la maison (runner « tako », lien.yml) récupère le son, puis Whisper et Claude font la suite. Pendant que le PC est attendu,
 // l'écran le dit ; le cours publié se regarde sur YouTube et remplace un cours fait par Gemini depuis le même lien.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-L';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const GH = 'github_pat_' + 'A1b2'.repeat(10), REPO = 'Nabbou91/kuzushi-fiches';

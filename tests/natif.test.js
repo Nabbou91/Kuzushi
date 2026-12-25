@@ -1,5 +1,5 @@
 // App iPhone simulée (avant la 1.3) : Santé (sommeil, pesée, VFC), sauvegarde dans Fichiers, rappels, vibrations, barre d'état, mise à jour signalée
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-12-07", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

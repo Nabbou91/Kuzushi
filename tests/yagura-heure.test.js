@@ -1,5 +1,5 @@
 // La tour suit l'heure : nuit, aube, jour, soir (soleil réel à Paris), et la barre du haut prend la couleur du ciel
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-H';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

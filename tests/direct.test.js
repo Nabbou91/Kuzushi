@@ -1,6 +1,6 @@
 // 2.140 : la salle en direct (direct.js). Une séance entière sans clavier : une série notée d'un toucher, le repos en grand qui
 // s'enchaîne tout seul, la supersérie, l'exercice chronométré, le geste de côté, la reprise si iOS ferme l'app, la fin.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-DIRECT-', BASE = (process.env.BASE || 'http://localhost:8791') + '/';
 const v1 = {v:1, logs:{"2026-12-16_lutteur":{kind:"lutteur", date:"2026-12-16", sets:{"push-press":[1, 2, 3, 4].map(() => ({kg:60, r:3, rir:3, done:true}))}}}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true, lastExport:"2026-12-22"}};
 const errs = [];

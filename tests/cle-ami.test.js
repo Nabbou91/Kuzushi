@@ -1,6 +1,6 @@
 // 2.100.2 : inviter un ami avec sa clé. Le lien …/#cle=… (dépôt et clé après « # », jamais envoyés à un serveur) remplit tout
 // chez l'ami ; il est effacé de la barre d'adresse ; dans l'app de l'écran d'accueil, on colle le lien. La clé n'est pas en clair.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', BASE = (process.env.BASE || 'http://localhost:8791') + '/';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const TOK = 'github_pat_TEST' + 'x'.repeat(40), REPO = 'moi/kuzushi-fiches';

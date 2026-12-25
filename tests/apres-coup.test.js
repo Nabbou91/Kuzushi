@@ -1,5 +1,5 @@
 // Saisie après coup : séance d'hier, un exercice sauté, un autre à 3 séries sur 4 ; puis correction d'une séance notée en direct
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-Q';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

@@ -1,6 +1,6 @@
 // 2.136 : les mouvements (page qui part, image du cours qui voyage, fenêtre qui redescend, geste retour) et les nouvelles pages :
 // Le jour, Dojo, page d'un cours, fin de séance. Rien ne reste derrière, rien n'attend l'animation, tout s'arrête si on réduit les animations.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-MOUV-', BASE = (process.env.BASE || 'http://localhost:8791') + '/';
 const ch = (n, k) => Array.from({length:n}, (_, i) => ({t:i * 60, chap:i < k ? "Entrer" : "Finir", n:"Fiche " + (i + 1), pos:"Debout", idee:"Idée " + (i + 1), det:[["Étape " + (i + 1), i * 60 + 5]]}));
 const cours = [["c1", "Le passage de garde en pression", "Prénom Nom"], ["c2", "La demi-garde du dessous", "Autre Personne"], ["c3", "Les étranglements de dos", ""], ["c4", "Les chutes", ""]].map(([id, n, a], i) => ({id, n, a, dur:900, d:"Un cours inventé pour les tests, avec une description assez longue pour tenir sur plus de deux lignes à l'écran du téléphone.", ch:ch(8 - i, 4)}));

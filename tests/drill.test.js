@@ -1,7 +1,7 @@
 // 2.123 : les drills du club. Le propriétaire prévoit un drill (jour, heure, mot, fiches d'un cours de la bibliothèque) et le publie,
 // chiffré, dans drills.bin ; un ami sans clé le voit dans son Dojo et sur Aujourd'hui, prend le cours d'un toucher, ouvre les fiches,
 // les révise en cartes ; « prêt » suit ce qu'il a travaillé. Le propriétaire le modifie puis le retire.
-const { chromium, devices } = require('playwright'), { webcrypto:WC } = require('crypto');
+const { chromium, devices } = require('./pw'), { webcrypto:WC } = require('crypto');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-DRILL';
 const CODE = 'TestCode23456789abcdefgh';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};

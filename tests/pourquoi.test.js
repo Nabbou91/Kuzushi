@@ -1,5 +1,5 @@
 // 2.55 — rubrique « Pourquoi ça marche » : reçue de Claude, gardée à l'import, affichée dans la fiche, modifiable, en révision et dans la recherche
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light';
 const course = {id:"c-pq", n:"Passages", a:"Test", dur:600, lang:"anglais", disc:"no-gi", d:"Cours de test.",
   ch:[{t:0, n:"Knee cut", pos:"Headquarters", idee:"Passer.", det:[["Plante le genou entre ses jambes", 5]], pourquoi:["Le genou bloque sa hanche, il ne peut plus se tourner"]}, {t:20, n:"Leg pin", pos:"Il est sur le dos", idee:"Plaquer.", det:[["Plaque sa jambe", 22]]}]};

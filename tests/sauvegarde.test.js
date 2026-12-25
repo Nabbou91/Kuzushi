@@ -1,6 +1,6 @@
 // 2.64 : les cours passent de localStorage à IndexedDB (sans rien perdre), et la sauvegarde complète (.tako)
 // emporte vidéos, images des fiches et sources, puis les restaure.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-S';
 const cours = n => ({id:'c' + n, n:'Cours ' + n, ch:[{t:'Chapitre', f:[{id:'f' + n, n:'Fiche ' + n, etape:['Une étape']}]}], added:'2026-12-01'});

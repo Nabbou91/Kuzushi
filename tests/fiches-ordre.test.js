@@ -1,5 +1,5 @@
 // 2.131 : les étapes restent dans l'ordre du geste, « voir » renvoie à la vidéo, les définitions du cours passent avant le lexique
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const LIGNES = [["L1", 10, "step in and pull his head down"], ["L2", 20, "punch the underhook up high"], ["L3", 30, "take one last step for the wrist"], ["L4", 60, "or you can fan his head away instead"], ["L5", 40, "from here just go like this and turn"], ["L6", 70, "he has the double under with locked hands"]];

@@ -1,6 +1,6 @@
 // 2.117 : l'arrivée de chaque option (« vers ») : lue depuis un résultat du dépôt des fiches, gardée sans citation,
 // et c'est elle qui dessine les flèches du plan (même vers une position vue plus tôt dans la vidéo) ; « Fin : … » s'affiche sous l'option.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-VERS';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const L = (r, texte, ids, cite) => ({r, texte, ...(ids ? {ids} : {}), ...(cite ? {cite} : {})});

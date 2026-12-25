@@ -1,6 +1,6 @@
 // 2.56.1 — revenir en arrière et supprimer : bouton retour flottant quand on a défilé, geste depuis le bord gauche (app installée),
 // cours et fiches supprimés en glissant vers la gauche, avec « Annuler »
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-R';
 const course = {id:"c-mine", n:"Mon cours", a:"Test", dur:600, lang:"anglais", d:"Cours de test.", ch:[0, 1, 2, 3, 4, 5].map(i => ({t:i * 60, n:"Fiche " + i, pos:"Debout", idee:"Idée " + i, det:[["Détail " + i, i * 60 + 5]]}))};
 const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[course]}, sessions:{}, meta:{onboarded:true, hideInstall:true}};

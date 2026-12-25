@@ -1,7 +1,7 @@
 // 2.122.1 : les sauvegardes sur GitHub. Le téléphone sauvegarde dans le dépôt privé (sauvegardes/<date>_<appareil>.json.gz),
 // le lien « #cle=… s:1 » branche un PC tout neuf et ouvre la liste, on récupère, on révise au clavier, on sauvegarde du PC,
 // et le téléphone récupère la sauvegarde du PC. On ne garde que les 20 dernières.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light';
 const REPO = 'moi/fiches', TOKEN = 'github_pat_' + 'x'.repeat(30);
 const files = {}; let n = 0;

@@ -1,5 +1,5 @@
 // 2.58.1 : le bloc de 12 semaines repart tout seul (sinon plus de décharge après la semaine 12) ; le mode reprise ne vaut que pour le premier bloc
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light';
 const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-06-01", reprise:true, weights:{}}, sessions:{}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

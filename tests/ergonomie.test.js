@@ -1,6 +1,6 @@
 // Ergonomie (2.44) : cibles de 44 px, retour au toucher, feuille tirée vers le bas, retour par le bord gauche (app installée),
 // sommeil entièrement visible, ligne d'aliment touchable, fiche : contenu d'abord, puis « Où tu en es »
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-G';
 const DORIAN = require('./fixtures/dorian-course.json');
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[DORIAN]}, meta:{onboarded:true, hideInstall:true}};

@@ -1,7 +1,7 @@
 // 2.139 : Le jour, Séances et les réglages. La semaine se lit par le nom des séances, une séance d'un jour passé s'ouvre à cette date
 // (et on revient à aujourd'hui tout seul), un jour à venir se regarde depuis Le jour, les réglages disent leur valeur ;
 // sur PC : la semaine en sept colonnes, les réglages à côté de leur liste.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-ACC';
 const v1 = {v:1, logs:{}, prof:{name:'Léa', age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

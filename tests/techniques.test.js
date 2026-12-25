@@ -1,4 +1,4 @@
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-T';
 const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10); };
 const v1 = {v:1, logs:{[d(2) + '_grappling']:{kind:'grappling', date:d(2), rpe:7, notes:"Front headlock : j'ai perdu le menton. Garder le coude serré.", minutes:90}, [d(5) + '_jjbflow']:{kind:'jjbflow', date:d(5), notes:"Passage toreando : contrôler les genoux avant de passer."}}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-09", weights:{}}, meta:{onboarded:true, hideInstall:true}};

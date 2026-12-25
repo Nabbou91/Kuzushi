@@ -1,5 +1,5 @@
 // Kuzushi 2 : migration v1 + parcours complet
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-';
 const v1 = {v:1, logs:{
   "2026-12-02_puissance":{kind:"puissance",date:"2026-12-02",forme:"normal",sets:{"hang-power-clean":[{kg:45,r:3,rir:3,done:true},{kg:45,r:3,rir:3,done:true},{kg:45,r:3,rir:4,done:true},{kg:45,r:3,rir:3,done:true}],"squat-high-bar":[{kg:80,r:8,rir:2,done:true},{kg:80,r:8,rir:2,done:true},{kg:80,r:8,rir:3,done:true},{kg:80,r:8,rir:2,done:true}]}},

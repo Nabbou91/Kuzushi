@@ -2,7 +2,7 @@
 // clé gardée hors des sauvegardes ; Claude pas branché → arrêt avec « Brancher Claude », puis reprise une fois rebranché ;
 // clé refusée → arrêt avec « Vérifier la clé GitHub » ; deux vidéos à la suite (file d'attente) ;
 // une analyse commencée avant la 2.58 (Gemini) : un fichier repart par GitHub, un lien YouTube est arrêté, la clé Gemini effacée.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-C';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[{id:'vieux', n:"Vieux cours", dur:60, src:'file', chk:1, ch:[{t:0, n:"A", det:[["x", 1]]}]}]}, meta:{onboarded:true, hideInstall:true}};
 const OLD = {fid:'vieux-f', name:'Ancien fichier', size:2048, at:1, fileUri:'https://generativelanguage.googleapis.com/v1beta/files/abc', tx:{a:{}, b:{}}, req:{ta0:{st:'run'}}, pv:5, mods:{a:['gemini-3.8-flash']}};

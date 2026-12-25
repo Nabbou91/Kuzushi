@@ -1,6 +1,6 @@
 // 2.67.3 : une seule version partout (sw.js, core.js, et chaque ?v= de index.html), sinon un téléphone peut mélanger
 // des fichiers de deux versions ; et si un écran plante quand même, l'app le dit avec « Recharger l'app ».
-const fs = require('fs'), path = require('path'), { chromium, devices } = require('playwright');
+const fs = require('fs'), path = require('path'), { chromium, devices } = require('./pw');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), errs = [], fail = m => errs.push('FAIL ' + m);
 const vs = R('sw.js').match(/VERSION = "([\d.]+)"/)[1], vc = R('core.js').match(/VERSION = "([\d.]+)"/)[1];
 const html = R('index.html'), refs = [...html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))(\?v=([\d.]+))?"/g)];

@@ -2,7 +2,7 @@
 // leur image ; rien n'est lisible en clair dans le dépôt ; un ami sans compte la voit tout de suite et prend le cours ; une mise à
 // jour repart toute seule et l'ami la prend (sa note suit) ; l'interrupteur retire le cours et le remet ; une clé qui ne peut pas
 // écrire est dite clairement ; un mauvais code (lien d'une autre bibliothèque) est refusé.
-const { chromium, devices } = require('playwright'), { webcrypto:WC } = require('crypto');
+const { chromium, devices } = require('./pw'), { webcrypto:WC } = require('crypto');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-B';
 const CODE = 'TestCode23456789abcdefgh';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};

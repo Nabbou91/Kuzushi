@@ -1,7 +1,7 @@
 // 2.77, refait en 2.138 : le plan d'un cours dans Mon jeu. Une seule vue : la carte (chaque position par son nom, une flèche vers celles où
 // ses options mènent), puis les options de chaque position rangées par destination ; une option se déplie sur place ; Réviser cache les réponses ;
 // l'export du plan dans le jeu (annulable, sans doublon) et le PDF flowchart créé sur l'appareil.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-PL';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};

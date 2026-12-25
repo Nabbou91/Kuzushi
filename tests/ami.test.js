@@ -1,7 +1,7 @@
 // 2.103 : un ami sans abonnement Claude. Son lien d'invitation le marque : ses demandes portent "fiches":"ami" (le workflow Fiches
 // les saute), Whisper écoute sur GitHub, puis Tako lui prépare le texte complet pour son IA, avec les fichiers du dépôt (ceux que lit
 // le Claude de GitHub), lance le vrai verifie.js sur la réponse, renvoie les problèmes à corriger, et publie.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-AMI';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};

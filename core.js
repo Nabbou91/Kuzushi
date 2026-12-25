@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.141.0";
+const VERSION = "2.142.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -344,14 +344,15 @@ function weightStats(){
 }
 
 /* ============================== MOTEUR DE CHARGE ============================== */
-const state = {tab:"jour", sub:null, sel:null, open:null, edit:null, draft:{}, mode:null, progEx:null, scroll:{}, pick:null, onb:null, day:null};
+const state = {tab:"jour", sub:null, sel:null, open:null, edit:null, draft:{}, mode:null, scroll:{}, pick:null, onb:null, day:null};
 const cs = () => S(state.sel);
 /* Journée en cours de saisie : aujourd'hui, ou un jour passé choisi depuis l'écran du jour (séance oubliée). Jamais dans le futur. */
 const wday = () => state.day && state.day < today() ? state.day : today();
 const pastDay = () => wday() !== today();
 function cur(){ const s = state.sel; return getLog(wday(), s) || {kind:s, date:wday(), sets:{}, forme:ygGym(s) === "fatigue" || (wday() === today() && !ygState().etat && lowReady()) ? "fatigue" : "normal"}; }
 /* Historique d'un exercice : toutes séances confondues, pour qu'on puisse le déplacer d'une séance à l'autre. */
-const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < wday()).sort((a, b) => a.date < b.date ? 1 : -1);
+let exTo = null;
+const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < (exTo || wday())).sort((a, b) => a.date < b.date ? 1 : -1);
 /* Mode fatigué : une série de moins, charges gardées (on baisse le volume avant l'intensité). Récupération Yagura = décharge. */
 function modifiers(c){ const w = blockWeek(c?.date || wday()), yg = !!c && c.date === today() ? ygGym(c.kind) : null, recup = yg === "recup", taper = yg === "taper", deload = w === 7 || recup, tired = c?.forme === "fatigue"; return {deload, recup, taper, tired, f:deload ? .9 : 1}; }
 function setsToday(ex, c){ const m = modifiers(c); return m.deload || m.taper ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : ex.s + (c && c.date === today() && typeof ygPlus === "function" && ygPlus(c.kind) === ex.k ? 1 : 0); }
@@ -376,6 +377,8 @@ function refBeforeBlock(ex){
 }
 function wasHard(ex, h){ if (!h) return false; const rs = h.sets.map(x => num(x.r) || 0), rirs = h.sets.map(x => x.rir).filter(x => x != null); return rs.some(r => r < ex.r[0]) || (rirs.length && Math.min(...rirs) < ex.rir[0] - 1); }
 function suggest(ex, c){ return painAdjust(ex, suggestReprise(ex, c)); }
+/* 2.142 : la charge proposée un jour à venir, en comptant ce qui a été fait aujourd'hui */
+function suggestAt(ex, c){ exTo = c.date; try { return suggest(ex, c); } finally { exTo = null; } }
 function suggestReprise(ex, c){
   const out = suggestBase(ex, c);
   if (!inReprise() || noLoad(ex)) return out;
@@ -437,7 +440,11 @@ function live(ex, c, sug){
   return {t:`Parfait : garde ${fk(kg)} ${unitOf(ex)} pour la série ${arr.length + 1}.`, kg};
 }
 const e1rm = s => { const kg = num(s.kg), r = num(s.r); if (kg == null || !r) return null; return kg * (1 + (r + (s.rir ?? 0)) / 30); };
-const scoreOf = (ex, x) => noLoad(ex) ? num(x.r) : ex.t === "carry" ? num(x.kg) : e1rm(x);
+/* 2.142 : avec du lest, c'est tout le corps qu'on soulève : le max estimé se calcule sur ton poids plus le lest, puis on enlève ton poids
+   (avant, 10 kg de lest pour 5 tractions donnaient 12 kg ; c'est plutôt 25). Le poids est gardé en mémoire tant que les pesées ne changent pas. */
+const lestW = () => { const w = P().weights; if (lestW.w !== w || lestW.d !== today()) { lestW.w = w; lestW.d = today(); lestW.v = curW(); } return lestW.v; };
+const e1lest = x => { const kg = num(x.kg), r = num(x.r); if (kg == null || !r) return null; const w = lestW(); return Math.max(0, (w + kg) * (1 + (r + (x.rir ?? 0)) / 30) - w); };
+const scoreOf = (ex, x) => noLoad(ex) ? num(x.r) : ex.t === "carry" ? num(x.kg) : ex.load === "lest" ? e1lest(x) : e1rm(x);
 const bestOf = (d, ex) => { const v = ((d.sets || {})[ex.k] || []).filter(x => x && x.done).map(x => scoreOf(ex, x)).filter(Boolean); return v.length ? Math.max(...v) : 0; };
 
 /* ============================== PROGRAMME HORS LIGNE ============================== */
@@ -514,21 +521,19 @@ const RPE_DEF = s => s.type === "salle" ? 6 : s.type === "combat" ? ({normal:7, 
 /* 2.140 : l'effort d'une séance de salle se déduit des réserves notées série par série (2 à 3 reps en réserve = 6 sur 10).
    Rien à remplir après coup ; une note donnée à la main passe toujours devant. */
 const gymRpe = l => { const v = Object.values(l.sets || {}).flat().filter(x => x && x.done && x.rir != null && !x.q).map(x => x.rir); return v.length > 3 ? clamp(Math.round((8.3 - v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10, 4, 9) : null; };
-function logLoad(l){
+/* Les minutes d'une séance : notées, données par la montre, ou mesurées entre la première et la dernière série */
+function logMin(l){
   const s = S(l.kind); if (!s || s.type === "mobilite") return 0;
-  let min;
   if (s.type === "salle") {
     const t = []; let any = false;
     Object.values(l.sets || {}).forEach(a => (a || []).forEach(x => { if (x && x.done) { any = true; if (x.t) t.push(x.t); } }));
     if (!any) return 0;
-    const span = t.length > 1 ? Math.round((Math.max(...t) - Math.min(...t)) / 6e4) + 10 : null;
-    min = num(l.minutes) ?? l.watch?.min ?? span ?? num(s.dur) ?? 60;
-  } else {
-    if (!(l.done || l.rpe || l.minutes || l.watch || l.notes || l.tags?.length)) return 0;
-    min = num(l.minutes) ?? l.watch?.min ?? num(s.dur) ?? 60;
+    return num(l.minutes) ?? l.watch?.min ?? (t.length > 1 ? Math.round((Math.max(...t) - Math.min(...t)) / 6e4) + 10 : null) ?? num(s.dur) ?? 60;
   }
-  return min * (num(l.rpe) || (s.type === "salle" ? gymRpe(l) : null) || RPE_DEF(s));
+  if (!(l.done || l.rpe || l.minutes || l.watch || l.notes || l.tags?.length)) return 0;
+  return num(l.minutes) ?? l.watch?.min ?? num(s.dur) ?? 60;
 }
+function logLoad(l){ const m = logMin(l); if (!m) return 0; const s = S(l.kind); return m * (num(l.rpe) || (s.type === "salle" ? gymRpe(l) : null) || RPE_DEF(s)); }
 function loadsByDay(){ const m = {}; allLogs().forEach(l => { const v = logLoad(l); if (!v) return; const t = S(l.kind).type; (m[l.date] ||= {salle:0, combat:0, cardio:0})[t] += v; }); return m; }
 function loadStats(){
   const m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0;
@@ -620,22 +625,6 @@ const PHASES = {
 };
 const COMP_LIST = ["Inscription validée et horaire de ta catégorie","Pièce d'identité et licence","Kimono propre et réglementaire, ceinture","Rashguard et short (no-gi)","Ongles des mains et des pieds coupés","Protège-dents","Gourde, banane, riz ou pain pour la journée","Élastique pour les cheveux, strap","Une tenue chaude entre les combats","Échauffement prêt : 15 min avant le premier combat"];
 
-/* ============================== TESTS ATHLÈTE ============================== */
-const TESTS = [
-  ["pull","Tractions","Tractions strictes au maximum, bras tendus en bas, menton au-dessus de la barre.","reps",[15,8]],
-  ["hang","Suspension","Suspension à la barre, prise pronation, le plus longtemps possible.","s",[90,60]],
-  ["jump","Saut","Saut en longueur sans élan, pieds joints, meilleur de 3 essais.","cm",[240,190]],
-  ["squat","Squat","Calculé depuis tes séances : max estimé au squat divisé par ton poids.","× poids",[1.75,1.4]],
-  ["dead","Soulevé","Calculé : max estimé au soulevé de terre (ou trap bar) divisé par ton poids.","× poids",[2,1.7]],
-  ["bench","Couché","Calculé : max estimé au développé couché divisé par ton poids (haltères : estimation).","× poids",[1.25,.8]]
-];
-function bestE1(keys, days = 90){ let m = 0; allLogs().filter(l => dayDiff(today(), l.date) <= days).forEach(l => keys.forEach(([k, f]) => ((l.sets || {})[k] || []).filter(x => x && x.done).forEach(x => { const e = e1rm(x); if (e) m = Math.max(m, e * f); }))); return m || null; }
-function autoTests(){ const w = curW(); const r = v => v ? Math.round(v / w * 100) / 100 : null;
-  return {squat:r(bestE1([["squat-high-bar",1],["front-squat",1.18]])), dead:r(bestE1([["souleve-de-terre",1],["souleve-de-terre-trap-bar",.95],["souleve-de-terre-roumain",1.25]])), bench:r(bestE1([["developpe-couche",1],["developpe-couche-halteres",2 * .85]]))}; }
-const lastTest = () => (DB.tests || []).slice().sort((a, b) => a.date < b.date ? 1 : -1)[0] || null;
-const testsDue = () => { const t = lastTest(); return t ? dayDiff(today(), t.date) >= 90 : dayDiff(today(), DB.meta.created || today()) >= 21; };
-const testScore = (k, v) => { const T = TESTS.find(t => t[0] === k), tgt = T[4][P().sex === "f" ? 1 : 0]; return v == null ? 0 : clamp(v / tgt, 0, 1.2); };
-
 /* ============================== ROUTINES, PARTAGE, BILAN DU MOIS ============================== */
 const ZONE_ROUTINE = {cou:"prev_cou", epaule:"prev_epaule", coude:"prev_epaule", main:"prev_main", genou:"prev_genou", cheville:"prev_genou", hanche:"garde", dos:"recup", cotes:"recup"};
 function routineSession(key){
@@ -652,13 +641,13 @@ function shareUrl(list){ const data = {kuzushi:"partage", seances:list.map(s => 
 function readShare(){ const m = /#k=([\w-]+)/.exec(location.hash); if (!m) return null; try { const o = JSON.parse(b64d(m[1])); return o && Array.isArray(o.seances) ? o : null; } catch { return null; } }
 function monthReport(off = 0){
   const t = new Date(), a = new Date(t.getFullYear(), t.getMonth() + off, 1), z = new Date(t.getFullYear(), t.getMonth() + off + 1, 0), A = ds(a), Z = ds(z) > today() ? today() : ds(z);
-  const L = allLogs().filter(l => l.date >= A && l.date <= Z && logLoad(l) > 0), cnt = k => L.filter(l => S(l.kind)?.type === k).length;
-  const ws = weights().filter(([d]) => d >= A && d <= Z), wa = ws.length ? ws[0][1] : null, wz = ws.length ? ws[ws.length - 1][1] : null;
-  let up = 0; const ups = [];
-  sessions("salle").forEach(s => s.ex.forEach(ex => { const inM = allLogs().filter(l => l.date >= A && l.date <= Z && l.sets?.[ex.k]).map(l => bestOf(l, ex)).filter(Boolean), before = allLogs().filter(l => l.date < A && l.sets?.[ex.k]).map(l => bestOf(l, ex)).filter(Boolean); if (inM.length && before.length && Math.max(...inM) > Math.max(...before) * 1.01) { up++; ups.push(ex.n); } }));
-  const techs = (DB.techs || []).filter(x => x.status === "sparring" && x.updated >= A && x.updated <= Z).map(x => x.n), g = (DB.goals || []).find(x => x.month === A.slice(0, 7));
-  const rpe = L.filter(l => S(l.kind)?.type === "combat").map(l => num(l.rpe)).filter(Boolean), load = L.reduce((x, l) => x + logLoad(l), 0);
+  const L = allLogs().filter(l => l.date >= A && l.date <= Z && logMin(l) > 0), of = k => L.filter(l => S(l.kind)?.type === k), hr = k => of(k).reduce((x, l) => x + logMin(l), 0) / 60;
+  const ws = weights().filter(([d]) => d >= A && d <= Z), wa = ws.length ? ws[0][1] : null, wz = ws.length ? ws[ws.length - 1][1] : null, gain = [];
+  allExercises().forEach(ex => { const B = allLogs().filter(l => l.sets?.[ex.k] && l.date <= Z), top = f => Math.max(0, ...B.filter(f).map(l => bestOf(l, ex)));
+    const m = top(l => l.date >= A), b = top(l => l.date < A); if (m && b && m > b * 1.01) { const d = suDelta(ex, m - b); if (d) gain.push({n:ex.n, t:d, p:m / b}); } });
+  gain.sort((x, y) => y.p - x.p);
   const pains = (DB.pains || []).filter(p => p.start <= Z && (!p.end || p.end >= A)).map(p => ZONES[p.zone].n.toLowerCase());
-  return {label:a.toLocaleDateString("fr-FR", {month:"long", year:"numeric"}), salle:cnt("salle"), tapis:cnt("combat"), cardio:cnt("cardio"), matH:matMin(A, Z) / 60, load, wa, wz, up, ups, techs, goal:g ? `${g.text} : ${goalHits(g)}/${g.target}` : null, rpe:rpe.length ? rpe.reduce((x, y) => x + y, 0) / rpe.length : null, pains};
+  return {label:a.toLocaleDateString("fr-FR", {month:"long", year:"numeric"}), salle:of("salle").length, tapis:of("combat").length, cardio:of("cardio").length, matH:hr("combat"), gymH:hr("salle"), carH:hr("cardio"), wa, wz, gain, pains};
 }
-const reportText = r => `Bilan de ${r.label} (Tako)\n- Salle : ${r.salle} séances · Tapis : ${r.tapis} séances (${f1(r.matH)} h) · Cardio : ${r.cardio}\n- Charge totale : ${n0(r.load)} UA${r.rpe != null ? ` · intensité moyenne au tapis ${f1(r.rpe)}/10` : ""}\n- Poids : ${r.wa != null ? f1(r.wa) + " → " + f1(r.wz) + " kg" : "pas de pesée"}\n- Exercices en progrès : ${r.up}${r.ups.length ? " (" + r.ups.slice(0, 6).join(", ") + ")" : ""}\n- Techniques réussies en sparring : ${r.techs.length ? r.techs.join(", ") : "aucune notée"}${r.goal ? "\n- Objectif du mois : " + r.goal : ""}${r.pains.length ? "\n- Douleurs : " + r.pains.join(", ") : ""}`;
+const reportText = r => [`Bilan de ${r.label} (Tako)`, r.tapis ? `Tapis : ${r.tapis} cours, ${n0(r.matH)} h` : "", r.salle ? `Salle : ${r.salle} séance${r.salle > 1 ? "s" : ""}, ${n0(r.gymH)} h` : "", r.cardio ? `Cardio : ${r.cardio} séance${r.cardio > 1 ? "s" : ""}, ${n0(r.carH)} h` : "",
+  r.wa != null ? `Poids : ${f1(r.wa)} → ${f1(r.wz)} kg` : "", r.gain.length ? `Ça a monté : ${r.gain.slice(0, 8).map(g => `${g.n} ${g.t}`).join(", ")}` : "", r.pains.length ? `Douleurs : ${r.pains.join(", ")}` : ""].filter(Boolean).join("\n");

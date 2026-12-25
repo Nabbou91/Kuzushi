@@ -68,13 +68,6 @@ function toast(msg, action, fn, ms){
   if (action) t.querySelector("button").onclick = () => { fn(); t.remove(); };
   document.body.appendChild(t); toastT = setTimeout(() => mvToastOut(t), ms || (action ? 5000 : 2600));
 }
-function openCoach(q = "", extra = ""){
-  sheetState.coachExtra = extra;
-  openSheet(`<h2>Demander à ${aiName()}</h2><p class="small">Ta question part avec ton profil, ta semaine et tes dernières séances. ${aiName()} s'ouvre avec tout déjà écrit ; si le champ est vide, colle (c'est aussi copié).</p>
-  <div class="chips" style="margin-top:10px">${["Plan de jeu pour mon prochain open mat","Pourquoi je stagne sur un exercice ?","Je suis fatigué : j'adapte comment ma semaine ?","Que manger avant et après l'entraînement ?","Quelle technique travailler en priorité ?"].map(t => `<button class="chip" data-act="coach-preset" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-  <textarea id="coachq" style="margin-top:10px" placeholder="Ex. : la machine est prise, je remplace par quoi ?">${esc(q)}</textarea>
-  <button class="btn block" style="margin-top:12px" data-act="coach-go">${I.claude}Envoyer à ${aiName()}</button>`);
-}
 function openPaste(kind){
   const label = {exercice:"l'exercice", seance:"la séance", programme:"le programme"}[kind] || "la réponse";
   openSheet(`<h2>Coller la réponse</h2><p class="small">Dans ${aiName()}, copie toute la réponse (ou juste le bloc de code à la fin), puis colle-la ici. Tako ajoute ${label} tout seul.</p>
@@ -537,7 +530,7 @@ function shEnd(){ const sh = SHD.el; SHD.el = null; if (!sh || !SHD.on) return; 
   sh.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
   if (SHD.dy > 110 || (v > .5 && SHD.dy > 30)) { sh.style.transform = "translateY(110%)"; closeSheet("drag"); } else sh.style.transform = ""; }
 const EDG = {b:null, x:0, y:0, dx:0, on:false};
-function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || run || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast")) return;
+function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || run || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast,.crv-g")) return;
   if (document.body.classList.contains("studying") && innerWidth > innerHeight) return;
   const b = view()?.querySelector(".back"); if (!b) return; Object.assign(EDG, {b, x:t.clientX, y:t.clientY, dx:0, on:false, t:Date.now()}); }
 function edgeMove(e){ if (!EDG.b) return; const t = e.touches[0], dx = t.clientX - EDG.x, dy = t.clientY - EDG.y;
@@ -565,6 +558,7 @@ function onClick(e){
   if (/^(run$|run-|rnd)/.test(a) && runClick(a, b)) return;
   if (a.startsWith("mat-") && matClick(a, b)) return;
   if (a === "log-off") { logOff(b.dataset.k); return; }
+  if ((a.startsWith("su-") || a === "month-share") && suClick(b)) return;
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
@@ -601,7 +595,7 @@ function onClick(e){
     case "me": state.profBack = TAB_OF(state.tab); go("profil"); break;
     case "go": go(b.dataset.tab, b.dataset.sub || null); break;
     /* 2.139 : depuis la semaine, la séance s'ouvre au jour touché (un jour à venir : la séance d'aujourd'hui, pour la regarder) */
-    case "open": { const d = b.dataset.d; if (d) { const n = d < today() ? d : null; if (n !== (state.day || null)) { state.day = n; state.dayAt = Date.now(); state.draft = {}; } state.dayVia = !!n; state.dayPick = false; } openSession(k); break; }
+    case "open": { const d = b.dataset.d; state.sfrom = b.dataset.from || null; if (d) { const n = d < today() ? d : null; if (n !== (state.day || null)) { state.day = n; state.dayAt = Date.now(); state.draft = {}; } state.dayVia = !!n; state.dayPick = false; } openSession(k); break; }
     case "jw-see": state.jwD = state.jwD === v ? null : v; render(); break;
     case "edit-mode": state.mode = "edit"; state.edit = null; render(); toTop(); break;
     case "edit-done": state.mode = null; state.open = null; state.draft = {}; render(); toTop(); break;
@@ -833,10 +827,6 @@ function onClick(e){
     case "watch": importWatch(b.dataset.target); break;
     case "watch-go": { const w = parseShortcut($("#wpaste")?.value); if (!w) { $("#wmsg").textContent = "Je ne reconnais pas ces données. Relance le raccourci juste après ta séance, puis colle à nouveau."; break; } storeWatch(b.dataset.target, w); break; }
     /* IA, coach */
-    case "coach": { let extra = ""; const s = x || null; if (s && s.type === "salle") { const c = cur(); extra = `Séance ouverte : ${s.name}\n` + exsToday(s, c).map(ex => { const sg = suggest(ex, c); return `- ${ex.n} : ${ex.s} × ${rangeTxt(ex)} ${repsLabel(ex)}, réserve visée ${rirTxt(ex)}${noLoad(ex) ? "" : ", charge proposée " + (sg.kg ?? "à trouver")}`; }).join("\n"); } else if (s) extra = `Séance ouverte : ${s.name} (${subOf(s)}).`; openCoach("", extra); break; }
-    case "coach-bilan": { const r = weekReview(); openCoach(`Fais le bilan de ma semaine en 6-8 lignes et donne-moi 2-3 ajustements concrets pour la semaine prochaine. Données : salle ${r.gym}/${r.gymPlan}, combat ${r.mat}/${r.matPlan}, cardio ${r.car}/${r.carPlan}, RPE moyen au combat ${r.rpe != null ? f1(r.rpe) : "inconnu"}, exercices en hausse ${r.up}, stables ${r.same}, en baisse ${r.down}. ${weightStats().msg}`); break; }
-    case "coach-go": { const q = ($("#coachq")?.value || "").trim(); if (!q) { toast("Écris ta question."); break; } aiSend(promptCoach(q, sheetState.coachExtra || "")); setTimeout(closeSheet, 300); break; }
-    case "coach-preset": { const t = $("#coachq"); if (t) { t.value = v; t.focus(); } break; }
     case "close-sheet": closeSheet(); break;
     case "jour-cards": jourCardsSheet(); break;
     case "ex-note": exNoteSheet(k); break;
@@ -844,7 +834,7 @@ function onClick(e){
     case "jour-card": { const H = new Set(P().jourHide || JH_OFF); H.has(v) ? H.delete(v) : H.add(v); P().jourHide = [...H]; persist(); b.setAttribute("aria-pressed", !H.has(v)); b.querySelector(".tgl")?.classList.toggle("on", !H.has(v)); render(); break; }
     /* poids, nutrition, profil */
     case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); inp.style.setProperty("--len", inp.value.length); break; }
-    case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (wd === today() && typeof hkSaveWeight === "function") hkSaveWeight(Math.round(w * 10) / 10); if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
+    case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); state.suW = false; const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (wd === today() && typeof hkSaveWeight === "function") hkSaveWeight(Math.round(w * 10) / 10); if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
     case "kcal-adj": P().kcalAdj = (num(P().kcalAdj) || 0) + +v; DB.meta.adjWeek = mondayOf(today()); persist(); render(); toast(`Objectif ajusté de ${+v > 0 ? "+" : "−"}${Math.abs(+v)} kcal par jour.`); break;
     case "kcal-reset": P().kcalAdj = 0; persist(); render(); break;
     case "p-step": { const f = b.dataset.f, nv = (num(P()[f]) || (f === "hrmax" ? hrmax() : 0)) + +b.dataset.d; P()[f] = nv; persist(); const inp = document.querySelector(`input[data-x="p-step"][data-f="${f}"]`); if (inp) inp.value = nv; break; }
@@ -907,8 +897,6 @@ function onClick(e){
     case "routine": { const s = routineSession(k); if (s) { persist(); startRunner(s.id); } break; }
     case "routine-add": { const s = routineSession(k); persist(); if (s) openSession(s.id); break; }
     case "month": monthSheet(v != null ? Math.min(0, +v) : 0); break;
-    case "month-copy": { const t = reportText(monthReport(state.monthOff || 0)); try { navigator.clipboard.writeText(t).then(() => toast("Bilan copié.")).catch(() => toast("Copie impossible.")); } catch {} break; }
-    case "month-ai": aiSend(promptCoach("Analyse mon mois : ce qui progresse, ce qui bloque, et les 3 priorités du mois prochain (salle, tapis, récupération).", reportText(monthReport(state.monthOff || 0)))); break;
     case "share": shareSheet(v === "all" ? sessions("salle") : [cs()]); break;
     case "share-go": { const u = sheetState.shareUrl; if (navigator.share) navigator.share({title:"Séance Tako", text:"Ma séance dans Tako :", url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u); toast("Lien copié."); } catch {} } break; }
     case "share-copy": try { navigator.clipboard.writeText(sheetState.shareUrl).then(() => toast("Lien copié.")).catch(() => toast("Copie impossible.")); } catch {} break;
@@ -917,8 +905,6 @@ function onClick(e){
     /* compétition, tests, calendrier */
     case "comp-chk": { const p = P(); if (!p.compCheck || p.compCheck.date !== p.comp) p.compCheck = {date:p.comp, items:{}}; p.compCheck.items[v] = !p.compCheck.items[v]; persist(); render(); break; }
     case "comp-nutri": P().goal = "seche"; P().rate = +v; P().kcalAdj = 0; persist(); render(); toast(`Nutrition réglée : sèche à ${f1(+v)} kg par semaine.`); break;
-    case "tests": testsSheet(); break;
-    case "tests-save": { const t = {date:today(), w:Math.round(curW() * 10) / 10, ...autoTests()}; ["pull","hang","jump"].forEach(k => { const n = num($("#ts-" + k)?.value); t[k] = n != null && n >= 0 ? n : null; }); if (["pull","hang","jump","squat","dead","bench"].every(k => t[k] == null)) { toast("Rien à enregistrer."); break; } DB.tests = (DB.tests || []).filter(z => z.date !== today()); DB.tests.push(t); persist(); closeSheet(); render(); toast("Tests enregistrés."); break; }
     case "cal": state.calM = Math.min(0, (state.calM || 0) + +v); render(); break;
     /* techniques et objectif */
     case "tf": state.tf = v || ""; render(); break;
@@ -970,7 +956,6 @@ document.addEventListener("pointerdown", () => { tapOn = true; }, {capture:true,
 function renderSoon(){ clearTimeout(renderSoon.t); renderSoon.t = setTimeout(() => { if (tapOn) return renderSoon(); if (document.activeElement?.matches?.("#view input,#view textarea")) return; render(); }, 80); }
 function onChange(e){
   const t = e.target, x = state.sub ? S(state.sub) : null;
-  if (t.id === "progSel") { state.progEx = t.value; render(); return; }
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
   if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }

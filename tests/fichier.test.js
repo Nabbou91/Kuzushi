@@ -1,6 +1,6 @@
 // 2.55.1 — ajouter un cours depuis un fichier : ce qui se passe s'affiche dans la fenêtre (avant : caché derrière elle),
 // sans Claude branché, fichier vide, même fichier choisi deux fois, messages au-dessus des fenêtres
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light';
 const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, sessions:{}, meta:{onboarded:true, hideInstall:true}};
 (async () => {

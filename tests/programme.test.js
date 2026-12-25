@@ -1,6 +1,6 @@
 // Programme rééquilibré (2.45) : Yagura le propose quand les séries par muscle sortent des cibles, on l'applique sur les mêmes jours,
 // la séance lourde avant le repos, tout tombe dans les cibles, l'historique suit, et on peut revenir à l'ancien.
-const { chromium, devices } = require('playwright'); const fs = require('fs');
+const { chromium, devices } = require('./pw'); const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-P';
 const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r\n/g, '\n'), v1 = eval('(' + src.slice(src.indexOf('const v1 = ') + 11, src.indexOf(';\nconst PROG')) + ')');
 (async () => {

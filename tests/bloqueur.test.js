@@ -1,7 +1,7 @@
 // 2.122.3 : les bloqueurs de pub (liste EasyPrivacy : règle « /analyse.js ») cassaient Claude pour les fiches sur PC.
 // Le fichier s'appelle maintenant atelier.js ; avec la règle active, tout marche. Et si un bloqueur coupe un autre fichier,
 // l'app le dit clairement.
-const { chromium } = require('playwright');
+const { chromium } = require('./pw');
 const CS = process.env.CS || 'light';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const BASE = process.env.BASE || 'http://localhost:8791';

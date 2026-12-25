@@ -13,12 +13,5 @@ function weekStreak(){
   const marks = Array.from({length:12}, (_, i) => { const w = addDays(mon0, -7 * (11 - i)); return w < mondayOf(first) ? "x" : i === 11 ? (cur?.ok ? "y" : "c") : weekHeld(w)?.ok ? "y" : "n"; });
   return {n:n + (cur?.ok ? 1 : 0), cur, marks};
 }
-function streakCard(){
-  const S_ = weekStreak(); if (!S_.marks.length || S_.marks.every(m => m === "x")) return "";
-  const c = S_.cur, left = c && !c.ok ? Math.max(0, Math.ceil(c.plan * .75) - c.done) : 0;
-  return `<div class="card streak"><div class="streak-h"><div><span class="eyebrow">Semaines tenues</span><b>${S_.n}<small> d'affilée</small></b></div>
-    <div class="streak-m" aria-hidden="true">${S_.marks.map(m => `<i class="m-${m}"></i>`).join("")}</div></div>
-    <p class="small">${c?.ok ? "Cette semaine est déjà tenue." : c ? `Encore ${left} séance${left > 1 ? "s" : ""} pour tenir cette semaine (${c.done} sur ${c.plan} prévues).` : ""}${hintOnce("streak") ? " Une semaine tenue : 3 séances sur 4 prévues, salle et tapis." : ""}</p></div>`;
-}
 
 /* 2.59 : titres, trophées et vitrine retirés (P().troph reste dans les anciennes données, sans effet). */

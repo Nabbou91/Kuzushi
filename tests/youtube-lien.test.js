@@ -1,7 +1,7 @@
 // 2.100 : des fiches depuis un lien YouTube, sans GitHub : Tako prépare le texte pour Gemini (lien + règles),
 // Gemini répond par les phrases de l'instructeur (« lignes ») et les fiches qui les citent ; Tako vérifie chaque ligne,
 // retire celles qui ne citent rien, gère une réponse en morceaux, puis publie un cours lu par le lecteur YouTube.
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-YT';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const L = (id, s, dit) => ({id, s, dit});

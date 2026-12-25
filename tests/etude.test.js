@@ -1,5 +1,5 @@
 // Étude d'une fiche : extrait en boucle au-dessus de la fiche, boucle coupée, vidéo entière, image, statut, maîtrise, note, favori, navigation
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-E';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 /* Une vidéo de test de 60 s, trois fiches : 0 s, 10 s, 20 s. La deuxième a un extrait réglé à 10–13 s. */

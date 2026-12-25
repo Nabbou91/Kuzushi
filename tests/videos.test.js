@@ -1,5 +1,5 @@
 // Mes vidéos : liste, fiches par chapitre avec liens horodatés, « à tester au prochain cours » et résultat après le cours
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-V';
 const DORIAN = require('./fixtures/dorian-course.json');
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[DORIAN]}, meta:{onboarded:true, hideInstall:true}};

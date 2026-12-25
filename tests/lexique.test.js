@@ -1,6 +1,6 @@
 // 2.49 — lexique du grappling : noms de techniques gardés (headquarters, weave…), donnés à Claude (dépôt des fiches) ;
 // cours déjà enregistrés corrigés une fois ; une ligne « headquarters » reste valable quand la traduction disait « quartier général »
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light';
 const course = {id:"c-lex", n:"Passages", a:"Test", dur:600, lang:"anglais", disc:"no-gi", d:"Cours de test.", termes:[{terme:"headquarters", fr:"quartier général"}, {terme:"weave", fr:"tissage"}],
   ch:[{t:0, n:"Weave depuis le quartier général", pos:"Position de quartier général", idee:"Passer avec le tissage.", det:[["Pars du quartier général, genou entre ses jambes", 5], ["Verrouillage de corps inversé quand il s'inverse", 9]]}, {t:20, n:"Épinglage de jambe", pos:"Il est sur le dos", idee:"Plaquer.", det:[["Plaque sa jambe", 22]]}]};
