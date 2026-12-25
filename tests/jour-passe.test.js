@@ -29,7 +29,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.screenshot({path:OUT + '2-salle.png'}); await ov('salle');
   // tapis du lundi
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.click('[data-act="open"][data-k="grappling"]'); await p.waitForTimeout(200);
-  await p.click('[data-act="rpe"][data-v="6"]'); await p.waitForTimeout(150);
+  await p.click('details[data-k="matd"] summary'); await p.click('[data-act="rpe"][data-v="6"]'); await p.waitForTimeout(150);
   await p.screenshot({path:OUT + '3-tapis.png'});
   // pesée d'hier
   await p.click('[data-act="tab"][data-tab="jour"]'); await p.evaluate(() => { P().jourHide = []; persist(); render(); }); await p.waitForTimeout(150);

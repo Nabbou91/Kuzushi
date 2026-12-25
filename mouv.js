@@ -85,12 +85,12 @@ function finTour(n){
     FIN_W.slice(m).forEach(([a, z]) => { const [cx, cy] = pt(a, z), g = z === -144 ? 14 : z === -229 ? 12 : 10; x.fillStyle = "rgba(17,20,34,.92)"; x.beginPath(); x.roundRect ? x.roundRect((cx - g * k) * f, (cy - 12 * k) * f, 2 * g * k * f, 24 * k * f, 3 * f) : x.rect((cx - g * k) * f, (cy - 12 * k) * f, 2 * g * k * f, 24 * k * f); x.fill(); }); return c; };
   const at = pt(...FIN_W[clamp(n, 1, 8) - 1]); return {a:draw(clamp(n - 1, 0, 8)), b:draw(clamp(n, 0, 8)), x:at[0] / 390, y:at[1] / 844};
 }
-function finShow(x, F, undo){
+function finShow(x, F, undo, lbl = "Annuler la dernière série"){
   finHide(true); if (typeof TOUR === "undefined") return false; const n = finWeek(), el = document.createElement("div"); el.id = "fin"; el.className = "fin"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", `${x.name}, séance terminée`);
   const N = F.filter(z => z[0] != null && z[0] !== "");
   el.innerHTML = `<div class="fin-t"></div><div class="fin-c"><p>${n > 1 ? `${FIN_N[n - 1] || n + "e"} séance de la semaine` : "Première séance de la semaine"}</p><h2>${esc(x.name)}, <span>c'est fait</span></h2>
     ${N.length ? `<div class="fin-n">${N.map(([v, u]) => `<div><b data-to="${v}">${calm() ? String(v).replace(".", ",") : 0}</b><span>${esc(u)}</span></div>`).join("")}</div>` : ""}
-    <button class="btn block" data-act="fin-ok">Continuer</button>${undo ? `<button class="linkbtn" data-act="fin-undo">Annuler la dernière série</button>` : ""}</div>`;
+    <button class="btn block" data-act="fin-ok">Continuer</button>${undo ? `<button class="linkbtn" data-act="fin-undo">${lbl}</button>` : ""}</div>`;
   const T = finTour(n), t = el.querySelector(".fin-t"); T.b.className = "lit"; t.append(T.a, T.b); t.insertAdjacentHTML("beforeend", `<i style="left:${T.x * 100}%;top:${T.y * 100}%"></i>`);
   document.body.append(el); frTypo(el); finShow.undo = undo || null; void el.offsetWidth; el.classList.add("on");
   if (!calm()) setTimeout(() => el.querySelectorAll("[data-to]").forEach(e => { const to = +e.dataset.to, dec = String(to).includes("."), q = performance.now(); (function f(){ const k = Math.min(1, (performance.now() - q) / 700), z = to * (1 - (1 - k) ** 3); e.textContent = dec ? z.toFixed(1).replace(".", ",") : Math.round(z); if (k < 1) requestAnimationFrame(f); })(); }), 820);

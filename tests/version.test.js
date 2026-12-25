@@ -9,6 +9,11 @@ refs.forEach(m => { if (m[3] !== vs) fail(`index.html : ${m[1]} en ?v=${m[3] || 
 if (refs.filter(m => m[1].endsWith('.js')).length < 15) fail('scripts de index.html introuvables');
 const assets = R('sw.js').match(/const ASSETS = \[([\s\S]*?)\];/)[1];
 refs.forEach(m => { if (!assets.includes(`"${m[1]}"`)) fail(`${m[1]} manque dans ASSETS de sw.js`); });
+/* 2.141 : tous les scripts partagent les mêmes noms. Deux fonctions du même nom ne font aucune erreur : la dernière chargée remplace
+   l'autre en silence, et un écran change ailleurs. */
+const noms = {}; refs.filter(m => m[1].endsWith('.js')).forEach(m => { for (const z of R(m[1]).matchAll(/^(?:async )?function\*? ([\w$]+)|^(?:const|let|var) ([\w$]+)/gm)) (noms[z[1] || z[2]] ||= []).push(m[1]); });
+Object.entries(noms).forEach(([n, f]) => { if (f.length > 1) fail(`« ${n} » est défini dans ${f.join(' et ')}`); });
+if (Object.keys(noms).length < 500) fail('noms des scripts non lus ' + Object.keys(noms).length);
 (async () => {
   const CS = process.env.CS || 'light', b = await chromium.launch();
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });

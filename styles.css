@@ -303,19 +303,6 @@ ol.steps li{margin-bottom:10px;font-size:15px}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line2);margin:0 auto 12px}
 .sheet h2{margin:0;font:750 26px/1.12 var(--h);font-stretch:88%;letter-spacing:-.012em}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.runner{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--safe-t) + 14px) max(20px,env(safe-area-inset-right,0px)) calc(var(--safe-b) + 20px) max(20px,env(safe-area-inset-left,0px))}
-.runner .rtop{display:flex;justify-content:space-between;align-items:center}
-.runner .rbar{display:flex;gap:3px;margin-top:12px}
-.runner .rbar i{flex:1;height:4px;border-radius:2px;background:var(--s3)}
-.runner .rbar i.f{background:var(--k)}
-.runner .rbar i.c{background:linear-gradient(90deg,var(--k) var(--p),var(--s3) var(--p))}
-.runner h2{margin:22px 0 0;font:700 clamp(28px,8vw,38px)/1.1 var(--d);letter-spacing:-.02em}
-.runner .rclock{position:relative;width:min(64vw,280px);aspect-ratio:1;margin:22px auto 0}
-.runner .rclock svg{width:100%;height:100%;transform:rotate(-90deg)}
-.runner .rclock b{position:absolute;inset:0;display:grid;place-items:center;font:var(--nw) clamp(56px,17vw,84px)/1 var(--d);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
-.runner .info{margin-top:18px;font-size:16px;line-height:1.5;color:var(--ink);flex:1;overflow:auto}
-.runner .nx{font-size:13px;color:var(--ink3);margin:10px 0}
-.runner .ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:370px){.load .big{font-size:48px}.top h1{font-size:30px}.rirs button{height:54px;font-size:20px}}
@@ -614,9 +601,6 @@ body.bg-on .tips li{color:var(--ink);text-shadow:none}
 
 /* Plein écran opaques au-dessus d'une scène : l'accueil prend la couleur du ciel, la séance guidée est du verre épais. */
 #intro,body.bg-on #intro{background:#151932}
-body.bg-on .runner{background:var(--pop);-webkit-backdrop-filter:blur(34px) saturate(1.4);backdrop-filter:blur(34px) saturate(1.4)}
-.runner .info{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
-.runner .rclock{width:min(64vw,280px,34vh)}
 
 /* Saisie d'un jour passé */
 .daybtn{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;margin:0;cursor:pointer;font:inherit}
@@ -754,9 +738,8 @@ body[data-yg="1"] #aura{display:none}
 #aura,#scroller{bottom:calc(-1 * var(--vgap,0px))}
 .screen{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 112px + var(--vgap,0px))}
 /* Feuilles et lecteur plein écran : leur fond descend aussi jusqu'en bas, le contenu reste dans la zone touchable */
-.scrim,.runner{bottom:calc(-1 * var(--vgap,0px))}
+.scrim{bottom:calc(-1 * var(--vgap,0px))}
 .sheet{padding-bottom:calc(var(--safe-b) + 18px + var(--vgap,0px))}
-.runner{padding-bottom:calc(var(--safe-b) + 20px + var(--vgap,0px))}
 
 /* Fenêtre raccourcie par iOS : la barre et le chrono descendent d'autant, sans passer sous le bord de la fenêtre */
 .tabbar{bottom:max(6px,calc(var(--safe-b) + 6px - var(--vgap,0px)))}
@@ -1684,7 +1667,6 @@ body.bg-on :is(.card,.list,.today,.ex,.wkstrip,.st,.finish,.timer,.note,.alert,.
 body.jt-full #aura{visibility:hidden}
 
 html.sf body.bg-on .sheet{-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
-html.sf body.bg-on .runner{-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
 html.sf body::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 /* 2.91 : plan déplié, chaque case reste petite et montre juste le nom de ses actions. */
 /* 2.90 : Safari, le plan déplié reste fluide : chaque boîte isole son rendu, sans ombre coûteuse. */
@@ -2620,7 +2602,7 @@ body.bg-on.bg-dark .di :is(h1,.di-cd,.di-q,p,.di-f input){text-shadow:0 1px 16px
 /* la même séance, en liste */
 .sl-h.sl-h{align-items:flex-start;padding-top:2px}.sl-h h1{margin:0;font-family:var(--h);font-weight:800;font-stretch:78%;line-height:.98;letter-spacing:-.005em}.sl-h .sub{margin:8px 0 0;font:400 16px/1.4 var(--t);color:var(--fg2)}
 .sl-h .ibtn{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--fg)}
-.sl-go{margin-top:18px}.screen .sl-set.sl-set{margin-top:10px}
+.sl-go,.screen>.btn.sec.sl-go{margin-top:18px}.screen .sl-set.sl-set{margin-top:10px}
 .sl-o{display:grid;gap:8px;padding:8px 2px 4px}.sl-o p{margin:8px 0 0;font:600 15px/1.3 var(--t);color:var(--fg)}.sl-o small{font:400 14px/1.4 var(--t);color:var(--fg2)}
 .screen .sl-tip{margin:14px 2px 0;font-size:15px;line-height:1.45;color:var(--fg2)}
 .sl-sib{display:grid;gap:8px}.sl-sib h2{margin-bottom:2px}
@@ -2629,3 +2611,50 @@ body.bg-on.bg-dark .di :is(h1,.di-cd,.di-q,p,.di-f input){text-shadow:0 1px 16px
 .fc .recs div{align-items:baseline;padding:12px 0;border-radius:0;background:none;font:600 16px/1.3 var(--t)}.fc .recs div+div{border-top:1px solid var(--phr)}.fc .recs b{flex:none;font-weight:600;color:var(--pok)}
 .fc-d{margin-top:8px}.fc-d summary{display:inline-flex;align-items:center;min-height:44px;font:500 15px var(--t);color:var(--fg2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);list-style:none;cursor:pointer}.fc-d summary::-webkit-details-marker{display:none}.fc-d .scale{margin-top:6px}
 @media (min-width:1000px){.di.di{min-height:100dvh}}
+
+/* ============================== 2.141 : les séances guidées et le tapis ==============================
+   Le même écran que la salle en direct : une étape, le temps en très grand, le niveau de couleur qui descend. */
+.runner{position:fixed;inset:0 0 calc(-1 * var(--vgap,0px));z-index:45;overflow:hidden auto;overscroll-behavior:none;color:var(--fg)}
+body.run-on :is(#scroller,.tabbar,.tb-fade,#navback,#timer){visibility:hidden}body.run-on.sbar::after,body.run-on #aura .wm{display:none}
+.gd .di-c{padding-top:clamp(12px,2.6vh,26px)}.gd .di-k{color:var(--fg)}.gd h1{margin-top:4px}
+.gd .di-cd{margin-top:10px;cursor:pointer;-webkit-user-select:none;user-select:none}.gd.pre .di-cd,.gd.hold .di-cd{color:var(--fg2)}
+.gd .di-cd.bientot{color:var(--fg)}
+.gd.hold .di-lv b{animation-play-state:paused}
+.di-bar.serre{gap:2px}
+.di-m.gd-v{font:600 15px/1.3 var(--t);text-align:right}.gd-v span{display:block;font:400 14px/1.3 var(--t);color:var(--fg2)}
+.gd-i{margin-top:16px;font:400 16px/1.45 var(--t);color:var(--fg)}.gd-i ol{margin:0;padding-left:20px}.gd-i li+li{margin-top:5px}.gd-i li::marker{color:var(--fg2)}
+.di .gd-i p{font:inherit;text-wrap:pretty}.di .gd-i ol+p{margin-top:12px;color:var(--fg2)}.gd-i b{font-weight:600;color:var(--fg)}
+.di .gd-nx{display:flex;align-items:baseline;gap:10px;font:400 16px/1.3 var(--t);color:var(--fg2)}.gd-nx b{flex:1;min-width:0;font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gd-nx em{flex:none;font-style:normal}
+.gd-c{display:grid;grid-template-columns:68px minmax(0,1fr) 68px;gap:10px;margin-top:14px}
+.gd-c button{display:flex;align-items:center;justify-content:center;gap:9px;height:64px;padding:0;border:0;border-radius:20px;background:var(--soft);color:var(--fg);font:650 18px var(--t);cursor:pointer;-webkit-user-select:none;user-select:none}
+.gd-c button svg{width:24px;height:24px}.gd-c button:active{background:color-mix(in srgb,var(--fg) 26%,transparent)}
+.gd-c .on{background:var(--fg);color:var(--fgi)}.gd-c .on:active{background:color-mix(in srgb,var(--fg) 86%,transparent)}
+/* les rounds se lisent du bout de la salle : le temps prend toute la place */
+.gd-rounds .di-c{margin:auto 0;padding:0;text-align:center}.gd-rounds .di-cd{margin:6px 0 0;font-size:min(47vw,280px)}.gd-rounds .gd-i{display:none}.gd-rounds .di-n{margin-top:0}
+/* petit téléphone : le temps garde sa place, les consignes se resserrent */
+.gd.t1 .gd-i{margin-top:12px;font-size:15px}.gd.t2 .di-cd{font-size:88px}.gd.t2 .gd-i li+li{margin-top:2px}.gd.t2 .gd-c button{height:56px}.gd.t3 .gd-i ol+p{display:none}
+@media (orientation:landscape) and (max-height:500px){
+  .gd .di-c{grid-area:3/1/6/2;align-self:center;padding-top:0}.gd .gd-i{grid-area:3/2/5/3;align-self:center;margin:0}.gd .di-n{grid-area:5/2/6/3;margin:0;padding:8px 0 0}
+  .gd-rounds .di-c{grid-column:1/-1;grid-row:3/5}.gd-rounds .di-cd{font-size:min(34vw,52vh)}.gd-rounds h1{font-size:28px!important}.gd-rounds .di-n{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:40px}.gd-rounds .gd-c{margin-top:0}
+}
+@media (min-width:1000px){.gd-rounds.di{max-width:900px}.gd-rounds .di-cd{font-size:min(36vw,48vh,460px)}.gd-rounds .di-n{width:600px;max-width:100%;margin:0 auto}}
+
+/* les pages : ce qui est noté, le programme, les étirements par leur nom */
+.dn-l{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:18px;background:var(--pcd)}
+.dn-l .okmark{flex:none;width:28px;height:28px;background:var(--pok);color:var(--fgi)}.dn-l p{flex:1;min-width:0;margin:0}.dn-l b{display:block;font:600 16px/1.3 var(--t);color:var(--fg)}.dn-l span:not(.okmark){display:block;font:400 14px/1.4 var(--t);color:var(--fg2)}
+.gd-p{margin-top:16px;padding:2px 16px;border-radius:18px;background:var(--pcd)}.gd-p div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;font:400 16px/1.3 var(--t);color:var(--fg)}.gd-p div+div{border-top:1px solid var(--phr)}.gd-p b{font-weight:600;white-space:nowrap}
+.st-l{margin-top:16px;padding:0 16px;border-radius:18px;background:var(--pcd)}.st-l:not(:has(.st)){padding:4px 16px}
+.screen .st-l .st{margin:0;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--fg)}.st-l .st+.st{border-top:1px solid var(--phr)}
+.st summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;list-style:none;cursor:pointer}.st summary::-webkit-details-marker{display:none}
+.st summary h3{flex:1;min-width:0;margin:0;font:600 16px/1.3 var(--t);color:var(--fg)}.st summary .dur{flex:none;max-width:48%;margin:0;text-align:right;font:400 15px/1.3 var(--t);color:var(--fg2)}
+.st summary::after{content:"";flex:none;width:7px;height:7px;margin:-4px 2px 0 0;border-right:2px solid var(--fg2);border-bottom:2px solid var(--fg2);transform:rotate(45deg);transition:transform .2s}.st[open] summary::after{margin-top:4px;transform:rotate(-135deg)}
+.st[open]{padding-bottom:14px!important}.st-l .st ol{margin-top:2px;font-size:16px}
+/* le tapis */
+.mt-p{display:grid;gap:8px}.mt-p h2{margin-bottom:2px}
+.mt-n p{margin:0;font:400 17px/1.45 var(--t);color:var(--fg);text-wrap:pretty}.mt-n small{display:block;margin-top:6px;font:400 14px/1.4 var(--t);color:var(--fg2)}
+.mt-f{display:grid;gap:18px}.mt-f .field{margin:0}.mt-f .small{margin:0}
+.mt-h .small{margin:8px 0 0;font:400 14px/1.45 var(--t);color:var(--fg2)}
+.mt-ask p{max-width:46ch}.mt-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.mt-d h3{margin:18px 0 2px;font:500 15px/1.3 var(--t);color:var(--ink2)}
+.mt-r{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.mt-r+.mt-r{border-top:1px solid var(--line)}.mt-r b{font:600 17px/1.3 var(--t)}
+.sheet .mt-off{display:block;min-height:44px;margin:6px auto 0}

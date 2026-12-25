@@ -23,7 +23,8 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   // toucher une étape : la page ne remonte pas
   await p.evaluate(() => { document.getElementById('scroller').scrollTop = 120; }); await p.waitForTimeout(300);
   const y0 = await p.evaluate(() => document.getElementById('scroller').scrollTop);
-  await p.click('.vc-d [data-act="fk-at"] >> nth=1'); await p.waitForTimeout(600);
+  /* un vrai toucher à l'endroit de l'étape : `click` réessaie en faisant défiler la page lui-même si la vidéo change d'étape à cet instant */
+  const e1 = await p.locator('.vc-d [data-act="fk-at"] >> nth=1').boundingBox(); await p.touchscreen.tap(e1.x + e1.width / 2, e1.y + e1.height / 2); await p.waitForTimeout(600);
   const y1 = await p.evaluate(() => document.getElementById('scroller').scrollTop);
   if (Math.abs(y1 - y0) > 60) fail(`la page a bougé en touchant une étape : ${y0} → ${y1}`);
   // boucler l'étape 2, puis la libérer

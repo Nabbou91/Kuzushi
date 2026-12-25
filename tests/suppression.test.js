@@ -22,7 +22,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   console.log('lutteur gone:', await p.evaluate(() => !S("lutteur")), '| mercredi:', await p.evaluate(() => DB.week[3].join('+')));
   await p.click('#toast button'); await p.waitForTimeout(150);
   console.log('restored:', await p.evaluate(() => !!S("lutteur") && DB.week[3].join('+')), '| order idx', await p.evaluate(() => DB.order.indexOf("lutteur")));
-  await p.click('[data-act="open"][data-k="cardio"]'); await p.click('[data-act="del"][data-v="sess"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="open"][data-k="cardio"]'); await p.click('details[data-k="cdr"] summary'); await p.waitForTimeout(500); await p.click('[data-act="del"][data-v="sess"]'); await p.waitForTimeout(150);
   console.log('cardio gone:', await p.evaluate(() => !S("cardio")), '| tab', await p.evaluate(() => state.tab + '/' + state.sub));
   await p.evaluate(() => go('profil')); await p.click('[data-act="go"][data-sub="moi"]'); await p.fill('#pf-beltDate', '2025-10-06'); await p.locator('#pf-beltDate').blur(); await p.waitForTimeout(150);
   await p.locator('#pf-beltDate').scrollIntoViewIfNeeded(); await p.screenshot({path:OUT + '2-ceinture.png'}); await ov('profil');

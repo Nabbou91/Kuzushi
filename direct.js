@@ -100,9 +100,14 @@ const diLevel = () => { const left = Math.max(0, (timer.end - Date.now()) / 1000
 /* Appelé quatre fois par seconde pendant le repos (tickTimer, app.js) */
 function diTick(left){
   if (!diOn()) return;
-  if (left <= 0) { if (!timer.done || $("#timer").hidden) return; clearInterval(timer.iv); timer.say = null; $("#timer").hidden = true; diKeep(); render(); return; }
+  if (left <= 0) { if (!timer.done || $("#timer").hidden) return; clearInterval(timer.iv); timer.say = null; $("#timer").hidden = true; diKeep(); render(); diDire(); return; }
   const el = $("#di-cd"); if (!el) return; const t = mmss(Math.ceil(left)); if (el.textContent !== t) el.textContent = t;
   el.classList.toggle("bientot", left <= 5); if (calm()) view().querySelector(".di-lv")?.style.setProperty("--p", clamp(left / Math.max(timer.total, 1), 0, 1).toFixed(3));
+}
+/* La voix (réglage « Voix ») : la série qui commence, pour ne pas avoir à regarder le téléphone */
+function diDire(){
+  const ex = P().voix && diOn() && exByIndex(state.open); if (!ex) return; const d = state.draft[state.sel + ":" + ex.k] || {}, u = repsLabel(ex);
+  dire(`${ex.n}. ${noLoad(ex) || d.kg == null ? "" : `${fk(num(d.kg))} kilos, `}${d.r ?? ""} ${u === "reps" ? "répétitions" : u === "s" ? "secondes" : "mètres"}.`);
 }
 /* logSet et startRest redessinent l'écran en direct quand le repos commence */
 function diRested(){ if (!diOn()) return; render(); toTop(); diKeep(); }

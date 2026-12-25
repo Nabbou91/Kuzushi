@@ -66,7 +66,7 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
   await p.click('#ex0 .exh'); await p.click('#ex0 [data-act="d-step"][data-f="kg"][data-d="1"]'); await p.click('#ex0 [data-act="log"][data-v="2"]'); await p.waitForTimeout(150);
   await shot(p, 'B7-salle', false);
   await p.click('[data-act="tab"][data-tab="seances"]'); const jid = await p.evaluate(() => sessions("combat")[0].id); await p.evaluate(() => { document.querySelector('.sm-all').open = true; }); await p.click(`.sm-all [data-act="open"][data-k="${jid}"]`);
-  await p.click('[data-act="rpe"][data-v="8"]'); await p.click('[data-act="tag"] >> nth=0'); await shot(p, 'B8-judo');
+  await p.click('details[data-k="matd"] summary'); await p.click('[data-act="rpe"][data-v="8"]'); await p.click('[data-act="tag"] >> nth=0'); await shot(p, 'B8-judo');
   await p.click('[data-act="tab"][data-tab="nutrition"]'); await shot(p, 'B9-nutrition');
   // offline
   await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(600);

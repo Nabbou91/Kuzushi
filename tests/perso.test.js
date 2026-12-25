@@ -54,6 +54,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('[data-act="cb-mv"][data-i="3"][data-v="-1"]'); await p.waitForTimeout(100);
   if (await p.evaluate(() => S(state.sub).blocks.map(z => z.m).join()) !== 't,t,d,t') fail('ordre des blocs');
   // matériel à soi
+  await p.click('details[data-k="cdr"] summary');
   await p.click('[data-act="cd-mach"][data-v="Autre"]:not([aria-pressed="true"])'); await p.fill('#mach-n', 'Sac de sable'); await p.click('[data-act="mach-save"]'); await p.waitForTimeout(150);
   if (await p.evaluate(() => S(state.sub).machine) !== 'Sac de sable') fail('matériel perso');
   await shot('3-cardio'); await ov('cardio');
@@ -69,6 +70,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (await p.evaluate(() => run.p[run.k].l) !== 'Récupération') fail('après la distance');
   await p.click('#runner [data-act="run-close"]').catch(() => p.evaluate(() => stopRunner()));
   // bilan : durée, distance, allure
+  await p.evaluate(() => $('#toast')?.remove()); await p.click('details[data-k="cdlog"] summary');
   await p.fill('#cdl-min', '42'); await p.fill('#cdl-km', '6,5'); await p.fill('#cdl-fc', '151'); await p.click('[data-act="cd-done"]'); await p.waitForTimeout(150);
   const lg = await p.evaluate(() => { const d = getLog(wday(), state.sub); return [d.done, d.minutes, d.km, d.fc].join(); });
   if (lg !== 'true,42,6.5,151') fail('bilan cardio ' + lg);

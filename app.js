@@ -199,7 +199,10 @@ const SFX = {
   /* étape suivante (cardio, mobilité) : un souffle de flûte, sans brusquer */
   soft:() => play(() => { breath(YO[8], 0, 1, .1); koto(YO[3], 0, .18, .4); }),
   /* check-in, pesée : la clochette de verre du vent */
-  chime:() => play(() => { furin(YO[12] * 2, 0, .08); furin(YO[14] * 2, .14, .065); })
+  chime:() => play(() => { furin(YO[12] * 2, 0, .08); furin(YO[14] * 2, .14, .065); }),
+  /* les trois dernières secondes d'un effort, puis le claquoir à dix secondes de la fin d'un round */
+  tick:() => play(() => wood(700, 0, .2)),
+  warn:() => play(() => { clack(0, .5); clack(.14, .4); })
 };
 function keepAwake(){ try { if (!wake && navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { wake = w; w.addEventListener?.("release", () => { wake = null; }); }).catch(() => {}); } catch {} }
 /* Écran allumé tant qu'une séance de salle, de cardio ou de mobilité est ouverte, ou qu'un chrono tourne.
@@ -208,7 +211,7 @@ function wakeWanted(){ const x = state.tab === "seances" && state.sub && S(state
   || state.tab === "ecole" && /^(?:fiche:|devine$)/.test(state.sub || "") && Date.now() - (wakeSync.act || 0) < 6e5; }
 /* 2.127 : sur une fiche, chaque toucher garde l'écran allumé dix minutes de plus */
 document.addEventListener("pointerdown", () => { wakeSync.act = Date.now(); if (state.tab === "ecole" && /^(?:fiche:|devine$)/.test(state.sub || "")) wakeSync(); }, {passive:true, capture:true});
-setInterval(() => { if (wake && !wakeWanted()) wakeSync(); }, 60000);
+setInterval(() => { if (wake && !wakeWanted()) wakeSync(); if (!document.hidden && matTick() && state.tab === "jour" && !$("#scrim") && !run) render(); }, 60000);
 function wakeSync(){ if (document.hidden) return; const w = wakeWanted();
   if (NATIVE) { const K = CP("KeepAwake"); if (K && w !== wakeSync.on) { wakeSync.on = w; (w ? K.keepAwake() : K.allowSleep()).catch(() => {}); } return; }
   if (w) keepAwake(); else if (wake) { try { wake.release(); } catch {} wake = null; } }
@@ -234,41 +237,6 @@ function tickTimer(){
 /* Loin de la séance (Profil, École…), la minuterie se fait petite pastille à droite : elle ne cache plus les listes. La toucher ramène à la séance. */
 function timerMini(){ const el = $("#timer"); if (el) el.classList.toggle("mini", !!timer.from && !(state.tab === timer.from.tab && state.sub === timer.from.sub)); }
 function stopRest(){ clearInterval(timer.iv); timer.say = null; $("#timer").hidden = true; lbStop(); wakeSync(); }
-
-/* ============================== SÉANCES GUIDÉES (cardio, mobilité) ============================== */
-let run = null;
-const remain = () => run.hold ? run.left : Math.max(0, run.end - Date.now());
-/* 2.115 : une étape sans durée (un effort en distance) se chronomètre ; on passe à la suite avec « Suivant ». */
-const phEnd = ph => ph.s ? Date.now() + ph.s * 1000 : Infinity;
-function startRunner(id){
-  const x = S(id); if (!x) return;
-  const p = x.type === "cardio" ? cardioPhases(x) : mobPhases(x); if (!p.length) return;
-  audio(); keepAwake(); stopRunner();
-  run = {id, p, k:0, hold:false, left:0, end:phEnd(p[0]), t0:Date.now()};
-  const el = document.createElement("div"); el.className = "runner"; el.id = "runner"; document.body.appendChild(el);
-  run.iv = setInterval(drawRunner, 250); drawRunner(true);
-}
-function drawRunner(full){
-  if (!run) return;
-  if (!run.hold && run.end - Date.now() <= 0) { if (run.k < run.p.length - 1) { run.k++; run.end = phEnd(run.p[run.k]); run.t0 = Date.now(); SFX.soft(); full = true; } else { SFX.finish(); const id = run.id, run0 = run; stopRunner(); const d = getLog(wday(), id) || {kind:id, date:wday()}; d.done = true; putLog(d); render(); const x = S(id), s = run0.p.reduce((a, q) => a + (q.s || 0), 0); if (wday() !== today() || !finShow(x, [[Math.max(1, Math.round(s / 60)), "min"], [run0.p.length, "étapes"]])) toast("Séance terminée. Bien joué."); return; } }
-  const ph = run.p[run.k], l = Math.ceil(remain() / 1000), el = $("#runner"), R = 46, C = 2 * Math.PI * R;
-  if (full) {
-    el.style.setProperty("--k", ph.k);
-    el.innerHTML = `<div class="rtop"><span class="small">${run.k + 1} sur ${run.p.length}</span><button class="ibtn" data-act="run-close" aria-label="Fermer">${I.close}</button></div>
-      <div class="rbar">${run.p.map((_, j) => `<i class="${j < run.k ? "f" : j === run.k ? "c" : ""}"${j === run.k ? ' id="rcur"' : ""}></i>`).join("")}</div>
-      <h2>${esc(ph.l)}</h2>
-      <div class="rclock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--s3)" stroke-width="5"/><circle id="rarc" cx="50" cy="50" r="${R}" fill="none" stroke="${ph.k}" stroke-width="5" stroke-linecap="round"/></svg><b id="rclock"></b></div>
-      <div class="info">${esc(ph.i)}${ph.s ? "" : " Touche « Suivant » quand c'est fait."}</div>
-      <div class="nx">${run.k < run.p.length - 1 ? "Ensuite : " + esc(run.p[run.k + 1].l) : "Dernière étape"}</div>
-      <div class="ctl"><button class="btn sec" data-act="run-pause">${run.hold ? I.play + "Reprendre" : I.pause + "Pause"}</button><button class="btn${ph.s ? " sec" : ""}" data-act="run-next">${ph.s ? I.skip : I.check}${ph.s ? "Suivant" : "Fait"}</button><button class="btn sec" data-act="run-close">Fermer</button></div>`;
-    frTypo(el);
-  }
-  if (!ph.s) { $("#rclock").textContent = mmss(((run.hold ? run.hAt : Date.now()) - run.t0) / 1000); $("#rarc").setAttribute("stroke-dasharray", `${C.toFixed(1)} ${C.toFixed(1)}`); return; }
-  $("#rclock").textContent = mmss(l);
-  $("#rarc").setAttribute("stroke-dasharray", `${(C * (remain() / 1000 / ph.s)).toFixed(1)} ${C.toFixed(1)}`);
-  const cr = $("#rcur"); if (cr) cr.style.setProperty("--p", ((1 - remain() / 1000 / ph.s) * 100).toFixed(1) + "%");
-}
-function stopRunner(){ if (run) clearInterval(run.iv); run = null; $("#runner")?.remove(); wakeSync(); }
 
 /* ============================== SAISIE DES SÉRIES ============================== */
 /* Dans l'app iPhone (coque Capacitor), les mêmes pages tournent avec des outils natifs en plus. */
@@ -461,6 +429,7 @@ function renderPc(){
 document.addEventListener("keydown", ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target?.tagName) || ev.target?.isContentEditable) return;
   const q = sel => document.querySelector(sel), k = ev.key, sheetOn = q("#scrim");
+  if (run && !sheetOn && runKey(ev)) return;
   if (k === "Escape") { if (sheetOn) { closeSheet(); return; } const b = view()?.querySelector(".back"); if (b) { ev.preventDefault(); b.click(); } return; }
   if (sheetOn) return;
   if (state.tab === "ecole" && state.sub === "cartes") {
@@ -568,7 +537,7 @@ function shEnd(){ const sh = SHD.el; SHD.el = null; if (!sh || !SHD.on) return; 
   sh.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
   if (SHD.dy > 110 || (v > .5 && SHD.dy > 30)) { sh.style.transform = "translateY(110%)"; closeSheet("drag"); } else sh.style.transform = ""; }
 const EDG = {b:null, x:0, y:0, dx:0, on:false};
-function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast")) return;
+function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || run || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast")) return;
   if (document.body.classList.contains("studying") && innerWidth > innerHeight) return;
   const b = view()?.querySelector(".back"); if (!b) return; Object.assign(EDG, {b, x:t.clientX, y:t.clientY, dx:0, on:false, t:Date.now()}); }
 function edgeMove(e){ if (!EDG.b) return; const t = e.touches[0], dx = t.clientX - EDG.x, dy = t.clientY - EDG.y;
@@ -593,6 +562,9 @@ function onClick(e){
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
   if (a.startsWith("di-") && typeof diClick === "function" && diClick(a, b)) return;
+  if (/^(run$|run-|rnd)/.test(a) && runClick(a, b)) return;
+  if (a.startsWith("mat-") && matClick(a, b)) return;
+  if (a === "log-off") { logOff(b.dataset.k); return; }
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
@@ -602,7 +574,7 @@ function onClick(e){
   if (a === "cr-all" && state.crOpen) { const v0 = vidOf(state.crOpen.v); state.crOpen.s = new Set(v === "1" && v0 ? v0.ch.map((_, i) => i) : []); render(); return; }
   if (a === "cr-go" && state.crOpen) { state.crOpen.s.add(+k); state.crFocus = +k; render(); return; }
   if (b.classList.contains("back")) NAV.hint = "pop"; else if (b.closest(".tabbar")) NAV.hint = "tab";
-  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" || f === "vib" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } if (f === "vib") hap("done"); persist(); render(); if ((f === "remind" || f === "classStart" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
+  if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" || f === "vib" || f === "voix" || f === "matAuto" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } if (f === "vib") hap("done"); persist(); if (f === "voix") dire("La voix annonce chaque étape."); render(); if ((f === "remind" || f === "classStart" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
   if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
@@ -834,13 +806,13 @@ function onClick(e){
     case "cb-save": { const c = sheetState.cb, disc = CATALOG.DISC.find(d => d.id === c.disc), name = String($("#cb-name")?.value || "").trim().slice(0, 40) || disc.n.replace(/ \(.*\)/, "") + (c.mode !== "normal" ? " · " + CATALOG.MODES[c.mode].n.toLowerCase() : ""), dur = clamp(Math.round(num($("#cb-dur")?.value) || 90), 10, 300);
       if (c.id && S(c.id)) Object.assign(S(c.id), {disc:c.disc, mode:c.mode, name, dur}); else { const s = addSession({id:uid("combat"), type:"combat", disc:c.disc, mode:c.mode, name, dur}); sheetState.cb = null; persist(); openSession(s.id); toast("Séance créée. Place-la dans Ma semaine."); break; }
       persist(); closeSheet(); render(); break; }
-    case "rpe": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.rpe = +v; putLog(d); render(); break; }
-    case "msit": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, tg = new Set(d.sit || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.sit = [...tg]; putLog(d); render(); break; }
-    case "tag": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, tg = new Set(d.tags || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.tags = [...tg]; putLog(d); render(); break; }
+    case "rpe": { const d = matEd(x); d.rpe = +v; putLog(d); render(); break; }
+    case "msit": { const d = matEd(x), tg = new Set(d.sit || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.sit = [...tg]; putLog(d); render(); break; }
+    case "tag": { const d = matEd(x), tg = new Set(d.tags || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.tags = [...tg]; putLog(d); render(); break; }
     case "tag-new": openSheet(`<h2>Nouveau thème</h2>${field("tag-n", "Thème", "", `maxlength="30" placeholder="Ex. : berimbolo"`)}<button class="btn block" style="margin-top:12px" data-act="tag-add">Ajouter</button>`); setTimeout(() => $("#tag-n")?.focus(), 50); break;
-    case "tag-add": { const t = String($("#tag-n")?.value || "").trim().slice(0, 30); if (!t) break; x.tags = [...new Set([...(x.tags || []), t])]; const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.tags = [...new Set([...(d.tags || []), t])]; putLog(d); closeSheet(); render(); break; }
-    case "mat-save": { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d.minutes = num(document.querySelector('input[data-x="m-step"][data-f="minutes"]')?.value) ?? x.dur ?? 90; d.rounds = num(document.querySelector('input[data-x="m-step"][data-f="rounds"]')?.value) ?? 5; putLog(d); render(); toast("Séance enregistrée."); break; }
-    case "m-step": { const f = b.dataset.f, d = getLog(wday(), x.id) || {kind:x.id, date:wday()}, inp = document.querySelector(`input[data-x="m-step"][data-f="${f}"]`); const nv = Math.max(0, (num(inp?.value) ?? 0) + +b.dataset.d); d[f] = nv; putLog(d); if (inp) { inp.value = nv; inp.style.setProperty("--len", lenOf(nv)); } break; }
+    case "tag-add": { const t = String($("#tag-n")?.value || "").trim().slice(0, 30); if (!t) break; x.tags = [...new Set([...(x.tags || []), t])]; const d = matEd(x); d.tags = [...new Set([...(d.tags || []), t])]; putLog(d); closeSheet(); render(); break; }
+    case "mat-save": { const d = matEd(x); d.minutes = num(document.querySelector('input[data-x="m-step"][data-f="minutes"]')?.value) ?? x.dur ?? 90; d.rounds = num(document.querySelector('input[data-x="m-step"][data-f="rounds"]')?.value) ?? 5; putLog(d); render(); toast("Séance enregistrée."); break; }
+    case "m-step": { const f = b.dataset.f, d = matEd(x), inp = document.querySelector(`input[data-x="m-step"][data-f="${f}"]`); const v0 = num(inp?.value), nv = v0 == null && f === "rounds" ? 5 : Math.max(0, (v0 ?? 0) + +b.dataset.d); d[f] = nv; if (v0 == null) inp?.nextElementSibling?.replaceChildren("rounds"); putLog(d); if (inp) { inp.value = nv; inp.style.setProperty("--len", lenOf(nv)); } break; }
     /* cardio */
     case "cd-proto": x.proto = v; if (v !== "z2" && v !== "libre") x.dur = phasesDur(cardioPhases(x)); else x.dur = x.dur || 40; persist(); render(); break;
     case "cd-mach": x.machine = v; persist(); render(); break;
@@ -851,10 +823,6 @@ function onClick(e){
     case "mob-tog": { const m = sheetState.mob, i = m.items.indexOf(k); if (i >= 0) m.items.splice(i, 1); else m.items.push(k); const ic = b.querySelector(".ic"); const on = m.items.includes(k); ic.style.setProperty("--k", on ? "var(--souple)" : "var(--s3)"); ic.innerHTML = on ? I.check : I.add; break; }
     case "mob-save": { const m = sheetState.mob, s = S(m.id); s.items = [...CATALOG.ST, ...(P().mySt || [])].map(z => z.id).filter(id => m.items.includes(id)); { const nn = String($("#mob-name")?.value || "").trim().slice(0, 40); if (nn && nn !== s.name) { s.name = nn; s.nameSet = 1; } } s.dur = phasesDur(mobPhases(s)); sheetState.mob = null; persist(); closeSheet(); render(); break; }
     /* séances guidées, repos */
-    case "run": startRunner(k); break;
-    case "run-close": stopRunner(); break;
-    case "run-next": if (run) { run.hold = false; run.end = Date.now(); drawRunner(); } break;
-    case "run-pause": if (run) { if (run.hold) { run.end = Date.now() + run.left; run.t0 += Date.now() - run.hAt; run.hold = false; } else { run.left = remain(); run.hAt = Date.now(); run.hold = true; } drawRunner(true); } break;
     case "rest-back": if ($("#timer").classList.contains("mini") && timer.from) { if (timer.from.mode === "direct" && typeof diOpen === "function") diOpen(timer.from.sub); else go(timer.from.tab, timer.from.sub); } break;
     case "rest-add": timer.end = Math.max(timer.end, Date.now()) + 30000; timer.total += 30; timer.done = false; $("#timer").classList.remove("done"); tickTimer(); lbStart((timer.end - Date.now()) / 1000); break;
     case "rest-stop": stopRest(); break;
@@ -888,7 +856,7 @@ function onClick(e){
     case "bk-load": BK.list = null; render(); bkLoad(); break;
     case "bk-get": bkGet(v); break;
     case "bk-link": bkLinkCopy(); break;
-    case "import-go": if (pendingImport) { const m = pendingImport.meta || {}, full = pendingFull; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now()}; flush(); pendingImport = null; pendingFull = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; if (typeof vSync === "function") vSync(); render(); if (full) { toast("Restauration des fichiers…", null, null, 60000); restoreFiles(full); } else toast("Sauvegarde restaurée."); } break;
+    case "import-go": if (pendingImport) { const m = pendingImport.meta || {}, full = pendingFull; DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now(), vu:today()}; flush(); pendingImport = null; pendingFull = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; if (typeof vSync === "function") vSync(); render(); if (full) { toast("Restauration des fichiers…", null, null, 60000); restoreFiles(full); } else toast("Sauvegarde restaurée."); } break;
     case "day-pick": state.dayPick = !state.dayPick; render(); break;
     case "day-set": state.dayVia = false; state.jwD = null; state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.quick = undefined; state.qd = null; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); break;
     case "yg-why": state.ygWhy = !state.ygWhy; render(); break;
@@ -1013,8 +981,8 @@ function onChange(e){
   if (t.dataset.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); return; }
   if (t.dataset.meas) { (state.measD ||= {})[t.dataset.meas] = t.value; return; }
   if (t.dataset.draft) { const ex = exByIndex(t.dataset.i), d = state.draft[state.sel + ":" + ex.k]; if (d) { d[t.dataset.draft] = num(t.value); renderSoon(); } return; }
-  if (t.dataset.mf && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
-  if (t.dataset.x === "m-step" && x) { const d = getLog(wday(), x.id) || {kind:x.id, date:wday()}; d[t.dataset.f] = num(t.value); putLog(d); return; }
+  if (t.dataset.mf && x) { const d = matEd(x); d[t.dataset.mf] = t.dataset.mf === "notes" ? t.value : num(t.value); putLog(d); return; }
+  if (t.dataset.x === "m-step" && x) { const d = matEd(x); d[t.dataset.f] = num(t.value); putLog(d); return; }
   if (t.dataset.x === "p-step") { P()[t.dataset.f] = num(t.value); persist(); return; }
   if (t.dataset.sf && x) { if (t.dataset.sf === "name") x.nameSet = 1; x[t.dataset.sf] = t.dataset.sf === "dur" ? clamp(Math.round(num(t.value) || 60), 10, 300) : (t.value.trim().slice(0, 40) || x.name); persist(); return; }
   if (t.dataset.pf) {
@@ -1052,7 +1020,7 @@ function shell(){
   document.addEventListener("touchend", () => { shEnd(); edgeEnd(); }, {passive:true});
   document.addEventListener("touchcancel", () => { shEnd(); edgeEnd(); }, {passive:true});
   addEventListener("pagehide", flush);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); if (state.tab === "jour" && !$("#scrim")) render(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); matTick(); if (state.tab === "jour" && !$("#scrim") && !run) render(); } });
 }
 /* Lancement : l'ensō se peint d'un seul geste, puis l'app apparaît. Une fois par ouverture. */
 function intro(){
@@ -1116,6 +1084,7 @@ else {
   if (/^#seance$/.test(location.hash)) history.replaceState(null, "", location.pathname);
   /* 2.140 : iOS a fermé l'app entre deux séries : on revient sur la série en cours, avec le repos qui reste */
   const direct = typeof diBoot === "function" && !incoming && diBoot();
+  matTick();
   if (next && !direct) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
   /* 2.123.2 : rechargé par une mise à jour en changeant d'écran : on arrive sur l'écran demandé */
   { const af = updAfter(); if (af?.tab) { state.tab = af.tab; state.sub = af.sub || null; } }
@@ -1125,6 +1094,7 @@ else {
   if (planLink) { history.replaceState(null, "", location.pathname); openedLink = crfOpen(planLink.id, {step: planLink.step}); if (!openedLink) toast("Ce lien pointe vers un cours que tu n'as pas."); }
   if (!openedLink) render();
   if (direct && !openedLink) diBooted();
+  if (!direct && !openedLink && !incoming) runBoot();
   setTimeout(() => enterFx(false, true), $("#intro") ? 1150 : 0);
   if (incoming) importShareSheet(incoming);
 }
