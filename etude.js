@@ -41,7 +41,8 @@ function fkFond(){
   /* La barre d'état prend la couleur du haut de la page : le fond de lecture, ou le ciel de la tour sur la page Yagura (2.145) */
   const haut = document.querySelector('meta[name="theme-color"]')?.content, col = b ? b === 1 ? "#efe7d8" : "#000000" : state.tab === "jour" && state.sub === "yagura" && !PC() && typeof TOUR !== "undefined" ? TOUR.pal().top : null, on = fkFond.on;
   if (col) { if (!on) fkFond.haut = haut; setTop(fkFond.on = col); }
-  else if (on) { fkFond.on = null; if (haut === on && fkFond.haut) setTop(fkFond.haut); if (document.body.classList.contains("bg-on") && typeof bgTop === "function") bgTop(); }
+  /* en sortant, la couleur se recalcule : la page suivante a posé la sienne pendant que le fond de lecture était encore là */
+  else if (on) { fkFond.on = null; if (!document.body.classList.contains("bg-on")) themeColor(h.style.getPropertyValue("--act") || "var(--salle)"); else { if (fkFond.haut) setTop(fkFond.haut); if (typeof bgTop === "function") bgTop(); } }
   if (typeof bgVidPlay === "function") bgVidPlay();
 }
 function renderFiche(id, i){
@@ -113,6 +114,7 @@ function renderFiche(id, i){
     <details class="fk-plus"${state.fkPlus === state.sub ? " open" : ""}><summary>Plus</summary>
       <div class="fk-pl">
       ${steps.length ? `<button class="btn sm sec" data-act="dg-fiche" data-k="${esc(v.id)}" data-v="${i}">Driller cette technique</button>` : ""}
+      ${has ? `<button class="btn sm sec" data-act="cm-open" data-k="${esc(v.id)}" data-v="${i}">Te comparer en vidéo</button>` : ""}
       <button class="btn sm sec fk-quiz" data-act="qz-fiche" data-k="${esc(v.id)}" data-v="${i}">Vérifie-toi : 3 questions</button>
       ${rq || rd ? `<button class="fk-rev" data-act="rev-day"><span>${rev}</span>${I.chev}</button>` : ""}
       ${typeof pgFicheTech === "function" ? pgFicheTech(v, i) : ""}
@@ -393,12 +395,14 @@ function vsSeek(t, play){
 function vsToggle(){ const vd = VS.vd; if (!vd) return; if (vd.paused) { if (!VS.full && (vd.currentTime >= VS.e - .06 || vd.currentTime < VS.s - .3)) vd.currentTime = VS.s; vd.play().catch(() => {}); } else vd.pause(); }
 /* 2.128 : une seule recherche d'image à la fois. Pendant qu'une image se cherche, la position suivante attend et seule la
    dernière part : le lecteur ne s'engorge plus quand on glisse sur la barre ou qu'on avance image par image. */
-function vsSeekTo(t){
-  const vd = VS.vd; if (!vd) return;
-  if (VS.kind !== "file") { try { vd.currentTime = t; } catch {} return; }
-  if (!vd._sk) { vd._sk = 1; vd.addEventListener("seeked", () => { const x = vd._pend; if (x == null) return; vd._pend = null; try { vd.currentTime = x; } catch {} }); }
-  if (vd.seeking) { vd._pend = t; return; }
-  vd._pend = null; try { vd.currentTime = t; } catch {}
+function vsSeekTo(t){ const vd = VS.vd; if (!vd) return; if (VS.kind === "file") vdSeek(vd, t); else try { vd.currentTime = t; } catch {} }
+/* pour n'importe quelle vidéo (comparer.js) ; celle de YouTube accepte six recherches par seconde, la dernière part toujours */
+function vdSeek(vd, t){
+  if (!vd) return; const va = x => { try { vd.currentTime = Math.max(0, x); } catch {} };
+  if (vd.tagName !== "VIDEO") { const f = () => { vd._at = performance.now(); va(t); }, d = 160 - (performance.now() - (vd._at ?? -1e9)); clearTimeout(vd._tm); if (d > 0) vd._tm = setTimeout(f, d); else f(); return; }
+  if (!vd._sk) { vd._sk = 1; const suite = () => { const x = vd._pend; if (x == null) return; vd._pend = null; va(x); }; vd.addEventListener("seeked", suite); vd.addEventListener("loadedmetadata", suite); }
+  if (vd.seeking || vd.readyState < 1) { vd._pend = t; return; }
+  vd._pend = null; va(t);
 }
 /* la position à montrer : celle du doigt, sinon celle qui se cherche, sinon celle de la vidéo */
 const vsNow = () => VS.drag ? VS.dragT : VS.vd?._pend ?? VS.vd?.currentTime ?? 0;

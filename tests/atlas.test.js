@@ -2,7 +2,7 @@
 // la même technique chez deux instructeurs ne fait qu'une ligne ; la fiche y ramène ; les deux colonnes sur ordinateur.
 const {chromium, devices} = require('./pw'), COURS = require('./fixtures/deux-cours');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-ATLAS-'; const errs = [], fail = m => { errs.push('FAIL ' + m); console.log('FAIL', m); };
-const v1 = L => ({v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}, courses:L}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23'}});
+const v1 = L => ({v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}, courses:L}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23', neuf:'3.0'}});
 (async () => {
   const b = await chromium.launch();
   const mk = async (L, pc) => {

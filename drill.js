@@ -111,7 +111,7 @@ async function drPub(){
     toast("Drill publié : tes amis le voient dans leur Dojo.", "Prévenir", () => drSend(d.id), 9000);
   } catch (e) { CLUBDR.busy = false; render(); toast(e.message || "Publication impossible.", null, null, 9000); }
 }
-function drDel(id){ openSheet(`<h2>Retirer ce drill ?</h2><p class="small">Il disparaît du Dojo de tes amis.</p><button class="btn block" data-act="dr-delgo" data-v="${esc(id)}">Retirer</button>`); }
+function drDel(id){ openSheet(`<h2>Retirer ce drill ?</h2><p class="small">Il disparaît du Dojo de tes amis.</p><button class="btn block dng" data-act="dr-delgo" data-v="${esc(id)}">Retirer</button>`); }
 async function drDelGo(id){
   closeSheet();
   try { await drWrite(L => L.filter(x => x.id !== id), "drill retiré"); go("ecole"); toast("Drill retiré."); }

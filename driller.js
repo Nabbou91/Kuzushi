@@ -113,9 +113,9 @@ function dgSeek(t){ const vd = DG.vd; if (!vd) return; DG.sk = performance.now()
 function dgPlay(){ const vd = DG.vd; if (!vd || !run) return; DG.pl = performance.now(); try { if (run.hold) vd.pause(); else vd.play()?.catch?.(() => {}); } catch {} }
 function dgOff(){ try { DG.vd?.pause?.(); } catch {} cancelAnimationFrame(DG.raf); Object.assign(DG, {key:null, src:null, vd:null, S:[], n:0, lock:null, raf:0, turn:null, mu:false}); }
 /* Le moment d'une étape : juste avant qu'elle commence, jusqu'à la suivante */
-const dgSeg = n => { const S = DG.S, a = S[n]?.s; if (a == null) return [DG.s, DG.e]; const s = Math.max(0, a - 1); return [s, Math.max(s + 2.5, stepEnd(S.map(z => [z.t, z.s ?? NaN]), n, DG.e))]; };
+const dgSeg = (n, S = DG.S, s0 = DG.s, e0 = DG.e) => { const a = S[n]?.s; if (a == null) return [s0, e0]; const s = Math.max(0, a - 1); return [s, Math.max(s + 2.5, stepEnd(S.map(z => [z.t, z.s ?? NaN]), n, e0))]; };
 /* L'étape à l'image : la dernière commencée à cette seconde (les étapes suivent le geste, pas toujours la vidéo) */
-const dgAt = t => { const S = DG.S; let i = -1, p = -1; S.forEach((z, k) => { if (z.s == null) return; if (z.s <= t + .25 && (i < 0 || z.s >= S[i].s)) i = k; if (p < 0 || z.s < S[p].s) p = k; }); return i < 0 ? Math.max(0, p) : i; };
+const dgAt = (t, S = DG.S) => { let i = -1, p = -1; S.forEach((z, k) => { if (z.s == null) return; if (z.s <= t + .25 && (i < 0 || z.s >= S[i].s)) i = k; if (p < 0 || z.s < S[p].s) p = k; }); return i < 0 ? Math.max(0, p) : i; };
 /* sans vidéo : le temps de la lire, puis de la faire */
 const dgLire = z => clamp(3500 + z.t.length * 75, 6000, 14000);
 function dgTick(){

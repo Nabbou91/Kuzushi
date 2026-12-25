@@ -2,7 +2,7 @@
 // tapis donne son sens sur place, un exercice sa dernière fois, un réglage s'ouvre ; au clavier sur ordinateur.
 const {chromium, devices} = require('./pw'), COURS = require('./fixtures/deux-cours');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-CHERCHER-'; const errs = [], fail = m => { errs.push('FAIL ' + m); console.log('FAIL', m); };
-const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}, courses:COURS}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23'}};
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}, courses:COURS}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23', neuf:'3.0'}};
 (async () => {
   const b = await chromium.launch();
   const mk = async pc => {

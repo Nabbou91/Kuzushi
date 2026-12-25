@@ -128,7 +128,7 @@ function finishOnb(cours){
     mat.forEach(id => { if (day.includes(id)) ids.push(disc[id]); });
     if (day.includes("cardio") && car) ids.push(car);
     DB.week[dw] = [...ids, soup]; }); /* la souplesse revient tous les jours : l'app la dit une seule fois */
-  sessRename(); DB.meta.onboarded = true; DB.meta.created = DB.meta.created || today();
+  sessRename(); DB.meta.onboarded = true; DB.meta.neuf = NEUF_V; DB.meta.created = DB.meta.created || today();
   if (cours) p.launch = "ecole"; else if (!state.onb.had && p.launch === "ecole") p.launch = "jour";
   obQuitte(); state.tab = cours ? "ecole" : "jour"; state.sub = null; persist(); render();
   toast(cours ? "Bienvenue. Tes cours sont ici." : "Ta semaine est prête."); if (incoming) importShareSheet(incoming);
@@ -139,9 +139,10 @@ function finishOnb(cours){
    2.148 : des questions repliées, rangées par ce qu'on veut faire (avant : quinze cartes de texte à la suite, « 3 bis, 3 ter »).
    Une seule ouverte à la fois. Les noms de boutons sont ceux de l'app : en changer un, c'est le changer ici aussi. */
 const aideL = L => `<ol class="steps">${L.map(x => `<li>${x}</li>`).join("")}</ol>`;
+const AIDE_INST = aideL(["Ouvre la page de Tako dans <b>Safari</b>.", "Touche <b>Partager</b> (le carré avec une flèche, parfois rangé dans le menu •••), puis <b>Sur l'écran d'accueil</b>.", "Laisse <b>Ouvrir comme app web</b> activé et touche <b>Ajouter</b>."]) + `<p>Passe ensuite toujours par l'icône : Safari et l'icône ont chacun leurs données.</p><p>Android : <b>Chrome</b>, menu ⋮, <b>Installer l'application</b>. Ordinateur : <b>Chrome</b> ou <b>Edge</b>, l'icône d'installation au bout de la barre d'adresse.</p>`;
 const AIDE = [
   ["Pour commencer", [
-    ["Installer l'app", aideL(["Ouvre la page de Tako dans <b>Safari</b>.", "Touche <b>Partager</b> (le carré avec une flèche, parfois rangé dans le menu •••), puis <b>Sur l'écran d'accueil</b>.", "Laisse <b>Ouvrir comme app web</b> activé et touche <b>Ajouter</b>."]) + `<p>Passe ensuite toujours par l'icône : Safari et l'icône ont chacun leurs données.</p><p>Android : <b>Chrome</b>, menu ⋮, <b>Installer l'application</b>. Ordinateur : <b>Chrome</b> ou <b>Edge</b>, l'icône d'installation au bout de la barre d'adresse.</p>`],
+    ["Installer l'app", AIDE_INST],
     ["Les cinq onglets", `<p><b>Le jour</b> : ta séance, ce qui suit, ce qui t'attend demain.</p><p><b>Séances</b> : ta semaine, la salle, le tapis, le cardio, tes progrès.</p><p><b>Mon jeu</b> : ce que tu fais au combat, et le plan de chaque cours.</p><p><b>Dojo</b> : les cours vidéo, leurs fiches, la révision, la Bibliothèque.</p><p><b>Forme</b> : ton poids et tes calories.</p><p>La loupe cherche partout : une technique, un mot entendu en cours, un exercice, un réglage, en français ou en anglais.</p>`]]],
   ["T'entraîner", [
     ["Faire ta séance de salle", `<p>Sur <b>Le jour</b>, touche <b>Commencer</b> et pose le téléphone à côté de toi : un exercice à la fois, la charge et les reps en grand. La charge est déjà proposée.</p><p>Après chaque série, touche combien de reps il te <b>restait</b>. Tout part de là : c'est noté, le repos démarre, la série suivante arrive seule, et les charges de la prochaine fois se règlent.</p><p>Machine prise ? Glisse l'écran de côté. Remplacer, sauter, raccourcir : <b>Plus</b>.</p>`],
@@ -155,6 +156,7 @@ const AIDE = [
     ["Réviser", `<p>Une fiche étudiée revient le lendemain, puis de moins en moins souvent. <b>Réviser</b> te pose des questions, <b>En cartes</b> te laisse répondre à voix haute, <b>En vidéo</b> s'arrête juste avant la suite du mouvement.</p><p>Dès le deuxième cours, <b>Par position</b> réunit tout ce que tu sais faire depuis une position.</p>`],
     ["Le plan d'un cours et ton jeu", `<p>Le plan nomme chaque position, avec une flèche vers celles où tes options mènent. En vert, ce qui finit. Touche une option pour voir ses réactions, ta réponse et la fiche. <b>Réviser</b> cache les options : essaie de les retrouver.</p><p><b>Partir d'un cours</b> remplit <b>Mon jeu</b> avec son plan, que tu modifies ensuite.</p>`],
     ["Driller à deux", `<p>Sur un plan, une fiche ou un cours de tapis, touche <b>Driller</b>, coche des techniques et pose le téléphone au bord du tapis. L'extrait tourne en boucle sans le son, l'étape du moment s'écrit en gros, et Tako dit quand changer de rôle.</p>`],
+    ["Te comparer en vidéo", `<p>Filme-toi pendant un drill. Sur la fiche de la technique, ouvre <b>Plus</b>, puis <b>Te comparer en vidéo</b>, et choisis ta vidéo : elle se pose sous celle de l'instructeur.</p><p>Glisse-la jusqu'au même geste que lui : elles jouent alors ensemble, étape par étape. À l'étape suivante, recale-la si tu vas plus vite ou plus lentement. Deux doigts agrandissent, un toucher arrête. Rien n'est gardé.</p>`],
     ["Ajouter un cours", `<p>Dans <b>Dojo</b>, touche <b>Ajouter</b>.</p><p><b>Un lien YouTube</b> : Tako prépare un texte à coller dans l'app Gemini, tu recolles sa réponse, et il vérifie chaque ligne.</p><p><b>Un fichier ou un texte de fiches</b> reçu d'un ami : Tako le contrôle avant de l'ajouter.</p><p><b>Ta propre vidéo</b> : il faut un dépôt GitHub privé et une clé, dans <b>Profil</b> › <b>Avancé</b> › <b>Claude pour les fiches</b>.</p>`],
     ["Avec le lien pour les fiches d'un ami", `<p>Plus juste que Gemini : Whisper écoute la vidéo sur le GitHub de ton ami, puis ton IA à toi écrit les fiches (Claude ou ChatGPT, gratuits).</p>` + aideL(["Copie le lien qu'il t'a envoyé et colle-le dans <b>Profil</b> › <b>Avancé</b> › <b>Claude pour les fiches</b> › <b>Coller le lien</b>.", "Dans <b>Dojo</b> › <b>Ajouter</b>, colle le lien YouTube du cours, puis touche <b>Me prévenir quand c'est prêt</b>. Ferme l'app si tu veux.", "Une fois l'écoute finie : <b>Faire les fiches avec mon IA</b>, copie le texte, colle-le dans ton IA, recolle sa réponse et touche <b>Vérifier ces fiches</b>.", "S'il reste des erreurs, Tako te donne le message à lui renvoyer. Quand tout passe, publie."]) + `<p>L'écoute attend parfois que le PC de ton ami soit allumé, et utilise ses minutes GitHub : envoie les cours qui te servent vraiment.</p>`]]],
   ["Garder tes données", [
@@ -171,4 +173,43 @@ async function appShare(){
 function renderGuide(){
   view().innerHTML = backTo("profil", "Profil") + H("Aide", "") + AIDE.map(([t, L]) => `<section class="sec ai-g"><h2>${t}</h2><div class="ai-l">${L.map(([q, r]) => `<details name="aide"><summary>${q}</summary><div>${r}</div></details>`).join("")}</div></section>`).join("")
     + `<div class="list pf-l" style="margin-top:26px">${PM("regles")}</div><button class="btn block" style="margin-top:14px" data-act="app-share">${I.share}Envoyer Tako à un ami</button>`;
+}
+
+/* ============================== À PROPOS, QUOI DE NEUF (3.0) ==============================
+   Les mises à jour se font toutes seules : sans cette page, on ne saurait jamais qu'une nouveauté existe. Seulement ce qui change
+   quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
+const NEUF_V = "3.0";
+const NEUF = () => [
+  ["Une série à la fois, en grand", "Sur Le jour, Commencer ouvre la séance en plein écran. Tu touches les reps qu'il te restait : le repos part, la suite arrive.", 'data-act="tab" data-tab="jour"'],
+  ["Au tapis, plus rien à remplir", "Un cours prévu se compte seul le lendemain. Avant d'y aller : échauffement, drill à deux, chrono de rounds.", 'data-act="tab" data-tab="seances"'],
+  ["Déplacer du doigt", "Garde le doigt sur une séance et glisse-la vers un autre jour. Les exercices d'une séance se rangent pareil.", 'data-act="tab" data-tab="seances"'],
+  ["Yagura lit tes séances", "Elle voit venir la fatigue et règle ta séance, sans rien te demander.", 'data-act="go" data-tab="jour" data-sub="yagura"'],
+  ["Tes progrès, mouvement par mouvement", "Ce qui monte, ce qui bloque, et pourquoi.", 'data-act="go" data-tab="progres"'],
+  ["Driller à deux", "L'extrait en boucle, l'étape en gros, et le moment de changer de rôle.", 'data-act="tab" data-tab="ecole"'],
+  ["Te comparer en vidéo", "La tienne sous celle de l'instructeur, au même moment. Dans le « Plus » d'une fiche.", 'data-act="tab" data-tab="ecole"'],
+  ...(atOn() ? [["Tes cours, position par position", "Tout ce que tu sais faire depuis une position, tous cours réunis.", 'data-act="go" data-tab="ecole" data-sub="positions"']] : []),
+  ["Chercher partout", "Une technique, un mot entendu en cours, un exercice, un réglage.", 'data-act="ec-search"'],
+  ["Être prévenu", "Une notification quand tes fiches sont prêtes.", 'data-act="go" data-tab="profil" data-sub="rappels"'],
+  ["Revenir à un autre jour", "Tako garde seul une copie de chaque jour.", 'data-act="go" data-tab="profil" data-sub="donnees"']
+];
+function renderNeuf(){
+  neufVu(); view().innerHTML = backTo("profil", "À propos", "installer") + H("Quoi de neuf") + `<div class="list pf-l">${NEUF().map(([t, d, a]) => `<button class="li noic" ${a}><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
+}
+function renderApropos(){
+  const st = standalone(), px = v => Math.round(v);
+  view().innerHTML = backTo("profil", "Profil") + H(st ? "À propos" : "Installer l'app") + (st ? "" : `<div class="card ap-i">${AIDE_INST}</div>`) + `
+    <section class="sec${st ? " pf-first" : ""}"><p class="ap-v">Tako ${VERSION}</p><p class="ap-d">Les mises à jour se font toutes seules, jamais pendant une séance ou une vidéo.</p>
+      <div class="list pf-l"><button class="li noic" data-act="go" data-tab="profil" data-sub="neuf"><span><b>Quoi de neuf</b><span>Ce que la ${NEUF_V} change pour toi</span></span><span class="chev">${I.chev}</span></button></div>
+      <button class="btn block sec" style="margin-top:12px" data-act="upd-check">${UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button></section>
+    <details class="fk-plus"${state.fkPlus === "installer" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
+      <p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p>
+      <p class="small">Police Inter, sous licence SIL Open Font. ${NATIVE ? "App iPhone (AltStore)" : "Version web"}. Écran : ${px(innerHeight)} / ${px(Math.max(screen.height, screen.width))} pt, écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"}, fond ${px($("#aura")?.getBoundingClientRect().bottom || 0)}.</p></div></details>`;
+}
+function neufVu(){ if (DB.meta.neuf !== NEUF_V) { DB.meta.neuf = NEUF_V; persist(); } }
+/* Dit une seule fois, à qui se servait déjà de l'app avant cette ouverture, quand Le jour est là et que rien d'autre ne parle */
+const NEUF_AVANT = !!DB.meta.vu;
+function neufDit(n = 0){
+  if (DB.meta.neuf === NEUF_V || !NEUF_AVANT) return;
+  if (state.tab !== "jour" || state.sub || run || CM.on || $("#scrim") || $("#toast") || document.hidden) { if (n < 20) setTimeout(() => neufDit(n + 1), 3000); return; }
+  neufVu(); toast(`Tako ${NEUF_V} : beaucoup de choses ont changé.`, "Voir", () => go("profil", "neuf"), 9000);
 }

@@ -439,6 +439,7 @@ document.addEventListener("keydown", ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target?.tagName) || ev.target?.isContentEditable) return;
   const q = sel => document.querySelector(sel), k = ev.key, sheetOn = q("#scrim");
   if (run && !sheetOn && runKey(ev)) return;
+  if (CM.on && !sheetOn && cmKey(ev)) return;
   if (k === "Escape") { if (sheetOn) { closeSheet(); return; } const b = view()?.querySelector(".back"); if (b) { ev.preventDefault(); b.click(); } return; }
   if (sheetOn) return;
   if (state.tab === "ecole" && state.sub === "cartes") {
@@ -465,10 +466,10 @@ document.addEventListener("keydown", ev => {
 });
 
 /* 2.124 (PC) : glisser le fichier d'une vidéo sur la page d'un cours ou d'une fiche l'enregistre pour ce cours */
-document.addEventListener("dragover", ev => { if (state.tab === "ecole" && /^(video|fiche):/.test(state.sub || "") && [...(ev.dataTransfer?.items || [])].some(x => x.kind === "file")) { ev.preventDefault(); document.body.classList.add("dropping"); } });
+document.addEventListener("dragover", ev => { if (CM.on) return ev.preventDefault(); if (state.tab === "ecole" && /^(video|fiche):/.test(state.sub || "") && [...(ev.dataTransfer?.items || [])].some(x => x.kind === "file")) { ev.preventDefault(); document.body.classList.add("dropping"); } });
 document.addEventListener("dragleave", ev => { if (!ev.relatedTarget) document.body.classList.remove("dropping"); });
 document.addEventListener("drop", ev => { document.body.classList.remove("dropping");
-  const m = /^(?:video|fiche):([^:]+)/.exec(state.tab === "ecole" ? state.sub || "" : ""), f = ev.dataTransfer?.files?.[0]; if (!m || !f) return; ev.preventDefault();
+  const m = /^(?:video|fiche):([^:]+)/.exec(state.tab === "ecole" ? state.sub || "" : ""), f = ev.dataTransfer?.files?.[0]; if (CM.on) { ev.preventDefault(); return cmFile(f); } if (!m || !f) return; ev.preventDefault();
   if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm|mkv|flv|avi|3gp|mpg)$/i.test(f.name)) { toast("Ce fichier n'est pas une vidéo."); return; }
   vSave(m[1], f); });
 
@@ -509,7 +510,7 @@ function shEnd(){ const sh = SHD.el; SHD.el = null; if (!sh || !SHD.on) return; 
   sh.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
   if (SHD.dy > 110 || (v > .5 && SHD.dy > 30)) { sh.style.transform = "translateY(110%)"; closeSheet("drag"); } else sh.style.transform = ""; }
 const EDG = {b:null, x:0, y:0, dx:0, on:false};
-function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || run || state.onb || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast,.crv-g")) return;
+function edgeStart(e){ const t = e.touches[0]; if (t.clientX > 34 || e.touches.length > 1 || !standalone() || run || CM.on || state.onb || $("#scrim") || $("#vplay") || $("#peekout") || e.target.closest?.("#vstudy,.tabbar,.timer,#toast,.crv-g")) return;
   if (document.body.classList.contains("studying") && innerWidth > innerHeight) return;
   const b = view()?.querySelector(".back"); if (!b) return; Object.assign(EDG, {b, x:t.clientX, y:t.clientY, dx:0, on:false, t:Date.now()}); }
 function edgeMove(e){ if (!EDG.b) return; const t = e.touches[0], dx = t.clientX - EDG.x, dy = t.clientY - EDG.y;
@@ -535,6 +536,7 @@ function onClick(e){
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
   if (a.startsWith("di-") && typeof diClick === "function" && diClick(a, b)) return;
   if (/^(run$|run-|rnd)/.test(a) && runClick(a, b)) return;
+  if (a.startsWith("cm-") && cmClick(a, k, v)) return;
   if (a.startsWith("mat-") && matClick(a, b)) return;
   if (a === "log-off") { logOff(b.dataset.k); return; }
   if ((a.startsWith("su-") || a === "month-share") && suClick(b)) return;
@@ -637,7 +639,7 @@ function onClick(e){
     case "qz-next": qzNext(); break;
     case "fk-src": srcSheet(k, +v); break;
     case "ed-save": { const err = editSave(k, v); if (err) { const e = $("#ed-err"); if (e) e.textContent = err; } break; }
-    case "ed-del": openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="ed-del-go" data-k="${esc(k)}" data-v="${esc(v)}">Supprimer</button>`); break;
+    case "ed-del": openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block dng" style="margin-top:12px" data-act="ed-del-go" data-k="${esc(k)}" data-v="${esc(v)}">Supprimer</button>`); break;
     case "ed-del-go": closeSheet(); editDelete(k, +v); break;
     case "g-retry": gState.err = null; gState.wait = null; gState.rn = 0; gRun(); render(); break;
     case "g-abort": gAbort(); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
@@ -671,11 +673,11 @@ function onClick(e){
     case "c-pub": coursePublish(courseFromImport()); break;
     case "c-cancel": state.cimp = null; go("ecole", null); break;
     case "c-share": courseShare(k); break;
-    case "c-del-ask": { const cv = vidOf(k); openSheet(`<h2>Supprimer ce cours ?</h2><p class="small">Ses fiches disparaissent de l'app. Tes notes, statuts et révisions sont gardés : ils reviennent si le cours revient. La vidéo reste sur le téléphone jusqu'à ce que tu la retires.</p><button class="btn block" style="margin-top:12px" data-act="c-rm" data-k="${esc(k)}">${I.trash}Supprimer le cours</button>${cv?.over ? `<button class="btn block line" style="margin-top:8px" data-act="c-del" data-k="${esc(k)}">Seulement revenir aux fiches d'origine</button>` : ""}`); break; }
+    case "c-del-ask": { const cv = vidOf(k); openSheet(`<h2>Supprimer ce cours ?</h2><p class="small">Ses fiches disparaissent de l'app. Tes notes, statuts et révisions sont gardés : ils reviennent si le cours revient. La vidéo reste sur le téléphone jusqu'à ce que tu la retires.</p><button class="btn block dng" style="margin-top:12px" data-act="c-rm" data-k="${esc(k)}">${I.trash}Supprimer le cours</button>${cv?.over ? `<button class="btn block line" style="margin-top:8px" data-act="c-del" data-k="${esc(k)}">Seulement revenir aux fiches d'origine</button>` : ""}`); break; }
     case "c-del": closeSheet(); courseDelete(k); break;
     case "c-rm": closeSheet(); courseRemove(k); break;
     case "c-unhide": courseUnhide(); break;
-    case "fk-rm-ask": { const fv = vidOf(k); openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">${fv?.ch.length < 2 ? "C'est la dernière fiche du cours : le cours entier sera retiré. " : ""}Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block" style="margin-top:12px" data-act="fk-rm" data-k="${esc(k)}" data-v="${esc(v)}">${I.trash}Supprimer</button>`); break; }
+    case "fk-rm-ask": { const fv = vidOf(k); openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">${fv?.ch.length < 2 ? "C'est la dernière fiche du cours : le cours entier sera retiré. " : ""}Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block dng" style="margin-top:12px" data-act="fk-rm" data-k="${esc(k)}" data-v="${esc(v)}">${I.trash}Supprimer</button>`); break; }
     case "fk-rm": closeSheet(); ficheRemove(k, +v); break;
     case "dv": case "dv-go": case "dv-re": case "dv-replay": case "dv-again": dvAct(a, v, k); break;
     case "cards": cardsStart(k === "cours" ? "cours" : "tout", v || null); break;
@@ -707,7 +709,7 @@ function onClick(e){
     case "edit-set": { const ex = exByIndex(b.dataset.i); state.edit = {k:ex.k, i:+b.dataset.j}; delete state.draft[state.sel + ":" + ex.k]; render(); break; }
     case "edit-cancel": { const ex = exsToday(cs(), cur()).find(z => z.k === state.edit?.k); state.edit = null; if (ex) delete state.draft[state.sel + ":" + ex.k]; render(); break; }
     case "del-set": { const ex = exByIndex(b.dataset.i), c = cur(); (c.sets[ex.k] || []).splice(state.edit.i, 1); state.edit = null; delete state.draft[state.sel + ":" + ex.k]; putLog(c); render(); toast("Série supprimée."); break; }
-    case "clear-sess": openSheet(`<h2>Effacer la séance du jour ?</h2><p class="small">Toutes les séries de ${esc(cs().name)} notées aujourd'hui seront supprimées.</p><button class="btn block" style="margin-top:12px;background:var(--warn)" data-act="clear-go">Effacer</button>`); break;
+    case "clear-sess": openSheet(`<h2>Effacer la séance du jour ?</h2><p class="small">Toutes les séries de ${esc(cs().name)} notées aujourd'hui seront supprimées.</p><button class="btn block dng" style="margin-top:12px" data-act="clear-go">Effacer</button>`); break;
     case "clear-go": delete DB.logs[logId(wday(), state.sel)]; persist(); state.draft = {}; state.open = null; closeSheet(); stopRest(); render(); toast("Séance effacée."); break;
     /* modifier une séance de salle */
     case "ex-edit": exSheet(cs(), +b.dataset.i); break;
@@ -989,6 +991,7 @@ else {
   if (!direct && !openedLink && !incoming) runBoot();
   setTimeout(() => enterFx(false, true), $("#intro") ? 1150 : 0);
   if (incoming) importShareSheet(incoming);
+  setTimeout(neufDit, 2500);
 }
 registerSW();
 /* 2.122.3 : un bloqueur de pub peut empêcher un fichier de l'app de se charger (EasyPrivacy bloquait « analyse.js ») :

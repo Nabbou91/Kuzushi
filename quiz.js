@@ -80,7 +80,7 @@ function renderQuiz(){
       <div class="qz-score"><b>${Math.round(sc / Z.items.length * 100)} %</b><span>${sc === Z.items.length ? "Sans faute." : bad.length ? `${bad.length} fiche${bad.length > 1 ? "s" : ""} à revoir : elle${bad.length > 1 ? "s reviennent" : " revient"} demain en révision.` : ""}</span></div>
       ${good.length ? `<section class="sec"><h2>Validées · ${good.length}</h2><div class="list">${good.map(row).join("")}</div></section>` : ""}
       ${bad.length ? `<section class="sec"><h2>À revoir · ${bad.length}</h2><div class="list">${bad.map(row).join("")}</div></section>` : ""}
-      ${Z.scope === "fiche" && Z.items[0] ? `<div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-fiche" data-k="${esc(Z.items[0].vid)}" data-v="${Z.items[0].i}">Encore</button><button class="btn sec" data-act="go" data-tab="ecole" data-sub="fiche:${esc(Z.items[0].vid)}:${Z.items[0].i}">Retour à la fiche</button></div>` : `<div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-open" data-k="${esc(Z.id || "")}">Recommencer</button><button class="btn sec" data-act="tab" data-tab="ecole">École</button></div>`}`;
+      ${Z.scope === "fiche" && Z.items[0] ? `<div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-fiche" data-k="${esc(Z.items[0].vid)}" data-v="${Z.items[0].i}">Encore</button><button class="btn sec" data-act="go" data-tab="ecole" data-sub="fiche:${esc(Z.items[0].vid)}:${Z.items[0].i}">Retour à la fiche</button></div>` : `<div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-open" data-k="${esc(Z.id || "")}">Recommencer</button><button class="btn sec" data-act="tab" data-tab="ecole">Retour au Dojo</button></div>`}`;
     return;
   }
   qzStepView(Z, B, "");

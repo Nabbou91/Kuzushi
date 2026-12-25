@@ -142,6 +142,7 @@ document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.(
 addEventListener("popstate", () => {
   if (NAV.skip) { NAV.skip = false; return; }
   if (run && !$("#scrim")) { runClose(); return; }
+  if (CM.on) { cmClose(); return; }
   if ($("#scrim")) { closeSheet(); return; }
   const b = view()?.querySelector(".back"); if (!b) return;
   NAV.fromPop = true; NAV.hint = "pop"; b.click(); NAV.fromPop = false;
@@ -558,6 +559,7 @@ function pfMenu(){
 }
 /* 2.139 : sur PC, la liste des réglages reste à gauche et la page choisie s'ouvre à droite, sans aller-retour */
 function renderProfil(){
+  if (state.sub && !PF_ALONE.concat("neuf", "gemini", MENU.map(m => m[0])).includes(state.sub)) state.sub = null; /* une page qui n'existe plus */
   if (!PF_ALONE.includes(state.sub) && pnPc()) {
     const s0 = state.sub; state.sub ||= "moi"; renderProfilPage(); const v = view(), m = document.createElement("div"), n = document.createElement("nav");
     m.className = "pf-main"; m.append(...v.childNodes); n.className = "pf-nav"; n.setAttribute("aria-label", "Réglages"); n.innerHTML = `<header class="top"><div><h1>${esc(P().name || "Profil")}</h1></div></header>` + pfMenu(); if (!s0) m.querySelector(".back")?.remove(); v.append(n, m); state.sub = s0; return;
@@ -646,26 +648,7 @@ function renderProfilPage(){
   }
   else if (s === "jourj") renderJourJ();
   else if (s === "comp") renderComp();
-  else if (s === "fond") {
-    const bp = bgPrefs();
-    const tile = (id, n) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${id === "aucun" ? `<span class="bgt-none">${MARK}</span>` : `<canvas data-thumb="${id}" width="360" height="640"></canvas>`}<b>${esc(n)}</b></button>`;
-    view().innerHTML = B + H("Fond d'écran", "Deux illustrations aux couleurs de l'app, dont une animée. Ou ta propre image. Le fond s'efface un peu pendant une séance de salle.") + `
-      ${document.body.classList.contains("bg-on") ? `<button class="btn block sec" style="margin-bottom:14px" data-act="peek">${I.eye || ""}Contempler le fond</button>` : ""}
-      <div class="bgg">${tile("aucun", "Ensō (par défaut)")}</div>
-      ${Object.keys(BGS).length ? `<section class="sec"><h2>Illustrations</h2><div class="card"><div class="bgg">${Object.entries(BGS).filter(([, v]) => !v.priv).map(([k, v]) => tile(k, v.n)).join("")}</div><p class="small" style="margin:12px 0 0">Deux illustrations de Pixabay. Le moine est animé : une vidéo muette qui tourne en boucle. Chaque fond reste sur le téléphone une fois choisi, puis marche hors ligne. En mode économie d'énergie, ou avec « Réduire les animations », le moine reste immobile.</p></div></section>` : ""}
-      ${Object.values(BGS).some(v => v.priv) ? `<section class="sec"><h2>Fonds privés</h2><div class="card"><div class="bgg">${Object.entries(BGS).filter(([, v]) => v.priv).map(([k, v]) => tile(k, v.n)).join("")}</div><p class="small" style="margin:12px 0 0">Débloqués avec ton code : ils n'apparaissent pas sans lui.</p></div></section>` : ""}
-      ${Object.values(BGS).some(v => v.priv) ? "" : `<section class="sec"><h2>Fonds privés</h2><div class="card"><p class="small" style="margin:0 0 8px">Tu as un lien ou un code de déblocage ? Colle-le ici.</p><input class="input" id="bg-code" placeholder="https://…#fonds=…" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:16px"><button class="btn sm block" style="margin-top:8px" data-act="bg-priv">Débloquer</button></div></section>`}
-      <section class="sec"><h2>Ton image</h2><div class="card">
-        <p style="margin:0">Choisis une image de ta photothèque. Elle reste sur ce téléphone : rien n'est envoyé ni publié.</p>
-        ${bp.img ? `<button class="bgt wide" data-act="bg-set" data-v="image" aria-pressed="${bp.id === "image"}"><img src="${bp.img}" alt=""><b>Mon image</b></button>` : ""}
-        <button class="btn sm${bp.img ? " sec" : ""} block" style="margin-top:12px" data-act="bg-img">${I.upload}${bp.img ? "Changer d'image" : "Choisir une image"}</button><input type="file" id="bgIn" accept="image/*" hidden>
-        ${bp.img ? `<div class="field" style="margin-top:14px"><label>Mouvement</label>${seg("bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Parallaxe"],["fixe","Fixe"]])}</div>
-` : ""}
-      </div></section>
-      <section class="sec"><h2>Cartes en verre</h2><div class="card"><div class="field"><label>Transparence</label>${seg("bg-veil", bp.veil || "moyen", [["leger","Très transparentes"],["moyen","Équilibré"],["fort","Plus opaques"]])}</div><p class="small">Le fond reste visible sur tout l'écran, à travers les cartes. Les couleurs de l'app suivent la scène : claires sur une scène de jour, sombres sur une scène de nuit.</p></div></section>
-      <section class="sec"><h2>Place pour le fond</h2><div class="card"><div class="field"><label>En haut des onglets</label>${seg("bg-vit", bp.vit || "grande", [["grande","Grande"],["moyenne","Moyenne"],["aucune","Aucune"]])}</div><p class="small">Les cartes commencent plus bas : la scène se voit en entier au-dessus, et défile sous les cartes quand tu descends. Le bouton en forme d'œil, en haut de chaque onglet, cache l'app pour contempler le fond ; touche l'écran pour revenir.</p></div></section>`;
-    requestAnimationFrame(() => bgThumbs(view()));
-  }
+  else if (s === "fond") renderFond();
   else if (s === "rappels" && NATIVE) { view().innerHTML = B + H("Rappels", "Peu de notifications, au bon moment. Chacune se coupe ici.") + nNotifCard(); }
   else if (s === "rappels") {
     view().innerHTML = B + H("Rappels", "Rien ne sonne tant que tu ne l'as pas allumé.") + avReglage() + `
@@ -712,11 +695,8 @@ function renderProfilPage(){
   }
   else if (s === "pc") renderPc();
   else if (s === "guide") renderGuide();
-  else if (s === "installer") {
-    view().innerHTML = B + H(standalone() ? "À propos" : "Installer l'app") + `<div class="card">${standalone() ? `<div class="row" style="flex-wrap:nowrap"><span class="okmark">${I.check}</span><b>Tako est installée : tu l'utilises en plein écran.</b></div>` : `<ol class="steps"><li>Sur iPhone, ouvre cette page dans <b>Safari</b>. Sur Android, dans <b>Chrome</b>.</li><li>iPhone : bouton <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>. Android : menu ⋮, puis <b>Installer l'application</b>.</li><li>Ouvre Tako depuis l'icône : plein écran, et ça marche hors ligne.</li><li>Sur PC, dans <b>Chrome</b> ou <b>Edge</b> : l'icône <b>Installer</b> au bout de la barre d'adresse. Pour retrouver tes cours : Profil › Sauvegardes GitHub.</li></ol>`}</div>
-      <p class="small">Les mises à jour arrivent toutes seules : quand une nouvelle version est prête, un message te propose de recharger.</p>
-      <section class="sec"><h2>${standalone() ? "Cette version" : "À propos"}</h2><div class="card"><p style="margin:0">Tako ${VERSION}. Police Inter, sous licence SIL Open Font.</p><p class="small" style="margin:6px 0 0">${NATIVE ? "App iPhone (AltStore)" : "Version web (Safari ou écran d'accueil)"}</p><p class="small" style="margin:6px 0 0;font-variant-numeric:tabular-nums">Écran : ${Math.round(innerHeight)} / ${Math.round(Math.max(screen.height, screen.width))} pt · écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"} · fond ${Math.round(document.getElementById("aura")?.getBoundingClientRect().bottom || 0)}</p><button class="btn sm sec" style="margin:10px 0 4px" data-act="upd-check">${typeof UPD !== "undefined" && UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button><p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p></div></section>`;
-  }
+  else if (s === "installer") renderApropos();
+  else if (s === "neuf") renderNeuf();
 }
 
 /* ============================== PARTAGÉ ============================== */
@@ -789,7 +769,7 @@ function painSheet(p){
 /* ============================== TECHNIQUES ============================== */
 /* L'onglet École : accueil, cours, fiche, révision, import, analyse, techniques */
 function renderEcole(){
-  const s = state.sub;
+  const s = state.sub; setAccent("var(--tapis)");
   if (!s || s === "videos") return renderVideos();
   if (s === "revision") return renderRevision();
   if (s === "import") return renderImport();

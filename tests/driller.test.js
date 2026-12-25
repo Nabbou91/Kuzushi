@@ -3,7 +3,7 @@
 const {chromium, devices} = require('./pw'), COURS = require('./fixtures/deux-cours'), fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-DRILLER-'; const errs = [], fail = m => { errs.push('FAIL ' + m); console.log('FAIL', m); };
 const CLIP = fs.readFileSync(__dirname + '/clip-test.webm').toString('base64');
-const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}, courses:COURS}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23'}};
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}, courses:COURS}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23', neuf:'3.0'}};
 /* un faux YouTube qui avance avec l'horloge du test et note s'il est muet */
 const FAUX_YT = `window.YT = {Player:function(host, o){ const p = this, box = document.createElement('iframe'); host.replaceWith(box); let t = o.playerVars.start || 0, st = 5, vu = t, at = 0; window.FYT = p; p.vars = o.playerVars;
   Object.assign(p, {getCurrentTime:() => st === 1 ? t + (performance.now() - at) / 1000 : t, getPlayerState:() => st, getDuration:() => 40, playVideo(){ if (st !== 1) { at = performance.now(); st = 1; } }, pauseVideo(){ t = p.getCurrentTime(); st = 2; }, seekTo(x){ t = x; at = performance.now(); }, setPlaybackRate(){}, mute(){ p.muet = 1; }, destroy(){}});

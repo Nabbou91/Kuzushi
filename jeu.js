@@ -115,7 +115,7 @@ const mjSum = M => `${pl(M.st.length, "position")} · ${pl(M.nO, "option")}`, mj
 /* D'où part un plan : les positions où aucune option n'arrive */
 const mjDe = M => { const L = M.st.filter(s => !s.from.size && s.rows.length).map(s => s.n); return (L.length ? L : M.st.slice(0, 1).map(s => s.n)).map((n, i) => i ? jLow(n) : n).join(", "); };
 function renderJeu(){
-  if (jGc()) persist();
+  setAccent("var(--tapis)"); if (jGc()) persist();
   if (state.crf) { const cv = vidOf(state.crf); if (cv && (cv.ch || []).length) return crfPlanView(cv); state.crf = null; }
   if (state.jxEdit) return jMineView();
   PN.key = null; const plans = VIDEOS.filter(x => (x.ch || []).length > 1), G = Object.entries(jGames()).filter(([, g]) => (g.e || []).length), cur = G.find(([id]) => id === P().jeuId) || G[0], others = G.filter(z => z !== cur);
@@ -172,7 +172,7 @@ function jSitSheet(id){
       <div class="field"><label for="jq-note">Ce qu'il faut retenir ici</label><textarea id="jq-note" placeholder="Ex. : d'abord la tête, ne jamais rester à plat.">${esc(s.note || "")}</textarea></div></div>
     <div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="jx-add" data-k="${id}" data-v="moi">${I.add}Je fais</button><button class="btn sm sec" data-act="jx-add" data-k="${id}" data-v="lui">${I.add}S'il fait</button></div>
     ${!jEnd(s) && id !== JROOT ? `<button class="btn sm block" style="margin-top:8px" data-act="pg-drill" data-k="j:${id}">Séance positionnelle d'ici</button>` : ""}
-    ${F.length ? `<div class="bc-sec"><span class="eyebrow">Fiches de l'École</span><div class="pg-fl">${F.map(([vid, i, n]) => `<button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(vid)}:${i}">${esc(n)}</button>`).join("")}</div></div>` : ""}
+    ${F.length ? `<div class="bc-sec"><span class="eyebrow">Fiches du Dojo</span><div class="pg-fl">${F.map(([vid, i, n]) => `<button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(vid)}:${i}">${esc(n)}</button>`).join("")}</div></div>` : ""}
     <button class="btn block" style="margin-top:14px" data-act="jx-ssave" data-k="${id}">Enregistrer</button>
     ${id !== JROOT ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-sdel" data-k="${id}">${I.trash}Supprimer la situation${out.length ? " et sa suite" : ""}</button>` : ""}`);
 }

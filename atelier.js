@@ -472,7 +472,7 @@ function renderClaudeCfg(){
         ${c.ami ? "" : `<div class="field" style="margin-top:12px"><label>Claude regarde aussi les images ?</label><div class="seg cl-vue" role="group">
         <button data-act="cl-vue" data-v="1" aria-pressed="${P().vue !== false}">Oui</button><button data-act="cl-vue" data-v="0" aria-pressed="${P().vue === false}">Non</button></div>
         <p class="small" style="margin:6px 0 0">Quand l'instructeur montre sans dire (« je fais comme ça »), Claude regarde ce moment et précise l'étape. Les fiches arrivent un peu plus tard et chaque cours prend un peu plus de ton abonnement.</p></div>`}` : ""}
-      <button class="btn block" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
+      <button class="btn block${c.token ? "" : " sec"}" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
     <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, l'app ne peut pas analyser de nouveaux cours.</p>
     ${c.token ? `<section class="sec"><h2>Tes amis</h2><p class="small">Envoie-leur ce lien en privé : un toucher, et leurs cours passent par ton GitHub (Whisper écoute, Claude écrit). Ils n'ont rien à recopier. Le lien contient ta clé : ne le publie pas. Pour couper l'accès, supprime la clé sur GitHub.</p>

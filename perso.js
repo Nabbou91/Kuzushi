@@ -110,13 +110,12 @@ function stSheet(id){
 /* Profil de l'onglet Séances › Mes exercices */
 function renderPerso(){
   const E = myEx(), T = mySt();
-  view().innerHTML = backTo("seances", "Séances") + H("Mes exercices", "Ceux que tu as créés toi-même. Ils apparaissent dans le catalogue de chaque séance, en tête de liste.") + `
+  view().innerHTML = backTo("seances", "Séances") + H("Mes exercices", "Ceux que tu as créés : ils sont en tête du catalogue.") + `
   <section class="sec"><h2>Salle</h2>${E.length ? `<div class="rg-l">${E.map(e => `<div class="rg-r"><div class="rg-m"><span><b>${esc(e.n)}</b><small>${esc(xSub(e))}</small></span></div><button class="ibtn rg-x" data-act="myex-del" data-k="${esc(e.k)}" aria-label="Retirer ${esc(e.n)}">${I.trash}</button></div>`).join("")}</div>`
-    : `<p class="small">Aucun pour l'instant. Dans une séance de salle, touche « Ajouter un exercice » et écris le nom du tien : il est créé et gardé ici.</p>`}</section>
-  <section class="sec"><h2>Étirements</h2><div class="list">${T.map(t => `<button class="li" data-act="st-edit" data-k="${esc(t.id)}"><span class="ic" style="--k:var(--souple)">${I.stretch}</span><span><b>${esc(t.n)}</b><span>${esc(t.d)}</span></span><span class="chev">${I.pencil}</span></button>`).join("")
-    || `<p class="small" style="padding:14px">Aucun pour l'instant.</p>`}</div>
-    <button class="btn sm sec block" style="margin-top:10px" data-act="st-new">${I.add}Créer un étirement</button></section>
-  <p class="small" style="margin-top:14px">Retirer un exercice d'ici ne le retire pas des séances où il est déjà.</p>`;
+    : `<p class="small">Aucun. Dans une séance de salle, touche « Ajouter un exercice » et écris le nom du tien : il est créé et gardé ici.</p>`}</section>
+  <section class="sec"><h2>Étirements</h2>${T.length ? `<div class="list">${T.map(t => `<button class="li" data-act="st-edit" data-k="${esc(t.id)}"><span class="ic" style="--k:var(--souple)">${I.stretch}</span><span><b>${esc(t.n)}</b><span>${esc(t.d)}</span></span><span class="chev">${I.pencil}</span></button>`).join("")}</div>` : ""}
+    <button class="btn block sec" style="margin-top:${T.length ? 12 : 8}px" data-act="st-new">${I.add}Créer un étirement</button></section>
+  ${E.length ? `<p class="small" style="margin-top:16px">Retirer un exercice d'ici ne le retire pas des séances où il est déjà.</p>` : ""}`;
 }
 
 /* ---------- Dupliquer une séance ---------- */

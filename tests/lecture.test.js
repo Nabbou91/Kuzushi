@@ -73,6 +73,9 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   if (E.c !== 'rd-noir' || E.m !== '#000000' || E.f !== 'rgb(0, 0, 0)') fail('noir ' + JSON.stringify(E)); if (K.length) fail('noir, trop pâle : ' + K.join(' | ')); await shot('-noir');
   await p.evaluate(() => cardsStart('cours', 'c-lec')); await p.waitForTimeout(300); if ((await etat()).c !== 'rd-noir') fail('les cartes gardent le fond de lecture');
   await p.evaluate(() => go('ecole', 'video:c-lec')); await p.waitForTimeout(300); E = await etat(); if (E.c || E.m !== E0.m || E.a !== E0.a) fail("hors lecture, l'app reprend son fond " + JSON.stringify([E0, E]));
+  // 3.0 : de la lecture tout droit vers un autre onglet : la barre d'état prend la couleur de cet onglet, pas un reste du fond noir
+  await p.evaluate(() => go('jour')); await p.waitForTimeout(150); const J0 = (await etat()).m; await p.evaluate(() => { P().fkBg = 2; go('ecole', 'fiche:c-lec:0'); }); await p.waitForTimeout(150); if ((await etat()).m !== '#000000') fail('fond noir : barre ' + (await etat()).m);
+  await p.evaluate(() => go('jour')); await p.waitForTimeout(150); if ((await etat()).m !== J0) fail("de la lecture au jour, la barre d'état garde une autre couleur " + [(await etat()).m, J0]); await p.evaluate(() => { P().fkBg = 0; go('ecole', 'video:c-lec'); }); await p.waitForTimeout(150);
 
   // 5. L'image animée du fond s'arrête quand on lit, et repart ailleurs
   const anim = await p.evaluate(() => { const o = [], vid = BGX.vid; BGX.vid = {play:() => { o.push('joue'); return Promise.resolve(); }, pause:() => o.push('pause')};

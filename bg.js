@@ -205,8 +205,8 @@ const TOUR = YAGURA.yagura;
    et Tako lit ses pixels pour la couleur de la barre d'état. La vidéo se pose par-dessus quand elle joue.
    Sans fond choisi, l'Ensō reste le fond par défaut. */
 const BGS = {
-  moine:{n:"Moine qui médite, nuit au lac", by:"Animation · Pixabay", img:"fonds/moine.jpg", vid:"fonds/moine.mp4", tone:"dark", top:"#01040b"},
-  pagode:{n:"Rue et pagode sous la lune", by:"Illustration · Pixabay", img:"fonds/pagode.jpg", tone:"dark", top:"#061723"},
+  moine:{n:"Moine au bord du lac", by:"Animation · Pixabay", img:"fonds/moine.jpg", vid:"fonds/moine.mp4", tone:"dark", top:"#01040b"},
+  pagode:{n:"Pagode sous la lune", by:"Illustration · Pixabay", img:"fonds/pagode.jpg", tone:"dark", top:"#061723"},
 };
 /* ---------- Fonds privés (2.113) ----------
    Trois illustrations sans licence libre, gardées chiffrées dans fonds/p/<n>.bin : sel (16 octets) | iv (12) | AES-GCM
@@ -214,8 +214,8 @@ const BGS = {
    et les fichiers sont illisibles. Le code arrive par un lien #fonds=<code> (ou collé dans Profil › Claude pour les
    fiches › Coller le lien) et reste sur ce téléphone (kuzushi.fondcle). Une fois déchiffrées, elles rejoignent BGS. */
 const BGP = {
-  torii:{f:"fonds/p/1.bin", n:"Torii dans l'eau, ville au loin", top:"#13213c"},
-  silhouettes:{f:"fonds/p/2.bin", n:"Deux silhouettes devant la ville", top:"#012a41"},
+  torii:{f:"fonds/p/1.bin", n:"Torii dans l'eau", top:"#13213c"},
+  silhouettes:{f:"fonds/p/2.bin", n:"Deux silhouettes", top:"#012a41"},
   neige:{f:"fonds/p/3.bin", n:"Village sous la neige", top:"#080b16"},
 };
 const BGPK = "kuzushi.fondcle";
@@ -352,6 +352,22 @@ function bgFocus(on){ BGX.slow = on ? .3 : 1; document.body.classList.toggle("bg
 function bgThumb(cv, id){ if (!BGS[id]) return; const src = BGS[id].img; if (!src || cv.dataset.done) return; cv.dataset.done = 1;
   bgImg(src).then(im => { const x = cv.getContext("2d"), k = Math.max(cv.width / im.naturalWidth, cv.height / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.imageSmoothingQuality = "high"; x.drawImage(im, (cv.width - w) / 2, (cv.height - h) / 2, w, h); }).catch(() => { delete cv.dataset.done; }); }
 function bgThumbs(root){ cancelAnimationFrame(bgThumbs.raf); const tick = () => { if (!root.isConnected) return; root.querySelectorAll("canvas[data-thumb]").forEach(cv => { try { bgThumb(cv, cv.dataset.thumb); } catch {} }); }; tick(); }
+/* ---------- Profil › Fond d'écran (3.0) ----------
+   Tous au même format, ton image comprise. Les réglages ne viennent qu'avec un fond ; le code et le reste sont dans « Plus ». */
+function renderFond(){
+  const bp = bgPrefs(), on = document.body.classList.contains("bg-on"), im = bp.id === "image", priv = Object.values(BGS).some(v => v.priv);
+  const tile = (id, n, x) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${x}<b>${esc(n)}</b></button>`;
+  const rg = (l, a, v, L) => `<div class="field"><label>${l}</label>${seg(a, v, L)}</div>`;
+  view().innerHTML = backTo("profil", "Profil") + H("Fond d'écran") + `
+    <div class="bgg">${tile("aucun", "Ensō", `<span class="bgt-none">${MARK}</span>`)}${Object.entries(BGS).map(([k, v]) => tile(k, v.n, `<canvas data-thumb="${k}" width="360" height="640"></canvas>`)).join("")}${bp.img ? tile("image", "Ton image", `<img src="${bp.img}" alt="">`) : ""}</div>
+    <input type="file" id="bgIn" accept="image/*" hidden>
+    <div class="bg-b">${on ? `<button class="btn block cta" data-act="peek">Voir le fond en entier</button>` : ""}<button class="btn block sec" data-act="bg-img">${bp.img ? "Changer d'image" : "Prendre une de tes images"}</button></div>
+    ${on ? `<section class="sec"><h2>Réglages</h2><div class="card pf-card">${rg("Les cartes posées dessus", "bg-veil", bp.veil || "moyen", [["leger","Transparentes"],["moyen","Entre deux"],["fort","Opaques"]])}${rg("La place qu'il garde en haut des onglets", "bg-vit", bp.vit || "grande", [["grande","Grande"],["moyenne","Moyenne"],["aucune","Aucune"]])}${im ? rg("Son mouvement", "bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Il suit le téléphone"],["fixe","Fixe"]]) : ""}</div></section>` : ""}
+    <details class="fk-plus" style="margin-top:22px"${state.fkPlus === "fond" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
+      ${priv ? "" : `<div class="field"><label for="bg-code">Un lien ou un code pour d'autres fonds</label><input class="input" id="bg-code" placeholder="https://…#fonds=…" autocomplete="off" autocapitalize="off" spellcheck="false"></div><button class="btn block sec" data-act="bg-priv">Débloquer</button>`}
+      <p class="small">Illustrations de Pixabay. Le moine bouge : une vidéo muette, en boucle, qui reste immobile en économie d'énergie. Un fond choisi marche ensuite sans réseau, et ton image ne quitte pas ${ICI()}.</p></div></details>`;
+  requestAnimationFrame(() => bgThumbs(view()));
+}
 async function bgPickImage(file){
   const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
   const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
