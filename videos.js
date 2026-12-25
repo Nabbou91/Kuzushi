@@ -35,6 +35,8 @@ function cvNext(v){ const K = v.ch.map((c, i) => fkey(v, i)), lastD = K.map(k =>
   return i < 0 ? null : {i, w:l >= 0 ? "Reprendre" : cvProg(v).seen ? "Continuer" : "Commencer"}; }
 /* Un grand titre qui tient toujours : plus il est long, plus il est petit, et aucun mot n'est coupé */
 function bigT(t, max){ const n = t.length, w = Math.max(...t.split(/[\s-]+/).map(x => x.length)), f = Math.round(Math.min(max * (n <= 16 ? 1 : n <= 28 ? .88 : n <= 44 ? .74 : .6), 350 / (.5 * w))); return `font-size:min(${f}px,${(f / 3.9).toFixed(1)}vw)`; }
+/* « Tout le corps · puissance » : sur une ligne, le point sépare les deux ; quand le nom passe à la ligne, il s'efface au lieu de pendre au bout */
+const nomT = n => { const L = String(n).split(" · "); return L.length < 2 ? esc(n) : L.map((x, i) => `<span class="nt">${i ? "<i> · </i>" : ""}${esc(x)}</span>`).join(""); };
 /* Une rangée d'affiches : elle défile de côté sur le téléphone, elle passe à la ligne sur PC */
 const cvCard = v => { const g = cvProg(v); return `<button class="cv-c" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="${esc(`${v.n}, ${cvNom(v)}, ${g.seen} fiche${g.seen > 1 ? "s" : ""} sur ${g.n}`)}"><span class="cv-i" data-cov="${esc(v.id)}">${cvImg(v)}</span><b>${esc(v.n)}</b><small>${g.seen ? `${g.seen} sur ${g.n}` : `${g.n} fiche${g.n > 1 ? "s" : ""}`}</small></button>`; };
 /* Les cours des amis pas encore pris ; sans rien de nouveau, la ligne Bibliothèque.

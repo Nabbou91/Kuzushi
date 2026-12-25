@@ -183,7 +183,7 @@ function decHier(){
 /* Réorganiser sa journée, depuis Aujourd'hui : l'ordre, ou une séance posée sur demain */
 function rangeJour(){
   const t = today(), jour = (d, h) => { const L = sessOn(d).filter(s => d === t || !daily(s.id)), M = L.filter(s => !decFait(s, d));
-    return `<section class="rg-b" data-rgs><h2>${h}</h2><div class="rg-l" data-rgl="${d}">${L.filter(s => decFait(s, d)).map(s => `<div class="rg-r ok" style="--k:${colOf(s)}"><span class="rg-m"><i aria-hidden="true"></i><span><b>${esc(s.name)}</b></span></span><span class="okmark">${I.check}</span></div>`).join("")}${M.map((s, i) => rgRow(s.id, `data-act="dec-open" data-k="${s.id}" data-d="${d}"`, s.name, esc(subOf(s)), colOf(s), i, M.length)).join("")}<p class="rg-v">${d === t ? "Plus rien" : "Repos"}</p></div></section>`; };
+    return `<section class="rg-b" data-rgs><h2>${h}</h2><div class="rg-l" data-rgl="${d}">${L.filter(s => decFait(s, d)).map(s => `<div class="rg-r ok" style="--k:${colOf(s)}"><span class="rg-m"><i aria-hidden="true"></i><span><b>${esc(s.name)}</b></span></span><span class="okmark">${I.check}</span></div>`).join("")}${M.map((s, i) => rgRow(s.id, `data-act="dec-open" data-k="${s.id}" data-d="${d}"`, s.name, esc(subOf(s)), s.col ? colOf(s) : "", i, M.length)).join("")}<p class="rg-v">${d === t ? "Plus rien" : "Repos"}</p></div></section>`; };
   return `<div class="rg-z" data-rg="jour">${jour(t, "Aujourd'hui")}${jour(addDays(t, 1), "Demain")}</div>
     <p class="small rg-n">Glisse une séance pour changer l'ordre ou la poser sur demain. Un toucher propose les autres jours.</p><button class="btn block sec" data-act="day-ord">Terminé</button>`;
 }

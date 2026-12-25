@@ -1,6 +1,6 @@
 /* Tous les tests passent par ici : c'est Playwright, plus une chose. Depuis la 2.142 l'app pose de vraies espaces insécables
    (« 76 kg », « Charge : »). Un test cherche des mots, pas des espaces : tout texte lu revient avec des espaces normales. */
-const pw = require('playwright');
+const pw = require('playwright'), oeil = require('./oeil');
 const plat = v => typeof v === 'string' ? v.replace(/\u00a0/g, ' ') : Array.isArray(v) ? v.map(plat) : v;
 /* dans la page : innerText et textContent */
 const DANS = () => { for (const [O, k] of [[HTMLElement.prototype, 'innerText'], [Node.prototype, 'textContent']]) {
@@ -9,10 +9,20 @@ const DANS = () => { for (const [O, k] of [[HTMLElement.prototype, 'innerText'],
 const DIT = () => { try { sessionStorage.setItem('kz-neuf', '1'); } catch {} };
 /* 3.1.1 : la vraie Bibliothèque montre les miniatures YouTube de ses cours ; un test ne dépend pas de YouTube : une image d'un point, sauf si le test en donne une autre */
 const VIGNETTE = r => r.fulfill({contentType:'image/gif', headers:{'Access-Control-Allow-Origin':'*'}, body:Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')});
+/* 4.0.1 : la Bibliothèque commune est un vrai dépôt public. Un test ne dépend pas de lui (le 25 décembre 2026, GitHub a répondu « 503 »
+   et huit tests sont tombés) : en voici une fausse, chiffrée comme la vraie avec le code public de l'app, sauf si le test en donne une autre */
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const BIBLIO = (() => {
+  const code = /BIB_DEF = \{repo:"[^"]+", code:"([^"]+)"/.exec(fs.readFileSync(path.join(__dirname, '../biblio.js'), 'utf8'))[1], sel = crypto.randomBytes(16), cle = crypto.pbkdf2Sync(code, sel, 200000, 32, 'sha256');
+  const ferme = t => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', cle, iv); return Buffer.concat([iv, c.update(t, 'utf8'), c.final(), c.getAuthTag()]); };
+  const cours = [['aaaa1111', "Le passage de garde par l'extérieur, en restant debout (outside passing)", 'Prénom Nom', 34, 4020], ['bbbb2222', 'La demi-garde du dessous', '', 9, 840], ['cccc3333', 'La lutte debout : prises et amenées au sol', 'Un Instructeur Au Nom Vraiment Très Long', 121, 28800]].map(([id, n, a, nf, dur], i) => ({id, n, a, dur, nf, ni:0, d:'Un cours inventé pour les tests.', disc:i ? 'no-gi' : '', by:i === 1 ? '' : 'Un ami', at:'2026-12-01', ver:1}));
+  return {'club.json':JSON.stringify({v:1, salt:sel.toString('base64'), chk:ferme('tako-club').toString('base64')}), 'index.bin':ferme(JSON.stringify({c:cours})), 'drills.bin':ferme(JSON.stringify({v:1, d:[]}))};
+})();
+const RAW = r => { const f = BIBLIO[new URL(r.request().url()).pathname.split('/main/')[1]]; return r.fulfill({status:f ? 200 : 404, headers:{'Access-Control-Allow-Origin':'*'}, contentType:'application/octet-stream', body:f || ''}); };
 /* côté test : page.textContent(), locator.innerText()… */
 const lire = o => { const P = Object.getPrototypeOf(o); if (P.plat) return; P.plat = true;
   for (const k of ['textContent', 'innerText', 'allTextContents', 'allInnerTexts']) { const f = P[k]; if (f) P[k] = async function(...a){ return plat(await f.apply(this, a)); }; } };
 const launch = async o => { const b = await pw.chromium.launch(o), nc = b.newContext.bind(b);
-  b.newContext = async c => { const x = await nc(c), np = x.newPage.bind(x); await x.addInitScript(DANS); await x.addInitScript(DIT); await x.route('https://i.ytimg.com/**', VIGNETTE); x.newPage = async () => { const p = await np(); lire(p); lire(p.locator('x')); return p; }; return x; };
+  b.newContext = async c => { const x = await nc(c), np = x.newPage.bind(x); await x.addInitScript(DANS); await x.addInitScript(DIT); await x.route('https://i.ytimg.com/**', VIGNETTE); await x.route('https://raw.githubusercontent.com/**', RAW); x.newPage = async () => { const p = await np(); lire(p); lire(p.locator('x')); oeil.ouvrir(p); return p; }; return x; };
   return b; };
 module.exports = {chromium:{launch}, devices:pw.devices};

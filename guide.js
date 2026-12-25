@@ -240,7 +240,7 @@ function renderCardio(x){
   const line = [P_.n === x.name ? "" : P_.n, x.machine, ph.length ? [tot ? `${km ? "≈ " : ""}${tot} min` : "", kmT].filter(Boolean).join(" + ") : `${x.dur || 40} min`].filter(Boolean).join(" · ");
   const hist = allLogs().filter(l => l.kind === x.id && l.done && l.date !== wday()).length;
   view().innerHTML = `${sessBack()}${pastBanner()}
-  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${esc(x.name)}</h1><p class="sub">${esc(line)}</p></div>${decBtn(x)}</header>
+  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${esc(line)}</p></div>${decBtn(x)}</header>
   ${done ? doneLine(x, d) : ""}
   ${ph.length && !pastDay() ? `<button class="btn block ${done ? "sec" : "cta"} sl-go" data-act="run" data-k="${x.id}">${I.play}${done ? "Refaire" : "Commencer"}</button>` : ""}
   ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygCardio(x.id))}
@@ -262,7 +262,7 @@ function stCard(x){ return `<details class="st" data-k="st-${x.id}"${state.cmore
 function renderMob(x){
   const items = (x.items || []).map(stretchOf).filter(Boolean), ph = mobPhases(x), d = getLog(wday(), x.id), done = !!d?.done;
   view().innerHTML = `${sessBack()}${pastBanner()}
-  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${esc(x.name)}</h1><p class="sub">${items.length} étirement${items.length > 1 ? "s" : ""} · ${phasesDur(ph)} min</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></div></header>
+  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${items.length} étirement${items.length > 1 ? "s" : ""} · ${phasesDur(ph)} min</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></div></header>
   ${done ? doneLine(x, d) : ""}
   ${ph.length && !pastDay() ? `<button class="btn block ${done ? "sec" : "cta"} sl-go" data-act="run" data-k="${x.id}">${I.play}${done ? "Refaire" : "Commencer"}</button>` : ""}
   <p class="small sl-tip">Une tension qui tire, autour de 6 sur 10, jamais une douleur vive. Respire lentement par le ventre. À chaque expiration, laisse-toi descendre un peu.</p>
