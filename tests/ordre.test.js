@@ -1,4 +1,4 @@
-// Ordre des séances d'une journée : échauffement avant, souplesse après, flèches pour changer l'ordre
+// Ordre des séances d'une journée : échauffement avant, souplesse après, poignée pour changer l'ordre (au clavier ici ; au doigt : ranger.test.js)
 const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-O';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-12-07", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -24,10 +24,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // changer l'ordre à la main
   await p.click('[data-act="day-ord"]'); await p.waitForTimeout(150);
   await p.screenshot({path:OUT + '0-ordre.png', fullPage:true}); await ov('ordre');
-  await p.click('.ordl [data-act="day-mv"][data-k="fin-soir"][data-v="-1"]'); await p.waitForTimeout(150);
-  const o3 = await p.evaluate(() => dayIds(1)); console.log('monté', o3.join(' > '));
-  if (o3.indexOf('fin-soir') !== o2.indexOf('fin-soir') - 1) fail('flèche sans effet');
-  await p.click('[data-act="day-ord"]'); await p.waitForTimeout(150);
+  await p.focus('[data-rgi="fin-soir"] .rg-h'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(150);
+  const o0 = await p.evaluate(() => [idsOn(today()), dayIds(1)]); console.log('monté ce jour', o0[0].join(' > '));
+  if (o0[0].indexOf('fin-soir') !== o2.indexOf('fin-soir') - 1) fail('poignée sans effet');
+  if (o0[1].join() !== o2.join()) fail('la semaine type a changé sans qu\'on le demande');
+  await p.click('#toast button'); await p.waitForTimeout(150); // « Tous les lundis »
+  const o3 = await p.evaluate(() => dayIds(1)); if (o3.join() !== o0[0].join() || await p.evaluate(() => Object.keys(DB.dec).length)) fail('tous les lundis ' + o3);
+  await p.click('.btn[data-act="day-ord"]'); await p.waitForTimeout(150);
   const btn = (await p.textContent('.sec .btn.block')).trim(); console.log('bouton:', btn);
   // l'ordre reste après rechargement
   await p.reload(); await p.waitForTimeout(300);
@@ -35,10 +38,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // dans Ma semaine
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.click('[data-act="go"][data-sub="semaine"]'); await p.waitForTimeout(200);
   await p.screenshot({path:OUT + '1-semaine.png', fullPage:true}); await ov('semaine');
-  if (!await p.locator('.wko .ordl').count()) fail('ordre absent de Ma semaine');
-  /* 2.107 : Ma semaine en grille (une case par séance et par jour), l'accueil d'Entraînement avec la séance du jour et les routines repliées */
-  const WG = await p.evaluate(() => ({cells:document.querySelectorAll('.wkg .wkc').length, n:DB.order.length, on:document.querySelectorAll('.wkg .wkc.on').length, plan:ORDER.reduce((a, d) => a + dayIds(d).length, 0)}));
-  if (WG.cells !== WG.n * 7 || WG.on !== WG.plan) fail('grille de la semaine ' + JSON.stringify(WG));
+  /* 2.146 : la semaine type se lit comme l'agenda : sept jours, chaque séance par son nom avec sa poignée, le reste dessous */
+  const WG = await p.evaluate(() => ({j:document.querySelectorAll('.rg-d').length, on:document.querySelectorAll('.smw .rg-r .rg-h').length, plan:ORDER.reduce((a, d) => a + dayIds(d).filter(id => !daily(id)).length, 0), hors:document.querySelectorAll('[data-rgl="hors"] .rg-r').length, sans:DB.order.filter(id => !dowsOf(id).length).length}));
+  if (WG.j !== 7 || WG.on !== WG.plan || WG.hors !== WG.sans) fail('la semaine type ' + JSON.stringify(WG));
   await p.evaluate(() => go('seances')); await p.waitForTimeout(200);
   const EN = await p.evaluate(() => ({card:!!document.querySelector('.tday'), go:document.querySelector('.tday-go')?.dataset.k || '', rt:!!document.querySelector('details.rt-more:not([open])'), names:sessions('salle').map(s => s.name)}));
   if (EN.card || !EN.rt || EN.names.some(n => /^(Puissance|Lutteur|Volume|Force)$/.test(n))) fail('accueil Entraînement ' + JSON.stringify(EN));

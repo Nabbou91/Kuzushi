@@ -121,7 +121,7 @@ function mealPlanWith(dow, shake){
     /* une portion qui ferait dépasser la cible de plus de 80 kcal n'est pas montée (une pièce entière, un plat) */
     const i = [...F, ...G].filter(i => i.q + i.st <= i.hi && fmac(i.k, i.st).kcal <= T.k - t.kcal + 80).sort((a, b) => f2(a) - f2(b))[0]; if (!i) break; i.q += i.st;
   }
-  const t = tot(), comb = typeof daySess === "function" && daySess(dow).some(s => s.type === "combat");
+  const t = tot(), comb = sessOn(dowOn(dow)).some(s => s.type === "combat");
   const col = M.find(m => m.id === "col"); if (col) col.h = comb ? `Vers ${hmTxt(colAt())}, 2 h avant le cours` : "Dans l'après-midi";
   return {T, M:M.map(m => ({...m, it:m.it.filter(i => i.q > 0), tot:m.it.reduce((a, i) => addM(a, fmac(i.k, i.q)), Z())})), tot:t, comb};
 }

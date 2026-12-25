@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.145.0";
+const VERSION = "2.146.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -67,6 +67,7 @@ Object.assign(I, {
   trash: sv('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'),
   up: sv('<path d="M12 19V5M6 11l6-6 6 6"/>'),
   down: sv('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  grip: sv('<path d="M5 7.5h14M5 12h14M5 16.5h14"/>', 'stroke-width="1.7"'),
   search: sv('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   image: sv('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>'),
   swap: sv('<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>'),
@@ -123,10 +124,10 @@ const PDEF = {name:"", sex:"h", age:null, height:null, startW:null, startD:null,
   kcalManual:null, protManual:null, kcalAdj:0, hrmax:null, blockStart:null, reprise:false, coachNotes:"", weights:{}, comp:null,
   level:"inter", equip:"complete", ai:"claude", likes:"", dislikes:"", belt:"blanche", beltDate:null, matBefore:0, compClass:null, compGi:true, compCheck:null};
 const emptyWeek = () => ({0:[],1:[],2:[],3:[],4:[],5:[],6:[]});
-function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null}, meta:{created:today(), gen2612:true}}; }
+function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, sessions:{}, order:[], week:emptyWeek(), dec:{}, logs:{}, checkins:{}, pains:[], techs:[], goals:[], tests:[], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null}, meta:{created:today(), gen2612:true}}; }
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
-  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, exNotes:o.exNotes && typeof o.exNotes === "object" && !Array.isArray(o.exNotes) ? o.exNotes : {}, meta:o.meta || {}};
+  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, exNotes:o.exNotes && typeof o.exNotes === "object" && !Array.isArray(o.exNotes) ? o.exNotes : {}, dec:o.dec && typeof o.dec === "object" && !Array.isArray(o.dec) ? o.dec : {}, meta:o.meta || {}};
   if (o.logs && o.prof) return migrate1(o);
   return fresh();
 }
@@ -240,7 +241,10 @@ const logId = (date, kind) => date + "_" + kind;
 const getLog = (date, kind) => DB.logs[logId(date, kind)] || null;
 function putLog(doc){ doc.savedAt = Date.now(); DB.logs[logId(doc.date, doc.kind)] = doc; persist(); }
 const allLogs = () => Object.values(DB.logs);
-function addSession(s){ DB.sessions[s.id] = s; if (!DB.order.includes(s.id)) DB.order.push(s.id); persist(); return s; }
+function addSession(s){ DB.sessions[s.id] = s; if (!DB.order.includes(s.id)) DB.order.push(s.id);
+  /* créée depuis le « + » d'un jour de la semaine type : elle y est tout de suite */
+  if (state.newD != null) { DB.week[state.newD] = dayInsert(dayIds(state.newD), s.id); state.newD = null; }
+  persist(); return s; }
 /* Suppression réversible : on garde de quoi tout remettre en place (ordre, jours de la semaine). */
 function removeSession(id){ const snap = {s:DB.sessions[id], at:DB.order.indexOf(id), week:{}}; for (const d in DB.week) { const i = DB.week[d].indexOf(id); if (i >= 0) snap.week[d] = i; }
   delete DB.sessions[id]; DB.order = DB.order.filter(x => x !== id); for (const d in DB.week) DB.week[d] = DB.week[d].filter(x => x !== id); persist(); return snap; }
@@ -269,6 +273,36 @@ function subOf(s){
 /* ============================== SEMAINE ============================== */
 const dayIds = dow => (DB.week[dow] || []).filter(id => DB.sessions[id]);
 const daySess = dow => dayIds(dow).map(S);
+/* 2.146 : deux semaines à ne pas confondre. La semaine type (DB.week, par jour de la semaine) dit ce qui revient ; idsOn(date) dit ce qui
+   est prévu à une date précise : la semaine type, plus ce qui a été changé pour ce jour-là seulement.
+   DB.dec["AAAA-MM-JJ"] = {out:[séances parties ailleurs], in:[séances venues d'ailleurs], o:[l'ordre], au:{séance:jour d'où Tako l'a ramenée}}. */
+const dowOn = dow => addDays(mondayOf(today()), (dow + 6) % 7);
+function idsOn(d){
+  const L = dayIds(pd(d).getDay()), z = DB.dec?.[d]; if (!z) return L;
+  let R = L.filter(id => !z.out?.includes(id)); (z.in || []).forEach(id => { if (DB.sessions[id] && !R.includes(id)) dayInsert(R, id); });
+  if (z.o) { const rest = R.filter(id => !z.o.includes(id)); R = z.o.filter(id => R.includes(id)); rest.forEach(id => dayInsert(R, id)); }
+  return R;
+}
+const sessOn = d => idsOn(d).map(S);
+const isRestOn = d => !sessOn(d).some(s => s.type !== "mobilite");
+function decPut(d, z){
+  const M = DB.dec ||= {}, old = addDays(today(), -60); Object.keys(z).forEach(k => { if (!(Array.isArray(z[k]) ? z[k] : Object.keys(z[k] || {})).length) delete z[k]; });
+  if (Object.keys(z).length) M[d] = z; else delete M[d]; Object.keys(M).forEach(k => { if (k < old) delete M[k]; });
+}
+/* L'ordre d'une journée précise ; s'il est le même que d'habitude, il ne reste rien d'écrit */
+function decSet(d, L){ const z = {...(DB.dec?.[d] || {})}; delete z.o; decPut(d, z); if (idsOn(d).join() !== L.join()) decPut(d, {...z, o:[...L]}); }
+/* Décaler une séance d'une date à une autre, cette fois seulement (vers rien : elle saute). Rend de quoi annuler. */
+function decMove(id, from, to, ids){
+  const was = JSON.stringify(DB.dec || {}), sans = L => (L || []).filter(x => x !== id), z = d => JSON.parse(JSON.stringify(DB.dec?.[d] || {})), type = d => dayIds(pd(d).getDay()).includes(id);
+  if (from) { const a = z(from); a.in = sans(a.in); a.o = sans(a.o); if (a.au) delete a.au[id]; if (type(from)) a.out = [...sans(a.out), id]; decPut(from, a); }
+  if (to) { const a = z(to); a.out = sans(a.out); if (!type(to)) a.in = [...sans(a.in), id]; decPut(to, a); if (ids) decSet(to, rgPut(idsOn(to), id, ids)); }
+  persist(); return () => { DB.dec = JSON.parse(was); persist(); };
+}
+/* Ranger id dans la liste complète d'un jour, d'après la liste affichée (ids) : ce qui n'est pas affiché garde sa place */
+function rgPut(full, id, ids){
+  const L = full.filter(x => x !== id), i = ids.indexOf(id), up = ids.slice(0, Math.max(0, i)).reverse().find(x => L.includes(x)), dn = ids.slice(i + 1).find(x => L.includes(x));
+  if (up == null && dn == null) return dayInsert(L, id); L.splice(up != null ? L.indexOf(up) + 1 : L.indexOf(dn), 0, id); return L;
+}
 const hard = s => s.type === "combat" && !softCombat(s);
 const isRest = dow => !daySess(dow).some(s => s.type !== "mobilite");
 /* 2.58.1 : le bloc de 12 semaines repart tout seul (semaine 1, puis la décharge en semaine 7, et ainsi de suite), même si on
@@ -281,14 +315,14 @@ const reprise = () => !!P().reprise && blockN() === 0;
 const inReprise = () => reprise() && blockWeek() >= 1 && blockWeek() <= 6;
 const hrmax = () => num(P().hrmax) || (num(P().age) ? 220 - num(P().age) : 190);
 const dowsOf = id => ORDER.filter(d => dayIds(d).includes(id));
-function weekWarnings(){
+function weekWarnings(sansListe){
   const W = [];
   ORDER.forEach(d => { const n = (d + 1) % 7; if (daySess(d).some(s => s.type === "salle") && daySess(n).some(s => s.type === "salle")) W.push(`${DAYN[d]} et ${DAYN[n].toLowerCase()} : deux jours de salle d'affilée. Si les deux séances travaillent les jambes, elles n'auront pas récupéré.`); });
   if (!ORDER.some(isRest)) W.push("Aucun jour de repos complet : garde-en au moins un.");
   ORDER.forEach(d => { const x = daySess(d); if (x.some(s => s.type === "salle") && x.filter(hard).length >= 2) W.push(`${DAYN[d]} : salle et deux séances de tapis intenses. Passe l'une des deux en flow ou en technique.`); });
   const h = ORDER.reduce((a, d) => a + daySess(d).filter(hard).length, 0);
   if (h > 6) W.push(`${h} séances de tapis intenses par semaine : c'est beaucoup${P().goal === "masse" ? " en prise de masse" : ""}. Passes-en en flow.`);
-  sessions("salle").forEach(s => { if (!dowsOf(s.id).length) W.push(`La séance de salle « ${s.name} » n'est placée sur aucun jour.`); });
+  if (!sansListe) sessions("salle").forEach(s => { if (!dowsOf(s.id).length) W.push(`La séance de salle « ${s.name} » n'est placée sur aucun jour.`); });
   return W;
 }
 
@@ -301,7 +335,7 @@ function sessMet(s){ if (s.type === "salle") return 4; if (s.type === "combat") 
 const sessKcal = (s, kg) => Math.max(0, sessMet(s) - 1) * kg * (num(s.dur) || 60) / 60;
 function curW(){ const w = weights(); const a = avgWin(0, 6); return a ?? (w.length ? w[w.length-1][1] : null) ?? num(P().startW) ?? 75; }
 function bmr(){ const p = P(), w = curW(), h = num(p.height) || (p.sex === "f" ? 165 : 177), a = num(p.age) || 28; return 10*w + 6.25*h - 5*a + (p.sex === "f" ? -161 : 5); }
-const dayEx = dow => daySess(dow).reduce((a, s) => a + sessKcal(s, curW()), 0);
+const dayEx = dow => sessOn(dowOn(dow)).reduce((a, s) => a + sessKcal(s, curW()), 0);
 const weekAvgEx = () => ORDER.reduce((a, d) => a + dayEx(d), 0) / 7;
 function goalDelta(){ const p = P(), r = num(p.rate) || .5; return p.goal === "masse" ? r * 1100 : p.goal === "seche" ? -r * 1100 : p.goal === "perf" ? 150 : 0; }
 /* Besoin du jour : métabolisme de base × activité quotidienne + séances (moitié du jour, moitié de la moyenne de la semaine, pour lisser) + objectif. */

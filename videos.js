@@ -10,7 +10,7 @@ const VT = () => P().vtest || null;
 const vtRes = () => P().vres || {};
 function vtStats(vid, ci){ const R = Object.values(vtRes()).filter(r => r.v === vid && r.c === ci); return {ok:R.filter(r => r.r === "ok").length, tr:R.filter(r => r.r === "try").length, no:R.filter(r => r.r === "no").length}; }
 function goalFor(d = today()){
-  const T = VT(); if (!T || !daySess(pd(d).getDay()).some(s => s.type === "combat")) return null;
+  const T = VT(); if (!T || !sessOn(d).some(s => s.type === "combat")) return null;
   const r = vtRes()[d], v = vidOf(r?.v || T.v), c = v?.ch[r ? r.c : T.c]; if (!c) return null;
   return {t:c.test, r:r?.r || null, v:v.id, c:r ? r.c : T.c};
 }

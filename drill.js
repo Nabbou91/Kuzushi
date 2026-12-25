@@ -78,7 +78,7 @@ const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 /* ---------- Prévoir un drill (avec la clé GitHub) ---------- */
 function drNew(id){
   const d = id && (CLUBDR.list || []).find(x => x.id === id);
-  const next = () => { for (let k = 1; k <= 7; k++) { const x = addDays(today(), k); if (typeof daySess === "function" && daySess(pd(x).getDay()).some(s => s.type === "combat")) return x; } return addDays(today(), 1); };
+  const next = () => { for (let k = 1; k <= 7; k++) { const x = addDays(today(), k); if (sessOn(x).some(s => s.type === "combat")) return x; } return addDays(today(), 1); };
   CLUBDR.edit = d ? JSON.parse(JSON.stringify(d)) : {id:uid("drill"), date:next(), h:P().classStart || "", note:"", items:[], open:null};
   go("ecole", "drill-new");
 }

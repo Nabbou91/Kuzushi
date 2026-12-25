@@ -101,7 +101,7 @@ function ygState(){
   ygState.memo = {at:ygStamp(), v}; return v;
 }
 /* Recalcul dès que quelque chose change (empreinte légère des données du jour) */
-function ygStamp(){ const c = checkin() || {}, Y = YG(); return [today(), JSON.stringify(c), Object.keys(DB.logs).length, (DB.pains || []).length, JSON.stringify(Y.off[today()] || {}), JSON.stringify(Y.lock), JSON.stringify(Y.recup), JSON.stringify(DB.week), activePains().map(p => painLevel(p)).join()].join("|"); }
+function ygStamp(){ const c = checkin() || {}, Y = YG(); return [today(), JSON.stringify(c), Object.keys(DB.logs).length, (DB.pains || []).length, JSON.stringify(Y.off[today()] || {}), JSON.stringify(Y.lock), JSON.stringify(Y.recup), JSON.stringify(DB.week), JSON.stringify(DB.dec || 0), activePains().map(p => painLevel(p)).join()].join("|"); }
 
 const ygHard = s => s.type === "combat" && ["normal", "sparring", "open"].includes(s.mode || "normal");
 const ygIntense = s => s.type === "cardio" && ["4x4", "frac", "rounds"].includes(s.proto);
@@ -110,9 +110,9 @@ function ygSleepTarget(st){ const N = st.sig.N, short = st.sig.S.some(s => s.k =
 /* ---------- Les décisions du jour (appliquées sauf si annulées ou verrouillées) ---------- */
 function ygDecisionsBase(){
   const st = ygState(), Y = YG(), off = Y.off[today()] || {}, list = [];
-  if (st.etat === "pousse") { daySess(new Date().getDay()).filter(s => s.type === "salle").forEach(s => { const pk = ygPlusPick(s.id); if (pk) list.push({id:"plus-" + s.id, type:"plus", sid:s.id, exk:pk.ex.k, t:`${s.name} : une série de plus sur ${pk.ex.n}`, why:`${pk.m.n} : ${String(pk.m.plan).replace(".", ",")} séries prévues cette semaine, sous ta cible de ${pk.m.lo} à ${pk.m.hi}. Tout est au vert : on en profite.`}); }); }
+  if (st.etat === "pousse") { sessOn(today()).filter(s => s.type === "salle").forEach(s => { const pk = ygPlusPick(s.id); if (pk) list.push({id:"plus-" + s.id, type:"plus", sid:s.id, exk:pk.ex.k, t:`${s.name} : une série de plus sur ${pk.ex.n}`, why:`${pk.m.n} : ${String(pk.m.plan).replace(".", ",")} séries prévues cette semaine, sous ta cible de ${pk.m.lo} à ${pk.m.hi}. Tout est au vert : on en profite.`}); }); }
   if (!st.etat || st.etat === "tiens" || st.etat === "pousse") return list.map(d => ({...d, off:!!off[d.id], locked:!!(Y.lock[d.type] || Y.lock.salle)})).map(d => ({...d, on:!d.off && !d.locked}));
-  const dow = new Date().getDay(), x = daySess(dow), why = st.sig.S.concat(st.sig.A).map(s => s.t);
+  const x = sessOn(today()), why = st.sig.S.concat(st.sig.A).map(s => s.t);
   const rec = st.etat === "recup", until = Y.recup?.to;
   x.filter(s => s.type === "salle").forEach(s => list.push(rec
     ? {id:"salle-" + s.id, type:"salle", sid:s.id, t:`${s.name} : moitié des séries, charges −10 %`, why:"Plusieurs signes de fatigue à la fois : on récupère en baissant le volume, sans arrêter."}
@@ -129,7 +129,7 @@ function ygComp(){ const c = typeof compPlan === "function" ? compPlan() : null;
 const compMode = J => J <= 7 ? "taper" : "fatigue";
 function ygCompDecisions(){
   const c = ygComp(); if (!c) return [];
-  const J = c.days, x = daySess(new Date().getDay()), out = [], dj = J === 1 ? "demain" : `dans ${J} jours`;
+  const J = c.days, x = sessOn(today()), out = [], dj = J === 1 ? "demain" : `dans ${J} jours`;
   if (J === 0) return [{id:"comp-j", type:"comp", t:"Jour de compét : 15 min d'échauffement avant ton premier combat", why:"Un vrai repas 3 h avant, puis du simple entre les combats (banane, pain, riz). Bois par petites gorgées. Le travail est fait."}];
   x.filter(s => s.type === "salle").forEach(s => out.push(J <= 2
     ? {id:"comp-salle-" + s.id, type:"salle", sid:s.id, mode:"taper", t:`${s.name} : repos, la compét est ${dj}`, why:"Les deux derniers jours, la force ne se gagne plus, elle se perd en fatigue. Si tu y vas quand même : moitié des séries, charges gardées."}
@@ -303,7 +303,7 @@ function ygPlus(sid){ if (wday() !== today()) return null; const d = ygDecisions
 function ygConflicts(){
   const C = [], vu = new Set();
   for (let i = 0; i < 3; i++) { const dow = pd(addDays(today(), i)).getDay(), lab = i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : DAYN[dow];
-    daySess(dow).filter(s => s.type === "salle" && !vu.has(s.id) && !(i === 0 && sessDone(s))).forEach(s => {
+    sessOn(addDays(today(), i)).filter(s => s.type === "salle" && !vu.has(s.id) && !(i === 0 && sessDone(s))).forEach(s => {
       const L = s.ex.map(ex => ({n:ex.n, p:painFor(ex)})).filter(z => z.p); if (!L.length) return; vu.add(s.id);
       const Z = [...new Map(L.map(z => [z.p.pain.id, z.p])).values()], fort = L.filter(z => z.p.level >= 6), nom = A => ygEt(A.map(z => z.n)), ou = Z.map(z => `${z.zone.toLowerCase()} ${z.level}/10`).join(", ");
       C.push({n:`${lab}, ${s.name}`, t:`${Z.length > 1 ? "Douleurs" : "Douleur"} : ${ou}. ${fort.length ? `Remplace ${nom(fort)}, ou saute ${fort.length > 1 ? "-les" : "-le"}.`.replace("saute -", "saute-") : `Tako allège ${nom(L)}.`}`, k:s.id}); }); }
@@ -322,7 +322,7 @@ function ygText(){
 const ygEt = L => L.length > 1 ? L.slice(0, -1).join(", ") + " et " + L[L.length - 1] : L[0] || "";
 /* « Puissance : une série de moins » → ["Puissance", "Une série de moins"] */
 const ygNet = d => { const [a, ...b] = d.t.split(" : "); return [a, suCap(b.join(" : "))]; };
-const ygOff = () => !daySess(new Date().getDay()).some(s => s.type !== "mobilite");
+const ygOff = () => isRestOn(today());
 const ygQuandComp = c => c.days > 1 ? `Compét dans ${c.days} jours` : c.days ? "Compét demain" : "Jour de compét";
 function ygTitre(st){
   const c = ygComp(); if (c) return ygQuandComp(c);
@@ -484,9 +484,10 @@ function ygAfter(){ ygThumbs(); ygHero(); ygNotify(); }
 const bilanMon = () => { const d = new Date(), dow = d.getDay(); return dow === 0 ? mondayOf(today()) : dow === 1 ? mondayOf(addDays(today(), -1)) : mondayOf(today()); };
 const bilanTime = () => { const d = new Date(), dow = d.getDay(), h = d.getHours(); return (dow === 0 && h >= 16) || (dow === 1 && h < 14); };
 function bilanWeek(mon = bilanMon()){
+  decAuto();
   const days = Array.from({length:7}, (_, i) => addDays(mon, i)), sun = days[6], avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const plan = {salle:[0, 0], combat:[0, 0], cardio:[0, 0]}, min = {salle:0, combat:0, cardio:0}, miss = {salle:[], combat:[], cardio:[]};
-  days.forEach(d => { if (d > today()) return; daySess(pd(d).getDay()).forEach(s => { const ok = sessDone(s, d); if (!plan[s.type] || !ok && d === today()) return; /* une séance de ce soir n'est pas manquée */ plan[s.type][1]++; if (ok) plan[s.type][0]++; else miss[s.type].push(`${s.name}, ${DAYN[pd(d).getDay()].toLowerCase()}`); }); });
+  days.forEach(d => { if (d > today()) return; sessOn(d).forEach(s => { const ok = sessDone(s, d); if (!plan[s.type] || !ok && d === today()) return; /* une séance de ce soir n'est pas manquée */ plan[s.type][1]++; if (ok) plan[s.type][0]++; else miss[s.type].push(`${s.name}, ${DAYN[pd(d).getDay()].toLowerCase()}`); }); });
   allLogs().forEach(l => { if (l.date >= mon && l.date <= sun) { const s = S(l.kind); if (min[s?.type] != null) min[s.type] += logMin(l); } });
   const wm = k => allLogs().reduce((a, l) => a + (l.date >= addDays(mon, -7 * k) && l.date <= addDays(sun, -7 * k) ? logMin(l) : 0), 0), prev = [1, 2, 3].map(wm).filter(v => v > 0);
   const rd = days.map(d => readiness(checkin(d))).filter(v => v != null), sl = days.map(d => sleepOf(checkin(d))).filter(v => v != null);

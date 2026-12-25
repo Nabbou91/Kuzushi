@@ -162,7 +162,7 @@ function suWhy(t){
 /* La prochaine fois que ce mouvement est prévu, et la charge que Tako proposera ce jour-là */
 function suNext(ex){
   for (let i = 0; i < 14; i++) { const d = addDays(today(), i);
-    for (const s of daySess(pd(d).getDay())) { const e = s.type === "salle" && s.ex.find(z => z.k === ex.k); if (!e || !i && doneSets(getLog(d, s.id) || {}, e).length) continue;
+    for (const s of sessOn(d)) { const e = s.type === "salle" && s.ex.find(z => z.k === ex.k); if (!e || !i && doneSets(getLog(d, s.id) || {}, e).length) continue;
       const c = {kind:s.id, date:d, sets:{}, forme:"normal"}, g = suggestAt(e, c), n = setsToday(e, c), day = !i ? "Aujourd'hui" : i === 1 ? "Demain" : DAYN[pd(d).getDay()];
       const w = noLoad(e) || g.kg == null ? "" : e.load === "lest" ? g.kg ? ` avec ${fk(g.kg)} kg de lest` : ", sans lest" : ` à ${fk(g.kg)} kg${e.load === "hal" ? " par haltère" : ""}`;
       return {t:`${day} : ${n} série${suPl(n)} de ${g.reps ?? rangeTxt(e)}${repsLabel(e) === "reps" ? "" : " " + repsLabel(e)}${w}`, why:g.why, s}; } }
@@ -258,7 +258,7 @@ function renderProgres(){
 }
 /* Un jour du calendrier : ce qui a été fait, ce qui était prévu et n'est pas noté */
 function suDay(d){
-  const L = allLogs().filter(l => l.date === d && S(l.kind) && (logMin(l) || l.done)), miss = daySess(pd(d).getDay()).filter(s => s.type !== "mobilite" && !L.some(l => l.kind === s.id) && !matOff(d, s.id));
+  const L = allLogs().filter(l => l.date === d && S(l.kind) && (logMin(l) || l.done)), miss = sessOn(d).filter(s => s.type !== "mobilite" && !L.some(l => l.kind === s.id) && !matOff(d, s.id));
   const say = l => { const s = S(l.kind); if (s.type === "salle") { const N = Object.keys(l.sets || {}).filter(k => doneSets(l, {k}).length).length; return `${N} mouvement${suPl(N)}, ${suH(logMin(l))}`; } return [l.minutes ? `${l.minutes} min` : s.dur ? `${s.dur} min` : "", l.km ? `${String(l.km).replace(".", ",")} km` : "", l.notes ? `« ${l.notes.slice(0, 60)}${l.notes.length > 60 ? "…" : ""} »` : ""].filter(Boolean).join(", "); };
   const row = (s, t) => `<button class="sm-l" data-act="open" data-k="${s.id}" data-d="${d}" data-from="p"><span><b>${esc(s.name)}</b><small>${esc(t)}</small></span>${I.chev}</button>`;
   openSheet(`<h2>${esc(suCap(fmtDate(d, {weekday:"long", day:"numeric", month:"long"})))}</h2><div class="su-dl">${L.map(l => row(S(l.kind), say(l))).join("")}${miss.length && (d <= today()) ? miss.map(s => row(s, d === today() ? "prévue aujourd'hui" : "prévue, pas notée")).join("") : ""}${L.length || miss.length ? "" : `<p class="small">Rien ce jour-là.</p>`}</div>`);
@@ -304,7 +304,7 @@ function suPoids(st){
 }
 function renderNutrition(){
   const p = P(), dow = new Date().getDay(), m = macros(dow), k = kcalParts(dow), st = weightStats(), manual = num(p.kcalManual), did = p.weights?.[today()] != null, val = f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70), chart = suPoids(st);
-  const low = Math.min(...ORDER.map(kcalFor)), more = m.k - low, N = daySess(dow).filter(s => s.type !== "mobilite").map(s => s.name), rate = p.goal === "masse" || p.goal === "seche" ? `, ${f1(num(p.rate) || .5).replace(",0", "")} kg par semaine` : "", edit = !did || state.suW;
+  const low = Math.min(...ORDER.map(kcalFor)), more = m.k - low, N = sessOn(today()).filter(s => s.type !== "mobilite").map(s => s.name), rate = p.goal === "masse" || p.goal === "seche" ? `, ${f1(num(p.rate) || .5).replace(",0", "")} kg par semaine` : "", edit = !did || state.suW;
   setAccent("var(--cardio)");
   view().innerHTML = `<header class="top"><div><h1>Forme</h1></div></header>
   <section class="sec su-f"><h2 class="vh">Poids</h2><div class="su-k">

@@ -97,7 +97,7 @@ function aiImport(kind){
     if (replace) { ORDER.forEach(d => dayIds(d).forEach((id, j) => { if (S(id).type === "salle") slots.push([d, j]); })); sessions("salle").forEach(s => removeSession(s.id)); }
     const made = L.map(s => addSession({id:uid("salle"), type:"salle", name:s.name, dur:60, ex:s.ex}));
     slots.forEach(([d, j], n) => { const id = made[n % made.length].id; const arr = DB.week[d]; arr.splice(Math.min(j, arr.length), 0, id); });
-    toast(`${made.length} séance${made.length > 1 ? "s" : ""} ajoutée${made.length > 1 ? "s" : ""}.` + (slots.length ? "" : " Place-les dans Ma semaine."));
+    toast(`${made.length} séance${made.length > 1 ? "s" : ""} ajoutée${made.length > 1 ? "s" : ""}.` + (slots.length ? "" : " Choisis leurs jours dans ta semaine type."));
     state.tab = "seances"; state.sub = slots.length ? null : "semaine";
   }
   persist(); closeSheet(); state.draft = {}; render();
@@ -602,6 +602,7 @@ function onClick(e){
   if (a.startsWith("av-") && avClick(a)) return;
   if (a.startsWith("sr-") && srClick(a, k, v)) return;
   if (a.startsWith("dg-") && dgClick(a, k, v, b)) return;
+  if (/^(dec|rg|xe)-/.test(a) && rgClick(a, b)) return;
   if (a.startsWith("jx-") && typeof jAct === "function" && jAct(a, k, v, b)) return;
   if ((a.startsWith("crf-") || a.startsWith("cx-")) && typeof crfAct === "function" && crfAct(a, k, v, b)) return;
   if (a === "cr-tg" && state.crOpen) { const S0 = state.crOpen.s, i = +k; S0.has(i) ? S0.delete(i) : S0.add(i); render(); return; }
@@ -609,7 +610,6 @@ function onClick(e){
   if (a === "cr-go" && state.crOpen) { state.crOpen.s.add(+k); state.crFocus = +k; render(); return; }
   if (b.classList.contains("back")) NAV.hint = "pop"; else if (b.closest(".tabbar")) NAV.hint = "tab";
   if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" || f === "vib" || f === "voix" || f === "matAuto" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } if (f === "vib") hap("done"); persist(); if (f === "voix") dire("La voix annonce chaque étape."); render(); if ((f === "remind" || f === "classStart" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
-  if (a === "xe-t" || a === "xe-load" || a === "xe-u") { sheetState.xe[a.slice(3)] = v; setPressed(b); return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
   if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
   if (a === "pain-zone") { sheetState.pain.zone = v; document.querySelectorAll('.body .hot').forEach(g => g.classList.toggle("on", g.dataset.v === v)); document.querySelectorAll('#pz .chip').forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === v))); return; }
@@ -634,11 +634,11 @@ function onClick(e){
     case "tab": if (b.closest(".tabbar")) goTab(b.dataset.tab); else go(b.dataset.tab); break;
     case "me": state.profBack = TAB_OF(state.tab); go("profil"); break;
     case "go": go(b.dataset.tab, b.dataset.sub || null); break;
-    /* 2.139 : depuis la semaine, la séance s'ouvre au jour touché (un jour à venir : la séance d'aujourd'hui, pour la regarder) */
-    case "open": { const d = b.dataset.d; state.sfrom = b.dataset.from || null; if (d) { const n = d < today() ? d : null; if (n !== (state.day || null)) { state.day = n; state.dayAt = Date.now(); state.draft = {}; } state.dayVia = !!n; state.dayPick = false; } openSession(k); break; }
+    /* 2.139 : depuis la semaine, la séance s'ouvre au jour touché (un jour à venir : pour la regarder, ou la décaler) */
+    case "open": { const d = b.dataset.d; state.forD = d > today() ? d : null; state.sfrom = b.dataset.from || null; if (d) { const n = d < today() ? d : null; if (n !== (state.day || null)) { state.day = n; state.dayAt = Date.now(); state.draft = {}; } state.dayVia = !!n; state.dayPick = false; } openSession(k); break; }
     case "jw-see": state.jwD = state.jwD === v ? null : v; render(); break;
     case "edit-mode": state.mode = "edit"; state.edit = null; render(); toTop(); break;
-    case "edit-done": state.mode = null; state.open = null; state.draft = {}; render(); toTop(); break;
+    case "edit-done": state.mode = null; state.edJ = null; state.open = null; state.draft = {}; render(); toTop(); break;
     case "new-sess": {
       if (!v) { openSheet(`<h2>Nouvelle séance</h2><div class="list" style="margin-top:12px">${Object.entries(TYPES).map(([t, T]) => `<button class="li" data-act="new-sess" data-v="${t}"><span class="ic" style="--k:${T.col}">${I[T.ic]}</span><span><b>${T.n}</b><span>${t === "salle" ? "Tes exercices, tes charges" : t === "combat" ? "JJB ou grappling no-gi" : t === "cardio" ? "4×4, zone 2, rounds, fractionné" : "Souplesse, échauffement"}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`); break; }
       closeSheet();
@@ -647,9 +647,8 @@ function onClick(e){
       else if (v === "cardio") { const s = addSession({id:uid("cardio"), type:"cardio", name:"Cardio", proto:"4x4", machine:"Vélo", dur:38}); openSession(s.id); }
       else { const s = addSession({id:uid("mob"), type:"mobilite", name:"Ma routine", items:[], dur:0}); openSession(s.id); mobSheet(s); }
       break; }
-    case "wk-tog": { const d = b.dataset.d, arr = DB.week[d] = (DB.week[d] || []).filter(id => DB.sessions[id]); const i = arr.indexOf(k); if (i >= 0) arr.splice(i, 1); else dayInsert(arr, k); persist(); render(); break; }
+    case "wk-tog": { const d = b.dataset.d, arr = DB.week[d] = dayIds(+d), i = arr.indexOf(k); if (i >= 0) arr.splice(i, 1); else dayInsert(arr, k); persist(); hap("tap"); render(); b.setAttribute("aria-pressed", String(i < 0)); break; }
     case "day-ord": state.reorder = !state.reorder; render(); break;
-    case "day-mv": { const d = b.dataset.d, arr = DB.week[d] = (DB.week[d] || []).filter(id => DB.sessions[id]), i = arr.indexOf(k), j = i + (+v); if (i < 0 || j < 0 || j >= arr.length) break; [arr[i], arr[j]] = [arr[j], arr[i]]; persist(); render(); break; }
     case "toggle": { const i = +b.dataset.i; state.open = state.open === i ? -1 : i; state.edit = null; render(); if (state.open === i) document.getElementById("ex" + i)?.scrollIntoView({block:"nearest", behavior:"smooth"}); break; }
     case "forme": { const c = cur(); c.forme = k; putLog(c); state.draft = {}; render(); break; }
     case "d-step": { const ex = exByIndex(b.dataset.i), key = state.sel + ":" + ex.k, d = state.draft[key]; if (!d) break; const f = b.dataset.f, dir = +b.dataset.d;
@@ -763,7 +762,7 @@ function onClick(e){
     case "vp-skip": { const vd = document.querySelector("#vplay video"); if (vd) vd.currentTime = Math.max(0, vd.currentTime + +v); break; }
     case "vp-rate": { const vd = document.querySelector("#vplay video"); if (!vd) break; vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1; b.textContent = `Vitesse ${String(vd.playbackRate).replace(".", ",")}×`; break; }
     case "vt-set": { const T = P().vtest, i = +k; if (T && T.v === v && T.c === i) delete P().vtest; else P().vtest = {v, c:i, since:today()}; persist(); render(); toast(P().vtest ? (goalFor(today()) ? "Ce soir au sparring : " + goalFor(today()).t + "." : "Ça s'affichera avant ton prochain cours.") : "Retiré."); if (typeof nRemind === "function") nRemind(); break; }
-    case "vt-res": { const d = b.dataset.d, mat = daySess(pd(d).getDay()).filter(s => s.type === "combat"); goalResult(d, v);
+    case "vt-res": { const d = b.dataset.d, mat = sessOn(d).filter(s => s.type === "combat"); goalResult(d, v);
       const auto = !mat.some(s => getLog(d, s.id)); if (auto) matHabit(d, mat.map(s => s.id)); render(); toast(auto ? "Noté, et le cours est enregistré comme d'habitude." : "Noté."); if (typeof nRemind === "function") nRemind(); break; }
     /* nutrition */
     case "n-dow": state.ndow = +v === new Date().getDay() ? undefined : +v; render(); break;
@@ -801,30 +800,16 @@ function onClick(e){
     case "clear-go": delete DB.logs[logId(wday(), state.sel)]; persist(); state.draft = {}; state.open = null; closeSheet(); stopRest(); render(); toast("Séance effacée."); break;
     /* modifier une séance de salle */
     case "ex-edit": exSheet(cs(), +b.dataset.i); break;
-    case "ex-up": case "ex-down": { const s = cs(), i = +b.dataset.i, j = a === "ex-up" ? i - 1 : i + 1; if (j < 0 || j >= s.ex.length) break; [s.ex[i], s.ex[j]] = [s.ex[j], s.ex[i]]; fixSS(s); persist(); render(); break; }
-    case "ex-del": { const s = cs(), i = +b.dataset.i, gone = s.ex.splice(i, 1)[0]; fixSS(s); persist(); render(); toast(`« ${gone.n} » retiré.`, "Annuler", () => { s.ex.splice(i, 0, gone); persist(); render(); }); break; }
-    case "ex-new": openSheet(`<h2>Exercice libre</h2><p class="small">Un exercice qui n'est pas dans le catalogue. ${aiName()} peut t'en expliquer l'exécution et régler les séries.</p>${field("free-n", "Nom", "", `maxlength="60" placeholder="Ex. : rotation au landmine"`)}<div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="free-go">Créer</button><button class="btn sm" data-act="free-go" data-v="ai">${I.claude}Avec ${aiName()}</button></div>`); break;
-    case "free-go": case "pick-free": {
-      const n = String(a === "pick-free" ? state.pick?.q : $("#free-n")?.value || "").trim().slice(0, 60); if (!n) { toast("Donne un nom à l'exercice."); break; }
-      const s = cs(); const e = {k:slugify(n) || uid("ex"), n, t:"hyp", load:"kg", bar:false, s:3, r:[8,12], rir:[1,2], rest:90, step:2.5, u:"", cue:"", src:"libre"}; if (s.ex.some(z => z.k === e.k)) e.k += "-" + s.ex.length;
-      s.ex.push(e); if (typeof myExKeep === "function") myExKeep(e); persist(); closeSheet(); render();
-      if (v === "ai") { sheetState.ai = {sid:s.id, i:s.ex.length - 1}; aiSend(promptExercise(n, s.name)); openPaste("exercice"); } else exSheet(s, s.ex.length - 1);
-      break; }
-    case "ex-save": {
-      const s = cs(), i = +b.dataset.i, e = s.ex[i], g = id => $("#" + id)?.value, xe = sheetState.xe;
-      const r0 = num(g("xe-r0")), r1 = num(g("xe-r1")), q0 = num(g("xe-q0")), q1 = num(g("xe-q1"));
-      Object.assign(e, {n:String(g("xe-n") || e.n).trim().slice(0, 60) || e.n, t:xe.t, load:xe.load, u:xe.u, s:clamp(Math.round(num(g("xe-s")) || e.s), 1, 10),
-        r:[r0, r1].every(z => z != null) ? [Math.round(Math.min(r0, r1)), Math.round(Math.max(r0, r1))] : e.r, rir:[q0, q1].every(z => z != null) ? [clamp(Math.round(Math.min(q0, q1)), 0, 5), clamp(Math.round(Math.max(q0, q1)), 0, 5)] : e.rir,
-        rest:clamp(Math.round(num(g("xe-rest")) || e.rest), 15, 600), step:clamp(num(g("xe-step")) || e.step, .5, 25), cue:String(g("xe-cue") ?? e.cue).slice(0, 700)});
-      if (e.load !== "kg") e.bar = false;
-      if (e.src === "libre" && typeof myExKeep === "function") myExKeep(e);
-      persist(); closeSheet(); state.draft = {}; render(); toast("Exercice enregistré."); break; }
-    case "pick": pickSheet(v, b.dataset.i != null ? +b.dataset.i : null); setTimeout(() => $("#pick-q")?.focus(), 50); break;
-    case "pick-g": state.pick.g = v; setPressed(b); drawPick(); break;
-    case "pick-ex": { const s = cs(), e = exFromCat(k), p = state.pick; if (!e) break;
-      if (p.mode === "swap" && s.ex[p.i]) { const old = s.ex[p.i]; s.ex[p.i] = {...e, ss:old.ss}; const c = getLog(wday(), s.id); if (c?.swap) { delete c.swap[old.k]; putLog(c); } toast(`« ${old.n} » remplacé par « ${e.n} ».`); }
-      else { if (s.ex.some(z => z.k === e.k)) { toast("Déjà dans la séance."); break; } s.ex.push(e); toast(`« ${e.n} » ajouté.`); }
-      persist(); closeSheet(); render(); break; }
+    case "ex-del": { const s = cs(), was = [...s.ex], ss = was.map(e => e.ss), gone = s.ex.splice(+b.dataset.i, 1)[0]; fixSS(s); state.draft = {}; persist(); closeSheet(); render(); toast(`${gone.n} : retiré.`, "Annuler", () => { s.ex = was; was.forEach((e, i) => { e.ss = ss[i]; }); persist(); render(); }); break; }
+    /* 2.146 : un exercice à soi se crée depuis la recherche du catalogue, puis sa fiche s'ouvre pour régler séries, reps et repos */
+    case "pick-free": {
+      const p = state.pick, n = String(p?.q || "").trim().slice(0, 60), s = cs(); if (!n || !s) break;
+      const e = {k:slugify(n) || uid("ex"), n:decCap(n), t:"hyp", load:"kg", bar:false, s:3, r:[8,12], rir:[1,2], rest:90, step:2.5, u:"", cue:"", src:"libre"}; if (s.ex.some(z => z.k === e.k)) e.k += "-" + s.ex.length;
+      const i = p.mode === "swap" && s.ex[p.i] ? p.i : s.ex.length; if (i < s.ex.length) e.ss = s.ex[i].ss; s.ex[i] = e; myExKeep(e); persist(); closeSheet(true); render(); exSheet(s, i); break; }
+    case "ex-save": closeSheet(); render(); break;
+    case "pick": pickSheet(v, b.dataset.i != null ? +b.dataset.i : null); if (PC()) setTimeout(() => $("#pick-q")?.focus(), 50); break;
+    case "pick-g": state.pick.g = v; setPressed(b); drawPick(); $("#scrim .sheet")?.scrollTo?.({top:0}); break;
+    case "pick-ex": pickEx(k); break;
     case "ai-ex": { const s = cs(), i = +b.dataset.i; sheetState.ai = {sid:s.id, i}; aiSend(promptExercise(s.ex[i].n, s.name)); openPaste("exercice"); break; }
     case "ai-session": { const s = cs(); sheetState.ai = {sid:s.id}; aiSend(promptSession(s)); openPaste("seance"); break; }
     case "ai-program": { const n = Math.max(1, ORDER.filter(d => daySess(d).some(s => s.type === "salle")).length || sessions("salle").length || 3); sheetState.ai = {replace:sessions("salle").length > 0}; aiSend(promptProgram(n)); openPaste("programme"); break; }
@@ -834,7 +819,7 @@ function onClick(e){
     /* combat */
     case "combat-edit": combatSheet(x); break;
     case "cb-save": { const c = sheetState.cb, disc = CATALOG.DISC.find(d => d.id === c.disc), name = String($("#cb-name")?.value || "").trim().slice(0, 40) || disc.n.replace(/ \(.*\)/, "") + (c.mode !== "normal" ? " · " + CATALOG.MODES[c.mode].n.toLowerCase() : ""), dur = clamp(Math.round(num($("#cb-dur")?.value) || 90), 10, 300);
-      if (c.id && S(c.id)) Object.assign(S(c.id), {disc:c.disc, mode:c.mode, name, dur}); else { const s = addSession({id:uid("combat"), type:"combat", disc:c.disc, mode:c.mode, name, dur}); sheetState.cb = null; persist(); openSession(s.id); toast("Séance créée. Place-la dans Ma semaine."); break; }
+      if (c.id && S(c.id)) Object.assign(S(c.id), {disc:c.disc, mode:c.mode, name, dur}); else { const s = addSession({id:uid("combat"), type:"combat", disc:c.disc, mode:c.mode, name, dur}); sheetState.cb = null; persist(); openSession(s.id); joursToast("Séance créée.", s.id); break; }
       persist(); closeSheet(); render(); break; }
     case "rpe": { const d = matEd(x); d.rpe = +v; putLog(d); render(); break; }
     case "msit": { const d = matEd(x), tg = new Set(d.sit || []); tg.has(v) ? tg.delete(v) : tg.add(v); d.sit = [...tg]; putLog(d); render(); break; }
@@ -994,6 +979,7 @@ function onChange(e){
   const t = e.target, x = state.sub ? S(state.sub) : null;
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
   if (t.id === "importIn") { const f = t.files?.[0]; t.value = ""; if (f) importData(f); return; }
+  if (/^xe-/.test(t.id)) { xeField(t); return; }
   if (t.dataset.vnote) { const k = t.dataset.vnote; vkSet(k, {note:t.value.slice(0, 2000)}); return; }
   if (t.dataset.glang) { try { localStorage.setItem(GLANG, t.value); } catch {} return; }
   if (t.dataset.gfile) { const f = t.files?.[0]; t.value = ""; if (f) gNewFile(f); return; }
@@ -1099,9 +1085,9 @@ if (DB.meta.migratedFrom === 1 && !DB.meta.migratedSaved) { DB.meta.migratedSave
 if (typeof sessRename === "function" && sessRename()) persist();
 if (!DB.meta.onboarded) startOnb();
 else {
-  const started = daySess(new Date().getDay()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s));
+  const started = sessOn(today()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s));
   /* Ouvrir sur la séance du jour : réglage « À l'ouverture » (ou lien …/#seance) ; la mobilité seulement s'il n'y a rien d'autre */
-  const L_ = daySess(new Date().getDay()).filter(s => !sessDone(s)), next = started || (P().launch === "seance" || /^#seance$/.test(location.hash) ? L_.find(s => s.type !== "mobilite") || L_[0] : null);
+  const L_ = sessOn(today()).filter(s => !sessDone(s)), next = started || (P().launch === "seance" || /^#seance$/.test(location.hash) ? L_.find(s => s.type !== "mobilite") || L_[0] : null);
   if (/^#seance$/.test(location.hash)) history.replaceState(null, "", location.pathname);
   /* 2.140 : iOS a fermé l'app entre deux séries : on revient sur la série en cours, avec le repos qui reste */
   const direct = typeof diBoot === "function" && !incoming && diBoot();

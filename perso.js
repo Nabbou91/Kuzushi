@@ -50,10 +50,8 @@ function persoPhases(x){
 const persoKm = x => (x.blocks || []).reduce((a, b) => a + (b.m === "d" ? b.n * b.v : 0), 0) / 1000;
 /* Le résumé des blocs sur la page de la séance */
 function persoBlocks(x){
-  const B = x.blocks || [];
-  return `<div class="list cb-list">${B.map((b, i) => `<div class="edrow"><button class="edmain" data-act="cb-edit" data-i="${i}"><b><i class="cb-dot" style="--k:${(CINT[b.i] || CINT.modere).k}"></i>${esc(b.l)}</b><span>${esc(cbTxt(b))} · ${esc((CINT[b.i] || CINT.modere).n.toLowerCase())}</span></button>
-    <div class="edbtns"><button class="ibtn sm" data-act="cb-mv" data-i="${i}" data-v="-1" aria-label="Monter"${i ? "" : " disabled"}>${I.up}</button><button class="ibtn sm" data-act="cb-mv" data-i="${i}" data-v="1" aria-label="Descendre"${i < B.length - 1 ? "" : " disabled"}>${I.down}</button><button class="ibtn sm" data-act="cb-del" data-i="${i}" aria-label="Retirer">${I.trash}</button></div></div>`).join("")
-    || `<p class="small" style="padding:14px">Aucun bloc. Ajoute ton échauffement, puis tes efforts.</p>`}</div>
+  const B = x.blocks || []; B.forEach(b => { b.id ||= cbId(); });
+  return `${B.length ? `<div class="rg-z" data-rg="bloc"><div class="rg-l" data-rgl="bloc" data-rgs>${B.map((b, i) => { const z = CINT[b.i] || CINT.modere; return rgRow(b.id, `data-act="cb-edit" data-i="${i}"`, b.l, `${esc(cbTxt(b))} · ${esc(z.n.toLowerCase())}`, z.k, i, B.length); }).join("")}</div></div>` : `<p class="small">Aucun bloc. Ajoute ton échauffement, puis tes efforts.</p>`}
     <div class="chips cb-add">${[["echauf","Échauffement"],["continu","Continu"],["inter","Intervalles"],["dist","Distance"],["calme","Retour au calme"]].map(([k, l]) => `<button class="chip" data-act="cb-add" data-v="${k}">${I.add}${l}</button>`).join("")}</div>`;
 }
 function cbSheet(x, i){
@@ -67,7 +65,8 @@ function cbSheet(x, i){
     <div class="field"><label>Intensité</label>${seg("cbk-i", b.i, Object.entries(CINT).map(([k, z]) => [k, z.n]))}</div>
     <div class="field"><label for="cbk-c">Consigne (facultatif)</label><textarea id="cbk-c" maxlength="200" placeholder="Ex. : allure 10 km, cadence 90">${esc(b.c || "")}</textarea></div>
   </div>
-  <button class="btn block" style="margin-top:14px" data-act="cbk-save" data-i="${i}">Enregistrer</button>`);
+  <button class="btn block" style="margin-top:14px" data-act="cbk-save" data-i="${i}">Enregistrer</button>
+  <button class="btn block sec" style="margin-top:8px" data-act="cb-del" data-i="${i}">Retirer ce bloc</button>`);
   sheetState.cbk = {m:b.m, i:b.i};
 }
 const cbValField = (m, v) => m === "d" ? field("cbk-v", "Distance", v, `inputmode="numeric"`, "m") : field("cbk-v", "Durée", v % 60 ? mmss(v) : v / 60, `inputmode="decimal"`, v % 60 ? "min:s" : "min");
@@ -112,8 +111,8 @@ function stSheet(id){
 function renderPerso(){
   const E = myEx(), T = mySt();
   view().innerHTML = backTo("seances", "Séances") + H("Mes exercices", "Ceux que tu as créés toi-même. Ils apparaissent dans le catalogue de chaque séance, en tête de liste.") + `
-  <section class="sec"><h2>Salle</h2><div class="list">${E.map(e => `<div class="edrow"><div class="edmain"><b>${esc(e.n)}</b><span>${e.s} × ${e.r[0] === e.r[1] ? e.r[0] : e.r[0] + "-" + e.r[1]}${e.u === "s" ? " s" : ""} · repos ${e.rest} s</span></div><div class="edbtns"><button class="ibtn sm" data-act="myex-del" data-k="${esc(e.k)}" aria-label="Retirer ${esc(e.n)}">${I.trash}</button></div></div>`).join("")
-    || `<p class="small" style="padding:14px">Aucun pour l'instant. Dans une séance de salle, « Exercice libre » en crée un et le garde ici.</p>`}</div></section>
+  <section class="sec"><h2>Salle</h2>${E.length ? `<div class="rg-l">${E.map(e => `<div class="rg-r"><div class="rg-m"><span><b>${esc(e.n)}</b><small>${esc(xSub(e))}</small></span></div><button class="ibtn rg-x" data-act="myex-del" data-k="${esc(e.k)}" aria-label="Retirer ${esc(e.n)}">${I.trash}</button></div>`).join("")}</div>`
+    : `<p class="small">Aucun pour l'instant. Dans une séance de salle, touche « Ajouter un exercice » et écris le nom du tien : il est créé et gardé ici.</p>`}</section>
   <section class="sec"><h2>Étirements</h2><div class="list">${T.map(t => `<button class="li" data-act="st-edit" data-k="${esc(t.id)}"><span class="ic" style="--k:var(--souple)">${I.stretch}</span><span><b>${esc(t.n)}</b><span>${esc(t.d)}</span></span><span class="chev">${I.pencil}</span></button>`).join("")
     || `<p class="small" style="padding:14px">Aucun pour l'instant.</p>`}</div>
     <button class="btn sm sec block" style="margin-top:10px" data-act="st-new">${I.add}Créer un étirement</button></section>
@@ -126,7 +125,7 @@ function sessDup(id){
   const c = JSON.parse(JSON.stringify(s)); c.id = uid(s.type === "mobilite" ? "mob" : s.type); delete c.role; c.name = (s.name + " (copie)").slice(0, 40); c.nameSet = 1;
   if (c.blocks) c.blocks.forEach(b => { b.id = cbId(); });
   DB.sessions[c.id] = c; DB.order.splice(DB.order.indexOf(id) + 1, 0, c.id); persist();
-  closeSheet(); state.mode = null; openSession(c.id); toast("Copie créée. Renomme-la et place-la dans Ma semaine.");
+  closeSheet(); state.mode = null; openSession(c.id); joursToast("Copie créée.", c.id);
 }
 
 /* ---------- Créer une séance ---------- */
@@ -184,8 +183,7 @@ function persoClick(a, b, v, k){
     case "cd-proto": if (v !== "perso" || !x) return false; if (!x.blocks?.length) x.blocks = cbFrom(x); x.proto = "perso"; x.dur = phasesDur(persoPhases(x)); persist(); render(); return true;
     case "cb-add": { if (!x) return true; (x.blocks ||= []).push({...CBLK[v], id:cbId()}); x.dur = phasesDur(persoPhases(x)); persist(); render(); cbSheet(x, x.blocks.length - 1); return true; }
     case "cb-edit": cbSheet(x, +b.dataset.i); return true;
-    case "cb-mv": { const i = +b.dataset.i, j = i + +v, B = x.blocks; if (j < 0 || j >= B.length) return true; [B[i], B[j]] = [B[j], B[i]]; persist(); render(); return true; }
-    case "cb-del": { const i = +b.dataset.i, gone = x.blocks.splice(i, 1)[0]; x.dur = phasesDur(persoPhases(x)); persist(); render(); toast(`« ${gone.l} » retiré.`, "Annuler", () => { x.blocks.splice(i, 0, gone); x.dur = phasesDur(persoPhases(x)); persist(); render(); }); return true; }
+    case "cb-del": { const i = +b.dataset.i, gone = x.blocks.splice(i, 1)[0]; x.dur = phasesDur(persoPhases(x)); persist(); closeSheet(); render(); toast(`${gone.l} : retiré.`, "Annuler", () => { x.blocks.splice(i, 0, gone); x.dur = phasesDur(persoPhases(x)); persist(); render(); }); return true; }
     case "cbk-m": { const old = sheetState.cbk.m; sheetState.cbk.m = v; setPressed(b); if (old !== v) $("#cbk-vbox").innerHTML = cbValField(v, v === "d" ? 400 : 180); return true; }
     case "cbk-i": sheetState.cbk.i = v; setPressed(b); return true;
     case "cbk-save": { const bl = x.blocks[+b.dataset.i], st = sheetState.cbk, raw = $("#cbk-v")?.value;

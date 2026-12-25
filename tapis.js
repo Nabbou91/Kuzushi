@@ -7,7 +7,7 @@
    P().matSkip[date] = true ou {id:1} : pas venu ; DB.meta.vu : dernier jour où l'app a été ouverte. */
 "use strict";
 const matAutoOn = () => P().matAuto !== false;
-const matPlan = d => daySess(pd(d).getDay()).filter(s => s && s.type === "combat");
+const matPlan = d => sessOn(d).filter(s => s && s.type === "combat");
 const matOff = (d, id) => { const z = (P().matSkip || {})[d]; return z === true || !!(z && z[id]); };
 function matSkipSet(d, id, on){
   const M = P().matSkip ||= {}; let z = M[d]; if (z === true) z = Object.fromEntries(matPlan(d).map(s => [s.id, 1])); z = {...(z || {})};
@@ -36,11 +36,12 @@ function matHier(){
   const M = DB.meta, A = M.matAsk, Z = M.matLast;
   if (A && dayDiff(today(), A.d) < 3) { const L = A.L.filter(([, id]) => S(id)); if (L.length) return `<section class="jw-c mt-ask"><div class="h2row"><h2>Tes derniers cours</h2></div><p>Tu n'as pas ouvert Tako depuis le ${esc(fmtDate(A.v, {weekday:"long", day:"numeric", month:"long"}))}. ${L.length > 1 ? `${L.length} cours étaient prévus` : "Un cours était prévu"} : ${esc(matNames(L))}. Tu y étais ?</p>
     <div class="mt-b"><button class="btn sm" data-act="mat-all">${L.length > 1 ? "Oui, à tous" : "Oui"}</button><button class="btn sm sec" data-act="mat-none">Non</button>${L.length > 1 ? `<button class="tbtn" data-act="mat-fix" data-v="ask">Choisir</button>` : ""}</div></section>`; }
-  if (!Z || Z.d !== today()) return ""; const L = Z.L.filter(([, id]) => S(id)); if (!L.length) return "";
-  const days = [...new Set(L.map(z => z[0]))], t = days.length === 1 && days[0] === addDays(today(), -1) ? "Hier" : days.length === 1 ? DAYN[pd(days[0]).getDay()] : "Tes derniers cours";
-  return `<section class="jw-c mt-h"><div class="h2row"><h2>${t}</h2><button class="tbtn" data-act="mat-fix">Corriger</button></div>
-    <ul>${L.map(([d, id]) => { const l = getLog(d, id); return `<li style="--k:${colOf(S(id))}"><b>${esc(S(id).name)}</b><span>${days.length > 1 ? `${d === addDays(today(), -1) ? "hier" : DAYN[pd(d).getDay()].toLowerCase()}, ` : ""}${l ? l.auto ? "compté" : "fait" : "pas venu"}</span></li>`; }).join("")}</ul>
-    ${hintOnce("mat") ? `<p class="small">Tes cours prévus se comptent tout seuls le lendemain, pour que ta charge soit juste sans rien remplir. Corrige si tu n'y étais pas.</p>` : ""}</section>`;
+  /* 2.146 : la séance de salle d'hier qui n'a pas été faite tient dans la même section (decHier, ranger.js) */
+  const L = Z?.d === today() ? Z.L.filter(([, id]) => S(id)) : [], h = addDays(today(), -1), R = decHier(); if (!L.length && !R) return "";
+  const days = [...new Set([...L.map(z => z[0]), ...(R ? [h] : [])])], t = days.length > 1 ? "Tes derniers jours" : days[0] === h ? "Hier" : DAYN[pd(days[0]).getDay()], quand = d => days.length > 1 ? `${d === h ? "hier" : DAYN[pd(d).getDay()].toLowerCase()}, ` : "";
+  return `<section class="jw-c mt-h"><div class="h2row"><h2>${t}</h2>${L.length ? `<button class="tbtn" data-act="mat-fix">Corriger</button>` : ""}</div>
+    <ul>${L.map(([d, id]) => { const l = getLog(d, id); return `<li style="--k:${colOf(S(id))}"><b>${esc(S(id).name)}</b><span>${quand(d)}${l ? l.auto ? "compté" : "fait" : "pas venu"}</span></li>`; }).join("")}${R ? `<li style="--k:${colOf(R.s)}"><b>${esc(R.s.name)}</b><span>${quand(h)}pas faite</span></li>` : ""}</ul>
+    ${L.length && hintOnce("mat") ? `<p class="small">Tes cours prévus se comptent tout seuls le lendemain, pour que ta charge soit juste sans rien remplir. Corrige si tu n'y étais pas.</p>` : ""}${R ? R.b : ""}</section>`;
 }
 /* Corriger : un interrupteur par cours */
 function matSheet(ask){
@@ -82,7 +83,7 @@ function renderCombat(x){
   const ok = cls => `<button class="btn block ${cls} sl-go" data-act="mat-ok" data-k="${x.id}">${I.check}C'est fait</button>`;
   const plan = !pastDay() && matPlan(today()).some(z => z.id === x.id);
   view().innerHTML = `${sessBack()}${pastBanner()}
-  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${esc(x.name)}</h1><p class="sub">${esc(disc.n)} · ${esc(mode.n.toLowerCase())} · ${num(x.dur) || 90} min</p></div><button class="ibtn" data-act="combat-edit" aria-label="Modifier">${I.pencil}</button></header>
+  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${esc(x.name)}</h1><p class="sub">${esc(disc.n)} · ${esc(mode.n.toLowerCase())} · ${num(x.dur) || 90} min</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="combat-edit" aria-label="Modifier">${I.pencil}</button></div></header>
   ${done ? doneLine(x, d) : soon ? "" : ok("cta") + (off ? `<p class="small sl-tip">Tu as dit que tu n'y étais pas.</p>` : plan && matAutoOn() && hintOnce("matp") ? `<p class="small sl-tip">Si tu oublies, Tako le comptera demain.</p>` : "")}
   ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygMat(x.id))}
   ${last?.notes ? `<section class="sec mt-n"><h2>Ta dernière note</h2><p>${esc(last.notes)}</p><small>${esc(S(last.kind).name)}, ${esc(fmtDate(last.date, {weekday:"long", day:"numeric", month:"long"}))}</small></section>` : ""}

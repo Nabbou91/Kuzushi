@@ -27,10 +27,10 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (await p.evaluate(() => S(state.sub).name) !== 'Force') fail('nom changé tout seul');
 
   // 2. exercice libre : gardé et repris dans une autre séance
-  await p.click('[data-act="ex-new"]'); await p.fill('#free-n', 'Rotation landmine'); await p.click('[data-act="free-go"]:not([data-v])'); await p.waitForTimeout(150);
+  await p.click('[data-act="pick"][data-v="add"]'); await p.fill('#pick-q', 'Rotation landmine'); await p.waitForTimeout(100); await p.click('[data-act="pick-free"]'); await p.waitForTimeout(150);
   await p.click('[data-act="ex-save"]'); await p.waitForTimeout(150);
   if (await p.evaluate(() => (P().myEx || []).map(e => e.n).join()) !== 'Rotation landmine') fail('exercice libre non gardé');
-  await p.click('[data-act="sess-dup"]'); await p.waitForTimeout(200);
+  await p.click('.fk-plus summary'); await p.click('[data-act="sess-dup"]'); await p.waitForTimeout(200);
   const dup = await p.evaluate(() => { const s = S(state.sub); return [s.name, s.ex.length, DB.order.length, !s.role].join('|'); });
   if (!/^Force \(copie\)\|\d+\|\d+\|true$/.test(dup)) fail('duplication ' + dup);
   await p.evaluate(() => { const s = addSession({id:"salle-vide", type:"salle", name:"Vide", dur:60, ex:[]}); openSession(s.id); state.mode = "edit"; render(); });
@@ -49,9 +49,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.fill('#cbk-n', '4'); await p.fill('#cbk-v', '1000'); await p.fill('#cbk-r', '120'); await p.click('[data-act="cbk-save"]'); await p.waitForTimeout(150);
   await p.click('[data-act="cb-edit"][data-i="1"]'); await p.waitForTimeout(100);
   await p.fill('#cbk-v', '2:30'); await p.click('[data-act="cbk-i"][data-v="max"]'); await p.click('[data-act="cbk-save"]'); await p.waitForTimeout(150);
-  const c1 = await p.evaluate(() => { const s = S(state.sub), ph = cardioPhases(s); return {v:s.blocks[1].v, i:s.blocks[1].i, km:persoKm(s), dist:ph.filter(z => z.dist).length, txt:document.querySelector('.cb-list').textContent}; });
+  const c1 = await p.evaluate(() => { const s = S(state.sub), ph = cardioPhases(s); return {v:s.blocks[1].v, i:s.blocks[1].i, km:persoKm(s), dist:ph.filter(z => z.dist).length, txt:document.querySelector('[data-rg="bloc"]').textContent}; });
   if (c1.v !== 150 || c1.i !== 'max' || c1.km !== 4 || c1.dist !== 4 || !/4 × 1 km/.test(c1.txt)) fail('blocs ' + JSON.stringify(c1));
-  await p.click('[data-act="cb-mv"][data-i="3"][data-v="-1"]'); await p.waitForTimeout(100);
+  await p.focus('[data-rg="bloc"] [data-rgi]:nth-child(4) .rg-h'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(100);
   if (await p.evaluate(() => S(state.sub).blocks.map(z => z.m).join()) !== 't,t,d,t') fail('ordre des blocs');
   // matériel à soi
   await p.click('details[data-k="cdr"] summary');

@@ -121,7 +121,7 @@ async function nPlan(){
   try { await L.cancel({notifications:ids.map(id => ({id}))}); } catch {}
   const now = new Date(), out = [], add = (n, at) => { if (at > now) out.push({...n, schedule:{at, allowWhileIdle:true}}); };
   for (let i = 0; i < 7; i++) {
-    const d = addDays(today(), i), dow = pd(d).getDay(), mat = daySess(dow).filter(s => s.type === "combat");
+    const d = addDays(today(), i), dow = pd(d).getDay(), mat = sessOn(d).filter(s => s.type === "combat");
     if (mat.length && nOpt("nCol") && typeof mealPlan === "function") { const col = mealPlan(dow).M.find(m => m.id === "col"), g = typeof goalFor === "function" ? goalFor(d) : null;
       add({id:NIDS.col + i, title:"Collation, 2 h avant le cours", body:col.it.map(z => qtyTxt(z.k, z.q).replace(" (cru)", "")).join(", ") + "." + (g ? ` Ce soir, ton objectif : ${g.t}.` : ""), extra:{go:"nutrition"}}, atOf(d, colAt())); }
     if (mat.length && nOpt("nMat") && !mat.every(s => getLog(d, s.id))) { const g = typeof goalFor === "function" ? goalFor(d) : null;

@@ -16,7 +16,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('[data-act="swap-go"] >> nth=0'); await p.waitForTimeout(150);
   console.log('today ex2:', await p.evaluate(() => exsToday(cs(), cur())[1].n), '| plan ex2:', await p.evaluate(() => cs().ex[1].n));
   // superséries : lier leg curl (3) + rowing (4)
-  await p.click('[data-act="edit-mode"]'); await p.click('[data-act="ss-link"][data-i="3"]'); await p.waitForTimeout(100);
+  await p.click('[data-act="edit-mode"]'); await p.click('[data-act="ex-edit"][data-i="3"]'); await p.click('[data-act="ss-link"][data-i="3"]'); await p.waitForTimeout(100); await p.click('[data-act="ex-save"]'); await p.waitForTimeout(100);
+  if (!/Supersérie avec/.test(await p.textContent('.ed-l'))) errs.push('FAIL la supersérie ne se lit pas dans la liste');
   await p.screenshot({path:OUT + '2-edit.png', fullPage:true}); await ov('edit');
   await p.click('[data-act="edit-done"]'); await p.waitForTimeout(100);
   await p.click('[data-act="toggle"][data-i="3"]'); await p.waitForTimeout(100);

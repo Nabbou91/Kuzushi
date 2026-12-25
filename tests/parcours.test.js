@@ -28,11 +28,11 @@ const PROG = 'Voici ton programme.\n```json\n{"kuzushi":"programme","seances":[{
   await p.click('#ex0 [data-act="log"][data-v="3"]'); await p.waitForTimeout(200);
   await p.click('[data-act="edit-mode"]'); await shot(p, 'A4-edit');
   await p.click('[data-act="ex-edit"][data-i="6"]'); await shot(p, 'A5-exsheet', false);
-  await p.click('[data-act="close-sheet"]');
+  await p.click('[data-act="ex-save"]');
   await p.click('[data-act="pick"][data-v="add"]'); await p.fill('#pick-q', 'farmer'); await p.waitForTimeout(150); await shot(p, 'A6-pick', false);
   await p.click('[data-act="pick-ex"][data-k="farmer-walk"]'); await p.waitForTimeout(150);
   console.log('A after add:', await p.evaluate(() => DB.sessions.puissance.ex.map(e => e.n).join(', ')));
-  await p.click('[data-act="edit-done"]');
+  await p.click('#pk-ok'); await p.click('[data-act="edit-done"]');
   await p.click('[data-act="tab"][data-tab="nutrition"]'); await shot(p, 'A7-nutrition');
   console.log('A kcal semaine:', await p.evaluate(() => ORDER.map(d => DAYN[d].slice(0,3) + ' ' + kcalFor(d)).join(', ')), '| prot', await p.evaluate(() => protFor()));
   await p.evaluate(() => go('progres')); await shot(p, 'A8-progres');
