@@ -353,8 +353,9 @@ function importJson(file){
 /* ============================== SAUVEGARDES SUR GITHUB (2.122.1) ==============================
    Simple et à la main : « Sauvegarder sur GitHub » écrit tes données (cours, progression, Mon jeu, séances ; pas les vidéos)
    dans ton dépôt privé des fiches, sauvegardes/<date>_<appareil>.json.gz ; sur n'importe quel appareil branché avec la clé,
-   « Récupérer » liste ces sauvegardes et en restaure une (comme un fichier de sauvegarde). On garde les 20 dernières.
-   Le lien « #cle=… s:1 » branche un autre appareil et ouvre aussitôt la liste. */
+   « Récupérer » liste ces sauvegardes et en restaure une (comme un fichier de sauvegarde).
+   Le lien « #cle=… s:1 » branche un autre appareil et ouvre aussitôt la liste.
+   2.144 : la même chose toute seule, une fois par jour, seulement si on l'allume (interrupteur de la page). */
 const BK_DIR = "sauvegardes", BK_MAX = 20;
 const bkDev = () => /iPad/.test(navigator.userAgent) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "PC";
 const bkOk = () => typeof clCfg === "function" && !!clCfg().token && !clCfg().ami;
@@ -370,30 +371,63 @@ function bkInfo(f){ const m = /^(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)(?:-(\d\d))?_
   return {name:f.name, sha:f.sha, size:f.size, dev:m[7], at:new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime()}; }
 async function bkList(){ const r = await ghApi(`contents/${BK_DIR}`, {ok404:true});
   return (Array.isArray(r) ? r : []).map(bkInfo).filter(Boolean).sort((a, b) => b.at - a.at); }
+async function bkEcrit(){
+  await ghApi(`contents/${BK_DIR}/${bkName()}`, {method:"PUT", to:180000, body:JSON.stringify({message:`Tako : sauvegarde du ${bkDev()}`, content:await bkB64(await bkGz(JSON.stringify({app:"kuzushi", at:new Date().toISOString(), dev:bkDev(), ver:VERSION, ...DB})))})});
+  DB.meta.lastGh = Date.now(); persist(); bkaSet({...bkaGet(), at:Date.now(), sig:bkSig(), ko:undefined});
+  let L = await bkList().catch(() => null); const X = L ? bkTrop(L) : [];
+  for (const f of X) await ghApi(`contents/${BK_DIR}/${f.name}`, {method:"DELETE", body:JSON.stringify({message:"Tako : ancienne sauvegarde retirée", sha:f.sha})}).catch(() => {});
+  BK.list = L ? L.filter(f => !X.includes(f)) : null;
+}
+/* Au-delà de 20 sauvegardes d'un même appareil, on retire les plus anciennes, sauf les 7 dernières et la dernière de chacune des
+   12 dernières semaines : trois mois en arrière restent récupérables, même avec une sauvegarde par jour. */
+function bkTrop(L){
+  const X = [], sem = t => mondayOf(ds(new Date(t))), limite = Date.now() - 12 * 7 * 864e5;
+  [...new Set(L.map(f => f.dev))].forEach(d => { const D = L.filter(f => f.dev === d); if (D.length <= BK_MAX) return;
+    const vues = new Set(), garde = new Set(D.slice(0, 7)); D.forEach(f => { const w = sem(f.at); if (f.at > limite && !vues.has(w)) { vues.add(w); garde.add(f); } });
+    X.push(...D.filter(f => !garde.has(f)).reverse().slice(0, D.length - BK_MAX)); });
+  return X;
+}
 async function bkSave(){
   if (!bkOk() || BK.busy) return; BK.busy = true; BK.err = ""; toast("Sauvegarde sur GitHub…", null, null, 120000); if (state.sub === "pc") render();
-  try { const name = bkName(), body = JSON.stringify({app:"kuzushi", at:new Date().toISOString(), dev:bkDev(), ver:VERSION, ...DB});
-    await ghApi(`contents/${BK_DIR}/${name}`, {method:"PUT", to:180000, body:JSON.stringify({message:`Tako : sauvegarde du ${bkDev()}`, content:await bkB64(await bkGz(body))})});
-    DB.meta.lastGh = Date.now(); persist();
-    let L = await bkList().catch(() => null);
-    if (L && L.length > BK_MAX) for (const f of L.slice(BK_MAX)) await ghApi(`contents/${BK_DIR}/${f.name}`, {method:"DELETE", body:JSON.stringify({message:"Tako : ancienne sauvegarde retirée", sha:f.sha})}).catch(() => {});
-    BK.list = L ? L.slice(0, BK_MAX) : null;
-    toast("Sauvegardé sur GitHub : récupère-le sur n'importe quel appareil.");
-  } catch (e) { BK.err = e.message || "La sauvegarde n'a pas pu partir."; toast(BK.err); }
+  try { await bkEcrit(); toast("Sauvegardé sur GitHub : récupère-le sur n'importe quel appareil."); }
+  catch (e) { BK.err = e.message || "La sauvegarde n'a pas pu partir."; toast(BK.err); }
   finally { BK.busy = false; if (state.sub === "pc") render(); } }
+/* ---------- Chaque jour, toute seule ----------
+   Au plus une par jour, à l'ouverture ou au retour dans l'app, si quelque chose a changé depuis la dernière, sans rien afficher. Éteinte
+   tant qu'on ne l'allume pas, et réglée appareil par appareil : localStorage « kuzushi.bkauto » = {on, at, sig, ko:{m, at}}. */
+const BKAK = "kuzushi.bkauto";
+const bkaGet = () => { try { return JSON.parse(localStorage.getItem(BKAK) || "null") || {}; } catch { return {}; } };
+const bkaSet = o => { try { localStorage.setItem(BKAK, JSON.stringify(o)); } catch {} };
+const bkaOn = () => bkOk() && !!bkaGet().on;
+/* L'empreinte des données : les réglages techniques (meta) changent à chaque ouverture, ils ne comptent pas */
+const bkSig = () => { const {meta, ...o} = DB, t = JSON.stringify(o); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + "." + h.toString(36); };
+async function bkAuto(){
+  const A = bkaGet(), now = Date.now(); if (!bkaOn() || BK.busy || document.hidden || navigator.onLine === false || !DB.meta.onboarded) return;
+  if (!CS.ready || now - (A.at || 0) < 20 * 36e5 || now - (A.ko?.at || 0) < 30 * 6e4) return; /* CS.ready : jamais avant que les cours soient chargés */
+  if (A.sig === bkSig()) return;
+  BK.busy = true; try { await bkEcrit(); } catch (e) { bkaSet({...bkaGet(), ko:{m:e.message || "GitHub ne répond pas.", at:Date.now()}}); } finally { BK.busy = false; }
+  if (state.tab === "profil" && state.sub === "pc") render();
+}
+const bkAutoSoon = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(() => bkAuto()), window.BKAMS || 6000);
+addEventListener("load", bkAutoSoon); document.addEventListener("visibilitychange", () => { if (!document.hidden) bkAutoSoon(); });
+function bkaToggle(){
+  const A = bkaGet(), on = !A.on; bkaSet({...A, on:on || undefined, ko:undefined}); delete DB.meta.bakLater; persist(); render();
+  if (on) bkSave(); else toast("Plus de sauvegarde automatique. Celles déjà faites restent sur GitHub.");
+}
 async function bkLoad(){ if (!bkOk()) return; BK.err = "";
   try { BK.list = await bkList(); } catch (e) { BK.err = e.message || "Liste impossible."; BK.list = []; }
   if (state.sub === "pc" && state.tab === "profil") render(); if ($("#bk-sheet")) $("#bk-sheet").innerHTML = bkRows(); }
-const bkWhen = t => new Date(t).toLocaleString("fr-FR", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"});
+const bkWhen = t => { const d = ds(new Date(t)), h = hmTxt(new Date(t).getHours() + ":" + new Date(t).getMinutes()); return `${d === today() ? "Aujourd'hui" : d === addDays(today(), -1) ? "Hier" : fmtDate(d, {weekday:"short", day:"numeric", month:"short"})} à ${h}`; };
+const bkRow = f => `<button class="li noic" data-act="bk-get" data-v="${esc(f.name)}"><span><b>${esc(bkWhen(f.at))}</b><span>${esc(f.dev)} · ${Math.max(1, Math.round(f.size / 1024))} Ko</span></span><span class="chev">${I.chev}</span></button>`;
 const bkRows = () => BK.err ? `<p class="small" style="color:var(--red)">${esc(BK.err)}</p>` : !BK.list ? `<p class="small">Chargement…</p>`
   : !BK.list.length ? `<p class="small">Aucune sauvegarde sur GitHub pour l'instant.</p>`
-  : `<div class="list">${BK.list.map(f => `<button class="li" data-act="bk-get" data-v="${esc(f.name)}"><span class="ic" style="--k:${f.dev === "PC" ? "var(--salle)" : "var(--tapis)"}">${I.save}</span><span><b>${esc(bkWhen(f.at))}</b><span>${esc(f.dev)} · ${Math.max(1, Math.round(f.size / 1024))} Ko</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
+  : `<div class="list">${BK.list.slice(0, 4).map(bkRow).join("")}</div>${BK.list.length > 4 ? `<details class="cmore" data-k="bkold"${state.cmore?.bkold ? " open" : ""}><summary><b>Les plus anciennes</b><small>${BK.list.length - 4}</small></summary><div class="list">${BK.list.slice(4).map(bkRow).join("")}</div></details>` : ""}`;
 async function bkGet(name){
   toast("Lecture de la sauvegarde…", null, null, 120000);
   try { const blob = await ghApi(`contents/${BK_DIR}/${encodeURIComponent(name)}`, {raw:true, blob:true, to:180000});
     const o = JSON.parse(await bkUnGz(blob)); if (!o || !o.logs || !o.prof) throw new Error("Cette sauvegarde n'est pas lisible.");
     $("#toast")?.remove(); pendingImport = o; pendingFull = null;
-    openSheet(`<h2>Récupérer cette sauvegarde ?</h2><p class="small">Faite ${esc(bkWhen(Date.parse(o.at) || Date.now()))} sur ${esc(o.dev || "un appareil")} : ${(o.prof.courses || []).length} cours, ta progression, Mon jeu et ${Object.keys(o.logs).length} séances notées.</p>
+    openSheet(`<h2>Récupérer cette sauvegarde ?</h2><p class="small">Faite ${esc(bkWhen(Date.parse(o.at) || Date.now()).replace(/^[AH]/, x => x.toLowerCase()))} sur ${esc(o.dev || "un appareil")} : ${(o.prof.courses || []).length} cours, ta progression, Mon jeu et ${Object.keys(o.logs).length} séances notées.</p>
       <p class="small">Ce qui est sur cet appareil est remplacé. Les vidéos ne voyagent pas : celles en ligne se lisent ici, une vidéo gardée sur un téléphone se choisit une fois ici.</p>
       <button class="btn block" data-act="import-go">Récupérer</button>`);
   } catch (e) { toast(e.message || "La sauvegarde n'a pas pu être lue."); } }
@@ -404,19 +438,21 @@ async function bkLinkCopy(){ const url = bkLink(); if (!url) return;
   try { await navigator.clipboard.writeText(url); toast("Lien copié. Envoie-le-toi (mail, WhatsApp…) et ouvre-le sur l'autre appareil. Il contient ta clé GitHub : garde-le pour toi.", null, null, 8000); }
   catch { openSheet(`<h2>Lien pour un autre appareil</h2><p class="small">Copie-le et ouvre-le sur l'autre appareil. Il contient ta clé GitHub : garde-le pour toi.</p><textarea readonly style="width:100%;min-height:110px">${esc(url)}</textarea>`); } }
 function bkUse(c){ const {sync, ...k} = c; clSet(k); if (typeof clState !== "undefined") { clState.msg = ""; clState.list = null; } setTimeout(bkSheet, 400); }
+const bkLast = () => { const A = bkaGet(), t = Math.max(A.at || 0, DB.meta.lastGh || 0); return t ? bkWhen(t) : ""; };
 function renderPc(){
-  const ok = bkOk();
+  const ok = bkOk(), A = bkaGet(), last = bkLast();
   if (ok && !BK.list && !BK.err) setTimeout(bkLoad, 0);
-  view().innerHTML = backTo("profil", "Profil") + H("Sauvegardes GitHub", "Sauvegarde tes données dans ton dépôt GitHub privé des fiches, et récupère-les sur n'importe quel appareil : un autre téléphone, ton PC.") + (!ok
+  const clavier = [["Rechercher partout", "/ ou Ctrl + K"], ["Séance guidée, drill : pause", "Espace"], ["Séance guidée, drill : changer d'étape", "← / →"], ["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Devine la suite : continuer / revoir", "Espace / R"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Fiche : plein écran", "F"], ["Revenir", "Échap"]];
+  view().innerHTML = backTo("profil", "Profil") + H("Sauvegardes GitHub", "Cours, progression, Mon jeu, séances et profil, dans ton dépôt privé. Pas les vidéos.") + (!ok
     ? `<div class="card"><p style="margin:0">Il faut d'abord la clé GitHub de tes fiches : <b>Profil › Claude pour les fiches</b>${clCfg().ami ? " (la clé d'un ami ne sert pas pour ça)" : ""}. Ou ouvre ici le lien envoyé depuis ton téléphone.</p>
       <button class="btn block" style="margin-top:12px" data-act="go" data-tab="profil" data-sub="fiches-claude">Claude pour les fiches</button></div>`
-    : `<div class="card"><p style="margin:0">Cours, progression, Mon jeu, séances et profil. Pas les vidéos.</p>
-      <div class="kv" style="margin-top:10px"><div><span>Dernière sauvegarde d'ici</span><b>${DB.meta.lastGh ? esc(bkWhen(DB.meta.lastGh)) : "jamais"}</b></div></div>
-      <button class="btn block" style="margin-top:12px" data-act="bk-save"${BK.busy ? " disabled" : ""}>${I.upload}${BK.busy ? "Sauvegarde…" : "Sauvegarder sur GitHub"}</button></div>
-    <section class="sec"><h2>Récupérer une sauvegarde</h2><div class="card">${bkRows()}<button class="btn block sec" style="margin-top:12px" data-act="bk-load">Actualiser la liste</button></div></section>
-    <section class="sec"><h2>Sur un autre appareil</h2><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
-      <button class="btn block" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></section>`)
-    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Rechercher partout", "/ ou Ctrl + K"], ["Séance guidée, drill : pause", "Espace"], ["Séance guidée, drill : changer d'étape", "← / →"], ["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Devine la suite : continuer / revoir", "Espace / R"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Fiche : plein écran", "F"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+    : `<div class="list"><button class="li noic" data-act="bk-auto" aria-pressed="${!!A.on}"><span><b>Chaque jour, toute seule</b><span>${A.ko && A.on ? `La dernière n'est pas partie : ${esc(A.ko.m)}` : "Quand tu ouvres Tako, si quelque chose a changé."}</span></span><span class="tgl${A.on ? " on" : ""}" aria-hidden="true"></span></button></div>
+      <button class="btn block cta" style="margin-top:14px" data-act="bk-save"${BK.busy ? " disabled" : ""}>${BK.busy ? "Sauvegarde…" : "Sauvegarder maintenant"}</button>
+      <p class="small bk-n">${last ? `Dernière sauvegarde d'ici : <b>${esc(last.replace(/^[AH]/, x => x.toLowerCase()))}</b>.` : `Rien n'a encore été sauvegardé depuis ${ICI()}.`} Un ami que tu as invité à faire ses fiches a la même clé : il pourrait ouvrir ces sauvegardes.</p>
+    <section class="sec"><div class="h2row"><h2>Récupérer</h2><button class="tbtn" data-act="bk-load">Actualiser</button></div>${bkRows()}</section>
+    <details class="fk-plus"${state.fkPlus === "pc" ? " open" : ""}><summary>Sur un autre appareil</summary><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
+      <button class="btn block sec" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></details>`)
+    + (PC() ? `<section class="sec"><h2>Au clavier</h2><div class="card"><div class="kv">${clavier.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>` : "");
 }
 /* Raccourcis clavier (PC) : cartes, fiche, retour */
 document.addEventListener("keydown", ev => {
@@ -563,6 +599,7 @@ function onClick(e){
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
   if (a.startsWith("at-") && atClick(a, k, v)) return;
+  if (a.startsWith("av-") && avClick(a)) return;
   if (a.startsWith("sr-") && srClick(a, k, v)) return;
   if (a.startsWith("dg-") && dgClick(a, k, v, b)) return;
   if (a.startsWith("jx-") && typeof jAct === "function" && jAct(a, k, v, b)) return;
@@ -842,6 +879,7 @@ function onClick(e){
     case "bak-later": DB.meta.bakLater = Date.now() + 7 * 864e5; persist(); render(); toast("Je te le redemande dans une semaine."); break;
     case "import": $("#importIn")?.click(); break;
     case "bk-save": bkSave(); break;
+    case "bk-auto": bkaToggle(); break;
     case "bk-load": BK.list = null; render(); bkLoad(); break;
     case "bk-get": bkGet(v); break;
     case "bk-link": bkLinkCopy(); break;

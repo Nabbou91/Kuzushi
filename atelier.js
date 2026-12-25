@@ -54,12 +54,14 @@ const gState = {busy:false, msg:"", err:null, ready:{}, wait:null, rn:0};
 const GTRANS = new Set(["net", "ghnet", "slow"]);
 const gDelay = n => Math.min(300e3, (window.GRETRY || 10e3) * 2 ** Math.max(0, n - 1));
 function gResume(){
-  clearTimeout(gState.rt); if (gState.busy) return;
+  clearTimeout(gState.rt); if (gState.busy) return void gState.wake?.(); /* déjà en route : elle regarde tout de suite chez GitHub */
   if (!gJob()) return gQueueNext();
   if (gState.err && !GTRANS.has(gState.code)) return; /* une vraie erreur attend ta décision */
   gState.err = null; gRun();
 }
 const gWaitMs = ms => new Promise(ok => setTimeout(ok, ms));
+/* L'attente entre deux coups d'œil chez GitHub (15 s) : le retour dans l'app l'écourte. 2.144 : elle durait 3 s, donc cinq fois trop d'appels */
+const gPause = () => new Promise(ok => { gState.wake = ok; setTimeout(ok, window.GHPOLL || 15000); });
 function gSay(m){ gState.msg = m; gTick(); }
 const gCitable = J => (J.tr || []).filter(x => x.st !== "no" && x.ens !== false);
 /* ---------- Les fiches : extraites de ce qui est dit, contrôlées par le code ---------- */
@@ -178,23 +180,7 @@ async function gPublish(){
   toast(side ? `La nouvelle analyse a ${c.ch.length} fiches, le cours actuel en a ${old.ch.length} : il est gardé tel quel, et la nouvelle version est publiée à côté.` : `${c.ch.length} fiches prêtes : tu peux réviser.`, "Voir", () => go("ecole", "video:" + c.id), side ? 10000 : 7000);
   gQueueNext();
 }
-function gAbort(){ gSave(null); gState.err = null; gState.code = null; gState.wait = null; clearTimeout(gState.rt); gQueueNext(); }
-/* ---------- Ce que l'écran montre, en direct ---------- */
-const gAgo = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`; };
-const gHour = t => new Date(t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
-/* Les étapes à l'écran */
-function gSteps(J){ const u = J.up, q = J.req?.cl, ko = J.clStop, pc = u?.size ? Math.floor(u.off / u.size * 100) : 0;
-  if (J.ami) { const ok = q?.st === "ami" || !!J.draft, pcW = J.lien && q?.st === "run" && q.run === "queued";
-    return [J.lien ? {n:u?.done ? "Lien YouTube envoyé" : "Envoi du lien YouTube", s:u?.done ? "done" : "run"} : {n:u?.done ? "Vidéo envoyée sur GitHub" : `Envoi de la vidéo sur GitHub · ${pc} %`, s:u?.done ? "done" : "run", since:u?.t0, up:u && !u.done ? u : null},
-      {n:ok ? "Whisper a écouté le cours" : ko ? "L'écoute n'a pas pu se faire" : "Whisper écoute le cours", s:ok ? "done" : ko ? "err" : u?.done ? "run" : "todo", since:u?.done && q?.st === "run" ? q.at : null, why:ko ? J.clErr : null,
-        note:q?.st === "run" ? (pcW ? "en attente du PC qui récupère la vidéo (allumé et connecté ?)" : q.run === "queued" ? "en file d'attente chez GitHub" : "sur GitHub, même app fermée") : null},
-      {n:"Les fiches avec ton IA", s:ok ? "run" : "todo", note:ok ? "à toi : touche « Faire les fiches avec mon IA »" : null},
-      {n:"Publication des fiches", s:"todo"}]; }
-  const pcWait = J.lien && q?.st === "run" && q.run === "queued";
-  return [J.lien ? {n:u?.done ? "Lien YouTube envoyé" : "Envoi du lien YouTube", s:u?.done ? "done" : "run"} : {n:u?.done ? "Vidéo envoyée sur GitHub" : `Envoi de la vidéo sur GitHub · ${pc} %`, s:u?.done ? "done" : "run", since:u?.t0, up:u && !u.done ? u : null},
-    {n:J.byCl ? "Écoute par Whisper, fiches par Claude" : ko ? "Claude n'a pas pu faire les fiches" : "Whisper écoute, puis Claude fait les fiches", s:J.byCl ? "done" : ko ? "err" : u?.done ? "run" : "todo", since:u?.done && q?.st === "run" ? q.at : null, why:ko ? J.clErr : null,
-      note:q?.st === "run" ? (pcWait ? "en attente du PC qui récupère la vidéo (allumé et connecté ?)" : q.run === "queued" ? "en file d'attente chez GitHub" : "sur GitHub, même app fermée") : null},
-    {n:"Publication des fiches", s:"todo"}]; }
+function gAbort(){ gSave(null); gState.err = null; gState.code = null; gState.wait = null; clearTimeout(gState.rt); gState.wake?.(); gQueueNext(); }
 /* ============================== CLAUDE FAIT LES FICHES (ton abonnement, via GitHub) ==============================
    L'app dépose ce que dit l'instructeur dans un dépôt GitHub privé (demandes/<id>.json). Une action GitHub y lance Claude Code
    avec l'abonnement Claude (jeton « claude setup-token » gardé dans les secrets du dépôt) : il écrit les fiches en citant les
@@ -219,16 +205,15 @@ async function ghApi(path, {raw = false, blob = false, ok404 = false, to = 30000
 /* 2.103 : une demande d'ami : on attend que Whisper ait écrit les phrases dans la demande, puis c'est à l'IA de l'ami */
 async function gAmiStep(){
   let J = gJob(); const q = J.req.cl, wait = window.GHPOLL || 15000;
-  J.req.cl = {...q, polled:Date.now()}; gSave(J);
   let D = null; try { D = gJson(await ghApi(`contents/demandes/${q.jid}.json`, {raw:true, ok404:true, to:120000}) || ""); } catch (e) { if (e.code === "ghkey") throw e; return; }
   const r = D?.erreur ? null : await ghApi(`contents/resultats/${q.jid}.json`, {raw:true, ok404:true}).catch(() => null), err = D?.erreur || gJson(r || "")?.erreur;
   if (err) return gNoCl(gJob(), err);
   if (D?.lignes?.length) { J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, st:"ami", ready:Date.now()}; gSave(J); return; }
-  if (Date.now() - (q.runChk || q.at) > 4 * wait) {
+  if (Date.now() - (q.runChk || q.at) > (q.runChk ? 4 : 1.5) * wait) {
     let runs = null; try { runs = await ghApi("actions/runs?per_page=20"); } catch (e) { if (e.code === "ghkey") throw e; }
     const mine = (runs?.workflow_runs || []).filter(r => (String(r.head_commit?.message || "").includes(q.jid) || String(r.display_title || "").includes(q.jid)) && !(Date.parse(r.created_at || "") < q.at - 120000));
     const run = mine.find(r => r.status === "completed" && !["success", "skipped", "neutral"].includes(r.conclusion)) || mine.find(r => r.status !== "completed") || mine[0];
-    J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
+    const vif = await gVifVoir(mine); J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente", vif}; gSave(J);
     if (run?.status === "completed" && run.conclusion !== "success" && Date.now() - Date.parse(run.updated_at || 0) > 60000) return gNoCl(J, `l'écoute sur GitHub a échoué (${run.conclusion})`);
   }
   if (Date.now() - q.at > (J.lien ? 26 * 60 : 360) * 60e3) return gNoCl(gJob(), J.lien ? "pas d'écoute en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas d'écoute en 6 h");
@@ -237,18 +222,17 @@ function gNoCl(J, why){ J = {...gJob()}; J.clStop = 1; J.clErr = why; if (J.req.
 const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);
 async function gClaudeStep(){
   let J = gJob(); const q = J.req.cl, wait = window.GHPOLL || 15000;
-  J.req.cl = {...q, polled:Date.now()}; gSave(J);
   let t = null; try { t = await ghApi(`contents/resultats/${q.jid}.json`, {raw:true, ok404:true}); } catch (e) { if (e.code === "ghkey") throw e; return; }
   if (t != null) { const o = gJson(t), c = o && !o.erreur && gFrom3(o);
     if (!c) return gNoCl(J, o?.erreur || "réponse de Claude illisible");
     J = gJob(); if (!J) return; J.fa = {0:c}; J.fb = {}; J.eN = 1; J.byCl = 1; J.req.cl = {...J.req.cl, st:"done", at:Date.now()}; gSave(J); return; }
-  /* Pas encore là : l'action tourne-t-elle, a-t-elle échoué ? (toutes les 2 min) */
-  if (Date.now() - (q.runChk || q.at) > 4 * wait) {
+  /* Pas encore là : quelle étape tourne, y a-t-il un échec ? (une fois par minute) */
+  if (Date.now() - (q.runChk || q.at) > (q.runChk ? 4 : 1.5) * wait) {
     let runs = null; try { runs = await ghApi("actions/runs?per_page=20"); } catch (e) { if (e.code === "ghkey") throw e; }
     const mine = (runs?.workflow_runs || []).filter(r => (String(r.head_commit?.message || "").includes(q.jid) || String(r.display_title || "").includes(q.jid)) && !(Date.parse(r.created_at || "") < q.at - 120000));
     /* 2.57 : deux actions par demande (Écoute et Fiches) : une seule en échec suffit à le dire */
     const run = mine.find(r => r.status === "completed" && !["success", "skipped", "neutral"].includes(r.conclusion)) || mine.find(r => r.status !== "completed") || mine[0];
-    J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente"}; gSave(J);
+    const vif = await gVifVoir(mine); J = gJob(); if (!J) return; J.req.cl = {...J.req.cl, runChk:Date.now(), run:run ? run.status : "attente", vif}; gSave(J);
     if (run?.status === "completed" && run.conclusion !== "success" && Date.now() - Date.parse(run.updated_at || 0) > 60000) return gNoCl(J, `l'action GitHub a échoué (${run.conclusion})`);
   }
   if (Date.now() - q.at > (J.lien ? 26 * 60 : 360) * 60e3) return gNoCl(gJob(), J.lien ? "pas de réponse en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas de réponse de Claude en 6 h");
@@ -259,7 +243,6 @@ async function gClaudeStep(){
    et Claude fait les fiches. L'app n'a besoin d'être ouverte que pendant l'envoi : ensuite tout tourne sur GitHub, et l'app
    récupère les fiches quand on la rouvre. */
 const GHPART = () => window.GHPART || 12 * 1024 * 1024;
-const gGhLast = J => !J.up?.done ? "Garde l'app ouverte pendant l'envoi : l'iPhone le met en pause en arrière-plan. S'il est coupé, il reprend où il s'était arrêté." : "Tu peux fermer l'app : tout continue sur GitHub.";
 async function gGhSend(){
   let J = gJob(); const blob = await vBlob(J.fid); if (!blob) throw new GemErr("Le fichier vidéo n'est plus sur ce téléphone. Recommence l'ajout du cours.", "fail");
   const P_ = GHPART(), n = Math.ceil(blob.size / P_), jid = J.req.cl?.jid || "k" + Date.now().toString(36);
@@ -300,27 +283,27 @@ function gLien(){
 async function gGhDemande(J, jid, more){
   /* 2.103 : un ami (lien d'invitation) : GitHub fait seulement l'écoute Whisper, son IA à lui écrit les fiches sur son téléphone */
   const ami = !!clCfg().ami;
-  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : P().vue === false ? {} : {vue:true}), titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
+  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : P().vue === false ? {} : {vue:true}), ...(avId() ? {avis:avId()} : {}), titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
   if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true})) await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(D))}), to:120000});
   if (ami && gJob()) gSave({...gJob(), ami:1});
 }
 /* « Redemander à Claude » : l'écoute déjà faite (ou la vidéo déjà envoyée) resservent, sous un nouveau numéro de demande */
 async function gGhAgain(){
   let J = gJob(); const q = J.req.cl, old = q.old && gJson(await ghApi(`contents/demandes/${q.old}.json`, {raw:true, ok404:true}) || "");
-  if (old?.lignes) { const {id, ...rest} = old; await gGhDemande(J, q.jid, rest); }
+  if (old?.lignes) { const {id, avis, ...rest} = old; await gGhDemande(J, q.jid, rest); }
   else if (old?.envoi && await ghApi(`git/ref/heads/${old.envoi}`, {ok404:true})) await gGhDemande(J, q.jid, {envoi:old.envoi, morceaux:old.morceaux, taille:old.taille});
   else { J = gJob(); J.up = null; J.req.cl = {st:"up", at:Date.now(), jid:q.jid}; gSave(J); return; } /* plus rien sur GitHub : la vidéo repart */
-  J = gJob(); J.req.cl = {st:"run", at:Date.now(), jid:q.jid}; gSave(J);
+  J = gJob(); J.req.cl = {st:"run", at:Date.now(), jid:q.jid, ...(old?.lignes ? {lu:1} : {})}; gSave(J); /* lu : l'écoute est déjà faite, Claude commence tout de suite */
 }
 async function gGh(){
   for (;;) {
     let J = gJob(); if (!J || gState.halt) return;
-    if (!clOn()) throw new GemErr("Claude n'est pas branché sur ce téléphone (la clé GitHub manque, par exemple après une réinstallation). Branche-le dans Profil › Claude pour les fiches, puis touche « Réessayer ».", "clnone");
+    if (!clOn()) throw new GemErr("Claude n'est pas branché sur ce téléphone : la clé GitHub manque, par exemple après une réinstallation.", "clnone");
     if (J.clStop) throw new GemErr(`Claude n'a pas pu faire les fiches (${J.clErr || "raison inconnue"}).`, "clfail");
     if (!J.up?.done) { await (J.lien ? gGhLien() : gGhSend()); continue; }
     if (J.req.cl?.st === "send") { await gGhAgain(); continue; }
-    if (J.ami && !J.byCl && !J.draft) { if (J.req.cl?.st === "ami") return; await gAmiStep(); J = gJob(); if (!J || gState.halt) return; if (J.req.cl?.st === "ami" || J.clStop) continue; gSay(""); await gWaitMs(3000); continue; }
-    if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop) continue; gSay(""); await gWaitMs(3000); continue; }
+    if (J.ami && !J.byCl && !J.draft) { if (J.req.cl?.st === "ami") return; await gAmiStep(); J = gJob(); if (!J || gState.halt) return; if (J.req.cl?.st === "ami" || J.clStop) continue; gSay(""); await gPause(); continue; }
+    if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop) continue; gSay(""); await gPause(); continue; }
     if (!J.tr) { /* les phrases entendues par Whisper, écrites dans la demande sur GitHub */
       const D = gJson(await ghApi(`contents/demandes/${J.req.cl.jid}.json`, {raw:true, to:120000}) || "");
       if (!gJob() || gState.halt) return;
@@ -498,47 +481,6 @@ function renderClaudeCfg(){
     ${c.token ? `<section class="sec cl-gh"><h2>Fiches faites sur GitHub</h2><p class="small">Toutes les fiches que Claude a faites sur ton dépôt. Utile après une réinstallation, ou pour l'autre app du téléphone.</p>
       ${Array.isArray(clState.list) ? clState.list.length ? `<div class="list">${clState.list.map(x => `<div class="li"><span><b>${esc(x.t || "Cours sans titre")}</b><span>${[x.nf ? pl(x.nf, "fiche") : "", x.in ? "déjà dans l'app" : ""].filter(Boolean).join(" · ") || "fiches de Claude"}</span></span><button class="btn sm${x.in ? " sec" : ""}" data-act="cl-imp" data-v="${esc(x.id)}"${clState.imp ? " disabled" : ""}>${clState.imp === x.id ? "…" : x.in ? "Mettre à jour" : "Ajouter"}</button></div>`).join("")}</div>` : `<p class="small">Aucune fiche sur le dépôt.</p>` : clState.list ? `<p class="small">${esc(clState.list)}</p>` : ""}
       <button class="btn block sec" style="margin-top:8px" data-act="cl-list">${Array.isArray(clState.list) ? "Chercher à nouveau" : "Chercher sur GitHub"}</button></section>` : ""}`;
-}
-/* « 160 Mo sur 430 Mo · encore 3 min », calculé sur la vitesse réelle de cet envoi */
-function upTxt(u){ const sent = u.off - (u.off0 || 0), secs = (Date.now() - u.t0) / 1000, rate = secs > 3 && sent > 0 ? sent / secs : 0, left = rate ? (u.size - u.off) / rate : null;
-  const m = n => n < 1e7 ? f1(n / 1e6) + " Mo" : mb(n);
-  return `${m(u.off)} sur ${m(u.size)}${left != null ? ` · encore ${left < 90 ? "1 min environ" : `${Math.round(left / 60)} min environ`}` : " · calcul de la vitesse…"}`; }
-const gStatus = J => { const s = gSteps(J).find(x => x.s === "run"); return s ? s.n + "…" : "Préparation…"; };
-function gPct(J){ const S = gSteps(J), w = x => x.s === "done" || x.s === "err" ? 1 : x.s === "run" ? .35 : 0; return S.reduce((a, x) => a + w(x), 0) / S.length; }
-const gWaitTxt = () => { const w = gState.wait; if (!w) return ""; if (w.off && navigator.onLine === false) return "dès que le réseau revient"; const s = Math.max(0, Math.round((w.at - Date.now()) / 1000)); return s < 2 ? "maintenant" : s < 60 ? `dans ${s} s` : `dans ${Math.ceil(s / 60)} min`; };
-/* Toutes les secondes, sans redessiner l'écran : temps écoulé, étape en cours */
-function gTick(){
-  if (state.tab !== "ecole" || state.sub !== "analyse") return;
-  const J = gJob(), el = document.querySelector(".ga"); if (!J || !el) return;
-  if (el.dataset.sig !== JSON.stringify([gSteps(J), !!gState.err, !!gState.wait])) return render();
-  const W = el.querySelector(".ga-wait b"); if (W && gState.wait) W.textContent = gWaitTxt();
-  el.querySelectorAll("[data-since]").forEach(x => { x.textContent = gAgo(+x.dataset.since); });
-  const L = el.querySelector(".ga-last"); if (L) L.textContent = gGhLast(J);
-  el.querySelector(".ga-bar i").style.transform = `scaleX(${gState.err ? 0 : gPct(J)})`;
-}
-setInterval(gTick, 1000);
-function renderAnalyse(){
-  const J = gJob(), B = backTo("ecole", "Dojo");
-  if (!J) { view().innerHTML = B + H("Aucune analyse en cours", "Ajoute un cours : choisis la vidéo sur ton téléphone.") + `<button class="btn block" style="margin-top:8px" data-act="c-add">${I.add}Ajouter un cours</button>`; return; }
-  if (!gState.busy && !gState.err && !gState.wait) setTimeout(gRun, 0);
-  const S = gSteps(J), sig = JSON.stringify([S, !!gState.err, !!gState.wait]), ic = {done:I.check, err:I.close || "×", run:'<i class="ga-spin"></i>', todo:'<i class="ga-dot"></i>'};
-  const code = gState.code || "", btn = (cls, act, txt, more = "") => `<button class="btn block${cls}" style="margin-top:8px" data-act="${act}"${more}>${txt}</button>`;
-  view().innerHTML = B + H("Analyse du cours", esc(J.name || "Fichier vidéo")) + `
-    <div class="card ga" data-sig="${esc(sig)}">
-      <div class="ga-bar${S.some(x => x.s === "run") && !gState.err ? " live" : ""}"><i style="transform:scaleX(${gState.err ? 0 : gPct(J)})"></i></div>
-      <ol class="ga-steps">${S.map(x => `<li class="${x.s}"><span class="ga-ic">${ic[x.s]}</span><span>${esc(x.n)}${x.up ? `<small>${upTxt(x.up)}</small><span class="ga-up"><i style="width:${(x.up.off / x.up.size * 100).toFixed(1)}%"></i></span>` : x.s === "run" && x.since ? `<small>${x.note ? esc(x.note) + " · " : ""}depuis <b data-since="${x.since}">${gAgo(x.since)}</b></small>` : x.s === "err" && x.why ? `<small>${esc(x.why)}</small>` : ""}</span></li>`).join("")}</ol>
-      ${gState.wait && !gState.err ? `<p class="small ga-wait">${esc(gState.wait.msg)} Rien n'est perdu : l'analyse reprend toute seule <b>${gWaitTxt()}</b>.</p><button class="btn block sec" data-act="g-retry">Reprendre maintenant</button>` : ""}
-      ${gState.err ? `<p class="ga-err">${esc(gState.err)}</p>${code === "clfail" ? btn("", "g-clretry", "Redemander à Claude") : btn("", "g-retry", "Réessayer")}${code === "clfail" && J.up?.done ? btn(" sec", "gm-prep", "Faire les fiches sur mon téléphone") : ""}${code === "clnone" ? btn(" sec", "go", "Brancher Claude", ' data-tab="profil" data-sub="fiches-claude"') : /^gh/.test(code) ? btn(" sec", "go", "Vérifier la clé GitHub", ' data-tab="profil" data-sub="fiches-claude"') : ""}`
-        : `<p class="small ga-last">${gGhLast(J)}</p>`}
-      <button class="linkbtn" style="margin-top:10px" data-act="g-abort">Abandonner l'analyse</button></div>
-    ${gQueue().length ? `<section class="sec"><h2>À suivre</h2><div class="list ga-q">${gQueue().map((x, i) => `<div class="li"><span class="ic">${I.play}</span><span><b>${esc(gQLabel(x))}</b><span>${i === 0 ? "juste après" : `dans ${i + 1}`}</span></span><button class="linkbtn" data-act="g-q-del" data-v="${i}" aria-label="Retirer de la file">Retirer</button></div>`).join("")}</div></section>` : ""}
-    ${J.ami && J.req?.cl?.st === "ami" && !J.draft ? `<section class="sec gm-main"><h2>À toi : les fiches avec ton IA</h2>
-      <p class="small">Whisper a écouté tout le cours. Tako te prépare le texte complet (les mêmes consignes et les mêmes fichiers que le Claude de Tako, et chaque phrase entendue) : envoie-le à l'IA de ton téléphone (Claude gratuit, ChatGPT…), colle sa réponse, et Tako la contrôle comme sur GitHub avant de publier.</p>
-      <button class="btn block" data-act="gm-prep">Faire les fiches avec mon IA</button></section>` : ""}
-    ${J.up?.done && J.req?.cl?.jid && !J.draft && !J.byCl && !J.ami ? `<section class="sec gm-main"><h2>Faire les fiches sur le téléphone</h2>
-      <p class="small">Claude reste le plus rapide quand il a du quota. Sinon, Tako prépare tout le texte du cours (règles, informations, vocabulaire du JJB gi et no-gi, notes visuelles, phrases de Whisper) : copie-le dans l'IA de ton téléphone (Claude, ChatGPT…), puis colle sa réponse ici. Tako contrôle chaque ligne et publie.</p>
-      <button class="btn block sec" data-act="gm-prep">Préparer le texte pour l'IA</button></section>` : ""}
-    <p class="small">La vidéo part sur ton dépôt GitHub privé. Là-bas, Whisper écoute tout le cours (une dizaine de minutes pour une heure), puis Claude écrit les fiches en citant ce que dit l'instructeur, et se relit (une IA de secours prend le relais si son quota est épuisé). L'app recontrôle chaque ligne : elle doit citer une phrase vraiment dite. Une fois la vidéo envoyée, tu peux fermer l'app : tout continue sur GitHub, et les fiches arrivent à la prochaine ouverture.</p>`;
 }
 /* ============================== LES FICHES Faites SUR LE TÉLÉPHONE ==============================
    Quand Claude n'a plus de quota (ou qu'on préfère une autre IA), Tako prépare ici tout le texte du cours : les règles,

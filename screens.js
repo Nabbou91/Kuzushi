@@ -132,7 +132,7 @@ function navFx(pk, nk){
 document.addEventListener("click", e => { const d = e.target.closest?.("summary")?.parentElement; if (d?.tagName !== "DETAILS" || d.open || calm()) return;
   d.classList.add("d-anim"); clearTimeout(d._da); d._da = setTimeout(() => d.classList.remove("d-anim"), 450); }, true);
 /* Les volets repliables gardent leur état quand l'écran se redessine */
-document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.k-calc")) state.kCalc = d.open; else if (d?.matches?.("details.vc-plus")) state.vcPlus = d.open ? (state.sub || "").split(":")[1] : null; else if (d?.matches?.("details.fk-plus")) state.fkPlus = d.open ? (state.sub || "") : null; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.k-calc")) state.kCalc = d.open; else if (d?.matches?.("details.vc-plus")) state.vcPlus = d.open ? (state.sub || "").split(":")[1] : null; else if (d?.matches?.("details.ga-plus")) state.gaPlus = d.open; else if (d?.matches?.("details.fk-plus")) state.fkPlus = d.open ? (state.sub || "") : null; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
 addEventListener("popstate", () => {
   if (NAV.skip) { NAV.skip = false; return; }
   if (run && !$("#scrim")) { runClose(); return; }
@@ -584,13 +584,13 @@ const MENU = [
   ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${ZONES[p.zone].n}${p.side && p.side !== "deux" ? " " + SIDES[p.side] : ""} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }],
   ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : "Aujourd'hui"} · sons ${P().sound === false ? "coupés" : "activés"}`],
   ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : BGS[b.id]?.n || "Ensō"; }],
-  ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours, repas" : "Avec l'app Raccourcis de l'iPhone"],
-  ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0); return t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
+  ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours, repas" : avEtat() === "on" ? "Quand un cours est prêt" : avEtat() ? "Éteints" : "Avec l'app Raccourcis de l'iPhone"],
+  ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0, M.lastGh || 0); return bkaOn() ? "Chaque jour, sur GitHub" : t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
   ["guide","Aide",I.rules,() => "Le guide pas à pas"],
   ["regles","Comment ça marche",I.rules,() => "Réserve, progression, bloc, douleurs"],
   ["fiches-claude","Claude pour les fiches",I.fiche,() => "Analyse tes cours et écrit les fiches"],
   ["montre","Apple Watch",I.watch,() => "Le raccourci qui envoie tes données"],
-  ["pc","Sauvegardes GitHub",I.upload,() => "Tes données sur tous tes appareils"],
+  ["pc","Sauvegardes GitHub",I.upload,() => bkaOn() ? "Chaque jour, toute seule" : "Tes données sur tous tes appareils"],
   ["installer","",I.phone,() => "Tako " + VERSION]
 ];
 const pfRow = (ic, t, d, act, on) => `<button class="li" ${act}${on ? ' aria-current="true"' : ""}><span class="ic">${ic}</span><span><b>${t}</b><span>${esc(d)}</span></span><span class="chev">${I.chev}</span></button>`;
@@ -622,15 +622,15 @@ function renderGuide(){
     ${sec("6. Ajouter des cours ou des fiches", `<p>Dans <b>Dojo</b>, touche <b>Ajouter</b> à côté de <b>Mes cours</b>.</p><ul class="racc"><li><b>Faire les fiches d'un lien YouTube</b> : colle le lien, copie le texte que Tako prépare, colle-le dans l'app <b>Gemini</b> (gratuite, de Google), puis recolle sa réponse dans Tako. Tako vérifie chaque ligne avant de publier. Si Gemini répond en plusieurs morceaux, dis-lui « suite » et colle chaque morceau.</li><li><b>Importer un fichier de fiches</b> : si un ami t'envoie un fichier <code>.json</code>, importe-le ici. Tako contrôle les fiches avant de les ajouter.</li><li><b>Coller les fiches d'une IA</b> : colle le texte reçu, Tako vérifie les lignes puis tu valides.</li><li><b>Vidéo du cours</b> : pour faire analyser ta propre vidéo, il faut brancher un dépôt GitHub privé et une clé GitHub dans <b>Profil › Claude pour les fiches</b>. C'est optionnel : pour suivre des cours sans cette configuration, utilise la <b>Bibliothèque</b> ou les fiches partagées.</li></ul>`)}
     ${sec("6 bis. Une vidéo YouTube écoutée par Whisper (le plus fiable)", `<p>Si l'ami qui t'a invité t'envoie <b>son lien pour les fiches</b>, tes cours passent par son GitHub : Whisper écoute toute la vidéo, puis <b>ton IA à toi</b> écrit les fiches (Claude gratuit ou ChatGPT, pas besoin d'abonnement). C'est plus juste que Gemini, et tu n'as rien à télécharger.</p><ol class="steps">
       <li>Ouvre le <b>lien d'invitation</b> qu'il t'a envoyé : tout se remplit tout seul. Si tu utilises Tako depuis l'écran d'accueil, copie le lien et colle-le dans <b>Profil</b> › <b>Claude pour les fiches</b> › <b>Coller le lien</b>.</li>
-      <li>Dans <b>Dojo</b> › <b>Ajouter</b>, colle le <b>lien YouTube</b> du cours et touche <b>Faire les fiches de ce lien</b>. Tu peux fermer l'app tout de suite.</li>
+      <li>Dans <b>Dojo</b> › <b>Ajouter</b>, colle le <b>lien YouTube</b> du cours et touche <b>Faire les fiches de ce lien</b>. Touche <b>Me prévenir quand c'est prêt</b>, puis ferme l'app : une notification t'attendra.</li>
       <li>C'est le PC de ton ami qui récupère la vidéo (YouTube bloque GitHub) : s'il est éteint, la demande attend qu'il se rallume. L'écoute est en général finie en moins d'une heure.</li>
       <li>Rouvre l'analyse (Dojo) : touche <b>Faire les fiches avec mon IA</b>, puis <b>Copier le texte</b> (ou <b>Envoyer en fichier</b> si ChatGPT le trouve trop long) et colle-le dans ton IA. Il contient tout ce que lit le Claude de ton ami : ses consignes, la carte des positions, le vocabulaire et chaque phrase entendue.</li>
       <li>Colle la réponse de l'IA dans Tako et touche <b>Vérifier ces fiches</b>. S'il reste des erreurs, Tako te donne un <b>message de correction</b> à renvoyer à l'IA, dans la même conversation. Quand tout passe, touche <b>Publier</b>.</li></ol>
       <p class="small">L'écoute utilise les minutes GitHub de ton ami (pas son abonnement Claude) : envoie les cours qui te servent vraiment.</p>`)}
     ${sec("7. Mon jeu", `<p><b>Mon jeu</b> montre ton jeu et le <b>plan de chaque cours</b>. En haut d'un plan, la <b>carte</b> nomme chaque position, avec une flèche vers celles où tes options mènent : en vert, les positions où tout finit. Touche un nom pour y descendre ; une fois en bas, l'icône à côté du nom rouvre la carte.</p><p>Sous chaque position, tes options sont rangées par <b>l'endroit où elles mènent</b>. Touche une option pour voir ses réactions, ta réponse et la fiche. <b>Réactions</b> les montre toutes d'un coup. <b>Réviser</b> cache les options : essaie de les retrouver, puis touche pour vérifier.</p><p><b>Driller</b> : coche des techniques et pose le téléphone au bord du tapis. L'extrait tourne en boucle sans le son, l'étape du moment s'écrit en gros, et Tako dit quand changer de rôle. Rien à remplir à la fin.</p><p><b>Partir d'un cours</b> remplit ton jeu avec le plan d'un cours, que tu modifies ensuite ; <b>Écrire le mien</b> l'ouvre vide : ajoute tes options, ses réactions et tes réponses. Dans « Plus », tu peux avoir plusieurs jeux (gi, no-gi, debout…). Quand ton jeu a des réponses, <b>Réviser ton jeu</b> apparaît sur Le jour.</p>`)}
-    ${sec("8. Sauvegarde : très important", `<p>Tes données sont seulement sur ton téléphone. Si tu supprimes l'app ou changes de téléphone, tu les perds sans sauvegarde.</p><ol class="steps"><li>Va dans <b>Profil</b>.</li><li>Touche <b>Sauvegarde</b>.</li><li>Touche <b>Sauvegarder mes données</b> et garde le fichier en sécurité (par exemple dans iCloud Drive).</li><li>Pour tout remettre : <b>Restaurer une sauvegarde</b>.</li></ol><p class="small">Si tu ajoutes des cours vidéo, utilise aussi <b>Sauvegarde complète</b> : elle garde en plus les vidéos et les images des fiches.</p>`)}
+    ${sec("8. Sauvegarde : très important", `<p>Tes données sont seulement sur ton téléphone. Si tu supprimes l'app ou changes de téléphone, tu les perds sans sauvegarde.</p><ol class="steps"><li>Va dans <b>Profil</b>.</li><li>Touche <b>Sauvegardes</b>.</li><li>Touche <b>Sauvegarder mes données</b> et garde le fichier en sécurité (par exemple dans iCloud Drive).</li><li>Pour tout remettre : <b>Restaurer un fichier</b>.</li></ol><p class="small">Si tu ajoutes des cours vidéo, utilise aussi <b>Sauvegarde complète</b> : elle garde en plus les vidéos et les images des fiches.</p>`)}
     ${sec("9. Mises à jour", `<p>Les mises à jour s'installent toutes seules, sans rien toucher : à l'ouverture, quand tu quittes l'app, ou au moment où tu changes d'écran (jamais pendant une séance, un minuteur ou une vidéo). Tes données ne sont pas effacées par une mise à jour. Ne désinstalle pas l'app pour la mettre à jour.</p>`)}
-    ${sec("10. Petits problèmes fréquents", `<ul class="racc"><li><b>Écran vide ou bizarre après une mise à jour</b> : ferme et rouvre l'app, ou utilise <b>Recharger l'app</b> si le message apparaît.</li><li><b>La révision est vide</b> : travaille d'abord une fiche ; elle revient en révision le lendemain.</li><li><b>Un cours n'a pas de vidéo</b> : c'est normal pour un cours pris dans la Bibliothèque ; les fiches et les images sont là.</li><li><b>Pas de réseau</b> : l'app marche hors ligne pour ce qui est déjà sur ton téléphone ; la Bibliothèque a besoin d'Internet pour télécharger un nouveau cours.</li><li><b>Changer de téléphone</b> : fais d'abord <b>Profil › Sauvegarde</b>, puis restaure le fichier sur le nouveau téléphone.</li></ul>`)}
+    ${sec("10. Petits problèmes fréquents", `<ul class="racc"><li><b>Écran vide ou bizarre après une mise à jour</b> : ferme et rouvre l'app, ou utilise <b>Recharger l'app</b> si le message apparaît.</li><li><b>La révision est vide</b> : travaille d'abord une fiche ; elle revient en révision le lendemain.</li><li><b>Un cours n'a pas de vidéo</b> : c'est normal pour un cours pris dans la Bibliothèque ; les fiches et les images sont là.</li><li><b>Pas de réseau</b> : l'app marche hors ligne pour ce qui est déjà sur ton téléphone ; la Bibliothèque a besoin d'Internet pour télécharger un nouveau cours.</li><li><b>Changer de téléphone</b> : fais d'abord <b>Profil › Sauvegardes</b>, puis restaure le fichier sur le nouveau téléphone.</li></ul>`)}
     ${sec("Message prêt à envoyer aux amis", `<p>Salut ! Installe Tako sur ton iPhone :</p><ol class="steps"><li>Ouvre https://nabbou91.github.io/Kuzushi/ dans Safari.</li><li>Touche Partager › Sur l'écran d'accueil › Ajouter.</li><li>Ouvre l'icône Tako, puis va dans <b>Dojo › Bibliothèque</b> : les cours partagés sont là, touche <b>Prendre</b> pour les ajouter.</li></ol><p class="small">Pas de compte à créer. Tes notes restent sur ton téléphone.</p>`)}
     <div class="list" style="margin-top:16px">${PM("regles")}</div>`;
 }
@@ -770,13 +770,12 @@ function renderProfilPage(){
   }
   else if (s === "rappels" && NATIVE) { view().innerHTML = B + H("Rappels", "Peu de notifications, au bon moment. Chacune se coupe ici.") + nNotifCard(); }
   else if (s === "rappels") {
-    view().innerHTML = B + H("Rappels", "Une app web ne peut pas envoyer de notification toute seule. L'app Raccourcis de l'iPhone peut le faire à sa place, gratuitement.") + `
+    view().innerHTML = B + H("Rappels", "Rien ne sonne tant que tu ne l'as pas allumé.") + avReglage() + `
+      <section class="sec"><h2>À heure fixe</h2><p class="small" style="margin:0 0 10px">Pour la pesée ou les étirements, l'app <b>Raccourcis</b> de l'iPhone sonne à l'heure que tu veux.</p>
       <div class="card"><ol class="steps">
-        <li>Ouvre <b>Raccourcis</b> → onglet <b>Automatisation</b> → <b>+</b> → <b>Heure de la journée</b>.</li>
-        <li>Choisis l'heure (par exemple 7 h 30), <b>Quotidien</b>, puis <b>Exécuter immédiatement</b>.</li>
-        <li>Ajoute l'action <b>Afficher la notification</b> avec ton texte, par exemple « Pesée et bilan du matin dans Tako ».</li>
-        <li>Recommence pour le soir : « Étirements, 12 min ». Et le jour de la sauvegarde, une fois par mois.</li></ol></div>
-      <section class="sec"><h2>Idées de rappels</h2><div class="card"><div class="kv">${[["7 h 30","Pesée et bilan du matin"],[`${hmTxt(colAt())}, jours de cours`,"Collation et point à tester ce soir"],[`${hmTxt(hmShift(clsEnd(), 15))}`,"Noter le cours, réussi ou tenté"],["22 h 30","Mangé comme prévu ?"],["Dimanche 17 h","Bilan de la semaine"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+        <li>Ouvre <b>Raccourcis</b>, onglet <b>Automatisation</b>, touche <b>+</b>, puis <b>Heure de la journée</b>.</li>
+        <li>Choisis l'heure et les jours, puis <b>Exécuter immédiatement</b>.</li>
+        <li>Ajoute l'action <b>Afficher la notification</b> et écris ton texte : « Pesée », « Étirements, 12 min »…</li></ol></div></section>`;
   }
   else if (s === "corps") {
     const all = (DB.pains || []).slice().sort((a, b) => a.start < b.start ? 1 : -1);
@@ -794,21 +793,20 @@ function renderProfilPage(){
       <section class="sec"><h2>Le bloc de 12 semaines</h2><div class="card"><div class="kv">${[["Semaines 1 à 6","Progression"],["Semaine 7","Décharge : moitié des séries, −10 %"],["Semaine 8","Bilan"],["Semaines 9 à 12","On continue si ça progresse"],["Ensuite","Le bloc suivant repart tout seul"],["Cette semaine","Semaine " + Math.max(1, blockWeek())]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
   }
   else if (s === "donnees") {
-    const n = Object.keys(DB.logs).length, last = DB.meta.lastBackup ? fmtDate(ds(new Date(DB.meta.lastBackup)), {day:"numeric", month:"long", year:"numeric"}) : "jamais";
+    const n = Object.keys(DB.logs).length, quand = t => t ? fmtDate(ds(new Date(t)), {day:"numeric", month:"long", year:"numeric"}) : "jamais", M = DB.meta, auto = bkaOn();
     const size = (JSON.stringify(DB).length / 1024).toLocaleString("fr-FR", {maximumFractionDigits:0});
-    view().innerHTML = B + H("Sauvegardes", `Tes données ne sont que sur ${ICI()}. Une sauvegarde les garde si tu le perds, le changes ou supprimes l'app.`) + `
-      <div class="card"><p class="bk-l"><span>Dernière sauvegarde</span><b${last === "jamais" ? ' class="no"' : ""}>${last}</b></p>
-      <button class="btn block" style="margin-top:14px" data-act="export">${I.share}Sauvegarder mes données</button>
-      <p class="small">Séances, profil et cours, dans un petit fichier : choisis « Enregistrer dans Fichiers ».</p></div>
-      <section class="sec"><h2>Avec les vidéos</h2><div class="card">
-        <p class="bk-l"><span>Dernière sauvegarde complète</span><b>${DB.meta.lastFull ? fmtDate(ds(new Date(DB.meta.lastFull)), {day:"numeric", month:"long", year:"numeric"}) : "jamais"}</b></p>
+    view().innerHTML = B + H("Sauvegardes", auto ? "Une copie de tes données part chaque jour dans ton dépôt privé." : `Tes données ne sont que sur ${ICI()}. Une sauvegarde les garde si tu le perds, le changes ou supprimes l'app.`) + `
+      ${bkOk() ? `<div class="list"><button class="li noic" data-act="go" data-tab="profil" data-sub="pc"><span><b>Chaque jour, toute seule</b><span>${auto ? `Allumée${bkLast() ? `, dernière : ${esc(bkLast().replace(/^[AH]/, x => x.toLowerCase()))}` : ""}` : "Éteinte. Tako peut le faire sans toi, sur ton GitHub."}</span></span><span class="chev">${I.chev}</span></button></div>` : ""}
+      <section class="sec"><h2>Dans un fichier</h2><div class="card">
+        <p class="bk-l"><span>Tes données</span><b${M.lastBackup ? "" : ' class="no"'}>${quand(M.lastBackup)}</b></p>
+        <button class="btn block${auto ? " sec" : " cta"}" style="margin-top:12px" data-act="export">${I.share}Sauvegarder mes données</button>
+        <p class="small">Séances, profil et cours, dans un petit fichier : choisis « Enregistrer dans Fichiers ».</p>
+        <p class="bk-l" style="margin-top:18px"><span>Avec les vidéos</span><b>${quand(M.lastFull)}</b></p>
         <button class="btn block sec" style="margin-top:12px" data-act="export-full">${I.share}Sauvegarde complète</button>
-        <p class="small">Tout, y compris les vidéos de tes cours et les images des fiches. À faire avant de changer de téléphone. Vidéos gardées ici : <span id="fullsz">…</span>.</p></div></section>
-      <section class="sec"><h2>Retrouver tes données</h2><div class="card">
-        <button class="btn block sec" data-act="import">${I.upload}Restaurer une sauvegarde</button>
-        <p class="small">Les deux sortes de fichier marchent.</p><input type="file" id="importIn" hidden>
-        <button class="btn block sec" style="margin-top:12px" data-act="go" data-tab="profil" data-sub="pc">${I.upload}Sauvegardes GitHub</button>
-        <p class="small">Dans ton dépôt privé, pour tous tes appareils, ton PC compris.</p></div></section>
+        <p class="small">Avant de changer de téléphone : tout, y compris les vidéos de tes cours. Vidéos gardées ici : <span id="fullsz">…</span>.</p></div></section>
+      <section class="sec"><h2>Retrouver tes données</h2>
+        <button class="btn block sec" data-act="import">${I.upload}Restaurer un fichier</button><input type="file" id="importIn" hidden>
+        <p class="small">Les deux sortes de fichier marchent.${bkOk() ? " Pour une copie faite sur GitHub, ouvre « Chaque jour, toute seule »." : ""}</p></section>
       <p class="small" style="margin-top:16px">${n} séance${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""} · ${size} Ko · stockage protégé : <span id="persist">…</span></p>`;
     fullSize().then(r => { const el = $("#fullsz"); if (el) el.textContent = r.size ? `${r.n} vidéo${r.n > 1 ? "s" : ""} · ${mb(r.size)}` : "aucune"; }).catch(() => {});
     try { navigator.storage?.persisted?.().then(v => { const el = $("#persist"); if (el) el.textContent = v ? "oui" : "non (normal sur iPhone)"; }); } catch {}
@@ -1015,9 +1013,12 @@ function swapSheet(i, perm = false){
 /* ============================== BILAN DU MOIS, PARTAGE ============================== */
 /* 2.66 : rappel de sauvegarde. Avec tes propres cours, la sauvegarde complète (vidéos, images, sources) tous les 30 jours :
    ils ne sont que sur ce téléphone. Sinon la sauvegarde simple tous les 21 jours (l'app iPhone la fait seule chaque jour).
-   Pas le premier jour : on laisse 14 jours après le premier cours. « Plus tard » : une semaine. */
+   Pas le premier jour : on laisse 14 jours après le premier cours. « Plus tard » : une semaine.
+   2.144 : plus aucun rappel quand la sauvegarde de chaque jour est allumée, sauf si elle ne part plus depuis dix jours. Avec la clé
+   GitHub, le rappel propose de l'allumer. */
 function backupNeed(){
   const M = DB.meta, D = 864e5, now = Date.now(); if (M.bakLater && now < M.bakLater) return null;
+  if (bkaOn()) { const A = bkaGet(); return A.ko && now - (A.at || 0) > 10 * D ? "panne" : null; }
   if (myCourses().length) { if (!M.bakFrom) { M.bakFrom = now; persist(); }
     if (!M.lastFull ? now - M.bakFrom > 14 * D : now - M.lastFull > 30 * D) return "full"; }
   if (Object.keys(DB.logs).length >= 8 && (!M.lastBackup || now - M.lastBackup > 21 * D)) return "plain";
@@ -1026,9 +1027,11 @@ function backupNeed(){
 const backupDue = () => !!backupNeed();
 function backupCard(){
   const k = backupNeed(); if (!k) return ""; const d = t => Math.floor((Date.now() - t) / 864e5), M = DB.meta;
-  return `<div class="note bak"><b>Sauvegarde :</b> ${k === "full" ? `tes cours, leurs vidéos et leurs images ne sont que sur ce téléphone${M.lastFull ? ` (dernière sauvegarde complète il y a ${d(M.lastFull)} jours)` : ""}. Une sauvegarde complète les met à l'abri : garde le fichier dans iCloud Drive.`
+  const gh = bkOk(), later = `<button class="btn sm line" data-act="bak-later">Plus tard</button>`;
+  return `<div class="note bak"><b>Sauvegarde :</b> ${k === "panne" ? `celle de chaque jour ne part plus. ${esc(bkaGet().ko.m)}` : gh ? `tes données ne sont que sur ${ICI()}. Tako peut en garder une copie chaque jour, tout seul, dans ton dépôt GitHub privé.`
+      : k === "full" ? `tes cours, leurs vidéos et leurs images ne sont que sur ce téléphone${M.lastFull ? ` (dernière sauvegarde complète il y a ${d(M.lastFull)} jours)` : ""}. Une sauvegarde complète les met à l'abri : garde le fichier dans iCloud Drive.`
       : `${M.lastBackup ? `la dernière date de ${d(M.lastBackup)} jours` : "tu n'en as jamais fait"}. Un fichier dans iCloud, dix secondes.`}
-    <div class="bak-b"><button class="btn sm" data-act="${k === "full" ? "export-full" : "export"}">Sauvegarder</button><button class="btn sm line" data-act="bak-later">Plus tard</button></div></div>`;
+    <div class="bak-b">${gh ? `<button class="btn sm" data-act="go" data-tab="profil" data-sub="pc">Voir</button>` : `<button class="btn sm" data-act="${k === "full" ? "export-full" : "export"}">Sauvegarder</button>`}${later}</div></div>`;
 }
 function shareSheet(list){
   const url = shareUrl(list); sheetState.shareUrl = url;

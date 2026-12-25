@@ -72,6 +72,7 @@ if (cmd === "telecharge") (async () => {
         : /Sign in|bot/i.test(m) ? "YouTube demande de se connecter, même depuis le PC" : /members|join/i.test(m) ? "la vidéo est réservée aux membres de la chaîne" : m.slice(0, 200);
       fs.writeFileSync(`resultats/${id}.json`, JSON.stringify({ erreur: `Le PC n'a pas pu récupérer la vidéo YouTube (${pourquoi}). Télécharge-la, puis ajoute-la comme fichier.` }));
       pousse(`lien ${id} : échec`);
+      try { console.log("  " + run(process.execPath, ["previens.js", id])); } catch {} /* le téléphone est prévenu (2.144) */
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   }
   // l'Écoute ne part pas toute seule d'un push fait par l'action : on la relance

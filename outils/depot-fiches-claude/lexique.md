@@ -426,7 +426,7 @@ Généré depuis `lexique.js` de l'app Tako : 875 termes, la même liste que Gem
 | turn the corner | tourner le coin | voir cut the corner |  |
 | crack down | crack down | contre au sol d'un single leg |  |
 | stand up | se relever |  |  |
-| hip heist | hip heist | voir hip heist |  |
+| hip heist | hip heist | depuis le dessous : passer une jambe sous soi en tournant les hanches, pour se retrouver face à l'adversaire |  |
 | granby | granby | voir granby roll |  |
 | half nelson | half nelson | bras sous l'aisselle et main sur la nuque de l'adversaire |  |
 | cement mixer | cement mixer | retournement de lutte |  |

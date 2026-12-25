@@ -117,7 +117,7 @@ jobs:
         run: |
           for id in ${{ steps.todo.outputs.ids }}; do
             if [ ! -s "resultats/$id.json" ]; then
-              echo '{"erreur":"Claude n a pas produit de fiches. Voir le journal de l action Fiches sur GitHub."}' > "resultats/$id.json"
+              echo "{\"erreur\":\"Claude n'a pas produit de fiches : son quota est peut-être épuisé. Le journal de l'action Fiches, sur GitHub, dit pourquoi.\"}" > "resultats/$id.json"
             else
               node verifie.js "$id" || echo "Des lignes seront retirées par l'app."
             fi
@@ -175,3 +175,9 @@ jobs:
           git add resultats demandes
           git commit -m "fiches ${{ steps.todo.outputs.ids }}" || exit 0
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+      # 2.144 : le téléphone qui a demandé ce cours reçoit une notification, s'il a touché « Me prévenir ». Après l'envoi : l'app doit
+      # trouver les fiches en s'ouvrant. Un échec ici n'empêche rien.
+      - name: Prévenir le téléphone
+        if: always() && steps.todo.outputs.ids != ''
+        continue-on-error: true
+        run: node previens.js ${{ steps.todo.outputs.ids }}

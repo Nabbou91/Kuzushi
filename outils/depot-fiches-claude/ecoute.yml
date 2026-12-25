@@ -182,6 +182,14 @@ jobs:
           git add demandes resultats && git commit -q -m "écoute $ID" && for k in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
           # la vidéo envoyée n'est effacée que si l'écoute a réussi : sinon « Redemander à Claude » la reprend sans tout renvoyer
           if [ -s "resultats/$ID.json" ]; then echo "Écoute ratée : la vidéo envoyée est gardée."; else echo "ok=1" >> "$GITHUB_OUTPUT"; git push -q origin --delete "$ENVOI" || true; fi
+      # 2.144 : l'écoute a échoué, ou c'est la demande d'un ami (son IA écrit les fiches sur son téléphone) : son téléphone est prévenu
+      # maintenant. Sinon previens.js n'a rien à dire ici, et l'action Fiches prévient à la fin.
+      - name: Prévenir le téléphone
+        if: always()
+        continue-on-error: true
+        env:
+          ID: ${{ needs.son.outputs.id }}
+        run: node previens.js "$ID"
       - name: Vidéo suivante
         if: always()
         env:

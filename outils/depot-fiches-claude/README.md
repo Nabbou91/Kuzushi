@@ -23,3 +23,15 @@ Le transcript de Whisper est déjà dans `demandes/<id>.json`. `local.js` permet
 
 `prompts/` et `exports/` contiennent le cours : ils sont dans `.gitignore`. Sur un téléphone, un modèle local d'une heure de cours n'est pas réaliste : on génère sur l'ordinateur (ou avec une IA en ligne par copier-coller), puis on envoie le fichier exporté au téléphone. Le secours Gemini ci-dessous reste la solution automatique quand Claude est à court de quota.
 
+## Prévenir le téléphone (2.144)
+
+Dans l'app, « Me prévenir quand c'est prêt » dépose `appareils/<id>.json` : l'adresse de notification de cet appareil et une paire
+de clés faite sur lui. À la fin de Fiches (ou d'Écoute pour la demande d'un ami, ou quand quelque chose a échoué), `previens.js`
+lui envoie un message chiffré, qu'Apple ou Google transportent sans pouvoir le lire.
+
+- L'action **Avis** envoie une notification d'essai quand un appareil vient de se brancher.
+- Rien n'arrive ? Ouvre le journal de l'action Fiches, étape « Prévenir le téléphone » : il dit ce qu'a répondu Apple ou Google.
+  « 410 » : l'appareil s'est désabonné ; l'app se réabonne d'elle-même à la prochaine ouverture.
+- Dans l'app, Profil › Rappels coupe tout et efface le fichier de l'appareil.
+- `appareils/` contient des clés privées : ce dossier reste dans ce dépôt privé.
+- Essai sans réseau : `node essais/previens.js`.

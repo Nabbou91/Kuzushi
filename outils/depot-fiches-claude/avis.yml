@@ -1,0 +1,24 @@
+# 2.144 : « Me prévenir » vient d'être touché dans l'app, qui a déposé appareils/<appareil>.json : une notification d'essai part
+# tout de suite, pour voir sur le téléphone que toute la chaîne marche. Un simple rafraîchissement de l'adresse (l'iPhone en change
+# parfois) ou « Ne plus me prévenir » ne dit pas « essai » : le travail est sauté, sans coûter une minute.
+name: Avis
+on:
+  push:
+    branches: [main]
+    paths: ["appareils/**"]
+permissions:
+  contents: read
+jobs:
+  essai:
+    if: "endsWith(github.event.head_commit.message, ': essai')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: La notification d'essai
+        run: |
+          for f in $(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- appareils); do
+            node previens.js essai "$(basename "$f" .json)"
+          done

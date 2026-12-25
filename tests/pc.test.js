@@ -1,6 +1,7 @@
 // 2.122.1 : les sauvegardes sur GitHub. Le téléphone sauvegarde dans le dépôt privé (sauvegardes/<date>_<appareil>.json.gz),
 // le lien « #cle=… s:1 » branche un PC tout neuf et ouvre la liste, on récupère, on révise au clavier, on sauvegarde du PC,
-// et le téléphone récupère la sauvegarde du PC. On ne garde que les 20 dernières.
+// et le téléphone récupère la sauvegarde du PC. On garde 20 sauvegardes par appareil : les plus anciennes partent, sauf la dernière de
+// chaque semaine (2.144 : le détail de la règle est essayé dans attente.test.js).
 const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light';
 const REPO = 'moi/fiches', TOKEN = 'github_pat_' + 'x'.repeat(30);
@@ -46,9 +47,9 @@ async function fakeGh(ctx){
   const mine = Object.keys(files).find(k => /_iPhone\.json\.gz$/.test(k) && k.includes('2026-12-18'));
   if (!mine || files[mine].buf[0] !== 0x1f) fail('fichier sauvegardé (gzip) : ' + mine);
   const nb = Object.keys(files).filter(k => k.startsWith('sauvegardes/')).length;
-  if (nb !== 20 || files['sauvegardes/2026-11-01_10-00-00_iPhone.json.gz']) fail('on garde les 20 dernières : ' + nb);
+  if (nb !== 20 || !files['sauvegardes/2026-11-01_10-00-00_iPhone.json.gz'] || files['sauvegardes/2026-11-02_10-00-00_iPhone.json.gz'] || files['sauvegardes/2026-11-03_10-00-00_iPhone.json.gz']) fail('on en garde 20, dont une par semaine : ' + nb);
   await tel.waitForTimeout(300);
-  if (!/18 déc/.test(await tel.evaluate(() => document.querySelector('[data-act="bk-get"]')?.innerText || ''))) fail('la plus récente en tête');
+  if (!/Aujourd'hui à 19 h/.test(await tel.evaluate(() => document.querySelector('[data-act="bk-get"]')?.innerText || ''))) fail('la plus récente en tête');
   const link = await tel.evaluate(() => bkLink());
 
   // 2. Un PC tout neuf ouvre le lien : la liste s'ouvre, il récupère la plus récente

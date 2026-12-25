@@ -1,11 +1,11 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "2.143.0";
+const VERSION = "2.144.0";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
 const ASSETS = [
-  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "driller.js", "tapis.js", "suivi.js", "app.js", "native.js", "manifest.webmanifest",
+  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "nutri.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "driller.js", "tapis.js", "suivi.js", "attente.js", "app.js", "native.js", "manifest.webmanifest",
   "fonts/inter-latin-wght-normal.woff2",
   "fonts/bricolage-latin-standard.woff2",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
@@ -24,6 +24,21 @@ self.addEventListener("activate", e => {
 });
 /* 2.122.2 : la page demande la version du nouveau service worker avant de l'adopter (« ver » répond sur le port donné) */
 self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); else if (e.data === "ver") e.ports[0]?.postMessage(VERSION); });
+/* 2.144 : « Tes fiches sont prêtes ». L'action GitHub (previens.js, dépôt des fiches) envoie un message chiffré pour cet appareil.
+   Un Safari récent l'affiche de lui-même (format déclaratif) ; les autres navigateurs passent par ici. Un message reçu s'affiche
+   toujours : sinon l'iPhone retire l'abonnement. Le toucher ouvre l'app sur le bon écran (…/#pret=<demande>, lu par attente.js). */
+self.addEventListener("push", e => {
+  let N = {}; try { N = e.data.json().notification || {}; } catch {}
+  e.waitUntil(self.registration.showNotification(N.title || "Tako", {body: N.body || "Du nouveau dans ton Dojo.", lang: "fr", tag: N.tag || "tako", icon: "icons/icon-192.png", data: {url: N.navigate || "./"}}));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const ici = self.registration.scope; let u = new URL("./", ici); try { const v = new URL(e.notification.data.url, ici); if (v.href.startsWith(ici)) u = v; } catch {}
+  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(L => {
+    const c = L.find(x => x.url.startsWith(ici)); if (!c) return self.clients.openWindow(u.href);
+    c.postMessage({avis: u.href}); return c.focus().catch(() => self.clients.openWindow(u.href));
+  }));
+});
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;

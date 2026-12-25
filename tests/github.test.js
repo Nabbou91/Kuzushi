@@ -64,7 +64,7 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   if (!D || D.envoi !== 'envoi/' + M.jid || D.lignes || D.v !== 3 || !D.cours || D.morceaux !== M.blobs.length || !M.refs['refs/heads/envoi/' + M.jid]) fail('demande v3 : ' + JSON.stringify(D || null).slice(0, 300));
   await p.waitForTimeout(800);
   const st1 = await p.evaluate(() => document.querySelector('.ga')?.innerText || '');
-  if (!/Vidéo envoyée sur GitHub/.test(st1) || !/Whisper écoute/.test(st1) || !/fermer l'app/.test(st1) || /Google/.test(st1)) fail('écran pendant le travail sur GitHub : ' + st1.slice(0, 300));
+  if (!/Vidéo envoyée/.test(st1) || !/Whisper écoute/.test(st1) || !/fermer l'app/.test(st1) || /Google/.test(st1)) fail('écran pendant le travail sur GitHub : ' + st1.slice(0, 300));
   await shot({path:OUT + '1-github.png'}); await ov('github');
   // sur GitHub : Whisper a écrit les phrases dans la demande, Claude a fait les fiches
   M.demandes[M.jid].body = {...D, v:3, duree:400, transcription:'whisper', lignes:LIGNES, lexique:[]}; delete M.demandes[M.jid].body.envoi; M.res[M.jid] = RESULT;

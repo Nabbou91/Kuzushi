@@ -485,7 +485,7 @@ const LEX = [
   ["Lutte", "turn the corner", "tourner le coin", "voir cut the corner"],
   ["Lutte", "crack down", "crack down", "contre au sol d'un single leg"],
   ["Lutte", "stand up", "se relever", ""],
-  ["Lutte", "hip heist", "hip heist", "voir hip heist"],
+  ["Lutte", "hip heist", "hip heist", "depuis le dessous : passer une jambe sous soi en tournant les hanches, pour se retrouver face à l'adversaire"],
   ["Lutte", "granby", "granby", "voir granby roll"],
   ["Lutte", "half nelson", "half nelson", "bras sous l'aisselle et main sur la nuque de l'adversaire"],
   ["Lutte", "cement mixer", "cement mixer", "retournement de lutte"],

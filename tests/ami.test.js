@@ -76,7 +76,7 @@ const GOOD = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch
   await p.waitForFunction(() => gJob()?.req?.cl?.st === 'ami', null, {timeout:20000}).catch(() => fail('fin de l\'écoute pas vue : ' + gState.err));
   await p.waitForTimeout(400);
   const ST = await p.evaluate(() => document.querySelector('#view').innerText);
-  if (!/Whisper a écouté le cours/.test(ST) || !/Les fiches avec ton IA/.test(ST) || !/À toi : les fiches avec ton IA/.test(ST) || /Claude fait les fiches/.test(ST)) fail('écran après l\'écoute : ' + ST.slice(0, 500));
+  if (!/Whisper a écouté le cours/.test(ST) || !/Ton IA écrit les fiches/.test(ST) || !/À toi : les fiches avec ton IA/.test(ST) || /Claude fait les fiches/.test(ST)) fail('écran après l\'écoute : ' + ST.slice(0, 500));
   await p.screenshot({path:OUT + '1-a-toi.png'}).catch(() => {});
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');
   // 4. Le texte pour l'IA : les fichiers du dépôt, en entier, et la demande
