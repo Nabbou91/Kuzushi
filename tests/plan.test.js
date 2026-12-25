@@ -11,7 +11,11 @@ const COURSE = {id:'plan-c', n:'Un cours inventé pour le plan', a:'Coach', dur:
   f('Prendre le dos', 'Front headlock', 'Il a ton dos'), f('Étrangler', 'Front headlock', 'Fin : soumission (guillotine)'),
   f('Balayer', 'Demi-garde', 'Side control'), f('Se relever', 'Demi-garde', 'Debout'), f('Monter', 'Side control', 'Fin : passage'),
   f('Sortir de la tortue', 'Ta tortue', 'Debout')].map((c, i) => ({...c, t:i * 60}))};
-const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[COURSE]}, meta:{onboarded:true, hideInstall:true}};
+/* 3.1.1 : un cours de lutte, où presque chaque prise mène à cinq autres positions : la carte était illisible sur un téléphone (« Russ / ian / tie ») */
+const DENSE = {'Debout':['Overhook debout', 'Russian tie', 'Underhook debout', 'Body lock debout', 'Front headlock', 'Sa jambe en main', 'Son dos'], 'Collar tie':['Overhook debout', 'Underhook debout', 'Front headlock', 'Sa jambe en main', 'Son dos'], 'Il tient ta jambe':['Overhook debout', 'Front headlock', 'Son dos', 'Adversaire sur le dos'],
+  'Russian tie':['Body lock debout', 'Front headlock', 'Sa jambe en main', 'Son dos', 'Adversaire sur le dos'], 'Underhook debout':['Front headlock', 'Sa jambe en main', 'Adversaire sur le dos'], 'Body lock debout':['Adversaire sur le dos'], 'Front headlock':['Sa jambe en main', 'Son dos', 'Adversaire sur le dos'], 'Ta tortue':['Son dos'], 'Sa jambe en main':['Adversaire sur le dos']};
+const LUTTE = {id:'plan-l', n:'Un cours de lutte inventé', a:'Coach', dur:3600, src:'file', lang:'anglais', d:'Un cours.', ch:Object.entries(DENSE).flatMap(([pos, L]) => L.map(v => f(`De ${pos} à ${v}`, pos, v))).map((c, i) => ({...c, t:i * 60}))};
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}, courses:[COURSE, LUTTE]}, meta:{onboarded:true, hideInstall:true}};
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const open = async opt => { const ctx = await b.newContext({deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris', ...opt});
@@ -72,5 +76,12 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('.pn-r[data-id="o:0"] > .pn-b'); await p.waitForTimeout(60);
   const A = await p.evaluate(() => [document.querySelectorAll('.pn-r[data-id="o:0"].open .pn-x').length, document.querySelector('#pn').getAnimations({subtree:true}).filter(a => a.playState === 'running').length]);
   if (A[0] !== 1 || A[1]) fail('sans animation : ' + JSON.stringify(A));
+  // 3.1.1 : la carte serrée : chaque mot entier, rien ne se touche, une seule pointe par passage commun
+  for (const [nom, o] of [['téléphone', {...devices['iPhone 13'], viewport:{width:390, height:844}}], ['petit téléphone', {...devices['iPhone 13'], viewport:{width:320, height:640}}], ['PC', {viewport:{width:1440, height:900}}]]) {
+    const q = await open(o); await q.evaluate(() => { state.crf = 'plan-l'; go('jeu'); }); await q.waitForTimeout(400);
+    const D = await q.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.font = '600 14px Inter, system-ui, sans-serif'; const m = document.querySelector('.pn-map').getBoundingClientRect();
+      return {sw:document.documentElement.scrollWidth, nd:[...document.querySelectorAll('.pn-map .pn-nd')].map(e => { const b = e.querySelector('b'), s = e.querySelector('small'), r = e.getBoundingClientRect(); return {n:b.textContent, l:r.left, r:r.right, t:r.top, b:r.bottom, mot:Math.max(...b.textContent.split(' ').map(x => c.measureText(x).width)), w:b.clientWidth, coupe:b.scrollHeight > b.clientHeight + 1, petit:s.scrollWidth > e.clientWidth, dehors:r.left < m.left - 1 || r.right > m.right + 1}; }), wi:document.querySelectorAll('.pn-map .pn-wi').length}; });
+    if (D.nd.length !== 12 || D.wi !== Object.values(DENSE).flat().length || D.sw > o.viewport.width) fail(nom + ', carte serrée : ' + D.nd.length + ' positions, ' + D.wi + ' flèches, ' + D.sw + ' px');
+    D.nd.forEach(z => { if (z.mot > z.w + 1 || z.coupe || z.petit || z.dehors) fail(`${nom}, carte serrée : « ${z.n} » ne tient pas ` + JSON.stringify(z)); }); if (touche(Object.fromEntries(D.nd.map(z => [z.n, z])))) fail(nom + ', carte serrée : deux positions se touchent'); await q.screenshot({path:OUT + '-dense-' + o.viewport.width + '.png'}); await q.context().close(); }
   console.log(errs.length ? errs.join('\n') : 'plan OK'); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

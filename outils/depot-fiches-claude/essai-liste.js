@@ -44,6 +44,7 @@ const o = a[a.indexOf("-o") + 1].replace("%(ext)s", "mp4"); fs.copyFileSync(${JS
   m = sh("bash", ["montage.sh", "images", "l1"]); const I = fs.readdirSync(path.join(W, "img")).sort();
   const coul = n => { const b = execFileSync("ffmpeg", ["-loglevel", "error", "-i", path.join(W, "img", String(n).padStart(5, "0") + ".jpg"), "-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]); return b[0] > 150 ? "r" : b[1] > 150 ? "v" : b[2] > 150 ? "b" : "?"; };
   dit("l'image n° s/2+1 est bien celle de la seconde s", I.includes("00001.jpg") && coul(1) === "r" && coul(5) === "v" && coul(9) === "v" && coul(12) === "b", m.t + I.join());
+  dit("aucun trou dans les images, même pendant le silence entre deux vidéos", I.length === 14 && coul(4) === "r" && coul(11) === "v" && coul(14) === "b", I.join());
   sh("rm", ["-rf", "img", "cours.opus"]); G("fetch", "-q", "--depth", "1", "origin", "refs/heads/envoi/u1"); m = sh("bash", ["montage.sh", "son", "u1"]); const du = +sh("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", "cours.opus"]).o; m = sh("bash", ["montage.sh", "images", "u1"]);
   dit("une vidéo seule : le son et les images comme avant", Math.abs(du - 7.4) < .15 && fs.readdirSync(path.join(W, "img")).length === 4, du + m.t);
   // l'écoute : une phrase ne passe pas d'une vidéo à l'autre, et les pages annoncent chaque vidéo

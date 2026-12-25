@@ -28,6 +28,8 @@ else
     while read -r n debut duree; do
       colle "v$n" > video
       $FF -i video -an -vf "fps=1/2:round=up,scale=640:-2" -q:v 5 -frames:v $((duree / 2)) -start_number $((debut / 2 + 1)) img/%05d.jpg || true; rm video
+      # le silence entre deux vidéos n'a pas d'image : la dernière de la vidéo y reste, sinon la numérotation aurait des trous (regarde.py s'arrêtait dessus)
+      d=""; for k in $(seq $((debut / 2 + 1)) $(((debut + duree) / 2))); do f=$(printf 'img/%05d.jpg' "$k"); if [ -s "$f" ]; then d=$f; elif [ -n "$d" ]; then cp "$d" "$f"; fi; done
     done <<< "$videos"
   fi
   echo "$(ls img | wc -l) images, $(du -sh img | cut -f1)"

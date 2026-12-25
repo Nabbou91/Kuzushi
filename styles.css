@@ -2265,7 +2265,7 @@ details.cmore.sec>summary+.su-l{margin-top:10px}
 /* ============================== 2.143 : LES POSITIONS ============================== */
 .at-row{margin-top:16px}
 .at-f h2{color:var(--fg)}
-.at-de{display:flex;gap:10px;margin:-8px 0 0}.at-de span{font:400 15px/44px var(--t);color:var(--fg2)}.at-de div{display:flex;flex-wrap:wrap;gap:0 16px}.at-de .pn-go{min-height:44px;font-size:16px}
+.at-de{display:flex;gap:10px;margin:-8px 0 0}.at-de span{flex:none;font:400 15px/44px var(--t);color:var(--fg2)}.at-de div{display:flex;flex-wrap:wrap;gap:0 16px}.at-de .pn-go{min-height:44px;font-size:16px}
 .at-p.seul .pn-tools{margin-top:12px}.at-p .pn-s{padding-top:0}.at-p .pn-gs{margin-top:16px}
 @media (min-width:1000px){
   .at-pc{display:grid;grid-template-columns:320px minmax(0,1fr);gap:0 44px;align-items:start}
