@@ -102,7 +102,7 @@ async function dgVideo(){
   if (src !== DG.src) {
     DG.vd?.pause?.(); DG.vd = null; DG.src = src; box.innerHTML = "";
     if (kind === "file") { box.innerHTML = `<video muted playsinline preload="auto" src="${(vPlayer.urls ||= {})[v.id] ||= URL.createObjectURL(blob)}"></video><i class="dg-pl">${I.play}</i>`; DG.vd = box.firstElementChild; DG.vd.muted = true; DG.vd.addEventListener("error", dgSans, {once:true}); }
-    else if (kind) { box.innerHTML = `<div class="vs-yt"><div></div></div><i class="dg-pl">${I.play}</i>`; const w = DG.vd = ytPlayer(box.querySelector(".vs-yt>div"), v.yt, {mute:true, err:dgSans}); setTimeout(() => { if (DG.vd === w && !w.readyState) dgSans(); }, 9000); }
+    else if (kind) { box.innerHTML = `<div class="vs-yt"><div></div></div><i class="dg-pl">${I.play}</i>`; const w = DG.vd = ytPlayer(box.querySelector(".vs-yt>div"), v, {mute:true, err:dgSans, t:v.ch[t.i].t}); setTimeout(() => { if (DG.vd === w && !w.readyState) dgSans(); }, 9000); }
   }
   DG.ok = performance.now(); dgBoite(!!kind); if (!kind) return; const [s, e] = vsBounds(v, t.i); DG.s = +s || 0; DG.e = Number.isFinite(+e) && e > DG.s + 1 ? +e : DG.s + 60; dgSeek(DG.s); dgPlay();
 }

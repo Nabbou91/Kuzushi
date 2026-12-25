@@ -7,7 +7,7 @@
 "use strict";
 /* L'ordre du combat, et ses quatre moments. Une position hors de la liste (un ancien cours) va avec les passages. */
 const AT_FAM = [
-  ["Lutte", ["Debout", "Front headlock"]],
+  ["Lutte", ["Debout", "Collar tie", "Russian tie", "Underhook debout", "Overhook debout", "Body lock debout", "Sa jambe en main", "Front headlock", "Il tient ta jambe"]],
   ["Passer sa garde", ["Garde ouverte adverse", "Garde assise adverse", "Sa garde fermée", "Chevilles contrôlées", "Contrôle des tibias", "Toreando", "Headquarters", "Adversaire sur le dos", "Jambes en l'air", "Stack", "Leg drag", "Back step", "Adversaire inversé", "Demi-garde", "Jambes emmêlées"]],
   ["Contrôler et finir", ["Side control", "Nord-sud", "Knee on belly", "Mount", "Tortue adverse", "Son dos"]],
   ["En dessous", ["Ta garde fermée", "Ta garde ouverte", "Ta demi-garde", "Ta tortue", "Sit out", "Sous le side control", "Sous le mount", "Il a ton dos"]]];

@@ -41,9 +41,7 @@ jobs:
           # dans FETCH_HEAD, sans créer de branche locale : « refs/remotes/origin/envoi » entrait en conflit avec
           # « refs/remotes/origin/envoi/<id> », que git crée aussi de lui-même (« some local refs could not be updated »)
           git fetch -q --depth 1 origin "refs/heads/$ENVOI"
-          for f in $(git ls-tree --name-only FETCH_HEAD | sort); do git cat-file blob "FETCH_HEAD:$f"; done > video
-          ls -l video
-          ffmpeg -nostdin -loglevel error -i video -vn -ac 1 -ar 16000 -c:a libopus -b:a 24k cours.opus
+          bash montage.sh son "${{ steps.p.outputs.id }}"
           dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 cours.opus)
           n=$(python3 -c "import math; print(max(1, min(16, math.ceil($dur / 400))))")
           echo "durée $dur s, $n morceaux"
@@ -56,24 +54,20 @@ jobs:
           path: cours.opus
           retention-days: 1
   # Les images du cours (une toutes les 2 s), tirées pendant que Whisper écoute : Claude y regardera ce qui est montré sans être dit (regarde.sh).
-  # round=up : 00001.jpg est bien l'image de la seconde 0 (sinon ffmpeg décale tout d'une seconde). Une vidéo sans image (un son seul) n'en donne aucune.
   images:
     needs: son
     if: needs.son.outputs.n != '' && needs.son.outputs.images == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - name: Images de la vidéo
         env:
           ENVOI: ${{ needs.son.outputs.envoi }}
-          REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           for k in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep 10; done
-          git init -q v && cd v && git fetch -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}" "refs/heads/$ENVOI"
-          for f in $(git ls-tree --name-only FETCH_HEAD | sort); do git cat-file blob "FETCH_HEAD:$f"; done > ../video && cd ..
-          mkdir img && ffmpeg -nostdin -loglevel error -i video -an -vf "fps=1/2:round=up,scale=640:-2" -q:v 5 img/%05d.jpg || true
-          echo "$(ls img | wc -l) images, $(du -sh img | cut -f1)"
+          git fetch -q --depth 1 origin "refs/heads/$ENVOI"
+          bash montage.sh images "${{ needs.son.outputs.id }}"
       - uses: actions/upload-artifact@v4
         with:
           name: images-${{ needs.son.outputs.id }}
@@ -135,7 +129,7 @@ jobs:
                    "pt": "Aula de jiu-jitsu brasileiro, grappling e wrestling. Termos: guarda fechada, meia guarda, raspagem, passagem de guarda, cem quilos, montada, esgrima, pegada,",
                    "es": "Clase de jiu-jitsu brasileño, grappling y lucha. Términos: guardia cerrada, media guardia, raspado, pase de guardia, control lateral, montada, agarre,",
                    "zh": "巴西柔术和摔跤教学。术语：封闭式防守，半防守，过腿，骑乘，拿背，三角绞。", "ja": "ブラジリアン柔術とレスリングの教則。用語：クローズドガード、ハーフガード、パスガード、マウント、三角絞め。",
-                   "ru": "Урок бразильского джиу-джитсу, грэпплинга и борьбы. Термины: закрытая гвардия, полугвардия, свип, маунт, треугольник."}.get(langue, "")
+                   "ru": "Урок вольной борьбы, грэпплинга и бразильского джиу-джитсу. Термины: захват руки сбоку, захват руки снизу, захват туловища, захват ноги, проход в ноги, нырок, мельница, швунг, подсечка, зацеп, перевод, партер, гвардия, треугольник."}.get(langue, "")
           intro = intro if langue in ("zh", "ja", "ru") else f"{intro} {terms}."
           segs, _ = m.transcribe(audio, language=langue, vad_filter=True, word_timestamps=True, beam_size=5,
                                  initial_prompt=intro)

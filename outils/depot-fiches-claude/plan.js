@@ -14,7 +14,7 @@ const POS = JSON.parse(fs.readFileSync(__dirname + "/verifie.js", "utf8").match(
 const NOM = Object.fromEntries(POS.map(p => [plat(p), p]));
 /* toi dessous (ou qui te défends) : passer de l'un à l'autre doit être un renversement, une sortie ou une erreur dite */
 const DESSOUS = new Set(["Ta garde fermée", "Ta demi-garde", "Ta garde ouverte", "Sous le mount", "Sous le side control", "Il a ton dos", "Ta tortue", "Sit out"].map(plat));
-const NEUTRE = new Set(["Debout", "Jambes emmêlées"].map(plat));
+const NEUTRE = new Set(["Debout", "Collar tie", "Russian tie", "Underhook debout", "Overhook debout", "Body lock debout", "Sa jambe en main", "Il tient ta jambe", "Jambes emmêlées"].map(plat));
 const tete = t => plat(String(t || "").split(/[,;(:]/)[0]);
 const lig = (f, r) => (f.l || []).filter(x => x.r === r).map(x => String(x.texte || "").trim()).filter(Boolean);
 /* 2.133 : la fiche seule, comme sur le téléphone : la raison et l'erreur sous leur étape. C'est la lecture qui montre ce qui manque. */

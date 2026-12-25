@@ -26,7 +26,7 @@ async function gVifVoir(runs){
 /* Les étapes à l'écran : ce qui est fait, ce qui tourne, ce qui a raté */
 function gSteps(J){
   const u = J.up, q = J.req?.cl, V = q?.vif || {}, ko = J.clStop ? String(J.clErr || "raison inconnue") : "", vue = P().vue !== false;
-  const L = [["up", J.lien ? u?.done ? "Lien YouTube envoyé" : "Envoi du lien YouTube" : u?.done ? "Vidéo envoyée" : "Envoi de la vidéo"], ...(J.lien ? [["pc", "Ton PC récupère la vidéo", "Ton PC a récupéré la vidéo"]] : []), ["ecoute", "Whisper écoute le cours", "Whisper a écouté le cours"],
+  const L = [["up", J.lien ? u?.done ? "Lien YouTube envoyé" : "Envoi du lien YouTube" : u?.done ? "Vidéo envoyée" : "Envoi de la vidéo"], ...(J.lien ? [J.liste ? ["pc", "Ton PC récupère les vidéos", "Ton PC a récupéré les vidéos"] : ["pc", "Ton PC récupère la vidéo", "Ton PC a récupéré la vidéo"]] : []), ["ecoute", "Whisper écoute le cours", "Whisper a écouté le cours"],
     ...(J.ami ? [["ami", "Ton IA écrit les fiches"]] : [["ecrit", "Claude écrit les fiches", "Claude a écrit les fiches"], ["relit", "Claude se relit", "Claude s'est relu"], ...(vue ? [["images", "Claude regarde les images"]] : [])])];
   const rate = /PC|YouTube/.test(ko) && J.lien ? "pc" : /Whisper|écoute|vidéo envoyée/i.test(ko) || J.ami ? "ecoute" : "ecrit";
   const k = !u?.done ? "up" : ko ? rate : J.byCl || J.draft ? "fin" : J.ami && q?.st === "ami" ? "ami" : V.k === "son" ? "ecoute" : V.k || (q?.lu ? "ecrit" : J.lien ? "pc" : "ecoute");

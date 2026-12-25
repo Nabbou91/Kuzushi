@@ -654,6 +654,7 @@ function onClick(e){
     case "gm-pub": gmPub(); break;
     case "yt-add": closeSheet(); setTimeout(ytSheet, 60); break;
     case "g-lien": gLien(); break;
+    case "g-pl-m": gPlMode(v); break;
     case "yt-use": ytUse(); break;
     case "yt-pub": ytPub(); break;
     case "cl-cfg-save": clCfgSave(); break;
@@ -847,6 +848,7 @@ function onClick(e){
   }
 }
 function onInput(e){
+  if (e.target.id === "g-url") return gPlVoir();
   const t = e.target;
   if (t.dataset?.jjp != null) { (P().compGame ||= {})[t.dataset.jjp] = t.value; persist(); return; }
   if (t.dataset?.jjf != null) { const s = jjState(); if (s) { s.f[+t.dataset.jjf] = {...(s.f[+t.dataset.jjf] || {}), how:t.value}; persist(); } return; }

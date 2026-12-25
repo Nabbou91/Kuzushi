@@ -27,7 +27,7 @@ jobs:
     needs: attente
     if: needs.attente.outputs.id != ''
     runs-on: [self-hosted, tako]
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Le son de la vidéo, récupéré par le PC

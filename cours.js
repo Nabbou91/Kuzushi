@@ -94,8 +94,11 @@ function courseParse(txt){
   const dup = ch.find((c, i) => ch.findIndex(d => d.n === c.n) !== i); if (dup) return {err:`Deux fiches portent le même nom : « ${dup.n} ».`};
   const dur = sec(o.dur) || ch[ch.length - 1].t + 60;
   ch.forEach(c => { dmerge(c); ["ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "voir", "retire", "sur", "vus"].forEach(f => { if (!c[f]?.length) delete c[f]; }); ["test", "chap", "pos", "idee", "type", "vers"].forEach(f => { if (!c[f]) delete c[f]; }); });
+  /* 3.1 : les vidéos d'une liste, dans l'ordre et bout à bout ; une seule qui cloche, et le cours n'en garde aucune (rien ne s'ouvrirait au bon endroit) */
+  const vids = (Array.isArray(o.vids) ? o.vids : []).slice(0, 99).map(z => Array.isArray(z) && /^[\w-]{11}$/.test(z[0] || "") ? [z[0], sec(z[1]), sec(z[2]), str(z[3], 120)] : null), vok = vids.length > 1 && vids.every((z, i) => z && z[1] != null && z[2] > 0 && z[1] === (i ? vids[i - 1][1] + vids[i - 1][2] : 0));
+  if (vok) o.yt = vids[0][0];
   const termes = (Array.isArray(o.termes) ? o.termes : []).map(z => Array.isArray(z) ? [str(z[0], 60), str(z[1], 120)] : z && typeof z === "object" ? [str(z.terme, 60), str(z.fr, 120)] : null).filter(z => z && z[0] && z[1]).slice(0, 60);
-  return {course:{id:str(o.id, 60) ? slug(o.id) : slug(n + "-" + str(o.a, 40)), n, a:str(o.a, 80) || "Inconnu", dur, lang:str(o.lang, 60) || "transcription", d:str(o.d, 500), ...(str(o.disc, 30) ? {disc:str(o.disc, 30)} : {}), ...(termes.length ? {termes} : {}), ...(o.raw === true ? {raw:true} : {}), src:/^[\w-]{11}$/.test(o.yt || "") ? "youtube" : "file", ...(/^[\w-]{11}$/.test(o.yt || "") ? {yt:o.yt, url:`https://www.youtube.com/watch?v=${o.yt}`} : {}), ...(/^BV\w{10}$/.test(o.bv || "") ? {bv:o.bv, src:"bilibili"} : {}), ch, valide:!!o.valide}};
+  return {course:{id:str(o.id, 60) ? slug(o.id) : slug(n + "-" + str(o.a, 40)), n, a:str(o.a, 80) || "Inconnu", dur, lang:str(o.lang, 60) || "transcription", d:str(o.d, 500), ...(str(o.disc, 30) ? {disc:str(o.disc, 30)} : {}), ...(termes.length ? {termes} : {}), ...(o.raw === true ? {raw:true} : {}), src:/^[\w-]{11}$/.test(o.yt || "") ? "youtube" : "file", ...(/^[\w-]{11}$/.test(o.yt || "") ? {yt:o.yt, url:`https://www.youtube.com/watch?v=${o.yt}`} : {}), ...(vok ? {vids, ...(o.liste?.id && /^[\w-]{12,60}$/.test(o.liste.id) ? {liste:{id:o.liste.id, ...(sec(o.liste.de) > 1 ? {de:sec(o.liste.de)} : {}), ...(sec(o.liste.a) ? {a:sec(o.liste.a)} : {})}, url:"https://www.youtube.com/playlist?list=" + o.liste.id} : {})} : {}), ...(/^BV\w{10}$/.test(o.bv || "") ? {bv:o.bv, src:"bilibili"} : {}), ch, valide:!!o.valide}};
 }
 /* 2.65 : le raccourci « Pour Tako » télécharge la vidéo d'un lien sur le téléphone (a-Shell + yt-dlp, outils/tako.py) */
 /* a-Shell ne connaît pas « && » : deux commandes, l'une après l'autre */
@@ -127,7 +130,7 @@ function courseAddSheet(){
   const cl = typeof clOn === "function" && clOn(), fst = `<p class="small g-fst" id="g-fst" role="status" hidden></p>`;
   const recu = `<label class="btn block sec">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label><button class="btn block sec" data-act="c-paste">Coller les fiches d'une IA</button>`;
   openSheet(`<h2>Ajouter un cours</h2><div class="ca">` + (cl ? `
-    <input class="input" id="g-url" type="url" inputmode="url" autocomplete="off" aria-label="Lien YouTube du cours" placeholder="Colle un lien YouTube">
+    <input class="input" id="g-url" type="url" inputmode="url" autocomplete="off" aria-label="Lien YouTube du cours" placeholder="Colle un lien YouTube"><div id="g-pl" hidden></div>
     <button class="btn block cta" data-act="g-lien">Faire les fiches</button>${fst}
     <p class="small">Whisper écoute tout le cours, puis ${clCfg().ami ? "ton IA" : "Claude"} écrit les fiches. Tu peux fermer l'app.</p>
     <label class="btn block sec">${I.upload}Choisir une vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-gfile="1" hidden></label>
@@ -166,9 +169,9 @@ function renderImport(){
   view().innerHTML = backTo("ecole", "Dojo") + H("Valider le cours", `${esc(c.n)} · ${esc(c.a)} · ${c.ch.length} fiches proposées. Rien n'est enregistré avant « Publier ».`) + `
     ${exists ? `<div class="note">Un cours du même nom existe déjà : publier le remplace. Tes statuts, notes et révisions restent, fiche par fiche, tant que le nom de la fiche ne change pas.</div>` : ""}
     <div class="card"><div class="field"><label for="c-n">Titre</label><input class="input" id="c-n" value="${esc(c.n)}" maxlength="120"></div></div>
-    <div class="vch">${c.ch.map((f, i) => `<article class="card ci${S_.keep[i] ? "" : " off"}"><div class="ci-h"><span class="vc-n">${i + 1}</span><span><b>${esc(f.n)}</b><small>${esc(f.pos || "")} · ${mmss(f.t)}</small></span>
+    <div class="vch">${c.ch.map((f, i) => `<article class="card ci${S_.keep[i] ? "" : " off"}"><div class="ci-h"><span class="vc-n">${i + 1}</span><span><b>${esc(f.n)}</b><small>${esc(f.pos || "")} · ${vMm(c, f.t)}</small></span>
         <button class="chip" data-act="ci-keep" data-v="${i}" aria-pressed="${S_.keep[i]}">${S_.keep[i] ? "Gardée" : "Écartée"}</button></div>
-      ${S_.keep[i] ? `${f.idee ? `<p class="ci-i">${esc(f.idee)}</p>` : ""}<ul class="ci-d">${f.det.map(([t, s]) => `<li><i>${mmss(s)}</i>${esc(t)}</li>`).join("")}</ul>` : ""}</article>`).join("")}</div>
+      ${S_.keep[i] ? `${f.idee ? `<p class="ci-i">${esc(f.idee)}</p>` : ""}<ul class="ci-d">${f.det.map(([t, s]) => `<li><i>${vMm(c, s)}</i>${esc(t)}</li>`).join("")}</ul>` : ""}</article>`).join("")}</div>
     <button class="btn block" data-act="c-pub" ${nk ? "" : "disabled"}>Publier ${nk} fiche${nk > 1 ? "s" : ""}</button>
     <button class="btn block line" style="margin-top:8px" data-act="c-cancel">Abandonner</button>`;
 }

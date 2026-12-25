@@ -30,8 +30,8 @@ function qzQuestions(z, vidOk = () => false){
   /* Devine la suite : un détail qui n'est pas le premier, avec la vidéo si elle est là, sinon le détail d'avant en texte */
   if (det.length >= 2) { const j = 1 + Math.floor(Math.random() * (det.length - 1)), d = det[j], t = d[1];
     const pool = det.filter((_, x) => x !== j && x !== j - 1).map(x => x[0]).concat(others.flatMap(y => (y.c.det || []).map(x => x[0])));
-    if (vidOk(v)) mk({type:"suite", q:"Qu'est-ce qui vient juste après ?", sub:`« ${c.n} »`, vid:v.id, clip:[Math.max(c.t || 0, t - 8), Math.max(c.t || 0, t - .4)], rev:[Math.max(0, t - .4), t + 6], why:`À ${mmss(t)} : « ${d[0]} ».`}, d[0], pool);
-    else mk({type:"suite", q:"Qu'est-ce qui vient ensuite ?", sub:`Dans « ${c.n} », juste après : « ${det[j - 1][0]} »`, why:`À ${mmss(t)} : « ${d[0]} ».`}, d[0], pool); }
+    if (vidOk(v)) mk({type:"suite", q:"Qu'est-ce qui vient juste après ?", sub:`« ${c.n} »`, vid:v.id, clip:[Math.max(c.t || 0, t - 8), Math.max(c.t || 0, t - .4)], rev:[Math.max(0, t - .4), t + 6], why:`À ${vMm(v, t)} : « ${d[0]} ».`}, d[0], pool);
+    else mk({type:"suite", q:"Qu'est-ce qui vient ensuite ?", sub:`Dans « ${c.n} », juste après : « ${det[j - 1][0]} »`, why:`À ${vMm(v, t)} : « ${d[0]} ».`}, d[0], pool); }
   /* Que fais-tu ? : une réaction de l'adversaire écrite dans la fiche, sinon la situation de départ */
   const re = (c.react || []).map(r => QZ_SIT.exec(r)).filter(Boolean);
   if (re.length) { const m = shuf(re)[0], ans = cap1(m[3].replace(/[.;]\s*$/, ""));
@@ -111,7 +111,7 @@ async function qzMedia(q, done){
   if (QZV.vid !== v.id || !QZV.el) { QZV.el = document.createElement("div"); QZV.el.className = "qz-pl"; QZV.vid = v.id;
     const blob = await vBlob(v.id);
     if (blob) { QZV.el.innerHTML = `<video playsinline preload="auto" src="${(vPlayer.urls ||= {})[v.id] ||= URL.createObjectURL(blob)}"></video>`; QZV.vd = QZV.el.querySelector("video"); }
-    else if (v.yt) { QZV.el.innerHTML = `<div class="vs-yt"><div></div></div>`; QZV.vd = ytPlayer(QZV.el.querySelector(".vs-yt>div"), v.yt); }
+    else if (v.yt) { QZV.el.innerHTML = `<div class="vs-yt"><div></div></div>`; QZV.vd = ytPlayer(QZV.el.querySelector(".vs-yt>div"), v, {t:(done ? q.rev : q.clip)[0]}); }
     else { QZV.el = null; return; } }
   const h2 = document.getElementById("qz-media"); if (!h2) return; h2.appendChild(QZV.el);
   qzPlay(done ? q.rev : q.clip);

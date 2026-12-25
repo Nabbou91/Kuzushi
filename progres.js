@@ -30,7 +30,8 @@ const nodeN = k => NODE[k]?.n || "à préciser";
 const LEGP = {"Debout":"debout", "Garde fermée":"gardef", "Demi-garde":"demi", "Garde ouverte":"garde", "Passage":"sagarde", "Montée":"montee", "Côté":"cote", "Dos":"dos", "Leg locks":"jambes", "Sorties et défense":"scote"};
 const NODE2POS = {sub:"Montée", dos:"Dos", montee:"Montée", cote:"Côté", sagarde:"Passage", sademi:"Passage", jambes:"Leg locks", debout:"Debout", garde:"Garde ouverte", gardef:"Garde fermée", demi:"Demi-garde", scote:"Sorties et défense", smontee:"Sorties et défense", sdos:"Sorties et défense"};
 /* Deviner une position d'après un texte (français et anglais). L'ordre compte : le plus précis d'abord. */
-const NODEW = [["jambes", /ashi|heel ?hook|clé de (cheville|pied|genou)|toe ?hold|kneebar|leg ?lock|saddle|50.?50|inside sankaku|leg entangle/i],
+const NODEW = [["debout", /(?:under|over)hook debout|body lock debout|collar tie|russian tie|sa jambe en main|il tient ta jambe/i], /* 3.1 : les prises de la lutte debout, avant le passage de garde (« body lock ») */
+  ["jambes", /ashi|heel ?hook|clé de (cheville|pied|genou)|toe ?hold|kneebar|leg ?lock|saddle|50.?50|inside sankaku|leg entangle/i],
   ["sdos", /dos pris|back escape|sortie (du|de) dos|défense du dos|back defen/i],
   ["smontee", /sous la montée|mount escape|sortie de (la )?montée/i],
   ["scote", /sous le côté|side ?control escape|sortie (du|de) côté|sortie de side|bottom side/i],

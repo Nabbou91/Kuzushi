@@ -48,7 +48,7 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.waitForTimeout(300);
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(300);
   await p.click('[data-act="g-lien"]'); await p.waitForTimeout(150);
-  if (!/pas un lien de vidéo YouTube/.test(await p.textContent('#g-fst'))) fail('lien vide refusé');
+  if (!/pas un lien de vidéo ou de liste YouTube/.test(await p.textContent('#g-fst'))) fail('lien vide refusé');
   await p.fill('#g-url', 'https://youtu.be/AbCdEfGhIjK?si=x'); await p.click('[data-act="g-lien"]');
   await p.waitForFunction(() => gJob()?.up?.done, null, {timeout:20000}).catch(() => fail('demande pas déposée : ' + gState.err));
   const D = M.demandes[M.jid]?.body;

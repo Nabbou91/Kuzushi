@@ -17,10 +17,11 @@ if (a === "assemble") {
   console.log(`resultats/${b}.json : ${F.length} partie(s), ${O.reduce((n, o) => n + (o.ch || []).length, 0)} fiches, ${T.size} termes.`); process.exit(0);
 }
 if (!a) { console.error("Usage : node phrases.js <id> [page]   ou   node phrases.js assemble <id>"); process.exit(2); }
-const D = JSON.parse(fs.readFileSync(`demandes/${a}.json`, "utf8")), pages = [[]]; let n = 0;
-for (const x of D.lignes || []) { const t = `${x.id} [${mm(x.s)}, ${x.s} s] ${x.dit}${x.fr ? `\n   (fr) ${x.fr}` : ""}${x.non_recoupee ? " (non recoupée)" : ""}`; if (n + t.length > PAGE) { pages.push([]); n = 0; } pages[pages.length - 1].push(t); n += t.length + 1; }
+const D = JSON.parse(fs.readFileSync(`demandes/${a}.json`, "utf8")), pages = [[]], VD = D.videos || []; let n = 0, vu = -1;
+for (const x of D.lignes || []) { const q = VD.findIndex(v => x.s >= v.debut && x.s < v.debut + v.duree), tv = q >= 0 && q !== vu ? `\n=== Vidéo ${q + 1} sur ${VD.length} : « ${VD[q].titre} », de ${VD[q].debut} s à ${VD[q].debut + VD[q].duree} s ===\n` : ""; if (q >= 0) vu = q;
+  const t = tv + `${x.id} [${mm(x.s)}, ${x.s} s] ${x.dit}${x.fr ? `\n   (fr) ${x.fr}` : ""}${x.non_recoupee ? " (non recoupée)" : ""}`; if (n + t.length > PAGE) { pages.push([]); n = 0; } pages[pages.length - 1].push(t); n += t.length + 1; }
 const p = Math.min(pages.length, Math.max(1, +b || 1));
-if (p === 1) { console.log(`« ${D.titre || a} », ${mm(D.duree || 0)}, langue : ${D.langue || "en"}, ${(D.lignes || []).length} phrases, ${pages.length} page(s).`);
+if (p === 1) { console.log(`« ${D.titre || a} », ${mm(D.duree || 0)}, langue : ${D.langue || "en"}, ${(D.lignes || []).length} phrases, ${pages.length} page(s)${VD.length ? `, ${VD.length} vidéos à la suite (CLAUDE.md, « Un cours en plusieurs vidéos »)` : ""}.`);
   if (D.carnet?.length) console.log("Erreurs passées à ne pas refaire :\n" + D.carnet.map(x => "- " + (typeof x === "string" ? x : JSON.stringify(x))).join("\n"));
   console.log("Termes entendus : " + (Array.isArray(D.lexique) ? D.lexique.map(x => `${x.terme} → ${x.ecrire}`).join(" ; ") : String(D.lexique || ""))); }
 if ((D.vu || []).length && p === 1) console.log("Notes « vu » : " + D.vu.map(x => `[${x.s} s] ${x.texte || x.vu || ""}`).join(" ; "));

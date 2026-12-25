@@ -88,6 +88,8 @@ function gCite(it, T){
 }
 const GLS = ["ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi"], GL1 = ["idee", "pos", "test"];
 const gArr = x => Array.isArray(x) ? x : x ? [x] : [];
+/* 3.1 : les vidéos d'une liste, telles que la demande les donne (lien.js) */
+const gVids = D => Array.isArray(D?.videos) && D.videos.length > 1 ? {vids:D.videos.map(x => [String(x?.yt || ""), +x?.debut || 0, +x?.duree || 0, String(x?.titre || "")]), ...(D.liste?.id ? {liste:D.liste} : {})} : {};
 /* Un seul passage : Claude fait les fiches de tout le cours d'un coup ; découpage en 5 min pour repérer les trous */
 const TSLICE = 300, gEsl = () => [0, 1e9];
 function gAssemble(J){
@@ -106,7 +108,7 @@ function gAssemble(J){
   const ch = K.flatMap(k => gArr(SRC[k].ch).map(f => ({...f, _k:k}))).map((f, fi) => {
     const [ea, eb] = gEsl(J, f._k);
     /* 2.133 : une étape cite parfois une phrase dite bien plus tôt : elle ouvre la vidéo dans l'extrait de sa fiche dès qu'une des phrases citées y est */
-    const t0 = Math.round(+f.t), t1 = TT.find(t => t > t0) ?? Infinity, tPrec = TT.filter(t => t < t0).pop() ?? -1;
+    const t0 = Math.round(+f.t), pt = vPart(J, t0), t1 = Math.min(TT.find(t => t > t0) ?? Infinity, pt?.e ?? Infinity), tPrec = Math.max(TT.filter(t => t < t0).pop() ?? -1, (pt?.d ?? 0) - 1);
     const dedans = c => { const S = c.ids.map(id => T[id]?.s).filter(s => s >= t0 - 2 && s < t1); return S.length ? Math.min(...S) : c.s; };
     const det = [], retire = [], seen = new Set(), dup = t => { const k = gWords(t).join(" ") || t; if (seen.has(k)) return true; seen.add(k); return false; };
     gArr(f.det).forEach(d => { const tx = String(d?.texte || "").trim().slice(0, 300); if (!tx || dup(tx)) return;
@@ -134,13 +136,13 @@ function gAssemble(J){
     if (!det.length) { dropped++; return null; } /* rien d'enseigné qui tienne : la fiche ne sert à rien */
     /* 2.131 : les étapes restent dans l'ordre où on les fait (celui de l'auteur). Triées par seconde, un détail redonné à la deuxième démonstration passait après la fin du geste. */
     /* le début de l'extrait recule jusqu'à la première étape, sans jamais passer avant la fiche d'avant (2.133 : une étape qui citait le début du cours y envoyait toute la fiche) */
-    const first = det[0][1]; if (Number.isFinite(first) && first < g.t && first > tPrec) g.t = Math.max(0, first - 2);
+    const first = det[0][1]; if (Number.isFinite(first) && first < g.t && first > tPrec) g.t = Math.max(pt?.d ?? 0, first - 2);
     while (names.has(g.n)) g.n += " (suite)"; names.add(g.n);
     return {...g, det, ...(retire.length ? {retire} : {}), _fi:fi};
   }).filter(Boolean);
   if (!ch.length) return {err:"vide"};
   const holes = gHolesC(J, ch);
-  const r = courseParse(JSON.stringify({kuzushi:"cours", n:String(fa.n || J.meta?.title || "Cours"), a:fa.a, dur:dur || undefined, lang:fa.lang, disc:fa.disc, d:fa.d, termes, ch:ch.map(({_fi, ...c}) => c)}));
+  const r = courseParse(JSON.stringify({kuzushi:"cours", n:String(fa.n || J.meta?.title || "Cours"), a:fa.a, dur:dur || undefined, lang:fa.lang, disc:fa.disc, d:fa.d, termes, ...(J.vids ? {vids:J.vids, liste:J.liste} : {}), ch:ch.map(({_fi, ...c}) => c)}));
   if (!r || r.err) return {err:r?.err || "réponse illisible"};
   return {course:{...r.course, dur:dur || r.course.dur}, holes};
 }
@@ -169,7 +171,7 @@ async function gPublish(){
   const n = k => J.draft.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
   const par = J.byMain ? "main" : "claude";
   const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:par, ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
-  const c = {...J.draft, id, by:par, jid:J.req.cl.jid, raw:true, rel, src:J.lien ? "youtube" : "file", ...(J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper" + (J.byMain ? ", fiches faites à la main" : ""),
+  const c = {...J.draft, id, by:par, jid:J.req.cl.jid, raw:true, rel, src:J.lien ? "youtube" : "file", ...(J.draft.vids ? {} : J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper" + (J.byMain ? ", fiches faites à la main" : ""),
     ...(side ? {n:`${J.draft.n || old.n} (nouvelle analyse)`.slice(0, 120), side:J.reid} : old ? {was:[...(old.was || []), old.jid].filter(Boolean)} : {})};
   await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:Array.isArray(J.vu) ? J.vu : []}, at:today()}, "raw").catch(() => {});
   gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
@@ -268,14 +270,31 @@ async function gGhSend(){
    L'app dépose seulement la demande, avec "lien" et sans "envoi" : rien à envoyer depuis le téléphone. */
 async function gGhLien(){
   let J = gJob(); const jid = J.req.cl?.jid || "k" + Date.now().toString(36);
-  await gGhDemande(J, jid, {lien:`https://www.youtube.com/watch?v=${J.yt}`});
+  await gGhDemande(J, jid, J.liste ? {lien:plUrl(J.liste.id), liste:J.liste} : {lien:`https://www.youtube.com/watch?v=${J.yt}`});
   J = gJob(); J.up = {gh:1, lien:1, done:true}; J.req.cl = {st:"run", at:Date.now(), jid}; gSave(J);
 }
+/* 3.1 : une liste YouTube, entière ou de telle vidéo à telle autre, devient un seul cours. Un « mix » que YouTube fabrique (RD…) n'en est pas une. */
+const plIdOf = s => { const m = /youtu(?:be\.com|\.be)\/.*[?&]list=([\w-]{12,60})/.exec(String(s || "")); return m && !/^(?:RD|LL|WL)/.test(m[1]) ? m[1] : null; };
+const plUrl = id => "https://www.youtube.com/playlist?list=" + id;
+/* Sous le lien collé : ce qu'on prend. Rien à choisir quand le lien n'est pas celui d'une liste. */
+function gPlVoir(){
+  const box = $("#g-pl"), u = $("#g-url")?.value || "", id = plIdOf(u), yt = ytIdOf(u); if (!box) return; if (box.dataset.k === (id || "")) return; box.dataset.k = id || ""; box.hidden = !id; if (!id) { box.innerHTML = ""; return; }
+  const n = (i, l, p) => `<div class="field"><label for="g-pl-${i}">${l}</label><input class="input" id="g-pl-${i}" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="${p}"></div>`;
+  box.innerHTML = `${yt ? seg("g-pl-m", "tout", [["tout", "Toute la liste"], ["une", "Cette vidéo"]]) : ""}<div class="grid2 g-pl-n">${n("de", "De la vidéo", "1")}${n("a", "à la vidéo", "la dernière")}</div>`;
+}
+const gPlMode = v => { const b = $("#g-pl"); if (!b) return; b.dataset.m = v; b.querySelectorAll('[data-act="g-pl-m"]').forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === v))); b.querySelector(".g-pl-n").hidden = v === "une"; };
 function gLien(){
   const box = $("#g-fst"), say = (m, bad) => { if (box && box.isConnected) { box.hidden = false; box.textContent = m; box.classList.toggle("bad", !!bad); } else toast(m); };
   if (!clOn()) return say("Branche d'abord Claude (Profil › Claude pour les fiches), ou ouvre le lien d'invitation d'un ami.", true);
   const u = $("#g-url")?.value || "", yt = ytIdOf(u);
-  if (!yt) return say("Ce n'est pas un lien de vidéo YouTube (youtube.com/watch?v=… ou youtu.be/…).", true);
+  const pl = plIdOf(u);
+  if (pl && !(yt && $("#g-pl")?.dataset.m === "une")) {
+    if (clCfg().ami) return say("Une liste entière est trop longue pour l'IA de ton téléphone : ajoute ses vidéos une par une.", true);
+    const nb = i => { const x = ($("#g-pl-" + i)?.value || "").trim(); return !x ? null : /^[1-9]\d{0,2}$/.test(x) ? +x : NaN; }, de = nb("de") ?? 1, a = nb("a");
+    if (Number.isNaN(de) || Number.isNaN(a) || a != null && a < de) return say("Écris deux numéros de vidéo, du plus petit au plus grand (par exemple de 2 à 11), ou laisse vide pour toute la liste.", true);
+    const liste = {id:pl, ...(de > 1 ? {de} : {}), ...(a ? {a} : {})}, e = gAdd({lien:1, liste, fid:"yl-" + pl.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24) + (de > 1 || a ? `-${de}-${a || "fin"}` : ""), name:"Liste YouTube" + (de > 1 || a ? `, ${a ? `vidéos ${de} à ${a}` : `à partir de la vidéo ${de}`}` : ""), at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true); return;
+  }
+  if (!yt) return say("Ce n'est pas un lien de vidéo ou de liste YouTube (youtube.com/watch?v=…, youtu.be/… ou youtube.com/playlist?list=…).", true);
   const wh = ytWhisper(yt); if (wh) return say(`Ce cours est déjà dans ton Dojo, écouté par Whisper : « ${wh.n} ».`, true);
   const old = VIDEOS.find(v => v.yt === yt && v.by === "lien");
   const e = gAdd({lien:1, yt, fid:old?.id || "yt-" + yt, name:"", at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true);
@@ -283,7 +302,7 @@ function gLien(){
 async function gGhDemande(J, jid, more){
   /* 2.103 : un ami (lien d'invitation) : GitHub fait seulement l'écoute Whisper, son IA à lui écrit les fiches sur son téléphone */
   const ami = !!clCfg().ami;
-  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : P().vue === false ? {} : {vue:true}), ...(avId() ? {avis:avId()} : {}), titre:J.name || "", source:J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
+  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : P().vue === false ? {} : {vue:true}), ...(avId() ? {avis:avId()} : {}), titre:J.liste && !J.reid ? "" : J.name || "", source:J.liste ? plUrl(J.liste.id) : J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
   if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true})) await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(D))}), to:120000});
   if (ami && gJob()) gSave({...gJob(), ami:1});
 }
@@ -309,7 +328,7 @@ async function gGh(){
       if (!gJob() || gState.halt) return;
       if (!D?.lignes?.length) { gNoCl(J, "les phrases de l'écoute sont introuvables sur GitHub"); continue; }
       const tr = D.lignes.filter(x => x?.id && Number.isFinite(+x.s) && String(x.dit || "").trim()).map(x => ({id:x.id, s:+x.s, dit:String(x.dit), fr:String(x.fr || ""), ens:true, st:"ok"}));
-      gSave({...gJob(), tr, vu:Array.isArray(D.vu) ? D.vu : [], dur:D.duree || null, trN:{ok:tr.length, all:tr.length}}); continue; }
+      gSave({...gJob(), tr, vu:Array.isArray(D.vu) ? D.vu : [], dur:D.duree || null, ...gVids(D), trN:{ok:tr.length, all:tr.length}}); continue; }
     if (!J.draft) { const d = gAssemble(J); if (d.err) { gNoCl(J, d.err === "vide" ? "aucune de ses lignes n'a passé les contrôles" : "réponse illisible"); continue; }
       const {fa, fb, ...rest} = J; gSave({...rest, draft:d.course, holes:d.holes}); continue; }
     return gPublish();
@@ -340,16 +359,16 @@ async function clImport(jid){
     const [d, r] = (await Promise.all([ghApi(`contents/demandes/${jid}.json`, {raw:true, ok404:true, to:120000}), ghApi(`contents/resultats/${jid}.json`, {raw:true, ok404:true, to:120000})])).map(t => gJson(t || ""));
     if (!r || r.erreur) return toast(r?.erreur ? "Claude n'a pas fait ces fiches : " + r.erreur : "Ces fiches sont illisibles.");
     const tr = (d?.lignes || []).filter(x => x?.id && Number.isFinite(+x.s)).map(x => ({id:x.id, s:+x.s, dit:String(x.dit || ""), fr:String(x.fr || ""), ens:true, st:"ok"}));
-    const f3 = gFrom3(r), a = f3 && gAssemble({tr, ...(Array.isArray(d?.vu) && d.vu.length ? {vu:d.vu} : {}), dur:d?.duree || null, fa:{0:f3}, eN:1}); if (!a || a.err) return toast("Aucune de ces fiches n'a passé les contrôles de l'app.");
-    const yt = /[?&]v=([\w-]{11})/.exec(d?.source || "")?.[1];
-    const base = VIDEOS.find(v => v.jid === jid) || d?.refait && VIDEOS.find(v => v.jid === d.refait || (v.was || []).includes(d.refait)) || d?.cours && vidOf(d.cours) || VIDEOS.find(v => !v.side && (yt ? v.yt === yt : v.src === "file" && d?.duree && Math.abs((v.dur || 0) - d.duree) <= 3));
+    const f3 = gFrom3(r), a = f3 && gAssemble({tr, ...gVids(d), ...(Array.isArray(d?.vu) && d.vu.length ? {vu:d.vu} : {}), dur:d?.duree || null, fa:{0:f3}, eN:1}); if (!a || a.err) return toast("Aucune de ces fiches n'a passé les contrôles de l'app.");
+    const yt = a.course.vids ? null : /[?&]v=([\w-]{11})/.exec(d?.source || "")?.[1], pl = a.course.vids && JSON.stringify(a.course.vids.map(z => z[0]));
+    const base = VIDEOS.find(v => v.jid === jid) || d?.refait && VIDEOS.find(v => v.jid === d.refait || (v.was || []).includes(d.refait)) || d?.cours && vidOf(d.cours) || VIDEOS.find(v => !v.side && (pl ? !!v.vids && JSON.stringify(v.vids.map(z => z[0])) === pl : yt ? v.yt === yt && !v.vids : v.src === "file" && d?.duree && Math.abs((v.dur || 0) - d.duree) <= 3));
     const maj = !!base && (base.jid === jid || (base.was || []).includes(jid) || !!d?.refait); /* 2.119.1 : « Mettre à jour » remplace le cours par la version corrigée ; 2.132.1 : un cours refait exprès aussi, même avec moins de fiches (elles sont regroupées) */
     const side = !maj && !!base && (base.ch?.length || 0) >= a.course.ch.length * 1.3;
     const id = base && !side ? base.id : (base?.id || "gh") + "-" + jid.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8); if (!maj && vidOf(id)?.jid === jid) return go("ecole", "video:" + id);
     const n = k => a.course.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
     const c = {...a.course, id, by:"claude", jid, raw:!!tr.length, lang:(a.course.lang || "vidéo") + (d?.transcription === "whisper" ? ", écoute Whisper" : ", analyse Gemini"),
       rel:{tr:[tr.length, tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:"claude", ...(d?.transcription === "whisper" ? {ecoute:"whisper"} : {}), ...(a.holes?.length ? {holes:a.holes} : {})},
-      ...(yt ? {src:"youtube", yt, url:`https://www.youtube.com/watch?v=${yt}`} : base && !side && base.src && base.src !== "file" ? {src:base.src, ...Object.fromEntries(["bv", "yt", "url", "p"].filter(k => base[k] != null).map(k => [k, base[k]]))} : {src:"file"}), /* 2.119.2 : un cours remplacé garde sa vidéo en ligne (Bilibili…) */ ...(side ? {n:`${a.course.n} (nouvelle analyse)`.slice(0, 120), side:base.id} : {}),
+      ...(a.course.vids ? {src:"youtube"} : yt ? {src:"youtube", yt, url:`https://www.youtube.com/watch?v=${yt}`} : base && !side && base.src && base.src !== "file" ? {src:base.src, ...Object.fromEntries(["bv", "yt", "url", "p"].filter(k => base[k] != null).map(k => [k, base[k]]))} : {src:"file"}), /* 2.119.2 : un cours remplacé garde sa vidéo en ligne (Bilibili…) */ ...(side ? {n:`${a.course.n} (nouvelle analyse)`.slice(0, 120), side:base.id} : {}),
       ...(base && !side ? {was:[...new Set([...(base.was || []), base.jid])].filter(x => x && x !== jid), ...(base.added ? {added:base.added} : {})} : {})};
     if (side && !yt) { (P().valias ||= {})[id] = base.id; persist(); }
     if (tr.length) await VDB.put(id, {rap:{lignes:tr.map(({id, ens, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
@@ -518,7 +537,7 @@ Une question n'est pas une affirmation : seule la réponse est l'enseignement.
 
 === CHOISIR LA RUBRIQUE (r) ===
 "etape" = un geste, dans l'ordre (au moins une par fiche). "idee" = le but, en une phrase (une seule par fiche).
-"pos" = la position de départ, prise dans cette liste fermée : « Garde assise adverse », « Demi-garde », « Sa garde fermée », « Nord-sud », « Headquarters », « Toreando », « Jambes en l'air », « Stack », « Adversaire inversé », « Chevilles contrôlées », « Contrôle des tibias », « Back step », « Leg drag », « Adversaire sur le dos », « Debout », « Ta garde fermée », « Ta demi-garde », « Ta garde ouverte », « Garde ouverte adverse », « Mount », « Sous le mount », « Side control », « Sous le side control », « Knee on belly », « Son dos », « Il a ton dos », « Tortue adverse », « Ta tortue », « Sit out », « Front headlock », « Jambes emmêlées » (« Demi-garde », « Sa garde fermée », « Garde ouverte adverse » : tu es au-dessus, tu passes ; « Ta … » : tu es dessous) (une seule par fiche ; un détail court après une virgule est permis : « Adversaire sur le dos, la jambe tendue »).
+"pos" = la position de départ, prise dans cette liste fermée : « Garde assise adverse », « Demi-garde », « Sa garde fermée », « Nord-sud », « Headquarters », « Toreando », « Jambes en l'air », « Stack », « Adversaire inversé », « Chevilles contrôlées », « Contrôle des tibias », « Back step », « Leg drag », « Adversaire sur le dos », « Debout », « Collar tie », « Russian tie », « Underhook debout », « Overhook debout », « Body lock debout », « Sa jambe en main », « Il tient ta jambe », « Ta garde fermée », « Ta demi-garde », « Ta garde ouverte », « Garde ouverte adverse », « Mount », « Sous le mount », « Side control », « Sous le side control », « Knee on belly », « Son dos », « Il a ton dos », « Tortue adverse », « Ta tortue », « Sit out », « Front headlock », « Jambes emmêlées » (« Demi-garde », « Sa garde fermée », « Garde ouverte adverse » : tu es au-dessus, tu passes ; « Ta … » : tu es dessous) (une seule par fiche ; un détail court après une virgule est permis : « Adversaire sur le dos, la jambe tendue »).
 "grip" = prises et contrôles (collar tie, underhook…).
 "appui" = pieds, appuis, déplacements. "ctrl" = ce sur quoi il insiste (« le plus important », « always »).
 "err" = une erreur à éviter. "react" = « S'il <ce qu'il fait> : <ce que tu fais> ». "next" = une vraie suite de cette fiche.
@@ -844,7 +863,7 @@ async function gmUse(force){
     }
   }
   const c0 = gFrom3(o); if (!c0) return msg("Cette réponse n'a pas de fiches (le champ « ch »).");
-  const a = gAssemble({tr:gMan.tr, dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], fa:{0:c0}, eN:1});
+  const a = gAssemble({tr:gMan.tr, ...gVids(gMan.D), dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], fa:{0:c0}, eN:1});
   if (!a || a.err) return msg("Aucune fiche n'a passé les contrôles : chaque ligne doit citer des phrases du cours dans « ids » et recopier ses mots exacts dans « cite ». Redemande à l'IA en suivant le format du texte copié.");
   const lines = a.course.ch.reduce((s, f) => s + (f.det?.length || 0) + GLS.reduce((m, k) => m + (f[k]?.length || 0), 0) + GL1.reduce((m, k) => m + (f[k] ? 1 : 0), 0), 0);
   const ret = a.course.ch.reduce((s, f) => s + (f.retire?.length || 0), 0);
@@ -858,7 +877,7 @@ async function gmPub(){
   if (!gMan?.course) return;
   const J0 = gJob(); if (!J0) { closeSheet(); return toast("L'analyse a été abandonnée : ces fiches ne peuvent plus être publiées ici."); }
   gState.halt = true;
-  const J = {...J0, tr:gMan.tr, dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], draft:gMan.course, holes:gMan.holes, byMain:1};
+  const J = {...J0, tr:gMan.tr, ...gVids(gMan.D), dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], draft:gMan.course, holes:gMan.holes, byMain:1};
   delete J.clStop; delete J.clErr;
   gSave(J); closeSheet(); await gPublish();
 }
@@ -871,7 +890,7 @@ async function gmPub(){
 const ytIdOf = s => { const m = String(s || "").match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : null; };
 let gYt = null;
 /* 2.100 : un cours de la même vidéo fait avec Whisper (fichier envoyé sur GitHub, ou importé) : Gemini ne le remplace jamais */
-const ytWhisper = yt => VIDEOS.find(v => v.yt === yt && v.by !== "lien" && v.ch?.length);
+const ytWhisper = yt => VIDEOS.find(v => v.yt === yt && !v.vids && v.by !== "lien" && v.ch?.length);
 function ytPrompt(url, titre){
   return `# Fiches d'un cours de grappling, depuis une vidéo YouTube\n\nLa vidéo : ${url}\n` +
     `Regarde cette vidéo YouTube en entier (tu peux t'aider de sa transcription).\n\n` +
@@ -987,6 +1006,7 @@ async function gRedo(id){
   const v = vidOf(id); if (!v) return;
   if (!clOn()) return toast("Branche d'abord Claude : Profil › Claude pour les fiches.");
   const b = await vBlob(id);
+  if (v.vids) { if (!v.liste) return toast("Ce cours est fait de plusieurs vidéos, sans la liste d'origine : ajoute-la de nouveau avec son lien."); const e = gAdd({lien:1, liste:v.liste, fid:id, reid:id, name:v.n, at:Date.now(), lang:gLang(), gh:1}); if (e) toast(e); return; }
   if (!b && v.yt) { const e = gAdd({lien:1, yt:v.yt, fid:id, reid:id, name:v.n, at:Date.now(), lang:gLang(), gh:1}); if (e) toast(e); return; }
   if (!b) return toast(v.yt ? "Ce cours vient de YouTube : télécharge la vidéo, puis ajoute-la comme fichier (YouTube bloque GitHub)." : "La vidéo de ce cours n'est plus sur le téléphone : choisis-la d'abord sur la page du cours.");
   const e = gAdd({fid:id, name:v.n, size:b.size, at:Date.now(), reid:id, gh:1}); if (e) toast(e);

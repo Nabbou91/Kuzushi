@@ -10,6 +10,10 @@ Pour l'activer, ajouter le secret **`GEMINI_API_KEY`** (clé gratuite sur [AI St
 
 Privé : les transcriptions de cours ne doivent pas être publiques.
 
+## Une liste YouTube entière (3.1)
+
+Une demande avec `"liste":{"id":"PL…"}` (et, pour une partie, `"de":2,"a":11`) devient **un seul cours**. Le PC de la maison récupère les vidéos l'une après l'autre (`lien.js`), `montage.sh` les remet bout à bout, et la demande garde `videos` : l'adresse, le titre, la seconde de début et la durée de chacune. L'app ouvre donc la bonne vidéo pour chaque fiche. 99 vidéos et 5 heures au plus par cours. Essai, sans réseau : `node essais/liste.js`.
+
 ## Fiches faites chez soi (sans quota, sans GitHub)
 
 Le transcript de Whisper est déjà dans `demandes/<id>.json`. `local.js` permet de tout faire de son côté :

@@ -15,7 +15,7 @@ const VST = {apprendre:["À apprendre", "var(--ink3)"], cours:["En cours", "var(
 function vkStatus(k){ const x = vk(k); if (VST[x.st]) return x.st; if (x.know === 2 && x.prac === 2) return "maitrise"; return x.know || x.prac ? "cours" : "apprendre"; }
 function vkSetStatus(k, st){ const x = vk(k), h = [...(x.h || []), [today(), st]].slice(-30); vkSet(k, {st, h, ...(x.stAt ? {} : {stAt:today()})}); if (typeof crfAutoMark === "function" && (st === "maitrise" || st === "retravailler")) crfAutoMark(k, st === "maitrise" ? "done" : "rev"); }
 /* Extrait : du début de la fiche au début de la suivante, sauf réglage à la main */
-function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e = v.ch[i + 1]?.t ?? v.dur; return [o?.[0] ?? c.t, o?.[1] ?? e]; }
+function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e = Math.min(v.ch[i + 1]?.t ?? v.dur, vPart(v, c.t)?.e ?? Infinity); /* 3.1 : jamais au-delà de sa vidéo */ return [o?.[0] ?? c.t, o?.[1] ?? e]; }
 
 /* ---------- Écran ---------- */
 /* 2.132 : la taille du texte des fiches et des cartes, au choix (Plus : Taille du texte) */
@@ -50,7 +50,7 @@ function renderFiche(id, i){
   if (vk(fkey(v, i)).seen !== today()) vkSet(fkey(v, i), {seen:today()});
   { const L = (P().vlast ||= {}); if (L[v.id] !== i) { L[v.id] = i; persist(); } }
   const c = v.ch[i], k = fkey(v, i), x = vk(k), st = vkStatus(k), [s, e] = vsBounds(v, i), has = !!vInfo[v.id] || !!v.yt;
-  const cap = vThumb(v);
+  const cap = vThumb(v, c.t);
   const sec = (t, body, cls = "", id = "") => body ? `<section class="fs${cls}"${id ? ` id="${id}"` : ""}><h2>${t}</h2>${body}</section>` : "";
   /* 2.99 : chaque ligne porte sa rubrique et son rang (data-fx) : un appui long dessus la signale fausse */
   const li = (a, r) => a?.length ? `<ul class="fs-l">${a.map((z, n) => `<li${r ? ` data-fx="${r}:${n}"` : ""}>${esc(typeof crTx === "function" ? crTx(z) : z)}</li>`).join("")}</ul>` : "";
@@ -100,8 +100,8 @@ function renderFiche(id, i){
     ${W ? "" : sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "", "", "fk-pos")}
     ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>${c.steps ? "Étapes" : "Étapes et détails"}</h2>${steps.length > 1 ? `<button class="fk-hide" data-act="fk-hide" aria-pressed="${cache}">${cache ? "Tout montrer" : "Cacher"}</button>` : ""}
       ${steps.length && fkHint(k) ? `<p class="small fk-fxhint">Une ligne fausse ? ${PC() ? "Clic droit dessus" : "Garde le doigt dessus"}.</p>` : ""}
-      <ul class="vc-d fk-stepl${cache ? " cache" : ""}">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${fkTx(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${mmss(t)}</i></button>${Number.isFinite(+t) && (has || vInfo[v.id]) ? `<button class="fk-sloop" data-act="fk-sloop" data-v="${n}" aria-label="Boucler l'étape ${n + 1}" aria-pressed="false">${I_LOOP}</button>` : ""}${sous.par[n] ? `<div class="fk-sur">${sous.par[n].map(([r, m, z]) => `<p class="${r === "err" ? "ko" : r === "vus" ? "vu" : ""}" data-fx="${r}:${m}"><b>${r === "err" ? "À éviter" : r === "vus" ? "À l'image" : "Pourquoi"}</b> ${esc(z)}</p>`).join("")}</div>` : ""}</li>`).join("")}</ul></section>` : ""}
-    ${sec("À regarder dans la vidéo", c.voir?.length ? `<ul class="vc-d fk-voir">${c.voir.map(([tx, t], n) => `<li data-fx="voir:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span>${esc(tx)}</span><i>${I.play}${mmss(t)}</i></button></li>`).join("")}</ul>` : "", "", "fk-voir")}
+      <ul class="vc-d fk-stepl${cache ? " cache" : ""}">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${fkTx(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${vMm(v, t)}</i></button>${Number.isFinite(+t) && (has || vInfo[v.id]) ? `<button class="fk-sloop" data-act="fk-sloop" data-v="${n}" aria-label="Boucler l'étape ${n + 1}" aria-pressed="false">${I_LOOP}</button>` : ""}${sous.par[n] ? `<div class="fk-sur">${sous.par[n].map(([r, m, z]) => `<p class="${r === "err" ? "ko" : r === "vus" ? "vu" : ""}" data-fx="${r}:${m}"><b>${r === "err" ? "À éviter" : r === "vus" ? "À l'image" : "Pourquoi"}</b> ${esc(z)}</p>`).join("")}</div>` : ""}</li>`).join("")}</ul></section>` : ""}
+    ${sec("À regarder dans la vidéo", c.voir?.length ? `<ul class="vc-d fk-voir">${c.voir.map(([tx, t], n) => `<li data-fx="voir:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span>${esc(tx)}</span><i>${I.play}${vMm(v, t)}</i></button></li>`).join("")}</ul>` : "", "", "fk-voir")}
     ${sec("Pourquoi ça marche", liN(libre("pourquoi"), "pourquoi"), " fs-why", "fk-why")}
     ${rep ? `<div class="fk-sec2">${rep}</div>` : ""}
     ${sec("À éviter", libre("err").length ? `<div class="vc-e">${libre("err").map(([z, n]) => `<p data-fx="err:${n}">${esc(z)}</p>`).join("")}</div>` : "", " fs-err", "fk-err")}
@@ -124,7 +124,7 @@ function renderFiche(id, i){
       <div class="fk-dim"><span><b>Mémorisation</b><small>Retrouver les étapes sans la fiche</small></span><p class="small" style="margin:0">${mt ? esc(mt) : "Pas encore révisée. Elle arrive dans la révision du jour, demain."}</p></div>
       <div class="fk-dim"><span><b>Pratique</b><small>Tu la places en sparring</small></span>${seg("fk-prac", x.prac || 0, PR, `data-k="${esc(k)}"`)}</div></details>
       ${fkHist(x)}
-      ${c.retire?.length ? `<details class="fs fk-ret"><summary>Retiré par la vérification (${c.retire.length})</summary><ul class="fs-l">${c.retire.map(([tx, t, r]) => `<li><s>${esc(tx)}</s>${r ? ` <small>${esc(r)}</small>` : ""}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${mmss(t)}</button>` : ""}</li>`).join("")}</ul></details>` : ""}
+      ${c.retire?.length ? `<details class="fs fk-ret"><summary>Retiré par la vérification (${c.retire.length})</summary><ul class="fs-l">${c.retire.map(([tx, t, r]) => `<li><s>${esc(tx)}</s>${r ? ` <small>${esc(r)}</small>` : ""}${t != null ? ` <button class="linkbtn" data-act="fk-at" data-k="${v.id}" data-v="${t}">${vMm(v, t)}</button>` : ""}</li>`).join("")}</ul></details>` : ""}
       <div class="fk-dim fk-szr"><span><b>Taille du texte</b></span>${seg("fk-sz", P().fkSz || 0, [[0, "Normale"], [1, "Grande"], [2, "Très grande"]])}</div>
       <div class="fk-dim fk-szr"><span><b>Fond de lecture</b></span>${seg("fk-bg", P().fkBg || 0, [[0, "Normal"], [1, "Papier"], [2, "Noir"]])}</div>
       <div class="grid2 fk-tools"><button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:${i}">${I.pencil}Corriger</button>${v.raw ? `<button class="btn sm sec" data-act="fk-src" data-k="${v.id}" data-v="${i}">${I.info}Voir la source</button>` : `<button class="btn sm sec" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Fiche après</button>`}</div>
@@ -208,7 +208,7 @@ function fkStepPaint(){
     const ch = document.querySelector("#vstudy .vs-ch"), cx = tx ? " · " + tx : ""; if (ch && ch.textContent !== cx) ch.textContent = cx; }
   const bar = document.getElementById("fk-stepbar"); if (!bar || !FK.steps.length) return;
   const N = FK.steps.length, cur = FK.step < 0 ? 0 : Math.min(FK.step, N - 1), now = bar.querySelector(".fk-stepnow");
-  if (now) now.textContent = `Étape ${cur + 1} sur ${N} · ${mmss(FK.steps[cur])}`;
+  if (now) now.textContent = `Étape ${cur + 1} sur ${N} · ${vMm(vsRoute()?.v, FK.steps[cur])}`;
   bar.querySelector('[data-v="-1"]')?.classList.toggle("off", cur <= 0);
   bar.querySelector('[data-v="1"]')?.classList.toggle("off", cur >= N - 1);
   FK.lis.forEach((li, i) => li.classList.toggle("on", i === FK.step));
@@ -306,7 +306,7 @@ async function vStudySync(){
     /* 2.49 : façon YouTube. Les commandes sont sur la vidéo (un toucher les montre ou les cache), le bouton plein écran
        met en paysage, et les réglages de l'extrait sont dessous (ou sur la vidéo en paysage). */
     /* 2.129 : le mode ambiance (YouTube) : derrière l'image, ses couleurs très floues remplissent les bandes noires */
-    const amb = kind === "file" ? `<canvas class="vs-amb" width="32" height="18" aria-hidden="true"></canvas>` : `<div class="vs-amb" aria-hidden="true" style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(r.v.yt)}/mqdefault.jpg)"></div>`;
+    const amb = kind === "file" ? `<canvas class="vs-amb" width="32" height="18" aria-hidden="true"></canvas>` : `<div class="vs-amb" aria-hidden="true" style="background-image:url(${vThumb(r.v, r.v.ch[r.i].t)})"></div>`;
     el.innerHTML = `<div class="vs-media">${amb}${media}<div class="vs-tap" aria-hidden="true"><span class="vs-bub l">${I_RW}<b>5 s</b></span><span class="vs-bub r">${I_FW}<b>5 s</b></span></div><span class="vs-wait" aria-hidden="true"></span><p class="vs-capt" aria-live="polite"></p><span class="vs-swp" aria-hidden="true"></span>
         <div class="vs-ov"><div class="vs-top"><span class="vs-seg"></span><button class="vs-o vs-big" data-act="vs-big" aria-label="Agrandir la vidéo">${I_FS}<span>Agrandir</span></button><button class="vs-o vs-side" data-act="vs-side" aria-pressed="true" aria-label="Afficher ou masquer la fiche à côté de la vidéo">${I.fiche}<span>Fiche</span></button></div>
           <div class="vs-mid"><button class="vs-o vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-o vs-rs" data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-o vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button><span class="vs-o vs-ghost" aria-hidden="true"></span><button class="vs-o vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
@@ -319,7 +319,7 @@ async function vStudySync(){
     vsScrubBind(el.querySelector(".vs-scrub")); vsTapBind(el.querySelector(".vs-tap")); vsSwipeBind(el);
     if (kind === "file") { VS.vd = el.querySelector("video"); { const vd0 = VS.vd, rd = () => { el.classList.add("ready"); vsAmb(); }; vd0.addEventListener("seeked", vsAmb); if (vd0.readyState >= 2) rd(); else { vd0.addEventListener("loadeddata", rd, {once:true}); setTimeout(rd, 1500); } }
       VS.vd.addEventListener("error", () => toast("Cette vidéo ne se lit pas sur l'iPhone : exporte-la en MP4 (H.264)."), {once:true}); }
-    else { VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v.yt); el.classList.add("amb"); }
+    else { VS.vd = ytPlayer(el.querySelector("#vs-ytp"), r.v, {t:r.v.ch[r.i].t}); el.classList.add("amb"); }
     try { const sr = +localStorage.getItem("kuzushi.vsrate"); if ([1, .5, .75, 1.25, 1.5, 2].includes(sr)) VS.vd.playbackRate = sr; } catch {}
     VS.vd.addEventListener("play", vsUi); VS.vd.addEventListener("pause", vsUi); VS.vd.addEventListener("play", vsNextHide); VS.vd.addEventListener("play", dvPlay);
     /* 2.128 : une image qui se fait attendre (chargement, recherche lente) l'annonce par un anneau, au lieu d'une image figée sans explication */
@@ -340,7 +340,8 @@ async function vStudySync(){
   const dv = r.dv && dvNow(), k = dv ? dvKey() : fkey(r.v, r.i);
   /* rien ne doit donner la réponse avant l'heure : ni le nom de l'étape, ni ses repères */
   VS.dv = !!dv; if (dv) { VS.full = false; el.querySelectorAll(".vs-capt,.vs-ch").forEach(x => { x.textContent = ""; }); } dvPeint();
-  if (VS.key !== k) { const [s, e] = dv ? dvSeg(dv) : vsBounds(r.v, r.i); vsNextHide(); Object.assign(VS, {key:k, s, e, loops:0, sl:null, arm:false}); vsSeek(s, true); vsMeta(r.v, r.i); }
+  if (VS.key !== k) { const [s, e] = dv ? dvSeg(dv) : vsBounds(r.v, r.i); vsNextHide(); Object.assign(VS, {key:k, s, e, loops:0, sl:null, arm:false}); vsSeek(s, true); vsMeta(r.v, r.i);
+    if (r.v.vids && kind === "yt") { const am = el.querySelector(".vs-amb"); if (am) am.style.backgroundImage = `url(${vThumb(r.v, s)})`; } }
   vsUi(); vsTicks(); vsMiniBind(); vsMiniSync(); vsPad();
 }
 /* ---------- Lecteur YouTube ----------
@@ -350,24 +351,33 @@ let ytApi = null;
 function ytLoad(){ return ytApi ||= new Promise(ok => { if (window.YT?.Player) return ok(window.YT);
   const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev?.(); ok(window.YT); };
   const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.onerror = () => { ytApi = null; toast("YouTube ne répond pas : vérifie la connexion."); }; document.head.appendChild(sc); }); }
-function ytPlayer(host, id, o = {}){ /* o.mute : sans le son ; o.err : quoi faire si elle ne se lit pas (driller.js) */
-  const L = {}, emit = ev => (L[ev] || []).forEach(f => f()), box = host.parentElement; let p = null, ready = false, want = null, t0 = 0, rate = 1;
+/* 3.1 : un cours en plusieurs vidéos (v.vids) : currentTime reste la seconde du cours ; demander une seconde d'une autre vidéo la charge.
+   Une vidéo qui se termine compte comme arrivée au bout de son passage, et « joue » encore un instant : la boucle repart d'elle-même. */
+function ytPlayer(host, v, o = {}){ /* o.mute : sans le son ; o.err : quoi faire si elle ne se lit pas (driller.js) ; o.t : la seconde où elle s'ouvre */
+  const L = {}, emit = ev => (L[ev] || []).forEach(f => f()), box = host.parentElement; let p = null, ready = false, want = null, t0 = o.t || 0, rate = 1, P0 = vPart(v, t0), saut = false, fini = 0;
+  const d = () => P0?.d || 0, st = () => p.getPlayerState(), bout = () => P0 ? P0.e : Math.max(p.getDuration() || 0, v.dur || 0);
   const w = {
     readyState:0, videoWidth:0,
-    get currentTime(){ return ready ? p.getCurrentTime() || 0 : t0; },
-    set currentTime(t){ t0 = t; if (ready) p.seekTo(t, true); },
-    get paused(){ if (!ready) return want !== "play"; const st = p.getPlayerState(); return st !== 1 && st !== 3; },
-    play(){ want = "play"; if (ready) p.playVideo(); return Promise.resolve(); },
+    get currentTime(){ return !ready || saut ? t0 : fini ? bout() : d() + (p.getCurrentTime() || 0); },
+    set currentTime(t){ t0 = t; clearTimeout(fini); fini = 0; const q = vPart(v, t); if (q && q.k !== P0.k) { P0 = q; if (!ready) return; saut = true; const x = {videoId:q.yt, startSeconds:Math.max(0, t - q.d)}; if (want === "pause") p.cueVideoById(x); else p.loadVideoById(x); return; }
+      if (ready) { p.seekTo(Math.max(0, t - d()), true); if (want === "play" && st() === 0) p.playVideo(); } },
+    get paused(){ if (!ready || saut || fini) return want !== "play"; const s = st(); return s !== 1 && s !== 3; },
+    get ended(){ return !!fini; },
+    /* une autre vidéo préparée à l'arrêt : « lecture » la charge, sinon YouTube lancerait encore l'ancienne */
+    play(){ const arret = want !== "play"; want = "play"; if (ready) { if (!saut) p.playVideo(); else if (arret) p.loadVideoById({videoId:P0.yt, startSeconds:Math.max(0, t0 - P0.d)}); } return Promise.resolve(); },
     pause(){ want = "pause"; if (ready) p.pauseVideo(); },
     get playbackRate(){ return rate; }, set playbackRate(r){ rate = r; if (ready) p.setPlaybackRate(r); },
-    get duration(){ return ready ? p.getDuration() : 0; },
+    get duration(){ return ready ? v.vids ? v.dur : p.getDuration() : 0; },
     get isConnected(){ return !!box?.isConnected; },
     addEventListener(ev, f, o){ if (ev === "loadedmetadata" && ready) return f(); (L[ev] ||= []).push(o?.once ? function g(){ L[ev] = L[ev].filter(x => x !== g); f(); } : f); }
   };
-  ytLoad().then(YT => { if (!box?.isConnected) return;
-    p = new YT.Player(host, {videoId:id, width:"100%", height:"100%", playerVars:{playsinline:1, controls:0, rel:0, modestbranding:1, disablekb:1, iv_load_policy:3, start:Math.floor(t0), ...(o.mute ? {mute:1} : {})},
-      events:{onReady(){ ready = true; w.readyState = 4; if (o.mute) p.mute?.(); if (t0) p.seekTo(t0, true); if (rate !== 1) p.setPlaybackRate(rate); if (want === "play") p.playVideo(); emit("loadedmetadata"); },
-        onStateChange(e){ if (e.data === 1) { emit("play"); emit("playing"); } else if (e.data === 2 || e.data === 0) emit("pause"); else if (e.data === 3) emit("waiting"); },
+  ytLoad().then(YT => { if (!box?.isConnected) return; const id = P0?.yt || v.yt;
+    p = new YT.Player(host, {videoId:id, width:"100%", height:"100%", playerVars:{playsinline:1, controls:0, rel:0, modestbranding:1, disablekb:1, iv_load_policy:3, start:Math.floor(t0 - d()), ...(o.mute ? {mute:1} : {})},
+      events:{onReady(){ ready = true; w.readyState = 4; if (o.mute) p.mute?.();
+          if (P0 && P0.yt !== id) { saut = true; p[want === "play" ? "loadVideoById" : "cueVideoById"]({videoId:P0.yt, startSeconds:Math.max(0, t0 - P0.d)}); } else if (t0) p.seekTo(Math.max(0, t0 - d()), true);
+          if (rate !== 1) p.setPlaybackRate(rate); if (want === "play") p.playVideo(); emit("loadedmetadata"); },
+        onStateChange(e){ if (e.data === 1 && saut && (p.getVideoData?.()?.video_id || P0.yt) === P0.yt) { saut = false; if (rate !== 1) p.setPlaybackRate(rate); } if (e.data === 1) { clearTimeout(fini); fini = 0; }
+          if (e.data === 1) { emit("play"); emit("playing"); } else if (e.data === 0 && want === "play" && !saut) { clearTimeout(fini); fini = setTimeout(() => { want = "pause"; emit("pause"); }, 500); } else if (e.data === 2 || e.data === 0) emit("pause"); else if (e.data === 3) emit("waiting"); },
         onError(){ if (o.err) return o.err(); toast("Cette vidéo YouTube ne se lit pas ici (retirée, privée ou bloquée en intégration)."); }}}); });
   return w;
 }
@@ -433,7 +443,7 @@ function vsNextHide(){ clearTimeout(vsNextOffer.t); VS.nx = null; document.query
 const VS_MS = ["play", "pause", "seekbackward", "seekforward", "previoustrack", "nexttrack", "seekto"];
 function vsMeta(v, i){
   const ms = navigator.mediaSession; if (!ms) return;
-  try { if (window.MediaMetadata) { const art = vThumb(v); ms.metadata = new MediaMetadata({title:v.ch[i].n, artist:v.a || "Tako", album:v.n, ...(art ? {artwork:[{src:art, sizes:"320x180", type:"image/jpeg"}]} : {})}); } } catch {}
+  try { if (window.MediaMetadata) { const art = vThumb(v, v.ch[i].t); ms.metadata = new MediaMetadata({title:v.ch[i].n, artist:v.a || "Tako", album:v.n, ...(art ? {artwork:[{src:art, sizes:"320x180", type:"image/jpeg"}]} : {})}); } } catch {}
   if (vsMeta.on) return; vsMeta.on = true;
   const fiche = d => { if (VS.dv) { if (d > 0) dvAct("dv-go"); return; } const r = vsRoute(), j = r ? r.i + d : -1; if (r?.v && j >= 0 && j < r.v.ch.length) go("ecole", `fiche:${r.v.id}:${j}`); };
   const H = {play:() => VS.vd?.play().catch(() => {}), pause:() => VS.vd?.pause(), seekbackward:() => vsJump(-5, -1), seekforward:() => vsJump(5, 1),
@@ -454,12 +464,16 @@ function vsTick(){
 }
 function vsDip(){ const el = document.getElementById("vstudy"); if (!el || calm()) return; el.classList.remove("dip"); void el.offsetWidth; el.classList.add("dip"); clearTimeout(vsDip.t); vsDip.t = setTimeout(() => el.classList.remove("dip"), 400); }
 /* La barre : l'extrait (ou la vidéo entière en mode « Entière »), avec un curseur qu'on fait glisser au doigt */
-const vsRange = () => VS.full ? [0, VS.vd?.duration || VS.e] : [VS.s, VS.e];
+/* 3.1 : dans un cours en plusieurs vidéos, « Entière » est la vidéo ouverte, pas tout le cours */
+const vsPart = () => { const v = VS.vid && vidOf(VS.vid); return v?.vids ? vPart(v, VS.full ? VS.vd?.currentTime || 0 : VS.s) : null; };
+const vsRange = () => { if (!VS.full) return [VS.s, VS.e]; const p = vsPart(); return p ? [p.d, p.e] : [0, VS.vd?.duration || VS.e]; };
+/* le temps écrit : celui de la vidéo ouverte */
+const vsMm = t => mmss(Math.floor(t - (vsPart()?.d || 0)));
 function vsDraw(){
   const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;
   const [a, b] = vsRange(), t = vsNow(), f = clamp((t - a) / Math.max(.1, b - a), 0, 1);
   if (el._f !== f) { el._f = f; el.style.setProperty("--f", f); }
-  const tx = mmss(Math.floor(t)); if (el._t !== tx) { el._t = tx; el.querySelector(".vs-t").textContent = tx; el.querySelector(".vs-scrub")?.setAttribute("aria-valuetext", tx); }
+  const tx = vsMm(t); if (el._t !== tx) { el._t = tx; el.querySelector(".vs-t").textContent = tx; el.querySelector(".vs-scrub")?.setAttribute("aria-valuetext", tx); }
   fkStepSync(t);
   if (VS.drag) vsTipDraw(el, t, f);
 }
@@ -468,7 +482,7 @@ const VS_FIN = {.5:"½", .25:"¼", .1:"⅒"};
 function vsTipDraw(el, t, f){
   const tp = el.querySelector(".vs-tip"); if (!tp) return;
   const r = vsRoute(), S = r?.v && !r.dv ? drSteps(r.v.ch[r.i]) : [], st = FK.step >= 0 ? S[FK.step] : null, fine = VS.fine || 1;
-  const tm = fine < 1 ? `${mmss(Math.floor(t))},${Math.floor(t * 10) % 10}` : mmss(Math.floor(t));
+  const tm = fine < 1 ? `${vsMm(t)},${Math.floor(t * 10) % 10}` : vsMm(t);
   const sub = fine < 1 ? `Précis ×${VS_FIN[fine]}` : VS.tipHint && performance.now() - VS.dragAt < 1800 ? "Monte le doigt : plus précis" : st ? `${FK.step + 1}. ${st[0]}` : "";
   const h = `<b>${tm}</b>${sub ? `<small>${esc(sub)}</small>` : ""}`;
   if (tp._h !== h) { tp._h = h; tp.innerHTML = h; tp._w = tp.offsetWidth; }
@@ -622,11 +636,11 @@ function vsUi(){
   el.querySelector('[data-act="vs-full"]').setAttribute("aria-pressed", VS.full);
   el.querySelector('[data-act="vs-side"]')?.setAttribute("aria-pressed", !vsSolo());
   el.querySelector('.vs-rt').textContent = String(vd.playbackRate).replace(".", ",") + "×";
-  { const sg = VS.dv ? "Devine la suite" : VS.full ? "Vidéo entière" : VS.sl != null ? `Étape ${VS.sl + 1} en boucle` : `Extrait ${mmss(VS.s)} à ${mmss(VS.e)}`, rt = wide ? vsRoute() : null;
+  { const sg = VS.dv ? "Devine la suite" : VS.full ? "Vidéo entière" : VS.sl != null ? `Étape ${VS.sl + 1} en boucle` : `Extrait ${vsMm(VS.s)} à ${vsMm(VS.e)}`, rt = wide ? vsRoute() : null;
     /* 2.129 : en plein écran, la fiche n'est plus sous les yeux : son nom s'affiche en haut, comme le titre sur YouTube */
     el.querySelector(".vs-seg").textContent = rt?.v ? `${rt.v.ch[rt.i].n} · ${sg}` : sg; }
   document.querySelectorAll(".fk-stepl > li").forEach((li, n) => { const on = VS.sl === n; li.classList.toggle("loop", on); li.querySelector(".fk-sloop")?.setAttribute("aria-pressed", on); });
-  const [ra, rb] = vsRange(); el.querySelector(".vs-dur").textContent = " / " + mmss(Math.floor(rb));
+  const [ra, rb] = vsRange(); el.querySelector(".vs-dur").textContent = " / " + vsMm(rb);
   vsDraw(); vsAmb();
 }
 function vsAct(a, v){
@@ -635,7 +649,7 @@ function vsAct(a, v){
   if (a === "vs-next-go") { vsNextGo(); return true; }
   if (a === "vs-next-no") { VS.nxNo = VS.key; vsNextHide(); return true; }
   if (a === "vs-play") vsToggle();
-  else if (a === "vs-restart") vsSeek(VS.full ? 0 : VS.s, true);
+  else if (a === "vs-restart") vsSeek(vsRange()[0], true);
   else if (a === "vs-loop") { VS.loop = !VS.loop; vsNextHide(); }
   else if (a === "vs-full") { VS.full = !VS.full; setTimeout(vsTicks); if (!VS.full && (vd.currentTime < VS.s || vd.currentTime > VS.e)) vsSeek(VS.s, !vd.paused); }
   else if (a === "vs-rate") { const R = [1, .75, .5, 1.25, 1.5, 2], i = R.indexOf(vd.playbackRate); vd.playbackRate = R[(i + 1) % R.length]; try { localStorage.setItem("kuzushi.vsrate", String(vd.playbackRate)); } catch {} }
@@ -677,7 +691,7 @@ function fkAt(id, t){ if (VS.vd && VS.vid === id) { if (t < VS.s || t > VS.e) VS
 const capUrl = {}, capTried = {};
 /* 2.68.1 : une seule image par cours, la miniature de la vidéo (YouTube), ou à défaut la première image gardée sur le
    téléphone. Plus d'image par fiche : on regarde la vidéo, et c'est autant de travail en moins (GitHub et téléphone). */
-function vThumb(v){ if (!v) return ""; if (v.yt) return `https://i.ytimg.com/vi/${encodeURIComponent(v.yt)}/mqdefault.jpg`; return v.ch.map((c, i) => capUrl[fkey(v, i)]).find(Boolean) || ""; }
+function vThumb(v, t){ if (!v) return ""; if (v.yt) return `https://i.ytimg.com/vi/${encodeURIComponent(vYt(v, t))}/mqdefault.jpg`; return v.ch.map((c, i) => capUrl[fkey(v, i)]).find(Boolean) || ""; }
 async function capLoad(v){
   if (typeof ghIllus === "function") ghIllus(v);
   if (capTried[v.id]) return capAutoRun(v); capTried[v.id] = true; let n = 0;
@@ -720,13 +734,13 @@ async function capAutoRun(v){
 /* ---------- Réglage de l'extrait ---------- */
 function segSheet(){
   const r = vsRoute(); if (!r) return; const [s, e] = vsBounds(r.v, r.i), k = fkey(r.v, r.i), mod = !!(P().vseg || {})[k];
-  const row = (n, l, t) => `<div class="fk-dim"><span><b>${l}</b><small>${mmss(t)}</small></span><div class="seg">${[-5, -1, 1, 5].map(d => `<button data-act="seg-adj" data-v="${n}" data-d="${d}">${d > 0 ? "+" : "−"}${Math.abs(d)} s</button>`).join("")}</div></div>`;
-  openSheet(`<h2>Ajuster l'extrait</h2><p class="small">La boucle va de ${mmss(s)} à ${mmss(e)}. Règle-la au plus près du geste.</p>${row(0, "Début", s)}${row(1, "Fin", e)}
+  const row = (n, l, t) => `<div class="fk-dim"><span><b>${l}</b><small>${vMm(r.v, t, s)}</small></span><div class="seg">${[-5, -1, 1, 5].map(d => `<button data-act="seg-adj" data-v="${n}" data-d="${d}">${d > 0 ? "+" : "−"}${Math.abs(d)} s</button>`).join("")}</div></div>`;
+  openSheet(`<h2>Ajuster l'extrait</h2><p class="small">La boucle va de ${vMm(r.v, s)} à ${vMm(r.v, e, s)}. Règle-la au plus près du geste.</p>${row(0, "Début", s)}${row(1, "Fin", e)}
     ${mod ? `<button class="btn block line" style="margin-top:12px" data-act="seg-reset">Revenir aux temps de la fiche</button>` : ""}`);
 }
 function segAdj(n, d){
   const r = vsRoute(); if (!r) return; const k = fkey(r.v, r.i), b = vsBounds(r.v, r.i);
-  b[n] = clamp(b[n] + d, 0, r.v.dur); if (b[1] - b[0] < 2) return toast("L'extrait doit durer au moins 2 s.");
+  { const p = vPart(r.v, r.v.ch[r.i].t); b[n] = clamp(b[n] + d, p?.d ?? 0, p?.e ?? r.v.dur); } if (b[1] - b[0] < 2) return toast("L'extrait doit durer au moins 2 s.");
   (P().vseg ||= {})[k] = b; persist(); Object.assign(VS, {s:b[0], e:b[1]}); if (VS.vd && !VS.full) vsSeek(n ? Math.max(b[0], b[1] - 3) : b[0], true); segSheet(); vsUi();
 }
 
@@ -749,8 +763,8 @@ const rawOf = async id => { try { return await VDB.get(id, "raw"); } catch { ret
 /* La source d'une fiche : ce qui est dit (texte d'origine et français) et ce qui se voit, pendant son passage */
 async function srcSheet(id, i){
   const v = vidOf(id), raw = await rawOf(id); if (!v || !raw?.rap) return toast("Pas de source pour ce cours.");
-  const a = v.ch[i].t, b = v.ch[i + 1]?.t ?? v.dur, L = [...raw.rap.lignes.filter(x => x.s >= a - 1 && x.s < b).map(x => [x.s, `<b>${esc(x.fr || x.dit)}</b>${x.st === "no" ? ` <em class="src warn">entendu autrement à la réécoute</em>` : x.st === "na" ? ` <em class="src">non recoupé</em>` : ""}${x.fr && x.fr !== x.dit ? `<small>${esc(x.dit)}</small>` : ""}`]),
+  const a = v.ch[i].t, b = Math.min(v.ch[i + 1]?.t ?? v.dur, vPart(v, a)?.e ?? Infinity), L = [...raw.rap.lignes.filter(x => x.s >= a - 1 && x.s < b).map(x => [x.s, `<b>${esc(x.fr || x.dit)}</b>${x.st === "no" ? ` <em class="src warn">entendu autrement à la réécoute</em>` : x.st === "na" ? ` <em class="src">non recoupé</em>` : ""}${x.fr && x.fr !== x.dit ? `<small>${esc(x.dit)}</small>` : ""}`]),
     ...raw.rap.vu.filter(x => x.s >= a - 1 && x.s < b).map(x => [x.s, `<em class="src">vu</em> ${esc(x.texte)}`])].sort((p, q) => p[0] - q[0]);
-  openSheet(`<h2>La source</h2><p class="small">${esc(v.ch[i].n)} · ${mmss(a)} à ${mmss(b)}. Ce que dit l'instructeur, mot à mot, et ce que montrent les images.</p>
-    <ul class="src-l">${L.map(([s_, h]) => `<li><button class="linkbtn" data-act="fk-at" data-k="${esc(id)}" data-v="${s_}">${mmss(s_)}</button><span>${h}</span></li>`).join("") || "<li>Rien dans la source pour ce passage.</li>"}</ul>`);
+  openSheet(`<h2>La source</h2><p class="small">${esc(v.ch[i].n)} · ${vMm(v, a)} à ${vMm(v, b, a)}. Ce que dit l'instructeur, mot à mot, et ce que montrent les images.</p>
+    <ul class="src-l">${L.map(([s_, h]) => `<li><button class="linkbtn" data-act="fk-at" data-k="${esc(id)}" data-v="${s_}">${vMm(v, s_)}</button><span>${h}</span></li>`).join("") || "<li>Rien dans la source pour ce passage.</li>"}</ul>`);
 }

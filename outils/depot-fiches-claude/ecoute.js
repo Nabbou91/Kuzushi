@@ -22,9 +22,12 @@ if (cmd === "assemble") {
   const OUIE = ctx.LEX_OUIE.map(([a, b]) => [new RegExp(`\\b${esc(a)}(s?)\\b`, "gi"), b]);
   const fix = t => OUIE.reduce((t, [r, b]) => t.replace(r, (m, s) => b + s), t);
   const W = P.flatMap(p => p.lignes || []).sort((a, b) => a.s - b.s), S = [], CJK = /[\u3040-\u30ff\u3400-\u9fff]/; let cur = null, fin = 0;
+  /* 3.1 : une liste de vidéos bout à bout : une phrase ne passe jamais d'une vidéo à la suivante */
+  const VD = (D.videos || []).map(v => v.debut), quelle = t => VD.filter(d => t >= d - .5).length;
   for (const seg of W) for (const [t, w] of (seg.mots?.length ? seg.mots : [[seg.s, " " + seg.dit]])) {
     /* sans ponctuation, une vraie pause coupe aussi (2.132) ; chinois et japonais ont leurs propres points, et pas d'espaces */
     if (cur && t - fin > 1.5 && cur.dit.length > (CJK.test(cur.dit) ? 40 : 160)) { S.push(cur); cur = null; }
+    if (cur && VD.length && quelle(t) !== quelle(fin)) { S.push(cur); cur = null; }
     if (!cur) cur = {s: Math.round(t), dit: ""};
     cur.dit += w; fin = t;
     if (/[.?!。！？…]["'”」』]?\s*$/.test(w) || cur.dit.length > (CJK.test(cur.dit) ? 120 : 400)) { S.push(cur); cur = null; } }

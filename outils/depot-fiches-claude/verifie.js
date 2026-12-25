@@ -79,7 +79,7 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     if (Lw.length >= 8 && !Lw.some(x => cite.has(x.id))) P.push(`Passage ${mm(a)} à ${mm(a + 300)} : ${Lw.length} phrases (${Lw[0].id} à ${Lw[Lw.length - 1].id}) et aucune ligne de fiche ne les cite. Fais les fiches de ce passage, ou vérifie qu'il n'enseigne vraiment rien.`); } }
 /* 2.95 : les positions de départ prises dans la liste fermée, et les liens écrits (« Suite : <position> », titre exact d'une autre fiche). */
 {
-  const POS_FIX = ["Garde assise adverse", "Demi-garde", "Sa garde fermée", "Nord-sud", "Headquarters", "Toreando", "Jambes en l'air", "Stack", "Adversaire inversé", "Chevilles contrôlées", "Contrôle des tibias", "Back step", "Leg drag", "Adversaire sur le dos", "Debout", "Ta garde fermée", "Ta demi-garde", "Ta garde ouverte", "Garde ouverte adverse", "Mount", "Sous le mount", "Side control", "Sous le side control", "Knee on belly", "Son dos", "Il a ton dos", "Tortue adverse", "Ta tortue", "Sit out", "Front headlock", "Jambes emmêlées"].map(plat);
+  const POS_FIX = ["Garde assise adverse", "Demi-garde", "Sa garde fermée", "Nord-sud", "Headquarters", "Toreando", "Jambes en l'air", "Stack", "Adversaire inversé", "Chevilles contrôlées", "Contrôle des tibias", "Back step", "Leg drag", "Adversaire sur le dos", "Debout", "Collar tie", "Russian tie", "Underhook debout", "Overhook debout", "Body lock debout", "Sa jambe en main", "Il tient ta jambe", "Ta garde fermée", "Ta demi-garde", "Ta garde ouverte", "Garde ouverte adverse", "Mount", "Sous le mount", "Side control", "Sous le side control", "Knee on belly", "Son dos", "Il a ton dos", "Tortue adverse", "Ta tortue", "Sit out", "Front headlock", "Jambes emmêlées"].map(plat);
   const heads = [], titles = [];
   (R.ch || []).forEach((f, i) => {
     const nom = `Fiche ${i + 1} « ${f.n || "?"} »`;
@@ -136,6 +136,15 @@ const TECH = LEX.filter(x => /^[a-z][a-z' -]{3,}$/i.test(x.ecrire || "") && x.ec
     if (/^\s*(?:→\s*)?Suite\s*:/i.test(t)) return;
     if (!/^(?:s['’]ils?\b|si\s)/i.test(t)) P.push(`Fiche ${i + 1} « ${f.n || "?"} », react « ${t.slice(0, 70)} » : une réaction commence par « S'il … » (ce que fait l'adversaire). Une remarque va dans "ctrl", "err" ou "instr".`);
   }));
+}
+/* 3.1 : un cours en plusieurs vidéos : une fiche ouvre une seule vidéo, celle de ses étapes */
+if (Array.isArray(D.videos) && D.videos.length > 1) {
+  const V = D.videos, q = t => V.findIndex(v => t >= v.debut && t < v.debut + v.duree);
+  (R.ch || []).forEach((f, i) => {
+    const nom = `Fiche ${i + 1} « ${f.n || "?"} »`, k = q(f.t); if (k < 0) return P.push(`${nom} : "t" (${f.t}) ne tombe dans aucune vidéo du cours.`);
+    const E = (f.l || []).filter(x => x.r === "etape"), ici = E.filter(x => (String(x.ids || "").match(/L\d+/g) || []).some(z => L[z] && q(L[z].s) === k));
+    if (E.length && ici.length * 2 < E.length) P.push(`${nom} : elle commence dans la vidéo ${k + 1} (« ${V[k].titre} »), mais la plupart de ses étapes citent une autre vidéo. Mets "t" au début de la vraie démonstration, ou sépare les deux techniques.`);
+  });
 }
 /* 2.99 : le type d'une fiche, les titres, et les doublons. (Les liens se prouvent déjà : chaque ligne next/react cite ses phrases.) */
 {

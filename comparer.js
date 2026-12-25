@@ -71,7 +71,7 @@ async function cmCours(){
   const v = CM.v, m = $('#cmp [data-cm="a"] .cm-m'), blob = await vBlob(v.id); if (!CM.on || CM.v !== v || !m?.isConnected) return; const kind = CM.kind = dgKind(v, blob);
   if (!kind) return cmSans();
   if (kind === "file") { m.innerHTML = `<video muted playsinline preload="auto" src="${(vPlayer.urls ||= {})[v.id] ||= URL.createObjectURL(blob)}"></video>`; CM.A = m.firstElementChild; CM.A.muted = true; CM.A.addEventListener("error", cmSans, {once:true}); }
-  else { m.innerHTML = `<div class="vs-yt"><div></div></div>`; const w = CM.A = ytPlayer(m.querySelector(".vs-yt>div"), v.yt, {mute:true, err:cmSans}); setTimeout(() => { if (CM.A === w && !w.readyState) cmSans(); }, 9000); }
+  else { m.innerHTML = `<div class="vs-yt"><div></div></div>`; const w = CM.A = ytPlayer(m.querySelector(".vs-yt>div"), v, {mute:true, err:cmSans, t:CM.a}); setTimeout(() => { if (CM.A === w && !w.readyState) cmSans(); }, 9000); }
   cmVa(CM.a); if (!CM.B) cmPlay(true); /* en attendant ta vidéo, la sienne tourne */
 }
 function cmSans(){ if (!CM.on) return; CM.A = null; const m = $('#cmp [data-cm="a"] .cm-m'); if (m) m.innerHTML = `<p class="cm-ko">La vidéo du cours ne se lit pas ici${CM.v.yt && navigator.onLine === false ? " sans réseau" : ""}.</p>`; }

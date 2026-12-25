@@ -4,7 +4,14 @@
    où le geste est montré. t = seconde de début dans la vidéo. */
 const VIDEOS = [];
 const vidOf = id => { if (typeof vSync === "function") vSync(); return VIDEOS.find(v => v.id === id); };
-const vidUrl = (v, t) => v.yt ? `https://www.youtube.com/watch?v=${v.yt}${t ? `&t=${Math.max(0, Math.floor(t) - 2)}s` : ""}` : v.src === "bilibili" ? `https://www.bilibili.com/video/${v.bv}/${t ? `?t=${Math.max(0, t - 2)}` : ""}` : v.url;
+/* 3.1 : un cours fait de plusieurs vidéos YouTube (une liste). Ses secondes courent sur toutes, bout à bout, sans repartir à zéro :
+   v.vids = [[vidéo YouTube, seconde de début, durée, titre]…]. Partout ailleurs, une seconde reste une seconde du cours ; ce qui se
+   lit à l'écran est le temps dans la vidéo où elle tombe. vPart : cette vidéo (k son rang, d à e ses secondes) ; vIn : le temps dedans. */
+function vPart(v, t = 0){ const L = v?.vids; if (!L?.length) return null; let k = 0; for (let i = 1; i < L.length && t >= L[i][1]; i++) k = i; return {k, yt:L[k][0], d:L[k][1], e:L[k][1] + L[k][2], n:L[k][3] || ""}; }
+const vIn = (v, t, ref = t) => t - (vPart(v, ref)?.d || 0);
+const vMm = (v, t, ref) => mmss(vIn(v, t, ref));
+const vYt = (v, t) => vPart(v, t)?.yt || v.yt;
+const vidUrl = (v, t) => v.yt ? `https://www.youtube.com/watch?v=${vYt(v, t)}${t ? `&t=${Math.max(0, Math.floor(vIn(v, t)) - 2)}s` : ""}` : v.src === "bilibili" ? `https://www.bilibili.com/video/${v.bv}/${t ? `?t=${Math.max(0, t - 2)}` : ""}` : v.url;
 /* ============================== ÉCOLE : l'accueil de l'onglet ============================== */
 /* « Fiabilité : … » — ce qui a été confirmé par l'analyse automatique du cours */
 function relTxt(r){ const pc = r.tr?.[1] ? Math.round(r.tr[0] / r.tr[1] * 100) : null;
@@ -107,7 +114,7 @@ function renderVideo(id){
     ${v.d ? `<p class="vc-desc" onclick="this.classList.toggle('open')">${esc(v.d)}</p>` : ""}
     ${v.ch.length > 1 ? `<button class="btn block sec cr-go" data-act="crf-open" data-k="${esc(v.id)}">${I.tjeu}Plan du cours</button>` : ""}
     ${need ? vLocalCard(v) : ""}
-    ${v.rel?.holes?.length && !v.chk ? `<div class="alert v-holes"><b>Passage${v.rel.holes.length > 1 ? "s" : ""} sans fiche : ${v.rel.holes.map(([a, b]) => `${mmss(a)} à ${mmss(b)}`).join(", ")}.</b> L'instructeur y enseigne, mais l'analyse n'en a rien gardé. ${v.src === "file" ? `<button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}</div>` : ""}
+    ${v.rel?.holes?.length && !v.chk ? `<div class="alert v-holes"><b>Passage${v.rel.holes.length > 1 ? "s" : ""} sans fiche : ${v.rel.holes.map(([a, b]) => `${v.vids ? `vidéo ${vPart(v, a).k + 1}, ` : ""}${vMm(v, a)} à ${vMm(v, Math.min(b, vPart(v, a)?.e ?? b), a)}`).join(", ")}.</b> L'instructeur y enseigne, mais l'analyse n'en a rien gardé. ${v.src === "file" ? `<button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}</div>` : ""}
     ${v.rel?.by === "gemini" && !v.chk ? `<div class="note v-gem">Fiches faites par Gemini seul : moins complètes.${v.src === "file" ? ` <button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse avec Whisper et Claude</button>` : " Pour les refaire, télécharge la vidéo et ajoute-la comme fichier."}</div>` : ""}
     ${v.chk ? `<div class="note">Vérification automatique en cours : chaque détail est revu à l'aveugle, ce qui n'est pas confirmé sera retiré. Les exercices attendent la fin.${gJob()?.cid === v.id ? ` <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="analyse">Voir où elle en est</button>` : ""}</div>` : ""}</div><div class="cv-b">
     ${favs || tr ? `<div class="chips cv-f"><button class="chip" data-act="vf" data-v="" aria-pressed="${!f}">Toutes</button>${favs ? `<button class="chip" data-act="vf" data-v="fav" aria-pressed="${f === "fav"}">Favoris · ${favs}</button>` : ""}${tr ? `<button class="chip" data-act="vf" data-v="tr" aria-pressed="${f === "tr"}">À retravailler · ${tr}</button>` : ""}</div>` : ""}
@@ -153,6 +160,7 @@ function vLocalCard(v, mini){
   const inf = vInfo[v.id]; mini = mini && !inf && !v.yt;
   return `<div class="card vloc${mini ? " vloc-mini" : ""}">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ${ICI()}</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
       <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo de ${ICI()}</button>`
+    : v.vids ? `<div class="vloc-yt"><div><b>${v.vids.length} vidéos YouTube</b><small>Chaque fiche ouvre la sienne, avec Internet.</small></div></div>`
     : v.yt ? `<div class="vloc-yt"><div><b>Vidéo YouTube</b><small>Les extraits se lisent ici avec Internet.</small></div><label class="btn sm sec">Hors ligne<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>${v.yt ? "</div>" : ""}`
     : mini ? `<div><b>Vidéo absente ${PC() ? "de l'ordinateur" : "du téléphone"}</b><small>${PC() ? "Glisse le fichier ici, ou choisis-le une fois" : "Choisis-la une fois"} pour voir l'extrait ici.</small></div><label class="btn sm sec">${I.add}Choisir<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`
     : vidUrl(v) ? `<div class="vloc-yt"><div><b>Vidéo ${v.src === "bilibili" ? "sur Bilibili" : "en ligne"}</b><small>${PC() ? "Glisse le fichier ici" : "Le fichier"} pour les extraits</small></div>
@@ -162,6 +170,7 @@ function vLocalCard(v, mini){
       <label class="btn sm">${I.add}Choisir<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label></div>`}</div>`;
 }
 async function vSave(id, file){
+  { const L = vidOf(id)?.vids; if (L) return toast(`Ce cours est fait de ${L.length} vidéos YouTube : un seul fichier ne peut pas les remplacer.`); }
   toast("Enregistrement de la vidéo…", null, null, 60000);
   try { await VDB.put(id, file); vMem[id] = file; toast(`Vidéo enregistrée sur ${ICI()}.`); }
   catch { vMem[id] = file; file.temp = true; toast("Stockage plein : la vidéo marche jusqu'à la fermeture de l'app."); }
@@ -169,8 +178,8 @@ async function vSave(id, file){
 }
 async function vAt(id, t){
   const v = vidOf(id), b = await vBlob(id);
-  if (!b) { openSheet(`<h2>Avance à ${mmss(t)}</h2><p class="small">Le passage commence à ${mmss(t)} dans la vidéo. Pour la lancer directement au bon moment, choisis une fois le fichier vidéo en haut de cette page.</p>
-    ${vidUrl(v, t) ? `<a class="btn block sec" style="margin-top:12px" href="${vidUrl(v, t)}" target="_blank" rel="noopener">Ouvrir sur Bilibili</a>` : ""}`); return; }
+  if (!b) { const p = vPart(v, t); openSheet(`<h2>Avance à ${vMm(v, t)}</h2><p class="small">Le passage commence à ${vMm(v, t)} dans ${p?.n ? `« ${esc(p.n)} »` : "la vidéo"}.${p ? "" : " Pour la lancer directement au bon moment, choisis une fois le fichier vidéo en haut de cette page."}</p>
+    ${vidUrl(v, t) ? `<a class="btn block sec" style="margin-top:12px" href="${vidUrl(v, t)}" target="_blank" rel="noopener">Ouvrir sur ${v.yt ? "YouTube" : v.src === "bilibili" ? "Bilibili" : "le site"}</a>` : ""}`); return; }
   vPlayer(v, b, t);
 }
 function vPlayer(v, blob, t){
