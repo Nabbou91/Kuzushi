@@ -1,7 +1,8 @@
 /* Kuzushi · Yagura (櫓), la tour de guet.
-   Chaque matin, elle lit tout ce que tu as noté (bilan du matin, séances, douleurs, pesées), le compare à TA normale
-   des 4 dernières semaines, juge ton état, règle la journée et te prévient. Tu peux annuler chaque réglage, ou
-   verrouiller un curseur pour qu'elle n'y touche plus.
+   Elle regarde tes séances (charge des derniers jours, réserves notées, charges en recul, jours sans repos), tes douleurs et, si tu le
+   remplis, ton bilan du matin ; elle compare à TA normale des 4 dernières semaines, dit où tu en es et règle la journée.
+   Depuis la 2.145, le bilan du matin n'est plus obligatoire : deux semaines de séances notées suffisent. Tu peux annuler chaque
+   réglage, ou couper un sujet pour qu'elle n'y touche plus.
    Repères : le ressenti réagit plus vite que les capteurs (Saw 2016) ; deux signaux concordants avant d'alléger ;
    une nuit courte abîme surtout la technique (Craven 2022) ; en récupération, on baisse le volume avant l'intensité (Bell 2023). */
 
@@ -10,11 +11,12 @@ const SLEEP_DEF = 7.5;
 const hh = h => { const H = Math.floor(h), m = Math.round((h - H) * 60); return m ? `${H} h ${String(m).padStart(2, "0")}` : `${H} h`; };
 const sleepOf = c => c?.sleepH ?? (c?.sleep ? [null, 4.5, 5.5, 6.5, 7.5, 8.5][c.sleep] : null);
 const ygAvg = a => a.reduce((x, y) => x + y, 0) / a.length;
+/* n : le nom court ; t : ce que ça veut dire pour aujourd'hui, en titre de page */
 const ETATS = {
-  pousse:{n:"Pousse", k:"var(--yg-pousse)"},
-  tiens:{n:"Tiens", k:"var(--yg-tiens)"},
-  allege:{n:"Allège", k:"var(--yg-allege)"},
-  recup:{n:"Récupère", k:"var(--yg-recup)"}
+  pousse:{n:"Pousse", t:"Feu vert", k:"var(--yg-pousse)"},
+  tiens:{n:"Tiens", t:"Suis ton plan", k:"var(--yg-tiens)"},
+  allege:{n:"Allège", t:"Allège aujourd'hui", k:"var(--yg-allege)"},
+  recup:{n:"Récupère", t:"Récupère", k:"var(--yg-recup)"}
 };
 
 /* ---------- Ta normale : 28 jours avant aujourd'hui ---------- */
@@ -24,11 +26,11 @@ function ygNorms(){
   return {ready:r.length >= 5 ? ygAvg(r) : 3.5, sleep:sl.length >= 5 ? ygAvg(sl) : SLEEP_DEF, n:r.length, calib:r.length < 5};
 }
 function ygReady7(){ const v = []; for (let i = 0; i < 7; i++) { const x = readiness(checkin(addDays(today(), -i))); if (x != null) v.push(x); } return v.length >= 4 ? ygAvg(v) : null; }
-/* Charge des 3 derniers jours (hier et avant) contre une période de 3 jours habituelle */
+/* Charge des 3 derniers jours (hier et avant). Comparée à 3 jours ordinaires de ton mois ET aux mêmes jours des 4 dernières semaines :
+   qui s'entraîne toujours du lundi au mercredi n'est pas « au-dessus de son habitude » chaque jeudi (2.145). */
 function ygLoad3(){
-  const m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0, ls = loadStats();
-  let s3 = 0; for (let i = 1; i <= 3; i++) s3 += tot(m[addDays(today(), -i)]);
-  const ref = ls.chronic && ls.days >= 21 ? ls.chronic / 7 * 3 : null;
+  const m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0, ls = loadStats(), s = k => [1, 2, 3].reduce((a, i) => a + tot(m[addDays(today(), -i - 7 * k)]), 0);
+  const s3 = s(0), ref = ls.chronic && ls.days >= 21 ? Math.max(ls.chronic / 7 * 3, [1, 2, 3, 4].map(s).reduce((a, b) => a + b, 0) / 4) : null;
   return {s3, ref, ratio:ref ? s3 / ref : null};
 }
 /* Performances en recul : sur les gros mouvements chargés, deux séances de suite en baisse */
@@ -41,22 +43,39 @@ function ygPerfDrop(){
   });
   return out;
 }
+/* 2.145 : ce que tes séances disent toutes seules. Tes deux dernières séances de salle : les reps gardées en réserve, contre ce qui était
+   prévu, et contre l'écart que tu fais d'habitude (certains poussent toujours un peu plus loin que la cible). */
+function ygReserve(){
+  const L = allLogs().filter(l => l.sets && l.date < today() && dayDiff(today(), l.date) <= 42 && S(l.kind)?.type === "salle").sort((a, b) => a.date < b.date ? 1 : -1);
+  const sum = X => { let n = 0, r = 0, v = 0; X.forEach(l => S(l.kind).ex.forEach(ex => { if (ex.t !== "carry" && ex.rir) doneSets(l, ex).forEach(x => { if (x.rir != null) { n++; r += x.rir; v += ex.rir[0]; } }); })); return {n, r:r / n, v:v / n, e:(r - v) / n}; };
+  const now = L.filter(l => dayDiff(today(), l.date) <= 9).slice(0, 2), R = sum(now); if (R.n < 8) return null;
+  const H = sum(L.slice(now.length)); return {...R, d:R.e - (H.n >= 30 ? H.e : 0)};
+}
+/* Les jours d'affilée avec une séance, jusqu'à hier */
+function ygSuite(){ const M = new Set(allLogs().filter(l => logMin(l)).map(l => l.date)); let n = 0; while (n < 40 && M.has(addDays(today(), -n - 1))) n++; return n; }
+/* Assez de séances notées pour juger sans bilan du matin */
+const YG_JOURS = 14, ygSait = () => loadStats().days >= YG_JOURS;
+/* Une douleur notée il y a plus d'une semaine n'apprend plus rien sur aujourd'hui (les exercices, eux, restent adaptés tant qu'elle n'est pas guérie) */
+const ygPains = () => activePains().filter(p => dayDiff(today(), Object.keys(p.lv || {}).sort().pop() || p.start) <= 7);
 
-/* ---------- Les signaux du jour et de fond ---------- */
+/* ---------- Les signaux du jour et de fond ----------
+   t : la phrase entière (journal, réglages) ; c : la même chose en deux mots, pour la phrase en tête de page. */
 function ygSignals(){
   const c = checkin(), N = ygNorms(), r = readiness(c), sh = sleepOf(c), S = [], A = [];
-  if (sh != null && (sh < 6.5 || sh <= N.sleep - 1)) S.push({k:"sommeil", w:sh < 5.5 ? 2 : 1, t:`Sommeil : ${hh(sh)}, ta normale est ${hh(N.sleep)}.`});
-  if (r != null && (r <= 2.34 || (!N.calib && r <= N.ready - .7))) S.push({k:"forme", w:r <= 2 ? 2 : 1, t:`Forme ce matin : ${f1(r)} sur 5${N.calib ? "" : `, ta normale est ${f1(N.ready)}`}.`});
-  if (c?.stress && c.stress <= 2) S.push({k:"stress", w:1, t:`Stress ${c.stress === 1 ? "énorme" : "élevé"} : il s'ajoute à la fatigue de l'entraînement.`});
-  const L = ygLoad3(); if (L.ratio != null && L.ratio > 1.4) S.push({k:"charge", w:1, t:`Charge des 3 derniers jours : ${Math.round((L.ratio - 1) * 100)} % au-dessus de ton habitude.`});
-  const pn = activePains().map(p => ({p, l:painLevel(p)})).sort((a, b) => b.l - a.l)[0];
-  if (pn && pn.l >= 3) S.push({k:"corps", w:pn.l >= 6 ? 2 : 1, t:`Douleur ${ZONES[pn.p.zone]?.n.toLowerCase() || ""} à ${pn.l}/10${pn.p.side && pn.p.side !== "deux" ? " (" + SIDES[pn.p.side] + ")" : ""}.`});
-  const r7 = ygReady7(); if (r7 != null && !N.calib && r7 <= N.ready - .5) A.push({k:"fond", t:`Forme moyenne sur 7 jours : ${f1(r7)}, ta normale est ${f1(N.ready)}.`});
-  const pd = ygPerfDrop(); if (pd.length >= 2) A.push({k:"perf", t:`Charges en recul deux séances de suite : ${pd.slice(0, 3).join(", ")}.`});
+  if (sh != null && (sh < 6.5 || sh <= N.sleep - 1)) S.push({k:"sommeil", w:sh < 5.5 ? 2 : 1, c:`nuit de ${hh(sh)}`, t:`Sommeil : ${hh(sh)}, ta normale est ${hh(N.sleep)}.`});
+  if (r != null && (r <= 2.34 || (!N.calib && r <= N.ready - .7))) S.push({k:"forme", w:r <= 2 ? 2 : 1, c:"forme basse", t:`Forme ce matin : ${f1(r)} sur 5${N.calib ? "" : `, ta normale est ${f1(N.ready)}`}.`});
+  if (c?.stress && c.stress <= 2) S.push({k:"stress", w:1, c:"stress élevé", t:`Stress ${c.stress === 1 ? "énorme" : "élevé"} : il s'ajoute à la fatigue de l'entraînement.`});
+  const L = ygLoad3(); if (L.ratio != null && L.ratio > 1.4) S.push({k:"charge", w:1, c:"trois jours plus durs que d'habitude", t:`Charge des 3 derniers jours : ${Math.round((L.ratio - 1) * 100)} % au-dessus de ton habitude.`});
+  const R = ygReserve(); if (R && R.d <= -.7) S.push({k:"serie", w:1, c:"séries plus dures que d'habitude", t:`Tes deux dernières séances de salle : ${f1(R.r)} rep${R.r >= 2 ? "s" : ""} en réserve, moins que d'habitude.`});
+  const suite = ygSuite(); if (suite >= 7 && ORDER.some(isRest)) S.push({k:"repos", w:1, c:`${suite} jours sans repos`, t:`${suite} jours d'affilée avec une séance.`});
+  const pn = ygPains().map(p => ({p, l:painLevel(p)})).sort((a, b) => b.l - a.l)[0], zn = pn && ZONES[pn.p.zone]?.n.toLowerCase();
+  if (pn && pn.l >= 3) S.push({k:"corps", w:pn.l >= 6 ? 2 : 1, c:`douleur à ${pn.l}/10 (${zn})`, t:`Douleur à ${pn.l}/10 : ${painN(pn.p).toLowerCase()}.`});
+  const r7 = ygReady7(); if (r7 != null && !N.calib && r7 <= N.ready - .5) A.push({k:"fond", c:"forme en baisse depuis une semaine", t:`Forme moyenne sur 7 jours : ${f1(r7)}, ta normale est ${f1(N.ready)}.`});
+  const pd = ygPerfDrop(); if (pd.length >= 2) A.push({k:"perf", c:"charges en recul", t:`Charges en recul deux séances de suite : ${pd.slice(0, 3).join(", ")}.`});
   /* Montre (app iPhone avec Santé) : VFC en baisse ET pouls au repos en hausse sur 7 jours */
   const hk = typeof hkTrend === "function" ? hkTrend() : null;
-  if (hk && hk.hrv7 < hk.hrvN * .92 && hk.rhr7 > hk.rhrN + 2) A.push({k:"montre", t:`Ta montre aussi : VFC ${Math.round(hk.hrv7)} ms (normale ${Math.round(hk.hrvN)}), pouls au repos ${Math.round(hk.rhr7)} (normale ${Math.round(hk.rhrN)}).`});
-  return {S, A, N, r, r7, sh, L, pn, c};
+  if (hk && hk.hrv7 < hk.hrvN * .92 && hk.rhr7 > hk.rhrN + 2) A.push({k:"montre", c:"montre qui le confirme", t:`Ta montre aussi : VFC ${Math.round(hk.hrv7)} ms (normale ${Math.round(hk.hrvN)}), pouls au repos ${Math.round(hk.rhr7)} (normale ${Math.round(hk.rhrN)}).`});
+  return {S, A, N, r, r7, sh, L, R, suite, pd, pn, c};
 }
 
 /* ---------- L'état du jour ---------- */
@@ -69,11 +88,15 @@ function ygState(){
     if (ygRecupOn()) etat = "recup";
     else if (nA >= 2 || (nA >= 1 && pts >= 3)) etat = "recup";
     else if (pts >= 2 || (pts >= 1 && nA >= 1)) etat = "allege";
-    else if (!pts && !nA && !sig.N.calib && sig.r >= sig.N.ready + .2 && !activePains().some(p => painLevel(p) >= 3)) etat = "pousse";
+    else if (!pts && !nA && !sig.N.calib && sig.r >= sig.N.ready + .2 && !ygPains().some(p => painLevel(p) >= 3)) etat = "pousse";
     else etat = "tiens";
     const off = YG().off[today()] || {};
     if (etat === "recup" && (YG().lock.recup || off.recup)) etat = "allege";
   }
+  /* 2.145 : sans bilan du matin, les séances parlent quand même. Plus prudent des deux côtés : deux signes différents pour alléger, jamais
+     « feu vert », et une récupération de 5 jours ne démarre pas toute seule (mais une récupération lancée continue). */
+  else if (ygRecupOn()) etat = "recup";
+  else if (ygSait()) etat = sig.S.length + nA >= 2 ? "allege" : "tiens";
   const v = {etat, sig, pts};
   ygState.memo = {at:ygStamp(), v}; return v;
 }
@@ -92,11 +115,11 @@ function ygDecisionsBase(){
   const dow = new Date().getDay(), x = daySess(dow), why = st.sig.S.concat(st.sig.A).map(s => s.t);
   const rec = st.etat === "recup", until = Y.recup?.to;
   x.filter(s => s.type === "salle").forEach(s => list.push(rec
-    ? {id:"salle-" + s.id, type:"salle", sid:s.id, t:`${s.name} : moitié des séries, charges −10 %`, why:"Plusieurs signaux au rouge : on récupère en baissant le volume, sans arrêter."}
+    ? {id:"salle-" + s.id, type:"salle", sid:s.id, t:`${s.name} : moitié des séries, charges −10 %`, why:"Plusieurs signes de fatigue à la fois : on récupère en baissant le volume, sans arrêter."}
     : {id:"salle-" + s.id, type:"salle", sid:s.id, t:`${s.name} : une série de moins par exercice, charges gardées`, why:"Fatigue du jour élevée : tu gardes ta force, tu fais moins de volume. Garde 3 reps en réserve."}));
   x.filter(ygHard).forEach(s => list.push({id:"tapis-" + s.id, type:"tapis", sid:s.id, t:`${s.name} : ${rec ? "flow ou technique, pas de rounds durs" : "technique et 2 rounds légers"}`, why:st.sig.S.some(z => z.k === "sommeil") ? "Après une nuit courte, c'est la technique qui souffre le plus, et le sparring dur est le moment le plus risqué." : "Le sparring dur est le moment où la fatigue coûte le plus cher."}));
   x.filter(ygIntense).forEach(s => list.push({id:"cardio-" + s.id, type:"cardio", sid:s.id, t:`${s.name} : 30 min en zone 2 à la place`, why:"Un effort fractionné intense creuserait la fatigue. La zone 2 entretient ton cardio sans coût."}));
-  list.push({id:"sommeil", type:"sommeil", t:`Cette nuit : vise ${hh(ygSleepTarget(st))} de sommeil`, why:"Le sommeil est ce qui récupère le plus. Une deuxième nuit courte passerait la journée de demain en mode allégé."});
+  list.push({id:"sommeil", type:"sommeil", t:`Cette nuit : vise ${hh(ygSleepTarget(st))} de sommeil`, why:`C'est ce qui récupère le plus.${st.sig.S.some(z => z.k === "sommeil") ? " Une deuxième nuit courte allégerait aussi la journée de demain." : ""}`});
   if (rec && until) list.unshift({id:"recup", type:"recup", t:`Récupération jusqu'au ${fmtDate(until, {weekday:"long", day:"numeric"})}`, why:why.join(" ")});
   return list.map(d => ({...d, off:!!off[d.id], locked:!!Y.lock[d.type], why:d.why || why.join(" ")})).map(d => ({...d, on:!d.off && !d.locked}));
 }
@@ -275,57 +298,16 @@ function progUndo(){ const p = P(), b = p.progBak; if (!b) return;
 }
 function ygPlus(sid){ if (wday() !== today()) return null; const d = ygDecisions().find(z => z.type === "plus" && z.sid === sid && z.on); return d ? d.exk : null; }
 
-/* ---------- Les cinq jauges ---------- */
-function ygGauges(){
-  const st = ygState(), g = st.sig, N = g.N, ws = weightStats(), p = P(), clampG = x => clamp(Math.round(x), 3, 97);
-  const lab = (x, a) => x < a[0] ? a[1] : x < a[2] ? a[3] : x < a[4] ? a[5] : a[6];
-  const out = [];
-  if (g.r != null) { const x = clampG(45 + (N.ready - g.r) * 15 + Math.max(0, N.sleep - (g.sh ?? N.sleep)) * 8 + (g.L.ratio > 1 ? (g.L.ratio - 1) * 30 : 0) + (g.c?.stress ? (3 - g.c.stress) * 6 : 0));
-    out.push({n:"Fatigue du jour", x, lo:30, hi:55, v:lab(x, [30, "Faible", 58, "Normale", 82, "Élevée", "Très élevée"]), c:x >= 58 ? "var(--yg-allege)" : "var(--yg-pousse)", why:[g.sh != null ? `Sommeil ${hh(g.sh)}` : null, `forme ${f1(g.r)} sur 5`, N.calib ? "ta normale se calcule encore" : `normale ${f1(N.ready)}`].filter(Boolean).join(" · ")}); }
-  else out.push({n:"Fatigue du jour", x:null, lo:30, hi:55, v:"Bilan à faire", c:"var(--yg-mute)", why:"Fais ton bilan du matin : 15 secondes."});
-  const pd = ygPerfDrop().length, x2 = g.r7 != null ? clampG(45 + (N.ready - g.r7) * 40 + pd * 10) : null;
-  out.push({n:"Fatigue accumulée", x:x2, lo:30, hi:60, v:x2 == null ? "Pas assez de bilans" : lab(x2, [30, "Faible", 62, "Normale", 78, "Élevée", "Trop haute"]), c:x2 >= 62 ? "var(--yg-allege)" : "var(--yg-pousse)", why:x2 == null ? "Il faut 4 bilans sur 7 jours." : `Forme moyenne 7 jours : ${f1(g.r7)}${pd ? ` · ${pd} charge${pd > 1 ? "s" : ""} en recul` : " · aucune charge en recul"}`});
-  const mon = mondayOf(today()), m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0; let done = 0, plan = 0;
-  for (let i = 0; i <= dayDiff(today(), mon); i++) { const d = addDays(mon, i); done += tot(m[d]); if (d < today()) plan += daySess(pd2(d)).reduce((a, s) => a + (num(s.dur) || 60) * RPE_DEF(s), 0); }
-  const x3 = plan > 0 ? clampG(60 * done / plan) : null, rep = reprise() && blockWeek() <= 2;
-  out.push({n:"Travail de la semaine", x:x3, lo:45, hi:75, v:x3 == null ? "Semaine qui commence" : x3 < 45 ? "En dessous" : x3 > 75 ? "Au-dessus" : "Dans le plan", c:"var(--yg-tiens)", why:x3 == null ? "Le compte démarre après ta première séance de la semaine." : `Charge faite : ${n0(done)} sur ${n0(plan)} prévue à ce jour${rep ? " · reprise : c'est voulu" : ""}`});
-  const t = p.goal === "masse" ? num(p.rate) || .5 : p.goal === "seche" ? -(num(p.rate) || .5) : 0;
-  const x4 = ws.d != null ? clampG(55 + (ws.d - t) * 60) : null;
-  out.push({n:"Poids", x:x4, lo:40, hi:70, v:x4 == null ? "Pesées à faire" : x4 < 40 ? "Un peu court" : x4 > 70 ? "Trop rapide" : "Bon", c:x4 != null && (x4 < 40 || x4 > 70) ? "var(--yg-allege)" : "var(--yg-pousse)", why:ws.d == null ? "Pèse-toi le matin : la tendance apparaît en 2 semaines." : `${ws.d >= 0 ? "+" : "−"}${f1(Math.abs(ws.d))} kg par semaine pour ${t >= 0 ? "+" : "−"}${f1(Math.abs(t))} visé`});
-  const pl = activePains().map(painLevel), mx = pl.length ? Math.max(...pl) : 0;
-  out.push({n:"Corps", x:clampG(mx * 10 + 2), lo:0, hi:20, v:!pl.length ? "Rien à signaler" : `${pl.length} douleur${pl.length > 1 ? "s" : ""}`, c:mx >= 3 ? "var(--yg-allege)" : "var(--yg-pousse)", why:!pl.length ? "Aucune douleur notée." : activePains().map(p => `${ZONES[p.zone]?.n || ""} ${painLevel(p)}/10`).join(" · ")});
-  return out;
-}
-const pd2 = d => pd(d).getDay();
-
-/* ---------- Les curseurs ---------- */
-function ygCursors(){
-  const st = ygState(), Y = YG(), dow = new Date().getDay(), D = ygDecisions(), w = blockWeek(), p = P(), on = t => D.some(d => d.type === t && d.on), cp = t => D.find(d => d.type === t && d.on && d.id.startsWith("comp-"));
-  const tag = (t, auto) => Y.lock[t] ? "Toi" : auto ? "Auto" : "Plan";
-  const ch = reprise() && w === 1 ? "70 %" : reprise() && w === 2 ? "85 %" : w === 7 ? "−10 %" : "100 %";
-  const dl = addDays(blockStart(), 42);
-  return [
-    {k:"salle", n:"Charges et séries", s:"Salle", v:cp("salle") ? (cp("salle").mode === "taper" ? "½ séries" : "−1 série") : on("salle") ? (st.etat === "recup" ? "½ séries, −10 %" : "−1 série") : on("plus") ? "+1 série" : ch, o:tag("salle", on("salle") || on("plus"))},
-    {k:"tapis", n:"Mode du tapis", s:"Cours du jour", v:cp("tapis") ? "Rounds courts" : on("tapis") ? (st.etat === "recup" ? "Flow" : "Technique") : "Selon le plan", o:tag("tapis", on("tapis"))},
-    {k:"cardio", n:"Cardio", s:"Fractionné", v:on("cardio") ? "Zone 2" : "Selon le plan", o:tag("cardio", on("cardio"))},
-    {k:"sommeil", n:"Sommeil visé", s:"Cette nuit", v:st.etat ? hh(ygSleepTarget(st)) : hh(8), o:tag("sommeil", on("sommeil"))},
-    {k:"kcal", n:"Calories", s:"Aujourd'hui", v:n0(kcalFor(dow)) + " kcal", o:num(p.kcalManual) ? "Toi" : "Auto", fixed:true},
-    {k:"recup", n:"Récupération", s:ygRecupOn() ? "Déclenchée par Yagura" : "Décharge du bloc", v:ygRecupOn() ? "Jusqu'au " + fmtDate(Y.recup.to, {day:"numeric", month:"short"}) : (dl >= today() ? fmtDate(dl, {day:"numeric", month:"short"}) : "Faite"), o:tag("recup", ygRecupOn())}
-  ];
-}
-
-/* ---------- Cohabitation : ce qui se percute dans ta semaine ---------- */
+/* ---------- Ce qui se percute dans les trois jours qui viennent ----------
+   Une séance de salle prévue avec des exercices sur une zone qui fait mal : une ligne par séance, pas une par exercice. */
 function ygConflicts(){
-  const C = [], ok = [], seen = new Set();
-  for (let i = 0; i < 3; i++) { const d = addDays(today(), i), dow = pd(d).getDay(), lab = i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : DAYN[dow];
-    daySess(dow).filter(s => s.type === "salle").forEach(s => s.ex.forEach(ex => { const pn = painFor(ex); if (pn && !seen.has(ex.k)) { seen.add(ex.k); C.push({t:`${lab} : « ${ex.n} » (${s.name}) charge ta zone ${pn.zone.toLowerCase()}, encore à ${pn.level}/10.`, act:"open", k:s.id, l:"Voir la séance"}); } })); }
-  if (ygRecupOn()) { const hardSoon = [0, 1, 2, 3, 4].some(i => { const d = addDays(today(), i); return d <= YG().recup.to && daySess(pd(d).getDay()).some(ygHard); }); if (hardSoon) C.push({t:`Récupération jusqu'au ${fmtDate(YG().recup.to, {weekday:"long", day:"numeric"})} : tes cours durs de la période passent en technique ou en flow.`}); }
-  weekWarnings().forEach(w => C.push({t:w, act:"go", tab:"seances", sub:"semaine", l:"Ma semaine"}));
-  const m = loadsByDay(); if ([0, 1, 2, 3, 4, 5, 6].every(i => m[addDays(today(), -i - 1)])) C.push({t:"7 jours d'affilée avec une séance : prends un vrai jour de repos."});
-  const rest = ORDER.filter(isRest); if (rest.length) ok.push(`Un vrai jour de repos dans ta semaine : ${rest.map(d => DAYN[d].toLowerCase()).join(", ")}.`);
-  if (!ORDER.some(d => { const n = (d + 1) % 7; return daySess(d).filter(hard).length && daySess(n).filter(hard).length && daySess(d).some(s => s.type === "salle") && daySess(n).some(s => s.type === "salle"); })) ok.push("Pas deux journées salle et tapis dur d'affilée.");
-  ok.push("Calories ajustées à chaque journée selon tes séances.");
-  return {C, ok};
+  const C = [], vu = new Set();
+  for (let i = 0; i < 3; i++) { const dow = pd(addDays(today(), i)).getDay(), lab = i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : DAYN[dow];
+    daySess(dow).filter(s => s.type === "salle" && !vu.has(s.id) && !(i === 0 && sessDone(s))).forEach(s => {
+      const L = s.ex.map(ex => ({n:ex.n, p:painFor(ex)})).filter(z => z.p); if (!L.length) return; vu.add(s.id);
+      const Z = [...new Map(L.map(z => [z.p.pain.id, z.p])).values()], fort = L.filter(z => z.p.level >= 6), nom = A => ygEt(A.map(z => z.n)), ou = Z.map(z => `${z.zone.toLowerCase()} ${z.level}/10`).join(", ");
+      C.push({n:`${lab}, ${s.name}`, t:`${Z.length > 1 ? "Douleurs" : "Douleur"} : ${ou}. ${fort.length ? `Remplace ${nom(fort)}, ou saute ${fort.length > 1 ? "-les" : "-le"}.`.replace("saute -", "saute-") : `Tako allège ${nom(L)}.`}`, k:s.id}); }); }
+  return C;
 }
 
 /* ---------- Pour l'IA ---------- */
@@ -335,70 +317,96 @@ function ygText(){
   return `Yagura (surveillance de la charge) : état ${ETATS[st.etat].n}. ${st.sig.S.concat(st.sig.A).map(s => s.t).join(" ")}${D.length ? ` Réglages appliqués : ${D.map(d => d.t).join(" ; ")}.` : ""}\n`;
 }
 
-/* ============================== INTERFACE ============================== */
-const ygIcon = t => ({comp:I.flame || I.ok, plus:I.salle, salle:I.salle, tapis:I.tapis, cardio:I.cardio || I.heart || I.salle, sommeil:sv('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'), recup:sv('<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/>')})[t] || I.ok;
-const ygPill = e => e ? `<span class="yg-pill" style="--k:${ETATS[e].k}">${ETATS[e].n}</span>` : "";
-function ygLead(st){
-  const c = ygComp();
-  if (c) return c.days === 0 ? "Jour de compét. Le travail est fait : échauffe-toi, mange tôt, et fais-toi confiance." : `Compét ${c.days === 1 ? "demain" : `dans ${c.days} jours`} : affûtage. Moins de volume, même intensité, pour arriver frais.${st.etat === "allege" || st.etat === "recup" ? " Ta forme du jour est basse aussi : j'en tiens compte." : ""}`;
-  const n = st.sig.S.length + st.sig.A.length;
-  return !st.etat ? "Fais ton bilan du matin : je règle ta journée avec."
-    : st.etat === "tiens" ? (n ? "Un signal isolé, pas assez pour changer ton plan. Suis-le tel quel." : "Rien à régler : suis ton plan tel quel.")
-    : st.etat === "pousse" ? "Tout est au vert, au-dessus de ta normale. Vise le haut de tes fourchettes et donne plus au tapis."
-    : st.etat === "allege" ? `${n > 1 ? "Plusieurs signaux" : "Un signal"} de fatigue aujourd'hui. Je garde tes charges et j'allège le reste.`
-    : "Plusieurs signaux au rouge, et ça dure. Récupération lancée : moins de volume, sans arrêter.";
+/* ============================== INTERFACE ==============================
+   2.145 : la page répond dans l'ordre à trois questions : je fais quoi aujourd'hui, qu'est-ce que ça change, d'où ça vient. */
+const ygEt = L => L.length > 1 ? L.slice(0, -1).join(", ") + " et " + L[L.length - 1] : L[0] || "";
+/* « Puissance : une série de moins » → ["Puissance", "Une série de moins"] */
+const ygNet = d => { const [a, ...b] = d.t.split(" : "); return [a, suCap(b.join(" : "))]; };
+const ygOff = () => !daySess(new Date().getDay()).some(s => s.type !== "mobilite");
+const ygQuandComp = c => c.days > 1 ? `Compét dans ${c.days} jours` : c.days ? "Compét demain" : "Jour de compét";
+function ygTitre(st){
+  const c = ygComp(); if (c) return ygQuandComp(c);
+  return !st.etat ? "Yagura apprend" : st.etat === "recup" ? ETATS.recup.t : ygOff() ? st.etat === "allege" ? "Repose-toi" : "Jour de repos" : ETATS[st.etat].t;
 }
+function ygLead(st){
+  const c = ygComp(), L = st.sig.S.concat(st.sig.A), why = suCap(ygEt(L.slice(0, 3).map(s => s.c))), off = ygOff();
+  if (c) return c.days ? `Moins de volume, même intensité, pour arriver frais.${st.etat === "allege" || st.etat === "recup" ? ` ${why} : Yagura en tient compte aussi.` : ""}` : "Le travail est fait : échauffe-toi, mange tôt, et fais-toi confiance.";
+  if (!st.etat) { const n = loadStats().days, r = YG_JOURS - n; return n ? `Encore ${r} jour${suPl(r)}, et Tako saura te dire quand lever le pied. Tu n'as rien à remplir : tes séances suffisent.` : "Après deux semaines de séances notées, Tako te dira quand lever le pied. Rien d'autre à remplir."; }
+  return st.etat === "pousse" ? off ? "Tu es au-dessus de ta normale : ta prochaine séance peut être plus dure." : "Tu es au-dessus de ta normale : vise le haut de tes fourchettes, et donne plus au tapis."
+    : st.etat === "allege" ? off ? `${why} : profite vraiment de ce jour de repos.` : `${why} : garde tes charges, fais moins de volume.`
+    : st.etat === "recup" ? `${L.length ? `${why}, et ça dure : moins` : "Moins"} de volume pendant quelques jours, sans arrêter.`
+    : L.length ? `${why} : un signe isolé, pas de quoi changer ton plan.` : ckDone(st.sig.c) ? "Aucun signe de fatigue, ni dans tes séances ni ce matin." : "Aucun signe de fatigue dans tes séances.";
+}
+/* L'état en une ligne, pour Séances */
+function ygLigne(){
+  const st = ygState(), c = ygComp(); return c ? c.days ? `Affûtage : ${ygQuandComp(c).toLowerCase()}` : "Jour de compét"
+    : {pousse:"En forme : feu vert", tiens:"Fatigue normale : suis ton plan", allege:"Fatigue élevée : allège aujourd'hui", recup:"Récupération en cours"}[st.etat] || "Elle surveillera ta fatigue après deux semaines de séances";
+}
+/* 2.51 : une ligne compacte (la tour, ce qu'elle dit, une flèche), toute la carte ouvre la tour */
 function ygCard(){
-  const bil = bilanCard();
-  const st = ygState(), D = ygDecisions().filter(d => d.on), sig = st.sig.S.concat(st.sig.A);
-  /* 2.51 : une ligne compacte (la tour, ce qu'elle dit, une flèche), toute la carte ouvre la tour */
-  return bil + `<section class="card yg-card">
-    <button class="yg-top" data-act="go" data-tab="jour" data-sub="yagura" aria-label="Ouvrir la tour Yagura"><span class="yg-thumb"><canvas class="yg-tc"></canvas></span>
-      <span class="yg-hd"><span class="yg-lab"><span>Yagura <i lang="ja">櫓</i></span>${ygPill(st.etat)}</span><span class="yg-lead">${esc(ygLead(st))}</span></span><span class="yg-chev">${I.chev}</span></button>
-    ${D.length ? `<ol class="yg-list">${D.slice(0, 3).map(d => `<li><span class="yg-ic" data-t="${d.type}">${ygIcon(d.type)}</span><span>${esc(d.t)}</span></li>`).join("")}</ol>` : ""}
-    ${state.ygWhy && sig.length ? `<div class="yg-why">${sig.map(s => `<span>${esc(s.t)}</span>`).join("")}</div>` : ""}
-    ${sig.length ? `<button class="tbtn yg-whyb" data-act="yg-why">${state.ygWhy ? "Masquer" : "Pourquoi ?"}</button>` : ""}
-  </section>`;
+  const st = ygState(), n = ygDecisions().filter(d => d.on && d.type !== "sommeil").length;
+  return `<button class="card yg-card" data-act="go" data-tab="jour" data-sub="yagura"><span class="yg-thumb"><canvas class="yg-tc"></canvas></span><span class="yg-hd"><b>${esc(ygTitre(st))}</b><span>${esc(ygLead(st))}</span>${n ? `<small>${n} réglage${suPl(n)} dans tes séances du jour</small>` : ""}</span>${I.chev}</button>`;
+}
+const ygMin = d => allLogs().reduce((a, l) => a + (l.date === d ? logMin(l) : 0), 0);
+/* D'où ça vient : ce que Tako a regardé, en mots, à côté de ton habitude ; ce qui pèse aujourd'hui passe en premier */
+function ygFaits(st){
+  const g = st.sig, N = g.N, F = [], dit = new Set(g.S.concat(g.A).map(s => s.k)), add = (k, n, v, s = "") => F.push({k, n, v, s, ko:dit.has(k)});
+  if (g.sh != null) add("sommeil", "Sommeil", hh(g.sh), N.n >= 5 ? `${hh(Math.round(N.sleep * 4) / 4)} d'habitude` : "");
+  if (g.r != null) add("forme", "Forme ce matin", `${f1(g.r)} sur 5`, N.calib ? "" : `${f1(N.ready)} d'habitude`);
+  if (dit.has("stress")) add("stress", "Stress", g.c.stress === 1 ? "Énorme" : "Élevé");
+  if (dit.has("fond")) add("fond", "Forme sur 7 jours", `${f1(g.r7)} sur 5`, `${f1(N.ready)} d'habitude`);
+  if (loadStats().days) { const q = g.L.ratio, m = [1, 2, 3].reduce((a, i) => a + ygMin(addDays(today(), -i)), 0), t = m ? `${suH(m)} d'entraînement` : "Aucune séance";
+    add("charge", "3 derniers jours", q == null ? t : q > 1.4 ? "Plus durs" : q > 1.15 ? "Un peu plus durs" : q < .75 ? "Plus légers" : "Comme d'habitude", q == null ? "" : t.toLowerCase());
+    add("repos", "Dernier repos", !g.suite ? "Hier" : g.suite > 5 ? `Il y a ${g.suite + 1} jours` : suCap(fmtDate(addDays(today(), -g.suite - 1), {weekday:"long"})), g.suite > 1 ? `${g.suite} jours d'affilée` : ""); }
+  if (g.R) add("serie", "Séries à la salle", g.R.d <= -.7 ? "Plus dures" : g.R.d >= .9 ? "Plus faciles" : "Comme d'habitude", `${f1(g.R.r)} rep${g.R.r >= 2 ? "s" : ""} en réserve`);
+  if (allLogs().some(l => l.sets)) add("perf", "Charges", g.pd.length ? `${g.pd.length} en recul` : "Aucune en recul", g.pd.slice(0, 3).join(", "));
+  const pn = activePains(); add("corps", "Douleurs", pn.length ? pn.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" ; ") : "Aucune notée");
+  if (dit.has("montre")) add("montre", "Ta montre", "Le confirme", g.A.find(s => s.k === "montre").t.replace(/^[^:]*: |\.$/g, ""));
+  return F.sort((a, b) => b.ko - a.ko);
+}
+const ygRows = F => `<div class="yg-fs">${F.map(f => `<div${f.ko ? ` class="ko"` : ""}><span>${esc(f.n)}</span><b>${esc(f.v)}${f.s ? `<small>${esc(f.s)}</small>` : ""}</b></div>`).join("")}</div>`;
+/* La forme du matin sur six semaines, pour ceux qui la notent */
+function ygForme(N){
+  const L = []; for (let i = 41; i >= 0; i--) { const d = addDays(today(), -i), c = checkin(d), r = readiness(c); if (r != null) L.push({d, r, h:sleepOf(c)}); }
+  if (L.length < 8) return ""; const d0 = L[0].d; L.forEach(z => { z.m = ygAvg(L.filter(y => { const k = dayDiff(z.d, y.d); return k >= 0 && k < 7; }).map(y => y.r)); });
+  return `<section class="sec"><h2>Ta forme du matin</h2><div class="su-k">${crv("forme", {h:150, label:"Forme du matin, moyenne sur 7 jours", big:[f1(L[L.length - 1].m), "sur 5"], sub:"ta moyenne sur 7 jours", pad:.3, d0, goal:N.calib ? null : {y:Math.round(N.ready * 10) / 10, t:"ta normale"}, raw:L.map(z => ({x:dayDiff(z.d, d0), y:z.r})),
+    pts:L.map(z => ({x:dayDiff(z.d, d0), y:z.m, big:[f1(z.m), "sur 5"], sub:`${fmtDate(z.d, {weekday:"long", day:"numeric", month:"long"})} : ${f1(z.r)} ce matin-là${z.h ? `, ${hh(z.h)} de sommeil` : ""}`}))})}</div></section>`;
+}
+/* Tes muscles cette semaine : la silhouette, une phrase, et le détail pour qui veut les chiffres */
+function ygMuscles(){
+  const M = musWeek(), low = M.filter(m => m.prio && m.plan < m.lo), ok = M.filter(m => m.done >= m.lo), q = v => String(v).replace(".", ","), nom = L => esc(ygEt(L.map(m => m.n.charAt(0).toLowerCase() + m.n.slice(1)))), bak = P().progBak && dayDiff(today(), P().progBak.at) <= 30;
+  if (!M.some(m => m.plan || m.done)) return "";
+  return `<section class="sec"><h2>Tes muscles cette semaine</h2><div class="su-k yg-mus">${/* rien de fait encore : une silhouette vide ne dirait rien */ M.some(m => m.done) ? `${ygBody(M)}<p class="crv-k"><span><i style="--k:var(--yg-tiens)"></i>En cours</span><span><i style="--k:var(--yg-pousse)"></i>Cible atteinte</span></p>` : ""}
+    <p class="su-say">${low.length ? `Ton programme ne donne pas assez de séries pour ${nom(low)}.` : ok.length ? `Cible déjà atteinte : ${nom(ok)}.` : "Ton programme couvre tous tes muscles prioritaires."}</p>
+    ${progOffer() ? `<button class="btn sm sec" data-act="prog-see">Voir un programme mieux réparti</button>` : bak ? `<p class="small">Programme mieux réparti depuis le ${esc(fmtDate(P().progBak.at, {day:"numeric", month:"long"}))}. <button class="linkbtn" data-act="prog-undo">Revenir à l'ancien</button></p>` : ""}</div>
+    <details class="cmore sec yg-more" data-k="ygmus"${state.cmore?.ygmus ? " open" : ""}><summary><b>Muscle par muscle</b><small>Séries faites, prévues, et ta cible</small></summary><div class="yg-gs">
+      ${M.map(m => { const top = Math.max(m.hi, m.plan, m.done, 1), pc = v => Math.min(100, v / top * 100).toFixed(1); return `<div class="yg-g"><p class="yg-gh"><span>${esc(m.n)}</span><b>${q(m.done)}<small> sur ${q(m.plan)} prévue${m.plan >= 2 ? "s" : ""}</small></b></p><div class="yg-mb${m.done >= m.lo ? " ok" : ""}" aria-hidden="true"><i style="width:${pc(m.plan)}%"></i><b style="width:${pc(m.done)}%"></b><u style="left:${pc(m.lo)}%"></u></div><small>${m.plan < m.lo ? `Il manque ${q(m.lo - m.plan)} série${m.lo - m.plan >= 2 ? "s" : ""} au programme pour ta cible (${m.lo} à ${m.hi})` : m.plan > m.hi ? `Plus que nécessaire : ${m.hi} suffisent` : `Cible : ${m.lo} à ${m.hi}${m.prio ? "" : ", en entretien"}`}</small></div>`; }).join("")}
+      <p class="small">Le trait montre le début de ta cible. Un muscle qui aide compte pour une demi-série ; les exercices explosifs ne comptent pas. <button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Choisir mes priorités</button></p></div></details></section>`;
+}
+/* Ce que Yagura a le droit de régler : un interrupteur par sujet (avant : « Auto », « Plan » et « Toi ») */
+const YG_DROITS = [["salle","La salle","Moins de séries quand tu fatigues, une de plus quand tout va bien"],["tapis","Le tapis","Technique au lieu de rounds durs les jours de fatigue"],["cardio","Le cardio","Zone 2 à la place d'un fractionné"],["recup","La récupération","Cinq jours plus légers quand la fatigue dure"],["sommeil","Le sommeil","Le nombre d'heures à viser la nuit suivante"]];
+function ygPlusBas(){
+  const Y = YG(), tg = (act, v, t, s, on, cl = "") => `<button class="li noic ${cl}" data-act="${act}" data-v="${v}" aria-pressed="${on}"><span><b>${t}</b><span>${s}</span></span><span class="tgl${on ? " on" : ""}" aria-hidden="true"></span></button>`;
+  return `<details class="fk-plus yg-plus"${state.fkPlus === "yagura" ? " open" : ""}><summary>Plus</summary>
+    <h3 class="su-h3">Ce que Yagura peut régler</h3><div class="list">${YG_DROITS.map(([k, n, s]) => tg("yg-lock", k, n, s, !Y.lock[k], "yg-k")).join("")}</div>
+    <h3 class="su-h3">Sur Le jour</h3><div class="list">${tg("jour-card", "yagura", "La ligne de Yagura", "Ton état du jour, sous ta séance", !jh("yagura"))}${tg("jour-card", "checkin", "Le bilan du matin", "Sommeil et forme en deux touches", !jh("checkin"))}</div>
+    <h3 class="su-h3">Son journal</h3>${Y.log.length ? `<ol class="yg-log">${Y.log.slice(0, 10).map(l => `<li><span>${esc(suCap(fmtDate(l.d, {weekday:"long", day:"numeric", month:"long"})))}, ${esc(l.at)}</span><p>${esc(l.t)}</p></li>`).join("")}</ol>` : `<p class="small">Chaque réglage s'écrira ici, avec sa raison.</p>`}</details>`;
 }
 function renderYagura(){
-  const st = ygState(), D = ygDecisions(), G = ygGauges(), K = ygCursors(), {C, ok} = ygConflicts(), Y = YG(), N = st.sig.N;
-  view().innerHTML = `<div class="yg-page">
-    <div class="yg-hero"><canvas id="ygHero" aria-hidden="true"></canvas>
-      <button class="back yg-back" data-act="go" data-tab="jour">${I.back}Aujourd'hui</button>
-      <div class="yg-title"><span class="yg-seal" aria-hidden="true">櫓</span><div><h1>Yagura</h1><p>La tour de guet de ta semaine</p></div>${ygPill(st.etat)}</div></div>
-    <div class="yg-body">
-      <p class="yg-lead">${esc(ygLead(st))}</p>
-      ${!st.etat ? `<button class="btn block" data-act="go" data-tab="jour">Faire mon bilan du matin</button>` : ""}
-      <section><h2>Ce que j'ai réglé aujourd'hui</h2>
-        ${D.length ? D.map(d => `<div class="yg-dec${d.on ? "" : " off"}"><div class="yg-dh"><b>${esc(d.t)}</b>${d.locked ? `<span class="yg-tag">Verrouillé</span>` : `<button class="yg-btn" data-act="yg-off" data-v="${d.id}">${d.off ? "Rétablir" : "Annuler"}</button>`}</div><p>${esc(d.why)}</p></div>`).join("")
-          : `<div class="yg-dec"><p>${st.etat ? (st.etat === "pousse" ? "Rien à alléger. Feu vert pour pousser." : "Rien à changer aujourd'hui.") : "Rien tant que ton bilan du matin n'est pas fait."}</p></div>`}
-      </section>
-      <section><div class="yg-h2row"><h2>Comment tu vas</h2><span class="yg-leg"><i></i>ta normale</span></div>
-        <div class="yg-panel">${G.map(g => `<div class="yg-g"><div class="yg-gh"><span>${g.n}</span><b style="color:${g.c}">${esc(g.v)}</b></div><div class="yg-bar"><i style="left:${g.lo}%;width:${g.hi - g.lo}%"></i>${g.x != null ? `<b style="left:${g.x}%;background:${g.c}"></b>` : ""}</div><span class="yg-gw">${esc(g.why)}</span></div>`).join("")}</div>
-        ${N.calib ? `<p class="yg-note">Yagura apprend ta normale : encore ${Math.max(1, 5 - N.n)} bilan${5 - N.n > 1 ? "s" : ""} du matin, et elle comparera tes chiffres aux tiens plutôt qu'à une moyenne.</p>` : ""}
-      </section>
-      <section><h2>Tes muscles cette semaine</h2>
-        <div class="yg-panel yg-bodyp">${ygBody(musWeek())}<p class="yg-bl"><span><i class="z0"></i>pas encore</span><span><i class="z1"></i>en cours</span><span><i class="z2"></i>cible atteinte</span></p></div>
-        ${progOffer() ? `<button class="yg-btn solid" data-act="prog-see">Voir le programme rééquilibré</button>` : P().progBak && dayDiff(today(), P().progBak.at) <= 30 ? `<p class="yg-note">Programme rééquilibré le ${esc(fmtDate(P().progBak.at, {day:"numeric", month:"long"}))}. <button class="linkbtn" data-act="prog-undo">Revenir à l'ancien</button></p>` : ""}
-        <details class="yg-more"><summary>${I.chev}Le détail, muscle par muscle</summary><div class="yg-h2row" style="margin-top:10px"><span></span><span class="yg-leg"><i class="yg-legt"></i>ta cible</span></div>
-        <div class="yg-panel">${musWeek().map(m => { const top = Math.max(m.hi * 1.3, m.plan, m.done, 1), pc = v => Math.min(100, v / top * 100), st = m.plan < m.lo ? ["Sous la cible", "var(--yg-allege)"] : m.plan > m.hi ? ["Au-dessus", "var(--yg-tiens)"] : ["Dans la cible", "var(--yg-pousse)"];
-          return `<div class="yg-g"><div class="yg-gh"><span>${esc(m.n)}${m.prio ? "" : ` <small class="yg-sec">entretien</small>`}</span><b style="color:${st[1]}">${st[0]}</b></div><div class="yg-bar yg-mb"><i style="left:${pc(m.lo)}%;width:${pc(m.hi) - pc(m.lo)}%"></i><u style="width:${pc(m.plan)}%"></u><b style="left:${pc(m.done)}%;background:${st[1]}"></b></div><span class="yg-gw">${String(m.done).replace(".", ",")} faites sur ${String(m.plan).replace(".", ",")} prévues cette semaine · cible ${m.lo} à ${m.hi}</span></div>`; }).join("")}</div>
-        <p class="yg-note">Une série compte pour 1 sur le muscle qui travaille le plus, ½ sur ceux qui aident ; les exercices explosifs ne comptent pas. La barre claire montre ce qui est prévu, le point ce qui est fait. Quand tout est au vert, Yagura ajoute une série là où un muscle prioritaire est sous sa cible. <button class="linkbtn" data-act="go" data-tab="profil" data-sub="moi">Choisir mes priorités</button></p>
-        </details>
-      </section>
-      <section><h2>Cohabitation</h2>
-        ${C.map(c => `<div class="yg-conf"><p>${I.warn}<span>${esc(c.t)}</span></p>${c.act ? `<button class="yg-btn solid" data-act="${c.act}"${c.k ? ` data-k="${c.k}"` : ""}${c.tab ? ` data-tab="${c.tab}" data-sub="${c.sub}"` : ""}>${esc(c.l)}</button>` : ""}</div>`).join("")}
-        <ul class="yg-ok">${ok.map(t => `<li>${I.check}<span>${esc(t)}</span></li>`).join("")}</ul>
-      </section>
-      <button class="yg-btn solid" style="align-self:stretch" data-act="go" data-tab="jour" data-sub="bilan">Bilan de la semaine</button>
-      <details class="yg-more yg-sec2"><summary>${I.chev}Ce que Yagura règle, et le verrouiller</summary>
-        <div class="yg-panel">${K.map(k => `<button class="yg-k" ${k.fixed ? `data-act="tab" data-tab="nutrition"` : `data-act="yg-lock" data-v="${k.k}"`}><span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></span><strong>${esc(k.v)}</strong><em data-o="${k.o}">${k.o}</em></button>`).join("")}</div>
-        <p class="yg-note">Touche un curseur pour le verrouiller : Yagura n'y touchera plus. Touche-le encore pour le lui rendre.</p>
-      </details>
-      <details class="yg-more yg-sec2"><summary>${I.chev}Journal de la tour</summary>
-        ${Y.log.length ? `<ol class="yg-log">${Y.log.slice(0, 14).map(l => `<li><span>${esc(fmtDate(l.d, {weekday:"short", day:"numeric", month:"short"}))} · ${esc(l.at)}</span><p>${esc(l.t)}</p></li>`).join("")}</ol>` : `<p class="yg-note">Chaque réglage de Yagura s'écrira ici, avec sa raison.</p>`}
-      </details>
-    </div></div>`;
+  setAccent("var(--nuit2)");
+  const st = ygState(), D = ygDecisions(), T = ygTitre(st), C = ygConflicts(), c = checkin(), ck = ckDone(c), sea = state.ygVia === "seances";
+  view().innerHTML = `<button class="back cv-back" data-act="go" data-tab="${sea ? "seances" : "jour"}">${I.back}<span>${sea ? "Séances" : "Aujourd'hui"}</span></button><div class="yg-hero" aria-hidden="true"><canvas id="ygHero"></canvas></div>
+  <header class="yg-t"><p class="hs-k">Yagura, ta tour de guet</p><h1 class="hs-n" style="${bigT(T, 58)}">${esc(T)}</h1><p class="hs-x">${esc(ygLead(st))}</p></header>
+  <div class="yg-page"><div>
+    ${D.length ? `<section class="sec"><h2>Ce que ça change</h2><div class="yg-ds">${D.map(d => { const [a, b] = ygNet(d); return `<div class="yg-dec${d.on ? "" : " off"}"><div><b>${esc(a)}</b>${b ? `<p>${esc(b)}</p>` : ""}<small>${esc(d.why)}</small></div>${d.locked ? `<span class="yg-tag">Coupé</span>` : `<button class="yg-btn" data-act="yg-off" data-v="${d.id}" aria-label="${d.off ? "Rétablir" : "Annuler"} : ${esc(a)}">${d.off ? "Rétablir" : "Annuler"}</button>`}</div>`; }).join("")}</div></section>` : ""}
+    ${C.length ? `<section class="sec"><h2>À surveiller</h2><div class="yg-ds">${C.map(x => `<div class="yg-dec"><div><b>${esc(x.n)}</b><small>${esc(x.t)}</small></div><button class="yg-btn" data-act="open" data-k="${x.k}" aria-label="Ouvrir la séance : ${esc(x.n)}">Voir</button></div>`).join("")}</div></section>` : ""}
+    ${st.etat ? `<section class="sec"><h2>D'où ça vient</h2>${ygRows(ygFaits(st))}</section>` : ""}
+    <details class="cmore sec yg-ck" data-k="ygck"${state.cmore?.ygck ? " open" : ""}><summary><b>${ck ? "Ta nuit et ta forme" : "Ajouter ta nuit et ta forme"}</b><small>${ck ? `${sleepOf(c) != null ? hh(sleepOf(c)) + " de sommeil, " : ""}${esc(ckText(c))}` : "Deux touches, et Yagura devient plus juste"}</small></summary>${checkinCard()}</details>
+  </div><div>
+    ${ygForme(st.sig.N)}${ygMuscles()}
+    <button class="sm-l yg-sem" data-act="go" data-tab="jour" data-sub="bilan"><span><b>Ta semaine</b><small>Ce que tu as fait, et ce qui peut changer lundi</small></span>${I.chev}</button>
+    ${ygPlusBas()}
+  </div></div>`;
 }
 
 /* Silhouette face et dos : chaque zone prend la couleur de son muscle (fait cette semaine / cible) */
@@ -432,7 +440,7 @@ const YG_BODY = {
   backBase:['<path d="M26 91l10-2q0 22-11 52l-7-2q1-26 8-48z"/><path d="M94 91l-10-2q0 22 11 52l7-2q-1-26-8-48z"/>','<path d="M48 79h24l2 31q-14 7-28 0z"/>']
 };
 function ygBodyFill(m){
-  if (!m || m.done <= 0) return {f:"var(--yg-bodyz)", o:1};
+  if (!m || m.done <= 0) return {f:"var(--yg-z)", o:1};
   if (m.done >= m.lo) return {f:"var(--yg-pousse)", o:1};
   return {f:"var(--yg-tiens)", o:+(.35 + .65 * m.done / m.lo).toFixed(2)};
 }
@@ -458,7 +466,7 @@ function ygThumbs(){
 function ygHero(){
   const ph = $("#ygHero"), R = ygHero;
   if (!ph) { if (typeof BGX !== "undefined") BGX.hold = false; return; }
-  const box = ph.parentElement, W = box.clientWidth, H = box.clientHeight;
+  const box = ph.parentElement, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
   if (R.cv && R.W === W && R.H === H) { ph.replaceWith(R.cv); }
   else { const d = Math.min(2, devicePixelRatio || 1); ph.width = W * d; ph.height = H * d; const s = stage(ph, W, H); s.d = d; s.ctx.setTransform(d, 0, 0, d, 0, 0); TOUR.init(s); Object.assign(R, {cv:ph, s, W, H, t:6}); }
   if (typeof BGX !== "undefined") BGX.hold = true;
@@ -468,43 +476,41 @@ function ygHero(){
     if (calmBg()) { if (!R.still) { TOUR.draw(R.s, 12, 0); R.still = true; } return; } TOUR.draw(R.s, R.t, dt); };
   requestAnimationFrame(loop);
 }
-function ygAfter(){ document.body.dataset.yg = state.tab === "jour" && state.sub === "yagura" ? "1" : ""; ygThumbs(); ygHero(); ygNotify(); }
+function ygAfter(){ ygThumbs(); ygHero(); ygNotify(); }
 
-/* ============================== BILAN DU DIMANCHE ==============================
-   Chaque dimanche à partir de 16 h (et jusqu'au lundi midi), Yagura résume la semaine et propose les réglages de la suivante.
-   Chaque proposition s'accepte ou se refuse ; ce qui est accepté s'applique au programme et s'écrit dans le journal. */
+/* ============================== LE BILAN DE LA SEMAINE ==============================
+   Du dimanche 16 h au lundi 14 h, « Le jour » propose le résumé de la semaine et les réglages de la suivante. Chaque proposition s'accepte ou se
+   refuse ; ce qui est accepté s'applique au programme et s'écrit dans le journal. Depuis la 2.145 : en heures et par noms, rien à remplir. */
 const bilanMon = () => { const d = new Date(), dow = d.getDay(); return dow === 0 ? mondayOf(today()) : dow === 1 ? mondayOf(addDays(today(), -1)) : mondayOf(today()); };
 const bilanTime = () => { const d = new Date(), dow = d.getDay(), h = d.getHours(); return (dow === 0 && h >= 16) || (dow === 1 && h < 14); };
 function bilanWeek(mon = bilanMon()){
-  const days = Array.from({length:7}, (_, i) => addDays(mon, i)), sun = days[6], m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0;
-  const plan = {salle:[0, 0], combat:[0, 0], cardio:[0, 0]};
-  days.forEach(d => { if (d > today()) return; daySess(pd(d).getDay()).forEach(s => { if (!plan[s.type]) return; plan[s.type][1]++; if (sessDone(s, d)) plan[s.type][0]++; }); });
-  const load = days.reduce((a, d) => a + tot(m[d]), 0), prev = [1, 2, 3].map(k => Array.from({length:7}, (_, i) => tot(m[addDays(mon, i - 7 * k)])).reduce((a, b) => a + b, 0)).filter(v => v > 0);
-  const prevAvg = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : null;
+  const days = Array.from({length:7}, (_, i) => addDays(mon, i)), sun = days[6], avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const plan = {salle:[0, 0], combat:[0, 0], cardio:[0, 0]}, min = {salle:0, combat:0, cardio:0}, miss = {salle:[], combat:[], cardio:[]};
+  days.forEach(d => { if (d > today()) return; daySess(pd(d).getDay()).forEach(s => { const ok = sessDone(s, d); if (!plan[s.type] || !ok && d === today()) return; /* une séance de ce soir n'est pas manquée */ plan[s.type][1]++; if (ok) plan[s.type][0]++; else miss[s.type].push(`${s.name}, ${DAYN[pd(d).getDay()].toLowerCase()}`); }); });
+  allLogs().forEach(l => { if (l.date >= mon && l.date <= sun) { const s = S(l.kind); if (min[s?.type] != null) min[s.type] += logMin(l); } });
+  const wm = k => allLogs().reduce((a, l) => a + (l.date >= addDays(mon, -7 * k) && l.date <= addDays(sun, -7 * k) ? logMin(l) : 0), 0), prev = [1, 2, 3].map(wm).filter(v => v > 0);
   const rd = days.map(d => readiness(checkin(d))).filter(v => v != null), sl = days.map(d => sleepOf(checkin(d))).filter(v => v != null);
-  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-  /* Records de la semaine et charges en recul */
+  /* Les records de la semaine, avec la série qui les a faits */
   const rec = [], seen = new Set(), wk = allLogs().filter(l => l.date >= mon && l.date <= sun && l.sets);
-  wk.forEach(l => { const x = S(l.kind); Object.keys(l.sets).forEach(k => { if (seen.has(k)) return; const ex = x?.ex.find(e => e.k === k) || {k, ...(catEx(k) || {})}; if (!ex.n || noLoad(ex)) return; seen.add(k);
-    const now = Math.max(...wk.map(z => bestOf(z, ex))), before = Math.max(0, ...allLogs().filter(z => z.date < mon && z.sets?.[k]).map(z => bestOf(z, ex)));
-    if (before && now > before * 1.005) rec.push(ex.n); }); });
-  const N = ygNorms(), ws = weightStats(), mus = musWeek(mon);
-  return {mon, sun, plan, load, prevAvg, ready:avg(rd), sleep:avg(sl), N, rec, drop:ygPerfDrop(), ws, mus, pains:activePains().map(p => `${ZONES[p.zone]?.n || ""} ${painLevel(p)}/10`)};
+  wk.forEach(l => { const x = S(l.kind); Object.keys(l.sets).forEach(k => { if (seen.has(k)) return; seen.add(k); const ex = x?.ex.find(e => e.k === k) || exFromCat(k); if (!ex) return;
+    const top = suHist(ex, wk.filter(z => z.sets[k])).sort((a, b) => b.e - a.e)[0], before = Math.max(0, ...allLogs().filter(z => z.date < mon && z.sets?.[k]).map(z => bestOf(z, ex)));
+    if (top && before && top.e > before * 1.005) rec.push({n:ex.n, v:suBest(ex, {...top.x, rir:null}), p:top.e / before}); }); });
+  return {mon, sun, fin:today() >= sun, plan, min, miss, tot:min.salle + min.combat + min.cardio, usual:avg(prev), ready:avg(rd), sleep:avg(sl), N:ygNorms(), rec:rec.sort((a, b) => b.p - a.p), drop:ygPerfDrop(), ws:weightStats(), mus:musWeek(mon), pains:activePains().map(p => [ZONES[p.zone]?.n || "", `${painLevel(p)}/10`])};
 }
 /* Les propositions pour la semaine suivante */
 function bilanProps(B = bilanWeek()){
   const P_ = [], Y = YG(), done = (Y.bilans || {})[B.mon]?.acc || {};
   const attended = B.plan.salle[1] ? B.plan.salle[0] / B.plan.salle[1] : 1;
   /* Trop de séances de salle manquées : les muscles sous la cible viennent de là, pas du programme. On ne touche à rien. */
-  if (B.plan.salle[1] && attended < .67) P_.push({id:"assid", t:"Même programme, et toutes les séances", why:`${B.plan.salle[0]} séance${B.plan.salle[0] > 1 ? "s" : ""} de salle sur ${B.plan.salle[1]} prévue${B.plan.salle[1] > 1 ? "s" : ""}. Les muscles sous la cible le sont surtout à cause des séances manquées : avant d'ajouter des séries, fais celles qui sont prévues.`, act:{type:"none"}});
+  if (B.plan.salle[1] && attended < .67) P_.push({id:"assid", t:"Même programme, et toutes les séances", why:`${B.plan.salle[0]} séance${suPl(B.plan.salle[0])} de salle sur ${B.plan.salle[1]} prévue${suPl(B.plan.salle[1])}. Avant d'ajouter des séries, fais celles qui sont prévues.`, act:{type:"none"}});
   B.mus.filter(m => m.prio && m.done < m.lo && m.plan < m.lo && attended >= .67).slice(0, 2).forEach(m => {
     let best = null; ORDER.forEach(d => daySess(d).filter(s => s.type === "salle").forEach(s => s.ex.forEach(e => { const w = exMus(e)[m.k] || 0; if (w >= 1 && (!best || e.s < best.e.s)) best = {s, e}; })));
-    if (best) P_.push({id:"mus-" + m.k, t:`+1 série sur ${best.e.n} (${best.s.name})`, why:`${m.n} : ${String(m.done).replace(".", ",")} séries faites, sous ta cible de ${m.lo} à ${m.hi}.`, act:{type:"sets", sid:best.s.id, k:best.e.k, d:1}}); });
-  if (B.ready != null && !B.N.calib && B.ready <= B.N.ready - .5 && blockWeek(addDays(B.mon, 7)) !== 7) P_.push({id:"light", t:"Semaine prochaine plus légère : une série de moins partout à la salle", why:`Forme moyenne ${f1(B.ready)} sur 5, sous ta normale (${f1(B.N.ready)}). Tu gardes tes charges.`, act:{type:"light"}});
-  const ew = typeof eatWeek === "function" ? eatWeek() : {less:0, n:0};
-  if (B.ws.adj && ew.less >= 3) P_.push({id:"plan", t:"Tiens ta journée en assiettes cette semaine", why:`Tu as mangé moins que prévu ${ew.less} jours sur ${ew.n}. Avant d'ajouter des calories, mange ce qui est prévu une semaine entière. La collation de 17 h et le shake aident.`, act:{type:"none"}});
-  else if (B.ws.adj && (DB.meta.adjWeek !== mondayOf(today()) || done.kcal != null)) P_.push({id:"kcal", t:`${B.ws.adj > 0 ? "+" : "−"}${Math.abs(B.ws.adj)} kcal par jour`, why:B.ws.msg, act:{type:"kcal", v:B.ws.adj}});
-  if (B.sleep != null && B.sleep < 7) P_.push({id:"sleep", t:"Vise 8 h de sommeil chaque nuit", why:`${hh(B.sleep)} en moyenne cette semaine. C'est ce qui récupère le plus, avant tout réglage d'entraînement.`, act:{type:"none"}});
+    if (best) P_.push({id:"mus-" + m.k, t:`Une série de plus sur ${best.e.n}`, why:`${m.n} : ${String(m.done).replace(".", ",")} séries faites, sous ta cible de ${m.lo} à ${m.hi}. Dans « ${best.s.name} ».`, act:{type:"sets", sid:best.s.id, k:best.e.k, d:1}}); });
+  /* Une semaine plus légère : parce que tu l'as noté le matin, ou parce que tes séances le montrent (2.145) */
+  const ls = loadStats(), bas = B.ready != null && !B.N.calib && B.ready <= B.N.ready - .5;
+  if ((bas || B.drop.length >= 2 || ls.ratio > 1.4) && blockWeek(addDays(B.mon, 7)) !== 7) P_.push({id:"light", t:"Une semaine plus légère à la salle", why:`${bas ? `Forme moyenne ${f1(B.ready)} sur 5, sous ta normale (${f1(B.N.ready)}).` : B.drop.length >= 2 ? `En recul deux séances de suite : ${B.drop.slice(0, 3).join(", ")}.` : "Tu t'es entraîné bien plus que d'habitude ces 7 derniers jours."} Une série de moins partout, mêmes charges.`, act:{type:"light"}});
+  if (B.ws.adj && (DB.meta.adjWeek !== mondayOf(today()) || done.kcal != null)) P_.push({id:"kcal", t:`${B.ws.adj > 0 ? "+" : "−"}${Math.abs(B.ws.adj)} kcal par jour`, why:B.ws.msg, act:{type:"kcal", v:B.ws.adj}});
+  if (B.sleep != null && B.sleep < 7) P_.push({id:"sleep", t:"Vise 8 h de sommeil chaque nuit", why:`${hh(Math.round(B.sleep * 4) / 4)} en moyenne cette semaine. C'est ce qui récupère le plus, avant tout réglage d'entraînement.`, act:{type:"none"}});
   return P_.map(p => ({...p, st:done[p.id]}));
 }
 function bilanApply(p){
@@ -514,39 +520,29 @@ function bilanApply(p){
   if (a.type === "kcal") { P().kcalAdj = (num(P().kcalAdj) || 0) + a.v; DB.meta.adjWeek = mondayOf(today()); }
 }
 const ygLightOn = (d = today()) => { const L = YG().light; return !!L && d >= L.from && d <= L.to; };
+/* La ligne du dimanche soir. Elle a sa propre case dans « Choisir les cartes » (2.145) : avant, elle suivait la carte Yagura, masquée par défaut. */
 function bilanCard(){
-  if (!bilanTime() || wday() !== today()) return "";
-  const B = YG().bilans?.[bilanMon()]; if (B?.seen) return "";
-  return `<button class="card yg-bil" data-act="go" data-tab="jour" data-sub="bilan"><span class="yg-seal sm" aria-hidden="true">櫓</span><span><b>Le bilan de ta semaine est prêt</b><small>Ce qui a marché, ce qui coince, et les réglages proposés pour la semaine prochaine.</small></span>${I.chev}</button>`;
+  if (!bilanTime() || wday() !== today() || YG().bilans?.[bilanMon()]?.seen) return "";
+  const B = bilanWeek(), n = B.rec.length, q = bilanProps(B).filter(p => p.act.type !== "none" && p.st == null).length; if (!B.tot && !q) return "";
+  const T = [B.tot ? `${suH(B.tot)} d'entraînement` : "", n ? `${n} record${suPl(n)}` : "", q ? `${q} réglage${suPl(q)} à valider` : ""].filter(Boolean).join(", ");
+  return `<button class="sm-l yg-bil" data-act="go" data-tab="jour" data-sub="bilan"><span><b>Ta semaine</b><small>${esc(T)}</small></span>${I.chev}</button>`;
 }
 function renderBilan(){
+  setAccent("var(--nuit2)");
   const B = bilanWeek(), Pp = bilanProps(B), Y = YG(); (Y.bilans ||= {})[B.mon] = {...(Y.bilans[B.mon] || {}), seen:true}; persist();
-  const pct = (a, b) => b ? `${a}/${b}` : "–", dl = B.prevAvg ? Math.round((B.load / B.prevAvg - 1) * 100) : null;
-  const line = (k, v, s) => `<div class="yg-kv"><span>${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
-  view().innerHTML = `<div class="yg-page yg-pb"><div class="yg-body">
-    <button class="back yg-back2" data-act="go" data-tab="jour">${I.back}Aujourd'hui</button>
-    <div class="yg-title2"><span class="yg-seal" aria-hidden="true">櫓</span><div><h1>Bilan de la semaine</h1><p>${esc(fmtDate(B.mon, {day:"numeric", month:"long"}))} au ${esc(fmtDate(B.sun, {day:"numeric", month:"long"}))}</p></div></div>
-    <section><h2>Ce que tu as fait</h2><div class="yg-panel">
-      ${line("Salle", pct(...B.plan.salle), "séances faites sur prévues")}${line("Tapis", pct(...B.plan.combat))}${line("Cardio", pct(...B.plan.cardio))}
-      ${line("Charge", n0(B.load) + " UA", dl == null ? "première semaine de comparaison" : `${dl >= 0 ? "+" : "−"}${Math.abs(dl)} % par rapport aux 3 semaines d'avant`)}
-    </div></section>
-    <section><h2>Comment tu as tenu</h2><div class="yg-panel">
-      ${line("Forme moyenne", B.ready != null ? f1(B.ready) + " sur 5" : "–", B.N.calib ? "ta normale se calcule encore" : `ta normale : ${f1(B.N.ready)}`)}
-      ${line("Sommeil moyen", B.sleep != null ? hh(B.sleep) : "–")}
-      ${line("Poids", B.ws.d == null ? "–" : Math.abs(B.ws.d) < .05 ? "stable" : `${B.ws.d >= 0 ? "+" : "−"}${f1(Math.abs(B.ws.d))} kg`, B.ws.d != null ? "sur la semaine, en moyenne" : "pèse-toi le matin")}
-      ${line("Douleurs", B.pains.length ? esc(B.pains.join(" · ")) : "aucune")}
-      ${typeof eatWeek === "function" && eatWeek().n ? line("Repas", `${eatWeek().n - eatWeek().less - eatWeek().more} jours comme prévu`, `${eatWeek().less} en dessous · ${eatWeek().more} au-dessus`) : ""}
-      ${typeof measDue === "function" && measDue() ? line("Mensurations", "à prendre", "une fois par mois, dans Corps") : ""}
-    </div></section>
-    <section><h2>Tes progrès</h2><div class="yg-panel">
-      ${line("Records", B.rec.length ? esc(B.rec.slice(0, 4).join(", ")) : "aucun cette semaine")}
-      ${B.drop.length ? line("En recul", esc(B.drop.slice(0, 3).join(", ")), "deux séances de suite") : ""}
-      ${line("Muscles sous la cible", esc(B.mus.filter(m => m.prio && m.done < m.lo).map(m => m.n).join(", ") || "aucun"))}
-    </div></section>
-    <section><h2>Pour la semaine prochaine</h2>
-      ${Pp.length ? Pp.map(p => `<div class="yg-dec${p.st === false ? " off" : ""}"><div class="yg-dh"><b>${esc(p.t)}</b>${p.id === "assid" ? "" : p.st == null ? `<span class="yg-two"><button class="yg-btn" data-act="bil-no" data-v="${p.id}">Non</button><button class="yg-btn solid sm" data-act="bil-ok" data-v="${p.id}">Oui</button></span>` : `<span class="yg-tag">${p.st ? "Appliqué" : "Refusé"}</span>`}</div><p>${esc(p.why)}</p></div>`).join("")
-        : `<div class="yg-dec"><p>Rien à régler pour la semaine prochaine. Continue.</p></div>`}
-    </section>
-    <p class="yg-note" style="text-align:center">Tes réponses s'écrivent dans le journal de la tour.</p>
+  const d = B.usual && B.fin ? B.tot - B.usual : null, yg = state.bilVia === "yagura", low = B.mus.filter(m => m.prio && m.done < m.lo), jour = x => { const n = pd(x).getDate(); return n === 1 ? "1er" : n; }, mo = x => fmtDate(x, {month:"long"});
+  const T = [["combat","Tapis","cours"],["salle","Salle","séance"],["cardio","Cardio","séance"]].filter(([k]) => B.plan[k][1] || B.min[k]).map(([k, n, u]) => ({n, v:B.min[k] ? suH(B.min[k]) : "Rien", s:B.plan[k][1] ? `${B.plan[k][0]} ${u}${u === "cours" ? "" : suPl(B.plan[k][0])} sur ${B.plan[k][1]}${B.miss[k].length ? `. Manqué${u === "cours" ? "" : "e"}${suPl(B.miss[k].length)} : ${B.miss[k].join(" ; ")}` : ""}` : ""}));
+  const ko = [...B.drop.slice(0, 3).map(n => ({n, v:"En recul", s:"deux séances de suite"})), ...(low.length && B.plan.salle[0] ? [{n:"Sous ta cible de séries", v:suCap(ygEt(low.map(m => m.n.toLowerCase())))}] : []), ...B.pains.map(([n, l]) => ({n:"Douleur", v:`${n}, ${l}`}))];
+  const kg = B.ws.d, cor = [...(B.sleep != null ? [{n:"Sommeil", v:hh(Math.round(B.sleep * 4) / 4), s:"en moyenne"}] : []), ...(B.ready != null ? [{n:"Forme du matin", v:`${f1(B.ready)} sur 5`, s:B.N.calib ? "" : `${f1(B.N.ready)} d'habitude`}] : []), ...(kg != null ? [{n:"Poids", v:Math.abs(kg) < .05 ? "Stable" : `${kg > 0 ? "+" : "−"}${f1(Math.abs(kg))} kg`, s:"moyenne de la semaine"}] : [])];
+  view().innerHTML = `${yg ? backTo("jour", "Yagura", "yagura") : backTo("jour", "Aujourd'hui")}
+  <header class="top sl-h"><div><h1>Ta semaine</h1><p class="sub">Du ${jour(B.mon)}${mo(B.mon) === mo(B.sun) ? "" : ` ${esc(mo(B.mon))}`} au ${jour(B.sun)} ${esc(mo(B.sun))}</p></div></header>
+  <div class="yg-page yg-pb"><div>
+    <div class="su-k yg-b1">${B.tot ? suUn(suH(B.tot), "", !B.fin ? "d'entraînement pour l'instant" : d == null ? "d'entraînement" : Math.abs(d) < 25 ? "d'entraînement, comme d'habitude" : `d'entraînement, ${suH(Math.abs(d))} de ${d > 0 ? "plus" : "moins"} que d'habitude`) : `<p class="su-none">Rien de noté ${B.fin ? "cette semaine" : "pour l'instant"}.</p>`}${T.length ? ygRows(T) : ""}</div>
+    ${B.rec.length ? `<section class="sec"><h2>Tes records</h2>${ygRows(B.rec.slice(0, 5))}${B.rec.length > 5 ? `<p class="small">Et ${B.rec.length - 5} autre${suPl(B.rec.length - 5)}, dans Progrès.</p>` : ""}</section>` : ""}
+    ${ko.length ? `<section class="sec"><h2>Ce qui coince</h2>${ygRows(ko)}</section>` : ""}
+    ${cor.length ? `<section class="sec"><h2>Ton corps</h2>${ygRows(cor)}</section>` : ""}
+  </div><div>
+    ${B.fin ? `<section class="sec"><h2>La semaine prochaine</h2><div class="yg-ds">${Pp.length ? Pp.map(p => `<div class="yg-dec col${p.st === false ? " off" : ""}"><div><b>${esc(p.t)}</b><small>${esc(p.why)}</small></div>${p.id === "assid" ? "" : p.st == null ? `<div class="yg-two"><button class="btn sm sec" data-act="bil-no" data-v="${p.id}">Non</button><button class="btn sm" data-act="bil-ok" data-v="${p.id}">Oui</button></div>` : `<span class="yg-tag">${p.st ? "Appliqué" : "Refusé"}</span>`}</div>`).join("") : `<div class="yg-dec"><div><b>Rien à changer</b><small>Garde le même programme.</small></div></div>`}</div></section>` : `<p class="su-none yg-fin">Dimanche soir, Tako te proposera ici les réglages de la semaine suivante.</p>`}
+    <button class="sm-l yg-sem" data-act="go" data-tab="progres"><span><b>Progrès</b><small>${esc(suResume())}</small></span>${I.chev}</button>
   </div></div>`;
 }

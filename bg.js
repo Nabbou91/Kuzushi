@@ -332,7 +332,7 @@ function bgBand(){
     el.style.backgroundImage = `url(${t.toDataURL("image/jpeg", .75)})`; el.style.backgroundRepeat = "no-repeat"; el.style.backgroundSize = `100% ${g + 2}px`; el.style.backgroundPosition = `0 ${innerHeight - 1}px`; } catch {}
 }
 /* La couleur réelle du haut de la scène, pour la barre d'état ; celle du bas, pour le fond de la page */
-function bgTop(){ if (/\brd-/.test(document.documentElement.className)) return; try { const a = bgAvg(bgPix(0, .015) || []); if (a && typeof setTop === "function") setTop("#" + a.map(v => v.toString(16).padStart(2, "0")).join("")); } catch {} }
+function bgTop(){ if (typeof fkFond === "function" && fkFond.on) return; try { const a = bgAvg(bgPix(0, .015) || []); if (a && typeof setTop === "function") setTop("#" + a.map(v => v.toString(16).padStart(2, "0")).join("")); } catch {} }
 function bgFoot(){ try { const a = bgAvg(bgPix(.98, .02) || []); if (a) document.documentElement.style.backgroundColor = `rgb(${a.join(",")})`; } catch {} }
 function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);

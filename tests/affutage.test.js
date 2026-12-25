@@ -10,13 +10,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(400);
   const at = J => p.evaluate(J => { P().comp = addDays(today(), J); ygState.memo = null; persist(); state.sel = "puissance"; const c = cur(), ex = S("puissance").ex[1];
-    return {d:ygDecisions().filter(z => z.on).map(z => z.id), g:ygGym("puissance"), n:setsToday(ex, c), s:ex.s, f:modifiers(c).f, mat:!!ygMat("grappling"), flow:!!ygMat("jjbflow"), cur:ygCursors().find(k => k.k === "salle").v, lead:ygLead(ygState())}; }, J);
+    return {d:ygDecisions().filter(z => z.on).map(z => z.id), g:ygGym("puissance"), n:setsToday(ex, c), s:ex.s, f:modifiers(c).f, mat:!!ygMat("grappling"), flow:!!ygMat("jjbflow"), cur:(ygDecisions().find(z => z.on && z.type === "salle") || {}).t || "", titre:ygTitre(ygState()), lead:ygLead(ygState())}; }, J);
   const r20 = await at(20); console.log('J-20', JSON.stringify(r20));
   if (r20.g || r20.d.length) fail('affûtage trop tôt');
   const r10 = await at(10); console.log('J-10', JSON.stringify(r10));
   if (r10.g !== 'fatigue' || r10.n !== r10.s - 1 || r10.f !== 1 || r10.mat) fail('affûtage J-10');
   const r5 = await at(5); console.log('J-5', JSON.stringify(r5));
-  if (r5.g !== 'taper' || r5.n !== Math.ceil(r5.s / 2) || r5.f !== 1 || !r5.mat || r5.flow || r5.cur !== '½ séries') fail('affûtage J-5');
+  if (r5.g !== 'taper' || r5.n !== Math.ceil(r5.s / 2) || r5.f !== 1 || !r5.mat || r5.flow || !/moitié des séries, charges gardées/.test(r5.cur) || r5.titre !== 'Compét dans 5 jours') fail('affûtage J-5');
   await p.evaluate(() => render()); await p.waitForTimeout(800);
   await p.screenshot({path:OUT + '0-jour.png'});
   if (!/Yagura règle ton affûtage/.test(await p.textContent('#toast').catch(() => ''))) fail('pas de notification affûtage');

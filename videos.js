@@ -90,9 +90,11 @@ function cvPick(im){
   return [Math.round((Math.atan2(q[2], q[1]) * 180 / Math.PI + 360) % 360), Math.round(clamp(q[3] / q[0] * 100, 30, 64))];
 }
 function cvSync(){
-  const m = state.tab === "ecole" && /^video:([^:]+)/.exec(state.sub || ""), plan = state.tab === "jeu" && !state.sub, v = m ? vidOf(m[1]) : plan && state.crf ? vidOf(state.crf) : null, mine = plan ? !v && !!state.jxEdit : state.tab === "ecole" && /^pos(?:itions$|:)/.test(state.sub || ""), el = document.getElementById("cvbg");
+  const m = state.tab === "ecole" && /^video:([^:]+)/.exec(state.sub || ""), plan = state.tab === "jeu" && !state.sub, v = m ? vidOf(m[1]) : plan && state.crf ? vidOf(state.crf) : null, mine = plan ? !v && !!state.jxEdit : state.tab === "ecole" && /^pos(?:itions$|:)/.test(state.sub || ""), yg = state.tab === "jour" && state.sub === "yagura", el = document.getElementById("cvbg");
   /* 2.138 : un plan se lit sur un fond uni, celui de l'app (styles.css, pn-on) */
-  document.body.classList.toggle("cv-on", !!v || mine); view()?.classList.toggle("cv-v", !!m && !!v); view()?.classList.toggle("pn-v", mine || (plan && !!v)); document.body.classList.toggle("pn-on", mine || (plan && !!v));
+  document.body.classList.toggle("cv-on", !!v || mine || yg); view()?.classList.toggle("cv-v", !!m && !!v); view()?.classList.toggle("pn-v", mine || (plan && !!v)); document.body.classList.toggle("pn-on", mine || (plan && !!v));
+  /* 2.145 : Yagura a sa peinture en haut, sur un bleu nuit uni (ou un bleu pâle en thème clair) */
+  if (yg) { document.body.style.setProperty("--ch", 228); document.body.style.setProperty("--cs", "32%"); }
   if (!m || !v || !el) return;
   const put = () => { const [h, s] = cvHue(v); document.body.style.setProperty("--ch", h); document.body.style.setProperty("--cs", s + "%"); }; put();
   if (cvHues[v.id]) return; const src = cvSrc(v); if (!src) return;

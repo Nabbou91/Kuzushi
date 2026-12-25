@@ -34,12 +34,14 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.click('#toast button'); await p.waitForTimeout(1200);
   if (!await p.locator('.yg-page').count()) fail('écran Yagura absent');
   await p.screenshot({path:OUT + '1-tour.png'}); await p.screenshot({path:OUT + '2-tour-full.png', fullPage:true}); await ov('tour');
-  const g = await p.evaluate(() => ygGauges().map(g => g.n + '=' + g.v)); console.log('jauges', g.join(' | '));
+  /* 2.145 : ce qui pèse passe en premier, marqué ; ce que Yagura a changé porte le nom de la séance */
+  const g = await p.evaluate(() => ({t:document.querySelector('#view h1').textContent, f:[...document.querySelectorAll('.yg-page .yg-fs>div')].map(d => (d.className ? '!' : '') + d.querySelector('span').textContent), d:[...document.querySelectorAll('.yg-dec b')].map(b => b.textContent), c:document.querySelectorAll('.yg-dec .yg-btn[data-act=open]').length})); console.log('page', JSON.stringify(g));
+  if (g.t !== "Allège aujourd'hui" || g.f.slice(0, 3).join() !== '!Sommeil,!Forme ce matin,!Douleurs' || !g.d.includes('Grappling') || !g.d.includes('Cette nuit')) fail('page Yagura ' + JSON.stringify(g));
   // annuler le réglage du tapis
   await p.click('.yg-dec [data-act="yg-off"][data-v="tapis-grappling"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => !!ygMat("grappling"))) fail('annulation tapis sans effet');
   // verrouiller la salle
-  await p.evaluate(() => document.querySelectorAll('details.yg-more').forEach(d => d.open = true)); await p.click('.yg-k[data-v="salle"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelectorAll('details.yg-plus').forEach(d => d.open = true)); await p.click('.yg-k[data-v="salle"]'); await p.waitForTimeout(300);
   if (await p.evaluate(() => ygGym("puissance"))) fail('verrou salle sans effet');
   const log = await p.evaluate(() => YG().log.map(l => l.t)); console.log('journal', log.length, '|', log[0]);
   if (log.length < 3) fail('journal incomplet');

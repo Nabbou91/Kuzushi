@@ -30,10 +30,13 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   await p.click('[data-act="jour-cards"]'); await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(150);
   if (!await p.$('#view .today')) fail('carte remise');
   // Bilan : 0 séance de salle sur 2 → pas de « semaine dans le plan »
-  await p.evaluate(() => go('jour', 'bilan')); await p.waitForTimeout(200);
+  /* 2.145 : les propositions pour la suite n'arrivent qu'une fois la semaine finie : on se place au dimanche soir */
+  const la = Date.now(), dim = new Date(la); dim.setUTCDate(dim.getUTCDate() + (7 - (dim.getUTCDay() || 7))); dim.setUTCHours(17, 0, 0, 0);
+  await ctx.clock.setSystemTime(dim); await p.evaluate(() => go('jour', 'bilan')); await p.waitForTimeout(200);
   const bt = await p.textContent('#view');
   if (/ta semaine était dans le plan/.test(bt) || !/Même programme, et toutes les séances/.test(bt)) fail('bilan séances manquées');
   if (await p.$(".yg-dec [data-act=\"bil-ok\"][data-v=\"assid\"]")) fail('proposition d\'information avec des boutons Oui/Non');
+  await ctx.clock.setSystemTime(new Date(la));
   // carte d'exercice : la saisie avant le dessin de la barre, la note d'exercice gardée
   await p.evaluate(() => openSession('puissance')); await p.waitForTimeout(300); await p.click('#ex0 .exh'); await p.waitForTimeout(150);
   const lay = await p.evaluate(() => { const e = document.getElementById('ex0'), y = s => e.querySelector(s)?.getBoundingClientRect().top ?? -1; return {ed:y('.editor'), bar:y('.load.lite svg, .load.lite .bb, .load.lite'), note:y('.exnote')}; });
@@ -64,7 +67,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   if (Math.abs(ny - 600) > 30) fail('Nutrition n\'a pas gardé sa position : ' + ny);
   // Yagura : silhouette face et dos, détail et réglages repliés
   await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(300);
-  const yg = await p.evaluate(() => ({fig:!!document.querySelector('svg.yg-fig'), zones:document.querySelectorAll('svg.yg-fig [data-m]').length, det:document.querySelectorAll('details.yg-more').length, open:document.querySelectorAll('details.yg-more[open]').length, h:document.getElementById('scroller').scrollHeight}));
+  const yg = await p.evaluate(() => ({fig:!!document.querySelector('svg.yg-fig'), zones:document.querySelectorAll('svg.yg-fig [data-m]').length, det:document.querySelectorAll('#view details').length, open:document.querySelectorAll('#view details[open]').length, h:document.getElementById('scroller').scrollHeight}));
   console.log('yagura', JSON.stringify(yg));
   if (!yg.fig || yg.zones < 12 || yg.det < 3 || yg.open) fail('Yagura ' + JSON.stringify(yg));
   // École : recherche dans les fiches, les notes et les techniques

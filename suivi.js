@@ -39,9 +39,12 @@ function crvLine(s, W){
   s.X = P_.map(p => X(p.x)); s.Y = P_.map(p => Y(p.y));
   const tk = crvTicks(mn, mx, H > 170 ? 4 : 3), e = P_.length - 1, line = P_.map((p, i) => (i ? "L" : "M") + crvPx(s.X[i]) + " " + crvPx(s.Y[i])).join("");
   const gy = s.goal ? Y(s.goal.y) : null;
+  /* le nom de la ligne visée se pose là où la courbe ne passe pas (2.145) : à gauche ou à droite, au-dessus ou en dessous */
+  const gw = s.goal ? s.goal.t.length * 7 + 6 : 0, libre = ([x, dy]) => { for (let i = 1; i < P_.length; i++) for (let t = 0; t <= 1; t += .125) { const px = s.X[i - 1] + (s.X[i] - s.X[i - 1]) * t, py = s.Y[i - 1] + (s.Y[i] - s.Y[i - 1]) * t; if (px > x - 3 && px < x + gw && py > gy + dy - 14 && py < gy + dy + 5) return false; } return true; };
+  const gp = s.goal ? (z => z.find(libre) || z[0])([[0, -7], [R - gw, -7], [0, 17], [R - gw, 17]]) : null;
   return `<svg class="chart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
     ${tk.map(v => { const y = Y(v), near = gy != null && Math.abs(y - gy) < 13; return `<line class="crv-h" x1="0" x2="${R}" y1="${crvPx(y)}" y2="${crvPx(y)}"/>${near ? "" : `<text x="${W}" y="${crvPx(y + 4)}" text-anchor="end">${esc(fk(v))}</text>`}`; }).join("")}
-    ${gy != null ? `<line class="crv-ref" x1="0" x2="${R}" y1="${crvPx(gy)}" y2="${crvPx(gy)}"/><text class="crv-t" x="${W}" y="${crvPx(gy + 4)}" text-anchor="end">${esc(fk(s.goal.y))}</text><text class="crv-t" x="0" y="${crvPx(gy - 7)}">${esc(s.goal.t)}</text>` : ""}
+    ${gy != null ? `<line class="crv-ref" x1="0" x2="${R}" y1="${crvPx(gy)}" y2="${crvPx(gy)}"/><text class="crv-t" x="${W}" y="${crvPx(gy + 4)}" text-anchor="end">${esc(fk(s.goal.y))}</text><text class="crv-t" x="${crvPx(gp[0])}" y="${crvPx(gy + gp[1])}">${esc(s.goal.t)}</text>` : ""}
     ${crvMois(s.d0, x1, X, W, H)}
     <g>${(s.raw || []).map(p => `<circle class="crv-w" cx="${crvPx(X(p.x))}" cy="${crvPx(Y(p.y))}" r="2"/>`).join("")}
     ${s.to ? `<path class="crv-to" d="M${crvPx(s.X[e])} ${crvPx(s.Y[e])}L${crvPx(X(s.to.x))} ${crvPx(Y(s.to.y))}"/>` : ""}

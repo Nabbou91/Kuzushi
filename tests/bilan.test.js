@@ -34,7 +34,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (await p.locator('.yg-tag').count() !== 3) fail('réponses non affichées');
   await p.screenshot({path:OUT + '2-reponses.png', fullPage:true});
   // la carte disparaît une fois vue
-  await p.click('.yg-back2'); await p.waitForTimeout(300);
+  await p.click('#view .back'); await p.waitForTimeout(300);
   if (await p.locator('.yg-bil').count()) fail('carte encore là après lecture');
   // lundi : la salle a une série de moins, charges gardées
   await p.clock.setSystemTime(new Date('2026-12-07T09:00:00+01:00')); await p.reload(); await p.waitForTimeout(500);

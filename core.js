@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "2.144.0";
+const VERSION = "2.145.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -578,6 +578,8 @@ const ZONES = {
   cheville:{n:"Cheville", x:84, y:280, p:["box-jump","jump","fentes-marchees","mollets","farmer"]}
 };
 const SIDES = {gauche:"gauche", droite:"droite", deux:"des deux côtés"};
+/* « Genou droit », « Épaule gauche », « Côtes, à droite » */
+const painN = x => { const n = ZONES[x.zone]?.n || "", s = x.side; return !s || s === "deux" ? n : /^(epaule|coude|genou|cheville)$/.test(x.zone) ? `${n} ${s === "droite" && /^(coude|genou)$/.test(x.zone) ? "droit" : s}` : `${n}, à ${s}`; };
 const activePains = () => (DB.pains || []).filter(x => !x.end);
 const painLevel = x => { const e = Object.entries(x.lv || {}).sort((a, b) => a[0] < b[0] ? -1 : 1); return e.length ? e[e.length - 1][1] : 0; };
 const painDays = x => dayDiff(today(), x.start) + 1;

@@ -36,11 +36,12 @@ function fkSur(c){
 /* 2.133 : lire des heures. Le fond de lecture (Plus) vaut pour les fiches, les cartes et les exercices ; ailleurs l'app garde le sien. */
 const fkLit = () => state.tab === "ecole" && /^(?:fiche:|cartes$|devine$|revision$|quiz$)/.test(state.sub || "");
 function fkFond(){
-  const h = document.documentElement, b = fkLit() ? P().fkBg || 0 : 0, was = h.classList.contains("rd-papier") || h.classList.contains("rd-noir");
+  const h = document.documentElement, b = fkLit() ? P().fkBg || 0 : 0;
   h.classList.toggle("rd-papier", b === 1); h.classList.toggle("rd-noir", b === 2);
-  const haut = document.querySelector('meta[name="theme-color"]')?.content;
-  if (b) { if (!was) fkFond.haut = haut; setTop(b === 1 ? "#efe7d8" : "#000000"); }
-  else if (was) { if (fkFond.haut) setTop(fkFond.haut); if (document.body.classList.contains("bg-on") && typeof bgTop === "function") bgTop(); }
+  /* La barre d'état prend la couleur du haut de la page : le fond de lecture, ou le ciel de la tour sur la page Yagura (2.145) */
+  const haut = document.querySelector('meta[name="theme-color"]')?.content, col = b ? b === 1 ? "#efe7d8" : "#000000" : state.tab === "jour" && state.sub === "yagura" && !PC() && typeof TOUR !== "undefined" ? TOUR.pal().top : null, on = fkFond.on;
+  if (col) { if (!on) fkFond.haut = haut; setTop(fkFond.on = col); }
+  else if (on) { fkFond.on = null; if (haut === on && fkFond.haut) setTop(fkFond.haut); if (document.body.classList.contains("bg-on") && typeof bgTop === "function") bgTop(); }
   if (typeof bgVidPlay === "function") bgVidPlay();
 }
 function renderFiche(id, i){
