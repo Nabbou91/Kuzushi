@@ -37,8 +37,9 @@ const rndSet = () => ({n:5, w:360, r:60, ...(P().rnd || {})});
 const rndDur = R => Math.round((R.n * R.w + (R.n - 1) * R.r) / 60);
 const rndTxt = R => `${R.n} round${R.n > 1 ? "s" : ""} de ${durTxt(R.w)}${R.n > 1 && R.r ? `, repos ${durTxt(R.r)}` : ""}`;
 function runPhases(kind, x){
-  if (kind === "rounds") { const R = rndSet(), A = [{pre:1, s:10, k:"var(--green)"}];
-    for (let j = 1; j <= R.n; j++) { A.push({l:`Round ${j} sur ${R.n}`, s:R.w, k:"var(--red)"}); if (j < R.n && R.r) A.push({l:"Repos", s:R.r, k:"var(--green)"}); } return A; }
+  if (kind === "drill") return dgPhases(x);
+  if (kind === "rounds") { const R = x?.R || rndSet(), A = [{pre:1, s:10, k:"var(--green)"}];
+    for (let j = 1; j <= R.n; j++) { A.push({l:`Round ${j} sur ${R.n}`, s:R.w, k:"var(--red)", i:R.i}); if (j < R.n && R.r) A.push({l:"Repos", s:R.r, k:"var(--green)"}); } return A; }
   if (!x) return [];
   if (kind === "cardio") return cardioPhases(x);
   /* changer de côté ou relâcher prend cinq secondes, un nouvel étirement huit : elles ne se prennent plus sur le temps tenu */
@@ -50,22 +51,23 @@ function runPhases(kind, x){
 const voixCan = () => "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
 function dire(t){
   if (!P().voix || !voixCan() || !t) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), v = speechSynthesis.getVoices().find(z => /^fr/i.test(z.lang) && z.localService); u.lang = "fr-FR"; if (v) u.voice = v; speechSynthesis.speak(u); } catch {}
+  try { speechSynthesis.cancel(); const u = dire.u = new SpeechSynthesisUtterance(t), v = speechSynthesis.getVoices().find(z => /^fr/i.test(z.lang) && z.localService); u.lang = "fr-FR"; if (v) u.voice = v; speechSynthesis.speak(u); } catch {}
 }
 const dureeVoix = s => { const m = Math.floor(s / 60), r = Math.round(s % 60), p = (n, u) => `${n} ${u}${n > 1 ? "s" : ""}`; return !m ? p(r, "seconde") : r ? `${p(m, "minute")} ${r}` : p(m, "minute"); };
 
-/* ---------- Le déroulé ---------- */
-function startRunner(id, kind){
-  const x = S(id), kd = kind || (x?.type === "cardio" ? "cardio" : "mob"), p = runPhases(kd, x); if (!p.length) return;
-  audio(); stopRunner(); closeSheet(true); $("#toast")?.remove();
-  run = {id:x ? id : null, kind:kd, p, k:0, hold:false, left:0, t0:Date.now(), end:phEnd(p[0]), sp:0, dn:{}};
+/* ---------- Le déroulé ----------
+   x0 : ce qui n'est pas une séance enregistrée, un drill (driller.js) ou des rounds réglés d'avance ({R}) */
+function startRunner(id, kind, x0){
+  const x = x0 || S(id), kd = kind || (x?.type === "cardio" ? "cardio" : "mob"), p = runPhases(kd, x); if (!p.length) return;
+  audio(); stopRunner(); closeSheet(true); $("#toast")?.remove(); VS.vd?.pause();
+  run = {id:x && !x0 ? id : null, x:x0 || null, kind:kd, p, k:0, hold:false, left:0, t0:Date.now(), end:phEnd(p[0]), sp:0, dn:{}};
   runOpen(); SFX.soft(); runSay(); runKeep();
 }
 function runOpen(){
   const el = document.createElement("div"); el.className = "runner"; el.id = "runner"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Séance guidée");
   document.body.append(el); document.body.classList.add("run-on"); keepAwake(); run.iv = setInterval(drawRunner, 250); drawRunner(true);
 }
-function stopRunner(){ if (run) { clearInterval(run.iv); try { if (voixCan()) speechSynthesis.cancel(); localStorage.removeItem(RUN_K); } catch {} } run = null; $("#runner")?.remove(); document.body.classList.remove("run-on"); wakeSync(); }
+function stopRunner(){ dgOff(); if (run) { clearInterval(run.iv); try { if (voixCan()) speechSynthesis.cancel(); localStorage.removeItem(RUN_K); } catch {} } run = null; $("#runner")?.remove(); document.body.classList.remove("run-on"); wakeSync(); }
 /* L'étape en cours ; pendant la mise en place, celle qu'on prépare */
 const runCur = () => { const ph = run.p[run.k]; return ph.pre ? run.p[run.k + 1] : ph; };
 const runSpent = () => run.sp + (run.p[run.k].pre ? 0 : (run.hold ? run.hAt : Date.now()) - run.t0);
@@ -75,29 +77,30 @@ function drawRunner(full){
   const now = Date.now(); let moved = false;
   /* téléphone verrouillé, iOS met l'app en pause : au retour, on est là où on en serait, pas là où on l'a laissée */
   while (!run.hold && run.end <= now) {
-    const at = run.end; if (!run.p[run.k].pre) run.sp += at - run.t0;
+    const at = run.end, ph = run.p[run.k]; if (!ph.pre) { run.sp += at - run.t0; if (run.kind === "drill") run.dn[ph.j] = (run.dn[ph.j] || 0) + at - run.t0; }
     if (run.k >= run.p.length - 1) return runEnd();
     run.k++; run.t0 = at; run.end = phEnd(run.p[run.k], at); run.b = null; moved = true;
   }
   if (moved) { runCue(); runKeep(); full = true; }
   const ph = run.p[run.k], l = ph.s ? Math.ceil(remain() / 1000) : Math.floor(((run.hold ? run.hAt : now) - run.t0) / 1000), el = $("#runner");
-  if (full) { const A = run.p.filter(z => !z.pre), n = A.indexOf(runCur()), neuf = run.vu !== n; run.vu = n; el.innerHTML = runHtml(A, n, neuf); frTypo(el); }
+  if (full) { const A = run.p.filter(z => !z.pre), n = A.indexOf(runCur()), neuf = run.vu !== n; run.vu = n; if (run.kind === "drill") dgDraw(A, n, neuf); else el.innerHTML = runHtml(A, n, neuf); frTypo(el); }
   const c = $("#rclock"), t = mmss(l); if (c.textContent !== t) c.textContent = t; if (full) runFit();
   const e = $("#rleft"), g = runLeftTxt(); if (e && e.textContent !== g) e.textContent = g;
   if (!ph.pre && ph.s) { const b = $("#rcur"); if (b) b.style.width = `${((1 - remain() / 1000 / ph.s) * 100).toFixed(1)}%`; if (calm()) el.querySelector(".di-lv")?.style.setProperty("--p", clamp(remain() / 1000 / ph.s, 0, 1).toFixed(3)); }
   c.classList.toggle("bientot", !!ph.s && l <= 3 && run.kind !== "mob");
   /* les trois dernières secondes d'un effort ; pour les rounds, le claquoir à dix secondes de la fin, comme en compétition */
-  if (ph.s && !run.hold && l !== run.b) { run.b = l; if (run.kind !== "mob" && (ph.s >= 15 || ph.pre)) { if (l > 0 && l <= 3) SFX.tick(); else if (l === 10 && run.kind === "rounds" && ph.s > 20) SFX.warn(); } }
+  if (ph.s && !run.hold && l !== run.b) { run.b = l; if (run.kind !== "mob" && (ph.s >= 15 || ph.pre)) { if (l > 0 && l <= 3) SFX.tick(); else if (l === 10 && ["rounds", "drill"].includes(run.kind) && ph.s > 20) SFX.warn(); } }
 }
-const runLeftTxt = () => { const s = runLeft(), inf = run.p.slice(run.k).some(z => !z.pre && !z.s); return s < 5 ? "" : `encore ${s < 60 ? "moins d'une minute" : `${Math.round(s / 60)} min`}${inf ? " et la distance" : ""}`; };
+const runLeftTxt = () => { if (run.kind === "drill" && !run.x.m) return ""; const s = runLeft(), inf = run.p.slice(run.k).some(z => !z.pre && !z.s); return s < 5 ? "" : `encore ${s < 60 ? "moins d'une minute" : `${Math.round(s / 60)} min`}${inf ? " et la distance" : ""}`; };
 function runCue(){
   const ph = run.p[run.k];
-  if (ph.pre) SFX.soft(); else if (run.kind === "rounds" || /red/.test(ph.k)) SFX.bell(); else if (run.kind === "mob") SFX.chime(); else SFX.soft();
+  if (ph.w === "change") SFX.done(); else if (ph.pre) SFX.soft(); else if (["rounds", "drill"].includes(run.kind) || /red/.test(ph.k)) SFX.bell(); else if (run.kind === "mob") SFX.chime(); else SFX.soft();
   runSay();
 }
 function runSay(){
   const ph = run.p[run.k], c = runCur(), prev = run.p.filter(z => !z.pre)[run.p.filter(z => !z.pre).indexOf(c) - 1]; let t = "";
   if (run.kind === "mob") { if (ph.pre) t = prev?.n === c.n && c.a ? c.a : `${c.n}. ${c.a}`; }
+  else if (run.kind === "drill") t = dgDit(ph, c);
   else if (ph.pre) t = "Prépare-toi.";
   else t = `${ph.l.replace(/ · /g, ", ")}${run.kind === "cardio" && ph.s ? `, ${dureeVoix(ph.s)}` : ""}.`;
   if (t && P().voix) setTimeout(() => { if (run) dire(t); }, 650);
@@ -125,12 +128,14 @@ function runHtml(A, n, neuf){
         ${T ? `<button class="${run.hold ? "on" : ""}" data-act="run-pause">${run.hold ? I.play + "Reprendre" : I.pause + "Pause"}</button><button data-act="run-next" aria-label="Étape suivante">${GDI.next}</button>`
       : `<button class="on" data-act="run-next">${I.check}Fait</button><button data-act="run-pause" aria-label="${run.hold ? "Reprendre" : "Pause"}">${run.hold ? I.play : I.pause}</button>`}</div></section></div>`;
 }
+addEventListener("resize", () => { if (run) runFit(); });
 /* Tout tient sans défiler : le temps d'abord, puis les consignes ; ce qui dépasse se resserre */
-function runFit(){ const el = $("#runner .di"), h = $("#runner").clientHeight; if (el) for (const k of ["t1", "t2", "t3"]) { if (el.offsetHeight <= h + 1) return; el.classList.add(k); } }
+function runFit(){ const el = $("#runner .di"), h = $("#runner")?.clientHeight; if (el) el.classList.remove("t1", "t2", "t3"); if (el) for (const k of ["t1", "t2", "t3"]) { if (el.offsetHeight <= h + 1) return; el.classList.add(k); } }
 
 /* ---------- La fin ---------- */
 function runEnd(){
   const r = run, x = S(r.id), n = r.p.filter(z => !z.pre).length; stopRunner(); SFX.finish(); dire("C'est terminé.");
+  if (r.kind === "drill") { const f = dgFin(r); toast(f.t, f.undo && "Annuler", f.undo, 7000); return; }
   if (!x) { toast(`${n > 1 ? "Rounds terminés" : "Round terminé"}. Bien joué.`); return; }
   const undo = runLog(x, r), d = getLog(wday(), x.id); render();
   const F = r.kind === "rounds" && typeof matFin === "function" ? matFin(x, d) : x.type === "cardio" ? [[d.minutes, "min"], d.km ? [d.km, "km"] : [null]] : [[Math.max(1, Math.round(r.sp / 6e4)), "min"], [(x.items || []).length, "étirements"]];
@@ -150,7 +155,8 @@ function runClose(){
   if (min >= 3 && x && run.kind !== "rounds") { openSheet(`<h2>Tu t'arrêtes là ?</h2><p class="small">${min} minutes faites${tot ? ` sur ${tot}` : ""}.</p><button class="btn block" style="margin-top:14px" data-act="run-count">Compter ces ${min} minutes</button><button class="btn block sec" style="margin-top:8px" data-act="run-back">Reprendre</button><button class="btn block line" style="margin-top:8px" data-act="run-quit">Ne pas compter</button>`, false); return; }
   runQuit();
 }
-function runQuit(){ const r = run; stopRunner(); closeSheet(); if (!r) return; toast(r.kind === "rounds" ? "Chrono arrêté." : "Séance arrêtée.", "Reprendre", () => { if (run) return; run = r; runOpen(); runHold(); }); }
+function runQuit(){ const r = run; if (r?.kind === "drill" && !r.p[r.k].pre) { const j = r.p[r.k].j; r.dv = [j, r.dn[j]]; r.dn[j] = (r.dn[j] || 0) + runSpent() - r.sp; r.sp0 = r.sp; r.sp = runSpent(); }
+  stopRunner(); closeSheet(); if (!r) return; toast(r.kind === "rounds" ? "Chrono arrêté." : r.kind === "drill" ? dgFin(r, true).t : "Séance arrêtée.", "Reprendre", () => { if (run) return; if (r.dv) { r.sp = r.sp0; r.dn[r.dv[0]] = r.dv[1] || 0; delete r.dv; } run = r; runOpen(); runHold(); }); }
 function runHold(){
   if (run.hold) { const p = Date.now() - run.hAt; run.t0 += p; if (run.end !== Infinity) run.end = Date.now() + run.left; run.hold = false; }
   else { run.left = run.end === Infinity ? Infinity : remain(); run.hAt = Date.now(); run.hold = true; }
@@ -158,13 +164,13 @@ function runHold(){
 }
 
 /* ---------- Si iOS ferme l'app ---------- */
-function runKeep(){ if (!run) return; try { const {id, kind, k, hold, left, hAt, t0, end, sp, dn, p} = run; localStorage.setItem(RUN_K, JSON.stringify({id, kind, k, hold, left, hAt, t0, end, sp, dn, n:p.length, d:today(), at:Date.now()})); } catch {} }
+function runKeep(){ if (!run) return; try { const {id, x, kind, k, hold, left, hAt, t0, end, sp, dn, p} = run; localStorage.setItem(RUN_K, JSON.stringify({id, x, kind, k, hold, left, hAt, t0, end, sp, dn, n:p.length, d:today(), at:Date.now()})); } catch {} }
 document.addEventListener("visibilitychange", () => { if (!run) return; if (document.hidden) runKeep(); else { keepAwake(); drawRunner(); } });
 /* Au démarrage : la séance tournait encore il y a peu, on la retrouve où elle en est. Si elle a eu le temps de finir, on demande. */
 function runBoot(){
   let o = null; try { o = JSON.parse(localStorage.getItem(RUN_K) || "null"); localStorage.removeItem(RUN_K); } catch {}
   if (!o || o.d !== today() || Date.now() - o.at > 54e5) return false;
-  const x = S(o.id), p = runPhases(o.kind, x), r = {id:x ? o.id : null, kind:o.kind, p, k:o.k, hold:!!o.hold, left:o.left ?? Infinity, hAt:o.hAt, t0:o.t0, end:o.end ?? Infinity, sp:o.sp || 0, dn:o.dn || {}};
+  const x = S(o.id), p = runPhases(o.kind, o.x || x), r = {id:x ? o.id : null, x:o.x || null, kind:o.kind, p, k:o.k, hold:!!o.hold, left:o.left ?? Infinity, hAt:o.hAt, t0:o.t0, end:o.end ?? Infinity, sp:o.sp || 0, dn:o.dn || {}};
   if (p.length !== o.n || !p[o.k]) return false;
   if (r.hold || r.end + p.slice(o.k + 1).reduce((a, z) => a + (z.s || 1e9), 0) * 1000 > Date.now()) { run = r; runOpen(); return true; }
   if (!x || o.kind === "rounds") return false;
@@ -204,7 +210,7 @@ function runClick(a, b){
 /* Comme sur un lecteur : d'abord le début de l'étape, puis, si on insiste, celle d'avant */
 function runPrev(){
   const P_ = run.p, deb = k => P_[k].pre ? k : P_[k - 1]?.pre ? k - 1 : k, d0 = deb(run.k), fait = !P_[run.k].pre && (run.hold ? run.hAt : Date.now()) - run.t0 > 3000;
-  const k = fait || !d0 ? d0 : deb(d0 - 1); for (let j = k; j < P_.length; j++) delete run.dn[j];
+  const k = fait || !d0 ? d0 : deb(d0 - 1); if (run.kind !== "drill") for (let j = k; j < P_.length; j++) delete run.dn[j];
   Object.assign(run, {k, hold:false, t0:Date.now(), end:phEnd(P_[k]), b:null, vu:null}); runSay(); runKeep(); drawRunner(true);
 }
 /* Au clavier : Espace met en pause, ← et → changent d'étape, Échap arrête */

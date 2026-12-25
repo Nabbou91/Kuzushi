@@ -416,7 +416,7 @@ function renderPc(){
     <section class="sec"><h2>Récupérer une sauvegarde</h2><div class="card">${bkRows()}<button class="btn block sec" style="margin-top:12px" data-act="bk-load">Actualiser la liste</button></div></section>
     <section class="sec"><h2>Sur un autre appareil</h2><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
       <button class="btn block" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></section>`)
-    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Devine la suite : continuer / revoir", "Espace / R"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Fiche : plein écran", "F"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+    + `<section class="sec"><h2>Au clavier (PC)</h2><div class="card"><div class="kv">${[["Rechercher partout", "/ ou Ctrl + K"], ["Séance guidée, drill : pause", "Espace"], ["Séance guidée, drill : changer d'étape", "← / →"], ["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Devine la suite : continuer / revoir", "Espace / R"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Fiche : plein écran", "F"], ["Revenir", "Échap"]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
 }
 /* Raccourcis clavier (PC) : cartes, fiche, retour */
 document.addEventListener("keydown", ev => {
@@ -521,7 +521,7 @@ function prsEnd(){ const el = PRS.el; if (!el) return; clearTimeout(PRS.t); PRS.
 /* Gestes d'iPhone : une feuille se ferme en la tirant vers le bas (contenu en haut) ; depuis le bord gauche de l'écran,
    glisser vers la droite revient en arrière (app installée seulement : dans Safari, ce geste appartient au navigateur). */
 const SHD = {el:null, y:0, t:0, dy:0, on:false};
-function shStart(e){ const sh = e.target.closest?.(".sheet"); if (!sh || e.touches.length > 1 || sh.scrollTop > 0 || e.target.closest("input,textarea,select") || !sh.querySelector('[data-act="close-sheet"]')) return;
+function shStart(e){ const sh = e.target.closest?.(".sheet"); if (!sh || sh.classList.contains("sr") || e.touches.length > 1 || sh.scrollTop > 0 || e.target.closest("input,textarea,select") || !sh.querySelector('[data-act="close-sheet"]')) return;
   Object.assign(SHD, {el:sh, y:e.touches[0].clientY, t:Date.now(), dy:0, on:false}); }
 function shMove(e){ const sh = SHD.el; if (!sh) return; const dy = e.touches[0].clientY - SHD.y;
   if (!SHD.on) { if (dy > 8 && sh.scrollTop <= 0) { SHD.on = true; sh.style.transition = "none"; prsOff(); } else if (Math.abs(dy) > 8) { SHD.el = null; return; } else return; }
@@ -562,6 +562,9 @@ function onClick(e){
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
+  if (a.startsWith("at-") && atClick(a, k, v)) return;
+  if (a.startsWith("sr-") && srClick(a, k, v)) return;
+  if (a.startsWith("dg-") && dgClick(a, k, v, b)) return;
   if (a.startsWith("jx-") && typeof jAct === "function" && jAct(a, k, v, b)) return;
   if ((a.startsWith("crf-") || a.startsWith("cx-")) && typeof crfAct === "function" && crfAct(a, k, v, b)) return;
   if (a === "cr-tg" && state.crOpen) { const S0 = state.crOpen.s, i = +k; S0.has(i) ? S0.delete(i) : S0.add(i); render(); return; }
@@ -632,9 +635,6 @@ function onClick(e){
     case "fk-at": { const li = b.closest("#fk-steps li"); if (li?.closest(".cache") && !li.classList.contains("vu")) { li.classList.add("vu"); break; } /* 2.133 : étape cachée : le premier toucher la montre */ if (li) fkStepPick([...li.parentElement.children].indexOf(li)); fkAt(k, +v); break; }
     case "fk-go": fkGo(v); break;
     case "fk-step": fkStep(+v); break;
-    case "fk-drill": fkDrill(k, +v || 0); break;
-    case "fk-dgo": fkDrillGo(+v || 0); break;
-    case "fk-dloop": fkDrillLoop(); break;
     case "fk-sloop": fkStepLoop(+v); break;
     case "fx-go": fxGo(k); break;
     case "c-add": courseAddSheet(); break;
@@ -649,13 +649,12 @@ function onClick(e){
     case "rev-day": state.revScope = null; if (!(state.qz?.rev && state.qz.day === today() && (state.qz.scope || "tout") === "tout")) state.qz = null; go("ecole", "revision"); break;
     case "rev-resume": go("ecole", "revision"); break;
     case "rev-course": state.qz = null; state.revScope = {scope:"cours", id:k}; go("ecole", "revision"); break;
-    case "ec-course": state.ecCourse = v || null; state.ecFocus = true; ecSearchSheet(); break;
     case "g-redo": openSheet(`<h2>Refaire l'analyse ?</h2><p class="small">La vidéo repart sur ton GitHub : Whisper la réécoute et Claude refait les fiches. Elles remplacent celles de ce cours, sauf s'il en a bien plus (la nouvelle version va alors à côté). Tes notes, statuts et révisions suivent. Les corrections faites à la main sur ce cours seront remplacées.</p><button class="btn block" style="margin-top:12px" data-act="g-redo-go" data-k="${esc(k)}">Refaire l'analyse</button>`); break;
     case "g-redo-go": gRedo(k); break;
     case "qz-scope": state.qzScope = v; qzSheet(state.qzId); break;
     case "qz-n": state.qzN = +v; setPressed(b); break;
     case "qz-go": { const sc = state.qzScope || "etudiees", id = state.qzId; closeSheet(); qzVids(sc, id).then(V => { const Z = qzStart(sc, id, state.qzN || 10, V); if (!Z) { toast("Pas assez de fiches pour s'entraîner ici : il en faut au moins 4 avec du contenu."); return; } QZV.el = null; go("ecole", "quiz"); }); break; }
-    case "ec-search": ecSearchSheet(); break;
+    case "ec-search": srOpen(); break;
     case "qz-ord": qzOrd(+v); break;
     case "qz-ord-reset": if (state.qz) { state.qz.ord = []; render(); } break;
     case "qz-ord-check": qzOrdCheck(); break;
@@ -986,7 +985,7 @@ function peek(on){
 }
 function shell(){
   document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><div id="cvbg" aria-hidden="true"></div><div id="scroller"><main id="view" class="screen"></main></div><i class="tb-fade" aria-hidden="true"></i>
-  <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}<a class="tb-prof" data-act="go" data-tab="profil" role="button" tabindex="0" aria-label="Profil">${I.user}<span>Profil</span></a></nav>
+  <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}<a class="tb-srch" data-act="ec-search" role="button" tabindex="0">${I.search}<span>Rechercher</span><kbd>/</kbd></a><a class="tb-prof" data-act="go" data-tab="profil" role="button" tabindex="0" aria-label="Profil">${I.user}<span>Profil</span></a></nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr" data-act="rest-back"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num" data-act="rest-back">0:00</span><span class="tl"></span><button class="tundo" data-act="rest-undo">Annuler</button><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
   document.addEventListener("click", onClick);
   document.addEventListener("change", onChange);

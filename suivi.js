@@ -176,7 +176,7 @@ function renderMouv(k){
   const line = {up:["Record à ta dernière séance.", "Record à ton avant-dernière séance.", "Record il y a 2 séances."][t.since], flat:`Ça tient : ${suSay(t)}.`, stuck:`Ça bloque : ${suSay(t)}.`, down:`Ça baisse : ${suSay(t)}.`, back:`Tu reviens de pause : ${suSay(t)}.`, rest:suCap(suSay(t)) + ".", new:H.length ? "Encore une ou deux séances, et la tendance se dessine." : ""}[t.st];
   const W_ = (t.st === "stuck" || t.st === "down") ? suWhy(t) : null, all = state.suAll === k, L = H.slice().reverse();
   view().innerHTML = `${backTo("progres", "Progrès")}
-  <header class="top sl-h"><div><h1 style="${bigT(ex.n, 40)}">${esc(ex.n)}</h1><p class="sub">${where.length ? esc(where.map(s => s.name).join(", ")) : "Plus dans ton programme"}</p></div></header>
+  <header class="top sl-h"><div><h1 style="${bigT(ex.n, 40)}">${esc(ex.n)}</h1><p class="sub">${where.length ? esc(where.map(s => s.name).join(", ")) : H.length ? "Plus dans ton programme" : "Pas dans ton programme"}</p></div></header>
   <div class="su-m"><div><div class="su-k">
   ${H.length > 1 ? crv("mouv", {h:200, label:`${suCap(what)} sur ${ex.n}, ${H.length} séances`, big:suVal(ex, (t.cur ?? t.best.e)), sub:[what, t.d && suDelta(ex, t.d) ? `${suDelta(ex, t.d)} en ${t.wk} semaine${suPl(t.wk)}` : ""].filter(Boolean).join(" · "), pad:nl ? 1 : 1.5, dots:1, d0,
       pts:H.map(h => ({x:dayDiff(h.date, d0), y:h.e, big:suVal(ex, h.e), sub:`${fmtDate(h.date, {weekday:"long", day:"numeric", month:"long"})} · ${suBest(ex, h.x)}`}))})
@@ -184,6 +184,8 @@ function renderMouv(k){
   ${line ? `<p class="su-say">${esc(line)}</p>` : ""}
   ${!nl && H.length && hintOnce("max") ? `<p class="small">Le max estimé, c'est ce que tu soulèverais une fois, calculé avec ta meilleure série. Il sert à suivre, pas à tester.</p>` : ""}
   </div></div><div>
+  ${!H.length && ex.cue ? `<section class="jw-c"><div class="h2row"><h2>Comment faire</h2></div><p>${esc(ex.cue)}</p></section>` : ""}
+  ${!where.length && sessions("salle").length ? `<button class="btn block sec" style="margin-top:14px" data-act="su-add" data-k="${esc(k)}">${I.add}${H.length ? "Le remettre dans une séance" : "L'ajouter à une séance"}</button>` : ""}
   ${W_ ? `<section class="jw-c su-w"><div class="h2row"><h2>Pour débloquer</h2></div><p>${esc(W_.t)}</p>${W_.swap && where.length ? `<button class="btn sm sec" data-act="su-swap" data-k="${esc(k)}">Choisir une variante</button>` : ""}</section>` : ""}
   ${nx ? `<section class="jw-c"><div class="h2row"><h2>La prochaine fois</h2></div><p class="su-nx">${esc(nx.t)}</p><p>${esc(nx.why)}</p></section>` : ""}
   ${H.length ? `<section class="sec"><h2>Tes séances</h2><div class="su-l">${(all ? L : L.slice(0, 6)).map(h => `<button class="su-s" data-act="open" data-k="${esc(h.kind)}" data-d="${h.date}" data-from="m:${esc(k)}"${S(h.kind) ? "" : " disabled"}><span>${esc(fmtDate(h.date))}</span><b>${esc(suSets(ex, h.sets))}${h === t.best && H.length > 2 ? `<small>record</small>` : ""}</b></button>`).join("")}</div>
@@ -334,6 +336,9 @@ function suClick(b){
   else if (a === "su-per") { state.suPer = +b.dataset.v; crvAll.page = null; render(); }
   else if (a === "su-w") { state.suW = true; render(); $("#wIn")?.focus(); }
   else if (a === "su-swap") { const s = sessions("salle").find(x => x.ex.some(e => e.k === k)); if (s) { state.sel = s.id; swapSheet(s.ex.findIndex(e => e.k === k), true); } }
+  /* un mouvement trouvé par la recherche, ou sorti du programme : il entre dans une séance d'ici */
+  else if (a === "su-add") { const e = exFromCat(k); if (e) openSheet(`<h2>${esc(e.n)}</h2><p class="small">Dans quelle séance ? Il se met à la fin, avec ses séries et ses reps habituelles.</p><div class="list" style="margin-top:12px">${sessions("salle").map(s => `<button class="li noic" data-act="su-addto" data-k="${esc(k)}" data-v="${esc(s.id)}"><span><b>${esc(s.name)}</b><span>${[dowsOf(s.id).map(d => DAYN[d]).join(", ") || "Hors semaine", `${s.ex.length} exercice${suPl(s.ex.length)}`].join(" · ")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`); }
+  else if (a === "su-addto") { const s = S(b.dataset.v), e = exFromCat(k); if (s && e && !s.ex.some(x => x.k === k)) { s.ex.push(e); persist(); } closeSheet(); render(); if (s) toast(`« ${e.n} » ajouté à « ${s.name} ».`, "Voir", () => go("seances", s.id)); }
   else if (a === "month-share") { const t = reportText(monthReport(state.monthOff || 0)), cp = () => { try { navigator.clipboard.writeText(t).then(() => toast("Bilan copié.")).catch(() => toast("Copie impossible.")); } catch { toast("Copie impossible."); } }; if (navigator.share && !PC()) navigator.share({text:t}).catch(e => { if (e?.name !== "AbortError") cp(); }); else cp(); }
   else return false;
   return true;

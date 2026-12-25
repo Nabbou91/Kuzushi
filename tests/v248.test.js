@@ -69,11 +69,12 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   if (!yg.fig || yg.zones < 12 || yg.det < 3 || yg.open) fail('Yagura ' + JSON.stringify(yg));
   // École : recherche dans les fiches, les notes et les techniques
   const se = await p.evaluate(() => { const z = allFiches()[3]; vkSet(z.k, {note:'mon coach dit : pense au xylophone'}); DB.techs.push({id:'t-x', n:'Kimura depuis la garde', pos:'Garde fermée', note:'', status:'decouverte'});
-    return {genou:ecSearch('genou').length, note:ecSearch('xylophone').map(r => r.s), tech:ecSearch('kimura').map(r => r.tech), none:ecSearch('zzzz').length, one:ecSearch('g').length}; });
+    SR.ix = null; const R = q => srCherche(q), G = (q, g) => (R(q).R.find(x => x.g === g) || {L:[]}).L; /* 2.143 : chercher.js */
+    return {genou:G('genou', 'fiche').length, note:G('xylophone', 'fiche').map(o => o.li), tech:G('kimura', 'jeu').map(o => o.z.tech), none:R('zzzz').n, one:R('g').n}; });
   console.log('recherche', JSON.stringify(se));
   if (se.genou < 3 || se.note.length !== 1 || !/^Ta note/.test(se.note[0]) || se.tech[0] !== 't-x' || se.none || se.one) fail('recherche ' + JSON.stringify(se));
   await p.evaluate(() => go('ecole')); await p.click('[data-act="ec-search"]'); await p.fill('#ec-q', 'leg drag'); await p.waitForTimeout(200);
-  if (!await p.$('#ec-r .li')) fail('résultats de recherche absents'); await shot(p, '4-recherche');
+  if (!await p.$('#ec-r .sr-b')) fail('résultats de recherche absents'); await shot(p, '4-recherche');
   await ctx.close();
   // ouverture sur la séance du jour (réglage), sauf s'il n'y a rien
   [ctx, p] = await mk(v1);

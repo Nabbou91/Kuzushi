@@ -27,6 +27,9 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   const e1 = await p.locator('.vc-d [data-act="fk-at"] >> nth=1').boundingBox(); await p.touchscreen.tap(e1.x + e1.width / 2, e1.y + e1.height / 2); await p.waitForTimeout(600);
   const y1 = await p.evaluate(() => document.getElementById('scroller').scrollTop);
   if (Math.abs(y1 - y0) > 60) fail(`la page a bougé en touchant une étape : ${y0} → ${y1}`);
+  // 2.143 : l'étape en cours ne change pas de hauteur, le texte ne saute plus pendant la lecture ; « Boucler » prend la place du numéro
+  const HT = await p.evaluate(() => { const li = [...document.querySelectorAll('.fk-stepl > li')], h = () => li.map(x => x.offsetHeight).join(); li.forEach(x => x.classList.remove('on', 'loop')); const a = h(); li[1].classList.add('on'); const b = h(), s = li[1].querySelector('.fk-sloop').getBoundingClientRect(), n = li[1].querySelector('.fk-num').getBoundingClientRect(); return {a, b, w:s.width, dx:Math.abs(s.x + s.width / 2 - n.x - n.width / 2), dy:Math.abs(s.y + s.height / 2 - n.y - n.height / 2)}; });
+  if (HT.a !== HT.b || HT.w < 44 || HT.dx > 1 || HT.dy > 1) fail('l\'étape en cours grandit : ' + JSON.stringify(HT));
   // boucler l'étape 2, puis la libérer
   await p.click('.fk-stepl > li:nth-child(2) .fk-sloop'); await p.waitForTimeout(500);
   const L = await p.evaluate(() => ({sl:VS.sl, s:VS.s, e:VS.e, seg:document.querySelector('#vstudy .vs-seg').textContent, cls:document.querySelector('.fk-stepl > li:nth-child(2)').classList.contains('loop'), cap:document.querySelector('#vstudy .vs-capt').textContent}));

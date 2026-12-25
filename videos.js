@@ -62,13 +62,13 @@ function renderVideos(){
   const pv = last?.v || VIDEOS.find(v => v.ch.length), nx = pv ? (last && P().vlast?.[pv.id] == null ? {i:last.i, w:"Reprendre"} : cvNext(pv)) : null, g = pv && cvProg(pv);
   const due = revQueue().length, Z = state.qz, going = Z?.rev && Z.day === today() && (Z.scope || "tout") === "tout" && Z.at > 0 && Z.at < (Z.items?.length || 0), dv = dvAny("tout");
   const three = pv ? [revStudied().length ? `<button class="btn sec" data-act="${going ? "rev-resume" : !due && (P().revDays || {})[today()] ? "rev-again" : "rev-day"}">${going ? "Reprendre" : "Réviser"}${due && !going ? `<em>${Math.min(REV_MAX, due)}</em>` : ""}</button>` : "", `<button class="btn sec" data-act="cards" data-k="tout">En cartes</button>`, dv ? `<button class="btn sec" data-act="dv" data-k="tout" aria-label="Devine la suite, en vidéo">En vidéo</button>` : ""].filter(Boolean) : [];
-  view().innerHTML = `<header class="top"><div><h1>Dojo</h1></div><button class="ibtn" data-act="ec-search" aria-label="Rechercher dans tes fiches et tes notes">${I.search}</button></header>
+  view().innerHTML = `<header class="top"><div><h1>Dojo</h1></div></header>
     ${typeof gJob === "function" && gJob() ? `<button class="card ga-mini" data-act="go" data-tab="ecole" data-sub="analyse"><span class="eyebrow">${gJob().published ? "Vérification en cours" : "Analyse en cours"}</span><b>${esc(gJob().draft?.n || "Nouveau cours")}</b><small>${gJob().published ? "Les fiches sont déjà là. Touche pour suivre" : "Touche pour suivre"}${gQueue().length ? ` · ${gQueue().length} autre${gQueue().length > 1 ? "s" : ""} en attente` : ""}</small></button>` : ""}
     ${nx ? `<button class="cv-post" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}"><span class="cv-pi">${cvImg(pv, true)}</span><span class="cv-px"><small>${nx.w} · fiche ${nx.i + 1} sur ${g.n}</small><b style="${bigT(pv.ch[nx.i].n, 28)}">${esc(pv.ch[nx.i].n)}</b><span class="cv-p"><i style="--p:${g.seen / g.n}"></i></span></span><span class="cv-go" aria-hidden="true">${I.play}</span></button>` : ""}
     ${three.length ? `<div class="cd-entries" style="--n:${three.length}">${three.join("")}</div>` : ""}
     ${typeof drHomeCard === "function" ? drHomeCard() : ""}
     <section class="sec"><div class="h2row"><h2>Mes cours</h2>${VIDEOS.length ? `<button class="tbtn" data-act="c-add">Ajouter</button>` : ""}</div>
-    ${VIDEOS.length ? `${(L => `<div class="cv-row" data-car="cours:${esc(L[0].v.id)}">${L.map(z => cvCard(z.v)).join("")}</div>`)(VIDEOS.map(v => ({v, s:v.ch.reduce((a, c, i) => { const s = vk(fkey(v, i)).seen || ""; return s > a ? s : a; }, "")})).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : 0))}` : `<div class="card"><p class="small" style="margin:0 0 12px">Aucun cours pour l'instant. Ajoute une vidéo, ou prends un cours dans la Bibliothèque.</p><button class="btn block" data-act="c-add">${I.add}Ajouter un cours</button></div>`}
+    ${VIDEOS.length ? `${(L => `<div class="cv-row" data-car="cours:${esc(L[0].v.id)}">${L.map(z => cvCard(z.v)).join("")}</div>`)(VIDEOS.map(v => ({v, s:v.ch.reduce((a, c, i) => { const s = vk(fkey(v, i)).seen || ""; return s > a ? s : a; }, "")})).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : 0))}${atOn() ? `<div class="list at-row">${atRow()}</div>` : ""}` : `<div class="card"><p class="small" style="margin:0 0 12px">Aucun cours pour l'instant. Ajoute une vidéo, ou prends un cours dans la Bibliothèque.</p><button class="btn block" data-act="c-add">${I.add}Ajouter un cours</button></div>`}
     ${(P().vhide || []).length ? `<p class="small" style="margin-top:8px">${P().vhide.length} cours retiré${P().vhide.length > 1 ? "s" : ""} · <button class="linkbtn" data-act="c-unhide">Rétablir</button></p>` : ""}</section>
     <section class="sec" id="ec-amis">${cvAmis()}</section>
     ${typeof vkQuick === "function" ? vkQuick() : ""}`;
@@ -90,7 +90,7 @@ function cvPick(im){
   return [Math.round((Math.atan2(q[2], q[1]) * 180 / Math.PI + 360) % 360), Math.round(clamp(q[3] / q[0] * 100, 30, 64))];
 }
 function cvSync(){
-  const m = state.tab === "ecole" && /^video:([^:]+)/.exec(state.sub || ""), plan = state.tab === "jeu" && !state.sub, v = m ? vidOf(m[1]) : plan && state.crf ? vidOf(state.crf) : null, mine = plan && !v && !!state.jxEdit, el = document.getElementById("cvbg");
+  const m = state.tab === "ecole" && /^video:([^:]+)/.exec(state.sub || ""), plan = state.tab === "jeu" && !state.sub, v = m ? vidOf(m[1]) : plan && state.crf ? vidOf(state.crf) : null, mine = plan ? !v && !!state.jxEdit : state.tab === "ecole" && /^pos(?:itions$|:)/.test(state.sub || ""), el = document.getElementById("cvbg");
   /* 2.138 : un plan se lit sur un fond uni, celui de l'app (styles.css, pn-on) */
   document.body.classList.toggle("cv-on", !!v || mine); view()?.classList.toggle("cv-v", !!m && !!v); view()?.classList.toggle("pn-v", mine || (plan && !!v)); document.body.classList.toggle("pn-on", mine || (plan && !!v));
   if (!m || !v || !el) return;
@@ -98,26 +98,6 @@ function cvSync(){
   if (cvHues[v.id]) return; const src = cvSrc(v); if (!src) return;
   const im = new Image(); if (/^https/.test(src)) im.crossOrigin = "anonymous";
   im.onload = () => { try { cvHues[v.id] = cvPick(im); localStorage.setItem(CVC, JSON.stringify(cvHues)); if (state.sub === "video:" + v.id) put(); } catch {} }; im.src = src;
-}
-/* Recherche : tout le texte des fiches (nom, position, étapes, détails, erreurs, réactions, pourquoi, à tester), ta note sur chaque fiche, et « Mes techniques » */
-function ecSearch(q, cid){
-  const n = norm(q); if (n.length < 2) return [];
-  const words = n.split(" ").filter(Boolean), hit = t => { const x = norm(t); return words.every(w => x.includes(w)); }, out = [];
-  allFiches().forEach(z => { if (cid && z.v.id !== cid) return; const c = z.c, note = vk(z.k).note || "";
-    const fields = [...(c.steps || c.det || []).map(d => d[0]), ...(c.err || []), ...(c.react || []), ...(c.next || []), ...(c.grip || []), ...(c.ctrl || []), ...(c.appui || []), ...(c.instr || []), ...(c.pourquoi || []), ...(c.voir || []).map(z => z[0]), ...(c.vus || []).map(z => z[0]), c.idee, c.test].filter(Boolean);
-    const where = hit(c.n) ? "" : c.pos && hit(c.pos) ? c.pos : fields.find(hit) || (note && hit(note) ? "Ta note : " + note : null);
-    if (where != null) out.push({t:c.n, s:where || `${z.v.n} · ${c.pos || ""}`, sub:`fiche:${z.v.id}:${z.i}`, top:where === "" ? 0 : 1}); });
-  if (!cid) (DB.techs || []).forEach(t => { if (hit(t.n) || t.note && hit(t.note) || t.pos && hit(t.pos)) out.push({t:t.n, s:"Mes techniques", tech:t.id, top:hit(t.n) ? 0 : 1}); });
-  return out.sort((a, b) => a.top - b.top).slice(0, 30);
-}
-function ecSearchSheet(){
-  const cur = state.ecCourse && vidOf(state.ecCourse) ? state.ecCourse : ""; state.ecCourse = cur || null;
-  openSheet(`<h2>Rechercher</h2><div class="field" style="margin-top:8px"><input id="ec-q" class="input" type="search" value="${esc(state.ecQ || "")}" placeholder="Ex. : leg drag, genou, nord-sud" autocomplete="off" enterkeyhint="search"></div>
-    ${VIDEOS.length > 1 ? `<div class="chips" style="margin-top:8px"><button class="chip" data-act="ec-course" data-v="" aria-pressed="${!cur}">Tous les cours</button>${VIDEOS.map(v => `<button class="chip" data-act="ec-course" data-v="${esc(v.id)}" aria-pressed="${cur === v.id}">${esc(v.n.length > 22 ? v.n.slice(0, 20) + "…" : v.n)}</button>`).join("")}</div>` : ""}
-    <div id="ec-r" class="list" style="margin-top:12px"></div>`);
-  const inp = document.getElementById("ec-q"), box = document.getElementById("ec-r");
-  const draw = () => { state.ecQ = inp.value; const R = ecSearch(inp.value, state.ecCourse); box.innerHTML = inp.value.trim().length < 2 ? `<p class="small">Cherche dans tout le texte des fiches : noms, positions, étapes, erreurs, réactions, tes notes et tes techniques.</p>` : R.length ? R.map(r => r.tech ? `<button class="li noic" data-act="tech-edit" data-k="${r.tech}"><span><b>${esc(r.t)}</b><span>${esc(r.s)}</span></span><span class="chev">${I.chev}</span></button>` : `<button class="li noic" data-act="go" data-tab="ecole" data-sub="${r.sub}"><span><b>${esc(r.t)}</b><span>${esc(r.s.length > 110 ? r.s.slice(0, 108) + "…" : r.s)}</span></span><span class="chev">${I.chev}</span></button>`).join("") : `<p class="small">Rien trouvé pour « ${esc(inp.value.trim())} »${state.ecCourse && vidOf(state.ecCourse) ? " dans ce cours" : ""}.</p>`; };
-  inp.addEventListener("input", draw); draw(); if (!state.ecFocus) setTimeout(() => inp.focus(), 60); state.ecFocus = false;
 }
 /* 2.136 : la page d'un cours. Son image prend tout le haut, la page prend sa couleur ; un seul gros bouton, puis les fiches par chapitre. */
 function renderVideo(id){

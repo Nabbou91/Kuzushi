@@ -130,5 +130,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:75, blockStart:'2026-
     const c2 = await r.evaluate(() => { const [a, z] = document.querySelector('.su-p').children; return a.getBoundingClientRect().right <= z.getBoundingClientRect().left && document.querySelector('details[data-k="cal"]').open; }); if (!c2) fail('deux colonnes et calendrier ouvert sur ordinateur');
     await r.locator('[data-c="sem"] .crv-g').scrollIntoViewIfNeeded(); const bb = await r.locator('[data-c="sem"] .crv-g').boundingBox(); await r.mouse.move(bb.x + 40, bb.y + 60); if (!await r.locator('[data-c="sem"].lit').count()) fail('à la souris'); await shot('10-pc', r, 1440); await r.mouse.move(5, 5); if (await r.locator('.crv.lit').count()) fail('la souris partie');
     await ctx.close(); }
+  // 15. un mouvement jamais fait n'est pas une impasse : comment le faire, et un toucher pour le mettre dans une séance
+  { const {ctx, p} = await mk(), J = (f, a) => p.evaluate(f, a);
+    await J(() => go('progres', 'm:souleve-de-terre')); await p.clock.runFor(300); let t = await J(() => document.querySelector('#view').innerText);
+    if (!/Pas dans ton programme/.test(t) || !/Comment faire/.test(t) || !/L'ajouter à une séance/.test(t)) fail('mouvement jamais fait ' + t);
+    await p.click('[data-act="su-add"]'); await p.clock.runFor(300); const n = await J(() => [document.querySelectorAll('[data-act="su-addto"]').length, sessions('salle').length]);
+    if (n[0] !== n[1] || !n[0]) fail('les séances proposées ' + n); await p.click('[data-act="su-addto"]'); await p.clock.runFor(300);
+    const f = await J(() => { const s = sessions('salle')[0], e = s.ex.at(-1); return {k:e.k, s:e.s, t:document.querySelector('#view').innerText, nom:s.name, sheet:!!document.querySelector('#scrim'), n:s.ex.filter(x => x.k === e.k).length}; });
+    if (f.k !== 'souleve-de-terre' || !f.s || f.n !== 1 || f.sheet || !f.t.includes(f.nom) || /L'ajouter à une séance/.test(f.t)) fail('ajout à une séance ' + JSON.stringify(f).slice(0, 300)); await ctx.close(); }
   console.log(errs.length ? JSON.stringify(errs, null, 1) : 'suivi OK'); process.exitCode = errs.length ? 1 : 0; await b.close();
 })().catch(e => { console.log('CRASH', e.message); process.exit(1); });

@@ -67,10 +67,11 @@ function matOk(id){
 /* ---------- La page d'un cours ----------
    Avant : de quoi se préparer. Après : un bouton. Le reste (durée, intensité, thèmes, note) attend dans « Préciser ». */
 function matRows(x){
-  const warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name)), N = typeof jRevDue === "function" ? jRevDue().length : 0, pl = n => n > 1 ? "s" : "";
+  const warm = S("avant-tapis") || sessions("mobilite").find(s => /tapis/i.test(s.name)), N = typeof jRevDue === "function" ? jRevDue().length : 0, pl = n => n > 1 ? "s" : "", pl0 = n => n > 1 ? `${n} autres` : "une autre";
   const row = (at, t, s) => `<button class="sm-l" ${at}><span><b>${t}</b><small>${s}</small></span>${I.chev}</button>`;
   return [warm && (warm.items || []).length ? row(`data-act="run" data-k="${warm.id}"`, "S'échauffer", `${esc(warm.name)}, ${phasesDur(mobPhases(warm))} min guidées`) : "",
     N ? row(`data-act="jx-rev"`, "Réviser ton jeu", `${N} question${pl(N)}, environ ${Math.max(1, Math.round(N * .3))} min`) : "",
+    (T => T.length ? row(`data-act="dg-mien"`, "Driller", esc(T.slice(0, 2).map(z => z.c.n).join(", ") + (T.length > 2 ? ` et ${pl0(T.length - 2)}` : ""))) : "")(dgTravail()),
     row(`data-act="rnd-open" data-k="${x.id}"`, "Chrono de rounds", esc(rndTxt(rndSet())))].join("");
 }
 function renderCombat(x){

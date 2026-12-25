@@ -77,7 +77,8 @@ function nodeFiches(node, max = 4){
 }
 
 /* ---------- Séance positionnelle d'une situation (rien à noter après) ---------- */
-function drillVol(){ const e = typeof ygState === "function" ? ygState()?.etat : null; return e === "recup" ? "3 rounds de 2 min, sans forcer" : e === "allege" ? "4 rounds de 2 min" : "5 rounds de 3 min"; }
+const drillRnd = () => { const e = typeof ygState === "function" ? ygState()?.etat : null; return e === "recup" ? {n:3, w:120, r:60} : e === "allege" ? {n:4, w:120, r:60} : {n:5, w:180, r:60}; };
+function drillVol(){ const R = drillRnd(); return `${R.n} rounds de ${R.w / 60} min${R.n === 3 ? ", sans forcer" : ""}`; }
 function drillOf(id){
   const kind = id.slice(0, id.indexOf(":")), key = id.slice(id.indexOf(":") + 1);
   if (kind === "j") return typeof jDrill === "function" ? jDrill(key) : null;
@@ -92,7 +93,7 @@ function drillHtml(d){
 }
 function drillSheet(id){
   const d = id ? drillOf(id) : null;
-  openSheet(`<h2>Séance positionnelle</h2><p class="small">Une position de départ, un but pour chacun, et on recommence.</p>${d ? drillHtml(d) : `<p class="small">Ouvre une situation de ton jeu pour avoir sa séance.</p>`}`);
+  openSheet(`<h2>Séance positionnelle</h2><p class="small">Une position de départ, un but pour chacun, et on recommence.</p>${d ? drillHtml(d) + `<button class="btn block" style="margin-top:14px" data-act="pg-rnd" data-k="${esc(id)}">${I.play}Lancer les ${drillRnd().n} rounds</button>` : `<p class="small">Ouvre une situation de ton jeu pour avoir sa séance.</p>`}`);
 }
 
 /* ---------- Fiche → ton jeu ---------- */
@@ -121,6 +122,8 @@ function ficheToTech(vid, i){
 /* ---------- Actions ---------- */
 function pgAct(a, k, v, b){
   if (a === "pg-drill") drillSheet(k || null);
+  /* le chrono tourne avec le but de chacun sous les yeux */
+  else if (a === "pg-rnd") { const d = drillOf(k); if (d) startRunner(null, "rounds", {R:{...drillRnd(), i:`Départ : ${d.dep}. Toi : ${d.toi}. Lui : ${d.lui}.`}}); }
   else if (a === "pg-fiche-tech") { if (typeof jPlaceSheet === "function") jPlaceSheet(null, [k, +v]); else ficheToTech(k, +v); }
   else return false;
   return true;

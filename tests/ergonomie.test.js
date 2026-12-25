@@ -78,7 +78,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (fk.H[0] !== 'Objectif' || fk.H.includes('Où tu en es')) fail('ordre de la fiche');
   // 2.124.1 : fiche réduite : le statut sous le contenu, tout le reste rangé dans « Plus »
   const MIN = await p.evaluate(() => { const c = document.querySelector('.fk-card'), st = document.getElementById('fk-me'), pl = document.querySelector('details.fk-plus');
-    return {after:!!(c && st && c.compareDocumentPosition(st) & 4), plus:!!pl && !pl.open, inPlus:['[data-act="qz-fiche"]', '[data-act="fk-drill"]', '#fk-note', '.fk-more', '[data-act="fk-rm-ask"]'].every(q => !document.querySelector(q) || document.querySelector(q).closest('details.fk-plus')),
+    return {after:!!(c && st && c.compareDocumentPosition(st) & 4), plus:!!pl && !pl.open, inPlus:['[data-act="qz-fiche"]', '[data-act="dg-fiche"]', '#fk-note', '.fk-more', '[data-act="fk-rm-ask"]'].every(q => !document.querySelector(q) || document.querySelector(q).closest('details.fk-plus')),
       band:!!document.getElementById('fkenav'), eyebrow:!!document.querySelector('#view .eyebrow') }; });
   if (!MIN.after || !MIN.plus || !MIN.inPlus || MIN.band || MIN.eyebrow) fail('fiche réduite : ' + JSON.stringify(MIN));
   if (!fk.mini || fk.mini > 110 || !fk.file) fail('carte vidéo compacte');

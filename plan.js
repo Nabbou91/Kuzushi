@@ -114,7 +114,7 @@ function pnRow(M, r, d = 0, tete = ""){
   const open = pnOpen().has(r.id), hid = pnHid(r), lui = r.w === "lui", J = M.src === "j", s = M.rows.get(r.id).s, nrx = r.kids.filter(k => k.w === "lui").length, nk = r.kids.length - nrx, voir = lui || ((open || (state.pnRx && !d)) && !hid);
   const ligne = d > 0 || lui, tap = hid || J || (!d && !r.txt), mot = {lui:"S'il", moi:"Toi", suite:"Puis"}[r.w] || "";
   const reste = tete && r.fin ? r.fin.slice(tete.length).replace(/^[,\s]+/, "").replace(/^\((.*)\)$/, "$1") : r.fin;
-  const bas = [!voir && !hid && nrx ? `<span class="pn-rx">${pl(nrx, "réaction")}</span>` : "", !voir && !hid && nk && (J || d) ? `<span>${pl(nk, "suite")}</span>` : "", (r.lv === "retravailler" || r.lv === "maitrise") && !hid ? `<span>${VST[r.lv][0]}</span>` : ""].filter(Boolean).join(" · ");
+  const bas = [r.par && !hid ? `<span>${esc(r.par.join(", "))}</span>` : "", !voir && !hid && nrx ? `<span class="pn-rx">${pl(nrx, "réaction")}</span>` : "", !voir && !hid && nk && (J || d) ? `<span>${pl(nk, "suite")}</span>` : "", (r.lv === "retravailler" || r.lv === "maitrise") && !hid ? `<span>${VST[r.lv][0]}</span>` : ""].filter(Boolean).join(" · ");
   const nom = hid ? `<b class="pn-q">Tu fais quoi ?</b>` : `<b>${esc(ligne && r.w === "lui" ? r.n : ligne ? jCap(r.n) : r.n)}</b>`;
   const inner = `${ligne ? `<em class="pn-w">${mot}</em>` : ""}<span class="pn-t">${r.cond ? `<small class="pn-c">${esc(r.cond)}</small>` : ""}${nom}${reste && !hid ? `<small class="pn-d">${esc(jCap(reste))}</small>` : ""}${bas ? `<small class="pn-d">${bas}</small>` : ""}</span>${tap && !hid && (!d || !J) ? PNF.x : ""}`;
   const to = hid ? [] : ligne ? r.to : r.to.slice(1); /* la première arrivée d'une option est le titre de son bloc */
@@ -128,7 +128,7 @@ function pnRow(M, r, d = 0, tete = ""){
 /* Ce qu'une option déplie : l'idée, ses réactions et ta réponse, la fiche */
 function pnX(M, r, d, open){
   const J = M.src === "j", v = r.fi && vidOf(r.fi[0]), c = v?.ch[r.fi[1]], idee = r.idee || (J && c?.idee ? String(crTx(c.idee)) : ""), t = !J && c && typeof techOfFiche === "function" ? techOfFiche(v, r.fi[1]) : null, inJ = t && jPlaced(t.id), kids = r.w === "lui" ? "" : r.kids.map(k => pnRow(M, k, d + 1)).join("");
-  const acts = !open ? "" : [c ? `<button class="btn sm pn-f" data-act="pn-f" data-k="${esc(v.id)}" data-v="${r.fi[1]}">${I.play}La fiche</button>` : "",
+  const acts = !open ? "" : [c && r.fis?.length > 1 ? r.fis.map(([id, i], n) => `<button class="btn sm${n ? " sec" : ""} pn-f" data-act="pn-f" data-k="${esc(id)}" data-v="${i}">${I.play}${esc(atQui(vidOf(id)))}</button>`).join("") : c ? `<button class="btn sm pn-f" data-act="pn-f" data-k="${esc(v.id)}" data-v="${r.fi[1]}">${I.play}La fiche</button>` : "",
     J && r.node ? `<button class="btn sm sec" data-act="jx-add" data-k="${r.node}" data-v="${r.w === "lui" ? "moi" : "lui"}">${I.add}${r.w === "lui" ? "Une réponse" : "S'il réagit"}</button>` : "",
     J && r.node && r.w === "moi" ? `<button class="btn sm sec" data-act="jx-add" data-k="${r.node}" data-v="moi">${I.add}La suite</button>` : "",
     J ? `<button class="btn sm sec pn-ed" data-act="jx-e" data-k="${r.e}">${I.pencil}Modifier</button>` : "",
@@ -148,23 +148,25 @@ function pnCols(L){
   const C = [[], []], h = [0, 0], n = (x, r) => (x.match(r) || []).length; L.forEach(x => { const c = h[1] < h[0] ? 1 : 0; C[c].push(x); h[c] += 60 + n(x, /class="pn-b"/g) * 52 + n(x, /<small/g) * 20; });
   return `<div class="pn-gs deux">${C.map(c => `<div>${c.join("")}</div>`).join("")}</div>`;
 }
+/* Les blocs d'une position : ce qu'il faut savoir d'abord, puis ses options, un bloc par destination */
+const pnBlocs = (M, s) => pnCols([s.notes.length ? `<div class="pn-g base"><p class="pn-gh nt"><b>À savoir d'abord</b></p>${s.notes.map(z => `<div class="pn-r"><button class="pn-b" data-act="pn-f" data-k="${esc(z.v || M.v.id)}" data-v="${z.i}"><span class="pn-t"><b>${esc(z.n)}</b></span>${I.chev}</button></div>`).join("")}</div>` : "", ...s.gr.map(g => pnGrp(M, s, g)),
+      s.flow.length ? `<div class="pn-g">${s.flow.map(t => `<button class="pn-gh" data-act="pn-go" data-k="${esc(t.st)}">${PNF[M.by.get(t.st).num < s.num ? "u" : "d"]}<b>La suite du cours : ${esc(M.by.get(t.st).n)}</b></button>`).join("")}</div>` : ""]);
 function pnSt(M, s){
   const J = M.src === "j", from = [...s.from].map(id => M.by.get(id).n), sub = J && s.root ? (s.num === 1 ? "Le départ" : "") : from.length ? `Depuis : ${esc(from.map((n, i) => i ? jLow(n) : n).join(", "))}` : s.rows.length || !J ? (s.num === 1 ? "Le départ" : "Un autre départ") : "";
   return `<section class="pn-s" data-id="${esc(s.id)}">
     <header class="pn-h"><h2>${esc(s.n)}</h2>${M.st.length > 1 ? `<button class="pn-m" data-act="pn-map" data-k="${esc(s.id)}" aria-label="Voir la carte du plan">${I.tjeu}</button>` : ""}${J ? `<button class="pn-e" data-act="jx-s" data-k="${s.k}" aria-label="Modifier « ${esc(s.n)} »">${I.pencil}</button>` : ""}</header>
     ${sub || s.sub ? `<p class="pn-u">${[s.sub ? esc(s.sub) : "", sub].filter(Boolean).join("<br>")}</p>` : ""}
     ${s.note ? `<p class="pn-note">${esc(s.note)}</p>` : ""}
-    ${pnCols([s.notes.length ? `<div class="pn-g base"><p class="pn-gh nt"><b>À savoir d'abord</b></p>${s.notes.map(z => `<div class="pn-r"><button class="pn-b" data-act="pn-f" data-k="${esc(M.v.id)}" data-v="${z.i}"><span class="pn-t"><b>${esc(z.n)}</b></span>${I.chev}</button></div>`).join("")}</div>` : "", ...s.gr.map(g => pnGrp(M, s, g)),
-      s.flow.length ? `<div class="pn-g">${s.flow.map(t => `<button class="pn-gh" data-act="pn-go" data-k="${esc(t.st)}">${PNF[M.by.get(t.st).num < s.num ? "u" : "d"]}<b>La suite du cours : ${esc(M.by.get(t.st).n)}</b></button>`).join("")}</div>` : ""])}
+    ${pnBlocs(M, s)}
     ${!s.rows.length && !J && !s.flow.length ? `<p class="pn-end">Le cours s'arrête ici : il ne montre pas de suite depuis cette position.</p>` : ""}
     ${J ? `${s.root && !s.rows.length ? `<p class="pn-end">Vous checkez, debout. Qu'est-ce que tu fais ?</p>` : ""}<div class="pn-add"><button class="jv-add" data-act="jx-add" data-k="${s.k}" data-v="moi">${I.add}${s.q ? "Ta réponse ?" : "Une option"}</button><button class="jv-add" data-act="jx-add" data-k="${s.k}" data-v="lui">${I.add}Une réaction</button></div>` : ""}</section>`;
 }
 /* Le plan entier. Téléphone : la carte puis les positions, l'une sous l'autre. PC : la carte reste à gauche, les positions défilent à droite. */
 function pnHtml(M){
-  const pc = pnPc(), W = pc ? 392 : Math.min(560, Math.round(view().clientWidth - parseFloat(getComputedStyle(view()).paddingLeft) * 2) || 358), key = M.src + (M.v?.id || P().jeuId), carte = M.st.length > 1, rx = M.st.some(s => s.rows.some(r => r.w !== "lui" && r.kids.length)), neuf = PN.key !== key;
+  const pc = pnPc(), W = pc ? 392 : Math.min(560, Math.round(view().clientWidth - parseFloat(getComputedStyle(view()).paddingLeft) * 2) || 358), key = M.src + (M.v?.id || P().jeuId), carte = M.st.length > 1, rx = M.st.some(s => s.rows.some(r => r.w !== "lui" && r.kids.length)), neuf = PN.key !== key; if (PN.key === "t") state.crfHide = false;
   PN.m = M; PN.cur = null; PN.key = key; PN.pc = pc; PN.w = innerWidth;
   return `<div class="pn${carte ? "" : " seul"}${neuf ? " neuf" : ""}" id="pn"><div class="pn-side"><div>${carte ? pnMap(M, W, M.st[0].id) : ""}
-    <div class="pn-tools">${M.nO ? `<button class="chip" data-act="crf-hide" aria-pressed="${!!state.crfHide}">${I.eye}${state.crfHide ? "Tout montrer" : "Réviser"}</button>` : ""}${rx ? `<button class="chip" data-act="pn-rx" aria-pressed="${!!state.pnRx}">Réactions</button>` : ""}${M.nQ ? `<button class="chip pn-miss" data-act="pn-miss">${M.nQ} sans réponse</button>` : ""}</div></div></div>
+    <div class="pn-tools">${M.nO ? `<button class="chip" data-act="crf-hide" aria-pressed="${!!state.crfHide}">${I.eye}${state.crfHide ? "Tout montrer" : "Réviser"}</button>` : ""}${rx ? `<button class="chip" data-act="pn-rx" aria-pressed="${!!state.pnRx}">Réactions</button>` : ""}${M.nO ? `<button class="chip" data-act="dg-open">Driller</button>` : ""}${M.nQ ? `<button class="chip pn-miss" data-act="pn-miss">${M.nQ} sans réponse</button>` : ""}</div></div></div>
     <div class="pn-l" id="pn-l">${M.st.map(s => pnSt(M, s)).join("")}${M.root0 ? `<button class="pn-root" data-act="jx-add" data-k="${JROOT}" data-v="moi">${I.add}Depuis le début du combat</button>` : ""}</div>
     <button class="pn-ret" id="pn-ret" data-act="pn-back" hidden></button></div>`;
 }
@@ -179,7 +181,7 @@ addEventListener("resize", () => { if ($("#pn")) { clearTimeout(PN.rz); PN.rz = 
 const pnTop = () => { const h = $("#pn-l .pn-h"); return h ? parseFloat(getComputedStyle(h).top) || 0 : 0; };
 function pnSpy(){
   const box = $("#pn-l"); if (!box) return; const sc = scroller().getBoundingClientRect().top + pnTop(), L = [...box.querySelectorAll(".pn-s")]; let cur = null;
-  L.forEach(e => { const r = e.getBoundingClientRect(), on = r.top < sc - 1 && r.bottom > sc + 60; e.firstElementChild.classList.toggle("col", on); if (r.top <= sc + 130) cur = e.dataset.id; }); cur ||= L[0]?.dataset.id;
+  L.forEach(e => { const r = e.getBoundingClientRect(), on = r.top < sc - 1 && r.bottom > sc + 60; if (e.firstElementChild.matches(".pn-h")) e.firstElementChild.classList.toggle("col", on); if (r.top <= sc + 130) cur = e.dataset.id; }); cur ||= L[0]?.dataset.id;
   const ret = $("#pn-ret"); if (ret && !ret.hidden && Date.now() > (PN.back?.t || 0) && Math.abs(scroller().scrollTop - (PN.back?.y ?? 0)) > innerHeight * 1.6) { PN.back = null; pnRet(); }
   if (cur === PN.cur || !PN.pc) return; PN.cur = cur; const M = $("#pn .pn-side .pn-map");
   M?.querySelectorAll(".pn-nd").forEach(b => { const me = b.dataset.k === cur; b.classList.toggle("ici", me); if (me) { b.setAttribute("aria-current", "true"); const s = b.closest(".pn-side"); if (b.offsetTop < s.scrollTop || b.offsetTop + b.offsetHeight > s.scrollTop + s.clientHeight - 80) s.scrollTo({top:b.offsetTop - s.clientHeight / 2, behavior:calm() ? "auto" : "smooth"}); } else b.removeAttribute("aria-current"); });
@@ -216,13 +218,14 @@ function pnClick(a, k, v, b){
     return true; }
   if (a === "pn-rx") { state.pnRx = !state.pnRx; const y = $("#pn-l").getBoundingClientRect().top, S = pnSeen(); render(); if (y < 0 && S) { const e = pnEl(S.id); if (e) scroller().scrollTop += e.getBoundingClientRect().top - S.y; } return true; }
   if (a === "pn-map") { openSheet(`<h2>Où aller</h2><div id="pn-mapbox"></div>`); const x = $("#pn-mapbox"); if (x) x.innerHTML = pnMap(M, Math.min(560, x.clientWidth), k); return true; }
+  if (a === "pn-go" && M.src === "t") return atGo(k, v), true;
   if (a === "pn-go") { const from = b.closest(".pn-s"), row = b.closest(".pn-r"), top = row && M.rows.get(row.dataset.id)?.top.id, map = !!b.closest("#pn-mapbox"), deja = map ? $("#pn-mapbox .ici")?.dataset.k : null;
     if (map) closeSheet(); const src = from?.dataset.id || deja; PN.back = src && src !== k ? {st:src, o:top || b.closest(".pn-g")?.querySelector(".pn-r[data-id]")?.dataset.id || null} : null;
     if (typeof hap === "function") hap("tap"); pnLand(k, v || null); pnRet(); return true; }
   if (a === "pn-back") { const z = PN.back; PN.back = null; if (z) pnLand(z.st, z.o); pnRet(); return true; }
   if (a === "pn-miss") { const z = [...M.rows.values()].filter(x => x.r.q), S0 = M.st.filter(s => s.q), n = z.length + S0.length; if (!n) return true; const i = (PN.miss = ((PN.miss ?? -1) + 1) % n);
     if (i < z.length) { const {r, s, top} = z[i]; if (r !== top && !pnOpen().has(top.id)) { pnOpen().add(top.id); pnRedo(s.id); } pnLand(s.id, r.id); } else pnLand(S0[i - z.length].id); return true; }
-  if (a === "pn-f") { state.crfFrom = k; go("ecole", `fiche:${k}:${+v || 0}`); return true; }
+  if (a === "pn-f") { if (M.src === "t") { state.atFrom = state.sub; state.crfFrom = null; } else state.crfFrom = k; go("ecole", `fiche:${k}:${+v || 0}`); return true; }
   return false;
 }
 /* La première ligne visible : montrer les réactions ne doit pas faire sauter la lecture */

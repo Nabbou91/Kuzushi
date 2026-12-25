@@ -74,16 +74,17 @@ function renderFiche(id, i){
   const rev = rq ? `${rq} fiche${rq > 1 ? "s" : ""} à réviser aujourd'hui` : rd ? `Prochaine révision : ${fmtDate(rd, {day:"numeric", month:"short"})}` : "Révision du jour";
   /* 2.90 : une fiche ouverte depuis le plan y revient d'un cran (au lieu du cours ou de l'accueil). */
   const fromPlan = !!state.crfFrom && (state.crfFrom === v.id || state.crfFrom === state.crf) && (state.crf ? state.crf === v.id : !!state.jxEdit); /* 2.137 : aussi depuis ton jeu */
+  const atN = state.atFrom && pnTous().st.find(z => "pos:" + crSitKey(z.k) === state.atFrom)?.n; /* 2.143 : ouverte depuis une position, la fiche y revient */
   /* 2.99 : le fil du combat : d'où part cette fiche, et où elle t'amène ; chaque étape ouvre le plan à cet endroit */
   const W = typeof crfWhere === "function" ? crfWhere(v, i) : null;
-  const pchip = (b, nx) => `<button class="fk-pstep${nx ? " nx" : ""}" data-act="crf-at" data-v="${esc(v.id)}" data-k="${esc(b)}"${nx || W.note ? "" : ` data-i="${i}"`}>${esc(b)}</button>`;
+  const pchip = (b, nx) => `<button class="fk-pstep${nx ? " nx" : ""}" ${atN && pnTous().by.has("p:" + b) ? `data-act="at-go" data-k="p:${esc(b)}"` : `data-act="crf-at" data-v="${esc(v.id)}" data-k="${esc(b)}"${nx || W.note ? "" : ` data-i="${i}"`}`}>${esc(b)}</button>`;
   const pathHtml = W ? `<nav class="fk-path" aria-label="Place dans le combat"><span class="fk-pk">${W.note ? "Les bases de" : "Depuis"}</span>${pchip(W.from)}${!W.note && W.to.length ? `<span class="fk-psep">→</span><span class="fk-pk">mène à</span>${W.to.map(b => pchip(b, 1)).join("")}` : ""}</nav>` : "";
   /* 2.99 : les réactions en cartes : « S'il … » (lui, orange) puis « Tu … » (toi, vert), et la fiche de ta réponse quand le cours la nomme */
   const rxHtml = (c.react || []).length ? `<div class="fk-rxs">${c.react.map((tx0, rn) => { const tx = typeof crTx === "function" ? crTx(tx0) : tx0, z = typeof crSplit === "function" ? crSplit(tx) : {}, j = typeof crRef === "function" ? crRef(v, i, tx, true) : -1;
     const go = j >= 0 ? `<button class="fk-rx-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${j}">${I.chev}<span>Fiche : ${esc(v.ch[j].n)}</span></button>` : "";
     return z.lui ? `<div class="fk-rx" data-fx="react:${rn}"><p class="fk-rx-l"><b>S'il</b> ${esc(z.lui)}</p>${z.moi ? `<p class="fk-rx-m"><b>Toi :</b> ${esc(z.moi)}</p>` : ""}${go}</div>` : `<div class="fk-rx raw" data-fx="react:${rn}"><p>${esc(tx)}</p>${go}</div>`; }).join("")}</div>` : "";
   /* 2.124.1 : fiche réduite à l'essentiel : retour, titre, contenu, statut ; tout le reste dans « Plus » */
-  const backB = fromPlan ? `<button class="back fk-back" data-act="crf-go-back" data-pk="jeu/${state.crf ? "plan:" + esc(state.crf) : "mien"}" aria-label="${state.crf ? "Retour au plan" : "Retour à ton jeu"}">${I.back}<span class="fk-bl">${state.crf ? "Retour au plan" : "Ton jeu"}</span></button>`
+  const backB = atN ? `<button class="back fk-back" data-act="at-fback" data-pk="ecole/${esc(state.atFrom)}" aria-label="Revenir : ${esc(atN)}">${I.back}<span class="fk-bl">${esc(atN)}</span></button>` : fromPlan ? `<button class="back fk-back" data-act="crf-go-back" data-pk="jeu/${state.crf ? "plan:" + esc(state.crf) : "mien"}" aria-label="${state.crf ? "Retour au plan" : "Retour à ton jeu"}">${I.back}<span class="fk-bl">${state.crf ? "Retour au plan" : "Ton jeu"}</span></button>`
     : `<button class="back fk-back" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="Revenir : ${esc(v.n)}">${I.back}<span class="fk-bl">${esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n)}</span></button>`;
   const noteOn = !!x.note, noteH = `<textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea>`;
   view().innerHTML = `
@@ -110,7 +111,7 @@ function renderFiche(id, i){
     ${noteOn ? `<section class="fs fk-notes" id="fk-note"><h2>Ma note</h2>${noteH}</section>` : ""}
     <details class="fk-plus"${state.fkPlus === state.sub ? " open" : ""}><summary>Plus</summary>
       <div class="fk-pl">
-      ${steps.length > 1 ? `<button class="btn sm sec" data-act="fk-drill" data-k="${esc(v.id)}" data-v="${i}">Drill : une étape à la fois</button>` : ""}
+      ${steps.length ? `<button class="btn sm sec" data-act="dg-fiche" data-k="${esc(v.id)}" data-v="${i}">Driller cette technique</button>` : ""}
       <button class="btn sm sec fk-quiz" data-act="qz-fiche" data-k="${esc(v.id)}" data-v="${i}">Vérifie-toi : 3 questions</button>
       ${rq || rd ? `<button class="fk-rev" data-act="rev-day"><span>${rev}</span>${I.chev}</button>` : ""}
       ${typeof pgFicheTech === "function" ? pgFicheTech(v, i) : ""}
@@ -267,47 +268,10 @@ document.addEventListener("touchstart", e => {
 document.addEventListener("contextmenu", e => { const el = e.target.closest?.("#view [data-fx]"); if (!el) return; e.preventDefault(); fxAsk(el.dataset.fx); });
 document.addEventListener("click", e => { if (Date.now() - fxEat < 700) { e.preventDefault(); e.stopPropagation(); fxEat = 0; } }, true);
 
-/* ---------- 2.99 : le drill ----------
-   Une étape par écran, en gros, pour la répéter sur le tapis : glisse (ou touche) pour passer à la suivante,
-   et « Revoir ce passage en boucle » rejoue seulement ce moment de la vidéo. */
-const DR = {v:null, i:0, n:0};
+/* Les étapes d'une fiche */
 const drSteps = c => c ? (c.steps || c.det || []) : [];
 /* la fin d'une étape : le début de la première étape qui commence après elle dans la vidéo, sinon la fin de l'extrait */
 const stepEnd = (S, n, fe) => { const t = +S[n][1], A = S.map(z => +z[1]).filter(x => Number.isFinite(x) && x > t); return A.length ? Math.min(...A) : fe; };
-function fkDrill(vid, i, n = 0){
-  const v = vidOf(vid), c = v?.ch?.[i], S = drSteps(c); if (!S.length) return;
-  n = clamp(n, 0, S.length - 1); Object.assign(DR, {v:vid, i, n});
-  const [tx, t] = S[n], has = !!vInfo[v.id] || !!v.yt, last = n >= S.length - 1;
-  openSheet(`<div class="fk-drill" id="fk-drill"><p class="eyebrow">${esc(c.n)}</p>
-    <div class="fk-dn">Étape ${n + 1}<small> sur ${S.length}</small></div>
-    <p class="fk-dt">${esc(tx)}</p>
-    <div class="fk-dots" aria-hidden="true">${S.map((_, k) => `<span${k === n ? ' class="on"' : ""}></span>`).join("")}</div>
-    ${has && Number.isFinite(+t) ? `<button class="btn sec block fk-dloop" data-act="fk-dloop">Revoir ce passage en boucle</button>` : ""}
-    <div class="grid2 fk-dnav"><button class="btn sec" data-act="fk-dgo" data-v="-1"${n ? "" : " disabled"}>${I.back}Précédente</button><button class="btn" data-act="fk-dgo" data-v="1">${last ? "Terminé" : `Suivante${I.chev}`}</button></div>
-    <p class="small fk-dhint">Glisse vers la gauche ou la droite pour changer d'étape.</p></div>`);
-  const el = document.getElementById("fk-drill"); let x0 = null, y0 = 0;
-  el?.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
-  el?.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) fkDrillGo(dx < 0 ? 1 : -1); }, {passive:true});
-}
-function fkDrillGo(d){
-  const v = vidOf(DR.v), S = drSteps(v?.ch?.[DR.i]); if (!S.length) return;
-  if (d > 0 && DR.n >= S.length - 1) { fkDrillEnd(); closeSheet(); toast("Drill terminé : refais-le en entier, sans regarder."); return; }
-  fkDrill(DR.v, DR.i, DR.n + d);
-}
-/* la boucle de l'étape : du début de cette étape au début de la suivante (ou la fin de la fiche) */
-function fkDrillLoop(){
-  const v = vidOf(DR.v), S = drSteps(v?.ch?.[DR.i]), st = S[DR.n]; if (!st || !Number.isFinite(+st[1])) return;
-  const [, fe] = vsBounds(v, DR.i), s = Math.max(0, +st[1] - 1), e = Math.max(s + 2, stepEnd(S, DR.n, fe));
-  if (VS.vd && VS.vid === v.id) { Object.assign(VS, {s, e, loop:true, full:false, key:null}); vsSeek(s, true); vsUi(); try { VS.vd.play?.(); } catch {} }
-  else vAt(v.id, s);
-  toast("Ce passage tourne en boucle.");
-}
-/* au bout du drill, le lecteur reprend toute la fiche */
-function fkDrillEnd(){
-  const v = vidOf(DR.v); if (!v || !(VS.vd && VS.vid === v.id)) return;
-  const [s, e] = vsBounds(v, DR.i); Object.assign(VS, {s, e, key:fkey(v, DR.i)}); vsUi();
-}
 /* Aller à une partie de la fiche : la barre reste collée au-dessus de ce qu'on va lire */
 function fkGo(id){
   const el = document.getElementById(id); if (!el) return;
@@ -396,7 +360,7 @@ let ytApi = null;
 function ytLoad(){ return ytApi ||= new Promise(ok => { if (window.YT?.Player) return ok(window.YT);
   const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev?.(); ok(window.YT); };
   const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.onerror = () => { ytApi = null; toast("YouTube ne répond pas : vérifie la connexion."); }; document.head.appendChild(sc); }); }
-function ytPlayer(host, id){
+function ytPlayer(host, id, o = {}){ /* o.mute : sans le son ; o.err : quoi faire si elle ne se lit pas (driller.js) */
   const L = {}, emit = ev => (L[ev] || []).forEach(f => f()), box = host.parentElement; let p = null, ready = false, want = null, t0 = 0, rate = 1;
   const w = {
     readyState:0, videoWidth:0,
@@ -411,10 +375,10 @@ function ytPlayer(host, id){
     addEventListener(ev, f, o){ if (ev === "loadedmetadata" && ready) return f(); (L[ev] ||= []).push(o?.once ? function g(){ L[ev] = L[ev].filter(x => x !== g); f(); } : f); }
   };
   ytLoad().then(YT => { if (!box?.isConnected) return;
-    p = new YT.Player(host, {videoId:id, width:"100%", height:"100%", playerVars:{playsinline:1, controls:0, rel:0, modestbranding:1, disablekb:1, iv_load_policy:3, start:Math.floor(t0)},
-      events:{onReady(){ ready = true; w.readyState = 4; if (t0) p.seekTo(t0, true); if (rate !== 1) p.setPlaybackRate(rate); if (want === "play") p.playVideo(); emit("loadedmetadata"); },
+    p = new YT.Player(host, {videoId:id, width:"100%", height:"100%", playerVars:{playsinline:1, controls:0, rel:0, modestbranding:1, disablekb:1, iv_load_policy:3, start:Math.floor(t0), ...(o.mute ? {mute:1} : {})},
+      events:{onReady(){ ready = true; w.readyState = 4; if (o.mute) p.mute?.(); if (t0) p.seekTo(t0, true); if (rate !== 1) p.setPlaybackRate(rate); if (want === "play") p.playVideo(); emit("loadedmetadata"); },
         onStateChange(e){ if (e.data === 1) { emit("play"); emit("playing"); } else if (e.data === 2 || e.data === 0) emit("pause"); else if (e.data === 3) emit("waiting"); },
-        onError(){ toast("Cette vidéo YouTube ne se lit pas ici (retirée, privée ou bloquée en intégration)."); }}}); });
+        onError(){ if (o.err) return o.err(); toast("Cette vidéo YouTube ne se lit pas ici (retirée, privée ou bloquée en intégration)."); }}}); });
   return w;
 }
 
@@ -792,7 +756,7 @@ function vkWorked(){
 
 /* Historique de la fiche : changements de statut et révisions, du plus récent au plus ancien */
 function fkHist(x){
-  const G = ["difficile", "moyen", "facile"], L = [...(x.h || []).map(([d, st]) => [d, `Statut : ${VST[st]?.[0].toLowerCase() || st}`]), ...(x.rl || []).map(([d, g]) => [d, `Révision : ${G[g]}`])].sort((a, b) => a[0] < b[0] ? 1 : -1);
+  const G = ["difficile", "moyen", "facile"], L = [...(x.h || []).map(([d, st]) => [d, `Statut : ${VST[st]?.[0].toLowerCase() || st}`]), ...(x.rl || []).map(([d, g]) => [d, `Révision : ${G[g]}`]), ...(x.dr ? [[x.dr, "Drillée sur le tapis"]] : [])].sort((a, b) => a[0] < b[0] ? 1 : -1);
   if (!L.length) return "";
   return `<details class="fs fk-hist" id="fk-hist"><summary>Historique · ${L.length}</summary><ul>${L.slice(0, 20).map(([d, t]) => `<li><span>${esc(fmtDate(d, {day:"numeric", month:"short"}))}</span>${esc(t)}</li>`).join("")}</ul></details>`;
 }

@@ -336,12 +336,9 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const FKP = await p.evaluate(() => ({crf:state.crf, stage:(document.querySelector('.pn-s.hl')?.dataset.id || '').slice(2), tab:state.tab}));
   if (FKP.crf !== 'olivarez-outside' || FKP.stage !== 'Adversaire sur le dos' || FKP.tab !== 'jeu') fail('fiche : le fil ouvre le plan à l\'étape ' + JSON.stringify(FKP));
   await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:4')); await p.waitForTimeout(500);
-  await p.click('details.fk-plus > summary'); await p.click('[data-act="fk-drill"]'); await p.waitForTimeout(300);
-  const D1 = await p.textContent('.fk-dn'); await p.click('[data-act="fk-dgo"][data-v="1"]'); await p.waitForTimeout(300);
-  const D2 = await p.textContent('.fk-dn'); await shot('5-drill');
-  if (!/Étape 1/.test(D1) || !/Étape 2/.test(D2)) fail('drill : ' + D1 + ' / ' + D2);
-  await p.click('[data-act="fk-dgo"][data-v="1"]'); await p.waitForTimeout(300);
-  if (await p.locator('#fk-drill').count()) fail('drill : « Terminé » referme');
+  /* 2.143 : le drill guidé (driller.js) part de « Plus » ; son déroulé est vérifié dans driller.test.js */
+  await p.click('details.fk-plus > summary'); await p.click('[data-act="dg-fiche"]'); await p.waitForTimeout(300); await shot('5-drill');
+  if (!/^\s*Commencer/.test(await p.textContent('#dg-go'))) fail('drill depuis une fiche : ' + await p.textContent('.sheet')); await p.evaluate(() => closeSheet(true)); await p.waitForTimeout(100);
   const line = await p.evaluate(() => vidOf('olivarez-outside').ch[4].det[0][0]);
   await p.dispatchEvent('[data-fx="det:0"]', 'contextmenu'); await p.waitForTimeout(300);
   if (!/Cette ligne est fausse/.test(await p.textContent('.sheet'))) fail('C\'est faux : la question');
