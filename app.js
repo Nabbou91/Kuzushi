@@ -764,7 +764,7 @@ function onClick(e){
     case "ex-note-save": case "ex-note-del": { const t = a === "ex-note-del" ? "" : ($("#exnote-t")?.value || "").trim().slice(0, 200); DB.exNotes ||= {}; if (t) DB.exNotes[k] = t; else delete DB.exNotes[k]; persist(); closeSheet(); render(); toast(t ? "Note enregistrée." : "Note effacée."); break; }
     case "jour-card": { const H = new Set(P().jourHide || JH_OFF); H.has(v) ? H.delete(v) : H.add(v); P().jourHide = [...H]; persist(); b.setAttribute("aria-pressed", !H.has(v)); b.querySelector(".tgl")?.classList.toggle("on", !H.has(v)); render(); break; }
     /* poids, nutrition, profil */
-    case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); inp.style.setProperty("--len", inp.value.length); break; }
+    case "w-step": { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); inp.style.setProperty("--len", lenOf(inp.value)); break; }
     case "w-save": { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); break; } SFX.chime(); state.suW = false; const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (wd === today() && typeof hkSaveWeight === "function") hkSaveWeight(Math.round(w * 10) / 10); if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); break; }
     case "kcal-adj": P().kcalAdj = (num(P().kcalAdj) || 0) + +v; DB.meta.adjWeek = mondayOf(today()); persist(); render(); toast(`Objectif ajusté de ${+v > 0 ? "+" : "−"}${Math.abs(+v)} kcal par jour.`); break;
     case "kcal-reset": P().kcalAdj = 0; persist(); render(); break;
@@ -853,7 +853,7 @@ function onInput(e){
   if (t.dataset?.jjp != null) { (P().compGame ||= {})[t.dataset.jjp] = t.value; persist(); return; }
   if (t.dataset?.jjf != null) { const s = jjState(); if (s) { s.f[+t.dataset.jjf] = {...(s.f[+t.dataset.jjf] || {}), how:t.value}; persist(); } return; }
   if (t.dataset?.q) { const r = state.qd?.rows?.[+t.dataset.i]; if (r) r[t.dataset.q] = num(t.value); t.classList.toggle("need", num(t.value) == null); return; }
-  if (t.closest && t.closest(".stepper")) t.style.setProperty("--len", lenOf(t.value)); else if (t.closest?.(".di-f")) t.style.setProperty("--len", diLen(t.value));
+  if (t.closest && t.closest(".stepper,.wval")) t.style.setProperty("--len", lenOf(t.value)); else if (t.closest?.(".di-f")) t.style.setProperty("--len", diLen(t.value));
   if (t.id === "pick-q" && state.pick) { state.pick.q = t.value; drawPick(); }
   if (t.dataset.ob && state.onb) state.onb.d[t.dataset.ob] = t.value;
 }

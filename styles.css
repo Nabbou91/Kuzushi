@@ -2664,7 +2664,7 @@ body[data-tab] .screen>header.top.top-tab.top-tab:first-child{align-items:center
 .timer .tn{font:500 28px/1 var(--h);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:inherit}.timer .tl{color:var(--ink2);opacity:1}.timer .ibtn{background:var(--touche);color:inherit;box-shadow:var(--e1)}.timer .tr circle:first-child{stroke:var(--et)}.timer .tr .arc{stroke:var(--ink)}.timer .tundo{background:var(--touche);color:inherit;border-radius:12px;box-shadow:var(--e1)}
 :focus-visible{outline-color:var(--ink)}
 /* un nom en deux parties : le point entre les deux sort par la gauche quand la seconde passe à la ligne (nomT) */
-:has(>.nt){display:flex;flex-wrap:wrap;column-gap:.72em;clip-path:inset(-.3em -1em -.4em 0)}.nt{position:relative;min-width:0}.nt>i{position:absolute;left:-.6em;font-style:normal;white-space:nowrap}
+:has(>.nt){display:flex;flex-wrap:wrap;column-gap:.72em;clip-path:inset(-.3em -1em -.4em 0)}.nt{position:relative;min-width:0}.nt>i{position:absolute;left:-.845em;width:.72em;font-style:normal;text-align:center;white-space:nowrap}
 /* un volet qui n'a pas de panneau : une ligne, son chevron à droite, jamais le triangle du navigateur */
 :is(.fk-mots,.fk-ret,.cf-adv,.jx-more)>summary,.pn-v .cf-adv>summary{position:relative;display:block;min-height:48px;padding:13px 26px 13px 0;list-style:none;font:550 17px/1.3 var(--t);letter-spacing:-.012em;color:var(--ink);cursor:pointer}:is(.fk-mots,.fk-ret,.cf-adv,.jx-more)>summary::-webkit-details-marker{display:none}:is(.fk-mots,.fk-ret,.cf-adv,.jx-more)>summary small{font:400 15px var(--t);color:var(--ink2)}
 :is(.fk-mots,.fk-ret,.cf-adv,.jx-more)>summary::after{content:"";position:absolute;right:5px;top:50%;width:8px;height:8px;border-right:1.5px solid var(--ink2);border-bottom:1.5px solid var(--ink2);transform:translateY(-70%) rotate(45deg);transition:transform .25s}:is(.fk-mots,.fk-ret,.cf-adv,.jx-more)[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
@@ -2979,7 +2979,7 @@ body .sheet.sr{background:linear-gradient(180deg,var(--haut),var(--bg) 40%)}.sr-
 .crv-k{gap:6px 16px}.crv-k i{width:8px;height:8px;border-radius:50%}
 .su-say{font-weight:500;letter-spacing:-.012em}.su-n b{font-weight:550;letter-spacing:-.012em}.su-r strong{font:550 17px/1.2 var(--h);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.su-r strong small{letter-spacing:0}.su-sp path{stroke-width:1.6;opacity:.6}.su-s b{font-weight:550}
 .su-pl{font-weight:550;color:var(--ink)}.su-calh :is(h2,h3){font:600 17px/1.3 var(--h);letter-spacing:-.018em}.sheet .su-calh h2{font:600 24px/1.15 var(--h);letter-spacing:-.03em}
-.su-in button[data-act=w-step]{border-radius:14px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.su-in .wval input,.wcard .wval input{width:calc(var(--len,4)*.55em + .06em);font:500 min(44px,calc(112px/(var(--len,4)*.55)))/1.1 var(--h);letter-spacing:-.055em;font-variant-numeric:tabular-nums}.su-in,.su-ok{border-color:var(--fil)}
+.su-in button[data-act=w-step]{border-radius:14px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.su-in .wval input,.wcard .wval input{width:calc(var(--len,3.4)*.55em + .05em);font:500 min(44px,calc(112px/(var(--len,3.4)*.55)))/1.1 var(--h);letter-spacing:-.055em;font-variant-numeric:tabular-nums}.su-in,.su-ok{border-color:var(--fil)}
 .su-ok .okmark{border-radius:50%;background:var(--plein);color:var(--on)}
 
 /* --- Yagura : sa peinture, puis ce qu'elle voit --- */

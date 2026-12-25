@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "4.0.1";
+const VERSION = "4.0.2";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -91,7 +91,8 @@ const n0 = x => Math.round(x).toLocaleString("fr-FR");
 const rnd = (x, step) => Math.max(0, Math.round(x/step)*step);
 const num = v => { if (typeof v === "number") return isFinite(v) ? v : null; const x = parseFloat(String(v ?? "").replace(/[\s  ]/g, "").replace(",", ".")); return isFinite(x) ? x : null; };
 const fin = x => x == null || x === "" ? "" : String(x).replace(".", ",");
-const lenOf = v => Math.max(1, String(v ?? "").length);
+/* la largeur d'un nombre, en chiffres : une virgule prend moins de la moitié d'un chiffre */
+const lenOf = v => Math.max(1, [...String(v ?? "")].reduce((a, c) => a + (/[.,]/.test(c) ? .4 : 1), 0));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const uid = p => p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const DAYN = ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];

@@ -1,5 +1,5 @@
 /* L'œil (4.0.1). À chaque photo qu'il prend, un essai relit l'écran comme quelqu'un qui révise : un texte trop pâle pour son fond, une icône
-   sans taille, un mot coupé net ou qui sort de l'écran font échouer l'essai. En 4.0.0, « Te comparer » est parti en ligne avec un texte crème
+   sans taille, un mot ou un nombre coupé net font échouer l'essai. En 4.0.0, « Te comparer » est parti en ligne avec un texte crème
    sur fond crème, et un triangle de lecture géant attendait sur une page de cours : tous les essais étaient verts, aucun ne regardait.
    Ce qui bouge encore est relu un peu plus tard. OEIL=0 l'éteint. */
 const LIRE = () => {
@@ -20,6 +20,7 @@ const LIRE = () => {
     if (e.closest('svg') && e.tagName !== 'svg' || /^(SCRIPT|STYLE|CANVAS|VIDEO|IFRAME)$/.test(e.tagName) || e.closest('.scrim-out,#aura,[hidden],.vh')) continue;
     const r = B(e); if (r.width < 3 || r.height < 3 || r.bottom < 0 || r.top > innerHeight) continue; const s = S(e); if (s.visibility === 'hidden') continue;
     if (e.tagName === 'svg') { if (r.width > 60 && r.height > 60 && !e.getAttribute('class') && !e.closest('.an,.crv,.pn,.pn-map,.rond')) R.push(`icône géante, ${Math.round(r.width)} px, dans ${dit(e.parentElement)}`); continue; }
+    if (e.tagName === 'INPUT') { if (/decimal|numeric/.test(e.inputMode) && e.value && e.scrollWidth > e.clientWidth + 1) R.push(`nombre coupé : ${e.value} dans ${dit(e.parentElement)}`); continue; }
     const t = [...e.childNodes].filter(x => x.nodeType === 3 && x.nodeValue.trim()).map(x => x.nodeValue.trim()).join(' '); if (!t || e.closest('option,select')) continue;
     if (/hidden|clip/.test(s.overflowX) && s.textOverflow !== 'ellipsis' && s.webkitLineClamp === 'none' && e.scrollWidth > e.clientWidth + 2 && s.whiteSpace !== 'normal') R.push(`mot coupé : ${dit(e)} « ${t.slice(0, 40)} »`);
     /* trop pâle : on remonte jusqu'à un fond opaque, en gardant les voiles traversés */

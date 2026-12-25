@@ -204,7 +204,7 @@ function sessRow(s, extra = ""){
 function weighCard(){
   const p = P(), st = weightStats(), dd = wday(), past = pastDay(), v = num(p.weights?.[dd]) ?? st.last ?? num(p.startW) ?? 70, has = p.weights?.[dd] != null;
   return `<div class="card wcard"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 class="h3">${past ? "Pesée " + (dayDiff(today(), dd) === 1 ? "d'hier" : "du " + esc(fmtDate(dd, {weekday:"long", day:"numeric"}))) : "Pesée du matin"}</h3><button class="pbtn" data-act="tab" data-tab="nutrition">Tendance</button></div>
-    <div class="wtop"><label class="wval"><input id="wIn" inputmode="decimal" value="${esc(f1(v))}" style="--len:${esc(f1(v)).length}" aria-label="Poids ce matin en kg"><span class="u">kg</span></label>${st.d != null ? `<p class="wtr"><b>${st.d >= 0 ? "+" : "−"}${f1(Math.abs(st.d))} kg</b><span>en une semaine</span></p>` : ""}</div>
+    <div class="wtop"><label class="wval"><input id="wIn" inputmode="decimal" value="${esc(f1(v))}" style="--len:${lenOf(f1(v))}" aria-label="Poids ce matin en kg"><span class="u">kg</span></label>${st.d != null ? `<p class="wtr"><b>${st.d >= 0 ? "+" : "−"}${f1(Math.abs(st.d))} kg</b><span>en une semaine</span></p>` : ""}</div>
     <div class="wrow"><button data-act="w-step" data-d="-0.1" aria-label="Moins 100 g">${I.minus}</button><button data-act="w-step" data-d="0.1" aria-label="Plus 100 g">${I.add}</button>
     <button class="btn wsave${has ? " sec" : ""}" data-act="w-save" data-d="${dd}" aria-label="${has ? "Mettre à jour la pesée" : past ? "Noter la pesée de ce jour" : "Noter la pesée du jour"}">${has ? I.check + "Notée" : "Noter"}</button></div></div>`;
 }
