@@ -107,7 +107,7 @@ function jGameSheet(id){
     <div style="margin-top:12px">${field("jg-n", "Nom", g?.n || "", `maxlength="30" placeholder="Ex. : No-gi, Jeu de garde, Debout"`)}</div>
     ${g ? "" : field("jg-r", "Le départ", "", `maxlength="50" placeholder="Début du combat : on checke"`)}
     <button class="btn block" style="margin-top:14px" data-act="jx-gsave" data-k="${id || ""}">${g ? "Renommer" : "Créer"}</button>
-    ${g && Object.keys(jGames()).length > 1 ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-gdel" data-k="${id}">${I.trash}Supprimer ce jeu</button>` : ""}`);
+    ${g && Object.keys(jGames()).length > 1 ? `<button class="btn block line" style="margin-top:8px;color:var(--rouge)" data-act="jx-gdel" data-k="${id}">${I.trash}Supprimer ce jeu</button>` : ""}`);
 }
 /* ---------- La page Mon jeu (2.138) ----------
    Ton jeu d'abord : ses positions par leur nom, chacune s'ouvre d'un toucher. Puis le plan de chaque cours : son image, d'où il part, ce qu'il contient. */
@@ -161,7 +161,7 @@ function jEdgeSheet(a, w, eid, tech, fiche){
     </div>
     <button class="btn block" style="margin-top:14px" data-act="jx-save">Enregistrer</button>
     ${e ? "" : `<button class="btn block sec" style="margin-top:8px" data-act="jx-save" data-v="again">${I.add}Enregistrer et ${w === "lui" ? "ajouter une autre réaction" : "ajouter une autre option"}</button>`}
-    ${e ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-del" data-k="${e.id}">${I.trash}Supprimer cette branche</button>` : ""}`);
+    ${e ? `<button class="btn block line" style="margin-top:8px;color:var(--rouge)" data-act="jx-del" data-k="${e.id}">${I.trash}Supprimer cette branche</button>` : ""}`);
 }
 function jSitSheet(id){
   const s = jS(id); if (!s) return; const out = jOut(id), inn = jIn(id), node = typeof nodeGuess === "function" ? nodeGuess(s.n) : null, F = node && typeof nodeFiches === "function" ? nodeFiches(node, 4) : [];
@@ -174,7 +174,7 @@ function jSitSheet(id){
     ${!jEnd(s) && id !== JROOT ? `<button class="btn sm block" style="margin-top:8px" data-act="pg-drill" data-k="j:${id}">Séance positionnelle d'ici</button>` : ""}
     ${F.length ? `<div class="bc-sec"><span class="eyebrow">Fiches du Dojo</span><div class="pg-fl">${F.map(([vid, i, n]) => `<button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(vid)}:${i}">${esc(n)}</button>`).join("")}</div></div>` : ""}
     <button class="btn block" style="margin-top:14px" data-act="jx-ssave" data-k="${id}">Enregistrer</button>
-    ${id !== JROOT ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="jx-sdel" data-k="${id}">${I.trash}Supprimer la situation${out.length ? " et sa suite" : ""}</button>` : ""}`);
+    ${id !== JROOT ? `<button class="btn block line" style="margin-top:8px;color:var(--rouge)" data-act="jx-sdel" data-k="${id}">${I.trash}Supprimer la situation${out.length ? " et sa suite" : ""}</button>` : ""}`);
 }
 function jPlaceSheet(tid, fiche){
   const t = tid ? techOf(tid) : null, n = t?.n || (fiche ? vidOf(fiche[0])?.ch[fiche[1]]?.n : ""); if (!n) return;

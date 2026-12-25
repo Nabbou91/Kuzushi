@@ -39,10 +39,10 @@ function fkFond(){
   const h = document.documentElement, b = fkLit() ? P().fkBg || 0 : 0;
   h.classList.toggle("rd-papier", b === 1); h.classList.toggle("rd-noir", b === 2);
   /* La barre d'état prend la couleur du haut de la page : le fond de lecture, ou le ciel de la tour sur la page Yagura (2.145) */
-  const haut = document.querySelector('meta[name="theme-color"]')?.content, col = b ? b === 1 ? "#efe7d8" : "#000000" : state.tab === "jour" && state.sub === "yagura" && !PC() && typeof TOUR !== "undefined" ? TOUR.pal().top : null, on = fkFond.on;
+  const haut = document.querySelector('meta[name="theme-color"]')?.content, col = b ? b === 1 ? "#f7f2e6" : "#000000" : state.tab === "jour" && state.sub === "yagura" && !PC() && typeof TOUR !== "undefined" ? TOUR.pal().top : null, on = fkFond.on;
   if (col) { if (!on) fkFond.haut = haut; setTop(fkFond.on = col); }
   /* en sortant, la couleur se recalcule : la page suivante a posé la sienne pendant que le fond de lecture était encore là */
-  else if (on) { fkFond.on = null; if (!document.body.classList.contains("bg-on")) themeColor(h.style.getPropertyValue("--act") || "var(--salle)"); else { if (fkFond.haut) setTop(fkFond.haut); if (typeof bgTop === "function") bgTop(); } }
+  else if (on) { fkFond.on = null; if (!document.body.classList.contains("bg-on")) themeColor(); else { if (fkFond.haut) setTop(fkFond.haut); if (typeof bgTop === "function") bgTop(); } }
   if (typeof bgVidPlay === "function") bgVidPlay();
 }
 function renderFiche(id, i){
@@ -80,7 +80,7 @@ function renderFiche(id, i){
   /* 2.99 : le fil du combat : d'où part cette fiche, et où elle t'amène ; chaque étape ouvre le plan à cet endroit */
   const W = typeof crfWhere === "function" ? crfWhere(v, i) : null;
   const pchip = (b, nx) => `<button class="fk-pstep${nx ? " nx" : ""}" ${atN && pnTous().by.has("p:" + b) ? `data-act="at-go" data-k="p:${esc(b)}"` : `data-act="crf-at" data-v="${esc(v.id)}" data-k="${esc(b)}"${nx || W.note ? "" : ` data-i="${i}"`}`}>${esc(b)}</button>`;
-  const pathHtml = W ? `<nav class="fk-path" aria-label="Place dans le combat"><span class="fk-pk">${W.note ? "Les bases de" : "Depuis"}</span>${pchip(W.from)}${!W.note && W.to.length ? `<span class="fk-psep">→</span><span class="fk-pk">mène à</span>${W.to.map(b => pchip(b, 1)).join("")}` : ""}</nav>` : "";
+  const pathHtml = W ? `<nav class="fk-path" aria-label="Place dans le combat"><span class="fk-pk${W.note ? " b" : ""}">${W.note ? "Les bases de" : "Depuis"}</span>${pchip(W.from)}${!W.note && W.to.length ? `<span class="fk-psep">→</span><span class="fk-pk">mène à</span>${W.to.map(b => pchip(b, 1)).join("")}` : ""}</nav>` : "";
   /* 2.99 : les réactions en cartes : « S'il … » (lui, orange) puis « Tu … » (toi, vert), et la fiche de ta réponse quand le cours la nomme */
   const rxHtml = (c.react || []).length ? `<div class="fk-rxs">${c.react.map((tx0, rn) => { const tx = typeof crTx === "function" ? crTx(tx0) : tx0, z = typeof crSplit === "function" ? crSplit(tx) : {}, j = typeof crRef === "function" ? crRef(v, i, tx, true) : -1;
     const go = j >= 0 ? `<button class="fk-rx-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${j}">${I.chev}<span>Fiche : ${esc(v.ch[j].n)}</span></button>` : "";
@@ -90,15 +90,14 @@ function renderFiche(id, i){
     : `<button class="back fk-back" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="Revenir : ${esc(v.n)}">${I.back}<span class="fk-bl">${esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n)}</span></button>`;
   const noteOn = !!x.note, noteH = `<textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea>`;
   view().innerHTML = `
-    <header class="fk-h2">${backB}<h1>${esc(c.n).replace(/ ([:;?!»])/g, "&nbsp;$1")}</h1>
-      <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button></header>
-    ${pathHtml}
+    <header class="fk-h2">${backB}${pathHtml}
+      <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button><h1>${esc(c.n).replace(/ ([:;?!»])/g, "&nbsp;$1")}</h1></header>
     ${has ? "" : vLocalCard(v, true)}
     ${v.chk ? `<div class="note fk-chk">Vérification automatique en cours : des détails peuvent encore être retirés. Les exercices attendent la fin.</div>` : ""}
     <div class="fk-card"${fkZoom()}>${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "", " fs-obj", "fk-obj")}
     ${sec("L'essentiel", li(c.ctrl, "ctrl"), " fs-ess", "fk-ctrl")}
     ${W ? "" : sec("Position de départ", c.pos ? `<p class="fs-p">${esc(c.pos)}</p>` : "", "", "fk-pos")}
-    ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>${c.steps ? "Étapes" : "Étapes et détails"}</h2>${steps.length > 1 ? `<button class="fk-hide" data-act="fk-hide" aria-pressed="${cache}">${cache ? "Tout montrer" : "Cacher"}</button>` : ""}
+    ${c.steps || c.det ? `<section class="fs fs-steps" id="fk-steps"><h2>Étapes</h2>${steps.length > 1 ? `<button class="fk-hide" data-act="fk-hide" aria-pressed="${cache}">${cache ? "Tout montrer" : "Cacher"}</button>` : ""}
       ${steps.length && fkHint(k) ? `<p class="small fk-fxhint">Une ligne fausse ? ${PC() ? "Clic droit dessus" : "Garde le doigt dessus"}.</p>` : ""}
       <ul class="vc-d fk-stepl${cache ? " cache" : ""}">${steps.map(([tx, t, src], n) => `<li data-t="${t}" data-fx="${c.steps ? "steps" : "det"}:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span class="fk-num">${n + 1}</span><span>${fkTx(tx)}${src ? ` <em class="src${src === "deduit" ? " warn" : ""}">${src === "vu" ? "vu à l'image" : "déduit, pas dit"}</em>` : ""}</span><i>${I.play}${vMm(v, t)}</i></button>${Number.isFinite(+t) && (has || vInfo[v.id]) ? `<button class="fk-sloop" data-act="fk-sloop" data-v="${n}" aria-label="Boucler l'étape ${n + 1}" aria-pressed="false">${I_LOOP}</button>` : ""}${sous.par[n] ? `<div class="fk-sur">${sous.par[n].map(([r, m, z]) => `<p class="${r === "err" ? "ko" : r === "vus" ? "vu" : ""}" data-fx="${r}:${m}"><b>${r === "err" ? "À éviter" : r === "vus" ? "À l'image" : "Pourquoi"}</b> ${esc(z)}</p>`).join("")}</div>` : ""}</li>`).join("")}</ul></section>` : ""}
     ${sec("À regarder dans la vidéo", c.voir?.length ? `<ul class="vc-d fk-voir">${c.voir.map(([tx, t], n) => `<li data-fx="voir:${n}"><button data-act="fk-at" data-k="${esc(v.id)}" data-v="${t}"><span>${esc(tx)}</span><i>${I.play}${vMm(v, t)}</i></button></li>`).join("")}</ul>` : "", "", "fk-voir")}
@@ -131,7 +130,7 @@ function renderFiche(id, i){
     <button class="linkbtn fk-rm" data-act="fk-rm-ask" data-k="${v.id}" data-v="${i}">Supprimer cette fiche</button>${v.raw ? `<button class="linkbtn fk-rm" style="color:var(--c-t,var(--c));text-decoration:none" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Ajouter une fiche après</button>` : ""}
     
       <p class="small fk-by">${v.rel?.by === "lien" ? "Fiche écrite par Gemini à partir du lien YouTube, chaque ligne contrôlée par Tako contre les phrases relevées par Gemini (pas d'écoute Whisper)" : v.rel?.by === "main" ? "Fiche écrite sur ton téléphone avec une IA, chaque ligne contrôlée par Tako (écoute Whisper)" : v.rel?.ecoute === "whisper" ? "Fiche écrite par Claude à partir de ce que dit l'instructeur (écoute Whisper)" : v.by === "claude" ? "Fiche rédigée par Claude à partir de la source de Gemini" : v.raw ? "Fiche écrite par Gemini à partir de la vidéo" : `Fiche écrite à partir des sous-titres (${esc(v.lang)})`}${v.edited ? ", corrigée à la main" : ""}.</p></div></details>
-    <nav class="fk-flip" aria-label="Changer de fiche">${i > 0 ? `<button data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i - 1}" aria-label="Fiche précédente : ${esc(v.ch[i - 1].n)}">${I.back}</button>` : `<button disabled aria-label="Pas de fiche avant">${I.back}</button>`}<span>${i + 1} / ${v.ch.length}</span>${i < v.ch.length - 1 ? `<button data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i + 1}" aria-label="Fiche suivante : ${esc(v.ch[i + 1].n)}">${I.chev}</button>` : `<button disabled aria-label="Pas de fiche après">${I.chev}</button>`}</nav>`;
+    <nav class="fk-flip" aria-label="Changer de fiche">${i > 0 ? `<button data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i - 1}" aria-label="Fiche précédente : ${esc(v.ch[i - 1].n)}">${I.back}</button>` : `<button disabled aria-label="Pas de fiche avant">${I.back}</button>`}<span>${i + 1} sur ${v.ch.length}</span>${i < v.ch.length - 1 ? `<button data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i + 1}" aria-label="Fiche suivante : ${esc(v.ch[i + 1].n)}">${I.chev}</button>` : `<button disabled aria-label="Pas de fiche après">${I.chev}</button>`}</nav>`;
   vLocalCheck(v.id); capLoad(v); fkSpy();
 }
 

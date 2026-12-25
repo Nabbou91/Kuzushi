@@ -94,12 +94,12 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.click('[data-act="crf-hide"]'); await p.waitForTimeout(300);
   if ((await PL0()).st.some(s => s.rows.some(r => r.hid))) fail('tout montrer');
   // 5. Lisible sur les fonds d'écran (scène de nuit ou de jour) : le texte sur les cartes garde un vrai contraste
-  const GL = await p.evaluate(() => { const B = document.body, out = {}, was = B.className;
+  const GL = await p.evaluate(() => { const B = document.body, out = {}, was = B.className, net = document.createElement('style'); net.textContent = '*{transition:none!important}'; document.head.append(net); /* la couleur finale, pas un fondu en cours */
     const rgb = c => { const x = document.createElement('i'); x.style.color = c; document.body.appendChild(x); const m = getComputedStyle(x).color.match(/[\d.]+/g).map(Number); x.remove(); return m.slice(0, 3); };
     const lum = v => v.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
     const k = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05), C = s => getComputedStyle(document.querySelector(s));
-    for (const tone of ['bg-dark', 'bg-light']) { B.className = was; B.classList.add('bg-on', tone); out[tone] = [['.pn-r .pn-b b', '.pn-g'], ['.pn-nd:not(.ici) b', '.pn-nd:not(.ici)'], ['.pn-nd.ici b', '.pn-nd.ici']].map(([t, f]) => +k(lum(rgb(C(t).color)), lum(rgb(C(f).backgroundColor))).toFixed(1)); }
-    B.className = was; return out; });
+    for (const tone of ['bg-dark', 'bg-light']) { B.className = was; B.classList.add('bg-on', tone); /* 4.0 : les surfaces sont des dégradés ; on garde la pire de leurs couleurs */ const surf = f => (C(f).backgroundImage.match(/rgba?\([^)]*\)/g) || [C(f).backgroundColor]); out[tone] = [['.pn-r .pn-b b', '.pn-g'], ['.pn-nd:not(.ici) b', '.pn-nd:not(.ici)'], ['.pn-nd.ici b', '.pn-nd.ici']].map(([t, f]) => Math.min(...surf(f).map(c => +k(lum(rgb(C(t).color)), lum(rgb(c))).toFixed(1)))); }
+    B.className = was; net.remove(); return out; });
   if (Object.values(GL).flat().some(r => r < 7)) fail('texte lisible avec un fond d\'écran : ' + JSON.stringify(GL));
 
   // 7. Tout exporter dans le jeu : positions en situations, fiches en options, réactions en « s'il → je »
@@ -322,7 +322,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // 2.99 : la fiche : son fil dans le combat, ses réactions en cartes, le drill, et « C'est faux » (appui long)
   await p.evaluate(() => { closeSheet(); go('ecole', 'fiche:olivarez-outside:4'); }); await p.waitForTimeout(500);
   const FK1 = await p.evaluate(() => ({path:document.querySelector('.fk-path')?.innerText.replace(/\s+/g, ' ') || '', rx:document.querySelectorAll('.fk-rx').length, sil:document.querySelectorAll('.fk-rx-l').length, n:vidOf('olivarez-outside').ch[4].det.length}));
-  if (!/Depuis Garde assise adverse → mène à Adversaire sur le dos/.test(FK1.path) || FK1.rx !== 2 || FK1.sil < 1) fail('fiche : fil du combat et réactions ' + JSON.stringify(FK1));
+  if (!/^Garde assise adverse → Adversaire sur le dos$/.test(FK1.path.trim()) || FK1.rx !== 2 || FK1.sil < 1) fail('fiche : fil du combat et réactions ' + JSON.stringify(FK1));
   await p.click('.fk-path .fk-pstep.nx'); await p.waitForTimeout(500);
   const FKP = await p.evaluate(() => ({crf:state.crf, stage:(document.querySelector('.pn-s.hl')?.dataset.id || '').slice(2), tab:state.tab}));
   if (FKP.crf !== 'olivarez-outside' || FKP.stage !== 'Adversaire sur le dos' || FKP.tab !== 'jeu') fail('fiche : le fil ouvre le plan à l\'étape ' + JSON.stringify(FKP));

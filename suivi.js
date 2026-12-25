@@ -48,6 +48,7 @@ function crvLine(s, W){
     ${crvMois(s.d0, x1, X, W, H)}
     <g>${(s.raw || []).map(p => `<circle class="crv-w" cx="${crvPx(X(p.x))}" cy="${crvPx(Y(p.y))}" r="2"/>`).join("")}
     ${s.to ? `<path class="crv-to" d="M${crvPx(s.X[e])} ${crvPx(s.Y[e])}L${crvPx(X(s.to.x))} ${crvPx(Y(s.to.y))}"/>` : ""}
+    <linearGradient id="crvg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="crv-g0"/><stop offset="1" class="crv-g1"/></linearGradient><path class="crv-a" d="${line}L${crvPx(s.X[e])} ${H - B}L${crvPx(s.X[0])} ${H - B}Z"/>
     <path class="crv-l" pathLength="1" d="${line}"/>${s.dots && P_.length <= 30 ? P_.map((p, i) => i < e ? `<circle class="crv-d" cx="${crvPx(s.X[i])}" cy="${crvPx(s.Y[i])}" r="3"/>` : "").join("") : ""}
     <circle class="crv-e" cx="${crvPx(s.X[e])}" cy="${crvPx(s.Y[e])}" r="5"/></g>
     <g class="crv-c" hidden><line y1="0" y2="${H - B + 4}"/><circle r="6"/></g></svg>`;

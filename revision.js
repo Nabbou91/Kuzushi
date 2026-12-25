@@ -91,10 +91,11 @@ function renderRevision(){
   }
   if (Z.at >= Z.items.length) {
     const Q = revQueue(addDays(today(), 1)), nx = allFiches().map(z => srDue(z.k)).filter(d => d && d > today()).sort()[0], ok = Z.res.filter(Boolean).length, ko = Z.items.length - ok;
-    view().innerHTML = B + H(Z.items.length ? "Révision terminée" : "Rien à revoir", Z.items.length ? `${Z.items.length} fiche${Z.items.length > 1 ? "s" : ""} revue${Z.items.length > 1 ? "s" : ""} : ${ok} réussie${ok > 1 ? "s" : ""}, ${ko} à revoir.` : "Étudie une fiche : elle revient ici le lendemain.") + `
+    view().innerHTML = B + H(Z.items.length ? "Révision terminée" : "Rien à revoir", Z.items.length ? "" : "Étudie une fiche : elle revient ici le lendemain.") + `
+      ${Z.items.length ? resRond("rv", ok, Z.items.length, `réussie${ok > 1 ? "s" : ""}`) : ""}
       ${nx || revWeeks() ? `<div class="card"><div class="kv">${nx ? `<div><span>Prochaine révision</span><b>${nx === addDays(today(), 1) ? `demain, ${Q.length} fiche${Q.length > 1 ? "s" : ""}` : esc(fmtDate(nx, {weekday:"long", day:"numeric", month:"long"}))}</b></div>` : ""}<div><span>Cette semaine</span>${revStrip()}</div>${revWeeks() > 1 ? `<div><span>D'affilée</span><b>${revWeeks()} semaines</b></div>` : ""}</div></div>` : ""}
-      ${ko ? `<p class="small" style="margin-top:12px">Les fiches ratées reviennent demain. Revois leur extrait en boucle d'ici là.</p>` : ""}
-      ${revStudied().length ? `<button class="btn block" style="margin-top:14px" data-act="rev-again">Encore 5 minutes</button>` : (z => z ? `<button class="btn block" style="margin-top:14px" data-act="go" data-tab="ecole" data-sub="fiche:${z.v.id}:${z.i}">Étudier « ${esc(z.c.n)} »</button>` : "")(revNextNew())}
+      ${ko ? `<p class="small" style="margin-top:12px">${ko > 1 ? `Les ${ko} fiches ratées reviennent` : "La fiche ratée revient"} demain. Revois ${ko > 1 ? "leur" : "son"} extrait en boucle d'ici là.</p>` : ""}
+      ${revStudied().length ? `<button class="btn block cta" style="margin-top:18px" data-act="rev-again">Encore 5 minutes</button>` : (z => z ? `<button class="btn block cta" style="margin-top:18px" data-act="go" data-tab="ecole" data-sub="fiche:${z.v.id}:${z.i}">Étudier « ${esc(z.c.n)} »</button>` : "")(revNextNew())}
       ${Z.scope === "cours" && Z.id ? `<button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="video:${Z.id}">Retour au cours</button>` : ""}
       <button class="btn block line" style="margin-top:8px" data-act="cards" data-k="${Z.scope === "cours" ? "cours" : "tout"}" data-v="${esc(Z.id || "")}">Réviser en cartes, sans attendre</button>`;
     return;
@@ -117,26 +118,28 @@ function cardsStart(scope, id, keys){
   state.cards = {scope, id, keys:keys || null, n:pick.length, items:pick.map(z => ({vid:z.v.id, i:z.i, k:z.k, q:revAskNext(z)})), at:0, show:false, res:[]};
   go("ecole", "cartes");
 }
+/* 4.0 : un résultat est un cadran : un segment par question, et le compte dedans */
+const resRond = (id, ok, n, mot) => `<div class="rond res" role="img" aria-label="${ok} ${mot} sur ${n}"><span class="rd-d">${gravure({m:clamp(n, 6, 24), ph:.42})}</span>${anneau("res:" + id + n + ok, n ? ok / n : 0, {n, vif:1})}<span class="rd-m"><b class="rd-n">${ok}<span class="res-s"> sur ${n}</span></b><small>${mot}</small></span></div>`;
 function renderCartes(){
   const C = state.cards, v0 = C?.scope === "cours" ? vidOf(C.id) : null, dr = C?.scope === "drill";
   const B = v0 ? backTo("ecole", esc(v0.n.length > 26 ? v0.n.slice(0, 24) + "…" : v0.n), "video:" + v0.id) : dr ? backTo("ecole", "Le drill", "drill:" + C.id) : backTo("ecole", "Dojo");
   if (!C || !C.items.length) { view().innerHTML = B + H("Réviser en cartes", "Aucune fiche à mettre en cartes pour l'instant : ajoute un cours.") ; return; }
   if (C.at >= C.items.length) { const n = C.n ?? C.items.length, ok = C.res.slice(0, n).filter(Boolean).length;
-    view().innerHTML = B + H("Série terminée", `${n} carte${n > 1 ? "s" : ""} : ${ok} sue${ok > 1 ? "s" : ""}, ${n - ok} à revoir.`) + `
-      ${n - ok ? `<div class="card cd-ko"><h2 class="cd-h2">À revoir</h2><div class="list">${C.items.slice(0, n).map((it, j) => C.res[j] ? "" : (z => z ? `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${it.vid}:${it.i}"><span><b>${esc(z.ch[it.i].n)}</b><small>${esc(z.n)}</small></span>${I.chev}</button>` : "")(vidOf(it.vid))).join("")}</div></div>` : ""}
+    view().innerHTML = B + H("Série terminée", "") + `${resRond("cd", ok, n, `carte${n > 1 ? "s" : ""} sue${ok > 1 ? "s" : ""}`)}
+      ${n - ok ? `<section class="sec cd-ko"><h2>À revoir</h2><div class="list">${C.items.slice(0, n).map((it, j) => C.res[j] ? "" : (z => z ? `<button class="li noic" data-act="go" data-tab="ecole" data-sub="fiche:${it.vid}:${it.i}"><span><b>${esc(z.ch[it.i].n)}</b>${v0 ? "" : `<span>${esc(cvNom(z))}</span>`}</span><span class="chev">${I.chev}</span></button>` : "")(vidOf(it.vid))).join("")}</div></section>` : ""}
       <p class="small" style="margin-top:12px">Ce que tu as noté « à revoir » revient demain dans la révision du jour ; ce que tu savais, plus tard.</p>
-      <button class="btn block" style="margin-top:14px" data-act="cd-again">Encore ${CARD_N} cartes</button>
+      <button class="btn block cta" style="margin-top:18px" data-act="cd-again">Encore ${CARD_N} cartes</button>
       <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="${v0 ? "video:" + v0.id : dr ? "drill:" + C.id : ""}">${v0 ? "Retour au cours" : dr ? "Retour au drill" : "Retour au Dojo"}</button>`;
     return; }
   const it = C.items[C.at], v = vidOf(it.vid), c = v?.ch[it.i];
   if (!c) { C.at++; return renderCartes(); }
   view().innerHTML = B + `<div class="cd-top"><span class="eyebrow">${v0 ? "Cartes du cours" : dr ? "Cartes du drill" : "Cartes · tous tes cours"} · ${C.items[C.at].re ? "encore une fois" : `${C.at + 1} sur ${C.n ?? C.items.length}`}</span>
       <span class="ec-p cd-p"><i style="--p:${C.at / C.items.length}"></i></span></div>
-    <article class="card cd-card"${fkZoom()}${C.show ? "" : ' data-act="cd-show"'}><span class="cd-src">${esc([v0 ? "" : v.n, c.chap].filter(Boolean).join(" · "))}</span><h1 class="cd-q">${esc(it.q.q)}</h1>
+    <article class="card cd-card"${fkZoom()}${C.show ? "" : ' data-act="cd-show"'}><span class="cd-src">${esc([v0 ? "" : v.n, c.chap].filter(Boolean).join(" · "))}</span><h1 class="cd-q" style="${grand(it.q.q, 316, 205, 36, 22)}">${esc(it.q.q)}</h1>
       ${C.show ? `<div class="cd-a">${it.q.a}</div>` : `<p class="small cd-hint">Réponds de tête, ou à voix haute, puis regarde.</p>`}
       ${C.show ? `<button class="linkbtn cd-open" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${it.i}">Ouvrir la fiche</button>` : ""}</article>
-    ${C.show ? `<div class="cd-btns"><button class="btn line cd-b" data-act="cd-grade" data-v="0">À revoir</button><button class="btn cd-b" data-act="cd-grade" data-v="2">Je savais</button></div>`
-      : `<button class="btn block cd-b" data-act="cd-show">Voir la réponse</button>`}`;
+    <div class="cd-bas">${C.show ? `<div class="cd-btns"><button class="btn line cd-b" data-act="cd-grade" data-v="0">À revoir</button><button class="btn cd-b" data-act="cd-grade" data-v="2">Je savais</button></div>`
+      : `<button class="btn block cta cd-b" data-act="cd-show">Voir la réponse</button>`}</div>`;
 }
 function cardsAct(a, v){
   const C = state.cards; if (a === "cd-again") { const s = C?.scope || "tout", id = C?.id || null; return cardsStart(s, id, C?.keys); }

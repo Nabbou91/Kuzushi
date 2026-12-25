@@ -273,7 +273,7 @@ function renderBiblio(){
   const q = norm(bibState.q || ""), L = (bibState.list || []).filter(e => !q || norm(`${e.n} ${e.a} ${e.by} ${e.disc}`).includes(q));
   /* 2.148 : les mêmes affiches qu'au Dojo ; en toucher une dit ce qu'elle contient et propose de la prendre */
   const row = e => { const m = bibMine(e.id), a = vAuthor(e), st = B?.id === e.id ? `<small id="bib-prog" role="status">…</small>` : bibEst(e) ? `<small>Le tien</small>` : m ? (bibNewer(m) ? `<small class="bib-up">Nouvelle version</small>` : `<small class="bib-ok">${I.check}Pris</small>`) : `<small>Partagé par ${esc(e.by || "un ami")}</small>`;
-    return `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]})}</span><b>${esc(e.n)}</b><small>${a ? esc(a) + " · " : ""}${e.nf} fiche${e.nf > 1 ? "s" : ""}</small>${st}</button>`; };
+    return `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg(m || {id:e.id, n:e.n, a:e.a, nf:e.nf, ch:[]})}</span><b>${esc(e.n)}</b><small>${a ? esc(a) + " · " : ""}${e.nf} fiche${e.nf > 1 ? "s" : ""}</small>${st}</button>`; };
   const mineList = can ? bibOwn() : [];
   view().innerHTML = head + `
     ${can && bibState.werr ? `<div class="alert">${esc(bibState.werr)} <button class="linkbtn" data-act="bib-recheck">Réessayer</button></div>` : ""}
@@ -297,7 +297,7 @@ const bibEst = e => Object.values(P().bibOut || {}).some(x => x.id === e.id);
 function bibSee(e){
   const m = bibMine(e.id), up = m && bibNewer(m), mine = bibEst(e), own = mine ? Object.entries(P().bibOut || {}).find(([, x]) => x.id === e.id)?.[0] : m?.id, there = own && vidOf(own);
   const meta = [vAuthor(e), e.dur ? Math.round(e.dur / 60) + " min" : "", `${e.nf} fiche${e.nf > 1 ? "s" : ""}`, e.vid ? "vidéo " + e.vid : ""].filter(Boolean).join(" · "), par = `${mine ? "Partagé par toi" : `Partagé par ${e.by || "un ami"}`}${e.at ? ", le " + fmtDate(e.at, {day:"numeric", month:"long"}) : ""}`;
-  openSheet(`<div class="cv-i cv-see">${cvImg({id:e.id, n:e.n, a:e.a, yt:e.yt, ch:[]}, true)}</div><h2>${esc(e.n)}</h2><p class="small">${esc(meta)}<br>${esc(par)}</p>${e.d ? `<p>${esc(e.d)}</p>` : ""}
+  openSheet(`<div class="cv-i cv-see">${cvImg({id:e.id, n:e.n, a:e.a, nf:e.nf, ch:[]})}</div><h2>${esc(e.n)}</h2><p class="small">${esc(meta)}<br>${esc(par)}</p>${e.d ? `<p>${esc(e.d)}</p>` : ""}
     ${there && !up ? `<button class="btn block" style="margin-top:14px" data-act="go" data-tab="ecole" data-sub="video:${esc(own)}">Ouvrir le cours</button>` : mine ? "" : `<button class="btn block" style="margin-top:14px" data-act="bib-take" data-k="${esc(e.id)}">${up ? "Prendre la nouvelle version" : "Prendre ce cours"}</button>`}
     ${mine && clOn() ? `<button class="btn block line" style="margin-top:8px" data-act="bib-unshare" data-k="${esc(e.id)}">Retirer de la bibliothèque</button>` : ""}`);
 }

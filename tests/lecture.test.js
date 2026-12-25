@@ -68,7 +68,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
     const lum = c => { const v = c.slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, fond = e => { while (e) { const c = px(getComputedStyle(e).backgroundColor); if (c[3] > 240) return c; e = e.parentElement; } return [0, 0, 0]; }, out = [];
     document.querySelectorAll('#view .fk-h2 *,#view .fk-card *,#view .fk-plus *').forEach(e => { if (!e.offsetWidth || ![...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) return; const c = px(getComputedStyle(e).color); if (c[3] < 240) return; const a = lum(c), z = lum(fond(e)), r = (Math.max(a, z) + .05) / (Math.min(a, z) + .05); if (r < 4.5) out.push(r.toFixed(1) + ' ' + e.textContent.trim().slice(0, 30)); });
     return out; });
-  let E = await etat(), K = await contraste(); if (E.c !== 'rd-papier' || E.m !== '#efe7d8' || E.a !== 'hidden' || E.f !== 'rgb(239, 231, 216)') fail('papier ' + JSON.stringify(E)); if (K.length) fail('papier, trop pâle : ' + K.join(' | '));
+  let E = await etat(), K = await contraste(); if (E.c !== 'rd-papier' || E.m !== '#f7f2e6' || E.a !== 'hidden' || E.f !== 'rgb(241, 234, 219)') fail('papier ' + JSON.stringify(E)); if (K.length) fail('papier, trop pâle : ' + K.join(' | '));
   await shot('-papier'); await p.evaluate(() => { [...document.querySelectorAll('#view details')].forEach(d => { d.open = true; }); }); await p.click('[data-act="fk-bg"][data-v="2"]'); await p.waitForTimeout(250); E = await etat(); K = await contraste();
   if (E.c !== 'rd-noir' || E.m !== '#000000' || E.f !== 'rgb(0, 0, 0)') fail('noir ' + JSON.stringify(E)); if (K.length) fail('noir, trop pâle : ' + K.join(' | ')); await shot('-noir');
   await p.evaluate(() => cardsStart('cours', 'c-lec')); await p.waitForTimeout(300); if ((await etat()).c !== 'rd-noir') fail('les cartes gardent le fond de lecture');
@@ -79,7 +79,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
 
   // 5. L'image animée du fond s'arrête quand on lit, et repart ailleurs
   const anim = await p.evaluate(() => { const o = [], vid = BGX.vid; BGX.vid = {play:() => { o.push('joue'); return Promise.resolve(); }, pause:() => o.push('pause')};
-    const va = s => { o.length = 0; go('ecole', s); return o[o.length - 1]; }, r = [va('fiche:c-lec:0'), va('video:c-lec'), va('cartes'), va(null)].join(' '); BGX.vid = vid; return r; });
-  if (anim !== 'pause pause pause joue') /* 2.136 : la page d'un cours couvre le fond de ses couleurs, il se repose aussi */ fail('fond animé pendant la lecture : ' + anim);
+    const va = s => { o.length = 0; go('ecole', s); return o[o.length - 1]; }, r = [va('fiche:c-lec:0'), va('video:c-lec'), va('cartes'), va(null)]; o.length = 0; const nette = window.bgNet || bgNet; go('jour'); document.body.classList.add('bg-on'); bgPage.k = null; bgPage(); r.push(o[o.length - 1], nette()); document.body.classList.remove('bg-on', 'bg-net'); bgPage.k = null; BGX.vid = vid; return r.join(' '); });
+  if (anim !== 'pause pause pause pause joue true') /* 4.0 : l'image n'est nette, et ne bouge, que sur Le jour ; ailleurs il n'en reste que la lueur */ fail('fond animé pendant la lecture : ' + anim);
   console.log(errs.length ? errs.join('\n') : 'lecture OK'); await b.close(); if (errs.length) process.exit(1);
 })();

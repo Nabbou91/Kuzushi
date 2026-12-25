@@ -203,7 +203,7 @@ const TOUR = YAGURA.yagura;
    muette qui boucle), et la rue à la pagode, fixe. Tako pose d'abord l'image (jpg) dans #aura : elle sert de fond
    tant que la vidéo n'a pas démarré (mode économie d'énergie de l'iPhone, « Réduire les animations », hors ligne)
    et Tako lit ses pixels pour la couleur de la barre d'état. La vidéo se pose par-dessus quand elle joue.
-   Sans fond choisi, l'Ensō reste le fond par défaut. */
+   Sans fond choisi, la page reste unie. */
 const BGS = {
   moine:{n:"Moine au bord du lac", by:"Animation · Pixabay", img:"fonds/moine.jpg", vid:"fonds/moine.mp4", tone:"dark", top:"#01040b"},
   pagode:{n:"Pagode sous la lune", by:"Illustration · Pixabay", img:"fonds/pagode.jpg", tone:"dark", top:"#061723"},
@@ -249,7 +249,7 @@ function bgPrivHash(){ const c = bgPrivCode(location.hash); if (!c) return; hist
 addEventListener("load", () => { bgPrivHash(); bgPrivLoad(); }); addEventListener("hashchange", bgPrivHash);
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
-/* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à l'Ensō par défaut */
+/* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à la page unie */
 /* 2.110, 2.111 puis 2.112 : les illustrations d'avant (2.94), les fonds Frieren (2.109) et les deux fonds animés de 2.111 sont retirés ; l'ancien choix passe sur le moine */
 const BG_OLD = Object.fromEntries(["toit", "cerisiers", "montagne", "chat", "cote", "lune", "ruelle", "sakura", "gare", "neon", "village", "ponton", "ruines", "foret", "hameau", "fleurs", "pont", "feu", "phare", "fenetre", "lanterne", "fenetrelune"].map(k => [k, "moine"]));
 const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (BG_OLD[p.id]) { p = {...p, id:BG_OLD[p.id]}; try { localStorage.setItem(BGK, JSON.stringify(p)); } catch {} } if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:"aucun"}; return p; };
@@ -261,7 +261,7 @@ const BGX = {s:null, el:null, id:null, img:null, raf:0, last:0, t:0, slow:1, run
 /* L'heure de départ change d'un jour à l'autre : la scène n'est jamais deux fois la même à l'ouverture */
 function bgMount(){
   const p = bgPrefs(), host = document.getElementById("aura"); if (!host) return;
-  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelectorAll(".bgc").forEach(e => e.remove()); BGX.vid = null; document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img"); document.documentElement.style.backgroundColor = "";
+  cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelectorAll(".bgc,.bgf").forEach(e => e.remove()); BGX.vid = null; BGX.haut = BGX.bas = null; bgPage.k = null; document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img", "bg-net"); document.documentElement.style.backgroundColor = "";
   BGX.s = null; BGX.el = null; BGX.img = null; BGX.id = null; BGX.tone = null; BGX.drawnStill = false; BGX.footAt = 0;
   if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) return;
   const W = innerWidth, H = host.clientHeight || innerHeight;
@@ -269,17 +269,17 @@ function bgMount(){
     /* l'image de l'utilisateur : dessinée sur un canvas (mouvement lent, parallaxe ou fixe) */
     const cv = document.createElement("canvas"); cv.className = "bgc"; host.prepend(cv);
     const d = Math.min(innerWidth >= 700 ? 2 : 1.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; BGX.s = stage(cv, W, H); BGX.s.d = d; BGX.s.ctx.setTransform(d, 0, 0, d, 0, 0);
-    const im = new Image(); im.onload = () => { BGX.img = im; BGX.tone = imgTone(im); applyTone(); }; im.src = p.img;
+    const im = new Image(); im.onload = () => { BGX.img = im; BGX.tone = imgTone(im); applyTone(); bgFrame(0); bgFlou(); bgPage.k = null; bgPage(); }; im.src = p.img;
   } else {
     const sc = BGS[p.id]; if (!sc) return;
     /* illustration fixe : une image d'origine, affichée telle quelle */
     const im = document.createElement("img"); im.className = "bgc scene"; im.alt = ""; im.decoding = "async";
-    im.onload = () => { if (BGX.el !== im) return; BGX.img = im; BGX.tone = sc.tone || imgTone(im); applyTone(); bgFoot(); bgBand(); bgTop(); };
+    im.onload = () => { if (BGX.el !== im) return; BGX.img = im; BGX.tone = sc.tone || imgTone(im); applyTone(); bgFlou(); bgPage.k = null; bgPage(); bgFoot(); bgBand(); bgTop(); };
     im.src = sc.img; host.prepend(im);
     BGX.el = im; BGX.id = p.id; BGX.tone = sc.tone || null;
     if (sc.vid) bgVid(sc, im);
   }
-  document.body.classList.add("bg-on"); document.body.classList.toggle("bg-img", p.id === "image"); applyTone();
+  document.body.classList.add("bg-on"); document.body.classList.toggle("bg-img", p.id === "image"); applyTone(); bgPage();
   /* 2.88 : un seul écouteur de redimensionnement, même après plusieurs changements de fond. */
   if (!bgMount.on) { bgMount.on = 1; addEventListener("resize", bgResize); }
   BGX.run = true; BGX.last = performance.now(); BGX.raf = requestAnimationFrame(bgLoop);
@@ -294,7 +294,7 @@ function bgVid(sc, im){
   v.src = sc.vid; im.after(v); BGX.vid = v; bgVidPlay();
   if (!bgVid.on) { bgVid.on = 1; document.addEventListener("visibilitychange", bgVidPlay); }
 }
-function bgVidPlay(){ const v = BGX.vid; if (!v) return; if (document.hidden || document.body.classList.contains("cv-on") || (typeof fkLit === "function" && fkLit())) v.pause(); /* 2.133 : rien ne bouge derrière ce qu'on lit, et la batterie va à la vidéo du cours */ else v.play()?.catch(() => {}); }
+function bgVidPlay(){ const v = BGX.vid; if (!v) return; if (document.hidden || !document.body.classList.contains("bg-net")) v.pause(); /* 4.0 : la vidéo ne tourne que là où on la voit nette */ else v.play()?.catch(() => {}); }
 function bgResize(){ if (!BGX.s && !BGX.el) return; const W = innerWidth, H = document.querySelector("#aura")?.clientHeight || innerHeight;
   /* Safari change la hauteur de la fenêtre quand sa barre d'adresse se replie : on ne reconstruit le fond que pour un vrai changement. */
   if (bgResize.w != null && W === bgResize.w && Math.abs(H - bgResize.h) < 120) { bgResize.h = H; return; }
@@ -330,9 +330,21 @@ function bgBand(){
     const x = t.getContext("2d"); x.translate(0, h); x.scale(1, -1); x.drawImage(b.el, 0, b.h - h, b.w, h, 0, 0, w, h);
     el.style.backgroundImage = `url(${t.toDataURL("image/jpeg", .75)})`; el.style.backgroundRepeat = "no-repeat"; el.style.backgroundSize = `100% ${g + 2}px`; el.style.backgroundPosition = `0 ${innerHeight - 1}px`; } catch {}
 }
+/* 4.0 : l'illustration se voit nette sur Le jour, derrière le cadran (et sur sa page de réglage). Partout ailleurs, il n'en reste que
+   la lueur : ses couleurs, très floues et assombries. On lit, et rien ne bouge derrière. L'image floue est calculée une fois, toute
+   petite, puis agrandie : elle ne coûte rien à l'affichage. */
+const bgNet = () => typeof state !== "undefined" && !state.onb && (state.tab === "jour" && !state.sub || state.tab === "profil" && state.sub === "fond");
+function bgFlou(){
+  const host = document.getElementById("aura"), b = bgSrc(); if (!host || !b) return; host.querySelector(".bgf")?.remove(); const W = innerWidth, H = host.clientHeight || innerHeight, T = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; return [c, x]; };
+  try { const [p, x] = T(14, Math.round(14 * H / W)), k = Math.max(p.width / b.w, p.height / b.h); x.drawImage(b.el, (p.width - b.w * k) / 2, (p.height - b.h * k) / 2, b.w * k, b.h * k); const [m, y] = T(56, Math.round(56 * H / W)); y.drawImage(p, 0, 0, m.width, m.height); const [g, z] = T(180, Math.round(180 * H / W)); z.drawImage(m, 0, 0, g.width, g.height);
+    const nuit = !document.body.classList.contains("bg-light"), c = nuit ? "10,13,26" : "243,241,236", v = z.createLinearGradient(0, 0, 0, g.height); v.addColorStop(0, `rgba(${c},.5)`); v.addColorStop(.5, `rgba(${c},.74)`); v.addColorStop(1, `rgba(${c},.94)`); z.fillStyle = v; z.fillRect(0, 0, g.width, g.height);
+    const hex = y0 => "#" + bgAvg(z.getImageData(0, y0, g.width, 2).data).map(q => q.toString(16).padStart(2, "0")).join(""); BGX.haut = hex(0); BGX.bas = hex(g.height - 2); g.className = "bgf"; host.append(g); } catch { BGX.haut = BGX.bas = null; }
+}
+/* À chaque page : nette ou en lueur ; la barre d'état et le bas suivent, la vidéo ne tourne que si on la voit */
+function bgPage(){ const on = document.body.classList.contains("bg-on"), net = on && bgNet(); if (bgPage.k === net + "|" + on + BGX.id) return; bgPage.k = net + "|" + on + BGX.id; document.body.classList.toggle("bg-net", net); if (!on) return; bgTop(); bgFoot(); bgVidPlay(); }
 /* La couleur réelle du haut de la scène, pour la barre d'état ; celle du bas, pour le fond de la page */
-function bgTop(){ if (typeof fkFond === "function" && fkFond.on) return; try { const a = bgAvg(bgPix(0, .015) || []); if (a && typeof setTop === "function") setTop("#" + a.map(v => v.toString(16).padStart(2, "0")).join("")); } catch {} }
-function bgFoot(){ try { const a = bgAvg(bgPix(.98, .02) || []); if (a) document.documentElement.style.backgroundColor = `rgb(${a.join(",")})`; } catch {} }
+function bgTop(){ if (typeof fkFond === "function" && fkFond.on) return; if (!document.body.classList.contains("bg-net") && BGX.haut) return setTop(BGX.haut); try { const a = bgAvg(bgPix(0, .015) || []); if (a && typeof setTop === "function") setTop("#" + a.map(v => v.toString(16).padStart(2, "0")).join("")); } catch {} }
+function bgFoot(){ if (!document.body.classList.contains("bg-net") && BGX.bas) { document.documentElement.style.backgroundColor = BGX.bas; return; } try { const a = bgAvg(bgPix(.98, .02) || []); if (a) document.documentElement.style.backgroundColor = `rgb(${a.join(",")})`; } catch {} }
 function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);
   /* 2.88 : rien à dessiner quand un plein écran opaque (arbre ou plan) couvre le fond. */
@@ -359,7 +371,7 @@ function renderFond(){
   const tile = (id, n, x) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${x}<b>${esc(n)}</b></button>`;
   const rg = (l, a, v, L) => `<div class="field"><label>${l}</label>${seg(a, v, L)}</div>`;
   view().innerHTML = backTo("profil", "Profil") + H("Fond d'écran") + `
-    <div class="bgg">${tile("aucun", "Ensō", `<span class="bgt-none">${MARK}</span>`)}${Object.entries(BGS).map(([k, v]) => tile(k, v.n, `<canvas data-thumb="${k}" width="360" height="640"></canvas>`)).join("")}${bp.img ? tile("image", "Ton image", `<img src="${bp.img}" alt="">`) : ""}</div>
+    <div class="bgg">${tile("aucun", "Uni", `<span class="bgt-none"><i class="rd-md"></i></span>`)}${Object.entries(BGS).map(([k, v]) => tile(k, v.n, `<canvas data-thumb="${k}" width="360" height="640"></canvas>`)).join("")}${bp.img ? tile("image", "Ton image", `<img src="${bp.img}" alt="">`) : ""}</div>
     <input type="file" id="bgIn" accept="image/*" hidden>
     <div class="bg-b">${on ? `<button class="btn block cta" data-act="peek">Voir le fond en entier</button>` : ""}<button class="btn block sec" data-act="bg-img">${bp.img ? "Changer d'image" : "Prendre une de tes images"}</button></div>
     ${on ? `<section class="sec"><h2>Réglages</h2><div class="card pf-card">${rg("Les cartes posées dessus", "bg-veil", bp.veil || "moyen", [["leger","Transparentes"],["moyen","Entre deux"],["fort","Opaques"]])}${rg("La place qu'il garde en haut des onglets", "bg-vit", bp.vit || "grande", [["grande","Grande"],["moyenne","Moyenne"],["aucune","Aucune"]])}${im ? rg("Son mouvement", "bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Il suit le téléphone"],["fixe","Fixe"]]) : ""}</div></section>` : ""}

@@ -36,7 +36,7 @@ const v1 = L => ({v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStar
   await p.evaluate(() => document.querySelector('[data-act="at-fback"]')?.click()); await run(400); if (await sub() !== 'pos:headquarters') fail('revenir de la fiche : ' + await sub());
   // ouverte depuis une position, son arrivée mène à la position ; ouverte depuis le cours, au plan de ce cours
   await p.evaluate(() => { const r = [...document.querySelectorAll('.pn-g:last-child .pn-b')][0]; if (r.getAttribute('aria-expanded') === 'false') r.click(); }); await run(300); await tap('.pn-g:last-child [data-act="pn-f"][data-k="cours-a"]');
-  if (!/Depuis Headquarters → mène à Leg drag/.test(await txt('.fk-path'))) fail('le fil de la fiche : ' + await txt('.fk-path'));
+  if (!/^Headquarters → Leg drag$/.test((await txt('.fk-path')).trim())) fail('le fil de la fiche : ' + await txt('.fk-path'));
   await p.evaluate(() => document.querySelector('.fk-path .nx').click()); await run(400); if (await sub() !== 'pos:leg-drag') fail('la fiche mène à : ' + await sub());
   await p.evaluate(() => go('ecole', 'video:cours-a')); await run(200); await p.evaluate(() => go('ecole', 'fiche:cours-a:2')); await run(300); await p.evaluate(() => document.querySelector('.fk-path .nx').click()); await run(400);
   if (await p.evaluate(() => state.tab + ':' + state.crf) !== 'jeu:cours-a') fail('la fiche d\'un cours mène à son plan : ' + await p.evaluate(() => state.tab + ':' + state.crf));

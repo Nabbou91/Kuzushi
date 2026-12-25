@@ -86,7 +86,8 @@ function drawRunner(full){
   if (full) { const A = run.p.filter(z => !z.pre), n = A.indexOf(runCur()), neuf = run.vu !== n; run.vu = n; if (run.kind === "drill") dgDraw(A, n, neuf); else el.innerHTML = runHtml(A, n, neuf); frTypo(el); }
   const c = $("#rclock"), t = mmss(l); if (c.textContent !== t) c.textContent = t; if (full) runFit();
   const e = $("#rleft"), g = runLeftTxt(); if (e && e.textContent !== g) e.textContent = g;
-  if (!ph.pre && ph.s) { const b = $("#rcur"); if (b) b.style.width = `${((1 - remain() / 1000 / ph.s) * 100).toFixed(1)}%`; if (calm()) el.querySelector(".di-lv")?.style.setProperty("--p", clamp(remain() / 1000 / ph.s, 0, 1).toFixed(3)); }
+  if (!ph.pre && ph.s) { const b = $("#rcur"); if (b) b.style.width = `${((1 - remain() / 1000 / ph.s) * 100).toFixed(1)}%`; cdTour(el, remain() / 1000, ph.s, Math.min(10, ph.s / 4)); }
+  else if (ph.pre) cdTour(el, 0, 0);
   c.classList.toggle("bientot", !!ph.s && l <= 3 && run.kind !== "mob");
   /* les trois dernières secondes d'un effort ; pour les rounds, le claquoir à dix secondes de la fin, comme en compétition */
   if (ph.s && !run.hold && l !== run.b) { run.b = l; if (run.kind !== "mob" && (ph.s >= 15 || ph.pre)) { if (l > 0 && l <= 3) SFX.tick(); else if (l === 10 && ["rounds", "drill"].includes(run.kind) && ph.s > 20) SFX.warn(); } }
@@ -110,17 +111,16 @@ function runSay(){
 const GDI = {prev:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5.5a1 1 0 0 1 2 0v13a1 1 0 0 1-2 0zM19 6.1v11.8c0 .8-.9 1.3-1.6.8l-8.2-5.9a1 1 0 0 1 0-1.6l8.2-5.9c.7-.5 1.6 0 1.6.8z"/></svg>',
   next:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5.5a1 1 0 0 1 2 0v13a1 1 0 0 1-2 0zM5 6.1v11.8c0 .8.9 1.3 1.6.8l8.2-5.9a1 1 0 0 0 0-1.6L6.6 5.3C5.9 4.8 5 5.3 5 6.1z"/></svg>'};
 function runHtml(A, n, neuf){
-  const ph = run.p[run.k], c = A[n], nx = A[n + 1], mob = run.kind === "mob", T = ph.s, left = remain() / 1000;
+  const ph = run.p[run.k], c = A[n], nx = A[n + 1], mob = run.kind === "mob", T = ph.s;
   const over = [run.hold ? "En pause" : ph.pre ? (mob ? "Place-toi" : "Prépare-toi") : "", mob ? c.a : ""].filter(Boolean).join(" · ");
   const nxt = !nx ? "" : mob ? (nx.n === c.n ? nx.a || nx.n : nx.n) : nx.l;
-  return `<div class="di gd gd-${run.kind}${neuf ? " in" : ""}${run.hold ? " hold" : ""}${ph.pre ? " pre" : ""}" style="--k:${c.k}">
-    ${T && !ph.pre ? `<i class="di-lv" aria-hidden="true" style="--t:${T}s;--e:${(left - T).toFixed(2)}s;--p:${(left / T).toFixed(3)}"><b></b></i>` : ""}
+  return `<div class="di gd gd-${run.kind}${neuf ? " in" : ""}${run.hold ? " hold" : ""}${ph.pre ? " pre" : ""}">
     <header class="di-top"><button class="back di-x" data-act="run-close" aria-label="Arrêter la séance">${I.close}</button>
       <p>${run.kind === "rounds" ? "Rounds" : `Étape ${n + 1} sur ${A.length}`}<span id="rleft">${runLeftTxt()}</span></p>
       ${voixCan() ? `<button class="di-m gd-v" data-act="run-voix" aria-pressed="${!!P().voix}">Voix<span>${P().voix ? "activée" : "coupée"}</span></button>` : "<i></i>"}</header>
     <div class="di-bar${A.length > 16 ? " serre" : ""}" aria-hidden="true">${A.map((z, j) => `<i style="flex-grow:${z.s || Math.round((z.dist || 1000) * .3)}"${j === n ? ` class="c"` : ""}><b${j === n ? ` id="rcur"` : ""} style="width:${j < n ? 100 : 0}%"></b></i>`).join("")}</div>
     <section class="di-c">${over ? `<p class="di-k">${esc(over)}</p>` : ""}<h1 style="${bigT(mob ? c.n : c.l, run.kind === "rounds" ? 48 : 42)}">${esc(mob ? c.n : c.l)}</h1>
-      <b class="di-cd" id="rclock" role="timer" data-act="run-pause"></b>
+      ${T ? `<div class="cdr" data-act="run-pause">${anneau("cd", 1, {vif:1, or:false, barre:run.kind === "rounds"})}<span class="rd-m"><b class="di-cd" id="rclock" role="timer"></b></span></div>` : `<b class="di-cd" id="rclock" role="timer" data-act="run-pause"></b>`}
       ${c.z ? `<p class="di-q">${esc(c.z)}</p>` : ""}</section>
     <section class="gd-i">${mob ? `<ol>${c.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol>${c.feel ? `<p><b>Tu dois sentir</b> ${esc(c.feel)}</p>` : ""}` : c.i ? `<p>${esc(c.i)}</p>` : ""}</section>
     <section class="di-n"><p class="gd-nx">${nx ? `<span>Ensuite</span><b>${esc(nxt)}</b><em>${nx.s ? durTxt(nx.s) : ""}</em>` : `<span>Dernière étape</span>`}</p>
@@ -254,7 +254,7 @@ function renderCardio(x){
     <div class="field"><label>Matériel</label><div class="chips">${CATALOG.MACHINES.filter(m => m !== "Autre").map(m => `<button class="chip" data-act="cd-mach" data-v="${m}" aria-pressed="${x.machine === m}">${m}</button>`).join("")}${x.machine && !CATALOG.MACHINES.includes(x.machine) ? `<button class="chip" data-act="cd-mach" data-v="Autre" aria-pressed="true">${esc(x.machine)}</button>` : ""}<button class="chip" data-act="cd-mach" data-v="Autre">${I.add}Autre</button></div></div>
     ${params.map(([f, l, v, u, st]) => `<div class="field"><label>${l}</label>${stepper(`data-act="cd-step" data-f="${f}"`, v, u, -st, st, l, "numeric", "sm")}</div>`).join("")}
   </div>
-  <div style="margin-top:12px">${field("cd-name", "Nom de la séance", x.name, `data-sf="name" maxlength="40"`)}<button class="btn block sec" style="margin-top:12px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="color:var(--warn);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></div></details>`;
+  <div style="margin-top:12px">${field("cd-name", "Nom de la séance", x.name, `data-sf="name" maxlength="40"`)}<button class="btn block sec" style="margin-top:12px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="color:var(--rouge);margin-top:8px" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button></div></details>`;
 }
 
 /* ---------- Mobilité : les étirements par leur nom, le détail se déplie ---------- */
@@ -278,6 +278,6 @@ function mobSheet(x){
     <div class="list" style="margin-top:12px">${[...mine, ...CATALOG.ST].map(s => `<button class="li" data-act="mob-tog" data-k="${s.id}"><span class="ic" style="--k:${has.has(s.id) ? "var(--souple)" : "var(--s3)"}">${has.has(s.id) ? I.check : I.add}</span><span><b>${esc(s.n)}</b><span>${s.perso ? "À toi · " : ""}${esc(s.d)}</span></span><span></span></button>`).join("")}</div>
     <button class="btn block" style="margin-top:12px" data-act="mob-save">Enregistrer</button>
     <button class="btn block sec" style="margin-top:8px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la routine</button>
-    <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la routine</button>`);
+    <button class="btn block line" style="margin-top:8px;color:var(--rouge)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la routine</button>`);
   sheetState.mob = {id:x.id, items:[...(x.items || [])]};
 }

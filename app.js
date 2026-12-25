@@ -57,7 +57,7 @@ function storeWatch(target, w){
 }
 
 /* ============================== FEUILLES ET MESSAGES ============================== */
-function openSheet(html, closable = true){ const was = $("#scrim"); document.querySelectorAll(".scrim-out").forEach(x => x.remove()); closeSheet(true); const s = document.createElement("div"); s.className = "scrim" + (was ? " swap" : ""); s.id = "scrim"; s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}${closable ? `<button class="btn block sec" style="margin-top:12px" data-act="close-sheet">Fermer</button>` : ""}</div>`; document.body.appendChild(s); frTypo(s); }
+function openSheet(html, closable = true){ const was = $("#scrim"); document.querySelectorAll(".scrim-out").forEach(x => x.remove()); closeSheet(true); const s = document.createElement("div"); s.className = "scrim" + (was ? " swap" : ""); s.id = "scrim"; s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}${closable ? `<button class="btn block sec" style="margin-top:12px" data-act="close-sheet">Fermer</button>` : ""}</div>`; document.body.appendChild(s); frTypo(s); anAfter(s); }
 /* 2.136 : elle redescend par où elle est montée ; remplacée par une autre, elle part tout de suite */
 function closeSheet(now){ const s = $("#scrim"); state.pick = null; if (!s) return; if (now === true || calm()) s.remove(); else mvSheetOut(s, now === "drag"); }
 let toastT = null;
@@ -895,10 +895,10 @@ function peek(on){
   if (on) { document.body.insertAdjacentHTML("beforeend", `<button id="peekout" aria-label="Revenir à l'app"><span>Touche pour revenir</span></button>`); $("#peekout").addEventListener("click", e => { e.stopPropagation(); peek(false); }, {once:true}); }
 }
 function shell(){
-  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><i></i><i></i><span class="veil"></span><svg class="wm" viewBox="190 190 644 644"><defs><mask id="wmask" maskUnits="userSpaceOnUse" x="150" y="150" width="724" height="724"><circle class="wstroke" cx="516" cy="532" r="300" fill="none" stroke="#fff" stroke-width="170" transform="rotate(-24 516 532)"/></mask></defs><path d="${(MARK.match(/ d="([^"]+)"/) || [])[1] || ""}" mask="url(#wmask)"/></svg></div><div id="cvbg" aria-hidden="true"></div><div id="scroller"><main id="view" class="screen"></main></div><i class="tb-fade" aria-hidden="true"></i>
-  <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l, ic]) => `<button data-act="tab" data-tab="${k}">${I[ic]}<span>${l}</span></button>`).join("")}<a class="tb-srch" data-act="ec-search" role="button" tabindex="0">${I.search}<span>Rechercher</span><kbd>/</kbd></a><a class="tb-prof" data-act="go" data-tab="profil" role="button" tabindex="0" aria-label="Profil">${I.user}<span>Profil</span></a></nav>
+  document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><span class="veil"></span></div><div id="cvbg" aria-hidden="true"></div><div id="scroller"><main id="view" class="screen"></main></div><i class="tb-fade" aria-hidden="true"></i>
+  <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l]) => `<button data-act="tab" data-tab="${k}"><span>${l}</span></button>`).join("")}<a class="tb-srch" data-act="ec-search" role="button" tabindex="0"><span>Rechercher</span><kbd>/</kbd></a><a class="tb-prof" data-act="go" data-tab="profil" role="button" tabindex="0" aria-label="Profil"><span>Profil</span></a></nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr" data-act="rest-back"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num" data-act="rest-back">0:00</span><span class="tl"></span><button class="tundo" data-act="rest-undo">Annuler</button><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);
-  document.addEventListener("click", onClick);
+  tbRo(); document.addEventListener("click", onClick);
   document.addEventListener("change", onChange);
   document.addEventListener("input", onInput);
   document.addEventListener("touchstart", audio, {once:true, passive:true});
@@ -917,14 +917,16 @@ function shell(){
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); flGarde(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); matTick(); if (state.tab === "jour" && !$("#scrim") && !run) render(); } });
 }
-/* Lancement : l'ensō se peint d'un seul geste, puis l'app apparaît. Une fois par ouverture. */
+/* Lancement, une fois par ouverture. 4.0 : la médaille de l'image de lancement prend la lumière, le cadran s'allume, puis elle va se poser là où est le cadran du jour */
 function intro(){
   if (calm() || sessionStorage.getItem("kz-intro")) return; try { sessionStorage.setItem("kz-intro", "1"); } catch {}
-  const el = document.createElement("div"); el.id = "intro"; el.setAttribute("aria-hidden", "true");
-  el.innerHTML = `${LOGO}<b>TAKØ</b>`;
-  document.body.appendChild(el);
-  setTimeout(() => el.classList.add("out"), 1250); setTimeout(() => el.remove(), 1750);
+  const el = document.createElement("div"); el.id = "intro"; el.setAttribute("aria-hidden", "true"); el.innerHTML = introHtml(); document.body.appendChild(el);
+  const r = el.querySelector(".rond"); void el.offsetWidth; el.classList.add("on");
+  el.querySelectorAll(".lu").forEach((s, k) => s.animate([{opacity:0}, {opacity:1}], {duration:300, delay:120 + k * 48, fill:"both"}));
+  setTimeout(() => { const c = view()?.querySelector(".rond"), a = r.getBoundingClientRect(), b = c?.getBoundingClientRect(); if (b?.width) r.style.transform = `translate(${(b.left + b.width / 2 - a.left - a.width / 2).toFixed(1)}px,${(b.top + b.height / 2 - a.top - a.height / 2).toFixed(1)}px) scale(${(b.width / a.width).toFixed(3)})`; el.classList.add("out"); }, 1080);
+  setTimeout(() => el.remove(), 1620);
 }
+const introHtml = () => `<div class="rond"><span class="rd-d"><i class="rd-md"></i></span>${anneau("intro", 1, {n:12, or:false}).replace(/<path class="lu" d="([^"]*)"\/>/, (_, d) => d.split("M").slice(1).map(x => `<path class="lu" d="M${x}"/>`).join(""))}</div><b>Tako</b>`;
 const UPD = {reg:null, w:null, at:0};
 /* 2.123.2 : une mise à jour prête s'applique au prochain changement d'écran, si rien n'est en cours (séance, minuteur, vidéo
    d'une fiche, feuille ouverte, saisie) ; l'app se recharge directement sur l'écran demandé. */

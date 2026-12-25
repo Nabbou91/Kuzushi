@@ -27,7 +27,7 @@ const cas = {
     await p.click('.cd-card'); await p.waitForTimeout(60); /* toucher la carte montre aussi la réponse */
     const y1 = await p.evaluate(() => document.querySelector('[data-act="cd-grade"]').getBoundingClientRect().top);
     if (Math.abs(y0 - y1) > 2) fail(`carte ${i + 1} : le bouton bouge de ${y0} à ${y1}`);
-    const tb = await p.evaluate(() => document.querySelector('.tabbar').getBoundingClientRect().top - document.querySelector('[data-act="cd-grade"]').getBoundingClientRect().bottom); if (tb < 0) fail('boutons sous la barre du bas : ' + tb);
+    const tb = await p.evaluate(() => { const r = document.querySelector('[data-act="cd-grade"]').getBoundingClientRect(); return {barre:document.querySelector('.tabbar').offsetHeight, bas:innerHeight - r.bottom, h:r.height}; }); /* 4.0 : les réponses sont seules en bas de l'écran, la barre s'efface */ if (tb.barre || tb.bas < 0 || tb.bas > 60 || tb.h < 44) fail('les réponses, en bas sous le pouce : ' + JSON.stringify(tb));
     await p.click('[data-act="cd-grade"][data-v="2"]'); await p.waitForTimeout(60); }
   /* taille du texte */
   await p.evaluate(() => go("ecole", "fiche:ess:0")); await p.waitForTimeout(400);

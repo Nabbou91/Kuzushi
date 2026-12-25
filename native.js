@@ -8,11 +8,11 @@
    - Santé / Apple Watch : sommeil de la nuit pour le bilan, pesée importée et enregistrée, VFC et pouls au repos pour Yagura */
 
 /* ---------- Le petit coup sous le doigt ---------- */
-const HAP = {set:["impact", "MEDIUM"], done:["impact", "HEAVY"], bell:["notification", "WARNING"], finish:["notification", "SUCCESS"], soft:["impact", "LIGHT"], chime:["selection"], tap:["selection"], tick:["selection"], warn:["impact", "HEAVY"]};
+const HAP = {set:["impact", "MEDIUM"], done:["impact", "HEAVY"], bell:["notification", "WARNING"], finish:["notification", "SUCCESS"], soft:["impact", "LIGHT"], chime:["selection"], tap:["selection"], tick:["selection"], warn:["impact", "HEAVY"], coche:["impact", "HEAVY"]};
 /* 2.140 : dans l'app web aussi. Android sait vibrer ; l'iPhone (iOS 18 et plus récent) n'offre qu'un détour : basculer un
    interrupteur caché donne le petit coup du système. Sans effet ailleurs, et jamais bloquant.
    Les durées sont en millisecondes, une sur deux est une pause. */
-const HAPW = {set:[16], done:[16, 90, 16], bell:[40, 90, 40], finish:[20, 90, 20, 90, 45], soft:[10], chime:[8], tap:[8], tick:[8], warn:[30, 60, 30]};
+const HAPW = {set:[16], done:[16, 90, 16], bell:[40, 90, 40], finish:[20, 90, 20, 90, 45], soft:[10], chime:[8], tap:[8], tick:[8], warn:[30, 60, 30], coche:[35]};
 const hapCan = () => NATIVE || matchMedia("(pointer:coarse)").matches && (!!navigator.vibrate || "switch" in HTMLInputElement.prototype);
 function hapIos(){
   try { const l = document.createElement("label"), i = document.createElement("input"); l.style.display = "none"; l.setAttribute("aria-hidden", "true"); i.type = "checkbox"; i.setAttribute("switch", "");

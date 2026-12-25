@@ -1,15 +1,15 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "3.1.1";
+const VERSION = "4.0.0";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
 const ASSETS = [
-  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "bg.js", "yagura.js", "motiv.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "driller.js", "comparer.js", "tapis.js", "suivi.js", "attente.js", "ranger.js", "filet.js", "debut.js", "app.js", "native.js", "manifest.webmanifest",
-  "fonts/inter-latin-wght-normal.woff2",
-  "fonts/bricolage-latin-standard.woff2",
+  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "cadran.js", "bg.js", "yagura.js", "motiv.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "driller.js", "comparer.js", "tapis.js", "suivi.js", "attente.js", "ranger.js", "filet.js", "debut.js", "app.js", "native.js", "manifest.webmanifest",
+  "fonts/geist-latin-wght-normal.woff2",
+  "icons/pieuvre.webp", "icons/medaille.webp",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
-  "icons/icon-maskable-512.png", "icons/favicon-32.png", "icons/logo-256.png"
+  "icons/icon-maskable-512.png", "icons/favicon-32.png"
 ];
 /* 2.67.3 : chaque fichier est demandé avec ?v=VERSION, comme dans index.html. Sans ça, juste après une mise en ligne, le
    serveur de GitHub (et le cache du navigateur, dans l'app native qui n'a pas de service worker) pouvait encore donner

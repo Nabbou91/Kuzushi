@@ -82,7 +82,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await shot('7-couleur'); await ov('couleur');
   await p.click('[data-act="look-ok"]'); await p.waitForTimeout(100);
   const lk = await p.evaluate(() => { const s = S(state.sub); go('seances'); const row = document.querySelector(`[data-act="open"][data-k="${s.id}"] .ic`); return [colOf(s), icOf(s) === I.flame, row?.getAttribute('style'), (() => { const t = document.createElement("span"); t.innerHTML = I.flame; return row?.innerHTML === t.innerHTML; })()].join('|'); });
-  if (lk !== 'var(--yellow)|true|--k:var(--yellow)|true') fail('couleur et icône ' + lk);
+  if (lk !== 'var(--ocre)|true|--k:var(--ocre)|true') fail('couleur et icône ' + lk);
   await p.evaluate(() => { const s = Object.values(DB.sessions).find(z => z.col === 'yellow'); openSession(s.id); }); await p.waitForTimeout(150);
   await p.click('[data-act="look"]'); await p.click('[data-act="look-col"][data-v=""]'); await p.click('[data-act="look-ok"]');
   if (await p.evaluate(() => colOf(S(state.sub)))!== 'var(--cardio)') fail('couleur par défaut');

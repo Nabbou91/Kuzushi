@@ -1,0 +1,11 @@
+/* Les images de lancement (dossier splash/) : la première image de l'ouverture, pour que l'une devienne l'autre sans qu'on le voie.
+   node outils/cadran/lancement.js */
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), R = path.join(__dirname, "../..");
+const T = [[375, 667, 2], [414, 736, 3], [375, 812, 3], [414, 896, 2], [414, 896, 3], [390, 844, 3], [428, 926, 3], [393, 852, 3], [430, 932, 3], [402, 874, 3], [420, 912, 3], [440, 956, 3]], MT = {".css":"text/css", ".js":"text/javascript", ".webp":"image/webp", ".woff2":"font/woff2"};
+(async () => { const b = await chromium.launch(); let n = 0;
+  for (const theme of ["dark", "light"]) for (const [w, h, d] of T) {
+    const p = await b.newPage({viewport:{width:w, height:h}, deviceScaleFactor:d, colorScheme:theme}); await p.route("http://tako.local/**", r => { const f = path.join(R, new URL(r.request().url()).pathname); return f.endsWith("/") || !fs.existsSync(f) ? r.fulfill({contentType:"text/html", body:"<!doctype html><link rel=stylesheet href=styles.css><body>"}) : r.fulfill({contentType:MT[path.extname(f)] || "application/octet-stream", body:fs.readFileSync(f)}); });
+    const c = await p.context().newCDPSession(p); if (h > 736) await c.send("Emulation.setSafeAreaInsetsOverride", {insets:{top:47, topMax:47, bottom:34, bottomMax:34}});
+    await p.goto("http://tako.local/"); await p.addScriptTag({content:`const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), esc = x => x, calm = () => true, view = () => null, P = () => ({}), VIDEOS = [], vidOf = () => null;\n` + fs.readFileSync(path.join(R, "cadran.js"), "utf8").replace('"use strict";', "") + "\n" + /const introHtml = [\s\S]*?;\n/.exec(fs.readFileSync(path.join(R, "app.js"), "utf8"))[0] + `document.body.insertAdjacentHTML("beforeend", '<div id="intro">' + introHtml() + "</div>"); document.querySelectorAll("#intro .lu").forEach(x => x.setAttribute("class", "et"));`});
+    await p.evaluate(() => document.fonts.load("500 15px Geist").then(() => document.fonts.ready)); await p.waitForTimeout(250); const f = path.join(R, "splash", `splash-${theme}-${w * d}x${h * d}.png`); await p.screenshot({path:f}); n += fs.statSync(f).size; await p.close(); }
+  console.log(Math.round(n / 1024 / 1024 * 10) / 10 + " Mo en tout"); await b.close(); })();

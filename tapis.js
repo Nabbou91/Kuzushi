@@ -87,7 +87,7 @@ function renderCombat(x){
   ${done ? doneLine(x, d) : soon ? "" : ok("cta") + (off ? `<p class="small sl-tip">Tu as dit que tu n'y étais pas.</p>` : plan && matAutoOn() && hintOnce("matp") ? `<p class="small sl-tip">Si tu oublies, Tako le comptera demain.</p>` : "")}
   ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygMat(x.id))}
   ${last?.notes ? `<section class="sec mt-n"><h2>Ta dernière note</h2><p>${esc(last.notes)}</p><small>${esc(S(last.kind).name)}, ${esc(fmtDate(last.date, {weekday:"long", day:"numeric", month:"long"}))}</small></section>` : ""}
-  ${pastDay() || done ? "" : `<section class="sec mt-p"><h2>${soon ? "Avant d'y aller" : "Sur place"}</h2>${matRows(x)}</section>`}
+  ${pastDay() || done ? "" : `<section class="sec mt-p"><h2>${soon ? "Avant d'y aller" : "Sur place"}</h2><div class="sm-b">${matRows(x)}</div></section>`}
   ${soon ? ok("sec") : ""}
   <details class="cmore sec" data-k="matd"${state.cmore?.matd ? " open" : ""}><summary><b>Préciser</b><small>Durée, rounds, intensité, thèmes, notes</small></summary><div class="card mt-f">
     <div class="field"><label>Durée</label>${stepper(`data-act="m-step" data-f="minutes"`, d.minutes ?? matUsual(x), "min", -5, 5, "Durée en minutes", "numeric", "sm")}</div>

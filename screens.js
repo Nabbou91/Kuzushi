@@ -6,16 +6,10 @@ const scroller = () => $("#scroller") || document.scrollingElement;
 const scrTop = () => scroller().scrollTop;
 const toTop = () => { const s = scroller(); s.scrollTop = 0; };
 const chartW = () => Math.min(588, Math.max(260, document.documentElement.clientWidth - 64));
-const setAccent = c => { document.documentElement.style.setProperty("--act", c); themeColor(c); };
-/* La barre d'état de l'iPhone prend la couleur du haut de l'écran : plus de bande blanche. */
-function themeColor(c){
-  if (document.body.classList.contains("bg-on")) return;
-  const cs_ = getComputedStyle(document.documentElement), res = v => { v = String(v || "").trim(); const m = /^var\((--[\w-]+)\)$/.exec(v); return m ? res(cs_.getPropertyValue(m[1])) : v; };
-  const hex = h => { h = res(h).replace("#", ""); if (h.length === 3) h = h.replace(/./g, x => x + x); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
-  try { const a = hex(c), b = hex("var(--bg)"), k = matchMedia("(prefers-color-scheme: dark)").matches ? .2 : .16; if (a.some(isNaN) || b.some(isNaN)) return;
-    const mix = a.map((x, i) => Math.round(x * k + b[i] * (1 - k))), col = "#" + mix.map(x => x.toString(16).padStart(2, "0")).join("");
-    setTop(col); } catch {}
-}
+/* 4.0 : une page n'a plus de teinte à elle. La barre d'état de l'iPhone prend la couleur de la feuille, ou celle qu'on lui donne
+   (la plaque d'un cours) ; sur le fond d'écran, c'est bg.js qui la lit dans l'image. */
+const setAccent = () => themeColor();
+function themeColor(c){ if (document.body.classList.contains("bg-on")) return; const v = c || getComputedStyle(document.body).getPropertyValue("--haut").trim(); if (v) setTop(v); }
 /* Barre d'état opaque (app de l'écran d'accueil) : iOS la peint avec la couleur theme-color. Le haut de la page reçoit un
    fondu de cette même couleur, pour que barre et page ne fassent qu'un. */
 function setTop(col){ document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", col)); document.documentElement.style.setProperty("--topc", col); }
@@ -26,7 +20,7 @@ function frTypo(root){
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) { const p = n.parentNode && n.parentNode.nodeName; if (p === "SCRIPT" || p === "STYLE" || p === "TEXTAREA") continue;
     const v = n.nodeValue; if (!v.includes(" ")) continue;
-    const r = v.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (kg|kcal|min|s|reps|bpm|m|g|%|h|cm|W|j)(?=[\s.,;:)!?/]|$)/g, "$1\u00a0$2").replace(/(\d)\u00a0h (\d\d)(?!\d)/g, "$1\u00a0h\u00a0$2").replace(/(\d) × (\d)/g, "$1\u00a0×\u00a0$2");
+    const r = v.replace(/ ([:;?!»·])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (kg|kcal|min|s|reps|bpm|m|g|%|h|cm|W|j)(?=[\s.,;:)!?/]|$)/g, "$1\u00a0$2").replace(/(\d)\u00a0h (\d\d)(?!\d)/g, "$1\u00a0h\u00a0$2").replace(/(\d) × (\d)/g, "$1\u00a0×\u00a0$2");
     if (r !== v) n.nodeValue = r; }
 }
 /* 2.50 : quatre onglets. Progrès vit dans Entraînement, le profil derrière la pieuvre en haut à droite. */
@@ -46,7 +40,7 @@ function render(){
   const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t; if (typeof timerMini === "function") timerMini();
   document.body.classList.toggle("di-on", typeof diOn === "function" && diOn());
   if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
-  document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === TAB_OF(t) ? "page" : "false")); { const bs = [...document.querySelectorAll(".tabbar button")], i = bs.findIndex(b => b.dataset.tab === TAB_OF(t)), tb = document.querySelector(".tabbar"); if (tb) { if (i >= 0) tb.style.setProperty("--ti", i); tb.classList.toggle("tb-none", i < 0); } }
+  document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === TAB_OF(t) ? "page" : "false"));
   const nk = t + "/" + navSub(), pk = render.k; render.k = nk; if (pk === nk) NAV.last = null;
   ({jour:renderJour, seances:renderSeances, jeu:typeof renderJeu === "function" ? renderJeu : renderJour, ecole:renderEcole, nutrition:renderNutrition, progres:renderProgres, profil:renderProfil}[t] || renderJour)();
   /* Vitrine : sur les onglets principaux, un bouton pour contempler le fond. */
@@ -55,13 +49,16 @@ function render(){
   /* 2.143 : la loupe, au même endroit partout où il y a de quoi chercher (sur PC, elle est dans le menu de gauche) */
   const hs = t === "profil" ? view().querySelector(":scope>header.top") : hd;
   if (hs && !state.sub && !state.mode && ["seances", "jeu", "ecole", "profil"].includes(t) && !navSub() && !hs.querySelector("[data-act=ec-search]")) hs.insertAdjacentHTML("beforeend", `<button class="ibtn" data-act="ec-search" aria-label="Rechercher">${I.search}</button>`);
-  if (hd && !state.sub && !state.mode && ["jour", "seances", "jeu", "ecole", "nutrition"].includes(t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages">${LOGO}</button>`);
-  if (pk && pk !== nk) navFx(pk, nk);
+  if (hd && !state.sub && !state.mode && ["jour", "seances", "jeu", "ecole", "nutrition"].includes(t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages"><i class="oct" aria-hidden="true"></i></button>`);
+  document.body.classList.toggle("bas-on", !!view().querySelector(":scope>.fk-flip,:scope>.cd-bas")); /* le bas de l'écran est pris : la barre s'efface */
+  tbTrait(); if (pk && pk !== nk) navFx(pk, nk);
   if (typeof crvAll === "function") crvAll();
+  anAfter();
   frTypo(view()); mvCars(); rgAfter();
   if (typeof ygAfter === "function") ygAfter();
   if (typeof wakeSync === "function") wakeSync();
   if (typeof cvSync === "function") cvSync();
+  if (typeof bgPage === "function") bgPage();
   if (typeof fkFond === "function") fkFond();
   if (typeof vStudySync === "function") vStudySync();
   if (typeof nAfter === "function") nAfter();
@@ -69,6 +66,14 @@ function render(){
   /* la barre de la fiche se recolle et se resynchronise sur le nouvel écran */
   if (typeof fkSpy === "function") fkSpy();
 }
+/* 4.0 : la barre du bas dit cinq mots ; une pastille glisse sous celui qui est ouvert */
+function tbTrait(){
+  const tb = document.querySelector(".tabbar"), b = tb?.querySelector('button[aria-current="page"]'), p = tb?.querySelector(".tb-pill"); if (!p) return;
+  tb.classList.toggle("tb-none", !b); if (!b || !b.offsetWidth) return; /* cachée pendant qu'on lit : tbRo la reprend quand elle revient */
+  const k = PC() ? `translateY(${b.offsetTop}px)` : `translateX(${b.offsetLeft}px)`, neuf = !p.style.transform; if (neuf) p.style.transition = "none"; p.style.width = PC() ? "" : b.offsetWidth + "px"; p.style.transform = k; if (neuf) { void p.offsetWidth; p.style.transition = ""; }
+}
+addEventListener("resize", () => requestAnimationFrame(tbTrait)); document.fonts?.ready.then(tbTrait);
+const tbRo = () => { const tb = document.querySelector(".tabbar"); if (tb && window.ResizeObserver) new ResizeObserver(() => tbTrait()).observe(tb); };
 /* 2.56.1 : le bouton retour reste à portée de pouce. Dès que le lien « ‹ … » du haut de l'écran sort de la vue (on a défilé),
    un bouton flottant le remplace en haut à gauche (sous la vidéo quand une fiche joue son extrait). */
 function navBackSync(){
@@ -209,12 +214,6 @@ function pastBanner(){
   if (!pastDay()) return "";
   return `<div class="note daynote"><span>Tu remplis <b>${esc(dayLabel())}</b>${dayDiff(today(), wday()) === 1 ? ` (${esc(fmtDate(wday(), {weekday:"long", day:"numeric"}))})` : ""}. Ce que tu notes s'enregistre à cette date.</span><button class="btn sm sec" data-act="day-set" data-v="">Revenir à aujourd'hui</button></div>`;
 }
-function dayStrip(){
-  const t = today(), w = wday(), days = Array.from({length:7}, (_, i) => addDays(t, i - 6)), by = {};
-  allLogs().forEach(l => { if (l.date >= days[0]) (by[l.date] ||= []).push(l); });
-  return `<div class="daystrip" role="group" aria-label="Choisir le jour à remplir">${days.map(d => { const L = (by[d] || []).map(l => S(l.kind)).filter(s => s && s.type !== "mobilite"); return `<button data-act="day-set" data-v="${d === t ? "" : d}" aria-pressed="${d === w}"><b>${d === t ? "Auj." : esc(fmtDate(d, {weekday:"short"}))}</b><span>${pd(d).getDate()}</span><i>${L.slice(0, 3).map(s => `<em style="--k:${colOf(s)}"></em>`).join("")}</i></button>`; }).join("")}</div>
-  <p class="small" style="margin-top:6px">Une séance oubliée ? Choisis le jour, puis ouvre-la comme d'habitude.</p>`;
-}
 function installCard(){
   return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Tako sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
@@ -232,20 +231,41 @@ function exNames(s, n = 3){
   const L = exsToday(s, getLog(wday(), s.id)).map(e => e.n), r = L.length - n; if (!L.length) return "";
   return r > 1 ? `${L.slice(0, n).join(", ")} et ${r} autres` : L.length > 1 ? `${L.slice(0, -1).join(", ")} et ${L[L.length - 1]}` : L[0];
 }
-/* 2.136 : la séance du jour, posée en grand sur le fond : ce que c'est, son nom, un bouton. Les exercices attendent dans la séance. */
-function heroSess(s, verb){
-  const yd = s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null;
-  const kick = s.type === "mobilite" && isRestOn(wday()) ? `Jour de repos · ${s.dur || 10} min de mobilité` : s.type === "combat" ? subOf(s) : `${TYPES[s.type].n} · ${subOf(s)}`;
-  const autre = decBtn(s, "ibtn hs-dec"), go = `<button class="btn block cta hs-go" data-act="${verb === "C'est fait" ? "mat-ok" : s.type === "salle" && !pastDay() ? "di-open" : s.type !== "combat" && verb === "Commencer" ? "run" : "open"}" data-k="${s.id}">${verb === "C'est fait" ? I.check : verb === "Préparer" ? "" : I.play}${verb}</button>`;
-  return `<div class="hero-s"><button class="hs-head" data-act="open" data-k="${s.id}"><span class="hs-k">${esc(kick)}${sessStarted(s) ? " · en cours" : ""}</span><span class="hs-n" style="${bigT(s.name, 58)}">${esc(s.name)}</span>${s.type === "salle" ? `<span class="hs-x">${esc(exNames(s))}</span>` : ""}</button>
-    ${yd ? `<button class="hs-yg" data-act="go" data-tab="jour" data-sub="yagura"><b>${esc(ygNet(yd)[1] || yd.t)}.</b> <u>Pourquoi ?</u></button>` : ""}
-    ${autre ? `<div class="hs-b">${go}${autre}</div>` : go}</div>`;
+/* 4.0 : l'heure d'une séance de tapis, tirée des réglages : la première à l'heure du cours, les suivantes à la file */
+function heureDe(s, L = sessOn(wday())){
+  if (s.type !== "combat") return ""; let [h, m] = clsStart().split(":").map(Number), t = h * 60 + (m || 0);
+  for (const x of L.filter(x => x.type === "combat")) { if (x.id === s.id) break; t += x.dur || 60; }
+  return `${Math.floor(t / 60) % 24} h${t % 60 ? " " + String(t % 60).padStart(2, "0") : ""}`;
 }
-/* 2.136 : la semaine en sept ronds : coché quand une séance a été faite, cerclé aujourd'hui. Un jour passé se touche pour le compléter. */
+/* Ce qui se lit devant une séance : son heure, sinon ce qu'elle est */
+const quandDe = (s, L) => heureDe(s, L) || (s.type === "mobilite" ? /soir/i.test(s.name) ? "Ce soir" : "Souple" : TYPES[s.type].n);
+/* Le nom d'une séance au milieu du cadran : en une, deux ou trois lignes, aussi grand qu'il peut l'être sans toucher les segments */
+function rondNom(n){
+  const D_ = n.split(" · "), L = D_.length === 2 && D_.every(x => x.length <= 11) ? D_.map((x, i) => i ? x.charAt(0).toUpperCase() + x.slice(1) : x) : cvLignes(n.replace(/ · /g, " "), 46, 224 / EM), m = Math.max(...L.map(x => x.length));
+  return `<b class="rd-n" style="--f:${Math.min(L.length > 2 ? 38 : 46, 224 / EM / m).toFixed(1)}">${L.map(esc).join("<br>")}</b>`;
+}
+/* Le cadran de la semaine : un segment par séance, l'aiguille rouge sur la prochaine. Au milieu, ce qu'il y a à faire maintenant ; rien
+   à faire (repos, journée finie), c'est la pieuvre gravée, et le nom passe dessous. Semaine complète : tout est en or. */
+function rondSem(haut, nom, tag = "div", at = ""){
+  const W = semWeek(), plein = W.plan > 0 && W.ok >= W.plan, med = tag === "div", n = W.plan || 12, compte = W.plan ? `<small class="rd-s">${plein ? "Semaine complète" : `<b>${W.ok}</b> sur <b>${W.plan}</b> cette semaine`}</small>` : "";
+  return `<${tag} class="rond${plein && med ? " or" : ""}"${at}><span class="rd-d">${med ? `<i class="rd-md" aria-hidden="true"></i>` : gravure({m:n, ph:.42})}</span>${anneau("sem", W.plan ? W.ok / W.plan : 0, {n, now:W.plan > 0, vif:1})}${med ? "" : `<span class="rd-m"><small>${esc(haut)}</small>${rondNom(nom)}${compte}</span>`}</${tag}>${med ? `<div class="rd-b"><b>${esc(nom)}</b><small>${esc(haut)}</small>${compte}</div>` : ""}`;
+}
+/* 2.136, refait en 4.0 : la séance du jour dans le cadran, les exercices qui attendent, un bouton */
+function heroSess(s, verb){
+  const yd = s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null, past = pastDay();
+  const kick = sessStarted(s) ? "En cours" : s.type === "mobilite" && isRestOn(wday()) ? `Repos · ${s.dur || 10} min` : s.type === "combat" ? `${heureDe(s)} · ${s.dur || 60} min` : `${TYPES[s.type].n}${s.dur ? ` · ${s.dur} min` : ""}`;
+  const go = `<button class="btn block cta hs-go" data-act="${verb === "C'est fait" ? "mat-ok" : s.type === "salle" && !past ? "di-open" : s.type !== "combat" && verb === "Commencer" ? "run" : "open"}" data-k="${s.id}">${verb}</button>`, dec = decBtn(s, "ibtn hs-dec");
+  return `<div class="hero-s">${past ? `<button class="hs-head" data-act="open" data-k="${s.id}"><span class="hs-k">${esc(kick)}</span><span class="hs-n" style="${bigT(s.name, 58)}">${esc(s.name)}</span></button>` : rondSem(kick, s.name, "button", ` data-act="open" data-k="${s.id}" aria-label="${esc(`${s.name}, ouvrir la séance`)}"`)}
+    ${s.type === "salle" ? `<p class="hs-x">${esc(exNames(s))}</p>` : ""}
+    ${yd ? `<button class="hs-yg" data-act="go" data-tab="jour" data-sub="yagura"><b>${esc(ygNet(yd)[1] || yd.t)}.</b> <u>Pourquoi ?</u></button>` : ""}
+    ${dec ? `<div class="hs-a">${go}${dec}</div>` : go}</div>`;
+}
+/* 4.0 : derrière la date, deux semaines : la dernière et celle-ci. Un jour passé se touche pour le
+   compléter, un jour à venir pour voir ce qui est prévu. */
 function weekDots(){
-  const t = today(), m = mondayOf(t), did = new Set(allLogs().filter(l => l.date >= m && S(l.kind) && S(l.kind).type !== "mobilite" && (l.done || l.rpe || l.minutes || l.watch || Object.values(l.sets || {}).some(A => (A || []).some(x => x?.done)))).map(l => l.date));
-  return `<div class="jw" role="group" aria-label="Ta semaine">${Array.from({length:7}, (_, i) => { const d = addDays(m, i), dw = pd(d).getDay(), rest = isRestOn(d), ok = did.has(d);
-    return `<button class="${[ok ? "f" : "", d === t ? "n" : "", rest && !ok ? "z" : ""].filter(Boolean).join(" ")}" data-act="${d > t ? "jw-see" : "day-set"}" data-v="${d === t ? "" : d}"${d > t ? ` aria-expanded="${state.jwD === d}"` : ""} aria-label="${esc(DAYN[dw])}${d === t ? ", aujourd'hui" : ""} : ${ok ? "fait" : rest ? "repos" : d > t ? "prévu" : "rien de noté"}"><b>${DAYN[dw].slice(0, 1)}</b><i>${ok ? I.check : ""}</i></button>`; }).join("")}</div>`;
+  const t = today(), m = addDays(mondayOf(t), -7), did = new Set(allLogs().filter(l => l.date >= m && S(l.kind) && S(l.kind).type !== "mobilite" && (l.done || l.rpe || l.minutes || l.watch || Object.values(l.sets || {}).some(A => (A || []).some(x => x?.done)))).map(l => l.date));
+  return `<div class="jw" role="group" aria-label="Deux semaines">${["L","M","M","J","V","S","D"].map(x => `<span aria-hidden="true">${x}</span>`).join("")}${Array.from({length:14}, (_, i) => { const d = addDays(m, i), dw = pd(d).getDay(), rest = isRestOn(d), ok = did.has(d), n = pd(d).getDate();
+    return `<button class="${[ok ? "f" : "", d === t ? "n" : "", d === wday() && d !== t ? "s" : "", d > t ? "v" : "", rest && !ok ? "z" : ""].filter(Boolean).join(" ")}" data-act="${d > t ? "jw-see" : "day-set"}" data-v="${d === t ? "" : d}"${d > t ? ` aria-expanded="${state.jwD === d}"` : ""} aria-label="${esc(DAYN[dw])} ${n}${d === t ? ", aujourd'hui" : ""} : ${ok ? "fait" : rest ? "repos" : d > t ? "prévu" : "rien de noté"}">${ok ? `<i class="tamp"></i>` : ""}<b>${n}</b></button>`; }).join("")}</div>`;
 }
 /* 2.139 : un jour à venir se touche : ce qui est prévu ce jour-là, par le nom des séances. En bas de page, la même chose pour demain.
    Ce qui revient tous les jours (la souplesse du soir) n'apprend rien : il n'est pas répété. */
@@ -257,7 +277,10 @@ function aheadCard(d, close){
   return `<div class="jw-c"><div class="h2row"><h2>${t}</h2>${close ? `<button class="tbtn" data-act="jw-see" data-v="${d}">Fermer</button>` : `<button class="tbtn" data-act="go" data-tab="seances">Ta semaine</button>`}</div>
     ${compOn(d) ? compRow() : L.length ? L.map(s => `<button class="sm-r" data-act="open" data-k="${s.id}" data-d="${d}" style="--k:${colOf(s)}"><i aria-hidden="true"></i><b>${esc(s.name)}</b><span>${s.dur ? s.dur + " min" : ""}</span></button>`).join("") : `<p>Repos.</p>`}</div>`;
 }
-/* Les autres activités du jour : un trait de leur couleur au lieu de l'icône */
+/* 4.0 : ce qui est fait porte une coche, partout la même */
+const tamp = (cl = "") => `<i class="tamp${cl ? " " + cl : ""}" aria-hidden="true"></i><span class="vh">fait</span>`;
+/* La couleur d'une séance ne se montre que si tu l'as choisie (Couleur et icône) */
+const kSt = s => ` style="--k:${colOf(s)}"${s.col ? " data-kc" : ""}`;
 /* 2.130 : une séance faite dit ce qui a été noté (comme une activité terminée dans Forme ou Strava), plus le programme prévu */
 function doneSub(s){
   const d = getLog(wday(), s.id) || {}, n = Object.values(d.sets || {}).reduce((a, x) => a + (x || []).filter(z => z && z.done).length, 0);
@@ -265,7 +288,7 @@ function doneSub(s){
 }
 function jrRow(s){
   const done = sessDone(s), started = !done && sessStarted(s), yd = !done ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : null) : null;
-  return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}" style="--k:${colOf(s)}"><i class="jb" aria-hidden="true"></i><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : subOf(s))}${yd ? ` · <span class="yg-sub">Yagura : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
+  return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}"${kSt(s)}><span class="jr-h">${esc(quandDe(s))}</span><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : s.type === "combat" ? subOf(s).replace(/ · \d+ min$/, "") : subOf(s))}${yd ? ` · <span class="yg-sub">Yagura : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span>${done ? tamp() : started ? `<span class="chev"><span class="small">en cours</span></span>` : ""}</button>`;
 }
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
@@ -275,19 +298,20 @@ function renderJour(){
   setAccent("var(--nuit2)");
   const jourJ = !past && compOn(today()), main = jourJ ? null : list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? (matSoon(s) ? "Préparer" : "C'est fait") : pastDay() || !(s.type === "cardio" ? cardioPhases(s) : mobPhases(s)).length ? "Ouvrir" : "Commencer";
-  const rest_ = list.filter(s => s !== main), next = jourJ ? [] : rest_.filter(s => !sessDone(s)), did = rest_.filter(s => sessDone(s)), big = (k, t) => `<div class="hero-s"><span class="hs-k">${k}</span><span class="hs-n" style="${bigT(t, 58)}">${t}</span></div>`;
+  const rest_ = list.filter(s => s !== main), next = jourJ ? [] : rest_.filter(s => !sessDone(s)), did = rest_.filter(s => sessDone(s)), big = (k, t) => past ? `<div class="hero-s"><span class="hs-k">${k}</span><span class="hs-n" style="${bigT(t, 58)}">${t}</span></div>` : `<div class="hero-s">${rondSem(k, t)}</div>`;
   const vide = !past && !Object.values(DB.week).flat().length; /* 2.148 : il est venu pour les cours, ou il a tout enlevé */
   const tm = addDays(today(), 1), see = !past && state.jwD > today() && state.jwD <= addDays(mondayOf(today()), 6) ? state.jwD : null;
   /* 2.139 : dans l'ordre des questions du matin : ce que je fais, ce qui suit, ce qui m'attend demain. Les rappels passent après.
      Sur PC, la journée est à gauche, le reste à droite. */
-  view().innerHTML = `<header class="top"><div><h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1></div></header>
-  ${state.dayPick || past ? dayStrip() : weekDots()}<button class="daybtn" data-act="day-pick" aria-expanded="${!!(state.dayPick || past)}">${esc(fmtDate(wday(), {weekday:"long", day:"numeric", month:"long"}))} · semaine ${Math.max(1, w)} sur 12${I.chev}</button>${see ? aheadCard(see, true) : ""}${pastBanner()}
+  const ouvert = state.dayPick || past;
+  view().innerHTML = `<header class="top jr-top"><div>${past ? `<h1>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1>` : `<h1 class="vh">Aujourd'hui</h1>`}<button class="daybtn" data-act="day-pick" aria-expanded="${!!ouvert}"><b>${esc((d => d.charAt(0).toUpperCase() + d.slice(1))(fmtDate(wday(), {weekday:"long", day:"numeric", month:"long"})))}${I.chev}</b><small>Semaine ${Math.max(1, w)} sur 12</small></button></div></header>
+  ${ouvert ? weekDots() : ""}${see ? aheadCard(see, true) : ""}${pastBanner()}
   <div class="jo"><div class="jo-a">
   ${past ? "" : installCard() + (jh("checkin") ? "" : checkinCard())}
   <section class="sec jr-prog"><h2 class="vh">Au programme</h2>
     ${jourJ ? compHero() : state.reorder ? rangeJour()
-      : vide ? `<div class="hero-s"><span class="hs-k">Aucune séance prévue</span><span class="hs-n" style="${bigT("Ta semaine", 58)}">Ta semaine</span><span class="hs-x">Dis tes jours de tapis et de salle : Tako prépare les séances.</span><button class="btn block cta hs-go" data-act="onb-restart">Préparer ma semaine</button></div>`
-      : !list.length ? big(`Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}`, "Repos") : main ? heroSess(main, verb(main)) : big(past ? "Ce jour-là" : "Aujourd'hui", "Tout est fait")}
+      : vide ? `<div class="hero-s">${rondSem("Aucune séance", "Ta semaine")}<p class="hs-x">Dis tes jours de tapis et de salle : Tako prépare les séances.</p><button class="btn block cta hs-go" data-act="onb-restart">Préparer ma semaine</button></div>`
+      : !list.length ? big(`Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}`, "Repos") : main ? heroSess(main, verb(main)) : big(past ? "Ce jour-là" : "Aujourd'hui", past ? "Tout est fait" : "C'est fait")}
   </section>
   ${state.reorder || !(next.length + did.length) ? "" : `<section class="sec jr-next"><div class="h2row"><h2>${next.length ? "Ensuite" : "Fait"}</h2>${next.length && !past ? `<button class="tbtn" data-act="day-ord">Changer l'ordre</button>` : ""}</div><div class="list">${next.concat(did).map(s => jrRow(s)).join("")}</div></section>`}
   ${past || state.reorder ? "" : painsCard() + matHier()}
@@ -324,12 +348,12 @@ function semWeek(){
 }
 function semHtml(){
   const W = semWeek(), t = today(), pl = n => n > 1 ? "s" : "";
-  /* 2.146 : ce qui n'est pas fait se glisse vers un autre jour (appui maintenu, ranger.js) : ça ne change que cette semaine */
-  const row = (s, d, done, fixe) => { const enCours = d === t && !done && sessStarted(s);
-    return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}" style="--k:${colOf(s)}"><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? `<span class="sm-ok">${I.check}<span class="vh">faite</span></span>` : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${s.dur ? s.dur + " min" : ""}</span>`}</button>`; };
-  return `<section class="sec sm-s"><div class="h2row"><h2>Ta semaine</h2><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
-    ${W.plan ? `<p class="sm-n">${W.ok ? `${W.ok} séance${pl(W.ok)} faite${pl(W.ok)} sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)}`}</p>` : ""}
-    <div class="rg-z" data-rg="cette" data-rg-long><div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}" data-rgs><h3><b>${d === t ? "Auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3>${compOn(d) ? compRow() : ""}<div data-rgl="${d}">${R.map(x => row(x.s, d, x.done)).join("")}${compOn(d) ? "" : `<p class="rg-v">Repos</p>`}</div></div>`).join("")}</div></div>
+  /* 2.146 : ce qui n'est pas fait se glisse vers un autre jour (appui maintenu, ranger.js) : ça ne change que cette semaine.
+     4.0 : l'heure des cours à droite, une coche sur ce qui est fait */
+  const row = (s, d, done, fixe, L) => { const enCours = d === t && !done && sessStarted(s), h = L && d >= t && heureDe(s, L);
+    return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}"${kSt(s)}><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? tamp() : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${h || (s.dur ? s.dur + " min" : "")}</span>`}</button>`; };
+  return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)} faite${pl(W.ok)} sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)} cette semaine`) : "Rien de prévu cette semaine"}</p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
+    <div class="rg-z" data-rg="cette" data-rg-long><div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}${R.length || compOn(d) ? "" : " rep"}" data-rgs><h3><b>${d === t ? "auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3>${compOn(d) ? compRow() : ""}<div data-rgl="${d}">${R.map(x => row(x.s, d, x.done, false, R.map(y => y.s))).join("")}${compOn(d) ? "" : `<p class="rg-v">Repos</p>`}</div></div>`).join("")}</div></div>
     ${W.plan > W.ok && hintOnce("rgs") ? `<p class="small rg-n">${PC() ? "Glisse une séance" : "Garde le doigt sur une séance pour la glisser"} vers un autre jour, cette semaine seulement.</p>` : ""}
     ${W.chaque.length ? `<div class="sm-t"><h3>Chaque jour</h3>${W.chaque.map(s => row(s, t, sessDone(s, t), true)).join("")}</div>` : ""}</section>`;
 }
@@ -398,7 +422,7 @@ function exCard(ex, i, c, ss){
       <div class="rir-q">${ex.t === "carry" ? "Quelle marge te restait-il à la fin ?" : u === "s" ? "Combien de secondes aurais-tu encore tenu ? (en reps : 1 = 5 s)" : "Combien de reps te restait-il ?"}</div>
       <div class="rirs${ex.t === "carry" ? " c4 text" : ""}">${rirs.map(([v, l]) => `<button class="${tgt(v) ? "tgt" : ""}" data-act="log" data-i="${i}" data-v="${v}" aria-label="${ex.t === "carry" ? l : l + " en réserve"}, valider la série">${l}${tgt(v) ? "<small>visé</small>" : "<small>&nbsp;</small>"}</button>`).join("")}</div>
       ${allLogs().length < 4 ? `<p class="rir-hint">Touche la réponse : la série est enregistrée et le repos démarre.</p>` : ""}
-      ${editing ? `<button class="btn sm line block" style="margin-top:10px;color:var(--warn)" data-act="del-set" data-i="${i}">Supprimer cette série</button>` : ""}
+      ${editing ? `<button class="btn sm line block" style="margin-top:10px;color:var(--rouge)" data-act="del-set" data-i="${i}">Supprimer cette série</button>` : ""}
     </div>` : "";
   const tips = (ex.tips || []).length ? `<ul class="tips" style="margin-top:6px">${ex.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
   const pn = painFor(ex), painHtml = pn ? `<div class="${pn.level >= 6 ? "alert" : "note"}" style="margin:0 0 10px"><b>Douleur ${esc(pn.zone.toLowerCase())} (${pn.level}/10).</b> ${pn.level >= 6 ? "Remplace cet exercice aujourd'hui." : "Charge allégée, arrête si ça monte."}${pn.level >= 6 ? ` <button class="linkbtn" data-act="swap" data-i="${i}">Remplacer</button>` : ""}</div>` : "";
@@ -513,7 +537,7 @@ function combatSheet(x){
     ${field("cb-dur", "Durée habituelle", x?.dur || 90, `inputmode="numeric"`, "min")}
   </div>
   <button class="btn block" style="margin-top:14px" data-act="cb-save">${x ? "Enregistrer" : "Créer la séance"}</button>
-  ${x ? `<button class="btn block sec" style="margin-top:8px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button>` : ""}`);
+  ${x ? `<button class="btn block sec" style="margin-top:8px" data-act="look" data-k="${x.id}">${icOf(x)}Couleur et icône</button><button class="btn block sec" style="margin-top:8px" data-act="sess-dup" data-k="${x.id}">${I.copy}Dupliquer la séance</button><button class="btn block line" style="margin-top:8px;color:var(--rouge)" data-act="del" data-v="sess" data-k="${x.id}">${I.trash}Supprimer la séance</button>` : ""}`);
   sheetState.cb = {id:x?.id || null, disc:x?.disc || "jjb", mode:x?.mode || "normal"};
 }
 
@@ -532,7 +556,7 @@ const MENU = [
   ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }],
   ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }],
   ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : P().launch === "ecole" ? "le Dojo" : "Aujourd'hui"} · sons ${P().sound === false ? "coupés" : "activés"}`],
-  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : BGS[b.id]?.n || "Ensō"; }],
+  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : BGS[b.id]?.n || "Uni"; }],
   ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours" : avEtat() === "on" ? "Quand un cours est prêt" : avEtat() ? "Éteints" : "Avec l'app Raccourcis de l'iPhone"],
   ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0, M.lastGh || 0); return bkaOn() ? "Chaque jour, sur GitHub" : t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
   ["guide","Aide",I.rules,() => "Installer, s'entraîner, apprendre, sauvegarder"],
@@ -762,7 +786,7 @@ function painSheet(p){
     ${p ? "" : `<div class="field" style="margin-top:12px"><label>Côté</label>${seg("pain-side", z.side, [["gauche","Gauche"],["droite","Droite"],["deux","Les deux"]])}</div>`}
     <div class="field" style="margin-top:12px"><label>Intensité aujourd'hui</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="pain-lv" data-v="${v}" aria-pressed="${z.lv === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · gêne légère</span><span>10 · insupportable</span></div></div>
     <button class="btn block" style="margin-top:14px" data-act="pain-save">${p ? "Noter" : "Enregistrer"}</button>
-    ${p ? `<div class="grid2" style="margin-top:8px"><button class="btn sm sec" data-act="pain-heal">${I.check}C'est guéri</button><button class="btn sm line" style="color:var(--warn)" data-act="del" data-v="pain" data-k="${p.id}">${I.trash}Supprimer</button></div>` : ""}
+    ${p ? `<div class="grid2" style="margin-top:8px"><button class="btn sm sec" data-act="pain-heal">${I.check}C'est guéri</button><button class="btn sm line" style="color:var(--rouge)" data-act="del" data-v="pain" data-k="${p.id}">${I.trash}Supprimer</button></div>` : ""}
     <p class="small">Tako allège ou te fait remplacer les exercices qui chargent cette zone. Une douleur forte, qui gonfle, ou qui dure plus de quelques jours : médecin ou kiné.</p>`);
 }
 
@@ -803,7 +827,7 @@ function techSheet(t, link, from){
     <button class="btn block" style="margin-top:14px" data-act="tech-save">Enregistrer</button>
     ${t ? `    ${t.video ? `<a class="btn block sm sec" style="margin-top:8px" href="${esc(t.video)}" target="_blank" rel="noopener">${I.play}Vidéo</a>` : ""}
 
-    <button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="del" data-v="tech" data-k="${t.id}">${I.trash}Supprimer</button>` : ""}`);
+    <button class="btn block line" style="margin-top:8px;color:var(--rouge)" data-act="del" data-v="tech" data-k="${t.id}">${I.trash}Supprimer</button>` : ""}`);
 }
 
 /* ---------- remplacement rapide ---------- */

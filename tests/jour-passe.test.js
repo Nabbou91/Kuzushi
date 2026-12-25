@@ -13,8 +13,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (await p.evaluate(() => today()) !== '2026-12-08') fail('horloge');
   await p.click('[data-act="day-pick"]'); await p.waitForTimeout(200);
   await p.screenshot({path:OUT + '0-choix.png'}); await ov('choix');
-  if (await p.locator('.daystrip button').count() !== 7) fail('7 jours');
-  await p.click('.daystrip [data-v="2026-12-07"]'); await p.waitForTimeout(300);
+  if (await p.locator('.jw button').count() !== 14) fail('deux semaines');
+  await p.click('.jw [data-v="2026-12-07"]'); await p.waitForTimeout(300);
   const h1 = await p.textContent('.top h1'); if (h1.trim() !== 'Hier') fail('titre ' + h1);
   if (!await p.locator('.daynote').count()) fail('bandeau jour');
   if (!await p.locator('[data-act="open"][data-k="puissance"]').count()) fail('séance du lundi absente');

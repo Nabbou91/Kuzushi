@@ -91,7 +91,7 @@ function renderDevine(){
   if (!D || !D.items.length) { view().innerHTML = B + H("Devine la suite", "La vidéo se coupe juste avant un geste : à toi de trouver la suite.") + (dvAny("tout") ? `<button class="btn block" data-act="dv" data-k="tout">Commencer</button>` : `<p class="small">Il faut un cours avec sa vidéo, sur le téléphone ou sur YouTube.</p>`); return; }
   if (D.at >= D.items.length) {
     view().innerHTML = B + H("Série terminée", `${D.n} moment${D.n > 1 ? "s" : ""} devinés dans ta tête, puis revus à l'écran.`.replace(/^1 moment devinés(.*)revus/, "1 moment deviné$1revu")) + `
-      <button class="btn block" style="margin-top:14px" data-act="dv-again">Encore une série</button>
+      <button class="btn block cta" style="margin-top:18px" data-act="dv-again">Encore une série</button>
       <button class="btn block line" style="margin-top:8px" data-act="go" data-tab="ecole" data-sub="${v0 ? "video:" + v0.id : ""}">${v0 ? "Retour au cours" : "Retour au Dojo"}</button>`;
     return; }
   const z = D.items[D.at], v = vidOf(z.vid), c = v?.ch[z.i], S = drSteps(c), st = S[z.n];
@@ -99,10 +99,10 @@ function renderDevine(){
   const rep = D.ph === "a", top = `<div class="cd-top"><span class="eyebrow">Devine la suite · ${z.re ? "encore une fois" : `${D.at + 1} sur ${D.n}`}</span><span class="ec-p cd-p"><i style="--p:${Math.min(1, D.at / D.n)}"></i></span></div>`;
   const sous = rep ? (fkSur(c).par[z.n] || []).map(([r, , tx]) => `<p class="${r === "vus" ? "vu" : r === "err" ? "ko" : ""}"><b>${r === "vus" ? "À l'image" : r === "err" ? "À éviter" : "Pourquoi"}</b> ${fkTx(tx)}</p>`).join("") : "";
   view().innerHTML = B + top + `<article class="card cd-card dv-card"${fkZoom()}><span class="cd-src">${esc([v0 ? "" : v.n, c.n].filter(Boolean).join(" · "))}</span>
-      ${rep ? `<div class="dv-rep" aria-live="polite"><small>Étape ${z.n + 1}</small><h1 class="cd-q">${fkTx(st[0])}</h1>${sous ? `<div class="fk-sur">${sous}</div>` : ""}</div>`
+      ${rep ? `<div class="dv-rep" aria-live="polite"><small>Étape ${z.n + 1}</small><h1 class="cd-q" style="${grand(st[0], 316, 170, 30, 20)}">${fkTx(st[0])}</h1>${sous ? `<div class="fk-sur">${sous}</div>` : ""}</div>`
         : `<p class="dv-av"><small>Jusqu'ici</small>${fkTx(S[z.n - 1][0])}</p><h1 class="cd-q dv-q" aria-live="polite">${D.ph === "cut" ? "Et maintenant, que fais-tu ?" : "Regarde bien…"}</h1>
       ${hintOnce("devine") ? `<p class="small cd-hint">La vidéo s'arrête juste avant un geste. Dis dans ta tête ce qui vient, puis regarde.</p>` : ""}`}
       ${rep ? `<button class="linkbtn cd-open" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${z.i}">Ouvrir la fiche</button>` : ""}</article>
-    ${rep ? `<div class="cd-btns"><button class="btn line cd-b" data-act="dv-re">Revoir à la fin</button><button class="btn cd-b" data-act="dv-go">Suivant</button></div>`
-      : `<div class="cd-btns one"><button class="btn cd-b${D.ph === "cut" ? "" : " line"}" data-act="dv-go">Voir la suite</button></div>`}`;
+    <div class="cd-bas">${rep ? `<div class="cd-btns"><button class="btn line cd-b" data-act="dv-re">Revoir à la fin</button><button class="btn cd-b" data-act="dv-go">Suivant</button></div>`
+      : `<div class="cd-btns one"><button class="btn cd-b${D.ph === "cut" ? "" : " line"}" data-act="dv-go">Voir la suite</button></div>`}</div>`;
 }

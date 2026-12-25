@@ -76,8 +76,8 @@ function renderQuiz(){
     const by = {}; Z.items.forEach((q, j) => { (by[q.k] ||= {q, ok:0, n:0}); by[q.k].n++; if (Z.res[j]) by[q.k].ok++; });
     const L = Object.values(by), good = L.filter(x => x.ok === x.n), bad = L.filter(x => x.ok < x.n), sc = Z.res.filter(Boolean).length;
     const row = x => `<button class="li" data-act="go" data-tab="ecole" data-sub="fiche:${x.q.vid}:${x.q.i}"><span class="ic" style="--k:${x.ok === x.n ? "var(--tapis)" : "var(--warn)"}">${x.ok === x.n ? I.check : I.play}</span><span><b>${esc(x.q.n)}</b><span>${x.ok} sur ${x.n}</span></span><span class="chev">${I.chev}</span></button>`;
-    view().innerHTML = B + H("Entraînement terminé", `${sc} réussi${sc > 1 ? "s" : ""} sur ${Z.items.length}.`) + `
-      <div class="qz-score"><b>${Math.round(sc / Z.items.length * 100)} %</b><span>${sc === Z.items.length ? "Sans faute." : bad.length ? `${bad.length} fiche${bad.length > 1 ? "s" : ""} à revoir : elle${bad.length > 1 ? "s reviennent" : " revient"} demain en révision.` : ""}</span></div>
+    view().innerHTML = B + H("Entraînement terminé", "") + `${resRond("qz", sc, Z.items.length, `réussi${sc > 1 ? "s" : ""}`)}
+      <p class="res-p">${sc === Z.items.length ? "Sans faute." : bad.length ? `${bad.length} fiche${bad.length > 1 ? "s" : ""} à revoir : elle${bad.length > 1 ? "s reviennent" : " revient"} demain en révision.` : ""}</p>
       ${good.length ? `<section class="sec"><h2>Validées · ${good.length}</h2><div class="list">${good.map(row).join("")}</div></section>` : ""}
       ${bad.length ? `<section class="sec"><h2>À revoir · ${bad.length}</h2><div class="list">${bad.map(row).join("")}</div></section>` : ""}
       ${Z.scope === "fiche" && Z.items[0] ? `<div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-fiche" data-k="${esc(Z.items[0].vid)}" data-v="${Z.items[0].i}">Encore</button><button class="btn sec" data-act="go" data-tab="ecole" data-sub="fiche:${esc(Z.items[0].vid)}:${Z.items[0].i}">Retour à la fiche</button></div>` : `<div class="grid2" style="margin-top:16px"><button class="btn" data-act="qz-open" data-k="${esc(Z.id || "")}">Recommencer</button><button class="btn sec" data-act="tab" data-tab="ecole">Retour au Dojo</button></div>`}`;
@@ -100,7 +100,7 @@ function qzStepView(Z, B, pre){
   } else body = `<div class="qz-opts">${q.opts.map((o, j) => `<button class="qz-o${done ? (o.ok ? " ok" : j === Z.pick ? " no" : " off") : ""}" data-act="qz-pick" data-v="${j}" ${done ? "disabled" : ""}><span>${"ABCD"[j]}</span>${esc(o.t)}</button>`).join("")}</div>`;
   view().innerHTML = B + head + media + body + (done ? `<div class="card qz-why"><b>${okNow ? "Bien vu." : "Pas tout à fait."}</b><p>${esc(q.why)}</p>
       <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${q.vid}:${q.i}">Voir la fiche « ${esc(q.n)} »</button></div>
-      <button class="btn block" style="margin-top:12px" data-act="qz-next">${Z.at + 1 < Z.items.length ? "Exercice suivant" : "Voir le résultat"}</button>` : "");
+      <div class="cd-bas"><button class="btn block cta" data-act="qz-next">${Z.at + 1 < Z.items.length ? "Exercice suivant" : "Voir le résultat"}</button></div>` : "");
   if (q.clip) qzMedia(q, done);
 }
 /* Le petit lecteur de « Devine la suite » : il joue l'extrait puis s'arrête, et après la réponse il montre la suite */

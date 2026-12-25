@@ -119,7 +119,7 @@ document.addEventListener("keydown", e => {
 
 /* La poignée ouvre la même chose que la ligne quand on la touche sans la tirer */
 const rgGrip = (act, n, i, tot) => `<button class="rg-h" ${act} aria-label="Déplacer ${esc(n)}${tot > 1 ? `, ${i + 1} sur ${tot}` : ""}">${I.grip}</button>`;
-const rgRow = (id, act, n, small, col, i, tot, cls = "") => `<div class="rg-r${cls}" data-rgi="${esc(id)}"${col ? ` style="--k:${col}"` : ""}><button class="rg-m" ${act}>${col ? `<i aria-hidden="true"></i>` : ""}<span><b>${esc(n)}</b>${small ? `<small>${small}</small>` : ""}</span></button>${rgGrip(act, n, i, tot)}</div>`;
+const rgRow = (id, act, n, small, col, i, tot, cls = "") => `<div class="rg-r${cls}" data-rgi="${esc(id)}"${col ? ` style="--k:${col}" data-kc` : ""}><button class="rg-m" ${act}><span><b>${esc(n)}</b>${small ? `<small>${small}</small>` : ""}</span></button>${rgGrip(act, n, i, tot)}</div>`;
 
 /* ---------- 2. Les jours ---------- */
 const decCap = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -193,13 +193,13 @@ const rgDots = id => `<div class="rg-dj" role="group" aria-label="Ses jours">${O
 function renderSemaine(){
   const all = DB.order.map(S).filter(Boolean), each = all.filter(s => daily(s.id)), hors = all.filter(s => !dowsOf(s.id).length), W = weekWarnings(true), R = ORDER.filter(isRest).map(d => DAYN[d].toLowerCase());
   const n = k => ORDER.reduce((a, d) => a + daySess(d).filter(s => s.type === k).length, 0), dit = [["combat", "cours", "cours"], ["salle", "séance de salle", "séances de salle"], ["cardio", "cardio", "cardios"]].map(([k, a, b]) => [n(k), a, b]).filter(z => z[0]).map(([c, a, b]) => `${c} ${c > 1 ? b : a}`);
-  const row = (s, d, i, tot) => rgRow(s.id, `data-act="rg-sess" data-k="${s.id}"`, s.name, "", colOf(s), i, tot);
+  const row = (s, d, i, tot) => rgRow(s.id, `data-act="rg-sess" data-k="${s.id}"`, s.name, "", s.col ? colOf(s) : "", i, tot);
   const jour = d => { const L = daySess(d).filter(s => !daily(s.id)), m = L.reduce((a, s) => a + (num(s.dur) || 0), 0), N = DAYN[d].toLowerCase();
     return `<div class="sm-d rg-d" data-rgs><h3><button class="rg-j" data-act="rg-add" data-d="${d}" aria-label="${DAYN[d]} : ajouter une séance"><b>${DAYN[d].slice(0, 3)}${I.add}</b>${m ? `<span>${suH(m)}</span>` : ""}</button></h3><div data-rgl="${d}">${L.map((s, i) => row(s, d, i, L.length)).join("")}<p class="rg-v">Repos</p></div></div>`; };
   view().innerHTML = backTo("seances", "Séances") + H("Ta semaine type", dit.length ? `${dit.length > 1 ? dit.slice(0, -1).join(", ") + " et " + dit[dit.length - 1] : dit[0]}. ${R.length ? `Repos le ${ygEt(R)}.` : "Aucun jour de repos."}` : "Ce que tu fais d'habitude, jour par jour.") + `
   ${all.length ? `<div class="rg-z rg-w" data-rg="type" data-rg-long><div class="smw">${ORDER.map(jour).join("")}</div>
     <section class="rg-o${hors.length ? "" : " vide"}" data-rgs><h2>Pas dans ta semaine</h2><div class="rg-l" data-rgl="hors">${hors.map((s, i) => row(s, "hors", i, hors.length)).join("")}<p class="rg-v">Pose une séance ici pour la retirer du jour.</p></div></section></div>
-  ${each.length ? `<section class="rg-b rg-e"><h2>Chaque jour</h2><div class="rg-l">${each.map(s => `<div class="rg-r" style="--k:${colOf(s)}"><button class="rg-m" data-act="rg-sess" data-k="${s.id}"><i aria-hidden="true"></i><span><b>${esc(s.name)}</b></span></button></div>`).join("")}</div></section>` : ""}
+  ${each.length ? `<section class="rg-b rg-e"><h2>Chaque jour</h2><div class="rg-l">${each.map(s => `<div class="rg-r"${kSt(s)}><button class="rg-m" data-act="rg-sess" data-k="${s.id}"><span><b>${esc(s.name)}</b></span></button></div>`).join("")}</div></section>` : ""}
   <p class="small rg-n">Glisse une séance d'un jour à l'autre, ou touche son nom pour cocher ses jours. Toutes tes semaines partent de là. Pour changer une seule fois, c'est dans Séances.</p>
   ${W.length ? `<section class="sec rg-av"><h2>À savoir</h2>${W.map(w => `<p>${esc(w)}</p>`).join("")}</section>` : ""}` : `<div class="card empty-st"><b>Aucune séance</b><p>Crée la première dans Séances, avec +.</p></div>`}`;
 }
@@ -213,7 +213,7 @@ function typeSheet(id){ const s = S(id); if (!s) return; openSheet(`<h2>${esc(s.
   <div class="list" style="margin-top:14px"><button class="li noic" data-act="open" data-k="${id}"><span><b>Ouvrir la séance</b></span><span class="chev">${I.chev}</span></button></div>`); }
 function dayAddSheet(d){
   const on = dayIds(d), L = DB.order.map(S).filter(s => s && !on.includes(s.id)).sort((a, b) => !!dowsOf(a.id).length - !!dowsOf(b.id).length), N = DAYN[d].toLowerCase();
-  openSheet(`<h2>Ajouter le ${N}</h2><div class="list" style="margin-top:12px">${L.map(s => `<button class="li noic jr-row" data-act="rg-put" data-d="${d}" data-k="${s.id}" style="--k:${colOf(s)}"><i class="jb" aria-hidden="true"></i><span><b>${esc(s.name)}</b><span>${esc(dowsOf(s.id).length ? `Déjà le ${decJours(s.id)}` : subOf(s))}</span></span><span class="chev">${I.add}</span></button>`).join("")}
+  openSheet(`<h2>Ajouter le ${N}</h2><div class="list" style="margin-top:12px">${L.map(s => `<button class="li noic" data-act="rg-put" data-d="${d}" data-k="${s.id}"><span><b>${esc(s.name)}</b><span>${esc(dowsOf(s.id).length ? `Déjà le ${decJours(s.id)}` : subOf(s))}</span></span><span class="chev">${I.add}</span></button>`).join("")}
     <button class="li noic" data-act="rg-new" data-d="${d}"><span><b>Nouvelle séance</b><span>Salle, tapis, cardio ou étirements</span></span><span class="chev">${I.chev}</span></button></div>`);
 }
 
@@ -237,7 +237,7 @@ function renderSalleEdit(x){
   <details class="fk-plus"${state.fkPlus === state.sub ? " open" : ""}><summary>Plus</summary>
     ${libre ? "" : `<div class="field"><label>Ses jours, chaque semaine</label>${rgDots(x.id)}</div>`}
     ${field("se-dur", "Durée habituelle", x.dur, `data-sf="dur" inputmode="numeric"`, "min")}
-    <div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="look" data-k="${x.id}">Couleur et icône</button><button class="btn sm sec" data-act="sess-dup" data-k="${x.id}">Dupliquer</button><button class="btn sm sec" data-act="share" data-v="one">Partager</button><button class="btn sm sec" style="color:var(--warn)" data-act="del" data-v="sess" data-k="${x.id}">Supprimer</button></div></details>`;
+    <div class="grid2" style="margin-top:12px"><button class="btn sm sec" data-act="look" data-k="${x.id}">Couleur et icône</button><button class="btn sm sec" data-act="sess-dup" data-k="${x.id}">Dupliquer</button><button class="btn sm sec" data-act="share" data-v="one">Partager</button><button class="btn sm sec" style="color:var(--rouge)" data-act="del" data-v="sess" data-k="${x.id}">Supprimer</button></div></details>`;
 }
 /* Posé au milieu d'une supersérie, un exercice en fait partie ; sorti de la sienne, il redevient seul */
 RGZ.ex = {drop(id, from, to, i){

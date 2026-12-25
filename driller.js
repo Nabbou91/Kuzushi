@@ -64,17 +64,16 @@ const dgDit = (ph, c) => { const x = run.x, t = x.T[c.j]; return ph.w === "pose"
 /* ---------- L'écran ----------
    Le lecteur reste en place d'une étape à l'autre (le déplacer couperait YouTube) : seul ce qui l'entoure est réécrit. */
 function dgDraw(A, n, neuf){
-  const el = $("#runner"), ph = run.p[run.k], c = A[n], nx = A[n + 1], x = run.x, t = x.T[c.j], T = ph.s, left = remain() / 1000, S = dgSteps(t); let di = el.querySelector(".di");
+  const el = $("#runner"), ph = run.p[run.k], c = A[n], nx = A[n + 1], x = run.x, t = x.T[c.j], T = ph.s, S = dgSteps(t); let di = el.querySelector(".di");
   if (!di) { el.innerHTML = `<div class="di"><div class="dg-v" data-act="dg-vid" hidden></div><div class="dg-p"></div></div>`; di = el.firstElementChild; DG.key = DG.src = DG.turn = null; }
   const qui = run.hold ? "En pause" : ph.w === "change" ? "Changez" : !x.duo ? (ph.pre ? "En place" : "") : c.w === "lui" ? "Ton partenaire" : ph.pre ? "Toi d'abord" : "À toi";
   const de = t.d && !norm(t.n).includes(norm(t.d)) ? "Depuis : " + t.d : "", suite = !nx ? "" : nx.j === c.j ? "Ton partenaire" : x.T[nx.j].n;
-  di.className = `di gd gd-drill${neuf ? " in" : ""}${run.hold ? " hold" : ""}${ph.pre ? " pre" : ""}${di.classList.contains("nov") ? " nov" : ""}`; di.style.setProperty("--k", ph.k);
-  di.querySelector(".dg-p").innerHTML = `${T && !ph.pre ? `<i class="di-lv" aria-hidden="true" style="--t:${T}s;--e:${(left - T).toFixed(2)}s;--p:${(left / T).toFixed(3)}"><b></b></i>` : ""}
-    <header class="di-top"><button class="back di-x" data-act="run-close" aria-label="Arrêter le drill">${I.close}</button>
+  di.className = `di gd gd-drill${neuf ? " in" : ""}${run.hold ? " hold" : ""}${ph.pre ? " pre" : ""}${di.classList.contains("nov") ? " nov" : ""}`; 
+  di.querySelector(".dg-p").innerHTML = `<header class="di-top"><button class="back di-x" data-act="run-close" aria-label="Arrêter le drill">${I.close}</button>
       <p>${x.T.length > 1 ? `Technique ${c.j + 1} sur ${x.T.length}` : "Drill"}<span id="rleft">${runLeftTxt()}</span></p>
       ${voixCan() ? `<button class="di-m gd-v" data-act="run-voix" aria-pressed="${!!P().voix}">Voix<span>${P().voix ? "activée" : "coupée"}</span></button>` : "<i></i>"}</header>
     <div class="di-bar${A.length > 16 ? " serre" : ""}" aria-hidden="true">${A.map((z, j) => `<i${j === n ? ` class="c"` : ""}><b${j === n ? ` id="rcur"` : ""} style="width:${j < n ? 100 : 0}%"></b></i>`).join("")}</div>
-    <section class="dg-w"><div>${qui ? `<p>${qui}</p>` : ""}<h1>${esc(t.n)}</h1>${de ? `<small>${esc(de)}</small>` : ""}</div><b class="di-cd" id="rclock" role="timer" data-act="run-pause"></b></section>
+    <section class="dg-w"><div>${qui ? `<p>${qui}</p>` : ""}<h1>${esc(t.n)}</h1>${de ? `<small>${esc(de)}</small>` : ""}</div>${T ? `<div class="cdr" data-act="run-pause">${anneau("cd", 1, {n:36, vif:1, or:false, w:4})}<span class="rd-m"><b class="di-cd" id="rclock" role="timer"></b></span></div>` : `<b class="di-cd" id="rclock" role="timer" data-act="run-pause"></b>`}</section>
     <section class="dg-s">${S.length ? `<div class="dg-h"><button class="dg-lo" id="dg-lo" data-act="dg-loop" aria-pressed="false">${I_LOOP}<span></span></button>${S.length > 1 ? `<button data-act="dg-st" data-v="-1" aria-label="Étape précédente">${I.back}</button><button data-act="dg-st" data-v="1" aria-label="Étape suivante">${I.chev}</button>` : ""}</div>
       <div class="dg-t" id="dg-t">${S.map(z => `<p style="--n:${Math.min(3, Math.floor(z.t.length / 62))}">${esc(z.t)}${z.err ? `<small><b>À éviter</b> ${esc(z.err)}</small>` : ""}</p>`).join("")}</div>` : ""}</section>
     <section class="di-n"><p class="gd-nx">${nx ? `<span>Ensuite</span><b>${esc(suite)}</b><em>${nx.s ? durTxt(nx.s) : ""}</em>` : `<span>Dernier tour</span>`}</p>

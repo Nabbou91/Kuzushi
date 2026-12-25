@@ -19,17 +19,22 @@ const v1 = {v:1, logs:{}, prof:{name:'Léa', age:24, height:173, startW:71.4, bl
 
   // 1. Le jour : les exercices par leur nom ; vendredi touché montre son programme, retouché il se referme ; demain en bas
   const nom = await J(() => document.querySelector('.hs-x')?.textContent || ''); if (!nom.includes(await J(() => daySess(3).find(s => s.type === 'salle').ex[0].n))) fail('noms des exercices : ' + nom);
-  await p.click('.jw button:nth-child(5)'); await p.waitForTimeout(150);
-  const ven = await J(() => ({t:document.querySelector('.daybtn+.jw-c')?.innerText || '', plan:planOf('2026-12-25').map(s => s.name), day:state.day || null}));
+  // 4.0 : la date ouvre deux semaines ; un jour à venir s'y touche
+  if (await p.locator('.jw').count()) fail('les deux semaines devraient attendre derrière la date'); await p.click('.daybtn'); await p.waitForTimeout(150);
+  const J2 = await J(() => ({n:document.querySelectorAll('.jw button').length, fait:document.querySelectorAll('.jw button.f').length, h:Math.min(...[...document.querySelectorAll('.jw button')].map(e => e.getBoundingClientRect().height))})); if (J2.n !== 14 || J2.fait !== 1 || J2.h < 44) fail('les deux semaines ' + JSON.stringify(J2));
+  await p.click('.jw button[data-v="2026-12-25"]'); await p.waitForTimeout(150);
+  const ven = await J(() => ({t:document.querySelector('.jw+.jw-c')?.innerText || '', plan:planOf('2026-12-25').map(s => s.name), day:state.day || null}));
   if (!/Vendredi/.test(ven.t) || !ven.plan.length || !ven.plan.every(n => ven.t.includes(n)) || ven.day) fail('jour à venir ' + JSON.stringify(ven));
   await ov('le jour'); await p.screenshot({path:OUT + '1-jour.png'});
-  await p.click('.jw button:nth-child(5)'); await p.waitForTimeout(150); if (await p.locator('.daybtn+.jw-c').count()) fail('le jour à venir ne se referme pas');
+  await p.click('.jw button[data-v="2026-12-25"]'); await p.waitForTimeout(150); if (await p.locator('.jw+.jw-c').count()) fail('le jour à venir ne se referme pas'); await p.click('.daybtn'); await p.waitForTimeout(150); if (await p.locator('.jw').count()) fail('les deux semaines ne se referment pas');
+  // 4.0 : le cadran a un segment par séance de la semaine, l'aiguille sur la prochaine
+  const K = await J(() => { const W = semWeek(), q = s => document.querySelectorAll('.rond .an ' + s).length; return {plan:W.plan, ok:W.ok, lu:q('.lu'), ai:q('.ai'), et:q('.et'), n:document.querySelector('.rd-n')?.textContent, grav:!!document.querySelector('.rond .gv canvas')}; }); if (K.lu !== K.ok || K.ai !== 1 || K.lu + K.ai + K.et !== K.plan || !K.n || !K.grav) fail('le cadran de la semaine ' + JSON.stringify(K));
   if (!/Demain/.test(await J(() => document.querySelector('.jo-b .jw-c').innerText))) fail('demain absent');
 
   // 2. Séances : les sept jours, toutes les séances de la semaine par leur nom, ce qui est fait est coché
   await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(300);
   const S1 = await J(() => ({d:document.querySelectorAll('.sm-d').length, now:document.querySelector('.sm-d.now h3')?.innerText.replace(/\s+/g, ' '), n:document.querySelectorAll('.sm-d .sm-r').length, plan:ORDER.reduce((a, d) => a + dayIds(d).filter(i => !daily(i)).length, 0), ok:document.querySelectorAll('.sm-r.ok').length, txt:document.querySelector('.sm-n').textContent, h:Math.min(...[...document.querySelectorAll('.sm-r,.sm-l,.sm-b summary')].map(e => e.getBoundingClientRect().height)), coupe:[...document.querySelectorAll('.sm-r b')].some(e => e.scrollWidth > e.clientWidth + 1)}));
-  console.log('semaine', JSON.stringify(S1)); if (S1.d !== 7 || S1.now !== 'Auj. 23' || S1.n !== S1.plan || S1.ok !== 1 || !/^1 séance faite sur/.test(S1.txt) || S1.h < 44 || S1.coupe) fail('la semaine ' + JSON.stringify(S1));
+  console.log('semaine', JSON.stringify(S1)); if (S1.d !== 7 || S1.now !== 'auj. 23' || S1.n !== S1.plan || S1.ok !== 1 || !/^1 séance faite sur/.test(S1.txt) || S1.h < 44 || S1.coupe) fail('la semaine ' + JSON.stringify(S1));
   await ov('séances'); await p.screenshot({path:OUT + '2-seances.png'});
   // une séance oubliée mardi : elle s'ouvre à mardi, puis le retour ramène à aujourd'hui
   await p.click('.sm-r[data-d="2026-12-22"]'); await p.waitForTimeout(250);
@@ -57,7 +62,7 @@ const v1 = {v:1, logs:{}, prof:{name:'Léa', age:24, height:173, startW:71.4, bl
   // 4. PC : la semaine en sept colonnes, la liste des réglages à côté de la page
   const q = await open({viewport:{width:1440,height:900}});
   await q.evaluate(() => go('seances')); await q.waitForTimeout(300);
-  const C = await q.evaluate(() => { const r = [...document.querySelectorAll('.sm-d')].map(e => e.getBoundingClientRect()); return {row:r.every(x => Math.abs(x.top - r[0].top) < 1), coupe:[...document.querySelectorAll('.sm-r b')].some(e => e.scrollWidth > e.clientWidth + 1), w:document.documentElement.scrollWidth}; });
+  const C = await q.evaluate(() => { const r = [...document.querySelectorAll('.sm-d')].map(e => e.getBoundingClientRect()); return {row:r.every((x, i) => Math.abs(x.top - r[0].top) < 20 && (!i || x.left > r[i - 1].left + 50)), /* aujourd'hui dépasse un peu */ coupe:[...document.querySelectorAll('.sm-r b')].some(e => e.scrollWidth > e.clientWidth + 1), w:document.documentElement.scrollWidth}; });
   if (!C.row || C.coupe || C.w > 1440) fail('semaine sur PC ' + JSON.stringify(C)); await q.screenshot({path:OUT + '4-pc-seances.png'});
   await q.evaluate(() => go('profil')); await q.waitForTimeout(200); if (!await q.locator('.pf-nav').count() || !await q.locator('.pf-main #pf-age').count()) fail('réglages sur PC : deux volets');
   await q.click('.pf-nav [data-sub="donnees"]'); await q.waitForTimeout(300);

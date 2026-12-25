@@ -42,7 +42,7 @@ const COURSE = {id:"cartes-c", n:"Passer la garde", a:"Coach Test (analyse vidé
   for (let j = 0; j < 4; j++) { await p.click('[data-act="cd-show"]'); await p.waitForTimeout(60); await p.click('[data-act="cd-grade"][data-v="2"]'); await p.waitForTimeout(60); }
   if (await p.evaluate(() => JSON.stringify(allFiches().map(z => vk(z.k).sr))) !== re.sr) fail('la deuxième réponse ne doit pas changer la révision espacée');
   const end = await p.evaluate(() => ({t:document.querySelector('#view').innerText, sr:allFiches().filter(z => vk(z.k).sr).length}));
-  if (!/Série terminée/.test(end.t) || !/4 sues, 4 à revoir/.test(end.t) || end.sr !== 8) fail('cartes : fin ' + end.t.slice(0, 200) + ' sr=' + end.sr);
+  if (!/Série terminée/.test(end.t) || !/4 sur 8/.test(end.t) || !/cartes sues/.test(end.t) || !/À revoir/.test(end.t) || end.sr !== 8) fail('cartes : fin ' + end.t.slice(0, 200) + ' sr=' + end.sr);
   await shot('-fin');
   // 2.133 : une révision sur deux demande les étapes, numérotées ; entre deux, chaque autre question passe à son tour (jamais au hasard)
   const tour = await p.evaluate(() => { const z = allFiches().find(z => z.v.id === 'cartes-c'), sr = vk(z.k).sr, n0 = sr.n, o = []; for (let n = 0; n < 8; n++) { sr.n = n; o.push(revAskNext(z)); } sr.n = n0; return {st:o.map(q => q.st ? 1 : 0).join(''), autres:new Set(o.filter(q => !q.st).map(q => q.q)).size, q:o[0].q, li:(o[0].a.match(/<li>/g) || []).length, meme:revAskNext(z).q === revAskNext(z).q}; });

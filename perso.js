@@ -104,7 +104,7 @@ function stSheet(id){
     ${field("st-feel", "Ce que tu dois sentir (facultatif)", z?.feel || "", `maxlength="120" placeholder="Ex. : l'arrière de la hanche"`)}
   </div>
   <button class="btn block" style="margin-top:14px" data-act="st-save" data-k="${esc(z?.id || "")}">Enregistrer</button>
-  ${z ? `<button class="btn block line" style="margin-top:8px;color:var(--warn)" data-act="st-del" data-k="${esc(z.id)}">${I.trash}Supprimer cet étirement</button>` : ""}`);
+  ${z ? `<button class="btn block line" style="margin-top:8px;color:var(--rouge)" data-act="st-del" data-k="${esc(z.id)}">${I.trash}Supprimer cet étirement</button>` : ""}`);
   sheetState.st = {two:!!z?.two};
 }
 /* Profil de l'onglet Séances › Mes exercices */

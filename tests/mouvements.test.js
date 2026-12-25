@@ -23,11 +23,14 @@ const seed = `Object.defineProperty(navigator, 'standalone', {get:() => true}); 
   await J(async () => { for (const t of ['jour', 'seances', 'jeu', 'nutrition', 'ecole']) { document.querySelector(`.tabbar [data-tab="${t}"]`).click(); await new Promise(r => setTimeout(r, 25)); } }); await w(900);
   if (await J(() => state.tab) !== 'ecole' || await restes()) fail('touchers rapprochés : ' + await restes());
 
-  // 2. l'image du cours voyage ; au retour, la page et la rangée sont où on les a laissées
+  /* 4.0 : ce qui voyage est la vraie plaque ; à l'arrivée, sa copie et le haut de la page sont superposables (sinon tout saute quand elle s'efface) */
+  const copie = q => q.evaluate(() => { window.pareil = () => { const F = document.querySelector('.mv-fly'), a = F?.querySelector('.cv-hero'), b = [...document.querySelectorAll('#view .cv-hero')][0]; if (!a || !b) return 'pas de copie'; F.getAnimations({subtree:true}).forEach(x => { x.pause(); x.currentTime = x.effect.getComputedTiming().endTime; }); const o = [['', a, b]].concat(['.cv-nom', 'h1', '.cv-m', '.cv-ho'].map(s => [s, a.querySelector(s), b.querySelector(s)])).filter(([, x, y]) => { const p = x.getBoundingClientRect(), r = y.getBoundingClientRect(); return ['left', 'top', 'width', 'height'].some(k => Math.abs(p[k] - r[k]) > .6) || getComputedStyle(x).fontSize !== getComputedStyle(y).fontSize; }).map(z => z[0] || 'plaque'); F.getAnimations({subtree:true}).forEach(x => { x.currentTime = 0; x.play(); }); return o.join(); }; });
+  await copie(p);
+  // 2. la plaque du cours voyage ; au retour, la page et la rangée sont où on les a laissées
   await J(() => { const r = document.querySelector('.cv-row'); r.scrollLeft = 300; }); await w(150);
   const x0 = await J(() => document.querySelector('.cv-row').scrollLeft);
-  const O = await J(() => { document.querySelector('.cv-c[data-sub="video:c3"]').click(); return {fly:document.querySelectorAll('.mv-fly').length, hid:document.querySelector('.cv-hero')?.classList.contains('mv-hid'), on:document.body.classList.contains('cv-on')}; });
-  if (O.fly !== 1 || !O.hid || !O.on) fail('ouverture d\'un cours : ' + JSON.stringify(O)); await w(1200);
+  const O = await J(() => { document.querySelector('.cv-c[data-sub="video:c3"]').click(); return {fly:document.querySelectorAll('.mv-fly').length, hid:document.querySelector('.cv-hero')?.classList.contains('mv-hid'), on:document.body.classList.contains('cv-on'), pareil:pareil()}; });
+  if (O.fly !== 1 || !O.hid || !O.on || O.pareil) fail('ouverture d\'un cours : ' + JSON.stringify(O)); await w(1200);
   if (await restes()) fail('image voyageuse encore là'); try { await p.screenshot({path:OUT + 'cours.png'}); } catch {}
   const R = await J(() => { document.querySelector('.cv-back').click(); return document.querySelectorAll('.mv-fly').length; }); await w(1200);
   const x1 = await J(() => document.querySelector('.cv-row').scrollLeft);
@@ -41,7 +44,7 @@ const seed = `Object.defineProperty(navigator, 'standalone', {get:() => true}); 
 
   // 4. la page d'un cours : l'essentiel, le plan aller-retour, le reste dans « Plus »
   await J(() => go('ecole', 'video:c1')); await w(700);
-  const C = await J(() => ({h:document.querySelector('.cv-t h1').textContent, go:document.querySelector('.vprog-go').innerText.trim(), ch:document.querySelectorAll('.cv-ch').length, k:document.querySelector('.cv-k').textContent, seg:document.querySelectorAll('.cv-seg i').length, li:document.querySelectorAll('.vrow').length, haut:document.querySelector('.cv-hero').getBoundingClientRect().top, plus:!!document.querySelector('.vc-plus:not([open]) [data-act="v-del-ask"], .vc-plus:not([open]) [data-act*="del"]'), lar:document.documentElement.scrollWidth}));
+  const C = await J(() => ({h:document.querySelector('.cv-t h1').textContent, go:document.querySelector('.vprog-go').innerText.trim(), ch:document.querySelectorAll('.cv-ch').length, k:document.querySelector('.cv-k').textContent, seg:document.querySelectorAll('.cv-ho .an path:not(.mn)').length, li:document.querySelectorAll('.vrow').length, haut:document.querySelector('.cv-hero').getBoundingClientRect().top, plus:!!document.querySelector('.vc-plus:not([open]) [data-act="v-del-ask"], .vc-plus:not([open]) [data-act*="del"]'), lar:document.documentElement.scrollWidth}));
   if (!/pression/.test(C.h) || !/Commencer . fiche 1/.test(C.go) || C.ch !== 2 || C.k !== '' || C.seg !== 8 || C.li !== 8 || C.haut !== 0 || !C.plus || C.lar > 390) fail('page du cours : ' + JSON.stringify(C));
   await p.click('.cr-go'); await w(600); if (!/Le cours/.test(await J(() => document.querySelector('#view .back')?.textContent || ''))) fail('le plan ne propose pas de revenir au cours');
   await p.click('#view .back'); await w(700); if (await J(() => state.sub) !== 'video:c1') fail('retour du plan : ' + await J(() => state.sub));
@@ -54,9 +57,9 @@ const seed = `Object.defineProperty(navigator, 'standalone', {get:() => true}); 
 
   // 6. Le jour : la semaine, la séance en grand, un seul grand bouton ; un rond passé ouvre ce jour-là
   await tab('jour'); await w(700); try { await p.screenshot({path:OUT + 'jour.png'}); } catch {}
-  const D = await J(() => { const n = document.querySelector('.hs-n'), r = n.getBoundingClientRect(); return {j:document.querySelectorAll('.jw button').length, auj:document.querySelectorAll('.jw .n').length, fut:document.querySelectorAll('.jw button:disabled').length, h:Math.min(...[...document.querySelectorAll('.jw button')].map(x => x.getBoundingClientRect().height)), cta:document.querySelectorAll('.btn.cta').length, dr:r.right, coupe:n.scrollWidth > n.clientWidth + 1, h2:[...document.querySelectorAll('#view h2')].map(x => x.textContent)}; });
-  if (D.j !== 7 || D.auj !== 1 || D.fut !== 0 || D.h < 44 || D.cta !== 1 || D.dr > 390 || D.coupe || !D.h2.includes('Au programme') || !D.h2.includes('Ensuite')) fail('Le jour : ' + JSON.stringify(D));
-  await p.evaluate(() => document.querySelector('.jw button').click()); await w(500); if (await J(() => state.day) !== '2026-12-21' && !/lundi/i.test(await J(() => document.querySelector('#view').textContent))) fail('un jour passé ne s\'ouvre pas');
+  const D = await J(() => { document.querySelector('.daybtn').click(); const n = document.querySelector('.rd-n'), r = n.getBoundingClientRect(); return {j:document.querySelectorAll('.jw button').length, auj:document.querySelectorAll('.jw .n').length, fut:document.querySelectorAll('.jw button:disabled').length, h:Math.min(...[...document.querySelectorAll('.jw button')].map(x => x.getBoundingClientRect().height)), cta:document.querySelectorAll('.btn.cta').length, dr:r.right, coupe:n.scrollWidth > n.clientWidth + 1, h2:[...document.querySelectorAll('#view h2')].map(x => x.textContent)}; });
+  if (D.j !== 14 || D.auj !== 1 || D.fut !== 0 || D.h < 44 || D.cta !== 1 || D.dr > 390 || D.coupe || !D.h2.includes('Au programme') || !D.h2.includes('Ensuite')) fail('Le jour : ' + JSON.stringify(D));
+  await p.evaluate(() => document.querySelector('.jw [data-v="2026-12-21"]').click()); await w(500); if (await J(() => state.day) !== '2026-12-21' && !/lundi/i.test(await J(() => document.querySelector('#view').textContent))) fail('un jour passé ne s\'ouvre pas');
   await J(() => { state.day = null; state.dayPick = false; go('jour'); });
 
   // 7. une série notée : le message est dans le chrono, « Annuler » marche, plus rien ne couvre la page
@@ -67,11 +70,11 @@ const seed = `Object.defineProperty(navigator, 'standalone', {get:() => true}); 
   if (!M.say || !/Série 1 notée/.test(M.t) || !/Annuler/.test(M.t) || M.toast) fail('message d\'une série : ' + JSON.stringify(M));
   await p.click('.tundo'); await w(300); if (await J(() => Object.values(cur().sets).flat().filter(z => z?.done).length) !== 0) fail('« Annuler » ne retire pas la série');
 
-  // 8. la dernière série : la tour, les chiffres, et l'annulation possible
+  // 8. la dernière série : un segment de plus sur le cadran, la coche, les chiffres, et l'annulation possible
   await J(() => { const x = cs(), c = cur(); exsToday(x, c).forEach((e, j) => { const n = e.s || 3; c.sets[e.k] = Array.from({length:n}, (_, k) => ({kg:60, r:5, rir:2, done:true, t:Date.now() - 36e5 + (j * 6 + k) * 6e4})); }); const z = exsToday(x, c).pop(); c.sets[z.k].pop(); putLog(c); render(); });
   await note(); await w(1900); try { await p.screenshot({path:OUT + 'fin.png'}); } catch {}
-  const Z = await J(() => { const f = document.querySelector('#fin'), c = f?.querySelectorAll('canvas') || [], dif = c.length === 2 && (() => { const a = c[0].getContext('2d').getImageData(0, 0, c[0].width, c[0].height).data, b = c[1].getContext('2d').getImageData(0, 0, c[1].width, c[1].height).data; let n = 0; for (let i = 0; i < a.length; i += 16) if (Math.abs(a[i] - b[i]) > 40) n++; return n; })(); return {on:f?.classList.contains('on'), t:f?.innerText, dif, bas:f?.querySelector('[data-act="fin-undo"]')?.getBoundingClientRect().bottom, timer:document.querySelector('#timer').hidden}; });
-  if (!Z.on || !/c'est fait/.test(Z.t) || !/Première séance de la semaine/.test(Z.t) || !/min/.test(Z.t) || !Z.dif || Z.bas > 844 || !Z.timer) fail('fin de séance : ' + JSON.stringify(Z));
+  const Z = await J(() => { const f = document.querySelector('#fin'), q = x => f?.querySelectorAll(x).length; return {on:f?.classList.contains('on'), t:f?.innerText, lu:q('.an .lu'), ok:semWeek().ok, coche:q('.fin-ok'), grav:q('.gv canvas'), bas:f?.querySelector('[data-act="fin-undo"]')?.getBoundingClientRect().bottom, timer:document.querySelector('#timer').hidden}; });
+  if (!Z.on || !/c'est fait/.test(Z.t) || !/Première séance de la semaine/.test(Z.t) || !/min/.test(Z.t) || Z.lu !== Z.ok || Z.ok !== 1 || Z.coche !== 1 || Z.grav !== 1 || Z.bas > 844 || !Z.timer) fail('fin de séance : ' + JSON.stringify(Z));
   await p.click('[data-act="fin-ok"]'); await w(500); if (await J(() => !!document.querySelector('.fin')) || !await J(() => !!document.querySelector('.finish'))) fail('« Continuer » ne rend pas la séance');
   await J(() => { const x = cs(), c = cur(), z = exsToday(x, c).pop(); c.sets[z.k].pop(); putLog(c); render(); }); const avant = await J(() => Object.values(cur().sets).flat().filter(z => z?.done).length); await note(); await w(1200); await p.click('[data-act="fin-undo"]'); await w(500);
   if (await J(() => Object.values(cur().sets).flat().filter(z => z?.done).length) !== avant || await J(() => !!document.querySelector('.fin'))) fail('annuler la dernière série');
@@ -79,9 +82,12 @@ const seed = `Object.defineProperty(navigator, 'standalone', {get:() => true}); 
   // 9. le Dojo : l'affiche ouvre la bonne fiche, un cours d'ami se regarde avant d'être pris
   await J(() => { P().vlast = {c2:3}; vkSet(fkey(vidOf('c2'), 3), {seen:today()}); go('ecole'); }); await w(600); try { await p.screenshot({path:OUT + 'dojo.png'}); } catch {}
   const K = await J(() => ({post:document.querySelector('.cv-post').dataset.sub, t:document.querySelector('.cv-post').innerText, first:document.querySelector('.cv-c').dataset.sub, n:document.querySelectorAll('.cv-c').length, h:[...document.querySelectorAll('.cd-entries button')].map(x => Math.round(x.getBoundingClientRect().height)), lar:document.documentElement.scrollWidth}));
-  if (K.post !== 'fiche:c2:3' || !/Reprendre . fiche 4 sur 7/.test(K.t) || K.first !== 'video:c2' || K.n < 4 || K.h.some(x => x < 44) || K.lar > 390) fail('Dojo : ' + JSON.stringify(K));
+  if (K.post !== 'fiche:c2:3' || !/Reprendre[\s\S]*Fiche 4 sur 7/.test(K.t) || K.first !== 'video:c2' || K.n < 4 || K.h.some(x => x < 44) || K.lar > 390) fail('Dojo : ' + JSON.stringify(K));
   if (!await J(() => { bibState.list = [{id:'zz', n:'Cours d\'un ami', a:'Quelqu\'un', nf:9, by:'Ami'}]; cvAmisFill(); const e = document.querySelector('[data-act="bib-see"]'); e?.click(); return !!e && /Prendre ce cours/.test(document.querySelector('#scrim')?.textContent || ''); })) fail('cours d\'un ami : pas d\'aperçu');
   await J(() => closeSheet(true)); if (await restes()) fail('fermeture immédiate'); await p.close();
+
+  // 9 bis. sur PC, la plaque arrive à sa place, aux mêmes tailles
+  { const q = await page({viewport:{width:1440, height:900}, isMobile:false, hasTouch:false}); await copie(q); await q.evaluate(() => go('ecole')); await q.waitForTimeout(500); const z = await q.evaluate(() => { document.querySelector('.cv-c').click(); return document.querySelectorAll('.mv-fly').length + pareil(); }); if (z !== '1') fail('PC, ouverture d\'un cours : ' + z); await q.waitForTimeout(900); if (await q.evaluate(() => document.querySelectorAll('.mv-fly,.mv-hid').length)) fail('PC : la plaque voyageuse reste'); await q.close(); }
 
   // 10. animations réduites : aucune page fantôme, aucune image qui voyage, la fin de séance s'affiche entière
   const q = await page({reducedMotion:'reduce'});

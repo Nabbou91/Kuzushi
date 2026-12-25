@@ -25,7 +25,7 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   const A = await p.evaluate(async () => { const out = []; for (const k of ["clip/entree", "clip/passage", "clip/finition"]) { const b = await VDB.get(k, "cap"); out.push(b ? b.size : 0); } return out; });
   console.log('images auto', JSON.stringify(A)); if (A[0] < 1500 || A[1] || A[2]) fail('une seule image pour le cours : ' + JSON.stringify(A));
   // 2.108 : l'image du cours une seule fois en haut ; la liste montre le numéro de chaque fiche
-  if (await p.locator('.cv-hero img').count() !== 1 || await p.locator('.vrow .vc-n').count() !== 3 || await p.locator('.vrow img').count()) fail('image du cours en haut, numéros dans la liste');
+  /* 4.0 : en haut, la plaque du cours (sa gravure, son cadran), jamais une vignette */ if (await p.locator('.cv-hero .gv canvas').count() !== 1 || await p.locator('.cv-hero .an').count() !== 1 || await p.locator('.cv-hero img').count() || await p.locator('.vrow .vc-n').count() !== 3 || await p.locator('.vrow img').count()) fail('plaque du cours en haut, numéros dans la liste'); const teinte = await p.evaluate(() => getComputedStyle(document.querySelector('.cv-hero')).getPropertyValue('--cv'));
   await shot({path:OUT + '4-vignettes.png'}, '.vch');
   await p.evaluate(() => { (P().vseg ||= {})["clip/passage"] = [10, 13]; persist(); });
   await p.click('#vc1'); await p.waitForTimeout(1000); await ov('fiche');
@@ -84,8 +84,8 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   if (SW.sub !== 'video:clip' || SW.n) fail('glisser vers le bas doit quitter la vidéo ' + JSON.stringify(SW));
   // liste : statuts, favori, image, filtre ; tout reste après rechargement
   await p.reload(); await p.waitForTimeout(900); await p.evaluate(() => go("seances", "video:clip")); await p.waitForTimeout(900);
-  if (!await p.locator('.cv-hero img').count()) fail('image perdue après rechargement');
-  if (!/À retravailler/.test(await p.textContent('#vc1'))) fail('statut dans la liste');
+  if (await p.evaluate(() => getComputedStyle(document.querySelector('.cv-hero')).getPropertyValue('--cv')) !== teinte || !teinte) fail('la teinte du cours change après rechargement');
+  if (!/à retravailler/.test(await p.textContent('#vc1'))) fail('statut dans la liste');
   if (await p.locator('#vstudy').count()) fail('lecteur resté ouvert hors de la fiche');
   await p.click('[data-act="vf"][data-v="fav"]'); await p.waitForTimeout(200); if (await p.locator('.vrow').count() !== 1) fail('filtre favoris');
   await shot({path:OUT + '2-liste.png'}); await ov('liste');

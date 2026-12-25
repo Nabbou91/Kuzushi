@@ -66,8 +66,8 @@ function renderDirect(x){
   const alt = ss ? `<p class="di-last">En alternance avec ${esc(ss.g.filter(j => j !== i).map(j => L[j].n).join(" et "))}</p>` : "";
   /* la raison de la charge : seulement avant la première série, et si elle apprend quelque chose de plus */
   const why = e.d || pn || nl && !sug.last ? "" : sug.why, marge = DI_M.slice(ex.rir[0], ex.rir[1] + 1);
-  view().innerHTML = rest ? `<div class="di di-r${neuf ? " in" : ""}" style="--k:${colOf(x)}">${diLevel()}${head}
-    <section class="di-c"><p class="di-k">${timer.next && timer.total <= 15 ? "Enchaîne" : "Repos"}</p><b class="di-cd" id="di-cd" role="timer">${mmss(Math.ceil((timer.end - Date.now()) / 1000))}</b>
+  view().innerHTML = rest ? `<div class="di di-r${neuf ? " in" : ""}">${head}
+    <section class="di-c"><div class="cdr">${anneau("cd", 1, {vif:1, or:false})}<span class="rd-m"><small class="di-k">${timer.next && timer.total <= 15 ? "Enchaîne" : "Repos"}</small><b class="di-cd" id="di-cd" role="timer">${mmss(Math.ceil((timer.end - Date.now()) / 1000))}</b></span></div>
       <div class="di-adj"><button data-act="di-add" data-d="-15" aria-label="15 secondes de moins">− 15 s</button><button data-act="di-add" data-d="15" aria-label="15 secondes de plus">+ 15 s</button></div>
       ${DI.did ? `<p class="di-did"><span>${esc(DI.did.t)}</span><button data-act="di-undo">Corriger</button></p>` : ""}</section>
     <section class="di-n"><p class="di-k">Ensuite · ${no.charAt(0).toLowerCase() + no.slice(1)}</p><h1 style="${bigT(ex.n, 40)}">${esc(ex.n)}</h1>
@@ -76,7 +76,7 @@ function renderDirect(x){
       ${e.d || why ? `<p class="di-say${lv.w ? " w" : ""}">${esc(e.d ? lv.t : why)}</p>` : ""}${ex.bar && d.kg != null && (!e.d || d.kg !== num(doneSets(c, ex)[e.d - 1]?.kg)) ? `<p class="di-pl">${esc(diPlates(d.kg))}</p>` : ""}
       ${e.d ? "" : diWarm(ex, i, L, d.kg)}
       <button class="btn block cta" data-act="di-go">Commencer la série ${e.d + 1}</button></section></div>`
-  : `<div class="di di-s${neuf ? " in" : ""}" style="--k:${colOf(x)}">${head}
+  : `<div class="di di-s${neuf ? " in" : ""}">${head}
     <section class="di-c"><p class="di-k">${no}</p><h1 style="${bigT(ex.n, 54)}">${esc(ex.n)}</h1>
       ${alt}${sug.last ? `<p class="di-last">${esc(diLast(sug.last, ex))}</p>` : ""}${warn}${note ? `<p class="di-note">${esc(note)}</p>` : ""}
       ${e.d ? "" : diWarm(ex, i, L, d.kg)}</section>
@@ -86,7 +86,7 @@ function renderDirect(x){
     <section class="di-b"><p id="di-ask">${ex.t === "carry" ? "Série finie ? Quelle marge te restait-il ?" : u === "s" ? "Série finie ? Tu aurais encore tenu :" : "Série finie ? Combien de reps te restait-il ?"}</p>
       <div class="di-rir${ex.t === "carry" ? " c4" : ""}" role="group" aria-labelledby="di-ask">${diRirs(ex).map(([v, l]) => `<button class="${v >= ex.rir[0] && v <= ex.rir[1] ? "tgt" : ""}" data-act="log" data-i="${i}" data-v="${v}" aria-label="${esc(l)} en réserve, noter la série">${l}</button>`).join("")}</div>
       ${nx != null ? `<button class="di-nx" data-act="di-to" data-i="${nx}"><span>Ensuite</span><b>${esc(L[nx].n)}</b>${I.chev}</button>` : `<p class="di-nx der">Dernier exercice</p>`}</section></div>`;
-  diFit();
+  diFit(); if (rest) diTour();
 }
 /* Tout tient sans défiler, même sur un petit téléphone : on resserre par étapes, l'accessoire d'abord */
 function diFit(){ const el = view().querySelector(".di"), h = scroller().clientHeight; if (el) for (const k of ["t1", "t2", "t3"]) { if (el.offsetHeight <= h + 1) return; el.classList.add(k); } }
@@ -94,15 +94,15 @@ const DI_M = [0, 5, 10, 20];
 const diRirs = ex => ex.t === "carry" ? [[0, "Au bout"], [1, "5 m"], [2, "10 m"], [3, "20 m+"]] : repsLabel(ex) === "s" ? [[0, "0"], [1, "5 s"], [2, "10 s"], [3, "15 s"], [4, "20 s+"]] : [[0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4+"]];
 const diField = (f, i, val, unit, label) => `<div class="di-f"><label><input data-draft="${f}" data-i="${i}" inputmode="${f === "kg" ? "decimal" : "numeric"}" value="${esc(val)}" placeholder="?" style="--len:${diLen(val)}" aria-label="${label}"><span>${unit}</span></label>
   <div><button data-act="di-step" data-f="${f}" data-d="-1" aria-label="${label} : moins">${I.minus}</button><button data-act="di-step" data-f="${f}" data-d="1" aria-label="${label} : plus">${I.add}</button></div></div>`;
-/* Le niveau descend avec le repos : à zéro, c'est reparti. L'animation est confiée au téléphone, l'app ne redessine rien. */
-const diLevel = () => { const left = Math.max(0, (timer.end - Date.now()) / 1000), T = Math.max(timer.total, left); return `<i class="di-lv" aria-hidden="true" style="--t:${T}s;--e:${(left - T).toFixed(2)}s;--p:${(left / T).toFixed(3)}"><b></b></i>`; };
+/* 4.0 : le cadran s'éteint avec le repos, segment par segment ; rouge dans les dix dernières secondes, et c'est reparti */
+const diTour = () => { const left = Math.max(0, (timer.end - Date.now()) / 1000); cdTour(view().querySelector(".di-r"), left, Math.max(timer.total, left)); };
 
 /* Appelé quatre fois par seconde pendant le repos (tickTimer, app.js) */
 function diTick(left){
   if (!diOn()) return;
   if (left <= 0) { if (!timer.done || $("#timer").hidden) return; clearInterval(timer.iv); timer.say = null; $("#timer").hidden = true; diKeep(); render(); diDire(); return; }
   const el = $("#di-cd"); if (!el) return; const t = mmss(Math.ceil(left)); if (el.textContent !== t) el.textContent = t;
-  el.classList.toggle("bientot", left <= 5); if (calm()) view().querySelector(".di-lv")?.style.setProperty("--p", clamp(left / Math.max(timer.total, 1), 0, 1).toFixed(3));
+  el.classList.toggle("bientot", left <= 5); diTour();
 }
 /* La voix (réglage « Voix ») : la série qui commence, pour ne pas avoir à regarder le téléphone */
 function diDire(){

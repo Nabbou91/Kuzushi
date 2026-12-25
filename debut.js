@@ -178,19 +178,14 @@ function renderGuide(){
 /* ============================== À PROPOS, QUOI DE NEUF (3.0) ==============================
    Les mises à jour se font toutes seules : sans cette page, on ne saurait jamais qu'une nouveauté existe. Seulement ce qui change
    quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
-const NEUF_V = "3.0";
+const NEUF_V = "4.0";
 const NEUF = () => [
-  ["Une série à la fois, en grand", "Sur Le jour, Commencer ouvre la séance en plein écran. Tu touches les reps qu'il te restait : le repos part, la suite arrive.", 'data-act="tab" data-tab="jour"'],
-  ["Au tapis, plus rien à remplir", "Un cours prévu se compte seul le lendemain. Avant d'y aller : échauffement, drill à deux, chrono de rounds.", 'data-act="tab" data-tab="seances"'],
-  ["Déplacer du doigt", "Garde le doigt sur une séance et glisse-la vers un autre jour. Les exercices d'une séance se rangent pareil.", 'data-act="tab" data-tab="seances"'],
-  ["Yagura lit tes séances", "Elle voit venir la fatigue et règle ta séance, sans rien te demander.", 'data-act="go" data-tab="jour" data-sub="yagura"'],
-  ["Tes progrès, mouvement par mouvement", "Ce qui monte, ce qui bloque, et pourquoi.", 'data-act="go" data-tab="progres"'],
-  ["Driller à deux", "L'extrait en boucle, l'étape en gros, et le moment de changer de rôle.", 'data-act="tab" data-tab="ecole"'],
-  ["Te comparer en vidéo", "La tienne sous celle de l'instructeur, au même moment. Dans le « Plus » d'une fiche.", 'data-act="tab" data-tab="ecole"'],
-  ...(atOn() ? [["Tes cours, position par position", "Tout ce que tu sais faire depuis une position, tous cours réunis.", 'data-act="go" data-tab="ecole" data-sub="positions"']] : []),
-  ["Chercher partout", "Une technique, un mot entendu en cours, un exercice, un réglage.", 'data-act="ec-search"'],
-  ["Être prévenu", "Une notification quand tes fiches sont prêtes.", 'data-act="go" data-tab="profil" data-sub="rappels"'],
-  ["Revenir à un autre jour", "Tako garde seul une copie de chaque jour.", 'data-act="go" data-tab="profil" data-sub="donnees"']
+  ["Ta semaine est un cadran", "Un segment par séance : en ivoire ce qui est fait, en rouge la prochaine. Semaine complète, il passe à l'or.", 'data-act="tab" data-tab="jour"'],
+  ["Toute ta soirée sur le premier écran", "La séance qui vient au milieu, les suivantes juste dessous, avec leur heure.", 'data-act="tab" data-tab="jour"'],
+  ["Chaque cours a sa plaque", "Sa teinte, et une gravure à lui, tracée à partir de ses chapitres. Le petit cadran dit où tu en es.", 'data-act="tab" data-tab="ecole"'],
+  ["Une fiche, plus d'étapes sous les yeux", "Celle qui se joue se détache, le trait rouge devant. Les réglages de la vidéo sont en toutes lettres.", 'data-act="tab" data-tab="ecole"'],
+  ["Réviser d'une main", "Cartes et exercices : la réponse est en bas, sous le pouce, et il n'y a rien d'autre à toucher.", 'data-act="cards" data-k="tout"'],
+  ["Le fond d'écran, là où il compte", "Net sur Le jour, derrière le cadran. Ailleurs, il n'en reste que la lueur : rien ne gêne la lecture.", 'data-act="go" data-tab="profil" data-sub="fond"']
 ];
 function renderNeuf(){
   neufVu(); view().innerHTML = backTo("profil", "À propos", "installer") + H("Quoi de neuf") + `<div class="list pf-l">${NEUF().map(([t, d, a]) => `<button class="li noic" ${a}><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
@@ -203,7 +198,7 @@ function renderApropos(){
       <button class="btn block sec" style="margin-top:12px" data-act="upd-check">${UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button></section>
     <details class="fk-plus"${state.fkPlus === "installer" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
       <p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p>
-      <p class="small">Police Inter, sous licence SIL Open Font. ${NATIVE ? "App iPhone (AltStore)" : "Version web"}. Écran : ${px(innerHeight)} / ${px(Math.max(screen.height, screen.width))} pt, écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"}, fond ${px($("#aura")?.getBoundingClientRect().bottom || 0)}.</p></div></details>`;
+      <p class="small">Police Geist, sous licence SIL Open Font. ${NATIVE ? "App iPhone (AltStore)" : "Version web"}. Écran : ${px(innerHeight)} / ${px(Math.max(screen.height, screen.width))} pt, écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"}, fond ${px($("#aura")?.getBoundingClientRect().bottom || 0)}.</p></div></details>`;
 }
 function neufVu(){ if (DB.meta.neuf !== NEUF_V) { DB.meta.neuf = NEUF_V; persist(); } }
 /* À qui se servait déjà de l'app (qui la configure ici ne le voit pas : finishOnb pose le repère), quand Le jour ou le Dojo est là et que rien d'autre ne parle.

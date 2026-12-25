@@ -60,7 +60,7 @@ function pnFin(M){
 
 /* ---------- La carte : les noms des positions, et où elles mènent ----------
    Une position se range sous toutes celles qui y mènent (un retour en arrière ne compte pas) ; trois au plus par ligne, pour que les noms restent lisibles. */
-const pnTw = (() => { let c; return x => { c ||= document.createElement("canvas").getContext("2d"); c.font = "600 14px Inter, system-ui, sans-serif"; return c.measureText(x).width; }; })();
+const pnTw = (() => { let c; return x => { c ||= document.createElement("canvas").getContext("2d"); c.font = "600 15px Geist, system-ui, sans-serif"; return c.measureText(x).width; }; })();
 /* combien de lignes prend ce nom dans cette largeur */
 const pnLn = (n, w) => { let l = 1, x = 0; n.split(/\s+/).forEach(m => { const k = pnTw(m); if (x && x + 4 + k > w) { l++; x = k; } else x += (x ? 4 : 0) + k; }); return l; };
 function pnRange(M, W, cap = 3){
@@ -84,7 +84,7 @@ function pnRange(M, W, cap = 3){
   for (let k = 0; k < 16 && bc; k++) { const f = k % 2 ? dn : up, P = pos(); (k % 2 ? [...R].reverse() : R).forEach(r => { const v = new Map(r.map(n => { const z = f(n.id).map(x => P.get(x)); return [n.id, z.length ? z.reduce((a, b) => a + b) / z.length : P.get(n.id)]; })); r.sort((a, b) => v.get(a.id) - v.get(b.id)); r.forEach((n, i) => P.set(n.id, r.length > 1 ? i / (r.length - 1) : .5)); }); const c = croise(); if (c < bc) { bc = c; best = R.map(r => [...r]); } }
   R = best; const dw = 6, g = (a, b) => a.d || b.d ? 8 : 10, vides = r => r.slice(1).reduce((n, b, i) => n + g(r[i], b), 0), libre = r => (W - vides(r) - dw * r.filter(n => n.d).length) / Math.max(1, r.filter(n => !n.d).length), base = Math.floor(Math.min(150, ...R.map(libre)));
   /* le plus long mot du nom, et le compte dessous, tiennent toujours entiers : sinon, moins de positions par ligne */
-  const min = n => Math.ceil(Math.max(...n.s.n.split(/\s+/).map(m => pnTw(m) + 18), pnTw(pnCompte(M, n.s)[0].replace(/<svg.*<\/svg>/, "")) * .93 + (/<svg/.test(pnCompte(M, n.s)[0]) ? 24 : 8)));
+  const min = n => Math.ceil(Math.max(...n.s.n.split(/\s+/).map(m => pnTw(m) + 18), pnTw(pnCompte(M, n.s)[0].replace(/<svg.*<\/svg>/, "")) * .87 + (/<svg/.test(pnCompte(M, n.s)[0]) ? 24 : 8)));
   const serre = R.some(r => { const P = r.filter(n => !n.d); return P.reduce((a, n) => a + min(n), 0) > libre(r) * P.length; }); if (serre && cap > 1) return pnRange(M, W, cap - 1);
   R.forEach(r => r.forEach(n => { if (n.d) { n.w = dw; return; } const t = pnTw(n.s.n) + 24, max = Math.min(200, libre(r)); n.w = Math.floor(Math.max(base, min(n), Math.min(max, t <= 156 ? t : t / 2 + 26))); }));
   /* une ligne trop pleine rend d'abord ce que ses positions ont de plus que leur minimum */
@@ -179,7 +179,7 @@ function pnHtml(M){
 function pnAfter(){ requestAnimationFrame(() => { pnSpy(); const to = state.pnTo; state.pnTo = null; if (to) pnLand(to.st, to.o, true); }); pnRet(); }
 /* Les noms sont mesurés : la carte se refait si la police arrive après, ou si la fenêtre change de largeur */
 const pnRefait = () => { const m = $("#pn .pn-map"), M = PN.m; if (!m || !M) return; if (pnPc() !== PN.pc || Math.abs(innerWidth - PN.w) > 1) return render(); m.outerHTML = pnMap(M, m.offsetWidth, M.st[0].id); PN.cur = null; pnSpy(); };
-document.fonts?.load?.("600 14px Inter").then(pnRefait).catch(() => {});
+document.fonts?.load?.("600 15px Geist").then(pnRefait).catch(() => {});
 addEventListener("resize", () => { if ($("#pn")) { clearTimeout(PN.rz); PN.rz = setTimeout(() => { if ($("#pn") && Math.abs(innerWidth - PN.w) > 1) pnRefait(); }, 140); } });
 
 /* ---------- Se repérer : le nom de la position reste en haut ; sur PC, elle s'allume dans la carte ---------- */

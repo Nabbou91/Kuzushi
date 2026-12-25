@@ -1,11 +1,12 @@
 /* ============================== MOUVEMENTS (2.136) ==============================
-   Une page ne disparaît plus d'un coup : l'ancienne s'efface pendant que la nouvelle arrive, l'image d'un cours grandit
-   jusqu'à devenir sa couverture (et revient à sa place), une fenêtre redescend par où elle est montée, et le geste
+   Une page ne disparaît plus d'un coup : l'ancienne s'efface pendant que la nouvelle arrive, la couverture d'un cours s'ouvre
+   jusqu'à devenir sa page (et revient à sa place), une fenêtre redescend par où elle est montée, et le geste
    « retour » laisse voir la page d'avant dessous. Tout s'arrête si l'iPhone demande de réduire les animations.
    Pas de « view transitions » : elles gèlent la page et avalent les touchers pendant l'animation ; ici rien n'attend. */
 "use strict";
 const MV = {old:null, fly:null, cov:null, still:false, pages:new Map(), swp:null};
 const mvCourse = k => /^ecole\/video:(.+)$/.exec(k || "")?.[1] || null;
+const mvRay = e => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0;
 const mvCov = (root, id) => [...root.querySelectorAll("[data-cov]")].find(e => e.dataset.cov === id && e.getBoundingClientRect().width) || null;
 
 /* Juste avant qu'un nouvel écran s'écrive : l'ancien est mis de côté tel quel, à sa place et à sa hauteur de défilement */
@@ -15,9 +16,9 @@ function mvTake(pk, nk){
   MV.old?.el.remove(); MV.old = null; MV.cov = null; mvLand();
   const v = view(), s = scroller(); if (!v || !v.firstElementChild || calm() || document.hidden) return;
   const V = v.getBoundingClientRect(), S = s.getBoundingClientRect(), to = mvCourse(nk), from = mvCourse(pk), id = to || from;
-  /* l'image du cours : d'où elle part */
-  if (id) { const e = to ? mvCov(v, to) : v.querySelector(".cv-hero"), r = e?.getBoundingClientRect(), im = e && [...e.querySelectorAll("img")].filter(x => x.naturalWidth > 1).pop();
-    if (r && r.width && r.bottom > S.top + 40 && r.top < S.bottom - 40) MV.cov = {id, open:!!to, r, html:im ? `<img${/hqdefault/.test(im.src) ? ` class="cv-hq"` : ""} src="${esc(im.currentSrc || im.src)}" alt="">` : e.querySelector(".ec-gen")?.outerHTML || "", el:e}; }
+  /* la plaque du cours : d'où elle part */
+  if (id) { const e = to ? mvCov(v, to) : v.querySelector(".cv-hero"), r = e?.getBoundingClientRect();
+    if (r && r.width && r.bottom > S.top + 40 && r.top < S.bottom - 40) MV.cov = {id, open:!!to, r, ry:mvRay(e), el:e}; }
   const el = document.createElement("div"), p = document.createElement("div");
   el.className = "mv-old"; el.inert = true; el.setAttribute("aria-hidden", "true");
   p.className = v.className.replace(/\b(nav-\w+|enter)\b/g, ""); p.style.cssText = `position:absolute;margin:0;max-width:none;box-sizing:border-box;padding:${getComputedStyle(v).padding};left:${V.left - S.left}px;top:${V.top - S.top}px;width:${V.width}px;min-height:${V.height}px`;
@@ -32,25 +33,31 @@ function mvGo(dir){
   O.el.classList.add("mv-" + dir); scroller().after(O.el);
   setTimeout(() => { O.el.remove(); O.el.classList.remove("mv-" + dir); }, 190);
 }
-/* L'image du cours vole de la liste à la couverture, ou l'inverse. Elle est à la taille de la grande : on ne fait que la
-   réduire et la recadrer, donc le téléphone n'a rien à recalculer pendant le trajet. */
+/* 4.0 : la plaque s'ouvre. C'est la vraie, avec sa matière et sa gravure : une fenêtre part de sa case et devient le haut de la page
+   du cours (ou l'inverse) ; dedans, le petit nom grandit et laisse la place au grand. La fenêtre et les deux plaques suivent la même
+   courbe, le téléphone n'a rien à remettre en page pendant le trajet. */
 function mvCover(){
-  const C = MV.cov; MV.cov = null; if (!C || !C.html || calm() || MV.still || NAV.fromPop) return;
-  view().classList.add("nav-cov"); setTimeout(() => view()?.classList.remove("nav-cov"), 480); /* pas de glissement sous l'image qui voyage */
+  const C = MV.cov; MV.cov = null; if (!C || calm() || MV.still || NAV.fromPop) return;
+  view().classList.add("nav-cov"); setTimeout(() => view()?.classList.remove("nav-cov"), 480); /* pas de glissement sous la plaque qui voyage */
   const to = C.open ? view().querySelector(".cv-hero") : mvCov(view(), C.id), S = scroller().getBoundingClientRect(), Z = to?.getBoundingClientRect();
   if (!Z || !Z.width || Z.bottom < S.top + 30 || Z.top > S.bottom - 30) return;
-  const big = C.open ? Z : C.r, H = Math.max(big.height, big.width * 9 / 16), W = H * 16 / 9;
-  const pose = (b, rd) => { const k = Math.max(b.width / W, b.height / H), ix = (W - b.width / k) / 2, iy = (H - b.height / k) / 2;
-    return {transform:`translate(${b.left + b.width / 2 - W / 2}px,${b.top + b.height / 2 - H / 2}px) scale(${k})`, clipPath:`inset(${iy}px ${ix}px ${iy}px ${ix}px round ${rd / k}px)`}; };
-  const el = document.createElement("div"), y0 = (H - big.height) / 2; el.className = "mv-fly"; el.setAttribute("aria-hidden", "true"); el.style.cssText = `width:${W}px;height:${H}px;--m0:${y0 + big.height * .36}px;--m1:${y0 + big.height * .76}px;--m2:${y0 + big.height}px`;
-  el.innerHTML = `<span class="mv-m">${C.html}</span><span class="mv-n">${C.html}</span>`; document.body.append(el); MV.fly = {el, to};
-  const o = {duration:C.open ? 440 : 380, easing:"cubic-bezier(.32,.72,0,1)", fill:"both"}, A = [pose(C.r, C.open ? 14 : 0), pose(Z, C.open ? 0 : 14)];
+  const ry = mvRay(to), [A, B, ra, rb] = C.open ? [C.r, Z, C.ry, ry] : [Z, C.r, ry, C.ry], d = C.open ? 420 : 360, ease = "cubic-bezier(.32,.72,0,1)";
+  const mk = (t, c) => { const x = document.createElement(t); x.className = c; return x; }, el = mk("div", "mv-fly"), w = mk("div", "mv-w"), om = mk("i", "mv-om"); el.setAttribute("aria-hidden", "true"); el.append(om, w);
+  const cop = (e, r) => { const x = e.cloneNode(true), p = getComputedStyle(e).padding; [x, ...x.querySelectorAll("*")].forEach(mvMort); x.classList.remove("mv-hid"); x.removeAttribute("data-cov"); x.querySelectorAll(".gv").forEach(g => g.replaceChildren());
+    Object.assign(x.style, {position:"absolute", inset:"0 auto auto 0", width:r.width + "px", height:r.height + "px", minHeight:0, margin:0, padding:p, boxShadow:"none", borderRadius:0}); w.append(x); return x; };
+  const G = cop(C.open ? to : C.el, B), T = cop(C.open ? C.el : to, A); if (C.open) G.querySelectorAll(".an .lu").forEach(x => x.setAttribute("class", "et")); /* il s'allume en arrivant */
+  Object.assign(om.style, {width:B.width + "px", height:B.height + "px"}); document.body.append(el); anAfter(el, false);
+  const mid = (r, W, H, s) => `translate(${(r.left + (r.width - W) / 2).toFixed(1)}px,${(r.top + (r.height - H) / 2).toFixed(1)}px) scale(${s.toFixed(3)})`, f = (b, r) => `inset(${b.top.toFixed(1)}px ${(innerWidth - b.right).toFixed(1)}px ${(innerHeight - b.bottom).toFixed(1)}px ${b.left.toFixed(1)}px round ${r}px)`;
+  const va = (e, a, b) => e.animate(C.open ? [a, b] : [b, a], {duration:d, easing:ease, fill:"both"}), fondu = (e, q, de, t) => e.animate(q ? [{opacity:0}, {opacity:1}] : [{opacity:1}, {opacity:0}], {duration:t * d, delay:de * d, fill:"both"});
+  const a = va(w, {clipPath:f(A, ra)}, {clipPath:f(B, rb)});
+  va(om, {transform:`translate(${A.left}px,${A.top}px) scale(${A.width / B.width},${A.height / B.height})`}, {transform:`translate(${B.left}px,${B.top}px) scale(1,1)`});
+  va(G, {transform:mid(A, B.width, B.height, Math.max(1, A.width / B.width, A.height / B.height))}, {transform:mid(B, B.width, B.height, 1)});
+  va(T, {transform:mid(A, A.width, A.height, 1)}, {transform:mid(B, A.width, A.height, Math.max(B.width / A.width, B.height / A.height))});
+  fondu(T, !C.open, C.open ? .04 : .4, .36); G.querySelectorAll(".cv-t,.cv-ho").forEach(x => fondu(x, C.open, C.open ? .42 : 0, C.open ? .58 : .3));
   to.classList.add("mv-hid"); C.el.classList.add("mv-hid"); setTimeout(() => C.el.classList.remove("mv-hid"), 600);
-  if (C.open) view().classList.add("cv-in");
-  const a = el.animate(A, o); el.querySelector(".mv-n").animate(C.open ? [{opacity:1}, {opacity:0}] : [{opacity:0}, {opacity:1}], {...o, easing:"linear"});
-  a.onfinish = mvLand; setTimeout(mvLand, 700);
+  const F = MV.fly = {el, to, open:C.open}, fin = () => { if (MV.fly === F) mvLand(); }; a.onfinish = fin; setTimeout(fin, d + 240);
 }
-function mvLand(){ const F = MV.fly; if (!F) return; MV.fly = null; F.to.classList.remove("mv-hid"); F.el.remove(); setTimeout(() => view()?.classList.remove("cv-in"), 400); }
+function mvLand(){ const F = MV.fly; if (!F) return; MV.fly = null; F.to.classList.remove("mv-hid"); F.el.remove(); if (F.open) F.to.getAnimations?.({subtree:true}).forEach(a => { a.currentTime = 0; }); }
 
 /* Revenir : la page d'avant rouvre là où on l'avait laissée, rangées qui défilent de côté comprises */
 document.addEventListener("scroll", e => { const c = e.target; if (c?.dataset?.car) (state.carX ||= {})[c.dataset.car] = c.scrollLeft; }, {capture:true, passive:true});
@@ -75,27 +82,18 @@ function mvSheetOut(s, drag){
 /* Un message s'en va en fondu */
 function mvToastOut(t){ if (!t?.isConnected) return; if (calm()) return t.remove(); t.removeAttribute("id"); t.inert = true; t.classList.add("out"); setTimeout(() => t.remove(), 200); }
 
-/* ---------- Fin de séance : la tour, une fenêtre allumée par séance de la semaine ---------- */
-const FIN_W = [[-52, -144], [0, -144], [52, -144], [-38, -229], [38, -229], [-22, -291], [0, -291], [22, -291]];
-const FIN_N = ["Première", "Deuxième", "Troisième", "Quatrième", "Cinquième", "Sixième", "Septième", "Huitième", "Neuvième", "Dixième"];
-/* Les séances finies cette semaine (la mobilité ne compte pas) */
-function finWeek(d = today()){ const m = mondayOf(d); return new Set(allLogs().filter(l => l.date >= m && l.date <= d && S(l.kind) && S(l.kind).type !== "mobilite" && (l.done || l.rpe || l.minutes || l.watch || Object.values(l.sets || {}).some(a => (a || []).some(x => x?.done)))).map(l => l.date + l.kind)).size; }
-/* La tour de nuit, avec seulement les n premières fenêtres allumées */
-function finTour(n){
-  const keep = ygShot.c, ph = BGX.yph; let s; try { BGX.yph = "nuit"; ygShot.c = null; s = ygShot(); } finally { BGX.yph = ph; ygShot.c = keep; }
-  const f = s.cv.width / 390, {P:pt, k} = s.geo, draw = m => { const c = document.createElement("canvas"); c.width = s.cv.width; c.height = s.cv.height; const x = c.getContext("2d"); x.drawImage(s.cv, 0, 0);
-    FIN_W.slice(m).forEach(([a, z]) => { const [cx, cy] = pt(a, z), g = z === -144 ? 14 : z === -229 ? 12 : 10; x.fillStyle = "rgba(17,20,34,.92)"; x.beginPath(); x.roundRect ? x.roundRect((cx - g * k) * f, (cy - 12 * k) * f, 2 * g * k * f, 24 * k * f, 3 * f) : x.rect((cx - g * k) * f, (cy - 12 * k) * f, 2 * g * k * f, 24 * k * f); x.fill(); }); return c; };
-  const at = pt(...FIN_W[clamp(n, 1, 8) - 1]); return {a:draw(clamp(n - 1, 0, 8)), b:draw(clamp(n, 0, 8)), x:at[0] / 390, y:at[1] / 844};
-}
+/* ---------- Fin de séance (4.0) : un segment de plus s'allume sur le cadran de la semaine, la coche se trace ----------
+   La semaine est complète : la médaille d'or, la pieuvre gravée, et un reflet qui passe dessus. */
 function finShow(x, F, undo, lbl = "Annuler la dernière série"){
-  finHide(true); if (typeof TOUR === "undefined") return false; const n = finWeek(), el = document.createElement("div"); el.id = "fin"; el.className = "fin"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", `${x.name}, séance terminée`);
-  const N = F.filter(z => z[0] != null && z[0] !== "");
-  el.innerHTML = `<div class="fin-t"></div><div class="fin-c"><p>${n > 1 ? `${FIN_N[n - 1] || n + "e"} séance de la semaine` : "Première séance de la semaine"}</p><h2>${esc(x.name)}, <span>c'est fait</span></h2>
+  finHide(true); const W = semWeek(), plan = Math.max(W.plan, W.ok, 1), plein = W.ok >= plan, el = document.createElement("div"); el.id = "fin"; el.className = "fin" + (plein ? " plein" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", `${x.name}, séance terminée`);
+  const N = F.filter(z => z[0] != null && z[0] !== ""), pl = n => n > 1 ? "s" : "";
+  el.innerHTML = `<div class="fin-c"><div class="rond${plein ? " or" : ""}"><span class="rd-d">${plein ? `<i class="rd-md" aria-hidden="true"></i>` : gravure({m:plan, ph:.42})}</span>${anneau("sem", W.ok / plan, {n:plan, vif:1}).replace("<i ", `<i data-de="${Math.max(0, W.ok - 1)}" `)}${plein ? "" : `<svg class="fin-ok" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M35.5 51.5l10 10 19.5-21"/></svg>`}</div>
+    <h2><span>${esc(x.name)},</span> <span>c'est fait</span></h2>
+    <p>${plein ? `Semaine complète : ${plan} séance${pl(plan)} sur ${plan}` : W.ok < 2 ? "Première séance de la semaine" : `${W.ok} séances sur ${plan} cette semaine`}</p>
     ${N.length ? `<div class="fin-n">${N.map(([v, u]) => `<div><b data-to="${v}">${calm() ? String(v).replace(".", ",") : 0}</b><span>${esc(u)}</span></div>`).join("")}</div>` : ""}
-    <button class="btn block" data-act="fin-ok">Continuer</button>${undo ? `<button class="linkbtn" data-act="fin-undo">${lbl}</button>` : ""}</div>`;
-  const T = finTour(n), t = el.querySelector(".fin-t"); T.b.className = "lit"; t.append(T.a, T.b); t.insertAdjacentHTML("beforeend", `<i style="left:${T.x * 100}%;top:${T.y * 100}%"></i>`);
-  document.body.append(el); frTypo(el); finShow.undo = undo || null; void el.offsetWidth; el.classList.add("on");
-  if (!calm()) setTimeout(() => el.querySelectorAll("[data-to]").forEach(e => { const to = +e.dataset.to, dec = String(to).includes("."), q = performance.now(); (function f(){ const k = Math.min(1, (performance.now() - q) / 700), z = to * (1 - (1 - k) ** 3); e.textContent = dec ? z.toFixed(1).replace(".", ",") : Math.round(z); if (k < 1) requestAnimationFrame(f); })(); }), 820);
+    <button class="btn block cta" data-act="fin-ok">Continuer</button>${undo ? `<button class="linkbtn" data-act="fin-undo">${lbl}</button>` : ""}</div>`;
+  document.body.append(el); frTypo(el); finShow.undo = undo || null; void el.offsetWidth; el.classList.add("on"); anAfter(el); setTimeout(() => hap("coche"), calm() ? 0 : 640);
+  if (!calm()) setTimeout(() => el.querySelectorAll("[data-to]").forEach(e => { const to = +e.dataset.to, dec = String(to).includes("."), q = performance.now(); (function f(){ const k = Math.min(1, (performance.now() - q) / 700), z = to * (1 - (1 - k) ** 3); e.textContent = dec ? z.toFixed(1).replace(".", ",") : Math.round(z); if (k < 1) requestAnimationFrame(f); })(); }), 1100);
   return true;
 }
 function finHide(now){ const el = $("#fin"); if (!el) return; el.removeAttribute("id"); el.inert = true; if (now || calm()) return el.remove(); el.classList.add("out"); setTimeout(() => el.remove(), 260); }

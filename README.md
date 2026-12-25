@@ -25,9 +25,10 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 | Fichier | Rôle |
 |---|---|
 | `index.html` | Page, balises iOS, écrans de lancement |
-| `styles.css` | Système visuel « Santé / Nuit » (clair et sombre) |
+| `styles.css` | Tout le style, clair et sombre. Une règle écrite hors de `@layer avant` gagne toujours : on écrit en bas du fichier |
 | `catalog.js` | Catalogue intégré : exercices, étirements, disciplines, cardio, gabarits de programme |
 | `core.js` | Données, migration, moteur de charge, calories |
+| `cadran.js` | Le cadran (un segment par chose à faire), les gravures, les plaques des cours |
 | `bg.js` | Les fonds d'écran (illustrations, ton image, fonds privés chiffrés), la peinture de la tour, et leur page |
 | `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
 | `cours.js` | Ajouter un cours, import d'un fichier de fiches partagé, partage aux potes |
@@ -39,7 +40,7 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 | `lexique.js` | Lexique du grappling : comment écrire chaque terme et ce que c'est, pour Whisper et Claude (copié dans le dépôt des fiches) et les cours déjà enregistrés |
 | `quiz.js` | S'entraîner sur les fiches : devine la suite dans la vidéo, que fais-tu ?, remets dans l'ordre ; fiche réussie validée, fiche ratée renvoyée en révision |
 | `revision.js` | Révision du jour : répétition espacée sur les fiches |
-| `mouv.js` | Les mouvements : page qui part, image du cours qui voyage, fenêtres, geste retour, et l'écran de fin de séance |
+| `mouv.js` | Les mouvements : page qui part, plaque du cours qui s'ouvre, fenêtres, geste retour, et l'écran de fin de séance |
 | `direct.js` | La séance de salle en direct : plein écran, une série notée d'un toucher, le repos en grand, la suite toute seule |
 | `guide.js` | Les séances guidées en plein écran : cardio, étirements, échauffement, chrono de rounds, et leurs pages |
 | `driller.js` | Driller à deux : les techniques choisies, l'extrait en boucle, l'étape du moment en gros, chacun son tour |
@@ -76,6 +77,8 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 4. Pousser sur `main`. L'app s'installe la nouvelle version toute seule, jamais pendant une séance ou une vidéo.
 
 ## Notes de version
+
+- **4.0.0 — Un instrument.** Toute l'app a changé de peau, sans perdre une seule fonction. **Ta semaine est un cadran d'horlogerie** : un segment par séance, en ivoire ce qui est fait, en rouge la prochaine, et au milieu ce que tu as à faire maintenant. Semaine complète, il passe à **l'or** et la pieuvre de l'icône apparaît, gravée comme une médaille. Le même cadran compte tes repos (les segments s'éteignent un à un), l'avancée d'un cours et le résultat d'une révision ; pour les rounds, le temps prend toute la largeur du téléphone et se lit du bord du tapis. **Chaque cours a sa plaque**, au lieu d'une vignette : sa teinte, le nom de l'instructeur, et une gravure à lui, tracée à partir de ses chapitres ; touche-la, elle s'ouvre et devient le haut de sa page. **Tout ce qui sert vient plus haut** : tes séances du soir se voient sur Le jour sans défiler, et une fiche montre une étape entière avec sa raison juste sous la vidéo. **Lire fatigue moins** : l'étape qui se joue se détache doucement, un trait rouge devant, et rien n'éblouit le soir. Les réglages du lecteur sont en toutes lettres (« Boucle », « Entière », « Miroir ») au lieu de dessins à deviner. **Réviser d'une main** : pour les cartes, les exercices et « Devine la suite », la réponse est en bas de l'écran, sous le pouce, et il n'y a rien d'autre à toucher. **Le fond d'écran** est net sur Le jour, derrière le cadran ; ailleurs, il n'en reste que la lueur, et la vidéo ne tourne plus que là où on la voit. **La barre du bas** dit cinq mots au lieu de cinq dessins. **Sur ordinateur** : la semaine en sept colonnes, le menu à gauche, la plaque d'un cours qui reste sous les yeux. L'app s'ouvre sur la médaille qui prend la lumière. Corrigé : à la fin d'une série de cartes, la liste « À revoir » s'écrivait sur une colonne d'un mot de large.
 
 - **3.1.1 — La carte d'un cours de lutte se lit.** Quand presque chaque prise mène à cinq autres positions, la carte du plan écrasait les noms sur un téléphone. Les flèches qui vont au même endroit prennent maintenant **le même chemin**, et chaque nom tient en entier, même sur un petit écran. Dans « Par position », « Depuis » ne chevauche plus le premier lien.
 - **3.1.0 — Une liste YouTube devient un seul cours.** Colle le lien d'une liste dans **Ajouter un cours** : toute la liste, ou de telle vidéo à telle autre (« de 2 à 11 »). Ton PC récupère les vidéos, Whisper écoute tout, Claude écrit les fiches, et tu as **un seul cours**, avec un chapitre par vidéo. **Chaque fiche ouvre la bonne vidéo, au bon moment** ; les temps affichés sont ceux de cette vidéo, et « Entière » la montre en entier. Le drill, « Te comparer », les cartes et « Devine la suite » suivent. 99 vidéos et 5 heures au plus par cours. **La lutte debout a son plan** : Collar tie, Russian tie, Underhook, Overhook, Body lock, « Sa jambe en main » et « Il tient ta jambe » sont des positions à part entière, donc un cours de lutte se lit comme les autres, et ses amenées au sol mènent aux positions où commencent tes passages. **Les cours en russe** sont mieux compris : le vocabulaire russe de la lutte est ajouté. Corrigé : la dernière fiche d'un cours YouTube pouvait s'arrêter à la fin de la vidéo au lieu de reboucler.
@@ -299,7 +302,7 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 
 ## Licences
 
-Polices Inter et Bricolage Grotesque sous licence SIL Open Font License 1.1 (voir `fonts/`).
+Police Geist (Vercel) sous licence SIL Open Font License 1.1 (voir `fonts/`).
 
 ## Tests
 
