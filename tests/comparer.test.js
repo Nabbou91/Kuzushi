@@ -4,7 +4,7 @@
 const {chromium, devices} = require('./pw'), COURS = require('./fixtures/deux-cours'), fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-COMPARER-'; const errs = [], fail = m => { errs.push('FAIL ' + m); console.log('FAIL', m); };
 const F = __dirname + '/clip-test.webm', CLIP = fs.readFileSync(F).toString('base64');
-const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}, courses:COURS}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23', neuf:'3.0'}};
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}, courses:COURS}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23'}};
 /* un faux YouTube : il met 250 ms à chercher, rend l'ancienne position en attendant, et se remet à jouer après une recherche faite avant la première lecture */
 const FAUX_YT = `window.YT = {Player:function(host, o){ const p = this, box = document.createElement('iframe'); host.replaceWith(box); let t = o.playerVars.start || 0, st = 5, at = 0, r = 1; (window.FYT ||= []).push(p); p.vars = o.playerVars; const lu = () => st === 1 ? t + (performance.now() - at) / 1000 * r : t;
   Object.assign(p, {getCurrentTime:lu, getPlayerState:() => st, getDuration:() => 40, playVideo(){ if (st !== 1) { at = performance.now(); st = 1; } }, pauseVideo(){ t = lu(); st = 2; }, seekTo(x){ setTimeout(() => { t = x; at = performance.now(); if (st === 5) st = 1; }, 250); }, setPlaybackRate(x){ t = lu(); at = performance.now(); r = x; }, mute(){ p.muet = 1; }, destroy(){}});

@@ -159,8 +159,9 @@ async function bibSweep(){
   const todoL = bibOwn().filter(v => !bibNo(v.id) && (P().bibOut || {})[v.id]?.sig !== bibSig(v));
   if (!todoL.length) return; bibState.sweep = 1; let nw = 0;
   try { const can = await bibCanWrite();
-    if (can !== true) { if (can == null) { const msg = "GitHub ne répond pas (connexion ?)."; (bibState.fail ||= {}); todoL.forEach(v => { bibState.fail[v.id] = msg; }); toast("Envoi dans la bibliothèque impossible : " + msg, null, null, 9000); }
-      if (state.tab === "ecole") render(); return; }
+    /* 3.0.1 : pas de réseau, ce n'est pas un échec : la ligne du cours le dit, rien n'interrompt, et l'envoi repart tout seul */
+    bibState.wait = can == null ? Date.now() : 0;
+    if (can !== true) { if (state.tab === "ecole") render(); return; }
     for (const v of todoL) { const was = !!(P().bibOut || {})[v.id]; if (!await bibShare(v.id, true)) break; if (!was) nw++; }
     if (nw) toast(nw > 1 ? `${nw} de tes cours sont dans la bibliothèque.` : "Ton cours est dans la bibliothèque : tes amis peuvent le prendre.", "Voir", () => go("ecole", "biblio"), 6000);
   } finally { bibState.sweep = 0; }
@@ -189,6 +190,7 @@ async function bibShare(id, quiet){
     if (!quiet) toast(`« ${v.n} » est dans la bibliothèque, avec ${imgs.length} image${imgs.length > 1 ? "s" : ""}.`);
   } catch (e) {
     if (e.code === "ghkey") { bibState.can = false; bibState.werr = BIB_WERR(); }
+    if (quiet && e.off) { bibState.wait = Date.now(); return false; }
     const msg = e.code === "ghkey" ? bibState.werr : (e.message || "Partage impossible.");
     (bibState.fail ||= {})[id] = msg;
     toast(msg, null, null, 9000);
@@ -266,7 +268,7 @@ function renderBiblio(){
         <button class="btn block" data-act="bib-back">Revenir dans la bibliothèque</button></div>`;
     return;
   }
-  if (can && bibState.can == null && !bibState.sweep) bibSweep();
+  if (can && bibState.can == null && !bibState.sweep && !bibState.wait) bibSweep();
   if (!bibState.list && !bibState.err) bibLoad();
   const q = norm(bibState.q || ""), L = (bibState.list || []).filter(e => !q || norm(`${e.n} ${e.a} ${e.by} ${e.disc}`).includes(q));
   /* 2.148 : les mêmes affiches qu'au Dojo ; en toucher une dit ce qu'elle contient et propose de la prendre */
@@ -301,7 +303,7 @@ function bibSee(e){
 }
 /* La ligne d'un de tes cours, avec son interrupteur (page du cours et écran Bibliothèque) */
 function bibRow(v){ const on = !bibNo(v.id), s = (P().bibOut || {})[v.id], fail = (bibState.fail || {})[v.id];
-  const st = !on ? "Pas dans la bibliothèque" : fail ? `Échec de l'envoi : ${fail}` : s && s.sig === bibSig(v) ? "Dans la bibliothèque : tes amis peuvent le prendre" : bibState.werr ? "En attente : ta clé GitHub ne peut pas écrire dans la bibliothèque" : s ? "Mise à jour en cours d'envoi" : "Envoi en cours";
+  const st = !on ? "Pas dans la bibliothèque" : fail ? `Échec de l'envoi : ${fail}` : s && s.sig === bibSig(v) ? "Dans la bibliothèque : tes amis peuvent le prendre" : bibState.werr ? "En attente : ta clé GitHub ne peut pas écrire dans la bibliothèque" : bibState.wait ? "Partira dès que GitHub répond" : s ? "Mise à jour en cours d'envoi" : "Envoi en cours";
   return `<button class="li noic" data-act="bib-tgl" data-k="${esc(v.id)}" aria-pressed="${on}"${bibState.busy ? " disabled" : ""}><span><b>${esc(v.n)}</b><span>${esc(st)}</span></span><span class="tgl${on ? " on" : ""}" aria-hidden="true"></span></button>${fail ? `<button class="btn sm line block" style="margin:6px 0 0" data-act="bib-retry" data-k="${esc(v.id)}">Réessayer l'envoi</button>` : ""}`; }
 function bibAct(a, k){
   if (a === "bib-join") bibJoin($("#bib-join")?.value);
@@ -328,3 +330,4 @@ function bibAct(a, k){
 }
 addEventListener("load", () => { bibHash(); setTimeout(bibSweep, 4000); });
 addEventListener("online", () => bibSweep());
+document.addEventListener("visibilitychange", () => { if (!document.hidden && bibState.wait && Date.now() - bibState.wait > 60000) bibSweep(); });

@@ -28,9 +28,12 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 | `styles.css` | Système visuel « Santé / Nuit » (clair et sombre) |
 | `catalog.js` | Catalogue intégré : exercices, étirements, disciplines, cardio, gabarits de programme |
 | `core.js` | Données, migration, moteur de charge, calories |
+| `bg.js` | Les fonds d'écran (illustrations, ton image, fonds privés chiffrés), la peinture de la tour, et leur page |
 | `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
 | `cours.js` | Ajouter un cours, import d'un fichier de fiches partagé, partage aux potes |
 | `atelier.js` (nommé `analyse.js` avant 2.122.3 : les bloqueurs de pub bloquent ce nom) | Vidéo en fichier → cours : envoi sur le dépôt GitHub privé, Whisper écoute, Claude écrit les fiches avec l'abonnement ; l'app recontrôle chaque ligne, publie, reprend après une coupure, file d'attente, import des fiches faites sur GitHub |
+| `biblio.js` | La Bibliothèque : les cours partagés entre amis, chiffrés, sans compte à créer |
+| `drill.js` | Les drills du club, écrits par l'un et vus par tous |
 | `outils/depot-fiches-claude/` | Copie du dépôt privé `kuzushi-fiches` : consigne de Claude, contrôle `verifie.js`, action GitHub |
 | `edition.js` | Corriger une fiche à la main, y compris celles livrées avec l'app |
 | `lexique.js` | Lexique du grappling : comment écrire chaque terme et ce que c'est, pour Whisper et Claude (copié dans le dépôt des fiches) et les cours déjà enregistrés |
@@ -50,12 +53,16 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 | `comp.js` | La compétition : la préparation dans l'ordre du temps, et le jour J (plan de jeu, minuteur entre les combats, bilan) |
 | `tapis.js` | Le tapis sans rien remplir : les cours prévus comptés le lendemain, « C'est fait », la page d'un cours |
 | `suivi.js` | Les courbes qui se lisent au doigt, Progrès, la page d'un mouvement, le calendrier, le bilan du mois et Forme |
+| `jeu.js` | Mon jeu : tes positions, tes options, ses réactions ; partir d'un cours, réviser, exporter en PDF |
+| `progres.js` | Relie une fiche, une position et une technique, et le drill d'une situation |
 | `plan.js` | Le plan d'un cours et de ton jeu : la carte des positions, les options rangées par destination, les réactions, le mode Réviser |
 | `devine.js` | Devine la suite : la vidéo se coupe juste avant un geste, on répond de tête, elle montre la réponse |
 | `etude.js` | Étude d'une fiche : extrait en boucle, statut, maîtrise, note, favori, image |
 | `yagura.js` | Yagura : la fatigue lue dans les séances, les réglages du jour, les muscles de la semaine, « Ta semaine » |
+| `perso.js` | Ce que tu crées : tes exercices, tes étirements, tes blocs de cardio, une nouvelle séance |
 | `screens.js` | Les écrans |
 | `app.js` | Actions, gestes (retour au toucher, feuilles, bord gauche), minuteurs, Apple Watch, démarrage |
+| `native.js` | Ce que seul l'iPhone permet (petit coup sous le doigt, app AltStore) |
 | `sw.js` | Service worker : cache hors ligne et mises à jour |
 | `manifest.webmanifest` | Nom, icônes, mode plein écran |
 | `pdffont.js` | Police du PDF pour les caractères non latins (Noto Sans JP, licence dans `fonts/LICENSE-NotoSansJP.txt`) ; chargée seulement si un PDF en a besoin |
@@ -70,6 +77,7 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 
 ## Notes de version
 
+- **3.0.1 — Le message qu'on ne voyait pas.** « Tako 3.0 : beaucoup de choses ont changé » apparaît maintenant pour tous ceux qui avaient déjà l'app, quelle que soit la version d'où ils viennent ; et si un autre message le recouvre, il revient à l'ouverture suivante. **Mauvais réseau à la salle** : l'app ne prévient plus que l'envoi d'un cours dans la bibliothèque a échoué, elle attend et l'envoie quand GitHub répond. Un statut de fiche inconnu ne casse plus le Dojo.
 - **3.0.0 — Te comparer, et toute l'app au même niveau.** **Filme-toi pendant un drill : ta vidéo joue sous celle de l'instructeur.** Sur une fiche, **Plus** › **Te comparer en vidéo**. Tu glisses la tienne jusqu'à ce qu'elle montre le même geste que la sienne, et les deux jouent ensemble, une étape en boucle, sans le son. À l'étape suivante, recale si tu vas plus vite ou plus lentement : Tako étire le reste, pour que chaque étape commence et finisse avec la sienne. Ralenti à 0,5 ou 0,25, miroir quand tu fais l'autre côté, deux doigts pour agrandir, un toucher pour arrêter. Côte à côte quand le téléphone est couché, et sur un ordinateur, où les flèches avancent image par image. **Rien n'est gardé** : ta vidéo est lue là où elle est. **« Quoi de neuf »**, dans Profil › À propos, dit ce que les dernières versions ont changé, et chaque ligne mène à l'endroit : les mises à jour se font seules, rien ne te le disait. **Le bouton principal est le même partout**, et le rouge ne sert plus qu'à effacer. **Fond d'écran** tient en une page : tous les fonds côte à côte, les réglages seulement quand il y en a un. À propos, Mes exercices et la fin de révision sont allégés, et le Dojo garde sa couleur d'où que tu viennes. Corrigé : après une fiche lue sur fond papier ou noir, la barre d'état gardait une autre couleur sur les pages suivantes.
 - **2.148.0 — Bien commencer, et le Dojo en grand sur ordinateur.** **La première ouverture est refaite.** Dans Safari, Tako demande d'abord à être posé sur ton écran d'accueil, pour que tes données soient tout de suite au bon endroit. Ensuite, quatre pages : tu touches tes jours, il te **montre les vraies séances** qu'il va créer, exercice par exercice, avant de les créer. **« Je viens pour les cours »** saute tout ça et ouvre l'app sur le Dojo. Il n'invente plus rien : ni âge, ni taille, ni poids. **« Refaire la configuration »** repart de ta semaine actuelle, dit ce qu'elle remplace, et quitter ne change rien (avant, « Passer » pouvait effacer ta semaine). Pas encore de semaine ? Le jour propose de la préparer au lieu d'annoncer « Repos », et un Dojo vide montre les cours de tes amis pour choisir le premier. **Sur ordinateur**, le Dojo, un cours et la Bibliothèque prennent toute la largeur. Dans la Bibliothèque, toucher un cours montre ce qu'il contient avant de le prendre. **L'aide** se lit en questions, une à la fois, avec un bouton pour envoyer Tako à un ami. **« Ajouter un cours »** tient en un champ et un bouton, le reste attend dans « Plus ». Dans Profil › Ouverture et sons, l'app peut s'ouvrir sur le Dojo. Retiré : le programme à faire écrire par une IA à la première ouverture.
 - **2.147.1 — Revenir en arrière, sans jamais rien perdre.** Quand tu reviens à un autre jour, Tako range d'abord ce que tu as maintenant. Si le téléphone est trop plein pour ça, il le dit et **ne change rien**, au lieu d'effacer ta journée en silence. « Annuler » ramène toujours exactement là où tu étais.

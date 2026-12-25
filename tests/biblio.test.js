@@ -136,6 +136,16 @@ const COURSE = {id:'mon-cours', n:'Mon cours secret', a:'Coach', dur:120, src:'b
   await E.click('[data-act="bib-retry"]');
   await E.waitForFunction(() => (P().bibOut || {})['cours-echec'] && !bibState.busy && !bibState.sweep, null, {timeout:15000}).catch(() => fail('Réessayer l\'envoi ne termine pas'));
   if (!G_has(G, 'c/cours-echec.bin')) fail('cours non envoyé après Réessayer');
+  // 8. 3.0.1 : GitHub injoignable, ce n'est pas un échec : aucun message, la ligne du cours le dit, et l'envoi part tout seul au retour du réseau
+  const N = await mk(true, '', {name:'Nassim'}); let coupe = true; await N.context().route('https://api.github.com/**', rt => coupe ? rt.abort() : rt.fallback());
+  await N.evaluate(c => { courseSave({...c, id:'cours-sans-reseau', n:'Cours sans réseau'}); vSync(); bibState.can = null; $('#toast')?.remove(); }, COURSE); await sweep(N); await N.waitForTimeout(150);
+  if (await N.locator('#toast').count()) fail('sans réseau, un message interrompt : ' + await N.textContent('#toast'));
+  await N.evaluate(() => go('ecole', 'video:cours-sans-reseau')); await N.waitForTimeout(300); { const t = await N.textContent('#view'); if (!/Partira dès que GitHub répond/.test(t) || /Échec/.test(t)) fail('sans réseau, la ligne du cours : ' + t.slice(0, 300)); }
+  coupe = false; await N.evaluate(() => dispatchEvent(new Event('online'))); await N.waitForFunction(() => (P().bibOut || {})['cours-sans-reseau'] && !bibState.busy, null, {timeout:15000}).catch(() => fail('le réseau revenu, l\'envoi ne repart pas'));
+  if (!G_has(G, 'c/cours-sans-reseau.bin')) fail('cours non envoyé au retour du réseau');
+  // 9. Un statut venu d'ailleurs (autre version, fichier retouché) ne casse ni le Dojo ni la page du cours
+  await N.evaluate(() => { const v = vidOf('cours-sans-reseau'); vkSet(fkey(v, 0), {st:'inconnu'}); go('ecole', null); }); await N.waitForTimeout(150); if (/souci|erreur/i.test(await N.textContent('#view')) || !await N.locator('.cv-c, .cv-post').count()) fail('statut inconnu : le Dojo casse');
+  await N.evaluate(() => go('ecole', 'video:cours-sans-reseau')); await N.waitForTimeout(150); if (!await N.locator('.vrow').count()) fail('statut inconnu : la page du cours casse');
   console.log('commits', G.commitsN);
 
   console.log(errs.length ? errs.join('\n') : 'biblio OK');

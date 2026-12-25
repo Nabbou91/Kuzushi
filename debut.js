@@ -206,10 +206,12 @@ function renderApropos(){
       <p class="small">Police Inter, sous licence SIL Open Font. ${NATIVE ? "App iPhone (AltStore)" : "Version web"}. Écran : ${px(innerHeight)} / ${px(Math.max(screen.height, screen.width))} pt, écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"}, fond ${px($("#aura")?.getBoundingClientRect().bottom || 0)}.</p></div></details>`;
 }
 function neufVu(){ if (DB.meta.neuf !== NEUF_V) { DB.meta.neuf = NEUF_V; persist(); } }
-/* Dit une seule fois, à qui se servait déjà de l'app avant cette ouverture, quand Le jour est là et que rien d'autre ne parle */
-const NEUF_AVANT = !!DB.meta.vu;
+/* À qui se servait déjà de l'app (qui la configure ici ne le voit pas : finishOnb pose le repère), quand Le jour ou le Dojo est là et que rien d'autre ne parle.
+   Une fois par ouverture au plus ; lu (touché, ou resté cinq secondes à l'écran), il ne revient plus. */
 function neufDit(n = 0){
-  if (DB.meta.neuf === NEUF_V || !NEUF_AVANT) return;
-  if (state.tab !== "jour" || state.sub || run || CM.on || $("#scrim") || $("#toast") || document.hidden) { if (n < 20) setTimeout(() => neufDit(n + 1), 3000); return; }
-  neufVu(); toast(`Tako ${NEUF_V} : beaucoup de choses ont changé.`, "Voir", () => go("profil", "neuf"), 9000);
+  let dit = null; try { dit = sessionStorage.getItem("kz-neuf"); } catch {}
+  if (DB.meta.neuf === NEUF_V || !DB.meta.onboarded || dit) return;
+  if (!["jour", "ecole"].includes(state.tab) || state.sub || run || CM.on || $("#scrim") || $("#toast") || document.hidden) { if (n < 20) setTimeout(() => neufDit(n + 1), 3000); return; }
+  try { sessionStorage.setItem("kz-neuf", "1"); } catch {}
+  toast(`Tako ${NEUF_V} : beaucoup de choses ont changé.`, "Voir", () => go("profil", "neuf"), 9000); const t = $("#toast"); setTimeout(() => { if (t.isConnected && !document.hidden) neufVu(); }, 5000);
 }

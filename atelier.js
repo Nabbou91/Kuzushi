@@ -195,7 +195,7 @@ const ghB64 = t => { const b = new TextEncoder().encode(t); let r = ""; for (let
 async function ghApi(path, {raw = false, blob = false, ok404 = false, to = 30000, repo = null, ...opt} = {}){
   const c = clCfg(), rp = repo || c.repo; let r;
   try { r = await tfetch(`https://api.github.com/repos/${rp}${path ? "/" + path : ""}`, {...opt, cache:"no-store", headers:{Authorization:`Bearer ${c.token}`, Accept:raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28", ...(opt.body ? {"Content-Type":"application/json"} : {})}}, to); }
-  catch { throw new GemErr("GitHub ne répond pas (connexion ?).", "ghnet"); }
+  catch { throw Object.assign(new GemErr("GitHub ne répond pas (connexion ?).", "ghnet"), {off:true}); }
   if (r.status === 404 && ok404) return null;
   if (r.status === 401) throw new GemErr("GitHub refuse la clé : elle est fausse ou expirée. Profil › Claude pour les fiches.", "ghkey");
   if (r.status === 403 || r.status === 404) throw new GemErr(`GitHub refuse l'accès au dépôt ${rp} : vérifie son nom, et les droits de la clé (Contents en lecture et écriture, Actions en lecture).`, "ghkey");

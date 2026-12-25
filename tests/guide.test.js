@@ -2,7 +2,7 @@
 // verrouillé, l'app fermée par iOS, la fin comptée toute seule, l'arrêt en route, les rounds, le clavier, la voix.
 const {chromium, devices} = require('./pw');
 const CS = process.env.CS || 'light', OUT = 'tests/shots/guide-' + CS + '-'; const errs = [], fail = m => { errs.push('FAIL ' + m); console.log('FAIL', m); };
-const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23', neuf:'3.0'}};
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23'}};
 (async () => {
   const b = await chromium.launch();
   const mk = async (o = {}, clavier) => {

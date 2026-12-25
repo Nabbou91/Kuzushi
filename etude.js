@@ -12,7 +12,7 @@ const vkSet = (k, patch) => { const x = VK()[k] = {...vk(k), ...patch}; persist(
 /* Statut : choisi par l'utilisateur, sinon déduit de ce qu'il a déclaré. L'IA ne décide jamais de la maîtrise pratique. */
 const VST = {apprendre:["À apprendre", "var(--ink3)"], cours:["En cours", "var(--cardio)"], retravailler:["À retravailler", "var(--warn)"], maitrise:["Maîtrisé", "var(--tapis)"]};
 /* 2.49 : ouvrir une fiche ne la rend pas « en cours » ; il faut la travailler (statut choisi, connaissance, pratique, exercice réussi) */
-function vkStatus(k){ const x = vk(k); if (x.st) return x.st; if (x.know === 2 && x.prac === 2) return "maitrise"; return x.know || x.prac ? "cours" : "apprendre"; }
+function vkStatus(k){ const x = vk(k); if (VST[x.st]) return x.st; if (x.know === 2 && x.prac === 2) return "maitrise"; return x.know || x.prac ? "cours" : "apprendre"; }
 function vkSetStatus(k, st){ const x = vk(k), h = [...(x.h || []), [today(), st]].slice(-30); vkSet(k, {st, h, ...(x.stAt ? {} : {stAt:today()})}); if (typeof crfAutoMark === "function" && (st === "maitrise" || st === "retravailler")) crfAutoMark(k, st === "maitrise" ? "done" : "rev"); }
 /* Extrait : du début de la fiche au début de la suivante, sauf réglage à la main */
 function vsBounds(v, i){ const c = v.ch[i], o = (P().vseg || {})[fkey(v, i)], e = v.ch[i + 1]?.t ?? v.dur; return [o?.[0] ?? c.t, o?.[1] ?? e]; }
