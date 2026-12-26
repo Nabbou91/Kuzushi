@@ -919,7 +919,7 @@ function shell(){
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); flGarde(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); matTick(); if (state.tab === "jour" && !$("#scrim") && !run) render(); } });
 }
-/* Lancement, une fois par ouverture : la pieuvre de l'icône (c'est aussi l'image de lancement), le cadran s'allume autour d'elle, puis elle file se
+/* Lancement, une fois par ouverture : Koro-sensei, le logo (c'est aussi l'image de lancement), le cadran s'allume autour de lui, puis il file se
    poser où est celui du jour : autour du poing du héros. La page entre au moment où le voile s'ouvre, pas après : elle clignotait (4.3). */
 function intro(){
   if (calm() || sessionStorage.getItem("kz-intro")) return; try { sessionStorage.setItem("kz-intro", "1"); } catch {}

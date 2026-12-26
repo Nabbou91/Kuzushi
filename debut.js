@@ -85,7 +85,7 @@ function renderOnb(){
   const o = state.onb, d = o.d;
   document.body.dataset.tab = "onb"; if (o.step || aniOn()) setAccent("var(--salle)"); else setTop("#01040b");
   view().innerHTML = !o.step ? obAccueil(o) : o.step === 1 ? obToi(o, d) : o.step === 2 ? obBut(o, d) : o.step === 3 ? obSemaine(o, d) : obGym(o, d);
-  { const e = view().querySelector(".ob0 .oe-s"); if (e && aniOn()) aniDebut(e.parentNode); /* 4.4 : le petit Goku sur son nuage */ else if (e) oePose(e, [["poudre", -92, 38, 560, 0, .9, "or"], ["lune", 214, 44, 118, 0, 1, "or"], ["baie-mer", -46, 128, 392, 0, 1, "or"], ["baie-pins", 74, 196, 400, 0, 1, "or"]], true).then(ok => { if (ok) { void e.offsetWidth; e.classList.add("la"); } }); }
+  { const e = view().querySelector(".ob0 .oe-s"); if (e && aniOn()) aniDebut(e.parentNode); /* 4.4 : le héros de la toute première page */ else if (e) oePose(e, [["poudre", -92, 38, 560, 0, .9, "or"], ["lune", 214, 44, 118, 0, 1, "or"], ["baie-mer", -46, 128, 392, 0, 1, "or"], ["baie-pins", 74, 196, 400, 0, 1, "or"]], true).then(ok => { if (ok) { void e.offsetWidth; e.classList.add("la"); } }); }
 }
 
 /* ============================== LES TOUCHERS ============================== */
@@ -144,7 +144,7 @@ const AIDE_INST = aideL(["Ouvre la page de Tako dans <b>Safari</b>.", "Touche <b
 const AIDE = [
   ["Pour commencer", [
     ["Installer l'app", AIDE_INST],
-    ["Passer en sombre ou en clair", `<p>Touche la pieuvre, en haut à droite : le <b>Thème</b> est en haut du Profil. <b>Clair</b> et <b>Sombre</b> restent comme tu les mets ; <b>Auto</b> suit ton téléphone.</p><p>Avec un fond d'écran comme le moine, c'est lui qui décide.</p>`],
+    ["Passer en sombre ou en clair", `<p>Touche la tête jaune, en haut à droite : le <b>Thème</b> est en haut du Profil. <b>Clair</b> et <b>Sombre</b> restent comme tu les mets ; <b>Auto</b> suit ton téléphone.</p><p>Avec un fond d'écran comme le moine, c'est lui qui décide.</p>`],
     ["Les cinq onglets", `<p><b>Le jour</b> : ta séance, ce qui suit, ce qui t'attend demain.</p><p><b>Séances</b> : ta semaine, la salle, le tapis, le cardio, tes progrès.</p><p><b>Mon jeu</b> : ce que tu fais au combat, et le plan de chaque cours.</p><p><b>Dojo</b> : les cours vidéo, leurs fiches, la révision, la Bibliothèque.</p><p><b>Forme</b> : ton poids et tes calories.</p><p>La loupe cherche partout : une technique, un mot entendu en cours, un exercice, un réglage, en français ou en anglais.</p>`]]],
   ["T'entraîner", [
     ["Faire ta séance de salle", `<p>Sur <b>Le jour</b>, touche <b>Commencer</b> et pose le téléphone à côté de toi : un exercice à la fois, la charge et les reps en grand. La charge est déjà proposée.</p><p>Après chaque série, touche combien de reps il te <b>restait</b>. Tout part de là : c'est noté, le repos démarre, la série suivante arrive seule, et les charges de la prochaine fois se règlent.</p><p>Machine prise ? Glisse l'écran de côté. Remplacer, sauter, raccourcir : <b>Plus</b>.</p>`],
@@ -182,7 +182,7 @@ function renderGuide(){
    quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
 const NEUF_V = "4.2";
 const NEUF = () => [
-  aniOn() ? ["Un héros par page", "Il annonce ta séance, change d'une fois à l'autre, et la page prend ses couleurs. Le cercle autour de lui, c'est ta semaine : un segment par séance.", 'data-act="go" data-tab="profil" data-sub="oeuvres"']
+  aniOn() ? ["Un héros par page", "Il annonce ta séance, change d'un jour à l'autre, et la page prend ses couleurs. Le cercle autour de lui, c'est ta semaine : un segment par séance.", 'data-act="go" data-tab="profil" data-sub="oeuvres"']
     : ["Ta semaine est une lune", "Elle se remplit à chaque séance, pleine quand tout est fait. Le jour, c'est un soleil qui se lève. Autour, un segment par séance.", 'data-act="tab" data-tab="jour"'],
   ["Clair ou sombre, au choix", "En haut du Profil : Clair, Sombre, ou Auto pour suivre ton téléphone.", 'data-act="tab" data-tab="profil"'],
   ...(aniOn() ? [["Chaque cours a son héros", "Il sort de la carte, et donne ses couleurs au cours. Touche-le sur la page du cours pour en changer.", 'data-act="tab" data-tab="ecole"']]
@@ -199,10 +199,11 @@ function renderApropos(){
   const st = standalone(), px = v => Math.round(v);
   view().innerHTML = backTo("profil", "Profil") + H(st ? "À propos" : "Installer l'app") + (st ? `<img class="ap-g" src="icons/icon-192.png" alt="" width="192" height="192">` : `<div class="card ap-i">${AIDE_INST}</div>`) + `
     <section class="sec${st ? " pf-first" : ""}"><p class="ap-v">Tako ${VERSION}</p><p class="ap-d">Les mises à jour se font toutes seules, jamais pendant une séance ou une vidéo.</p>
-      <div class="list pf-l"><button class="li noic" data-act="go" data-tab="profil" data-sub="neuf"><span><b>Quoi de neuf</b><span>Ce que la ${aniOn() ? "4.4" : NEUF_V} change pour toi</span></span><span class="chev">${I.chev}</span></button><button class="li noic" data-act="go" data-tab="profil" data-sub="oeuvres"><span>${aniOn() ? "<b>Les personnages</b><span>Le héros de chaque page, et son animé</span>" : "<b>Les œuvres</b><span>Ce que tu vois derrière chaque page, et d'où ça vient</span>"}</span><span class="chev">${I.chev}</span></button></div>
+      <div class="list pf-l"><button class="li noic" data-act="go" data-tab="profil" data-sub="neuf"><span><b>Quoi de neuf</b><span>Ce que la ${aniOn() ? VERSION.split(".").slice(0, 2).join(".") : NEUF_V} change pour toi</span></span><span class="chev">${I.chev}</span></button><button class="li noic" data-act="go" data-tab="profil" data-sub="oeuvres"><span>${aniOn() ? "<b>Les personnages</b><span>Le héros de chaque page, et son animé</span>" : "<b>Les œuvres</b><span>Ce que tu vois derrière chaque page, et d'où ça vient</span>"}</span><span class="chev">${I.chev}</span></button></div>
       <button class="btn block sec" style="margin-top:12px" data-act="upd-check">${UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button></section>
     <details class="fk-plus"${state.fkPlus === "installer" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
       <p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p>
+      <p class="small">Son visage est celui de Koro-sensei, le professeur-pieuvre d'<i>Assassination Classroom</i>, de Yūsei Matsui.</p>
       <p class="small">Police Geist, sous licence SIL Open Font. ${NATIVE ? "App iPhone (AltStore)" : "Version web"}. Écran : ${px(innerHeight)} / ${px(Math.max(screen.height, screen.width))} pt, écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"}, fond ${px($("#aura")?.getBoundingClientRect().bottom || 0)}.</p></div></details>`;
 }
 function neufVu(){ if (DB.meta.neuf !== NEUF_V) { DB.meta.neuf = NEUF_V; persist(); } }

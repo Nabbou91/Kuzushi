@@ -2,7 +2,7 @@
    « Je suis plutôt dans le style animé japonais », « des animés qui existent », « que ça ait du rapport avec les pages », puis, devant la
    maquette : « C'est la DA que je veux ! Tu peux pas l'améliorer pour que ça fasse qu'un avec l'app ? »
    Chaque page a donc son héros, et prend sa lumière : cartes, boutons, barre du bas, tout est dans ses couleurs. Et le héros touche
-   l'interface : le cercle de la semaine entoure son poing, il fait ses pompes sur la carte de la semaine, il sort de celle du cours.
+   l'interface : le cercle de la semaine entoure son poing, il s'assoit sur la carte de la semaine, il sort de celle du cours.
 
    4.4 : « fais juste en sorte que le theme hero soit par defaut et se mette sur tous les comptes de mes amis ». Les héros sont donc pour tout
    le monde, sans clé ni réglage. Ces images sont protégées : AUCUNE n'est en clair dans ce dépôt, qui est public. Le paquet en clair vit dans
@@ -34,15 +34,16 @@ function aniLit(o){
     C[k] = {...qui(x), f:F[x.f] ? x.f : null, p, i, r:aniNb(x.r, 3), m:aniNb(x.m, 4) || [0, 60, 300, 430], b:aniNb(x.b, 2) || [0, 0], v:aniNb(x.v, 2) || [.7, .8], t:aniNb(x.t, 3), z:x.z > .1 && x.z < 6 ? +x.z : 1.4, o:aniNb(x.o, 2) || [50, 40], j:!!x.j,
       c:(Array.isArray(x.c) ? x.c : []).filter(z => aniCo(z, 1) && Number.isFinite(z[1])).slice(0, 6).map(z => [z[0], z[1]]), h:(Array.isArray(x.h) ? x.h : []).filter(z => aniNb(z, 4) && aniCo([z[4]], 1) && z[5] >= 0 && z[5] <= 1).slice(0, 4), g:x.g && F[x.g.f] && aniNb(x.g.i, 3) ? {f:x.g.f, i:aniNb(x.g.i, 3), o:+x.g.o || 0} : null}; }
   for (const [k, x] of Object.entries(o.heros || {})) { const c = aniCo(x?.c, 3), p = aniCo(x?.p, 7), q = aniCo(x?.q, 7); if (nom(k) && F[x.f] && c && p && q) H[k] = {...qui(x), f:x.f, c, p, q, k:aniNb(x.k, 3) || [88, 4, -10], d:aniNb(x.d, 3) || [46, 0, -12], h:aniNb(x.h, 3) || [60, 0, 4], b:aniNb(x.b, 2) || [0, 0]}; }
-  const L = (x, j) => (Array.isArray(x) ? x : []).filter(k => C[k] && C[k].j === j), D = {}, P2 = {};
+  const L = (x, j) => (Array.isArray(x) ? x : []).filter(k => C[k] && C[k].j === j), D = {}, P2 = {}, T = {};
   for (const [k, x] of Object.entries(o.jour || {})) D[k] = [L(x?.[0], false), L(x?.[1], true)];
   for (const [k, x] of Object.entries(o.pages || {})) P2[k] = [L([x?.[0]], false)[0] || null, L([x?.[1]], true)[0] || null];
+  for (const [k, x] of Object.entries(o.tours || {})) T[k] = [L(x?.[0], false), L(x?.[1], true)];
   /* de quoi tenir debout : une scène au moins par thème pour chaque sorte de séance et pour chaque onglet, et un héros */
   if (["dur", "souple", "salle", "cardio", "mobilite", "repos", "comp"].some(k => !D[k]?.[0].length || !D[k]?.[1].length) || ["seances", "ecole", "jeu", "nutrition", "progres", "profil", "fin"].some(k => !P2[k]?.[0] || !P2[k]?.[1]) || !Object.keys(H).length) return null;
-  return {v:String(o.v).slice(0, 24), files:F, scenes:C, heros:H, jour:D, pages:P2};
+  return {v:String(o.v).slice(0, 24), files:F, scenes:C, heros:H, jour:D, pages:P2, tours:T};
 }
 /* Le paquet gardé sur l'appareil : lu tout de suite, pour que la première page ait déjà ses couleurs */
-(function(){ try { const z = JSON.parse(localStorage.getItem(ANK) || "null"); if (z) { ANI.at = +z.at || 0; ANI.iv = z.iv; ANI.m = aniLit(z.m); } } catch {} })();
+(function(){ try { const z = JSON.parse(localStorage.getItem(ANK) || "null"); if (z) { ANI.at = z.av === VERSION ? +z.at || 0 : 0; /* une nouvelle version de l'app va voir tout de suite */ ANI.iv = z.iv; ANI.m = aniLit(z.m); } } catch {} })();
 const aniOn = () => !!ANI.m; /* il est là : les héros sont sur les cours, et plus aucune œuvre du musée ne se montre */
 const aniVu = () => !!ANI.m && !state.onb && bgPrefs().id === "oeuvres"; /* et les pages le portent (« Uni » ou un fond choisi le remplacent) */
 
@@ -54,7 +55,7 @@ function aniUrl(f){ if (ANI.u[f]) return ANI.u[f]; if (!ANI.m?.files[f]) return 
   return ""; }
 const aniIm = (f, cl = "") => { const u = aniUrl(f); return `<img class="${cl}" data-ai="${esc(f)}"${u ? ` src="${u}"` : ""} alt="" decoding="${cl ? "sync" : "async"}" draggable="false">`; }; /* un héros de carte est réécrit à chaque dessin de la page : décodé tout de suite, il ne clignote pas */
 /* Les onglets d'à côté, lus et décodés dès que l'app est tranquille : leur héros arrive avec la page, pas un instant après */
-function aniAvance(){ if (!aniVu() || document.hidden) return; const n = aniT(), S = [aniJour(), ...["seances", "jeu", "ecole", "nutrition", "progres"].map(g => ANI.m.pages[g][n])].map(k => ANI.m.scenes[k]);
+function aniAvance(){ if (!aniVu() || document.hidden) return; const n = aniT(), S = [aniJour(), ...["seances", "jeu", "ecole", "nutrition", "progres"].map(g => aniPg(g, n))].map(k => ANI.m.scenes[k]);
   for (const f of new Set([...S.flatMap(c => [c?.f, c?.g?.f]), ...VIDEOS.slice(0, 6).map(v => ANI.m.heros[P().hro?.[v.id]]?.f)])) if (f && !ANI.k[f]) { aniUrl(f); Promise.resolve(ANI.q[f]).then(() => { if (!ANI.u[f] || ANI.k[f]) return; const i = ANI.k[f] = new Image(); i.src = ANI.u[f]; i.decode?.().catch(() => {}); }); } }
 
 /* ---------- Les couleurs ----------
@@ -75,12 +76,14 @@ const aniT = () => themeNuit() ? 0 : 1;
 const aniGenre = s => !s ? "repos" : s.type === "combat" ? (s.mode === "flow" || s.mode === "technique" ? "souple" : "dur") : s.type === "salle" || s.type === "cardio" ? s.type : "mobilite";
 /* Plusieurs héros pour une même sorte de séance : ils se relaient, un par jour */
 const aniTour = (g, d = today()) => { const L = ANI.m.jour[g][aniT()]; return L[Math.round(pd(d) / 864e5) % L.length]; };
+/* 4.5 : les autres pages aussi peuvent en avoir plusieurs (tours) ; pages garde le premier de chacune, celui que montrent les apps restées en 4.4 */
+const aniPg = (g, n = aniT(), d = today()) => { const L = ANI.m.tours?.[g]?.[n]; return L?.length ? L[Math.round(pd(d) / 864e5) % L.length] : ANI.m.pages[g]?.[n]; };
 const aniJour = () => ANI.f || aniTour(compOn(today()) ? "comp" : aniGenre(sessOn(today()).find(z => !sessDone(z))));
 /* Le cours dont parle cette page du Dojo : elle prend les couleurs de son héros */
 function aniCours(s){ const m = /^(?:video|fiche|carte|edit):([^:]+)/.exec(s || ""); if (m) return m[1]; const C = state.cards; return s === "cartes" && C?.scope === "cours" ? C.id : s === "devine" && state.dv?.scope === "cours" ? state.dv.id : null; }
 /* {s : la scène, ou : comment elle s'accroche, p : la palette} ; null : la nuit de Tako, sans héros (Yagura a sa peinture à elle) */
 function aniPage(){
-  const n = aniT(), t = state.tab, s = state.sub, g = k => ANI.m.pages[k]?.[n], R = (k, ou, vu = true) => ({s:vu ? k : null, ou, p:"s-" + k});
+  const n = aniT(), t = state.tab, s = state.sub, g = k => aniPg(k, n), R = (k, ou, vu = true) => ({s:vu ? k : null, ou, p:"s-" + k});
   if (t === "jour") return s === "yagura" ? null : R(aniJour(), "jour", !s && !state.reorder && !pastDay());
   if (t === "seances") { const x = S(s); return x ? R(ANI.f || aniTour(aniGenre(x)), "page", !state.mode && !pastDay()) : R(g("seances"), "carte", !s); }
   if (t === "progres") return R(g("progres"), "tete", !s);
@@ -111,8 +114,10 @@ function aniSync(){
 function aniCadre(){
   const el = ANI.el, V = view(); if (!el?.isConnected || !V.contains(el)) return; const C = ANI.m.scenes[el.dataset.k], ou = el.dataset.ou, W = scroller().clientWidth, pc = W >= 700, st = parseFloat(getComputedStyle(V).paddingTop) - 10 || 0, px = v => v.toFixed(1) + "px";
   const h = ou === "jour" && V.querySelector(".hero-s:has(>.rond),.hero-j"), ca = ou === "carte" && V.querySelector(ANI_CARTE[state.tab]), hd = V.querySelector(".pf-main header.top") || V.querySelector("header.top"); let u, x0, y0, fin = 1e9;
-  if (h) { const p = oePlace(h); u = clamp(h.offsetHeight / 454, .72, pc ? 1.7 : W / 390); x0 = C.r && C.r[0] < 150 ? p.x - 16 * u : p.x + h.offsetWidth - 374 * u; /* le cadre s'accroche du côté du cercle */ y0 = p.y - 62 * u; const n = V.querySelector(".jr-prog"), t = h.querySelector(".hs-head");
-    if (C.r && C.r[0] - C.r[2] / 2 < 140 && t) y0 -= clamp(y0 + (C.r[1] + C.r[2] / 2) * u - oePlace(t).y + 6, 0, 64 * u); /* un cercle au-dessus du texte remonte quand le nom prend trois lignes */ fin = oePlace(n).y + n.offsetHeight + 30; }
+  if (h) { const p = oePlace(h), t = h.querySelector(".hs-head"), j = V.querySelector(".daybtn"), g = C.r && C.r[0] - C.r[2] / 2 < 140; u = clamp(h.offsetHeight / 454, .72, pc ? 1.7 : W / 390);
+    /* un cercle au-dessus du texte tient entre la date et le nom : il remonte, et se resserre si le nom prend trois lignes sur un petit écran */
+    if (g && t && j) u = clamp((oePlace(t).y - oePlace(j).y - j.offsetHeight - 10) / C.r[2], .6, u);
+    x0 = C.r && C.r[0] < 150 ? p.x - 16 * u : p.x + h.offsetWidth - 374 * u; /* le cadre s'accroche du côté du cercle */ y0 = p.y - 62 * u; const n = V.querySelector(".jr-prog"); if (g && t) y0 -= Math.max(0, y0 + (C.r[1] + C.r[2] / 2) * u - oePlace(t).y + 6); fin = oePlace(n).y + n.offsetHeight + 30; }
   else { u = pc ? ca ? clamp(oePlace(ca).y / 250, .7, 1.2) : 1.42 : ou === "tete" ? clamp(W / 390, .8, 1.25) : clamp(Math.min(W / 390, innerHeight / 844), .72, 1.2); const b = ca || hd; x0 = (pc && b ? oePlace(b).x + b.offsetWidth + 16 : W) - 390 * u; y0 = ca ? oePlace(ca).y : st; }
   const g = V.offsetLeft, [m0, m1, m2, m3] = C.m.map(v => y0 + v * u), bas = Math.min(m3, fin), mb = Math.min(m2, bas - 60), [ix, iy, iw] = ou === "page" ? C.t || [C.i[0] * .8 + 74, C.i[1] * .8 - 30, C.i[2] * .8] : C.i || [0, 0, 0], im = el.querySelector("img");
   const pg = ou === "page", h0 = pg ? Math.max(0, y0 + iy * u) : Math.max(0, m0), h1 = pg ? h0 + 60 : Math.max(m1, m0 + 40, 40), b1 = pg ? Math.min(st + 280 * u, y0 + (iy + iw * C.z) * u) : bas, b0 = pg ? b1 - 130 * u : mb;
@@ -125,9 +130,9 @@ function aniCadre(){
   /* le cercle de la semaine, autour du poing */
   const r = h && h.querySelector(".rond"); if (r && C.r) { const [cx, cy, d] = C.r, p = oePlace(h); r.style.setProperty("--t", px(d * u)); r.style.left = px(x0 + (cx - d / 2) * u - p.x); r.style.top = px(y0 + (cy - d / 2) * u - p.y); r.style.right = "auto"; }
 }
-/* La fin d'une séance : le héros du jour en grand, et le cercle qui gagne un segment. Semaine complète : le dragon. */
+/* La fin d'une séance : le héros du jour en grand, et le cercle qui gagne un segment. Semaine complète : elle a les siens (fin). */
 function aniFin(el, x, plein){
-  const k = plein ? ANI.m.pages.fin[aniT()] : ANI.f || aniTour(aniGenre(x)), C = ANI.m.scenes[k], h = el.querySelector(".fin-oe"); if (!C || !h) return; el.classList.add("fin-ani"); el.dataset.k = k; document.documentElement.dataset.ani = "s-" + k; themeColor();
+  const k = plein ? aniPg("fin") : ANI.f || aniTour(aniGenre(x)), C = ANI.m.scenes[k], h = el.querySelector(".fin-oe"); if (!C || !h) return; el.classList.add("fin-ani"); el.dataset.k = k; document.documentElement.dataset.ani = "s-" + k; themeColor();
   h.innerHTML = `<div class="ani neuf" data-k="${k}">${C.c.length ? `<i class="ani-c"></i>` : ""}${C.f ? aniIm(C.f) : ""}${C.h.map(() => `<i class="ani-h"></i>`).join("")}</div>`;
   const pose = () => { if (!el.isConnected) return; const W = el.clientWidth, H = el.clientHeight, pc = W >= 700, u = Math.max(.72, Math.min(pc ? 1.6 : W / 390 * 1.08, H / 760)), x0 = pc ? W / 2 - 195 * u : (W - 390 * u) * .5, [cx, cy, d] = C.r || [195, 210, 170], px = v => v.toFixed(1) + "px", a = h.firstChild, im = a.querySelector("img"), [ix, iy, iw] = C.i, y0 = Math.min(Math.min(H * .5, el.querySelector("h2").offsetTop - 14) - (cy + d / 2) * u, iy < 0 ? -iy * u : 1e9), /* le cercle finit au-dessus du titre, même sur trois lignes, et l'image touche le haut */
       gl = x0 + ix * u, gr = W - gl - iw * u, bas = Math.min(H * .74, y0 + (iy + iw * C.z) * u); /* et aucun bord d'image ne se voit */
@@ -165,7 +170,7 @@ const aniQui = x => `<b>${esc(x.n)}</b><small>${esc([x.s, x.a].filter(Boolean).j
 const aniHCase = (k, x, v) => `<button class="af-c" ${x}><span class="cvz he" style="${aniHSt(k)}">${aniHIm(k, "k")}</span><b>${esc(ANI.m.heros[k].n)}</b>${v ? `<small>${esc(cvNom(v))}</small>` : ""}</button>`;
 function aniRender(){
   const porte = {}; VIDEOS.forEach(v => porte[aniHOf(v.id)] ||= v); const C = Object.entries(ANI.m.scenes), vus = new Set(), L = C.filter(([, c]) => !vus.has(c.n + c.s) && vus.add(c.n + c.s));
-  view().innerHTML = backTo("profil", "À propos", "installer") + H("Les personnages", "Chaque page a son héros, et ses couleurs. Sur Le jour, il change avec ta séance.") + `
+  view().innerHTML = backTo("profil", "À propos", "installer") + H("Les personnages", "Chaque page a son héros, et ses couleurs. Ils se relaient d'un jour à l'autre, et sur Le jour, ils suivent ta séance.") + `
     <div class="oe-l">${L.map(([, c]) => `<div class="oe-c"><span class="ani-t" style="--o:${c.o[0]}% ${c.o[1]}%;--k1:${c.c[1]?.[0] || c.p[1]};--k2:${c.p[2]}">${aniIm(c.f || c.g.f, c.f ? "" : "seul")}</span><span>${aniQui(c)}</span></div>`).join("")}</div>
     <section class="sec"><h2>Les héros des cours</h2><p class="small">Chaque cours a le sien. Pour en changer, touche-le sur la page du cours.</p><div class="af-l af-he">${aniHK().map(k => aniHCase(k, `data-act="aff-see" data-k="${k}"`, porte[k])).join("")}</div></section>
     <p class="small" style="margin-top:22px">Ces images appartiennent à leurs auteurs. Elles restent dans Tako, entre nous.</p>`;
@@ -175,7 +180,7 @@ function aniHSheet(k, cours){ const h = ANI.m.heros[k], v = cours && vidOf(cours
 function aniHChoix(cours){ const a = aniHOf(cours); openSheet(`<h2>Le héros de ce cours</h2><div class="af-l af-he">${aniHK().map(k => aniHCase(k, `data-act="aff-set" data-k="${k}" data-v="${esc(cours)}" aria-pressed="${k === a}"`)).join("")}</div>`); }
 
 /* ---------- Le prendre, le garder ----------
-   Au premier lancement, tout de suite ; ensuite, un coup d'œil toutes les douze heures au plus. Une image déjà là n'est pas reprise ; rien ne
+   Au premier lancement, tout de suite ; ensuite, un coup d'œil toutes les douze heures au plus, ou dès que l'app change de version. Une image déjà là n'est pas reprise ; rien ne
    change à l'écran tant que tout n'est pas arrivé, et l'app ne se redessine pas sous le doigt. Sans réseau, silence : on réessaie au retour. */
 const aniPrend = async f => { const r = await tfetch(`heros/${f}.bin`, {cache:f === "pack" ? "no-cache" : "default"}, 90000); if (!r.ok) throw new Error(`${f} : ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
 async function aniSuite(force){
@@ -206,6 +211,6 @@ function aniPose(neuf){
 /* sans jamais en chasser un autre : « Supprimé », avec son « Annuler », reste jusqu'au bout */
 function aniDit(n){ if (state.onb || n > 30) return; if (document.getElementById("toast")) return setTimeout(aniDit, 800, n + 1); toast("Tes héros sont arrivés.", "Voir", () => go("profil", "oeuvres"), 7000); }
 for (const e of ["touchstart", "touchmove", "touchend", "pointerdown"]) document.addEventListener(e, () => { ANI.doigt = performance.now(); }, {passive:true, capture:true});
-function aniGarde(){ try { localStorage.setItem(ANK, JSON.stringify({at:ANI.at, iv:ANI.iv, m:ANI.m})); } catch {} }
+function aniGarde(){ try { localStorage.setItem(ANK, JSON.stringify({at:ANI.at, av:VERSION, iv:ANI.iv, m:ANI.m})); } catch {} }
 const aniDans = ms => setTimeout(aniSuite, window.ANIMS ?? ms); /* ANIMS : le délai qu'imposent les essais */
 addEventListener("load", () => { aniDans(ANI.m ? 2500 : 400); setTimeout(aniAvance, 1500); }); document.addEventListener("visibilitychange", () => { if (!document.hidden) aniDans(1500); }); addEventListener("online", () => aniDans(1500));

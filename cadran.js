@@ -4,7 +4,7 @@
                  l'ivoire dit ce qui est fait, le rouge où tu en es, l'or ce qui est complet ;
      la gravure  un guilloché au centre des cadrans et sur les plaques des cours : chaque cours a le sien, tracé à partir de ses
                  chapitres et de son nom, aucun n'est pareil ;
-     la pieuvre  celle de l'icône, en silhouette (outils/cadran/pieuvre.js) : l'ouverture et l'avatar. */
+     le logo     Koro-sensei (4.5 ; avant, la pieuvre blanche) : icons/koro.webp pour l'ouverture, avatar.webp pour l'avatar. */
 "use strict";
 
 /* n segments sur un cercle de rayon r (dans un carré de 100), séparés d'un petit jour */
