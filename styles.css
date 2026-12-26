@@ -2876,7 +2876,7 @@ body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;alig
 .pn-top.pn-top h1{font-weight:600;letter-spacing:-.034em}.pn-top .sub{font-size:17px}
 .pn-wi{color:color-mix(in srgb,var(--ink) 50%,var(--bg))}.pn-wi path{stroke-width:1.4}.pn-wi.lui{color:var(--ocre)}
 .pn-nd,.pn-nd.ok:not(.ici){border-radius:13px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.pn-nd b{font:600 15px/1.12 var(--h);letter-spacing:-.024em}.pn-nd small,.pn-nd small.ok{font:400 13px/16px var(--t);color:var(--ink2)}
-.pn-nd.ici{background:var(--plein);color:var(--on);box-shadow:var(--e1)}.pn-nd.ici small{color:inherit;opacity:.72}.pn-nd.q:not(.ici){box-shadow:var(--e1),inset 0 0 0 1px var(--ocre)}.pn-nd small.q{color:var(--ocre)}
+.pn-nd.ici{background:var(--plein);color:var(--on);box-shadow:var(--e1)}.pn-nd.ici small{color:inherit;opacity:.86}.pn-nd.q:not(.ici){box-shadow:var(--e1),inset 0 0 0 1px var(--ocre)}.pn-nd small.q{color:var(--ocre)}
 .pn-nd small .fl{display:none}.pn-nd:has(small.ok)::after,.pn-gh.ok::before,.mj-r small.ok::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--or)}.pn-nd:has(small.ok)::after{position:absolute;right:8px;top:8px}.pn-gh.ok .fl,.mj-r small .fl{display:none}
 .pn-tools{gap:8px;margin-top:18px;flex-wrap:nowrap}.pn-tools .chip.chip{flex:1;justify-content:center;min-height:48px;padding:0 6px;border-radius:var(--r);font:550 15px/1.15 var(--t);letter-spacing:-.012em;text-align:center}.pn-tools .chip svg{display:none}
 .pn-h,body .pn-h{background:none}.pn-h.col{background:var(--verre);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:0 .5px 0 var(--fil)}.pn-h h2,body.bg-on .screen .pn-h h2{font:600 26px/1.12 var(--h);letter-spacing:-.034em}
@@ -3213,7 +3213,7 @@ html.he-on .cv-c{position:relative}html.he-on .cv-row{padding-top:34px;margin-to
 /* la page d'une séance : le nom à gauche, le héros à droite */
 .ani[data-ou=page]::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--mi) 82%,transparent) 14%,transparent 74%)}
 .ani-t{position:relative;display:block;width:100%;aspect-ratio:16/10;margin:0!important;border-radius:var(--rs);overflow:hidden;background:linear-gradient(var(--k1),var(--k2));box-shadow:var(--e2)}.ani-t img{width:100%;height:100%;object-fit:cover;object-position:var(--o)}.ani-t img.seul{object-fit:contain;padding:10px 14px 0}
-@media (min-width:1000px){html[data-ani] .z1 .sm-n p{font-size:17px}.he.cv-post{margin-top:34px}.he.cv-post>.cv-px{max-width:56%}.he.cv-post>.cv-h>.cv-im{width:calc(3.1px*(var(--w) + 40));right:calc(70px + 1%*var(--x))}}
+@media (min-width:1000px){html[data-ani] .z1 .sm-n p{font-size:17px}.he.cv-post{margin-top:34px}.he.cv-post>.cv-px{max-width:56%}.he.cv-post>.cv-h>.cv-im{width:calc(3.1px*(var(--w) + 40));right:calc(70px + 3.1px*(var(--w) + 40)*var(--x)/var(--w))}}
 /* --- la première ouverture : le petit Goku sur son nuage, et ses couleurs --- */
 html[data-ani] .ob0{background:linear-gradient(180deg,var(--haut),var(--bg) 62%)}html[data-ani] .ob0-i::after{background:linear-gradient(180deg,transparent 58%,var(--bg) 92%)}html[data-ani] .ob0-c::before{background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 70%,transparent) 74px,color-mix(in srgb,var(--bg) 94%,transparent) 160px,var(--bg))}
 html[data-ani] .ob0-c .btn:not(.cta),html[data-ani] .ob0-a,html[data-ani] .ob0 .fl-p{background:color-mix(in srgb,var(--s1) 86%,transparent)}html[data-ani] .ob0-a li svg{color:var(--lum)}
