@@ -206,7 +206,7 @@ const TOUR = YAGURA.yagura;
    Sans fond choisi, la page reste unie. */
 const BGS = {
   moine:{n:"Moine au bord du lac", by:"Animation · Pixabay", img:"fonds/moine.jpg", vid:"fonds/moine.mp4", tone:"dark", top:"#01040b"},
-  pagode:{n:"Pagode sous la lune", by:"Illustration · Pixabay", img:"fonds/pagode.jpg", tone:"dark", top:"#061723"},
+  pagode:{n:"Pagode sous la lune", by:"Illustration · Pixabay", img:"fonds/pagode2.jpg", tone:"dark", top:"#061723"},
 };
 /* ---------- Fonds privés (2.113) ----------
    Trois illustrations sans licence libre, gardées chiffrées dans fonds/p/<n>.bin : sel (16 octets) | iv (12) | AES-GCM

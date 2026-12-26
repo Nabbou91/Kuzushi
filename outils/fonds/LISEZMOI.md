@@ -7,7 +7,7 @@ Depuis 2.112.0, Tako a deux fonds, des illustrations de Pixabay choisies parce q
 | Scène | Fichiers | Format | Source |
 |-------|----------|--------|--------|
 | `moine` | `moine.mp4`, `moine.jpg` | vidéo 1440×2560, 10 s, 6,3 Mo (version « medium » de Pixabay), boucle propre | https://pixabay.com/videos/meditation-person-silhouette-seated-384611/ |
-| `pagode` | `pagode.jpg` | image fixe 985×1280 (la plus grande taille libre sans compte ; l'original fait 2560×3328) | https://pixabay.com/illustrations/dark-fantasy-city-night-8035378/ |
+| `pagode` | `pagode2.jpg` | image fixe 1970×2560 : la plus grande taille libre sans compte (985×1280 ; l'original fait 2560×3328), agrandie avec RealCUGAN en 4.5.1 pour être nette sur un iPhone | https://pixabay.com/illustrations/dark-fantasy-city-night-8035378/ |
 
 Comment ils ont été choisis (décembre 2026) : environ 1 200 fonds gratuits mesurés (Pixabay, Pexels, Unsplash), posés derrière les vraies pages de l'app et notés sur 100 : accord avec la palette de l'app (écart de couleur Lab, 35), agrément en fond (30), lisibilité des titres et des cartes (contraste WCAG, 20), tenue derrière les cartes (15). Le moine a obtenu 94, la rue à la pagode 82.
 

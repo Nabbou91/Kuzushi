@@ -527,7 +527,7 @@ function edgeEnd(){ const b = EDG.b, v = view(); EDG.b = null; if (!b || !EDG.on
 function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; state.quick = undefined; state.qd = null; } navKeep(); state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); toTop(); enterFx(false); if (x.type === "salle") keepAwake(); }
 function setPressed(b){ b.parentElement.querySelectorAll("[aria-pressed]").forEach(z => z.setAttribute("aria-pressed", String(z === b))); }
 function onClick(e){
-  const it = e.target.closest("#intro"); if (it) { it.classList.add("out"); setTimeout(() => it.remove(), 450); return; }
+  if (e.target.closest("#intro")) { introFin(); return; } /* touchée : elle s'ouvre tout de suite */
   if (e.target.id === "scrim") { closeSheet(); return; }
   if (swp.block && Date.now() - swp.block < 350) { swp.block = 0; return; }
   const sw = e.target.closest(".sw"); if (sw && sw.classList.contains("open") && !e.target.closest(".sw-del")) { sw.classList.remove("open"); return; }
@@ -919,16 +919,21 @@ function shell(){
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); flGarde(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); matTick(); if (state.tab === "jour" && !$("#scrim") && !run) render(); } });
 }
-/* Lancement, une fois par ouverture : Koro-sensei, le logo (c'est aussi l'image de lancement), le cadran s'allume autour de lui, puis il file se
-   poser où est celui du jour : autour du poing du héros. La page entre au moment où le voile s'ouvre, pas après : elle clignotait (4.3). */
+/* L'ouverture. Elle est déjà à l'écran (index.html), sur le fond de l'image de lancement ; quand l'app est prête, le cadran se ferme autour de
+   Koro-sensei, puis il file se poser où est celui du jour : autour du poing du héros. La page entre au moment où le voile s'ouvre, pas
+   après : elle clignotait (4.3). */
 function intro(){
-  if (calm() || sessionStorage.getItem("kz-intro")) return; try { sessionStorage.setItem("kz-intro", "1"); } catch {}
-  const el = document.createElement("div"); el.id = "intro"; el.setAttribute("aria-hidden", "true"); el.innerHTML = introHtml(); document.body.appendChild(el);
-  const r = el.querySelector(".rond"); void el.offsetWidth; el.classList.add("on");
-  el.querySelectorAll(".lu").forEach((s, k) => s.animate([{opacity:0}, {opacity:1}], {duration:280, delay:90 + k * 40, fill:"both"}));
-  setTimeout(() => { const c = view()?.querySelector(".rond"), a = r.getBoundingClientRect(), b = c?.getBoundingClientRect(); if (b?.width) r.style.transform = `translate(${(b.left + b.width / 2 - a.left - a.width / 2).toFixed(1)}px,${(b.top + b.height / 2 - a.top - a.height / 2).toFixed(1)}px) scale(${(b.width / a.width).toFixed(3)})`; el.classList.add("out"); enterFx(false, true); setTimeout(() => el.remove(), 520); /* après son vol, même si le téléphone est lent */ }, 900);
+  const el = $("#intro"); if (!el) return; if (calm()) { el.remove(); return; }
+  const t = Math.max(0, 420 - performance.now() + (window.INTRO || 0)); /* le temps qu'il soit bien arrivé */
+  el.querySelector(".rond").insertAdjacentHTML("beforeend", anneau("intro", 1, {n:12, or:false}).replace(/<path class="lu" d="([^"]*)"\/>/, (_, d) => d.split("M").slice(1).map(x => `<path class="lu" d="M${x}"/>`).join("")));
+  el.querySelectorAll(".lu").forEach((s, k) => s.animate([{opacity:0}, {opacity:1}], {duration:240, delay:t + k * 32, fill:"both"}));
+  setTimeout(introFin, t + 640);
 }
-const introHtml = () => `<div class="rond"><i class="rd-tk"></i>${anneau("intro", 1, {n:12, or:false}).replace(/<path class="lu" d="([^"]*)"\/>/, (_, d) => d.split("M").slice(1).map(x => `<path class="lu" d="M${x}"/>`).join(""))}</div><b>Tako</b>`;
+function introFin(){
+  const el = $("#intro"); if (!el || el.classList.contains("out")) return; const r = el.querySelector(".rond"), c = view()?.querySelector(".rond"), a = r.getBoundingClientRect(), b = c?.getBoundingClientRect();
+  if (b?.width) r.style.transform = `translate(${(b.left + b.width / 2 - a.left - a.width / 2).toFixed(1)}px,${(b.top + b.height / 2 - a.top - a.height / 2).toFixed(1)}px) scale(${(b.width / a.width).toFixed(3)})`;
+  el.classList.add("out"); if (setTop.k) setTop(setTop.k); enterFx(false, true); setTimeout(() => el.remove(), 520); /* après son vol, même si le téléphone est lent */
+}
 const UPD = {reg:null, w:null, at:0};
 /* 2.123.2 : une mise à jour prête s'applique au prochain changement d'écran, si rien n'est en cours (séance, minuteur, vidéo
    d'une fiche, feuille ouverte, saisie) ; l'app se recharge directement sur l'écran demandé. */

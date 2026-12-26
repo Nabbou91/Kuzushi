@@ -12,7 +12,7 @@ const setAccent = () => themeColor();
 function themeColor(c){ if (document.body.classList.contains("bg-on")) return; const v = c || getComputedStyle(document.body).getPropertyValue("--haut").trim(); if (v) setTop(v); }
 /* Barre d'état opaque (app de l'écran d'accueil) : iOS la peint avec la couleur theme-color. Le haut de la page reçoit un
    fondu de cette même couleur, pour que barre et page ne fassent qu'un. */
-function setTop(col){ document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", col)); document.documentElement.style.setProperty("--topc", col); }
+function setTop(col){ const i = $("#intro"); if (i && !i.classList.contains("out")) { setTop.k = col; return; } /* 4.5.1 : tant que l'ouverture est là, la barre d'état garde sa couleur ; la page derrière lui donnait la sienne, et une bande se voyait en haut */ document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", col)); document.documentElement.style.setProperty("--topc", col); }
 const icOf = s => I[SICO.includes(s.ic) ? s.ic : TYPES[s.type].ic];
 /* Les espaces insécables du français : jamais un « : », un « kg » ou un « ? » seul en début de ligne. 2.142 : écrites en \u00a0, car une
    espace insécable tapée telle quelle avait été remplacée par une espace normale, et la fonction ne faisait rien depuis la 2.107. */

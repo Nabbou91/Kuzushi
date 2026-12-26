@@ -427,14 +427,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @keyframes fadein{from{opacity:0}}
 .toast{animation:toastin .35s var(--ease) both}
 @keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}}
-/* écran de lancement */
-#intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease,transform .45s var(--ease)}
-#intro .logo{width:42vw;max-width:190px;height:auto;margin-top:-8vh;border-radius:50%;animation:logoin .9s cubic-bezier(.2,.85,.25,1) both .05s}
-@keyframes logoin{from{clip-path:circle(0% at 50% 50%);transform:scale(.92) rotate(-8deg)}to{clip-path:circle(75% at 50% 50%)}}
-#intro .stroke{stroke-dasharray:1885;stroke-dashoffset:1885;animation:paint .95s cubic-bezier(.55,.1,.3,1) forwards .1s}
-@keyframes paint{to{stroke-dashoffset:0}}
-#intro b{font:600 clamp(28px,9vw,40px)/1 var(--h);letter-spacing:.16em;margin-right:-.16em;color:#f7f0e6;animation:rise .6s var(--ease) both .55s}
-#intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
 
 /* ============================== AMBIANCE ==============================
    Haut d'écran teinté par l'activité (la barre d'état prend la même couleur), grand ensō en filigrane,
@@ -2691,7 +2683,7 @@ body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;alig
 /* le disque, gravé */
 .rd-d{position:absolute;inset:8.4%;border-radius:50%;overflow:hidden;background:var(--disque);--gv:var(--gv1);--gvo:var(--gv2);box-shadow:var(--disque-o)}.gv{position:absolute;inset:0;display:block;pointer-events:none}.gv>canvas{display:block;width:100%;height:100%}
 /* Koro-sensei, le logo depuis la 4.5 : sa tête, au milieu de l'ouverture */
-.rd-tk{position:absolute;inset:11% 12% 13%;background:url("icons/koro.webp") center/contain no-repeat}
+.rd-tk{position:absolute;left:12%;top:11%;width:76%;height:76%;object-fit:contain}
 .rond.or .rd-d{background:radial-gradient(circle at 34% 20%,#f7e9c4,#d6b574 46%,#9c7734 90%);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -20px 44px rgba(80,50,0,.35),0 26px 60px -22px rgba(0,0,0,.8)}
 
 .rd-m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
@@ -3003,9 +2995,16 @@ body .sheet.sr{background:linear-gradient(180deg,var(--haut),var(--bg) 40%)}.sr-
 .pf-l .li .ic{background:none}.pf-nav .li[aria-current]{background:var(--soft)}
 .ai-l summary{font-weight:550}
 
-/* --- l'ouverture : Koro-sensei, le cadran s'allume autour de lui, puis il file se poser où est celui du jour --- */
-#intro{display:block;background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh));transition:opacity .46s ease;transform:none!important}#intro .rond{--t:min(292px,74vw);position:absolute;left:50%;top:50%;margin:calc(var(--t)/-2);transition:transform .5s cubic-bezier(.5,0,.15,1)}#intro.out .rd-tk{opacity:0;transition:opacity .34s .12s ease}
-#intro>b{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 34px);margin:0;text-align:center;font:500 15px/1 var(--h);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;color:var(--ink2);animation:none}#intro.out{opacity:0;transform:none;pointer-events:none}
+/* --- l'ouverture ---
+   4.5.1, « ya une image qui apparait avant de voir le vrai écran de chargement » : l'image de lancement de l'iPhone montrait déjà Koro-sensei, plus
+   petit et plus haut. Elle n'est plus que ce fond (outils/cadran/lancement.js, mêmes couleurs), et l'ouverture, écrite dans index.html, paraît
+   dès la première image de la page. Koro-sensei arrive ; l'app est prête, le cadran se ferme autour de lui ; il file se poser où est celui du jour. */
+#intro{--haut:#fdfcfa;--bg:#f3f1ec;--ink:#10142a;--ink2:#585b6c;position:fixed;inset:0;z-index:100;color:var(--ink);background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh));transition:opacity .46s ease}
+@media (prefers-color-scheme:dark){#intro{--haut:#151a35;--bg:#0a0d1a;--ink:#f3efe6;--ink2:#a9abba}}
+#intro .rond{--t:min(292px,74vw);position:absolute;left:50%;top:50%;margin:calc(var(--t)/-2);transition:transform .5s cubic-bezier(.5,0,.15,1)}
+#intro .rd-tk{animation:tkin .42s cubic-bezier(.2,.8,.3,1) backwards paused}#intro .rd-tk.la{animation-play-state:running}@keyframes tkin{from{opacity:0;transform:scale(.88)}}
+#intro>b{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 34px);text-align:center;font:500 15px/1 var(--h);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;color:var(--ink2);animation:fadein .42s .1s ease backwards}
+#intro.out{opacity:0;pointer-events:none}#intro.out .rd-tk{opacity:0;transition:opacity .34s .12s ease}
 /* --- la première ouverture --- */
 .onb-h{font:600 34px/1.08 var(--h);letter-spacing:-.036em}.ob-bar{height:4px;border-radius:2px;background:var(--et)}.ob-h .ibtn{background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
 .ob-r{background:var(--surf);box-shadow:var(--e2)}.ob-r button+button{border-top:.5px solid var(--fil)}.ob-r b{font-weight:550;letter-spacing:-.012em}.ob-r i{width:24px;height:24px;box-shadow:inset 0 0 0 1px var(--line2)}.ob-r [aria-pressed=true] i{background:var(--plein);color:var(--on);box-shadow:var(--e1)}
@@ -3223,5 +3222,3 @@ html[data-ani] .ob0-c .btn:not(.cta),html[data-ani] .ob0-a,html[data-ani] .ob0 .
 @media (max-width:359px){html[data-ani] .z0 .jr-top>div:first-child::before,html[data-ani] .hero-s>.hs-head::before{opacity:1}html[data-ani] .z1 .top-tab>div:first-child::before{background:radial-gradient(closest-side,var(--mi) 62%,transparent);opacity:.96}}
 /* --- la fin d'une séance --- */
 .fin.fin-ani .rond{position:absolute;margin:0}.fin.fin-ani .fin-c{justify-content:flex-end}
-/* --- l'ouverture garde la nuit de l'image de lancement --- */
-@media (prefers-color-scheme:dark){html[data-ani] #intro{--haut:#151a35;--bg:#0a0d1a;--ink:#f3efe6;--ink2:#a9abba}}@media (prefers-color-scheme:light){html[data-ani] #intro{--haut:#fdfcfa;--bg:#f3f1ec;--ink:#10142a;--ink2:#585b6c}}
