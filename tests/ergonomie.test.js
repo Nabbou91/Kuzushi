@@ -103,7 +103,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   // Séance : un seul bouton principal, les réglages repliés mais dits, une rangée par réglage une fois ouverts
   await p.evaluate(() => go('seances', 'puissance')); await p.waitForTimeout(400); await ov(p, 'séance');
   const S0 = await p.evaluate(() => ({cta:document.querySelectorAll('#view .btn.cta').length, open:document.querySelector('.sl-set').open, dit:document.querySelector('.sl-set summary').innerText, ex:document.querySelector('#ex0').getBoundingClientRect().top}));
-  if (S0.cta !== 1 || S0.open || !/Séance complète · forme normale/.test(S0.dit) || S0.ex > 420) fail('haut de la séance ' + JSON.stringify(S0));
+  if (S0.cta !== 1 || S0.open || !/Séance complète · forme normale/.test(S0.dit) || S0.ex > 500) /* 4.1 : l'œuvre de la séance prend 90 px en haut ; le premier exercice reste au-dessus du milieu de l'écran, les suivants se voient */ fail('haut de la séance ' + JSON.stringify(S0));
   await p.click('.sl-set summary'); await p.waitForTimeout(150);
   const rows = await p.evaluate(() => [...document.querySelectorAll('.sl-set .seg')].map(s => new Set([...s.children].map(b => Math.round(b.getBoundingClientRect().top))).size));
   console.log('rangées de réglages', JSON.stringify(rows)); if (rows.join() !== '1,1,1') fail('réglages de séance');

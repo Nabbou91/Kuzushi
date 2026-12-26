@@ -1,11 +1,13 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "4.0.2";
+const VERSION = "4.1.0";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
+/* 4.1 : les œuvres (oeuvres/) ont leur réserve, que la page remplit d'elle-même une fois ouverte (oeReserve, même nom). À renommer si un fichier change. */
+const OCACHE = "tako-oeuvres-1";
 const ASSETS = [
-  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "cadran.js", "bg.js", "yagura.js", "motiv.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "driller.js", "comparer.js", "tapis.js", "suivi.js", "attente.js", "ranger.js", "filet.js", "debut.js", "app.js", "native.js", "manifest.webmanifest",
+  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "cadran.js", "oeuvres.js", "bg.js", "yagura.js", "motiv.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "driller.js", "comparer.js", "tapis.js", "suivi.js", "attente.js", "ranger.js", "filet.js", "debut.js", "app.js", "native.js", "manifest.webmanifest",
   "fonts/geist-latin-wght-normal.woff2",
   "icons/pieuvre.webp", "icons/medaille.webp",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
@@ -20,7 +22,7 @@ self.addEventListener("install", e => {
     if (!r.ok) throw new Error(u + " : " + r.status); return c.put(u, r); })))));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith("kuzushi-") && k !== CACHE) || (k.startsWith("tako-fonds") && k !== FCACHE)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith("kuzushi-") && k !== CACHE) || (k.startsWith("tako-fonds") && k !== FCACHE) || (k.startsWith("tako-oeuvres") && k !== OCACHE)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 /* 2.122.2 : la page demande la version du nouveau service worker avant de l'adopter (« ver » répond sur le port donné) */
 self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); else if (e.data === "ver") e.ports[0]?.postMessage(VERSION); });
@@ -64,8 +66,8 @@ self.addEventListener("fetch", e => {
     }).catch(() => fetch(req)));
     return;
   }
-  if (url.pathname.includes("/fonds/")) {
-    e.respondWith(caches.open(FCACHE).then(c => c.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
+  if (url.pathname.includes("/fonds/") || url.pathname.includes("/oeuvres/")) {
+    e.respondWith(caches.open(url.pathname.includes("/oeuvres/") ? OCACHE : FCACHE).then(c => c.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
     return;
   }
   e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => {

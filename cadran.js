@@ -84,7 +84,7 @@ function cvLignes(t, max = 16, k = 84 / EM){ const M = t.split(/\s+/).filter(Boo
     if (L.length < 3) va(i + 1, [...L, M[i]]); if (L.length) va(i + 1, [...L.slice(0, -1), L[L.length - 1] + " " + M[i]]); };
   va(0, []); return best ? best.L : [t]; }
 /* la taille du nom, en part de la largeur de la plaque (cqw) : le mot le plus long tient toujours */
-const cvTaille = (L, max = 16) => Math.min(max, 84 / (Math.max(...L.map(x => x.length)) * EM)).toFixed(1);
+const cvTaille = (L, max = 16, l = 84) => Math.min(max, l / (Math.max(...L.map(x => x.length)) * EM)).toFixed(1);
 /* La plus grande taille où un titre tient dans W × H (à 390 px de large) */
 function grand(t, W, H, max, min = 22){
   const M = t.split(/\s+/), lg = Math.max(...M.map(x => x.length));

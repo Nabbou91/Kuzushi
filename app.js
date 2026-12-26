@@ -561,7 +561,7 @@ function onClick(e){
   if (a === "pain-zone") { sheetState.pain.zone = v; document.querySelectorAll('.body .hot').forEach(g => g.classList.toggle("on", g.dataset.v === v)); document.querySelectorAll('#pz .chip').forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === v))); return; }
   if (a === "swap-perm") { sheetState.swap.perm = v === "1"; setPressed(b); return; }
   if (a === "bg-priv") { const t = ($("#bg-code")?.value || "").trim(), c = bgPrivCode(t) || (/^[\w-]{6,64}$/.test(t) ? t : null); if (!c) { toast("Colle le lien (il contient « #fonds= ») ou le code."); return; } bgPrivUnlock(c); return; }
-  if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "aucun" ? "Fond par défaut." : "Fond appliqué."); return; }
+  if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "oeuvres" ? "Les œuvres sont de retour." : v === "aucun" ? "Page unie, sans œuvre." : "Fond appliqué sur Le jour."); return; }
   if (a === "bg-img") { $("#bgIn")?.click(); return; }
   if (a === "bg-motion") { const p = bgPrefs(); bgSave({...p, motion:v}); setPressed(b); if (v === "parallaxe") bgTilt().then(ok => { if (!ok) toast("Parallaxe indisponible : autorise les mouvements du téléphone."); }); return; }
   if (a === "bg-veil") { bgSave({...bgPrefs(), veil:v}); setPressed(b); applyTone(); return; }
@@ -570,6 +570,7 @@ function onClick(e){
   if (a === "app-share") return appShare();
   if (/^(onb|ob)-/.test(a)) return obClick(b); /* la première ouverture (debut.js) */
   /* 2.115 : séances sur mesure, catalogue perso, duplication, création guidée (perso.js) */
+  if (typeof oeClick === "function" && oeClick(a, b)) return;
   if (typeof persoClick === "function" && persoClick(a, b, v, k)) return;
   /* 2.123 : drills du club (drill.js) */
   if (typeof drClick === "function" && drClick(a, v, k)) return;
@@ -665,7 +666,7 @@ function onClick(e){
     case "cl-imp": clImport(v); break;
     case "racc": raccSheet(); break;
     case "ghmin": ghMinutes(true); render(); break;
-    case "hard-reload": (async () => { try { const ks = await caches.keys(); await Promise.all(ks.filter(x => x.startsWith("kuzushi-") || x.startsWith("tako-fonds")).map(x => caches.delete(x))); const rg = await navigator.serviceWorker?.getRegistration(); await rg?.update(); } catch {} location.reload(); })(); break;
+    case "hard-reload": (async () => { try { const ks = await caches.keys(); await Promise.all(ks.filter(x => x.startsWith("kuzushi-") || x.startsWith("tako-")).map(x => caches.delete(x))); const rg = await navigator.serviceWorker?.getRegistration(); await rg?.update(); } catch {} location.reload(); })(); break;
     case "racc-copy": try { navigator.clipboard.writeText(RACC_INSTALL[+v || 0]).then(() => toast("Commande copiée : colle-la dans a-Shell.")).catch(() => toast("Copie impossible : recopie la commande.")); } catch { toast("Copie impossible : recopie la commande."); } break;
     case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : l'app ne peut plus analyser de nouveaux cours."); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }

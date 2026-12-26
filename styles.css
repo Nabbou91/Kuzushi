@@ -3079,3 +3079,84 @@ body.bg-net :is(.daybtn small,.hs-x,.jr-next .tbtn){color:var(--ink);opacity:.86
   .at-side{margin:0 -14px;padding:0 14px 20px}.at-side .mj-r.ici{width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border-radius:12px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.at-side .mj-r.ici small{color:var(--ink2);opacity:1}.at-side .mj-me>.mj-r:first-child::before{display:none}
 }
 .bgt{font:500 15px/1.3 var(--t);letter-spacing:-.012em;color:var(--ink)}.bgt b{font-weight:500}
+
+/* ============================== LES ŒUVRES (4.1) ==============================
+   La scène vit dans #aura, derrière la page (oeuvres.js) ; --u est un pixel d'un écran de 390. Le texte garde toujours, sous lui, un
+   voile de la couleur du fond : on lit d'abord, l'œuvre est autour. */
+/* --mi : la couleur du fond à mi-hauteur de la scène, pour les voiles qui dégagent un texte ou la lune */
+body{--mi:color-mix(in srgb,var(--haut) 54%,var(--bg))}body.bg-net{--mi:var(--bg)}#oe{z-index:1}#oe,.fin-oe{--u:calc(100vw/390);position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.oe-s{position:absolute;top:0;bottom:0;left:var(--x0,0);width:calc(390*var(--u));--bas:248px;opacity:0;transition:opacity .5s ease;--mq:linear-gradient(rgba(0,0,0,.3) 0,#000 calc(var(--safe-t) + 16px),#000 calc(var(--bas) - 90px),transparent var(--bas));-webkit-mask-image:var(--mq);mask-image:var(--mq)}
+.oe-s.large{--mq2:linear-gradient(90deg,transparent,#000 14%,#000 90%,transparent);-webkit-mask-image:var(--mq),var(--mq2);-webkit-mask-composite:source-in;mask-image:var(--mq),var(--mq2);mask-composite:intersect}.oe-s.etroit{--mq2:linear-gradient(90deg,transparent,#000 13%);-webkit-mask-image:var(--mq),var(--mq2);-webkit-mask-composite:source-in;mask-image:var(--mq),var(--mq2);mask-composite:intersect}.oe-s.la{opacity:1}.oe-s.part{opacity:0!important;transition:opacity .28s ease}
+.oe-p{position:absolute;display:block;opacity:var(--o,1);will-change:translate}.oe-p>:is(canvas,img){display:block;width:100%;height:100%}
+@keyframes oe-pose{from{transform:translate3d(0,var(--e,14px),0)}}.oe-s.la>.oe-p{animation:oe-pose 1.1s cubic-bezier(.16,.8,.24,1) backwards}
+/* Le jour : la lune en haut à droite, le nom de la séance à gauche, l'œuvre autour */
+.hero-s:is(:has(>.rond),.hero-j){--ciel:clamp(140px,27vh,272px);position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(var(--ciel) + 226px);padding-top:var(--ciel)}.hero-s:is(:has(>.rond),.hero-j)>*{flex:none}
+.hero-s>.rond{--t:clamp(118px,18.4vh,156px);position:absolute;z-index:1;right:-2px;top:6px;margin:0;cursor:pointer}
+.hero-s>.rond .rd-d{inset:11.5%;overflow:visible;background:none;box-shadow:none}.rd-l{position:absolute;inset:0;display:block;width:100%;height:100%}
+.hero-s>.rond::before{content:"";position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(closest-side,rgba(240,205,140,.3),transparent);opacity:.35;pointer-events:none}.hero-s>.rond.or::before{opacity:1}
+.hero-s>.rond::after{content:"";position:absolute;z-index:-1;inset:-26%;border-radius:50%;background:radial-gradient(closest-side,var(--mi) 60%,transparent);pointer-events:none}
+.sm-n small{display:block;margin-top:2px;font:400 13px/1.35 var(--t);color:var(--ink3)}
+.hero-s>.hs-head{position:relative;align-self:flex-start;display:block;width:auto;max-width:100%;text-align:left}.hero-s>div.hs-head{cursor:default}
+.hero-s>.hs-head::before{content:"";position:absolute;z-index:-1;inset:-46px -44px -60px -80px;background:radial-gradient(closest-side,var(--bg) 52%,transparent);opacity:.9}
+.hs-head .hs-k{font-size:15px;color:color-mix(in srgb,var(--ink) 78%,var(--bg));text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)}.hero-s:is(:has(>.rond),.hero-j) .hs-x{text-shadow:0 0 6px var(--bg),0 0 12px var(--bg)}.hs-head .rd-n{margin:2px 0 0;font:600 calc(1px*var(--f))/1 var(--h);letter-spacing:-.042em}
+.hero-s:is(:has(>.rond),.hero-j) .hs-x{position:relative;max-width:none;margin:8px 0 0;text-align:left;text-wrap:pretty}.hero-s:is(:has(>.rond),.hero-j) .hs-x::before{content:"";position:absolute;z-index:-1;inset:-14px -16px -12px;background:linear-gradient(transparent,var(--bg) 34%,var(--bg) 70%,transparent);opacity:.82}
+.hero-s:is(:has(>.rond),.hero-j) .hs-yg{margin:10px 0 0;text-align:left}
+/* Les pages d'onglet : l'œuvre a sa place en haut, le titre se pose en bas à gauche, les boutons restent en haut à droite */
+body.oe-on[data-tab]:not([data-tab=jour]) .screen>header.top.top-tab.top-tab:first-child{--zone:clamp(104px,19.8vh,176px);position:relative;min-height:var(--zone);align-items:flex-start;justify-content:flex-end}
+body.oe-on:not([data-tab=jour]) .top-tab>div:first-child{position:absolute;left:0;bottom:2px}
+body.oe-on:not([data-tab=jour]) .top-tab>div:first-child::before{content:"";position:absolute;z-index:-1;inset:-34px -40px -26px -60px;background:radial-gradient(closest-side,var(--mi) 40%,transparent);opacity:.86}
+/* Les gardes de sabre : l'objet sur la laque du cours, le cadran autour */
+.tsu{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
+.cvz,.cv-post,.cv-hero{--pl:radial-gradient(120% 90% at 72% 18%,color-mix(in srgb,var(--cv) 80%,#ffdcb8),var(--cv) 46%,color-mix(in srgb,var(--cv) 54%,#000))}
+.cv-gd{position:absolute;right:-15cqw;top:-8cqw;width:86cqw;aspect-ratio:1}.cv-gd>.tsu{position:absolute;inset:4%;width:92%;height:92%}.cv-gd>.an{position:absolute;inset:0;color:var(--cve)}
+.cvz::before{content:"";position:absolute;z-index:1;inset:46% 0 0;background:linear-gradient(transparent,color-mix(in srgb,var(--cv) 44%,#000) 74%);opacity:.86}
+@container (min-aspect-ratio:13/10){.cv-gd{width:104cqh;right:2cqw;top:-2cqh}.cvz::before{inset:0 40% 0 0;background:linear-gradient(90deg,color-mix(in srgb,var(--cv) 60%,#000),transparent)}}
+@container (max-width:84px){.cv-gd{width:92cqw;right:4cqw;top:calc(50cqh - 46cqw)}.cv-gd>.an,.cvz>b,.cv-c .cvz>b,.ec-last .cvz>b,.mj-c .cvz>b,.cvz::before{display:none}}
+.cv-ro::before{display:none}.cv-ro>.tsu{position:absolute;inset:6%;width:88%;height:88%}.cv-ro>.an{position:absolute;inset:0}
+.cv-pl{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(12,14,28,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),inset 0 0 0 .5px rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.4);color:#fff}.cv-pl svg{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -11px}
+/* La page d'une séance, d'une compétition, des positions : la même place, plus basse */
+body.oe-on:is([data-tab=jour-sub],[data-tab=seances-sub],[data-tab=profil-sub],[data-tab=ecole-sub],[data-tab=profil]) .screen>.back+header.top{--zone:clamp(48px,10.2vh,90px);padding-top:var(--zone)!important}
+.oe-s:not([data-o^="jour:"]):not([data-o^=dojo]):not(.fin-oe>*){--mq2:linear-gradient(90deg,transparent 2%,rgba(0,0,0,.42) 26%,#000 50%);-webkit-mask-image:var(--mq),var(--mq2);-webkit-mask-composite:source-in;mask-image:var(--mq),var(--mq2);mask-composite:intersect}
+body:is(.run-on,.di-on,.vs-wide,.vs-fake) #oe{visibility:hidden}
+html.sf body.oe-on:not(.scr)::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* La fin d'une séance : la grande scène, la lune en haut, ce qu'on a fait en bas */
+.fin{background:linear-gradient(180deg,var(--haut),var(--bg) 52%)}.fin-oe>.oe-s{--mq:linear-gradient(rgba(0,0,0,.3) 0,#000 calc(var(--safe-t) + 16px),#000 52%,transparent 72%)!important;-webkit-mask-image:var(--mq)!important;mask-image:var(--mq)!important}
+.fin-c{align-items:stretch;justify-content:flex-end;padding-top:calc(var(--safe-t) + 24px);text-align:left}.fin-c>*{margin-left:0;margin-right:0;position:relative}
+.fin .rond{--t:clamp(150px,27vh,226px);position:relative;align-self:flex-end;margin:0 8px auto auto}.fin .rond .rd-d{inset:11.5%;overflow:visible;background:none;box-shadow:none}
+.fin .rond::before{content:"";position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(closest-side,rgba(240,205,140,.34),transparent);opacity:.5}.fin.plein .rond::before{opacity:1}.fin .rond::after{content:"";position:absolute;z-index:-1;inset:-26%;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 60%,transparent)}
+.fin-c h2{margin:20px 0 0;font:600 40px/1.02 var(--h);letter-spacing:-.04em;text-wrap:balance;text-shadow:0 0 10px var(--bg),0 0 22px var(--bg)}.fin-c p{margin-top:8px;color:color-mix(in srgb,var(--ink) 78%,var(--bg));text-shadow:0 0 6px var(--bg),0 0 14px var(--bg)}
+.fin-n{max-width:none;margin-top:22px;text-align:center}.fin-c .btn.cta{max-width:none;margin-top:16px}.fin-c .linkbtn{align-self:center;margin-top:4px}
+@keyframes or-pose{from{transform:translate3d(0,-70px,0);opacity:0}}.fin.plein .oe-s.la>.oe-p:first-child{animation:or-pose 2.6s .3s cubic-bezier(.2,.7,.2,1) backwards}
+@media (max-height:700px){.fin-c h2{font-size:30px;margin-top:12px}}
+/* L'ouverture : la garde à la pieuvre, dans la poussière d'or */
+.ob0{background:linear-gradient(180deg,#151a35,#0a0d1a 62%)}.ob0-i::after{background:linear-gradient(180deg,transparent 46%,rgba(10,13,26,.7) 62%,#0a0d1a 78%)}
+.ob0-g{position:absolute;left:50%;top:calc(var(--safe-t) + 5vh);width:min(86vw,44vh,420px);aspect-ratio:1;translate:-50% 0;animation:ob0g 1.6s cubic-bezier(.16,.8,.24,1) both}.ob0-g::before{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(closest-side,rgba(226,190,130,.26),transparent)}.ob0-g>.tsu{position:relative}
+@keyframes ob0g{from{transform:translate3d(0,22px,0) scale(.94);opacity:0}}
+/* Les œuvres, une par une */
+.oe-l{display:grid;gap:26px;margin-top:22px}.oe-c{display:block;color:inherit;text-decoration:none}.oe-c>canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:var(--rs);background:linear-gradient(180deg,var(--haut),var(--bg));box-shadow:var(--e2)}
+.oe-c>span{display:block;margin-top:11px}.oe-c b{display:block;font:600 17px/1.28 var(--h);letter-spacing:-.018em}.oe-c small{display:block;margin-top:2px;font:400 15px/1.4 var(--t);color:var(--ink2)}
+.tsu-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px;margin-top:16px}.tsu-c{display:block;padding:0;border:0;background:none;color:var(--ink);text-align:center;font:inherit;cursor:pointer;border-radius:16px}.tsu-c>.tsu{height:auto;aspect-ratio:1;transition:transform .3s cubic-bezier(.2,.8,.2,1)}.tsu-c:active>.tsu{transform:scale(.95)}
+.tsu-c>b{display:block;margin-top:5px;font:550 13px/1.3 var(--t);text-wrap:balance}.tsu-c>small{display:block;margin-top:1px;font:400 13px/1.3 var(--t);color:var(--ink3)}.tsu-c[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.tsu-v{position:relative;width:min(300px,74vw);aspect-ratio:1;margin:0 auto 6px}.tsu-v>i{position:absolute;inset:-12%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--or) 22%,transparent),transparent)}.tsu-v>.tsu{position:relative;animation:tsu-v .7s cubic-bezier(.16,.8,.24,1) both}@keyframes tsu-v{from{transform:scale(.86) rotate(-9deg);opacity:0}}
+.tsu-n{margin-bottom:16px}.sheet a.btn{text-decoration:none;margin-top:10px}
+.ap-g{display:block;width:min(248px,62vw);aspect-ratio:1;margin:6px auto -4px;padding:0;border:0;background:none;cursor:pointer}
+.cv-ho{left:calc(76% + 10px);border:0;background:none;padding:0;cursor:pointer}.cv-hero>.cv-t{pointer-events:none}.cv-ho>.tsu{position:absolute;inset:7%;width:86%;height:86%}.cv-ho>.an{position:absolute;inset:0}
+.bgt-oe{background:linear-gradient(180deg,var(--haut),var(--bg) 60%)}.bgt-none{box-shadow:inset 0 0 0 1px var(--fil)}
+@media (prefers-reduced-motion:reduce){.ob0-g,.tsu-v>.tsu,.oe-s.la>.oe-p,.fin.plein .oe-s.la>.oe-p:first-child{animation:none}}
+@media (min-width:700px){.fin-oe{--u:1.5px}.fin-oe>.oe-s{left:50%;margin-left:calc(-195*var(--u))}.fin-c{width:100%;max-width:560px;margin:0;inset:0 auto 0 50%;translate:-50% 0}
+  .fin-oe>.oe-s{--mq2:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);-webkit-mask-image:var(--mq),var(--mq2)!important;-webkit-mask-composite:source-in!important;mask-image:var(--mq),var(--mq2)!important;mask-composite:intersect!important}
+  .oe-s.large:not([data-o^="jour:"]):not([data-o^=dojo]):not(.fin-oe>*){--mq2:linear-gradient(90deg,transparent 2%,rgba(0,0,0,.42) 26%,#000 50%,#000 86%,transparent)}}
+@media (min-width:1000px){.ob0-g{left:68%;top:50%;translate:-50% -50%;width:min(46vw,68vh)}.ob0 .fin-oe>.oe-s{left:68%}.ob0-i::after{background:linear-gradient(180deg,transparent 60%,rgba(10,13,26,.6))}
+  #oe{left:var(--side)}.jo-a .hero-s:is(:has(>.rond),.hero-j){--ciel:min(37vh,390px)}.jo-a .hero-s>.rond{--t:min(24vh,236px)}.hs-head .rd-n{font-size:calc(1.24px*var(--f))}
+  .oe-l{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.tsu-l{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
+/* Le titre d'une séance passe devant son œuvre */
+body.oe-on .screen>.back+header.top>div:first-child{position:relative}body.oe-on .screen>.back+header.top>div:first-child::before{content:"";position:absolute;z-index:-1;inset:-30px -34px -22px -60px;background:radial-gradient(closest-side,var(--mi) 46%,transparent);opacity:.84}
+/* Sur une photo ou le moine, les voiles sont plus légers : on ne voit pas de tache */
+body.bg-net .hero-s>.rond::after{background:radial-gradient(closest-side,rgba(10,13,26,.62) 56%,transparent)}body.bg-net.bg-light .hero-s>.rond::after{background:radial-gradient(closest-side,rgba(250,248,244,.7) 56%,transparent)}body.bg-net .hero-s>.hs-head::before,body.bg-net .hs-x::before{opacity:.34!important}
+/* Un jour passé : tout est à gauche, comme le reste */
+.hs-x{max-width:none;margin:10px 0 0;text-align:left;text-wrap:pretty}
+@media (min-width:1000px){.cv-ho{left:75%;top:33%;width:180px;height:180px;margin:-90px 0 0 -90px}}
+/* La fin d'une séance : un voile sous ce qui se lit (isolation : sans elle, il passerait derrière l'œuvre) */
+.fin-c{isolation:isolate}.fin-c h2{position:relative}.fin-c h2::before{content:"";position:absolute;z-index:-1;inset:-34px -64px -84px -70px;background:radial-gradient(closest-side,var(--bg) 52%,transparent);opacity:.86;pointer-events:none}
+/* Un tout petit écran : la garde de l'accueil laisse la place au texte */
+@media (max-height:620px){.ob0-g{top:calc(var(--safe-t) + 8px);width:min(54vw,31vh)}}

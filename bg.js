@@ -252,7 +252,7 @@ const BGK = "kuzushi.fond";
 /* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à la page unie */
 /* 2.110, 2.111 puis 2.112 : les illustrations d'avant (2.94), les fonds Frieren (2.109) et les deux fonds animés de 2.111 sont retirés ; l'ancien choix passe sur le moine */
 const BG_OLD = Object.fromEntries(["toit", "cerisiers", "montagne", "chat", "cote", "lune", "ruelle", "sakura", "gare", "neon", "village", "ponton", "ruines", "foret", "hameau", "fleurs", "pont", "feu", "phare", "fenetre", "lanterne", "fenetrelune"].map(k => [k, "moine"]));
-const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"aucun"}; if (BG_OLD[p.id]) { p = {...p, id:BG_OLD[p.id]}; try { localStorage.setItem(BGK, JSON.stringify(p)); } catch {} } if (p.id !== "aucun" && p.id !== "image" && !BGS[p.id]) p = {...p, id:"aucun"}; return p; };
+const bgPrefs = () => { let p; try { p = JSON.parse(localStorage.getItem(BGK) || "null"); } catch {} p ||= {id:"oeuvres", v:41}; if (!p.v) { p = {...p, id:p.id === "image" ? "image" : "oeuvres", v:41}; try { localStorage.setItem(BGK, JSON.stringify(p)); } catch {} } /* 4.1 : tout le monde commence par les œuvres ; l'ancien fond est à un geste */ if (BG_OLD[p.id]) { p = {...p, id:BG_OLD[p.id]}; try { localStorage.setItem(BGK, JSON.stringify(p)); } catch {} } if (!/^(aucun|image|oeuvres)$/.test(p.id) && !BGS[p.id]) p = {...p, id:"oeuvres"}; return p; };
 function bgSave(p){ try { localStorage.setItem(BGK, JSON.stringify(p)); return true; } catch { return false; } }
 function stage(cv, W, H){ const s = {cv, ctx:cv.getContext("2d"), W, H, cache:{}}; s.layer = (k, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = W * d; o.height = H * d; const x = o.getContext("2d"); x.scale(d, d); fn(x, W, H); s.cache[k] = o; } return s.cache[k]; }; s.spr = (k, w, h, fn) => { if (!s.cache[k]) { const o = document.createElement("canvas"), d = s.d || 1; o.width = Math.ceil(w * d); o.height = Math.ceil(h * d); const x = o.getContext("2d"); x.scale(d, d); fn(x, w, h); s.cache[k] = o; } return s.cache[k]; }; return s; }
 /* Les images, chargées une fois (le service worker les garde ensuite hors ligne) */
@@ -263,7 +263,7 @@ function bgMount(){
   const p = bgPrefs(), host = document.getElementById("aura"); if (!host) return;
   cancelAnimationFrame(BGX.raf); BGX.run = false; host.querySelectorAll(".bgc,.bgf").forEach(e => e.remove()); BGX.vid = null; BGX.haut = BGX.bas = null; bgPage.k = null; document.body.classList.remove("bg-on", "bg-dark", "bg-light", "bg-img", "bg-net"); document.documentElement.style.backgroundColor = "";
   BGX.s = null; BGX.el = null; BGX.img = null; BGX.id = null; BGX.tone = null; BGX.drawnStill = false; BGX.footAt = 0;
-  if (!p.id || p.id === "aucun" || (p.id === "image" && !p.img)) return;
+  if (!p.id || p.id === "aucun" || p.id === "oeuvres" || (p.id === "image" && !p.img)) return;
   const W = innerWidth, H = host.clientHeight || innerHeight;
   if (p.id === "image") {
     /* l'image de l'utilisateur : dessinée sur un canvas (mouvement lent, parallaxe ou fixe) */
@@ -283,6 +283,7 @@ function bgMount(){
   /* 2.88 : un seul écouteur de redimensionnement, même après plusieurs changements de fond. */
   if (!bgMount.on) { bgMount.on = 1; addEventListener("resize", bgResize); }
   BGX.run = true; BGX.last = performance.now(); BGX.raf = requestAnimationFrame(bgLoop);
+  if (typeof oeSync === "function" && typeof state !== "undefined" && document.getElementById("oe")) oeSync(); /* un fond qui arrive après la page (un fond privé) prend la place de l'œuvre */
 }
 /* 2.111 : la vidéo d'un fond animé, posée juste après son image (bgSrc lit toujours l'image). Muette, en boucle, dans la page ;
    elle n'apparaît qu'une fois lancée : si l'iPhone refuse de la lire (économie d'énergie), l'image reste. */
@@ -371,14 +372,14 @@ function renderFond(){
   const tile = (id, n, x) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${x}<b>${esc(n)}</b></button>`;
   const rg = (l, a, v, L) => `<div class="field"><label>${l}</label>${seg(a, v, L)}</div>`;
   view().innerHTML = backTo("profil", "Profil") + H("Fond d'écran") + `
-    <div class="bgg">${tile("aucun", "Uni", `<span class="bgt-none"><i class="rd-md"></i></span>`)}${Object.entries(BGS).map(([k, v]) => tile(k, v.n, `<canvas data-thumb="${k}" width="360" height="640"></canvas>`)).join("")}${bp.img ? tile("image", "Ton image", `<img src="${bp.img}" alt="">`) : ""}</div>
+    <div class="bgg">${tile("oeuvres", "Les œuvres", `<canvas class="bgt-oe" data-oe="baie"></canvas>`)}${tile("aucun", "Uni", `<span class="bgt-none"></span>`)}${Object.entries(BGS).map(([k, v]) => tile(k, v.n, `<canvas data-thumb="${k}" width="360" height="640"></canvas>`)).join("")}${bp.img ? tile("image", "Ton image", `<img src="${bp.img}" alt="">`) : ""}</div>
     <input type="file" id="bgIn" accept="image/*" hidden>
     <div class="bg-b">${on ? `<button class="btn block cta" data-act="peek">Voir le fond en entier</button>` : ""}<button class="btn block sec" data-act="bg-img">${bp.img ? "Changer d'image" : "Prendre une de tes images"}</button></div>
     ${on ? `<section class="sec"><h2>Réglages</h2><div class="card pf-card">${rg("Les cartes posées dessus", "bg-veil", bp.veil || "moyen", [["leger","Transparentes"],["moyen","Entre deux"],["fort","Opaques"]])}${rg("La place qu'il garde en haut des onglets", "bg-vit", bp.vit || "grande", [["grande","Grande"],["moyenne","Moyenne"],["aucune","Aucune"]])}${im ? rg("Son mouvement", "bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Il suit le téléphone"],["fixe","Fixe"]]) : ""}</div></section>` : ""}
     <details class="fk-plus" style="margin-top:22px"${state.fkPlus === "fond" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
       ${priv ? "" : `<div class="field"><label for="bg-code">Un lien ou un code pour d'autres fonds</label><input class="input" id="bg-code" placeholder="https://…#fonds=…" autocomplete="off" autocapitalize="off" spellcheck="false"></div><button class="btn block sec" data-act="bg-priv">Débloquer</button>`}
       <p class="small">Illustrations de Pixabay. Le moine bouge : une vidéo muette, en boucle, qui reste immobile en économie d'énergie. Un fond choisi marche ensuite sans réseau, et ton image ne quitte pas ${ICI()}.</p></div></details>`;
-  requestAnimationFrame(() => bgThumbs(view()));
+  requestAnimationFrame(() => { bgThumbs(view()); oeVignettes(); });
 }
 async function bgPickImage(file){
   const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });

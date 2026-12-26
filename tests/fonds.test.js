@@ -12,12 +12,13 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.waitForTimeout(400);
   await p.screenshot({path:OUT + '0-choix.png', fullPage:true}); await ov('choix');
   const ids = await p.evaluate(() => Object.keys(BGS)), BGSV = await p.evaluate(() => Object.fromEntries(Object.entries(BGS).map(([k, v]) => [k, !!v.vid])));
-  /* un fond d'avant (« abysses », « pieuvre »…) revient à l'Ensō sans erreur */
-  const old = await p.evaluate(() => { localStorage.setItem(BGK, JSON.stringify({id:'pieuvre'})); bgMount(); return bgPrefs().id + ' ' + document.body.classList.contains('bg-on'); }); if (old !== 'aucun false') errs.push('ancien fond : ' + old);
-  /* 2.110/2.111 : un fond retiré (« toit » de 2.94, « village » de 2.109) passe sur un fond animé */
+  /* un fond d'avant (« abysses », « pieuvre »…) passe sur les œuvres sans erreur */
+  const old = await p.evaluate(() => { localStorage.setItem(BGK, JSON.stringify({id:'pieuvre'})); bgMount(); return bgPrefs().id + ' ' + document.body.classList.contains('bg-on'); }); if (old !== 'oeuvres false') errs.push('ancien fond : ' + old);
+  /* 2.110/2.111 : un fond retiré (« toit » de 2.94, « village » de 2.109) passe sur un fond animé ; 4.1 : la première fois, tout le monde passe sur les œuvres */
   for (const [a, want] of [['toit', 'moine'], ['village', 'moine'], ['fenetre', 'moine'], ['lanterne', 'moine'], ['fenetrelune', 'moine']]) {
-    const moved = await p.evaluate(a => { localStorage.setItem(BGK, JSON.stringify({id:a})); bgMount(); return bgPrefs().id + ' ' + JSON.parse(localStorage.getItem(BGK)).id; }, a); if (moved !== want + ' ' + want) errs.push('fond retiré ' + a + ' : ' + moved);
+    const moved = await p.evaluate(a => { localStorage.setItem(BGK, JSON.stringify({id:a, v:41})); bgMount(); return bgPrefs().id + ' ' + JSON.parse(localStorage.getItem(BGK)).id; }, a); if (moved !== want + ' ' + want) errs.push('fond retiré ' + a + ' : ' + moved);
   }
+  const neuf = await p.evaluate(() => ['moine', 'aucun', 'image'].map(id => { localStorage.setItem(BGK, JSON.stringify({id, img:'data:image/gif;base64,R0lGODlhAQABAAAAACw='})); return bgPrefs().id + JSON.parse(localStorage.getItem(BGK)).id; }).join()); if (neuf !== 'oeuvresoeuvres,oeuvresoeuvres,imageimage') errs.push('le passage aux œuvres : ' + neuf); /* une photo choisie reste */
   if (ids.join() !== 'moine,pagode') errs.push('fonds : ' + ids.join());
   for (const id of ids) {
     await p.evaluate(() => go("profil")); await p.click('[data-act="go"][data-sub="fond"]'); await p.click(`[data-act="bg-set"][data-v="${id}"]`);
