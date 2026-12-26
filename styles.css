@@ -27,7 +27,7 @@
   --sceau:#d23a22; --rouge:#b23420; --ocre:#7a5000; --ocre-f:#fbefd6; --or:#a67c35; --or-t:#7d5b1f;
   --p-bleu:#3f4688; --p-mousse:#4f6b34; --p-teal:#1f5f60; --p-cuivre:#8a4414; --p-prune:#7a2f45; --p-azur:#2a5f95;
   --gt:#1c2140; --gs:#2c7f7e; --gc:#b87a10; --scrim:rgba(16,20,42,.36);
-  --hi:rgba(255,255,255,1); --surf:linear-gradient(180deg,#fff,#fcfbf8); --touche:linear-gradient(180deg,#fff,#f5f3ee); --plein:linear-gradient(180deg,#282e52,#10142a); --verre:rgba(255,255,255,.76); --lueur:none; --sol:rgba(16,20,42,.032); --disque:radial-gradient(circle at 50% 22%,#fff,#ece8df 90%); --disque-o:inset 0 1px 0 #fff,inset 0 -14px 34px rgba(90,70,30,.07),0 26px 50px -26px rgba(16,20,42,.5); --gv1:rgba(16,20,42,.1); --gv2:rgba(255,255,255,.75); --med:.8;
+  --hi:rgba(255,255,255,1); --surf:linear-gradient(180deg,#fff,#fcfbf8); --touche:linear-gradient(180deg,#fff,#f5f3ee); --plein:linear-gradient(180deg,#282e52,#10142a); --verre:rgba(255,255,255,.76); --lueur:none; --sol:rgba(16,20,42,.032); --disque:radial-gradient(circle at 50% 22%,#fff,#ece8df 90%); --disque-o:inset 0 1px 0 #fff,inset 0 -14px 34px rgba(90,70,30,.07),0 26px 50px -26px rgba(16,20,42,.5); --gv1:rgba(16,20,42,.1); --gv2:rgba(255,255,255,.75);
   --e1:0 0 0 .5px rgba(16,20,42,.1),0 1px 2px rgba(16,20,42,.07),0 6px 14px -8px rgba(16,20,42,.22); --e2:0 0 0 .5px rgba(16,20,42,.07),0 1px 2px rgba(16,20,42,.04),0 22px 40px -26px rgba(16,20,42,.3); --e3:0 1px 2px rgba(16,20,42,.24),0 18px 30px -16px rgba(16,20,42,.46);
   --creux:inset 0 1px 2px rgba(16,20,42,.1),inset 0 0 0 .5px rgba(16,20,42,.07); --cta-o:inset 0 1px 0 rgba(255,255,255,.22),0 14px 28px -14px rgba(16,20,42,.55); --ombre:0 24px 50px -20px rgba(16,20,42,.4); --pile:#fff; --pilb:rgba(16,20,42,.13);
 }
@@ -40,7 +40,7 @@ html.rd-papier.rd-papier,html.rd-papier.rd-papier body{--ink2:#54555f;--ink3:#62
   --sceau:#e8492f; --rouge:#ff8d75; --ocre:#e3b567; --ocre-f:#2b2735; --or:#dcc08c; --or-t:#dcc08c;
   --p-bleu:#a3adf0; --p-mousse:#a9c283; --p-teal:#6dbab6; --p-cuivre:#e19a6a; --p-prune:#dc97b0; --p-azur:#85b4e4;
   --gt:#f0ead8; --gs:#4f9b98; --gc:#d8a13a; --scrim:rgba(3,4,12,.66);
-  --hi:rgba(255,255,255,.18); --surf:linear-gradient(180deg,#1b2038,#14182c); --touche:linear-gradient(180deg,#282d4c,#1d2139); --plein:linear-gradient(180deg,#fcf9f2,#e3dccd); --verre:rgba(33,38,66,.72); --lueur:drop-shadow(0 0 2.2px rgba(243,232,205,.42)); --sol:rgba(255,255,255,.05); --disque:radial-gradient(circle at 50% 22%,#1e2449,#0d1125 78%); --disque-o:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -20px 44px rgba(0,0,0,.4),0 26px 60px -22px #000; --gv1:rgba(243,239,230,.085); --gv2:rgba(0,0,0,.3); --med:.72;
+  --hi:rgba(255,255,255,.18); --surf:linear-gradient(180deg,#1b2038,#14182c); --touche:linear-gradient(180deg,#282d4c,#1d2139); --plein:linear-gradient(180deg,#fcf9f2,#e3dccd); --verre:rgba(33,38,66,.72); --lueur:drop-shadow(0 0 2.2px rgba(243,232,205,.42)); --sol:rgba(255,255,255,.05); --disque:radial-gradient(circle at 50% 22%,#1e2449,#0d1125 78%); --disque-o:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -20px 44px rgba(0,0,0,.4),0 26px 60px -22px #000; --gv1:rgba(243,239,230,.085); --gv2:rgba(0,0,0,.3);
   --e1:inset 0 .5px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 8px 16px -8px rgba(0,0,0,.6); --e2:inset 0 .5px 0 rgba(255,255,255,.17),inset 0 0 0 .5px rgba(255,255,255,.055),0 22px 40px -24px rgba(0,0,0,.9); --e3:0 1px 2px rgba(0,0,0,.5),0 20px 34px -16px rgba(0,0,0,.8);
   --creux:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 .5px rgba(255,255,255,.055); --cta-o:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.14),0 16px 34px -16px rgba(243,232,205,.34); --ombre:0 24px 60px -18px rgba(0,0,0,.85); --pile:#161a2f; --pilb:rgba(243,239,230,.16);
 }}
@@ -52,7 +52,7 @@ html.rd-noir.rd-noir,html.rd-noir.rd-noir body,body.bg-on.bg-dark{
   --sceau:#e8492f; --rouge:#ff8d75; --ocre:#e3b567; --ocre-f:#2b2735; --or:#dcc08c; --or-t:#dcc08c;
   --p-bleu:#a3adf0; --p-mousse:#a9c283; --p-teal:#6dbab6; --p-cuivre:#e19a6a; --p-prune:#dc97b0; --p-azur:#85b4e4;
   --gt:#f0ead8; --gs:#4f9b98; --gc:#d8a13a; --scrim:rgba(3,4,12,.66);
-  --hi:rgba(255,255,255,.18); --surf:linear-gradient(180deg,#1b2038,#14182c); --touche:linear-gradient(180deg,#282d4c,#1d2139); --plein:linear-gradient(180deg,#fcf9f2,#e3dccd); --verre:rgba(33,38,66,.72); --lueur:drop-shadow(0 0 2.2px rgba(243,232,205,.42)); --sol:rgba(255,255,255,.05); --disque:radial-gradient(circle at 50% 22%,#1e2449,#0d1125 78%); --disque-o:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -20px 44px rgba(0,0,0,.4),0 26px 60px -22px #000; --gv1:rgba(243,239,230,.085); --gv2:rgba(0,0,0,.3); --med:.72;
+  --hi:rgba(255,255,255,.18); --surf:linear-gradient(180deg,#1b2038,#14182c); --touche:linear-gradient(180deg,#282d4c,#1d2139); --plein:linear-gradient(180deg,#fcf9f2,#e3dccd); --verre:rgba(33,38,66,.72); --lueur:drop-shadow(0 0 2.2px rgba(243,232,205,.42)); --sol:rgba(255,255,255,.05); --disque:radial-gradient(circle at 50% 22%,#1e2449,#0d1125 78%); --disque-o:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -20px 44px rgba(0,0,0,.4),0 26px 60px -22px #000; --gv1:rgba(243,239,230,.085); --gv2:rgba(0,0,0,.3);
   --e1:inset 0 .5px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 8px 16px -8px rgba(0,0,0,.6); --e2:inset 0 .5px 0 rgba(255,255,255,.17),inset 0 0 0 .5px rgba(255,255,255,.055),0 22px 40px -24px rgba(0,0,0,.9); --e3:0 1px 2px rgba(0,0,0,.5),0 20px 34px -16px rgba(0,0,0,.8);
   --creux:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 .5px rgba(255,255,255,.055); --cta-o:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.14),0 16px 34px -16px rgba(243,232,205,.34); --ombre:0 24px 60px -18px rgba(0,0,0,.85); --pile:#161a2f; --pilb:rgba(243,239,230,.16);
 }
@@ -2690,10 +2690,10 @@ body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;alig
 .rond>.an{position:absolute;inset:0}
 /* le disque, gravé */
 .rd-d{position:absolute;inset:8.4%;border-radius:50%;overflow:hidden;background:var(--disque);--gv:var(--gv1);--gvo:var(--gv2);box-shadow:var(--disque-o)}.gv{position:absolute;inset:0;display:block;pointer-events:none}.gv>canvas{display:block;width:100%;height:100%}
-.rd-md{position:absolute;inset:-1px;background:url("icons/medaille.webp") center/100%;opacity:var(--med)}
-.rond.or .rd-d{background:radial-gradient(circle at 34% 20%,#f7e9c4,#d6b574 46%,#9c7734 90%);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -20px 44px rgba(80,50,0,.35),0 26px 60px -22px rgba(0,0,0,.8)}.rond.or .rd-md{opacity:1}
-/* un reflet passe sur la médaille quand elle apparaît */
-.rond:has(.rd-md) .rd-d::after{content:"";position:absolute;inset:-20%;background:linear-gradient(112deg,transparent 42%,rgba(255,255,255,.34) 50%,transparent 58%);transform:translateX(-120%)}#view:is(.enter,.nav-push) .rond:has(.rd-md) .rd-d::after,.fin.on .rond:has(.rd-md) .rd-d::after{animation:reflet 1.5s .5s cubic-bezier(.4,.1,.3,1)}@keyframes reflet{to{transform:translateX(120%)}}
+/* la pieuvre de l'icône (outils/cadran/pieuvre.js), de la couleur du texte : l'ouverture. Ni métal ni relief : l'utilisateur n'aime pas les pièces */
+.rd-tk{position:absolute;inset:10.5%;background:var(--ink);-webkit-mask:url("icons/tako.webp") center/100% no-repeat;mask:url("icons/tako.webp") center/100% no-repeat}
+.rond.or .rd-d{background:radial-gradient(circle at 34% 20%,#f7e9c4,#d6b574 46%,#9c7734 90%);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -20px 44px rgba(80,50,0,.35),0 26px 60px -22px rgba(0,0,0,.8)}
+
 .rd-m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .rd-m small{font:400 15px/1.3 var(--t);color:var(--ink2)}.rd-n{display:block;margin:6px 0 8px;font:600 calc(var(--t)*var(--f)/292)/1.02 var(--h);letter-spacing:-.038em}
 .rd-s b{font-weight:600;color:var(--ink)}
@@ -2789,7 +2789,7 @@ body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;alig
 .cvz>.an{position:absolute;width:44cqw;height:44cqw;left:48cqw;top:calc(31cqh - 22cqw);color:var(--cve)}
 .cvz>b,.cv-c .cvz>b,.ec-last .cvz>b,.mj-c .cvz>b{position:absolute;z-index:2;left:10cqw;right:4cqw;bottom:9.5cqw;margin:0;display:block;overflow:visible;-webkit-line-clamp:none;font:600 calc(var(--f)*1cqw)/1.06 var(--h);letter-spacing:-.034em;color:inherit;white-space:nowrap;text-shadow:none}
 @container (min-aspect-ratio:13/10){.cvz>b,.cv-c .cvz>b{left:6cqw;bottom:6cqw;font-size:min(calc(var(--f)*.6cqw),20cqh)}.cvz>.an{width:44cqh;height:44cqh;left:calc(70cqw - 22cqh);top:9cqh}}
-.cv-i{aspect-ratio:138/178;border-radius:15px;background:none;box-shadow:var(--e3);overflow:visible}.cv-c{flex:0 0 138px;color:var(--ink)}.cv-row{gap:12px;padding-top:4px;margin-top:-4px}
+.cv-i{aspect-ratio:138/178;border-radius:15px;background:none;box-shadow:var(--e3);overflow:visible}.cv-c{flex:0 0 138px;color:var(--ink)}.cv-row{align-items:flex-start;gap:12px;padding-top:4px;margin-top:-4px}/* un titre court ne descend pas la carte à côté d'un long */
 .cv-c>b{margin-top:11px;font:550 15px/1.27 var(--t);letter-spacing:-.012em;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:none}.cv-c>small{margin-top:2px;font:400 15px/1.35 var(--t);color:var(--ink2);text-shadow:none}
 .cv-see{aspect-ratio:16/9;margin:2px 0 20px}.bib-l{gap:24px 14px}
 
@@ -3003,9 +3003,8 @@ body .sheet.sr{background:linear-gradient(180deg,var(--haut),var(--bg) 40%)}.sr-
 .pf-l .li .ic{background:none}.pf-nav .li[aria-current]{background:var(--soft)}
 .ai-l summary{font-weight:550}
 
-/* --- l'ouverture : la médaille prend la lumière, le cadran s'allume --- */
-#intro{display:block;background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh));transition:opacity .5s ease;transform:none!important}#intro .rond{--t:min(292px,74vw);position:absolute;left:50%;top:50%;margin:calc(var(--t)/-2);transition:transform .54s cubic-bezier(.5,0,.15,1)}
-#intro .rond .rd-d::after{content:"";position:absolute;inset:-20%;background:linear-gradient(112deg,transparent 40%,rgba(255,255,255,.36) 50%,transparent 60%);transform:translateX(-120%)}#intro.on .rd-d::after{animation:reflet 1s .06s cubic-bezier(.4,.1,.3,1)}
+/* --- l'ouverture : la pieuvre de l'icône, le cadran s'allume autour d'elle, puis elle file se poser où est celui du jour --- */
+#intro{display:block;background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh));transition:opacity .46s ease;transform:none!important}#intro .rond{--t:min(292px,74vw);position:absolute;left:50%;top:50%;margin:calc(var(--t)/-2);transition:transform .5s cubic-bezier(.5,0,.15,1)}#intro.out .rd-tk{opacity:0;transition:opacity .34s .12s ease}
 #intro>b{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 34px);margin:0;text-align:center;font:500 15px/1 var(--h);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;color:var(--ink2);animation:none}#intro.out{opacity:0;transform:none;pointer-events:none}
 /* --- la première ouverture --- */
 .onb-h{font:600 34px/1.08 var(--h);letter-spacing:-.036em}.ob-bar{height:4px;border-radius:2px;background:var(--et)}.ob-h .ibtn{background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
@@ -3071,7 +3070,7 @@ body.bg-net #aura::after{content:"";display:block;position:absolute;inset:0;widt
 body.bg-net.bg-light #aura::after{background:linear-gradient(180deg,rgba(253,252,250,.5),rgba(253,252,250,.12) 24%,rgba(253,252,250,.2) 42%,rgba(243,241,236,.8) 74%,rgba(243,241,236,.95))}
 body.bg-net .rd-d{background:radial-gradient(circle at 50% 22%,rgba(40,48,96,.6),rgba(9,12,26,.74) 78%);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}body.bg-net.bg-light .rd-d{background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.86),rgba(240,237,230,.8) 88%)}body.bg-net .rond.or .rd-d{background:radial-gradient(circle at 34% 20%,#f7e9c4,#d6b574 46%,#9c7734 90%)}
 body.bg-net :is(.daybtn small,.hs-x,.jr-next .tbtn){color:var(--ink);opacity:.86}
-.bgt-none{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--haut),var(--bg) 60%)}.bgt-none .rd-md{inset:auto;left:14%;top:31%;width:72%;aspect-ratio:1;border-radius:50%;background:url("icons/medaille.webp") center/100%,var(--disque);box-shadow:var(--disque-o)}
+.bgt-none{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--haut),var(--bg) 60%)}
 .bgt :is(canvas,img),.bgt-none{border-radius:18px}.bgt[aria-pressed=true]{box-shadow:none}.bgt[aria-pressed=true] :is(canvas,img,.bgt-none){box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .pf-nav .li[aria-current]{margin:0 -10px;width:calc(100% + 20px);padding-left:10px;padding-right:10px;border-radius:12px}
 @media (min-width:1000px){
@@ -3102,9 +3101,9 @@ body{--mi:color-mix(in srgb,var(--haut) 54%,var(--bg))}body.bg-net{--mi:var(--bg
 .hero-s:is(:has(>.rond),.hero-j) .hs-x{position:relative;max-width:none;margin:8px 0 0;text-align:left;text-wrap:pretty}.hero-s:is(:has(>.rond),.hero-j) .hs-x::before{content:"";position:absolute;z-index:-1;inset:-14px -16px -12px;background:linear-gradient(transparent,var(--bg) 34%,var(--bg) 70%,transparent);opacity:.82}
 .hero-s:is(:has(>.rond),.hero-j) .hs-yg{margin:10px 0 0;text-align:left}
 /* Les pages d'onglet : l'œuvre a sa place en haut, le titre se pose en bas à gauche, les boutons restent en haut à droite */
-body.oe-on[data-tab]:not([data-tab=jour]) .screen>header.top.top-tab.top-tab:first-child{--zone:clamp(104px,19.8vh,176px);position:relative;min-height:var(--zone);align-items:flex-start;justify-content:flex-end}
-body.oe-on:not([data-tab=jour]) .top-tab>div:first-child{position:absolute;left:0;bottom:2px}
-body.oe-on:not([data-tab=jour]) .top-tab>div:first-child::before{content:"";position:absolute;z-index:-1;inset:-34px -40px -26px -60px;background:radial-gradient(closest-side,var(--mi) 40%,transparent);opacity:.86}
+body[data-tab] .screen.z1>header.top.top-tab.top-tab:first-child{--zone:clamp(104px,19.8vh,176px);position:relative;min-height:var(--zone);align-items:flex-start;justify-content:flex-end}
+.z1 .top-tab>div:first-child{position:absolute;left:0;bottom:2px}
+.z1 .top-tab>div:first-child::before{content:"";position:absolute;z-index:-1;inset:-34px -40px -26px -60px;background:radial-gradient(closest-side,var(--mi) 40%,transparent);opacity:.86}
 /* Les gardes de sabre : l'objet sur la laque du cours, le cadran autour */
 /* 4.2 : l'affiche d'un cours, une peinture à l'encre noire (3 sur 4) sur sa couleur */
 .cv-im{position:absolute;z-index:0;display:block;height:auto;max-width:none;aspect-ratio:3/4;pointer-events:none;-webkit-user-select:none;user-select:none}
@@ -3116,16 +3115,16 @@ body.oe-on:not([data-tab=jour]) .top-tab>div:first-child::before{content:"";posi
 .cv-post{grid-template-columns:minmax(0,1fr) 66px;min-height:196px;padding:18px 16px 16px 20px}.cv-post>.cv-im{right:0;top:0;width:66%}.cv-post::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--cv) 80%,#000) 34%,transparent 72%)}.cv-post>.cv-px{z-index:2}.cv-ro{z-index:2;align-self:end;width:66px;height:66px}.cv-ro::before{inset:7px;background:rgba(10,12,24,.42)}.cv-ro>.an{position:absolute;inset:0}
 .cv-pl{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(12,14,28,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),inset 0 0 0 .5px rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.4);color:#fff}.cv-pl svg{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -11px}
 /* La page d'une séance, d'une compétition, des positions : la même place, plus basse */
-body.oe-on:is([data-tab=jour-sub],[data-tab=seances-sub],[data-tab=profil-sub],[data-tab=ecole-sub],[data-tab=profil]) .screen>.back+header.top{--zone:clamp(48px,10.2vh,90px);padding-top:var(--zone)!important}
+.screen.z2>.back+header.top{--zone:clamp(48px,10.2vh,90px);padding-top:var(--zone)!important}
 .oe-s:not([data-o^="jour:"]):not([data-o^=dojo]):not(.fin-oe>*){--mq2:linear-gradient(90deg,transparent 2%,rgba(0,0,0,.42) 26%,#000 50%);-webkit-mask-image:var(--mq),var(--mq2);-webkit-mask-composite:source-in;mask-image:var(--mq),var(--mq2);mask-composite:intersect}
 body:is(.run-on,.di-on,.vs-wide,.vs-fake) #oe{visibility:hidden}
 html.sf body.oe-on:not(.scr)::before{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* La fin d'une séance : la grande scène, la lune en haut, ce qu'on a fait en bas */
 .fin{background:linear-gradient(180deg,var(--haut),var(--bg) 52%)}.fin-oe>.oe-s{--mq:linear-gradient(rgba(0,0,0,.3) 0,#000 calc(var(--safe-t) + 16px),#000 52%,transparent 72%)!important;-webkit-mask-image:var(--mq)!important;mask-image:var(--mq)!important}
-.fin-c{align-items:stretch;justify-content:flex-end;padding-top:calc(var(--safe-t) + 24px);text-align:left}.fin-c>*{margin-left:0;margin-right:0;position:relative}
+.fin-c{overflow:hidden auto;align-items:stretch;justify-content:flex-end;padding-top:calc(var(--safe-t) + 24px);text-align:left}.fin-c>*{margin-left:0;margin-right:0;position:relative}
 .fin .rond{--t:clamp(150px,27vh,226px);position:relative;align-self:flex-end;margin:0 8px auto auto}.fin .rond .rd-d{inset:11.5%;overflow:visible;background:none;box-shadow:none}
 .fin .rond::before{content:"";position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(closest-side,rgba(240,205,140,.34),transparent);opacity:.5}.fin.plein .rond::before{opacity:1}.fin .rond::after{content:"";position:absolute;z-index:-1;inset:-26%;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 60%,transparent)}
-.fin-c h2{margin:20px 0 0;font:600 40px/1.02 var(--h);letter-spacing:-.04em;text-wrap:balance;text-shadow:0 0 10px var(--bg),0 0 22px var(--bg)}.fin-c p{margin-top:8px;color:color-mix(in srgb,var(--ink) 78%,var(--bg));text-shadow:0 0 6px var(--bg),0 0 14px var(--bg)}
+.fin-c h2 span{white-space:normal}.fin-c h2 b{font:inherit;letter-spacing:inherit}.fin-c h2{margin:20px 0 0;font:600 40px/1.02 var(--h);letter-spacing:-.04em;text-wrap:balance;text-shadow:0 0 10px var(--bg),0 0 22px var(--bg)}.fin-c p{margin-top:8px;color:color-mix(in srgb,var(--ink) 78%,var(--bg));text-shadow:0 0 6px var(--bg),0 0 14px var(--bg)}
 .fin-n{max-width:none;margin-top:22px;text-align:center}.fin-c .btn.cta{max-width:none;margin-top:16px}.fin-c .linkbtn{align-self:center;margin-top:4px}
 @keyframes or-pose{from{transform:translate3d(0,-70px,0);opacity:0}}.fin.plein .oe-s.la>.oe-p:first-child{animation:or-pose 2.6s .3s cubic-bezier(.2,.7,.2,1) backwards}
 @media (max-height:700px){.fin-c h2{font-size:30px;margin-top:12px}}
@@ -3151,7 +3150,7 @@ html.sf body.oe-on:not(.scr)::before{-webkit-backdrop-filter:none;backdrop-filte
   #oe{left:var(--side)}.jo-a .hero-s:is(:has(>.rond),.hero-j){--ciel:min(37vh,390px)}.jo-a .hero-s>.rond{--t:min(24vh,236px)}.hs-head .rd-n{font-size:calc(1.24px*var(--f))}
   .oe-l{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.af-l{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 /* Le titre d'une séance passe devant son œuvre */
-body.oe-on .screen>.back+header.top>div:first-child{position:relative}body.oe-on .screen>.back+header.top>div:first-child::before{content:"";position:absolute;z-index:-1;inset:-30px -34px -22px -60px;background:radial-gradient(closest-side,var(--mi) 46%,transparent);opacity:.84}
+.screen.ze>.back+header.top>div:first-child{position:relative}.screen.ze>.back+header.top>div:first-child::before{content:"";position:absolute;z-index:-1;inset:-30px -34px -22px -60px;background:radial-gradient(closest-side,var(--mi) 46%,transparent);opacity:.84}
 /* Sur une photo ou le moine, les voiles sont plus légers : on ne voit pas de tache */
 body.bg-net .hero-s>.rond::after{background:radial-gradient(closest-side,rgba(10,13,26,.62) 56%,transparent)}body.bg-net.bg-light .hero-s>.rond::after{background:radial-gradient(closest-side,rgba(250,248,244,.7) 56%,transparent)}body.bg-net .hero-s>.hs-head::before,body.bg-net .hs-x::before{opacity:.34!important}
 /* Un jour passé : tout est à gauche, comme le reste */
@@ -3162,3 +3161,63 @@ body.bg-net .hero-s>.rond::after{background:radial-gradient(closest-side,rgba(10
 /* 4.2 : Clair, Sombre ou Auto, dans Profil */
 .pf-th{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,232px);align-items:center;gap:0 14px;margin:12px 0 0;padding:10px 10px 10px 18px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.pf-th>b{font:550 17px/1.3 var(--t)}.pf-th>small{grid-column:1/-1;margin:8px 8px 4px 0;font:400 13px/1.4 var(--t);color:var(--ink2)}
 @media (max-width:350px){.cd-entries .btn{padding-left:4px;padding-right:4px;font-size:14px}.cd-entries .btn em{margin-left:5px}}
+
+/* ============================== L'ANIMÉ (4.3) ==============================
+   anime.js pose les scènes et écrit les couleurs de chaque page (html[data-ani]). Sans les héros, rien de tout ceci ne s'applique.
+   Une scène est dans la page : elle défile avec elle. .ani est derrière tout, .ani-f passe devant (Vegeta sur la carte de la semaine). */
+.ani,.ani-f{position:absolute;top:0;left:0;pointer-events:none;-webkit-user-select:none;user-select:none}
+.ani{z-index:-2;overflow:hidden;-webkit-mask-image:var(--mk);mask-image:var(--mk)}.ani-f{z-index:2}
+.ani img,.ani-f img{position:absolute;display:block;max-width:none;height:auto}.ani-f img{position:relative;left:0;top:0}
+.ani img.bord{-webkit-mask-image:var(--cm);mask-image:var(--cm)}.ani-c{position:absolute;inset:0}.ani-h{position:absolute;border-radius:50%}
+.ani-v{position:absolute;inset:0 0 auto;background:linear-gradient(var(--haut),color-mix(in srgb,var(--haut) 42%,transparent) 54%,transparent)}
+.ani-f>i{position:absolute;left:14%;right:2%;bottom:-7px;height:15px;border-radius:50%;background:radial-gradient(closest-side,#00081e,transparent)}
+@keyframes ani-vient{from{opacity:0;transform:scale(1.05)}}@keyframes ani-monte{from{opacity:0;transform:translateY(12px)}}
+.ani.neuf>img{transform-origin:70% 60%;animation:ani-vient .55s cubic-bezier(.16,.8,.24,1) backwards}.mv-old :is(.ani,.ani-f)>img{animation:none!important}
+/* la page qui s'en va garde ses couleurs et son fond, et se fond dans la suivante */
+.mv-old[data-ani]{background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh))}
+.ani-f.neuf>img{animation:ani-monte .5s .06s cubic-bezier(.2,.9,.3,1.1) backwards}
+@media (prefers-reduced-motion:reduce){.ani.neuf>img,.ani-f.neuf>img{animation:none}}
+
+/* --- la lumière du héros, partout où l'œil se pose --- */
+html[data-ani] .tb-pill{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lum) 55%,transparent),0 0 26px -4px color-mix(in srgb,var(--lum) 60%,transparent)}
+html[data-ani] .cdr.bientot .an .lu{stroke:#ff5a3c}
+
+/* --- Le jour : le cercle de la semaine entoure son poing, il s'allume à chaque séance --- */
+html[data-ani] .rond .an .mn{display:none}html[data-ani] .rond .an svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--lum) 92%,transparent))}
+html[data-ani] .rond .an .lu,html[data-ani] .rond.or .an .lu{stroke:var(--rl)}html[data-ani] .rond .an .et{stroke:var(--ro)}html[data-ani] .rond .an .ai{stroke:var(--rn)}
+/* une ombre fine sous le trait : il se lit aussi sur une boule de lumière */
+html[data-ani] .hero-s>.rond::after,html[data-ani] .fin .rond::after{z-index:-1;inset:-9%;background:radial-gradient(closest-side,transparent 70%,var(--rb) 78%,var(--rb) 84%,transparent)}
+html[data-ani] .hero-s>.rond::before,html[data-ani] .fin .rond::before{inset:-40%;background:radial-gradient(closest-side,color-mix(in srgb,var(--lum) 72%,transparent),transparent);opacity:calc(.16 + .5*var(--pp,0))}
+html[data-ani] .hero-s>.hs-head::before{inset:-44px -58px -40px -90px;background:radial-gradient(closest-side,var(--bg) 46%,transparent);opacity:var(--vt,.86)}
+html[data-ani] .z0 .jr-top>div:first-child{position:relative}html[data-ani] .z0 .jr-top>div:first-child::before{content:"";position:absolute;z-index:-1;inset:-30px -64px -22px -70px;background:radial-gradient(closest-side,var(--haut) 62%,transparent);opacity:.84;pointer-events:none}html[data-ani] .z0 .daybtn small{color:color-mix(in srgb,var(--ink) 86%,var(--bg))}html[data-ani] .screen.ze>.back{color:var(--ink)}
+html[data-ani] .hs-x::before{opacity:calc(var(--vt,.86)*.8)!important}
+
+/* --- les autres pages : le titre passe devant --- */
+html[data-ani] .z1 .top-tab>div:first-child::before,html[data-ani] .screen.ze>.back+header.top>div:first-child::before{background:radial-gradient(closest-side,var(--mi) 34%,transparent);opacity:calc(var(--vt,.86)*.8)}
+html[data-ani] .ze .su-hd{max-width:12.6em}
+/* Séances : la semaine en trois lignes, à gauche de celui qui s'entraîne */
+html[data-ani] .z1 .sm-n{display:block;max-width:56%;min-height:84px;margin:-10px 0 0}html[data-ani] .z1 .sm-n p{font-size:min(17px,4.36vw);line-height:1.32;white-space:nowrap;color:var(--ink)}html[data-ani] .z1 .sm-n small{color:inherit;opacity:.92}@media (max-width:699px){html[data-ani] .z1 .sm-n p span{display:none}}
+html[data-ani] .z1 .sm-n .tbtn{min-height:34px;margin-top:2px;padding:0}
+
+/* --- le héros d'un cours : il sort de sa carte par le haut --- */
+.he.cvz,.he.cv-post,.he.cv-hero{--pl:radial-gradient(86% 74% at 60% 38%,var(--cv3),var(--cv2) 46%,var(--cv) 96%)}
+.cv-h{position:absolute;z-index:0;inset:0;pointer-events:none;border-radius:inherit}.cv-h>.cv-im{position:absolute;left:auto;aspect-ratio:auto;translate:var(--bx,0) var(--by,0);filter:none}
+/* le trait de lumière du bord reste sur la carte, sous le héros */
+.he.cvz,.he.cv-post{isolation:isolate}.he.cvz::after,.he.cv-post::after{z-index:-1}
+.he.cvz{overflow:hidden}.he.cvz>.cv-h>.cv-im{width:calc(1cqw*var(--w));right:calc(1cqw*var(--x));top:calc(1cqw*var(--y))}
+.cv-c .he.cvz,.af-c>.he.cvz,.af-v.he{overflow:visible}.cv-c .he.cvz>.cv-h,.af-c>.he.cvz>.cv-h,.af-v.he>.cv-h{clip-path:inset(-60px 0 0 0 round 0 0 15px 15px)}
+.he.cvz::before{border-radius:0 0 15px 15px;opacity:.96}.af-v.he{margin-top:34px}.af-v.he>.cv-h{clip-path:inset(-60px 0 0 0 round 0 0 20px 20px)}.af-he{gap:30px 12px;padding-top:10px}.he.cv-hero::before{background:linear-gradient(transparent 50%,color-mix(in srgb,var(--cv) 48%,#000) 96%),linear-gradient(90deg,color-mix(in srgb,var(--cv) 92%,#000) 30%,transparent 66%)}:is(.screen.cv-v,.mv-w) .he>.cv-t :is(h1,.cv-m){--os:color-mix(in srgb,var(--cv) 44%,#000);text-shadow:0 0 2px var(--os),0 0 6px var(--os),0 0 12px var(--os),0 0 20px var(--os)}.he>.cv-t .cv-nom{--os:color-mix(in srgb,var(--cv) 52%,#000);text-shadow:0 0 3px var(--os),0 0 12px var(--os),0 0 26px var(--os),0 0 26px var(--os)}:is(.screen.cv-v,.mv-w) .he>.cv-t h1{max-width:64%;-webkit-line-clamp:3}/* .mv-w : la carte qui s'ouvre (mouv.js), sa copie est déjà comme la page */
+/* la place des têtes au-dessus des cartes : une classe, pas « :has() », que Safari oublie parfois de recalculer quand la page est redessinée */
+html.he-on .cv-c{position:relative}html.he-on .cv-row{padding-top:34px;margin-top:-30px}html.he-on .cv-h2{position:relative;z-index:3;margin-bottom:18px}html.he-on .bib-l{row-gap:50px;padding-top:38px}
+.he.cv-post{overflow:visible;margin-top:22px}.he.cv-post>.cv-h{z-index:1;clip-path:inset(-90px 0 0 0 round 0 0 24px 24px)}.he.cv-post>.cv-h>.cv-im{width:calc(1%*var(--w));right:calc(1%*var(--x));top:calc(1%*var(--y))}.he.cv-post::before{border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--cv) 84%,#000) 30%,transparent 74%)}.he.cv-post>.cv-px{max-width:176px}
+.he.cv-hero>.cv-ho{overflow:visible}.he.cv-hero .cv-h>.cv-im{width:calc(1%*var(--w));right:calc(1%*var(--x));top:calc(1%*var(--y));-webkit-mask-image:none;mask-image:none}
+/* la page d'une séance : le nom à gauche, le héros à droite */
+.ani[data-ou=page]::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--mi) 82%,transparent) 14%,transparent 74%)}
+.ani-t{position:relative;display:block;width:100%;aspect-ratio:16/10;margin:0!important;border-radius:var(--rs);overflow:hidden;background:linear-gradient(var(--k1),var(--k2));box-shadow:var(--e2)}.ani-t img{width:100%;height:100%;object-fit:cover;object-position:var(--o)}.ani-t img.seul{object-fit:contain;padding:10px 14px 0}
+@media (min-width:1000px){html[data-ani] .z1 .sm-n p{font-size:17px}.he.cv-post{margin-top:34px}.he.cv-post>.cv-px{max-width:56%}.he.cv-post>.cv-h>.cv-im{width:calc(3.1px*(var(--w) + 40));right:calc(70px + 1%*var(--x))}}
+/* un très petit écran : tout se touche, les voiles sont plus pleins */
+@media (max-width:359px){html[data-ani] .z0 .jr-top>div:first-child::before,html[data-ani] .hero-s>.hs-head::before{opacity:1}html[data-ani] .z1 .top-tab>div:first-child::before{background:radial-gradient(closest-side,var(--mi) 62%,transparent);opacity:.96}}
+/* --- la fin d'une séance --- */
+.fin.fin-ani .rond{position:absolute;margin:0}.fin.fin-ani .fin-c{justify-content:flex-end}
+/* --- l'ouverture garde la nuit de l'image de lancement --- */
+@media (prefers-color-scheme:dark){html[data-ani] #intro{--haut:#151a35;--bg:#0a0d1a;--ink:#f3efe6;--ink2:#a9abba}}@media (prefers-color-scheme:light){html[data-ani] #intro{--haut:#fdfcfa;--bg:#f3f1ec;--ink:#10142a;--ink2:#585b6c}}

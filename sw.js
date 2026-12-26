@@ -1,15 +1,15 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "4.2.0";
+const VERSION = "4.3.0";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
 /* 4.1 : les œuvres (oeuvres/) ont leur réserve, que la page remplit d'elle-même une fois ouverte (oeReserve, même nom). À renommer si un fichier change. */
 const OCACHE = "tako-oeuvres-2";
 const ASSETS = [
-  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "cadran.js", "oeuvres.js", "bg.js", "yagura.js", "motiv.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "driller.js", "comparer.js", "tapis.js", "suivi.js", "attente.js", "ranger.js", "filet.js", "debut.js", "app.js", "native.js", "manifest.webmanifest",
+  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "cadran.js", "oeuvres.js", "anime.js", "bg.js", "yagura.js", "motiv.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "driller.js", "comparer.js", "tapis.js", "suivi.js", "attente.js", "ranger.js", "filet.js", "debut.js", "app.js", "native.js", "manifest.webmanifest",
   "fonts/geist-latin-wght-normal.woff2",
-  "icons/pieuvre.webp", "icons/medaille.webp",
+  "icons/pieuvre.webp", "icons/tako.webp",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/favicon-32.png"
 ];

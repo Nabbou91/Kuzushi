@@ -561,7 +561,7 @@ function onClick(e){
   if (a === "pain-zone") { sheetState.pain.zone = v; document.querySelectorAll('.body .hot').forEach(g => g.classList.toggle("on", g.dataset.v === v)); document.querySelectorAll('#pz .chip').forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === v))); return; }
   if (a === "swap-perm") { sheetState.swap.perm = v === "1"; setPressed(b); return; }
   if (a === "bg-priv") { const t = ($("#bg-code")?.value || "").trim(), c = bgPrivCode(t) || (/^[\w-]{6,64}$/.test(t) ? t : null); if (!c) { toast("Colle le lien (il contient « #fonds= ») ou le code."); return; } bgPrivUnlock(c); return; }
-  if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "oeuvres" ? "Les œuvres sont de retour." : v === "aucun" ? "Page unie, sans œuvre." : "Fond appliqué sur Le jour."); return; }
+  if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "oeuvres" ? (aniOn() ? "Les héros sont de retour." : "Les œuvres sont de retour.") : v === "aucun" ? (aniOn() ? "Page unie, sans héros." : "Page unie, sans œuvre.") : "Fond appliqué sur Le jour."); return; }
   if (a === "bg-img") { $("#bgIn")?.click(); return; }
   if (a === "bg-motion") { const p = bgPrefs(); bgSave({...p, motion:v}); setPressed(b); if (v === "parallaxe") bgTilt().then(ok => { if (!ok) toast("Parallaxe indisponible : autorise les mouvements du téléphone."); }); return; }
   if (a === "bg-veil") { bgSave({...bgPrefs(), veil:v}); setPressed(b); applyTone(); return; }
@@ -919,16 +919,16 @@ function shell(){
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); flGarde(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); matTick(); if (state.tab === "jour" && !$("#scrim") && !run) render(); } });
 }
-/* Lancement, une fois par ouverture. 4.0 : la médaille de l'image de lancement prend la lumière, le cadran s'allume, puis elle va se poser là où est le cadran du jour */
+/* Lancement, une fois par ouverture : la pieuvre de l'icône (c'est aussi l'image de lancement), le cadran s'allume autour d'elle, puis elle file se
+   poser où est celui du jour : autour du poing du héros. La page entre au moment où le voile s'ouvre, pas après : elle clignotait (4.3). */
 function intro(){
   if (calm() || sessionStorage.getItem("kz-intro")) return; try { sessionStorage.setItem("kz-intro", "1"); } catch {}
   const el = document.createElement("div"); el.id = "intro"; el.setAttribute("aria-hidden", "true"); el.innerHTML = introHtml(); document.body.appendChild(el);
   const r = el.querySelector(".rond"); void el.offsetWidth; el.classList.add("on");
-  el.querySelectorAll(".lu").forEach((s, k) => s.animate([{opacity:0}, {opacity:1}], {duration:300, delay:120 + k * 48, fill:"both"}));
-  setTimeout(() => { const c = view()?.querySelector(".rond"), a = r.getBoundingClientRect(), b = c?.getBoundingClientRect(); if (b?.width) r.style.transform = `translate(${(b.left + b.width / 2 - a.left - a.width / 2).toFixed(1)}px,${(b.top + b.height / 2 - a.top - a.height / 2).toFixed(1)}px) scale(${(b.width / a.width).toFixed(3)})`; el.classList.add("out"); }, 1080);
-  setTimeout(() => el.remove(), 1620);
+  el.querySelectorAll(".lu").forEach((s, k) => s.animate([{opacity:0}, {opacity:1}], {duration:280, delay:90 + k * 40, fill:"both"}));
+  setTimeout(() => { const c = view()?.querySelector(".rond"), a = r.getBoundingClientRect(), b = c?.getBoundingClientRect(); if (b?.width) r.style.transform = `translate(${(b.left + b.width / 2 - a.left - a.width / 2).toFixed(1)}px,${(b.top + b.height / 2 - a.top - a.height / 2).toFixed(1)}px) scale(${(b.width / a.width).toFixed(3)})`; el.classList.add("out"); enterFx(false, true); setTimeout(() => el.remove(), 520); /* après son vol, même si le téléphone est lent */ }, 900);
 }
-const introHtml = () => `<div class="rond"><span class="rd-d"><i class="rd-md"></i></span>${anneau("intro", 1, {n:12, or:false}).replace(/<path class="lu" d="([^"]*)"\/>/, (_, d) => d.split("M").slice(1).map(x => `<path class="lu" d="M${x}"/>`).join(""))}</div><b>Tako</b>`;
+const introHtml = () => `<div class="rond"><i class="rd-tk"></i>${anneau("intro", 1, {n:12, or:false}).replace(/<path class="lu" d="([^"]*)"\/>/, (_, d) => d.split("M").slice(1).map(x => `<path class="lu" d="M${x}"/>`).join(""))}</div><b>Tako</b>`;
 const UPD = {reg:null, w:null, at:0};
 /* 2.123.2 : une mise à jour prête s'applique au prochain changement d'écran, si rien n'est en cours (séance, minuteur, vidéo
    d'une fiche, feuille ouverte, saisie) ; l'app se recharge directement sur l'écran demandé. */
@@ -995,7 +995,7 @@ else {
   if (!openedLink) render();
   if (direct && !openedLink) diBooted();
   if (!direct && !openedLink && !incoming) runBoot();
-  setTimeout(() => enterFx(false, true), $("#intro") ? 1150 : 0);
+  if (!$("#intro")) setTimeout(() => enterFx(false, true), 0); /* sinon, c'est l'ouverture qui la fait entrer */
   if (incoming) importShareSheet(incoming);
   setTimeout(neufDit, 2500);
 }

@@ -84,6 +84,7 @@ const OE_GENRE = {salle:["tigre", "pierre", "rugit"], cardio:["oie"], mobilite:[
 const oeGenre = (s, d = today()) => { if (!s) return "baie"; const L = OE_GENRE[s.type === "combat" ? (s.mode === "flow" || s.mode === "technique" ? "souple" : "dur") : s.type] || OE_GENRE.dur; return L[Math.round(pd(d) / 864e5) % L.length]; };
 const oeAttend = () => { try { const id = JSON.parse(localStorage.getItem(BGK) || "{}").id; return !!BGP[id] && !BGS[id] && !!localStorage.getItem(BGPK); } catch { return false; } };
 function oeNom(){
+  if (aniOn()) return null; /* 4.3 : quand les héros sont là, ce sont eux (anime.js) */
   if (bgPrefs().id === "aucun" || state.onb) return null; /* « Uni » : aucune scène, nulle part */ const t = state.tab, s = state.sub;
   /* un fond choisi prend la place de l'œuvre sur Le jour, même un fond privé qui n'est pas encore déchiffré */
   if (t === "jour") return s ? (s === "bilan" ? "tresors" : null) : document.body.classList.contains("bg-on") || oeAttend() || state.reorder ? null : pastDay() ? "baie" : "jour:" + (compOn(today()) ? "rugit" : oeGenre(sessOn(today()).find(z => !sessDone(z))));
@@ -122,12 +123,16 @@ const oeHote = () => { const a = document.getElementById("aura"); if (!a) return
 /* Sur Le jour, l'œuvre a presque la moitié de l'écran ; sur la page d'une séance, elle est plus petite, plus haut, à droite du titre */
 const oePlans = (nom, nuit) => { const [ou, n = ou] = nom.split(":"), S = SCENES[n], L = Array.isArray(S) ? S : S[nuit ? "nuit" : "jour"]; return ou === "jour" ? [...CIEL[nuit ? "nuit" : "jour"], ...L] : ou === "seance" ? L.map(([f, x, y, l, v, o, m]) => [f, x * .82 + 70, y * .82 - 68, l * .82, v, o, m]) : L; };
 function oeSync(){
-  const h = oeHote(); if (!h) return; const nom = oeNom(), nuit = oeSombre(), cle = nom && [nom, nuit ? "nuit" : "jour", innerWidth].join("|");
+  aniSync(); if (aniOn() && !OE.cle) return; /* 4.3 */
+  const h = oeHote(); if (!h) return; const nom = oeNom(), nuit = oeSombre(); if (!aniOn()) oeZone(!!nom); const cle = nom && [nom, nuit ? "nuit" : "jour", innerWidth].join("|");
   if (cle === OE.cle) { oeCadre(OE.el); oeBas(); return; } const premier = !OE.cle; OE.cle = cle; OE.el = null;
-  h.querySelectorAll(".oe-s:not(.part)").forEach(e => { e.classList.add("part"); setTimeout(() => e.remove(), calm() ? 0 : 300); }); document.body.classList.toggle("oe-on", !!nom); if (!nom) return;
+  h.querySelectorAll(".oe-s:not(.part)").forEach(e => { e.classList.add("part"); setTimeout(() => e.remove(), calm() ? 0 : 300); }); document.body.classList.toggle("oe-on", !!nom || !!ANI.el); if (!nom) return;
   const el = document.createElement("div"); el.className = "oe-s"; el.dataset.o = nom; h.append(el); OE.el = el; oeCadre(el); oeBas(); oeScroll();
   setTimeout(() => { if (OE.cle === cle) oePose(el, oePlans(nom, nuit), nuit, () => OE.cle === cle).then(ok => { if (!ok) return; oeScroll(); void el.offsetWidth; el.classList.add("la"); if (nom.startsWith("jour:")) oeReflet(el.lastElementChild?.firstChild, 420); }); }, premier ? 0 : 60);
 }
+/* La place que la scène prend en haut est dite sur la page elle-même (z0 : Le jour, z1 : un onglet, z2 : une page dessous) : celle qui s'en va
+   garde la sienne jusqu'au bout. Sur le corps du document, elle changeait de hauteur d'un coup avant de s'effacer (4.3). */
+function oeZone(on){ const v = view(), t = state.tab, s = !!state.sub; if (!v) return; const pf = t === "profil", pr = t === "progres"; v.classList.toggle("ze", on); v.classList.toggle("z0", on && t === "jour" && !s); v.classList.toggle("z1", on && !s && t !== "jour" && !pf && !pr); v.classList.toggle("z2", on && (s && !pr || pf)); }
 /* Pose les plans dans el, un par image pour ne pas figer la page ; faux si on a changé de page entre-temps, ou hors ligne avant de
    les avoir vus une fois (la page reste unie) */
 async function oePose(el, plans, nuit, vivant = () => el.isConnected){
@@ -167,7 +172,7 @@ function oeReflet(cv, delai = 0){
 
 /* La grande scène : la laque entière (ou l'aube), derrière la fin d'une séance. poudre : la semaine est complète, l'or se pose grain à grain */
 const GRANDE = {nuit:[["poudre", -92, 78, 560, 0, .9], ["baie-mer", -46, 214, 392, 0, 1], ["baie-pins", 58, 262, 420, 0, 1]], jour:[["brume", -20, -10, 430, 0, .5, "rouge"], ["vol", 24, 196, 176, 0, 1], ["aube", 96, 236, 500, 0, 1]]};
-function oeGrande(el){ if (!el || bgPrefs().id === "aucun") return; const nuit = oeSombre(); oePose(el, GRANDE[nuit ? "nuit" : "jour"], nuit).then(ok => { if (!ok) return; void el.offsetWidth; el.classList.add("la"); oeReflet(el.lastElementChild?.firstChild, 700); }); }
+function oeGrande(el){ if (!el || bgPrefs().id === "aucun" || aniOn()) return; const nuit = oeSombre(); oePose(el, GRANDE[nuit ? "nuit" : "jour"], nuit).then(ok => { if (!ok) return; void el.offsetWidth; el.classList.add("la"); oeReflet(el.lastElementChild?.firstChild, 700); }); }
 
 /* ---------- La lune et le soleil ----------
    La lune est celle de la boîte laquée : on lui rend ses phases, comme sur une montre. p, la part de la semaine déjà faite, est
@@ -216,6 +221,7 @@ async function oeVignette(cv){
 function oeVignettes(root = view()){ const L = [...root.querySelectorAll("canvas[data-oe]")]; if (!L.length) return; const io = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); oeVignette(e.target); } }), {root:null, rootMargin:"300px"}); L.forEach(e => io.observe(e)); }
 const affCase = (k, id, x) => `<button class="af-c" ${x}><span class="cvz" style="${id ? pigSt(id) : `--cv:${PIG[AFF_K.indexOf(k) % PIG.length]};--cve:#f5f1e8`}">${affImg(k)}</span><b>${esc(AFFICHES[k].n)}</b>`;
 function renderOeuvres(){
+  if (aniOn()) return aniRender();
   const porte = {}; VIDEOS.forEach(v => porte[affOf(v.id)] ||= v);
   view().innerHTML = backTo("profil", "À propos", "installer") + H("Les œuvres", "De vraies peintures et laques du Japon. Le Metropolitan Museum of Art, à New York, les offre à tous. La nuit, Tako les montre en or ; le jour, à l'encre.") + `
     <div class="oe-l">${Object.entries(OEUVRES).map(([k, o]) => `<a class="oe-c" href="${MET(o.id)}" target="_blank" rel="noopener"><canvas data-oe="${k}"></canvas><span>${oeNotice(o)}</span></a>`).join("")}</div>
@@ -231,9 +237,9 @@ function affSheet(k, cours){
 }
 function affChoix(cours){ const a = affOf(cours); openSheet(`<h2>L'affiche de ce cours</h2><div class="af-l">${AFF_K.map(k => `${affCase(k, cours, `data-act="aff-set" data-k="${k}" data-v="${esc(cours)}" aria-pressed="${k === a}"`)}</button>`).join("")}</div>`); }
 function oeClick(a, b){
-  if (a === "aff-see") { affSheet(b.dataset.k, b.dataset.v); return true; }
-  if (a === "aff-pick") { affChoix(b.dataset.k); return true; }
-  if (a === "aff-set") { (P().aff ||= {})[b.dataset.v] = b.dataset.k; persist(); closeSheet(); render(); return true; }
+  if (a === "aff-see") { (aniOn() ? aniHSheet : affSheet)(b.dataset.k, b.dataset.v); return true; }
+  if (a === "aff-pick") { (aniOn() ? aniHChoix : affChoix)(b.dataset.k); return true; }
+  if (a === "aff-set") { (aniOn() ? P().hro ||= {} : P().aff ||= {})[b.dataset.v] = b.dataset.k; persist(); closeSheet(); render(); return true; }
   return false;
 }
 
@@ -242,7 +248,7 @@ function oeClick(a, b){
    réserve (OCACHE dans sw.js : le même nom, à changer ensemble). */
 const OE_RESERVE = "tako-oeuvres-2", oeToutes = () => [...new Set([CIEL, SCENES, GRANDE].flatMap(x => Object.values(x)).flatMap(s => Array.isArray(s) ? s : Object.values(s).flat()).map(x => x[0]).concat("lune", "soleil", AFF_K.map(k => "a/" + k)))];
 async function oeReserve(){
-  try { if (!window.caches || navigator.onLine === false || navigator.connection?.saveData || bgPrefs().id === "aucun") return 0; const c = await caches.open(OE_RESERVE); let n = 0;
+  try { if (!window.caches || navigator.onLine === false || navigator.connection?.saveData || aniOn() || bgPrefs().id === "aucun") return 0; const c = await caches.open(OE_RESERVE); let n = 0;
     for (const f of oeToutes()) { const u = `oeuvres/${f}.webp`; if (await c.match(u)) continue; if (document.hidden) break; const r = await fetch(u, {priority:"low"}); if (r.ok) { await c.put(u, r); n++; } } return n; } catch { return 0; }
 }
 addEventListener("load", () => setTimeout(oeReserve, window.OEMS || 9000));

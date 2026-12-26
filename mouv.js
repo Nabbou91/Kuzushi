@@ -20,7 +20,7 @@ function mvTake(pk, nk){
   if (id) { const e = to ? mvCov(v, to) : v.querySelector(".cv-hero"), r = e?.getBoundingClientRect();
     if (r && r.width && r.bottom > S.top + 40 && r.top < S.bottom - 40) MV.cov = {id, open:!!to, r, ry:mvRay(e), el:e}; }
   const el = document.createElement("div"), p = document.createElement("div");
-  el.className = "mv-old"; el.inert = true; el.setAttribute("aria-hidden", "true");
+  el.className = "mv-old"; el.inert = true; el.setAttribute("aria-hidden", "true"); { const a = document.documentElement.dataset.ani; if (a) el.dataset.ani = a; } /* 4.3 : elle part avec les couleurs de son héros */
   p.className = v.className.replace(/\b(nav-\w+|enter)\b/g, ""); p.style.cssText = `position:absolute;margin:0;max-width:none;box-sizing:border-box;padding:${getComputedStyle(v).padding};left:${V.left - S.left}px;top:${V.top - S.top}px;width:${V.width}px;min-height:${V.height}px`;
   p.append(...v.childNodes); p.querySelectorAll("[id],[data-act]").forEach(mvMort);
   el.append(p); MV.old = {el, pk};
@@ -87,13 +87,13 @@ function mvToastOut(t){ if (!t?.isConnected) return; if (calm()) return t.remove
 function finShow(x, F, undo, lbl = "Annuler la dernière série"){
   finHide(true); const W = semWeek(), plan = Math.max(W.plan, W.ok, 1), plein = W.ok >= plan, el = document.createElement("div"); el.id = "fin"; el.className = "fin" + (plein ? " plein" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", `${x.name}, séance terminée`);
   const N = F.filter(z => z[0] != null && z[0] !== ""), pl = n => n > 1 ? "s" : "";
-  el.innerHTML = `<div class="fin-oe" aria-hidden="true"><div class="oe-s"></div></div><div class="fin-c"><div class="rond${plein ? " or" : ""}"><span class="rd-d">${luneHtml(W.ok / plan, {de:Math.max(0, W.ok - 1) / plan})}</span>${anneau("sem", W.ok / plan, {n:plan, vif:1}).replace("<i ", `<i data-de="${Math.max(0, W.ok - 1)}" `)}</div>
-    <h2><span>${esc(x.name)},</span> <span>c'est fait</span></h2>
+  el.innerHTML = `<div class="fin-oe" aria-hidden="true"><div class="oe-s"></div></div><div class="fin-c"><div class="rond${plein ? " or" : ""}">${aniVu() ? "" : `<span class="rd-d">${luneHtml(W.ok / plan, {de:Math.max(0, W.ok - 1) / plan})}</span>`}${anneau("sem", W.ok / plan, {n:plan, vif:1, w:aniVu() ? 2.6 : 0}).replace("<i ", `<i data-de="${Math.max(0, W.ok - 1)}" `)}</div>
+    <h2><b>${/ · /.test(x.name) ? nomT(x.name + ",") : `<span>${esc(x.name)},</span>`}</b> <span>c'est fait</span></h2>
     <p>${plein ? `Semaine complète : ${plan} séance${pl(plan)} sur ${plan}` : W.ok < 2 ? "Première séance de la semaine" : `${W.ok} séances sur ${plan} cette semaine`}</p>
     ${N.length ? `<div class="fin-n">${N.map(([v, u]) => `<div><b data-to="${v}">${calm() ? String(v).replace(".", ",") : 0}</b><span>${esc(u)}</span></div>`).join("")}</div>` : ""}
     <button class="btn block cta" data-act="fin-ok">Continuer</button>${undo ? `<button class="linkbtn" data-act="fin-undo">${lbl}</button>` : ""}</div>`;
-  document.body.append(el); frTypo(el); finShow.undo = undo || null; void el.offsetWidth; el.classList.add("on"); anAfter(el); luneTout(el); oeGrande(el.querySelector(".oe-s")); setTimeout(() => hap("coche"), calm() ? 0 : 640);
+  document.body.append(el); frTypo(el); finShow.undo = undo || null; void el.offsetWidth; el.classList.add("on"); anAfter(el); luneTout(el); if (aniVu()) aniFin(el, x, plein); else oeGrande(el.querySelector(".oe-s")); setTimeout(() => hap("coche"), calm() ? 0 : 640);
   if (!calm()) setTimeout(() => el.querySelectorAll("[data-to]").forEach(e => { const to = +e.dataset.to, dec = String(to).includes("."), q = performance.now(); (function f(){ const k = Math.min(1, (performance.now() - q) / 700), z = to * (1 - (1 - k) ** 3); e.textContent = dec ? z.toFixed(1).replace(".", ",") : Math.round(z); if (k < 1) requestAnimationFrame(f); })(); }), 1100);
   return true;
 }
-function finHide(now){ const el = $("#fin"); if (!el) return; el.removeAttribute("id"); el.inert = true; if (now || calm()) return el.remove(); el.classList.add("out"); setTimeout(() => el.remove(), 260); }
+function finHide(now){ const el = $("#fin"); if (!el) return; el.removeAttribute("id"); if (el.dataset.k) { aniTeinte(); themeColor(); } el.inert = true; if (now || calm()) return el.remove(); el.classList.add("out"); setTimeout(() => el.remove(), 260); }

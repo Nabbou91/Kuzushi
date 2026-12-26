@@ -29,7 +29,7 @@ const TAB_OF = t => t === "progres" ? "seances" : t;
 function render(){
   if (typeof renderSoon === "function") clearTimeout(renderSoon.t);
   if (RG.el) { RG.again = true; return; } /* 2.146 : une ligne est tenue du doigt : on redessinera quand elle sera posée (ranger.js) */
-  if (state.onb) { document.body.classList.add("onb-on"); renderOnb(); frTypo(view()); return; }
+  if (state.onb) { aniTeinte(); document.body.classList.add("onb-on"); renderOnb(); frTypo(view()); return; }
   document.body.classList.remove("onb-on");
   /* L'école a son onglet depuis la 2.37 : les anciens chemins (Séances › Mes vidéos, Aujourd'hui › révision) y mènent. */
   if ((state.tab === "seances" && /^(videos$|video:|fiche:|import$|analyse$)/.test(state.sub || "")) || (state.tab === "jour" && state.sub === "revision")) { state.tab = "ecole"; if (state.sub === "videos") state.sub = null; }
@@ -37,6 +37,7 @@ function render(){
   if (state.tab === "seances" && state.sub && !S(state.sub) && !/^(semaine|perso|techniques)$/.test(state.sub)) state.sub = null;
   /* 2.136 : l'écran qui part est mis de côté avant que le nouveau s'écrive (mouv.js) */
   { const nk = state.tab + "/" + navSub(); if (render.k && render.k !== nk) mvTake(render.k, nk); }
+  aniTeinte(); themeColor(); /* 4.3 : les couleurs du héros de cette page, avant de l'écrire (l'ancienne vient de partir avec les siennes), et le tout haut de l'écran avec : certaines pages l'oubliaient */
   const t = state.tab; document.body.dataset.tab = state.sub ? t + "-sub" : t; if (typeof timerMini === "function") timerMini();
   document.body.classList.toggle("di-on", typeof diOn === "function" && diOn());
   if (typeof bgFocus === "function") bgFocus(t === "seances" && S(state.sub)?.type === "salle" && state.mode !== "edit");
@@ -158,7 +159,7 @@ function enterFx(tabChange, boot){
   if (calm()) return; const v = view(); if (!v) return;
   v.querySelectorAll("[data-count]").forEach(countUp);
   if (["push", "pop", "next", "prev"].includes(NAV.last)) return;
-  v.classList.toggle("boot", !!boot);
+  v.classList.toggle("boot", !!boot); if (boot && typeof ANI !== "undefined" && ANI.el) { ANI.el.classList.remove("neuf"); void ANI.el.offsetWidth; ANI.el.classList.add("neuf"); } /* 4.3 : le héros s'avance quand le voile s'ouvre */
   v.classList.remove("enter"); void v.offsetWidth; [...v.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 9)));
   v.classList.add("enter"); clearTimeout(enterFx.t); enterFx.t = setTimeout(() => v.classList.remove("enter", "boot"), 1300);
   if (tabChange) { const b = document.querySelector('.tabbar button[aria-current="page"]'); if (b) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } }
@@ -249,7 +250,7 @@ function rondNom(n){
    prochaine. Le jour, c'est un soleil qui se lève. Pleine, tout est en or. La toucher ouvre la semaine. */
 function rondSem(){
   const W = semWeek(), plein = W.plan > 0 && W.ok >= W.plan, n = W.plan || 12, p = W.plan ? W.ok / W.plan : 0;
-  return `<button class="rond${plein ? " or" : ""}" data-act="tab" data-tab="seances" aria-label="${W.plan ? `Ta semaine : ${W.ok} séance${W.ok > 1 ? "s" : ""} faite${W.ok > 1 ? "s" : ""} sur ${W.plan}` : "Ta semaine"}"><span class="rd-d">${luneHtml(p)}</span>${anneau("sem", p, {n, now:W.plan > 0, vif:1})}</button>`;
+  return `<button class="rond${plein ? " or" : ""}" style="--pp:${p.toFixed(3)}" data-act="tab" data-tab="seances" aria-label="${W.plan ? `Ta semaine : ${W.ok} séance${W.ok > 1 ? "s" : ""} faite${W.ok > 1 ? "s" : ""} sur ${W.plan}` : "Ta semaine"}">${aniVu() ? "" : `<span class="rd-d">${luneHtml(p)}</span>`}${anneau("sem", p, {n, now:W.plan > 0, vif:1, w:aniVu() ? 2.6 : 0})}</button>`; /* 4.3 : le cercle seul, autour du poing du héros */
 }
 const heroNom = (haut, nom, at = "") => `<${at ? "button" : "div"} class="hs-head"${at}><span class="hs-k">${esc(haut)}</span>${rondNom(nom)}</${at ? "button" : "div"}>`;
 /* 2.136, refait en 4.0 : la séance du jour dans le cadran, les exercices qui attendent, un bouton */
@@ -354,7 +355,7 @@ function semHtml(){
      4.0 : l'heure des cours à droite, une coche sur ce qui est fait */
   const row = (s, d, done, fixe, L) => { const enCours = d === t && !done && sessStarted(s), h = L && d >= t && heureDe(s, L);
     return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}"${kSt(s)}><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? tamp() : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${h || (s.dur ? s.dur + " min" : "")}</span>`}</button>`; };
-  return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)} faite${pl(W.ok)} sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)} cette semaine`) : "Rien de prévu cette semaine"}<small>Semaine ${Math.max(1, blockWeek())} sur 12 du bloc</small></p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
+  return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)}<span> faite${pl(W.ok)}</span> sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)} cette semaine`) : "Rien de prévu cette semaine"}<small>Semaine ${Math.max(1, blockWeek())}<span> sur 12</span> du bloc</small></p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
     <div class="rg-z" data-rg="cette" data-rg-long><div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}${R.length || compOn(d) ? "" : " rep"}" data-rgs><h3><b>${d === t ? "auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3>${compOn(d) ? compRow() : ""}<div data-rgl="${d}">${R.map(x => row(x.s, d, x.done, false, R.map(y => y.s))).join("")}${compOn(d) ? "" : `<p class="rg-v">Repos</p>`}</div></div>`).join("")}</div></div>
     ${W.plan > W.ok && hintOnce("rgs") ? `<p class="small rg-n">${PC() ? "Glisse une séance" : "Garde le doigt sur une séance pour la glisser"} vers un autre jour, cette semaine seulement.</p>` : ""}
     ${W.chaque.length ? `<div class="sm-t"><h3>Chaque jour</h3>${W.chaque.map(s => row(s, t, sessDone(s, t), true)).join("")}</div>` : ""}</section>`;
@@ -558,7 +559,7 @@ const MENU = [
   ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }],
   ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }],
   ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : P().launch === "ecole" ? "le Dojo" : "Aujourd'hui"} · sons ${P().sound === false ? "coupés" : "activés"}`],
-  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : b.id === "aucun" ? "Uni" : BGS[b.id]?.n || "Les œuvres"; }],
+  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : b.id === "aucun" ? "Uni" : BGS[b.id]?.n || (aniOn() ? "Les héros" : "Les œuvres"); }],
   ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours" : avEtat() === "on" ? "Quand un cours est prêt" : avEtat() ? "Éteints" : "Avec l'app Raccourcis de l'iPhone"],
   ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0, M.lastGh || 0); return bkaOn() ? "Chaque jour, sur GitHub" : t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
   ["guide","Aide",I.rules,() => "Installer, s'entraîner, apprendre, sauvegarder"],

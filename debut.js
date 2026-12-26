@@ -182,13 +182,15 @@ function renderGuide(){
    quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
 const NEUF_V = "4.2";
 const NEUF = () => [
-  ["Ta semaine est une lune", "Elle se remplit à chaque séance, pleine quand tout est fait. Le jour, c'est un soleil qui se lève. Autour, un segment par séance.", 'data-act="tab" data-tab="jour"'],
+  aniOn() ? ["Un héros par page", "Il annonce ta séance, change d'une fois à l'autre, et la page prend ses couleurs. Le cercle autour de lui, c'est ta semaine : un segment par séance.", 'data-act="go" data-tab="profil" data-sub="oeuvres"']
+    : ["Ta semaine est une lune", "Elle se remplit à chaque séance, pleine quand tout est fait. Le jour, c'est un soleil qui se lève. Autour, un segment par séance.", 'data-act="tab" data-tab="jour"'],
   ["Clair ou sombre, au choix", "En haut du Profil : Clair, Sombre, ou Auto pour suivre ton téléphone.", 'data-act="tab" data-tab="profil"'],
-  ["Une œuvre par page", "De vraies peintures et laques du Japon, en or le soir, à l'encre le jour. Sur Le jour, elle annonce ta séance et change d'une fois à l'autre.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
-  ["Chaque cours a son affiche", "Une peinture japonaise à l'encre, sur la couleur du cours. Touche-la sur la page du cours pour la voir en entier ou en changer.", 'data-act="tab" data-tab="ecole"'],
+  ...(aniOn() ? [["Chaque cours a son héros", "Il sort de la carte, et donne ses couleurs au cours. Touche-le sur la page du cours pour en changer.", 'data-act="tab" data-tab="ecole"']]
+    : [["Une œuvre par page", "De vraies peintures et laques du Japon, en or le soir, à l'encre le jour. Sur Le jour, elle annonce ta séance et change d'une fois à l'autre.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
+      ["Chaque cours a son affiche", "Une peinture japonaise à l'encre, sur la couleur du cours. Touche-la sur la page du cours pour la voir en entier ou en changer.", 'data-act="tab" data-tab="ecole"']]),
   ["Une fiche, plus d'étapes sous les yeux", "Celle qui se joue se détache, le trait rouge devant. Les réglages de la vidéo sont en toutes lettres.", 'data-act="tab" data-tab="ecole"'],
   ["Réviser d'une main", "Cartes et exercices : la réponse est en bas, sous le pouce, et il n'y a rien d'autre à toucher.", 'data-act="cards" data-k="tout"'],
-  ["Ton fond d'écran, si tu préfères", "Le moine, la pagode ou ta photo se mettent toujours sur Le jour, à la place de l'œuvre.", 'data-act="go" data-tab="profil" data-sub="fond"']
+  ["Ton fond d'écran, si tu préfères", `Le moine, la pagode ou ta photo se mettent toujours sur Le jour, à la place ${aniOn() ? "du héros" : "de l'œuvre"}.`, 'data-act="go" data-tab="profil" data-sub="fond"']
 ];
 function renderNeuf(){
   neufVu(); view().innerHTML = backTo("profil", "À propos", "installer") + H("Quoi de neuf") + `<div class="list pf-l">${NEUF().map(([t, d, a]) => `<button class="li noic" ${a}><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
@@ -197,7 +199,7 @@ function renderApropos(){
   const st = standalone(), px = v => Math.round(v);
   view().innerHTML = backTo("profil", "Profil") + H(st ? "À propos" : "Installer l'app") + (st ? `<img class="ap-g" src="icons/icon-192.png" alt="" width="192" height="192">` : `<div class="card ap-i">${AIDE_INST}</div>`) + `
     <section class="sec${st ? " pf-first" : ""}"><p class="ap-v">Tako ${VERSION}</p><p class="ap-d">Les mises à jour se font toutes seules, jamais pendant une séance ou une vidéo.</p>
-      <div class="list pf-l"><button class="li noic" data-act="go" data-tab="profil" data-sub="neuf"><span><b>Quoi de neuf</b><span>Ce que la ${NEUF_V} change pour toi</span></span><span class="chev">${I.chev}</span></button><button class="li noic" data-act="go" data-tab="profil" data-sub="oeuvres"><span><b>Les œuvres</b><span>Ce que tu vois derrière chaque page, et d'où ça vient</span></span><span class="chev">${I.chev}</span></button></div>
+      <div class="list pf-l"><button class="li noic" data-act="go" data-tab="profil" data-sub="neuf"><span><b>Quoi de neuf</b><span>Ce que la ${aniOn() ? "4.3" : NEUF_V} change pour toi</span></span><span class="chev">${I.chev}</span></button><button class="li noic" data-act="go" data-tab="profil" data-sub="oeuvres"><span>${aniOn() ? "<b>Les personnages</b><span>Le héros de chaque page, et son animé</span>" : "<b>Les œuvres</b><span>Ce que tu vois derrière chaque page, et d'où ça vient</span>"}</span><span class="chev">${I.chev}</span></button></div>
       <button class="btn block sec" style="margin-top:12px" data-act="upd-check">${UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button></section>
     <details class="fk-plus"${state.fkPlus === "installer" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
       <p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p>

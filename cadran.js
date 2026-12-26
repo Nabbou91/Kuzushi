@@ -4,7 +4,7 @@
                  l'ivoire dit ce qui est fait, le rouge où tu en es, l'or ce qui est complet ;
      la gravure  un guilloché au centre des cadrans et sur les plaques des cours : chaque cours a le sien, tracé à partir de ses
                  chapitres et de son nom, aucun n'est pareil ;
-     la médaille la pieuvre de l'icône, gravée (outils/cadran/medaille.js) : un jour de repos, et en or quand la semaine est complète. */
+     la pieuvre  celle de l'icône, en silhouette (outils/cadran/pieuvre.js) : l'ouverture et l'avatar. */
 "use strict";
 
 /* n segments sur un cercle de rayon r (dans un carré de 100), séparés d'un petit jour */
@@ -52,7 +52,7 @@ function anAfter(root = view(), neuf = true){ if (!root) return;
   cancelAnimationFrame(CAD.raf); clearTimeout(CAD.t); CAD.raf = requestAnimationFrame(() => { CAD.t = setTimeout(suite, 0); });
 }
 /* Clair ou sombre, ou une fenêtre qui change de taille : les gravures se retracent */
-function themeVu(){ document.querySelectorAll(".gv").forEach(e => e.replaceChildren()); anAfter(document.body, false); crvAll(); oeSync(); luneTout(); themeColor(); if (typeof nStatus === "function") nStatus(); }
+function themeVu(){ aniTeinte(); document.querySelectorAll(".gv").forEach(e => e.replaceChildren()); anAfter(document.body, false); crvAll(); oeSync(); luneTout(); themeColor(); if (typeof nStatus === "function") nStatus(); }
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => setTimeout(themeVu, 70));
 /* 4.2 : « Comment je remets le mode sombre ? » Profil › Thème. Gardé sur cet appareil, hors des sauvegardes (index.html le pose au lancement) */
 function themeSet(t){ try { t ? localStorage.setItem("kuzushi.theme", t) : localStorage.removeItem("kuzushi.theme"); } catch {} themePose(); render(); themeVu(); }
@@ -71,8 +71,8 @@ const pigOf = id => { const M = P().pig ||= {}; if (M[id] == null) { const n = P
 /* Un cours qu'on n'a pas encore (chez les amis) a lui aussi sa teinte, tirée de son nom, sans rien écrire ; le même cours dans la
    Bibliothèque et au Dojo a la même */
 const pigHash = id => PIG[([...String(id)].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 5) >>> 0) % PIG.length];
-const pigDe = id => { const v = vidOf(id) || (typeof bibMine === "function" && bibMine(id)) || VIDEOS.find(x => P().bibOut?.[x.id]?.id === id); return v ? pigOf(v.id) : pigHash(id); };
-const pigSt = id => `--cv:${pigDe(id)};--cve:#f5f1e8`;
+const pigDe = id => { if (aniOn()) return ANI.m.heros[aniHero(id)].c[0]; const v = vidOf(id) || (typeof bibMine === "function" && bibMine(id)) || VIDEOS.find(x => P().bibOut?.[x.id]?.id === id); return v ? pigOf(v.id) : pigHash(id); };
+const pigSt = id => aniOn() ? aniHSt(aniHero(id)) : `--cv:${pigDe(id)};--cve:#f5f1e8`; /* 4.3 : la couleur vient du héros (anime.js) */
 /* La gravure d'un cours : autant d'ondes que de chapitres, le décalage vient de son nom */
 function pigGv(v, o = {}){ const h = [...String(v.n || v.id)].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 7) >>> 0, nc = new Set((v.ch || []).map(c => c.chap || "")).size, m = clamp(nc > 1 ? nc : 3 + h % 9, 3, 12); return gravure({m:m * 2, m2:h % 2 ? m : 0, ph:.17 + h % 11 * .034, x:.7, y:.31, dr:3.1, a:7.5, croit:1, ...o}); }
 /* Le nom qui fait la plaque : l'instructeur, sinon le début du titre */
