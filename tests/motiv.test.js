@@ -11,7 +11,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(400);
   // 5 semaines complètes, une semaine à moitié avant (non tenue), puis la semaine en cours : lundi et mardi faits
-  await p.evaluate(() => { const fill = (mon, ratio, upto) => { for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (upto && d >= upto) break; daySess(pd(d).getDay()).forEach((s, j) => { if (Math.random() > ratio && ratio < 1) return;
+  await p.evaluate(() => { let k = 0; const fill = (mon, ratio, upto) => { for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (upto && d >= upto) break; daySess(pd(d).getDay()).forEach((s, j) => { if (ratio < 1 && k++ % 10 >= ratio * 10) return; /* trois séances sur dix, toujours les mêmes : au hasard, la semaine était parfois tenue */
       if (s.type === "salle") DB.logs[logId(d, s.id)] = {kind:s.id, date:d, sets:{[s.ex[0].k]:[{kg:60, r:5, done:true}]}};
       else if (s.type === "combat") DB.logs[logId(d, s.id)] = {kind:s.id, date:d, rpe:7, minutes:90}; }); } };
     const mon = mondayOf(today()); fill(addDays(mon, -42), .3); for (let k = 5; k >= 1; k--) fill(addDays(mon, -7 * k), 1); fill(mon, 1, today()); DB.meta.miles = {}; persist(); render(); });

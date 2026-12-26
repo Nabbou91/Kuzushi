@@ -1,7 +1,7 @@
-"""La fabrique des œuvres de Tako (4.1).
+"""La fabrique des œuvres de Tako (4.1, 4.2).
 
     python3 outils/oeuvres/fabrique.py            tout refaire
-    python3 outils/oeuvres/fabrique.py tigre g:araignee   seulement ces fichiers
+    python3 outils/oeuvres/fabrique.py tigre a:faucon     seulement ces fichiers
 
 Il prend les photos du Metropolitan Museum of Art (licence CC0, accès libre) dans leur dépôt public
 (storage.googleapis.com/gcs-public-data--met/<numéro>/0.jpg), les garde dans CACHE, et écrit dans oeuvres/ :
@@ -9,7 +9,7 @@ Il prend les photos du Metropolitan Museum of Art (licence CC0, accès libre) da
     nuit, en encre le jour. D'une laque on garde l'or (ce qui est plus clair que le noir), d'une peinture l'encre (ce qui est plus
     sombre que la soie) ;
   - la lune et le soleil ;
-  - les gardes de sabre, détourées, jours compris.
+  - les affiches des cours (a/) : la peinture entière, en encre noire transparente, à poser sur une couleur.
 Il faut numpy, opencv et pillow. La liste des œuvres est dans LISEZMOI.md."""
 import os, sys, io, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -17,7 +17,7 @@ import cv2, numpy as np
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.normpath(os.path.join(ICI, "..", "..", "oeuvres")); CACHE = os.environ.get("CACHE_MET", os.path.join(os.path.expanduser("~"), ".cache", "tako-met"))
-os.makedirs(CACHE, exist_ok=True); os.makedirs(os.path.join(SORTIE, "g"), exist_ok=True)
+os.makedirs(CACHE, exist_ok=True); os.makedirs(os.path.join(SORTIE, "a"), exist_ok=True)
 
 def photo(i, n=0):
     f = os.path.join(CACHE, f"{i}-{n}.jpg" if n else f"{i}.jpg")
@@ -131,37 +131,33 @@ def soleil():
     x0, x1, y0, y1 = [int(v) for v in (cx - r - 3, cx + r + 3, cy - r - 3, cy + r + 3)]; gris("soleil", (np.clip(r - d, 0, 1) * (.72 + .28 * t))[y0:y1, x0:x1], 380, 78)
     trou = d < r * 1.04; l = np.array([np.median(t[i][~trou[i]]) if (~trou[i]).any() else 0 for i in range(h)]); m = cv2.GaussianBlur(np.where(trou, l[:, None] + 0 * t, t), (81, 3), 0)[int(215 * q):int(690 * q)]; Y = grille(*m.shape)[1]; gris("brume", m * doux(Y, 0, .3) * doux(1 - Y, 0, .35), 600, 50)
 
-# ---------- Les gardes de sabre ----------
-# clé : numéro au musée, réglages du détourage
-GARDES = dict(pieuvre=(30046,), phenix=(29929,), dragon=(29534,), lune=(34919,), eclair=(29954,), grue=(30002, dict(lisse=4)), araignee=(35143, dict(petit=.00012, lisse=1)), bambou=(24623,), chevaux=(34977,), roue=(29982, dict(lisse=4)), paulownia=(28604,), filets=(30017,), heron=(24712,),
-    libellules=(30075,), lierre=(29977, dict(lisse=3.5)), eventails=(29984, dict(petit=.0002, lisse=1.2)), ajoure=(30025, dict(petit=.0002, gr=2.4, lisse=1.2)), fuji=(26407,), argent=(23060, dict(petit=.006, plein=((.79, .42), (.72, .36), (.80, .50), (.76, .46)))), fleur=(30074, dict(lisse=3)), vigne=(30089,), pivoines=(23059,), pluviers=(30042,), pavillons=(34925, dict(lisse=3)), pecheur=(24626, dict(bord=34)),
-    vague=(30005, dict(lisse=4.5)), lions=(34421, dict(gr=3.2, Lo=34)), tigre=(26335, dict(petit=.0004, lisse=2)), gourdes=(29510,), volubilis=(30060, dict(lisse=3.5)), corbeaux=(34453, dict(gr=3, Lo=40, lisse=3)))
-def surface(L, m):
-    h, w = L.shape[:2]; X, Y = grille(h, w); X = X - .5; Y = Y - .5; A = np.stack([X ** i * Y ** j for i in range(3) for j in range(3 - i)], -1).reshape(-1, 6); m = m.reshape(-1); o = np.zeros_like(L)
-    for c in range(3): k = np.linalg.lstsq(A[m], L[..., c].reshape(-1)[m], rcond=None)[0]; o[..., c] = (A @ k).reshape(h, w)
-    return o
-def garde(nom, num, r=None, T=600, marge=.06):
-    """Est papier ce qui a la teinte du fond et son grain lisse, même dans l'ombre d'un jour ; est métal le reste. L'ombre portée est
-    dans l'image : la lumière vient d'en haut, partout dans l'app"""
-    r = r or {}; Lo, gr, ch, petit = r.get("Lo", 46), r.get("gr", 1.15), 5.5, r.get("petit", .0006)
-    im = cv2.resize(photo(num), None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); H, W = im.shape[:2]; Z = lab(im); p = cv2.resize(Z, (W // 4, H // 4), interpolation=cv2.INTER_AREA); h, w = p.shape[:2]; m = np.zeros((h, w), bool); b = max(4, h // 40); m[:b] = m[-b:] = True; m[:, :b] = m[:, -b:] = True
-    for _ in range(6): F = surface(p, m); d = p - F; m = (np.abs(d[..., 0]) < 7) & (np.hypot(d[..., 1], d[..., 2]) < 5)
-    F = cv2.resize(F, (W, H), interpolation=cv2.INTER_CUBIC); d = cv2.GaussianBlur(Z, (0, 0), .8) - F; c = np.hypot(d[..., 1], d[..., 2]); g = Z[..., 0]; hp = cv2.erode(cv2.blur(np.abs(g - cv2.GaussianBlur(g, (0, 0), 1.4)), (7, 7)), np.ones((9, 9), np.uint8))
-    papier = ((np.abs(d[..., 0]) < 9) & (c < ch)) | ((c < ch) & (hp < gr) & (g > Lo) & (d[..., 0] < 9)); O = cv2.morphologyEx((~papier).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); O = cv2.morphologyEx(O, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
-    if r.get("bord"): C = cv2.morphologyEx(np.pad(O, 80), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r["bord"] * 2 + 1,) * 2))[80:-80, 80:-80]; X, Y = grille(H, W); O = np.where(np.abs(X - .5) > .27, C, O).astype(np.uint8) # un reflet mangeait le bord
-    n, lb, st, _ = cv2.connectedComponentsWithStats(O); O = (lb == 1 + np.argmax(st[1:, 4])).astype(np.uint8); n, lb, st, _ = cv2.connectedComponentsWithStats(1 - O, connectivity=4); pt = np.array([s[4] < W * H * petit for s in st]); pt[0] = False; O[pt[lb]] = 1; B = np.argwhere(O) if r.get('plein') else None
-    for x, y in r.get("plein", ()): # de faux jours : du métal aussi clair que le papier
-        (y0, x0), (y1, x1) = B.min(0), B.max(0); v = lb[int(y0 + y * (y1 - y0)), int(x0 + x * (x1 - x0))]
-        if v: O[lb == v] = 1
-    O = (cv2.GaussianBlur(O.astype(np.float32), (0, 0), r.get("lisse", 6)) > .5).astype(np.uint8) # le contour, sans ses petites dents
-    k = 5 if r.get("lisse", 6) > 4 else 3; O = cv2.erode(O, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))) # et sans le liseré du papier
-    ys, xs = np.where(O); cc = max(np.ptp(xs), np.ptp(ys)); cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2; k = cc * (1 + 2 * marge) / T; sg = max(.5, k * .42); Mx = np.float32([[1 / k, 0, T / 2 - cx / k], [0, 1 / k, T * (.5 - marge * .22) - cy / k]])
-    a = cv2.warpAffine(cv2.GaussianBlur(O.astype(np.float32), (0, 0), sg), Mx, (T, T)); q = cv2.warpAffine(cv2.GaussianBlur(im.astype(np.float32) * O[..., None], (0, 0), sg), Mx, (T, T))
-    glisse = lambda dy, s: cv2.warpAffine(cv2.GaussianBlur(a, (0, 0), T * s), np.float32([[1, 0, 0], [0, 1, T * dy]]), (T, T)); om = 1 - (1 - .42 * glisse(.004, .004)) * (1 - .5 * glisse(.022, .018)); A = a + om * (1 - a); C = np.where(A[..., None] > .003, q / np.maximum(A[..., None], .003), 0)
-    f = os.path.join(SORTIE, "g", nom + ".webp"); Image.fromarray(np.dstack([np.clip(C[..., ::-1], 0, 255), A * 255]).astype(np.uint8), "RGBA").save(f, quality=80, method=6, alpha_quality=70); return f"g/{nom} {os.path.getsize(f) // 1024} Ko"
+# ---------- Les affiches des cours (4.2) ----------
+# clé : numéro au musée, cadre (gauche, haut, droite, en parts de la photo ; la hauteur suit, 4/3 de la largeur), puis ce qu'on efface
+# (signatures, cachets, en parts du cadre). La peinture remplit la carte : une encre noire, transparente, posée sur la couleur du cours.
+AFFICHES = dict(corbeau=(54627, (.04, .03, .96), (.0, .72, .17, .97)), neige=(54640, (.05, .04, .95), (.74, .72, .97, .99)), faucon=(45723, (.235, .205, .835)), chat=(54626, (.05, .03, .95), (.80, .73, .97, .97)), grue=(53409, (.29, .3, .70), (.86, .0, .98, .19)),
+    herons=(78135, (.20, .375, .80), (.0, .9, .15, 1)), faisan=(57278, (.115, .01, .62)), kintaro=(49102, (.03, .012, .97)), saule=(54642, (.05, .03, .95), (.80, .36, .98, .70)), bambou=(54618, (.05, .03, .95), (.74, .78, .92, .99)), pins=(54609, (.05, .03, .95), (.80, .74, .98, .97)),
+    lune=(54631, (.05, .03, .95), (.0, .74, .17, .97)), automne=(54673, (.05, .03, .95), (.08, .66, .22, .82)), cerisier=(54644, (.05, .03, .95), (.72, .68, .88, .85)))
+FORCE = dict(faucon=1.75, chat=1.35, grue=1.7, herons=1.6, automne=1.35, cerisier=1.3) # les encres douces, un peu renforcées
+def affiche(nom, num, cadre, *boites, W=720):
+    im = photo(num); h, w = im.shape[:2]; x0, y0, x1 = cadre; l = (x1 - x0) * w; im = im[int(y0 * h):min(h, int(y0 * h + l * 4 / 3)), int(x0 * w):int(x1 * w)]; im = cv2.resize(im, (W, W * 4 // 3), interpolation=cv2.INTER_AREA)
+    if boites:
+        m = np.zeros(im.shape[:2], np.uint8); H = im.shape[0]
+        for a, b, c, d in boites: m[int(b * H):int(d * H), int(a * W):int(c * W)] = 255
+        g = cv2.GaussianBlur(im, (0, 0), 3); fond = cv2.inpaint(cv2.resize(g, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA), cv2.resize(m, None, fx=.25, fy=.25, interpolation=cv2.INTER_NEAREST), 6, cv2.INPAINT_TELEA)
+        k = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 5)[..., None]; im = (im * (1 - k) + cv2.resize(fond, (W, H), interpolation=cv2.INTER_CUBIC) * k).astype(np.uint8)
+    # la soie ou le papier devient transparent ; ce qui est plus sombre devient de l'encre
+    g = (im @ np.array([.11, .59, .30])).astype(np.float32); p = cv2.resize(g, None, fx=.18, fy=.18, interpolation=cv2.INTER_AREA); f = cv2.GaussianBlur(cv2.morphologyEx(p, cv2.MORPH_CLOSE, np.ones((31, 31), np.uint8)), (0, 0), 14); f = cv2.resize(f, (W, im.shape[0]))
+    a = np.clip((1 - np.clip(g / np.maximum(f, 1), 0, 1) - .05) / .72 * FORCE.get(nom, 1), 0, 1) ** .92 * .95; f = os.path.join(SORTIE, "a", nom + ".webp")
+    Image.fromarray(np.dstack([np.full_like(a, 9), np.full_like(a, 9), np.full_like(a, 16), a * 255]).astype(np.uint8), "RGBA").save(f, quality=60, method=6, alpha_quality=62); return f"a/{nom} {os.path.getsize(f) // 1024} Ko"
 
-TOUT = dict(prise=prise, lutteurs=lutteurs, tigre=tigre, rugit=rugit, carpe=carpe, oie=oie, chouette=chouette, aigle=aigle, fuji=fuji, grue=grue, origine=origine, tenaille=tenaille, pierre=pierre, serpent=serpent, tresors=tresors, branche=branche, baie=baie, poudre=poudre, aube=aube, soleil=soleil)
+def tortue():
+    """Hokusai (attribué) : une tortue à longue queue, signe de longue vie"""
+    a, _ = encre(coupe(photo(57252), (.045, .13, .92, .9)), 1500, t0=18, t1=64, k=60); a = net(a, .1)
+    n, lb, st, _ = cv2.connectedComponentsWithStats((a > .25).astype(np.uint8), connectivity=8); petit = np.array([s[4] < 60 for s in st]); petit[0] = False; a[cv2.dilate((petit[lb]).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
+    gris("tortue", bords(a, .02, .02, .02, .02), 1300)
+
+TOUT = dict(prise=prise, lutteurs=lutteurs, tigre=tigre, rugit=rugit, carpe=carpe, oie=oie, chouette=chouette, aigle=aigle, fuji=fuji, grue=grue, origine=origine, tenaille=tenaille, pierre=pierre, serpent=serpent, tresors=tresors, branche=branche, baie=baie, poudre=poudre, aube=aube, soleil=soleil, tortue=tortue)
 if __name__ == "__main__":
-    cv2.setNumThreads(1); L = sys.argv[1:] or [*TOUT, *("g:" + k for k in GARDES)]
+    cv2.setNumThreads(1); L = sys.argv[1:] or [*TOUT, *("a:" + k for k in AFFICHES)]
     for n in [n for n in L if n in TOUT]: TOUT[n]()
-    with ThreadPoolExecutor(4) as ex: print(*ex.map(lambda n: garde(n[2:], *GARDES[n[2:]]), [n for n in L if n.startswith("g:")]), sep="  ")
+    with ThreadPoolExecutor(4) as ex: print(*ex.map(lambda n: affiche(n[2:], *AFFICHES[n[2:]]), [n for n in L if n.startswith("a:")]), sep="  ")

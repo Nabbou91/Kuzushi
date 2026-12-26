@@ -30,7 +30,7 @@ Object.keys(SFX).forEach(k => { const f = SFX[k]; SFX[k] = (...a) => { hap(k); r
 /* ---------- Barre d'état ---------- */
 function nStatus(){
   const S_ = NATIVE && CP("StatusBar"); if (!S_) return;
-  const b = document.body, dark = b.classList.contains("bg-dark") || (!b.classList.contains("bg-light") && matchMedia("(prefers-color-scheme: dark)").matches);
+  const b = document.body, dark = b.classList.contains("bg-dark") || (!b.classList.contains("bg-light") && themeNuit());
   if (nStatus.dark === dark) return; nStatus.dark = dark; S_.setStyle({style:dark ? "DARK" : "LIGHT"}).catch(() => {});
 }
 

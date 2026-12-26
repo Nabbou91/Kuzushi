@@ -38,10 +38,10 @@ function obPage(st, t, p, body, cta){
   return `<div class="onb"><div class="ob-h"><button class="ibtn" data-act="onb-prev" aria-label="${o.re && st === 1 ? "Quitter" : "Retour"}">${o.re && st === 1 ? I.close : I.back}</button><span class="ob-bar" role="progressbar" aria-label="Avancée" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${st}"><i style="width:${st * 25}%"></i></span></div>
     <h1 class="onb-h">${t}</h1>${p ? `<p class="onb-p">${p}</p>` : ""}<div class="ob-f">${body}</div><div class="ob-go">${cta || `<button class="btn block cta" data-act="onb-next">Continuer</button>`}</div></div>`;
 }
-/* L'accueil : la garde à la pieuvre dans la poussière d'or, le nom, une phrase, un bouton */
+/* L'accueil : la laque entière, sa baie sous la pleine lune, puis le nom, une phrase, un bouton */
 function obAccueil(o){
   const wait = obSafari() && !o.web;
-  return `<div class="ob0"><div class="ob0-i" aria-hidden="true"><div class="fin-oe"><div class="oe-s"></div></div><span class="ob0-g">${gardeImg("pieuvre")}</span></div><div class="ob0-c">${flPerdu()}
+  return `<div class="ob0"><div class="ob0-i" aria-hidden="true"><div class="fin-oe"><div class="oe-s"></div></div></div><div class="ob0-c">${flPerdu()}
     <h1>Tako</h1><p>Ta salle, ton tapis et tes cours de grappling, au même endroit.</p>
     ${wait ? `<div class="ob0-a"><b>Mets-le d'abord sur ton écran d'accueil</b><ol><li>${I.share}<span>Touche Partager, en bas de Safari (ou dans son menu •••)</span></li><li>${I.add}<span>Choisis « Sur l'écran d'accueil »</span></li></ol><p>Puis ouvre Tako depuis son icône : c'est là que tes données seront gardées.</p></div>
       <button class="btn block" data-act="onb-web">Continuer dans Safari</button>`
@@ -85,7 +85,7 @@ function renderOnb(){
   const o = state.onb, d = o.d;
   document.body.dataset.tab = "onb"; if (o.step) setAccent("var(--salle)"); else setTop("#01040b");
   view().innerHTML = !o.step ? obAccueil(o) : o.step === 1 ? obToi(o, d) : o.step === 2 ? obBut(o, d) : o.step === 3 ? obSemaine(o, d) : obGym(o, d);
-  { const e = view().querySelector(".ob0 .oe-s"); if (e) oePose(e, [["poudre", -110, 20, 620, 0, 1, "or"], ["baie-mer", -30, 330, 400, 0, .8, "or"]], true).then(ok => { if (ok) { void e.offsetWidth; e.classList.add("la"); } }); }
+  { const e = view().querySelector(".ob0 .oe-s"); if (e) oePose(e, [["poudre", -92, 38, 560, 0, .9, "or"], ["lune", 214, 44, 118, 0, 1, "or"], ["baie-mer", -46, 128, 392, 0, 1, "or"], ["baie-pins", 74, 196, 400, 0, 1, "or"]], true).then(ok => { if (ok) { void e.offsetWidth; e.classList.add("la"); } }); }
 }
 
 /* ============================== LES TOUCHERS ============================== */
@@ -144,6 +144,7 @@ const AIDE_INST = aideL(["Ouvre la page de Tako dans <b>Safari</b>.", "Touche <b
 const AIDE = [
   ["Pour commencer", [
     ["Installer l'app", AIDE_INST],
+    ["Passer en sombre ou en clair", `<p>Touche la pieuvre, en haut à droite : le <b>Thème</b> est en haut du Profil. <b>Clair</b> et <b>Sombre</b> restent comme tu les mets ; <b>Auto</b> suit ton téléphone.</p><p>Avec un fond d'écran comme le moine, c'est lui qui décide.</p>`],
     ["Les cinq onglets", `<p><b>Le jour</b> : ta séance, ce qui suit, ce qui t'attend demain.</p><p><b>Séances</b> : ta semaine, la salle, le tapis, le cardio, tes progrès.</p><p><b>Mon jeu</b> : ce que tu fais au combat, et le plan de chaque cours.</p><p><b>Dojo</b> : les cours vidéo, leurs fiches, la révision, la Bibliothèque.</p><p><b>Forme</b> : ton poids et tes calories.</p><p>La loupe cherche partout : une technique, un mot entendu en cours, un exercice, un réglage, en français ou en anglais.</p>`]]],
   ["T'entraîner", [
     ["Faire ta séance de salle", `<p>Sur <b>Le jour</b>, touche <b>Commencer</b> et pose le téléphone à côté de toi : un exercice à la fois, la charge et les reps en grand. La charge est déjà proposée.</p><p>Après chaque série, touche combien de reps il te <b>restait</b>. Tout part de là : c'est noté, le repos démarre, la série suivante arrive seule, et les charges de la prochaine fois se règlent.</p><p>Machine prise ? Glisse l'écran de côté. Remplacer, sauter, raccourcir : <b>Plus</b>.</p>`],
@@ -179,11 +180,12 @@ function renderGuide(){
 /* ============================== À PROPOS, QUOI DE NEUF (3.0) ==============================
    Les mises à jour se font toutes seules : sans cette page, on ne saurait jamais qu'une nouveauté existe. Seulement ce qui change
    quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
-const NEUF_V = "4.1";
+const NEUF_V = "4.2";
 const NEUF = () => [
   ["Ta semaine est une lune", "Elle se remplit à chaque séance, pleine quand tout est fait. Le jour, c'est un soleil qui se lève. Autour, un segment par séance.", 'data-act="tab" data-tab="jour"'],
+  ["Clair ou sombre, au choix", "En haut du Profil : Clair, Sombre, ou Auto pour suivre ton téléphone.", 'data-act="tab" data-tab="profil"'],
   ["Une œuvre par page", "De vraies peintures et laques du Japon, en or le soir, à l'encre le jour. Sur Le jour, elle annonce ta séance et change d'une fois à l'autre.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
-  ["Chaque cours a sa garde de sabre", "Une vraie, forgée au Japon entre le XVIᵉ et le XIXᵉ siècle. Touche-la sur la page du cours pour la voir de près ou en changer.", 'data-act="tab" data-tab="ecole"'],
+  ["Chaque cours a son affiche", "Une peinture japonaise à l'encre, sur la couleur du cours. Touche-la sur la page du cours pour la voir en entier ou en changer.", 'data-act="tab" data-tab="ecole"'],
   ["Une fiche, plus d'étapes sous les yeux", "Celle qui se joue se détache, le trait rouge devant. Les réglages de la vidéo sont en toutes lettres.", 'data-act="tab" data-tab="ecole"'],
   ["Réviser d'une main", "Cartes et exercices : la réponse est en bas, sous le pouce, et il n'y a rien d'autre à toucher.", 'data-act="cards" data-k="tout"'],
   ["Ton fond d'écran, si tu préfères", "Le moine, la pagode ou ta photo se mettent toujours sur Le jour, à la place de l'œuvre.", 'data-act="go" data-tab="profil" data-sub="fond"']
@@ -193,7 +195,7 @@ function renderNeuf(){
 }
 function renderApropos(){
   const st = standalone(), px = v => Math.round(v);
-  view().innerHTML = backTo("profil", "Profil") + H(st ? "À propos" : "Installer l'app") + (st ? `<button class="ap-g" data-act="gar-see" data-k="pieuvre" aria-label="La garde à la pieuvre">${gardeImg("pieuvre")}</button>` : `<div class="card ap-i">${AIDE_INST}</div>`) + `
+  view().innerHTML = backTo("profil", "Profil") + H(st ? "À propos" : "Installer l'app") + (st ? `<img class="ap-g" src="icons/icon-192.png" alt="" width="192" height="192">` : `<div class="card ap-i">${AIDE_INST}</div>`) + `
     <section class="sec${st ? " pf-first" : ""}"><p class="ap-v">Tako ${VERSION}</p><p class="ap-d">Les mises à jour se font toutes seules, jamais pendant une séance ou une vidéo.</p>
       <div class="list pf-l"><button class="li noic" data-act="go" data-tab="profil" data-sub="neuf"><span><b>Quoi de neuf</b><span>Ce que la ${NEUF_V} change pour toi</span></span><span class="chev">${I.chev}</span></button><button class="li noic" data-act="go" data-tab="profil" data-sub="oeuvres"><span><b>Les œuvres</b><span>Ce que tu vois derrière chaque page, et d'où ça vient</span></span><span class="chev">${I.chev}</span></button></div>
       <button class="btn block sec" style="margin-top:12px" data-act="upd-check">${UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button></section>

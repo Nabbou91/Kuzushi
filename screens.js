@@ -573,6 +573,7 @@ const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).ma
 function pfMenu(){
   const n = t => ORDER.reduce((a, d) => a + daySess(d).filter(s => s.type === t).length, 0), w = [["salle","salle"],["combat","tapis"],["cardio","cardio"]].map(([k, l]) => n(k) ? `${n(k)} ${l}` : "").filter(Boolean).join(" · ");
   return `<div class="list pf-l">${PM("moi")}</div>
+    <div class="pf-th"><b>Thème</b>${seg("theme", themeLu(), [["clair","Clair"],["sombre","Sombre"],["","Auto"]])}${document.body.classList.contains("bg-on") ? `<small>Ton fond d'écran décide : avec lui, l'app reste ${oeSombre() ? "sombre" : "claire"}.</small>` : ""}</div>
     <h2 class="pgrp">Ton entraînement</h2>
     <div class="list pf-l">${pfRow(I.week, "Ta semaine type", w || "Aucune séance prévue", `data-act="go" data-tab="seances" data-sub="semaine"`)}${PM("entrainement")}${pfRow(I.nutrition, "Objectif et calories", `${GOALS[P().goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui`, `data-act="tab" data-tab="nutrition"`)}${PM("comp", "corps")}</div>
     <h2 class="pgrp">L'app</h2>

@@ -570,6 +570,7 @@ function onClick(e){
   if (a === "app-share") return appShare();
   if (/^(onb|ob)-/.test(a)) return obClick(b); /* la première ouverture (debut.js) */
   /* 2.115 : séances sur mesure, catalogue perso, duplication, création guidée (perso.js) */
+  if (a === "theme") return themeSet(v);
   if (typeof oeClick === "function" && oeClick(a, b)) return;
   if (typeof persoClick === "function" && persoClick(a, b, v, k)) return;
   /* 2.123 : drills du club (drill.js) */

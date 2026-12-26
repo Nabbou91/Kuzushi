@@ -18,7 +18,7 @@ function mvTake(pk, nk){
   const V = v.getBoundingClientRect(), S = s.getBoundingClientRect(), to = mvCourse(nk), from = mvCourse(pk), id = to || from;
   /* la plaque du cours : d'où elle part */
   if (id) { const e = to ? mvCov(v, to) : v.querySelector(".cv-hero"), r = e?.getBoundingClientRect();
-    if (r && r.width && r.bottom > S.top + 40 && r.top < S.bottom - 40) MV.cov = {id, open:!!to, r, ry:mvRay(e), el:e, g:e.querySelector(".tsu")?.getBoundingClientRect()}; }
+    if (r && r.width && r.bottom > S.top + 40 && r.top < S.bottom - 40) MV.cov = {id, open:!!to, r, ry:mvRay(e), el:e}; }
   const el = document.createElement("div"), p = document.createElement("div");
   el.className = "mv-old"; el.inert = true; el.setAttribute("aria-hidden", "true");
   p.className = v.className.replace(/\b(nav-\w+|enter)\b/g, ""); p.style.cssText = `position:absolute;margin:0;max-width:none;box-sizing:border-box;padding:${getComputedStyle(v).padding};left:${V.left - S.left}px;top:${V.top - S.top}px;width:${V.width}px;min-height:${V.height}px`;
@@ -46,9 +46,6 @@ function mvCover(){
   const cop = (e, r) => { const x = e.cloneNode(true), p = getComputedStyle(e).padding; [x, ...x.querySelectorAll("*")].forEach(mvMort); x.classList.remove("mv-hid"); x.removeAttribute("data-cov"); x.querySelectorAll(".gv").forEach(g => g.replaceChildren());
     Object.assign(x.style, {position:"absolute", inset:"0 auto auto 0", width:r.width + "px", height:r.height + "px", minHeight:0, margin:0, padding:p, boxShadow:"none", borderRadius:0}); w.append(x); return x; };
   const G = cop(C.open ? to : C.el, B), T = cop(C.open ? C.el : to, A); if (C.open) G.querySelectorAll(".an .lu").forEach(x => x.setAttribute("class", "et")); /* il s'allume en arrivant */
-  /* 4.1 : la garde de sabre voyage d'une place à l'autre, d'un seul tenant : les copies n'en montrent pas, une seule traverse */
-  const gi = to.querySelector(".tsu"), gz = gi?.getBoundingClientRect(); let gv = null;
-  if (gz?.width && C.g?.width) { gv = gi.cloneNode(); [G, T].forEach(x => x.querySelectorAll(".tsu").forEach(g => { g.style.visibility = "hidden"; })); w.append(gv); }
   Object.assign(om.style, {width:B.width + "px", height:B.height + "px"}); document.body.append(el); anAfter(el, false);
   const mid = (r, W, H, s) => `translate(${(r.left + (r.width - W) / 2).toFixed(1)}px,${(r.top + (r.height - H) / 2).toFixed(1)}px) scale(${s.toFixed(3)})`, f = (b, r) => `inset(${b.top.toFixed(1)}px ${(innerWidth - b.right).toFixed(1)}px ${(innerHeight - b.bottom).toFixed(1)}px ${b.left.toFixed(1)}px round ${r}px)`;
   const va = (e, a, b) => e.animate(C.open ? [a, b] : [b, a], {duration:d, easing:ease, fill:"both"}), fondu = (e, q, de, t) => e.animate(q ? [{opacity:0}, {opacity:1}] : [{opacity:1}, {opacity:0}], {duration:t * d, delay:de * d, fill:"both"});
@@ -56,8 +53,7 @@ function mvCover(){
   va(om, {transform:`translate(${A.left}px,${A.top}px) scale(${A.width / B.width},${A.height / B.height})`}, {transform:`translate(${B.left}px,${B.top}px) scale(1,1)`});
   va(G, {transform:mid(A, B.width, B.height, Math.max(1, A.width / B.width, A.height / B.height))}, {transform:mid(B, B.width, B.height, 1)});
   va(T, {transform:mid(A, A.width, A.height, 1)}, {transform:mid(B, A.width, A.height, Math.max(B.width / A.width, B.height / A.height))});
-  if (gv) { const [a, b] = C.open ? [C.g, gz] : [gz, C.g], k = r => `translate(${r.left.toFixed(1)}px,${r.top.toFixed(1)}px) scale(${(r.width / b.width).toFixed(4)})`; Object.assign(gv.style, {position:"absolute", left:0, top:0, width:b.width + "px", height:b.width + "px", transformOrigin:"0 0"}); va(gv, {transform:k(a)}, {transform:k(b)}); }
-  fondu(T, !C.open, C.open ? .04 : .4, .36); G.querySelectorAll(".cv-t,.cv-ho").forEach(x => fondu(x, C.open, C.open ? .42 : 0, C.open ? .58 : .3));
+  fondu(T, !C.open, C.open ? .04 : .4, .36); /* la peinture, elle, reste : sous la carte qui s'efface, celle de la page est déjà là */ G.querySelectorAll(".cv-t").forEach(x => fondu(x, C.open, C.open ? .42 : 0, C.open ? .58 : .3));
   to.classList.add("mv-hid"); C.el.classList.add("mv-hid"); setTimeout(() => C.el.classList.remove("mv-hid"), 600);
   const F = MV.fly = {el, to, open:C.open}, fin = () => { if (MV.fly === F) mvLand(); }; a.onfinish = fin; setTimeout(fin, d + 240);
 }
