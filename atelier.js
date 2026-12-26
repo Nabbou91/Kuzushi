@@ -191,7 +191,7 @@ function gAbort(){ gSave(null); gState.err = null; gState.code = null; gState.wa
    Si Claude n'y arrive pas, l'analyse s'arrête et le dit : « Redemander à Claude » reprend sans renvoyer la vidéo. */
 const CLK = "kuzushi.ghclaude";
 const clCfg = () => { try { return JSON.parse(localStorage.getItem(CLK) || "null") || {}; } catch { return {}; } };
-const clSet = c => { try { c ? localStorage.setItem(CLK, JSON.stringify(c)) : localStorage.removeItem(CLK); } catch {} if (c?.token) setTimeout(() => aniSuite(true), 1200); /* 4.3 : la clé ouvre aussi les héros */ };
+const clSet = c => { try { c ? localStorage.setItem(CLK, JSON.stringify(c)) : localStorage.removeItem(CLK); } catch {} };
 const clOn = () => { const c = clCfg(); return !!(c.repo && c.token); };
 const ghB64 = t => { const b = new TextEncoder().encode(t); let r = ""; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); };
 async function ghApi(path, {raw = false, blob = false, ok404 = false, to = 30000, repo = null, ...opt} = {}){

@@ -7,14 +7,14 @@
    Une page : « jour », « ecole/video:c-a », ou « nom=du JavaScript » (avec « return » pour lire une réponse, sinon la page est redessinée).
    Sans rien : les six pages, un cours, une fiche, la fin d'une séance. Une photo par page : tests/shots/webkit-<nom>.png (deux pixels par point).
      TH=sombre|clair   W=390 H=844   GPU=1 (l'accélération graphique)   MS=1200 (l'attente avant la photo)   TAG=<début du nom>
-     ANIME=../kuzushi-fiches/anime (les vrais héros)   ETAT=<une sauvegarde .json>   INTRO=1 (avec l'ouverture)
+     SANS=1 (sans les héros : les œuvres du musée)   NEUF=1 (un nouvel ami)   ETAT=<une sauvegarde .json>   INTRO=1 (avec l'ouverture)
    Ce n'est pas un iPhone : pas d'encoche, pas de barre de Safari, ni ses gestes. C'est le même moteur pour lire les styles et les dessiner. """
 import os, re, sys, json, time, threading, functools, http.server
 E = os.environ; E.setdefault('WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS', '1'); E.setdefault('GDK_SCALE', '2'); E.setdefault('LIBGL_ALWAYS_SOFTWARE', '1'); E.setdefault('NO_AT_BRIDGE', '1')  # le bac à sable de WebKit ne marche pas en conteneur ; la page servie est la nôtre
 import gi; gi.require_version('Gtk', '3.0'); gi.require_version('WebKit2', '4.1')
 from gi.repository import Gtk, GLib, WebKit2
 R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); OUT = R + '/tests/shots/'; os.makedirs(OUT, exist_ok=True)
-W, H, PK = int(E.get('W', 390)), int(E.get('H', 844)), E.get('ANIME') and os.path.abspath(E['ANIME']) + '/'
+W, H, SANS = int(E.get('W', 390)), int(E.get('H', 844)), bool(E.get('SANS'))
 
 
 def cours(i, n, a, k): return {'id': i, 'n': n, 'a': a, 'yt': 'yt_' + i.replace('-', ''), 'dur': k * 60, 'disc': 'no-gi', 'lang': 'fr', 'ch': [{'n': f'Geste {j + 1}', 't': j * 60, 'e': j * 60 + 50, 'pos': 'Stack', 'idee': 'Passer', 'det': [['Prends la cheville', j * 60 + 5], ['Avance la hanche', j * 60 + 20]]} for j in range(k)]}
@@ -25,16 +25,15 @@ PAGES = ['jour', 'seances', 'jeu', 'ecole', 'nutrition', 'progres', 'profil', "c
 
 
 class Site(http.server.SimpleHTTPRequestHandler):
-    def translate_path(self, p): p = p.split('?')[0]; return PK + os.path.basename(p) if PK and p.startswith('/__anime/') else super().translate_path(p)
     def log_message(self, *a): pass
 
 
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Site, directory=R)); threading.Thread(target=srv.serve_forever, daemon=True).start()
-# rien ne sort d'ici : GitHub est remplacé par le dossier des héros, tout le reste du réseau est coupé
+# rien ne sort d'ici : le réseau est coupé, seul ce dossier répond (les héros viennent de heros/)
 AVANT = """window.__err = []; addEventListener('error', e => __err.push(e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno)); addEventListener('unhandledrejection', e => __err.push('promesse : ' + (e.reason?.message || e.reason)));
-window.ANIMS = 50; Object.defineProperty(navigator, 'standalone', {get:() => true}); if (navigator.serviceWorker) navigator.serviceWorker.register = () => new Promise(() => {});
-{ const f = window.fetch; window.fetch = (u, o) => { const s = String(u?.url || u), m = /contents\\/anime\\/([a-z0-9]+\\.(?:webp|json))/.exec(s); return m ? f('/__anime/' + m[1]) : /^https:/.test(s) ? Promise.reject(new TypeError('Load failed')) : f(u, o); }; }
-sessionStorage.setItem('kz-neuf', '1');""" + ('' if E.get('INTRO') else "sessionStorage.setItem('kz-intro', '1');") + "localStorage.setItem('kuzushi.theme', %s); if (!localStorage.getItem('kuzushi.v1')) localStorage.setItem('kuzushi.v1', %s);" % (json.dumps(E.get('TH', 'sombre')), json.dumps(ETAT)) + ("localStorage.setItem('kuzushi.ghclaude', '{\"repo\":\"x/y\",\"token\":\"t\"}');" if PK else '')
+window.ANIMS = %s; Object.defineProperty(navigator, 'standalone', {get:() => true}); if (navigator.serviceWorker) navigator.serviceWorker.register = () => new Promise(() => {});
+{ const f = window.fetch; window.fetch = (u, o) => /^https:/.test(String(u?.url || u)) ? Promise.reject(new TypeError('Load failed')) : f(u, o); }
+sessionStorage.setItem('kz-neuf', '1');""" % ('9e8' if SANS else '50') + ('' if E.get('INTRO') else "sessionStorage.setItem('kz-intro', '1');") + "localStorage.setItem('kuzushi.theme', %s);" % json.dumps(E.get('TH', 'sombre')) + ('' if E.get('NEUF') else "if (!localStorage.getItem('kuzushi.v1')) localStorage.setItem('kuzushi.v1', %s);" % json.dumps(ETAT))
 ucm = WebKit2.UserContentManager(); ucm.add_script(WebKit2.UserScript.new(AVANT, WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START, None, None))
 ctx = WebKit2.WebContext.new_ephemeral(); ctx.get_website_data_manager().set_network_proxy_settings(WebKit2.NetworkProxyMode.CUSTOM, WebKit2.NetworkProxySettings.new('http://127.0.0.1:9', ['localhost', '127.0.0.1']))  # un relais qui n'existe pas : seul ce dossier répond
 v = WebKit2.WebView(web_context=ctx, user_content_manager=ucm); v.get_settings().set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ALWAYS if E.get('GPU') else WebKit2.HardwareAccelerationPolicy.NEVER)
@@ -62,7 +61,7 @@ def photo(n):
 
 
 v.load_uri(f'http://localhost:{srv.server_port}/'); t = time.time(); pret = False
-while not pret and time.time() - t < 25: attend(200); pret = js("return typeof ANI !== 'undefined' && document.querySelector('.tabbar') && (ANI.m || %s) ? 'oui' : ''" % ('false' if PK else 'true')) == 'oui'
+while not pret and time.time() - t < 25: attend(200); pret = js("return typeof ANI !== 'undefined' && document.querySelector('.tabbar') && (ANI.m || %s) ? 'oui' : ''" % ('true' if SANS else 'false')) == 'oui'
 print('WebKit %d.%d.%d' % (WebKit2.get_major_version(), WebKit2.get_minor_version(), WebKit2.get_micro_version()), 'prêt' if pret else 'PAS PRÊT'); js("await document.fonts.ready; document.getElementById('toast')?.remove(); return ''")
 for p in sys.argv[1:] or PAGES:
     n, c = p.split('=', 1) if re.match(r'^[\w-]+=', p) else (re.sub(r'\W+', '-', p), 'go(%s)' % ', '.join(json.dumps(x) for x in p.split('/', 1)))

@@ -248,7 +248,7 @@ function oeClick(a, b){
    réserve (OCACHE dans sw.js : le même nom, à changer ensemble). */
 const OE_RESERVE = "tako-oeuvres-2", oeToutes = () => [...new Set([CIEL, SCENES, GRANDE].flatMap(x => Object.values(x)).flatMap(s => Array.isArray(s) ? s : Object.values(s).flat()).map(x => x[0]).concat("lune", "soleil", AFF_K.map(k => "a/" + k)))];
 async function oeReserve(){
-  try { if (!window.caches || navigator.onLine === false || navigator.connection?.saveData || aniOn() || bgPrefs().id === "aucun") return 0; const c = await caches.open(OE_RESERVE); let n = 0;
+  try { if (!window.caches || navigator.onLine === false || navigator.connection?.saveData || aniOn() || ANI.job || bgPrefs().id === "aucun") return 0; /* 4.4 : seulement là où les héros ne sont pas venus */ const c = await caches.open(OE_RESERVE); let n = 0;
     for (const f of oeToutes()) { const u = `oeuvres/${f}.webp`; if (await c.match(u)) continue; if (document.hidden) break; const r = await fetch(u, {priority:"low"}); if (r.ok) { await c.put(u, r); n++; } } return n; } catch { return 0; }
 }
 addEventListener("load", () => setTimeout(oeReserve, window.OEMS || 9000));

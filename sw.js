@@ -1,6 +1,6 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "4.3.1";
+const VERSION = "4.4.0";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
@@ -52,6 +52,8 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (req.mode === "navigate") return;
+  /* 4.4 : les héros (heros/, chiffrés) : la page les déchiffre et les garde elle-même (anime.js). Ici, on laisse passer, sinon ils seraient gardés deux fois */
+  if (url.pathname.includes("/heros/")) return;
   /* Les images des fonds ne changent jamais : gardées dans leur propre cache, qui survit aux mises à jour */
   /* 2.111 : les vidéos des fonds animés. Safari les demande par morceaux (en-tête Range) : la vidéo entière est gardée
      dans le cache des fonds, et chaque morceau demandé est découpé dedans (réponse 206), sinon Safari refuse de la lire. */

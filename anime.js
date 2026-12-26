@@ -4,9 +4,11 @@
    Chaque page a donc son héros, et prend sa lumière : cartes, boutons, barre du bas, tout est dans ses couleurs. Et le héros touche
    l'interface : le cercle de la semaine entoure son poing, il fait ses pompes sur la carte de la semaine, il sort de celle du cours.
 
-   Ces images sont protégées : AUCUNE n'est dans ce dépôt, qui est public. Elles vivent dans le dépôt privé des fiches (anime/, voir son
-   LISEZMOI.md). L'app les prend avec la clé GitHub déjà branchée sur l'appareil, les garde (réserve « tako-anime »), et marche ensuite
-   sans réseau. Sans clé, Tako garde les œuvres du musée (oeuvres.js).
+   4.4 : « fais juste en sorte que le theme hero soit par defaut et se mette sur tous les comptes de mes amis ». Les héros sont donc pour tout
+   le monde, sans clé ni réglage. Ces images sont protégées : AUCUNE n'est en clair dans ce dépôt, qui est public. Le paquet en clair vit dans
+   le dépôt privé des fiches (anime/, voir son LISEZMOI.md) ; ici, heros/ en est la copie chiffrée (outils/heros/chiffre.js) avec le code de la
+   bibliothèque commune. L'app la lit d'elle-même, garde les images (réserve « tako-anime ») et marche ensuite sans réseau. Tant qu'elles ne
+   sont pas là, Tako montre les œuvres du musée (oeuvres.js).
 
    Tout ce qui décrit une image (où elle se pose, où est le poing, ses couleurs, qui c'est) est dans anime/pack.json, pas ici : changer
    un héros ne demande pas de nouvelle version de l'app. Ce fichier sait seulement poser une scène.
@@ -20,7 +22,7 @@ const ANK = "kuzushi.anime", ANC = "tako-anime";
 const ANI = {m:null, at:0, u:{}, q:{}, k:{}, el:null, fg:null, cle:null, job:null, f:null};
 
 /* ---------- Lire le paquet ----------
-   Il vient d'Internet, et un ami qui a la clé peut l'écrire : on n'en garde que des nombres, des couleurs et de courts textes. */
+   Il vient d'Internet : on n'en garde que des nombres, des couleurs et de courts textes. */
 const aniNb = (x, n) => Array.isArray(x) && x.length >= n && x.slice(0, n).every(v => Number.isFinite(v) && Math.abs(v) < 6000) ? x.slice(0, n) : null;
 const aniCo = (x, n) => Array.isArray(x) && x.length >= n && x.slice(0, n).every(c => /^#[0-9a-f]{6}$/i.test(c)) ? x.slice(0, n) : null;
 const aniTx = x => typeof x === "string" ? x.slice(0, 80) : "";
@@ -40,7 +42,7 @@ function aniLit(o){
   return {v:String(o.v).slice(0, 24), files:F, scenes:C, heros:H, jour:D, pages:P2};
 }
 /* Le paquet gardé sur l'appareil : lu tout de suite, pour que la première page ait déjà ses couleurs */
-(function(){ try { const z = JSON.parse(localStorage.getItem(ANK) || "null"); if (z) { ANI.at = +z.at || 0; ANI.m = aniLit(z.m); } } catch {} })();
+(function(){ try { const z = JSON.parse(localStorage.getItem(ANK) || "null"); if (z) { ANI.at = +z.at || 0; ANI.iv = z.iv; ANI.m = aniLit(z.m); } } catch {} })();
 const aniOn = () => !!ANI.m; /* il est là : les héros sont sur les cours, et plus aucune œuvre du musée ne se montre */
 const aniVu = () => !!ANI.m && !state.onb && bgPrefs().id === "oeuvres"; /* et les pages le portent (« Uni » ou un fond choisi le remplacent) */
 
@@ -89,7 +91,7 @@ function aniPage(){
   return null;
 }
 /* Avant d'écrire une page : ses couleurs d'abord, la barre d'état les lit */
-function aniTeinte(){ const h = document.documentElement, X = aniVu() ? aniPage() : null; ANI.x = X; if (X && document.getElementById("fin")?.dataset.k) return; /* la fin d'une séance garde les siennes */ if (X?.p) { if (h.dataset.ani !== X.p) h.dataset.ani = X.p; } else if (h.dataset.ani) delete h.dataset.ani; }
+function aniTeinte(){ const h = document.documentElement, X = state.onb && ANI.m ? aniOnb() : aniVu() ? aniPage() : null; ANI.x = X; ANI.vu = true; if (X && document.getElementById("fin")?.dataset.k) return; /* la fin d'une séance garde les siennes */ if (X?.p) { if (h.dataset.ani !== X.p) h.dataset.ani = X.p; } else if (h.dataset.ani) delete h.dataset.ani; }
 
 /* ---------- Poser la scène ----------
    Un cadre de 390 de large, celui d'un iPhone, que chaque scène remplit avec ses propres mesures. Il s'accroche au bloc de la séance (Le
@@ -135,7 +137,15 @@ function aniFin(el, x, plein){
     const r = el.querySelector(".rond"); r.style.cssText = `--t:${px(d * u)};left:${px(x0 + (cx - d / 2) * u)};top:${px(y0 + (cy - d / 2) * u)}`; };
   pose(); aniFin.pose = pose;
 }
-addEventListener("resize", () => { clearTimeout(ANI.rz); ANI.rz = setTimeout(() => { if (typeof state !== "undefined" && ANI.el) aniCadre(); if (document.getElementById("fin")) aniFin.pose?.(); }, 120); });
+/* La toute première ouverture (debut.js) : son héros, toujours de nuit sur la première page ; les suivantes prennent ses couleurs */
+function aniOnb(){ const n = state.onb.step ? aniT() : 0, k = ANI.m.pages.debut?.[n] || ANI.m.jour.repos[n][0]; return {s:null, ou:"debut", p:"s-" + k, k}; }
+function aniDebut(h){ const k = aniOnb().k, C = ANI.m.scenes[k]; if (!C.f || !C.i) return; h.innerHTML = `<div class="ani neuf" data-k="${k}">${aniIm(C.f)}</div>`;
+  const pose = () => { const a = h.firstElementChild, im = a?.querySelector("img"), t = view()?.querySelector(".ob0-c>h1"); if (!im || !t) return; const W = h.clientWidth, H = h.clientHeight, pc = W >= 1000, st = parseFloat(getComputedStyle(t.parentNode).paddingTop) - 20 || 0, T = t.getBoundingClientRect().top - h.getBoundingClientRect().top, [ix, iy, iw] = C.i, px = v => v.toFixed(1) + "px";
+    /* sur un téléphone, toute la largeur, au-dessus du nom ; sur un ordinateur, la moitié droite, en grand */
+    const u = pc ? Math.min(W * .56 / iw, H * .86 / (iw * C.z)) : W / 390 * 1.04, l = pc ? W - iw * u - W * .03 : (W - 390 * u) / 2 + ix * u, ih = iw * C.z * u, y = pc ? (H - ih) * .42 : clamp((st + T - ih) / 2, st - 30, H * .12), b = pc ? H : Math.min(T + 70, y + ih), [g, d] = C.b.map(v => Math.max(v, pc ? 16 : 0));
+    a.style.cssText = `left:0;width:100%;height:${px(b)};--mk:linear-gradient(transparent ${px(Math.max(0, y))},#000 ${px(y + 70 * u)},#000 ${px(Math.min(b, y + ih) - 120 * u)},transparent ${px(Math.min(b, y + ih))})`; im.style.cssText = `left:${px(l)};top:${px(y)};width:${px(iw * u)}` + (g || d ? `;--cm:linear-gradient(90deg,transparent,#000 ${g}%,#000 ${100 - d}%,transparent)` : ""); im.classList.toggle("bord", !!(g || d)); };
+  pose(); aniDebut.pose = pose; }
+addEventListener("resize", () => { clearTimeout(ANI.rz); ANI.rz = setTimeout(() => { if (typeof state !== "undefined" && ANI.el) aniCadre(); if (document.getElementById("fin")) aniFin.pose?.(); if (typeof state !== "undefined" && state.onb) aniDebut.pose?.(); }, 120); });
 document.fonts?.ready.then(() => { if (typeof state !== "undefined" && ANI.el) aniCadre(); });
 
 /* ---------- Les héros des cours ----------
@@ -158,31 +168,44 @@ function aniRender(){
   view().innerHTML = backTo("profil", "À propos", "installer") + H("Les personnages", "Chaque page a son héros, et ses couleurs. Sur Le jour, il change avec ta séance.") + `
     <div class="oe-l">${L.map(([, c]) => `<div class="oe-c"><span class="ani-t" style="--o:${c.o[0]}% ${c.o[1]}%;--k1:${c.c[1]?.[0] || c.p[1]};--k2:${c.p[2]}">${aniIm(c.f || c.g.f, c.f ? "" : "seul")}</span><span>${aniQui(c)}</span></div>`).join("")}</div>
     <section class="sec"><h2>Les héros des cours</h2><p class="small">Chaque cours a le sien. Pour en changer, touche-le sur la page du cours.</p><div class="af-l af-he">${aniHK().map(k => aniHCase(k, `data-act="aff-see" data-k="${k}"`, porte[k])).join("")}</div></section>
-    <p class="small" style="margin-top:22px">Ces images appartiennent à leurs auteurs. Elles viennent de ton dépôt privé, avec ta clé : l'app publique n'en contient aucune.</p>`;
+    <p class="small" style="margin-top:22px">Ces images appartiennent à leurs auteurs. Elles restent dans Tako, entre nous.</p>`;
 }
 function aniHSheet(k, cours){ const h = ANI.m.heros[k], v = cours && vidOf(cours); if (!h) return;
   openSheet(`<div class="af-v cvz he" style="${aniHSt(k)}">${aniHIm(k, "k")}</div><h2>${esc(h.n)}</h2><p class="small af-n">${esc([h.s, h.a].filter(Boolean).join(", de "))}.</p>${v ? `<button class="btn block sec" data-act="aff-pick" data-k="${esc(cours)}">En choisir un autre pour ce cours</button>` : ""}`); }
 function aniHChoix(cours){ const a = aniHOf(cours); openSheet(`<h2>Le héros de ce cours</h2><div class="af-l af-he">${aniHK().map(k => aniHCase(k, `data-act="aff-set" data-k="${k}" data-v="${esc(cours)}" aria-pressed="${k === a}"`)).join("")}</div>`); }
 
 /* ---------- Le prendre, le garder ----------
-   Au lancement, au plus toutes les douze heures, et dès qu'une clé est branchée. Une image déjà là n'est pas reprise ; rien ne change à
-   l'écran tant que tout n'est pas arrivé, et l'app ne se redessine pas sous le doigt. Sans réseau ou sans clé, silence. */
+   Au premier lancement, tout de suite ; ensuite, un coup d'œil toutes les douze heures au plus. Une image déjà là n'est pas reprise ; rien ne
+   change à l'écran tant que tout n'est pas arrivé, et l'app ne se redessine pas sous le doigt. Sans réseau, silence : on réessaie au retour. */
+const aniPrend = async f => { const r = await tfetch(`heros/${f}.bin`, {cache:f === "pack" ? "no-cache" : "default"}, 90000); if (!r.ok) throw new Error(`${f} : ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
 async function aniSuite(force){
-  if (ANI.job || typeof clOn !== "function" || !clOn() || !window.caches || navigator.onLine === false) return ANI.job; if (!force && !ANI.trou && Date.now() - ANI.at < 432e5) return null;
+  if (ANI.job || !window.caches || !window.crypto?.subtle || navigator.onLine === false) return ANI.job; if (!force && ANI.m && !ANI.trou && Date.now() - ANI.at < 432e5) return null;
   return ANI.job = (async () => {
     try {
-      const t = await ghApi("contents/anime/pack.json", {raw:true, ok404:true}); ANI.at = Date.now(); if (!t) { aniGarde(); return false; } const m = aniLit(JSON.parse(t)); if (!m) return false;
+      /* le début du fichier vient de ce qu'il contient : le même début, le même paquet, rien à déchiffrer */
+      const u = await aniPrend("pack"), iv = bibB64(u.subarray(16, 28)); ANI.at = Date.now(); if (ANI.m && !ANI.trou && iv === ANI.iv) { aniGarde(); return false; }
+      const K = await bibDerive(BIB_DEF.code, u.subarray(0, 16)), m = aniLit(JSON.parse(bibTD.decode(await bibDec(K, u.subarray(16))))); if (!m) return false;
       const c = await caches.open(ANC), F = Object.keys(m.files), cle = f => `anime/${f}-${m.files[f][0]}`, Q = []; for (const f of F) if (!await c.match(cle(f))) Q.push(f);
-      if (!Q.length && ANI.m && JSON.stringify(m) === JSON.stringify(ANI.m)) { aniGarde(); return false; }
-      const un = async () => { for (let f; (f = Q.shift());) { const b = await ghApi(`contents/anime/${f}.webp`, {raw:true, blob:true, to:120000}); if (b.size !== m.files[f][1]) throw new Error("image incomplète : " + f); await c.put(cle(f), new Response(new Blob([await b.arrayBuffer()], {type:"image/webp"}))); } };
+      if (!Q.length && ANI.m && JSON.stringify(m) === JSON.stringify(ANI.m)) { ANI.iv = iv; ANI.trou = false; aniGarde(); return false; }
+      const un = async () => { for (let f; (f = Q.shift());) { const b = await bibDec(K, await aniPrend(m.files[f][0])); if (b.length !== m.files[f][1]) throw new Error("image incomplète : " + f); await c.put(cle(f), new Response(new Blob([b], {type:"image/webp"}))); } };
       await Promise.all([un(), un(), un(), un()]); const neuf = !ANI.m; for (const [f, z] of Object.entries(ANI.m?.files || {})) if (m.files[f]?.[0] !== z[0]) { URL.revokeObjectURL(ANI.u[f]); delete ANI.u[f]; delete ANI.k[f]; }
-      ANI.m = m; ANI.trou = false; ANI.cle = null; aniGarde(); aniStyle(); { const K = new Set(F.map(f => new URL(cle(f), location.href).href)); for (const r of await c.keys()) if (!K.has(r.url)) await c.delete(r); }
+      ANI.m = m; ANI.iv = iv; ANI.trou = false; ANI.cle = null; aniGarde(); aniStyle(); { const K = new Set(F.map(f => new URL(cle(f), location.href).href)); for (const r of await c.keys()) if (!K.has(r.url)) await c.delete(r); }
       caches.delete(OE_RESERVE); /* les œuvres du musée ne servent plus ici : 4 Mo rendus au téléphone */
       /* la première fois, tout le monde commence par lui ; le fond d'avant reste à un geste (Profil › Fond d'écran) */
       { const b = bgPrefs(); if (!b.ani) { bgSave({...b, id:"oeuvres", ani:1}); bgMount(); } }
-      if (updSafe() && !state.onb) { render(); if (neuf) toast("Tes héros sont arrivés.", "Voir", () => go("profil", "oeuvres"), 7000); } setTimeout(aniAvance, 900); return true;
+      ANI.vu = false; aniPose(neuf); setTimeout(aniAvance, 900); return true;
     } catch (e) { console.info("Animé :", e?.message || e); return false; } finally { ANI.job = null; }
   })();
 }
-function aniGarde(){ try { localStorage.setItem(ANK, JSON.stringify({at:ANI.at, m:ANI.m})); } catch {} }
-addEventListener("load", () => { setTimeout(aniSuite, window.ANIMS ?? 2500); setTimeout(aniAvance, 1500); }); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(aniSuite, 1500); }); addEventListener("online", () => setTimeout(aniSuite, 1500));
+/* Ils se posent quand le doigt est libre : ni geste en cours, ni ligne ouverte, ni feuille, ni saisie. Si on change de page entre-temps, ils y sont déjà */
+function aniPose(neuf){
+  if (ANI.vu) { if (neuf) aniDit(0); return; }
+  if (state.onb ? !state.onb.step : updSafe() && !RG.el && !document.querySelector(".sw.open") && performance.now() - (ANI.doigt ?? -1e4) > 700) { render(); return aniPose(neuf); }
+  setTimeout(aniPose, 350, neuf);
+}
+/* sans jamais en chasser un autre : « Supprimé », avec son « Annuler », reste jusqu'au bout */
+function aniDit(n){ if (state.onb || n > 30) return; if (document.getElementById("toast")) return setTimeout(aniDit, 800, n + 1); toast("Tes héros sont arrivés.", "Voir", () => go("profil", "oeuvres"), 7000); }
+for (const e of ["touchstart", "touchmove", "touchend", "pointerdown"]) document.addEventListener(e, () => { ANI.doigt = performance.now(); }, {passive:true, capture:true});
+function aniGarde(){ try { localStorage.setItem(ANK, JSON.stringify({at:ANI.at, iv:ANI.iv, m:ANI.m})); } catch {} }
+const aniDans = ms => setTimeout(aniSuite, window.ANIMS ?? ms); /* ANIMS : le délai qu'imposent les essais */
+addEventListener("load", () => { aniDans(ANI.m ? 2500 : 400); setTimeout(aniAvance, 1500); }); document.addEventListener("visibilitychange", () => { if (!document.hidden) aniDans(1500); }); addEventListener("online", () => aniDans(1500));

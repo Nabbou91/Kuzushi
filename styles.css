@@ -3215,6 +3215,10 @@ html.he-on .cv-c{position:relative}html.he-on .cv-row{padding-top:34px;margin-to
 .ani[data-ou=page]::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--mi) 82%,transparent) 14%,transparent 74%)}
 .ani-t{position:relative;display:block;width:100%;aspect-ratio:16/10;margin:0!important;border-radius:var(--rs);overflow:hidden;background:linear-gradient(var(--k1),var(--k2));box-shadow:var(--e2)}.ani-t img{width:100%;height:100%;object-fit:cover;object-position:var(--o)}.ani-t img.seul{object-fit:contain;padding:10px 14px 0}
 @media (min-width:1000px){html[data-ani] .z1 .sm-n p{font-size:17px}.he.cv-post{margin-top:34px}.he.cv-post>.cv-px{max-width:56%}.he.cv-post>.cv-h>.cv-im{width:calc(3.1px*(var(--w) + 40));right:calc(70px + 1%*var(--x))}}
+/* --- la première ouverture : le petit Goku sur son nuage, et ses couleurs --- */
+html[data-ani] .ob0{background:linear-gradient(180deg,var(--haut),var(--bg) 62%)}html[data-ani] .ob0-i::after{background:linear-gradient(180deg,transparent 58%,var(--bg) 92%)}html[data-ani] .ob0-c::before{background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 70%,transparent) 74px,color-mix(in srgb,var(--bg) 94%,transparent) 160px,var(--bg))}
+html[data-ani] .ob0-c .btn:not(.cta),html[data-ani] .ob0-a,html[data-ani] .ob0 .fl-p{background:color-mix(in srgb,var(--s1) 86%,transparent)}html[data-ani] .ob0-a li svg{color:var(--lum)}
+@media (min-width:1000px){html[data-ani] .ob0-i::after{background:linear-gradient(90deg,var(--bg) 24%,transparent 62%)}html[data-ani] .ob0-c::before{background:none}}
 /* un très petit écran : tout se touche, les voiles sont plus pleins */
 @media (max-width:359px){html[data-ani] .z0 .jr-top>div:first-child::before,html[data-ani] .hero-s>.hs-head::before{opacity:1}html[data-ani] .z1 .top-tab>div:first-child::before{background:radial-gradient(closest-side,var(--mi) 62%,transparent);opacity:.96}}
 /* --- la fin d'une séance --- */

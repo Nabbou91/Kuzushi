@@ -83,9 +83,9 @@ function obGym(o, d){
 }
 function renderOnb(){
   const o = state.onb, d = o.d;
-  document.body.dataset.tab = "onb"; if (o.step) setAccent("var(--salle)"); else setTop("#01040b");
+  document.body.dataset.tab = "onb"; if (o.step || aniOn()) setAccent("var(--salle)"); else setTop("#01040b");
   view().innerHTML = !o.step ? obAccueil(o) : o.step === 1 ? obToi(o, d) : o.step === 2 ? obBut(o, d) : o.step === 3 ? obSemaine(o, d) : obGym(o, d);
-  { const e = view().querySelector(".ob0 .oe-s"); if (e) oePose(e, [["poudre", -92, 38, 560, 0, .9, "or"], ["lune", 214, 44, 118, 0, 1, "or"], ["baie-mer", -46, 128, 392, 0, 1, "or"], ["baie-pins", 74, 196, 400, 0, 1, "or"]], true).then(ok => { if (ok) { void e.offsetWidth; e.classList.add("la"); } }); }
+  { const e = view().querySelector(".ob0 .oe-s"); if (e && aniOn()) aniDebut(e.parentNode); /* 4.4 : le petit Goku sur son nuage */ else if (e) oePose(e, [["poudre", -92, 38, 560, 0, .9, "or"], ["lune", 214, 44, 118, 0, 1, "or"], ["baie-mer", -46, 128, 392, 0, 1, "or"], ["baie-pins", 74, 196, 400, 0, 1, "or"]], true).then(ok => { if (ok) { void e.offsetWidth; e.classList.add("la"); } }); }
 }
 
 /* ============================== LES TOUCHERS ============================== */
@@ -199,7 +199,7 @@ function renderApropos(){
   const st = standalone(), px = v => Math.round(v);
   view().innerHTML = backTo("profil", "Profil") + H(st ? "À propos" : "Installer l'app") + (st ? `<img class="ap-g" src="icons/icon-192.png" alt="" width="192" height="192">` : `<div class="card ap-i">${AIDE_INST}</div>`) + `
     <section class="sec${st ? " pf-first" : ""}"><p class="ap-v">Tako ${VERSION}</p><p class="ap-d">Les mises à jour se font toutes seules, jamais pendant une séance ou une vidéo.</p>
-      <div class="list pf-l"><button class="li noic" data-act="go" data-tab="profil" data-sub="neuf"><span><b>Quoi de neuf</b><span>Ce que la ${aniOn() ? "4.3" : NEUF_V} change pour toi</span></span><span class="chev">${I.chev}</span></button><button class="li noic" data-act="go" data-tab="profil" data-sub="oeuvres"><span>${aniOn() ? "<b>Les personnages</b><span>Le héros de chaque page, et son animé</span>" : "<b>Les œuvres</b><span>Ce que tu vois derrière chaque page, et d'où ça vient</span>"}</span><span class="chev">${I.chev}</span></button></div>
+      <div class="list pf-l"><button class="li noic" data-act="go" data-tab="profil" data-sub="neuf"><span><b>Quoi de neuf</b><span>Ce que la ${aniOn() ? "4.4" : NEUF_V} change pour toi</span></span><span class="chev">${I.chev}</span></button><button class="li noic" data-act="go" data-tab="profil" data-sub="oeuvres"><span>${aniOn() ? "<b>Les personnages</b><span>Le héros de chaque page, et son animé</span>" : "<b>Les œuvres</b><span>Ce que tu vois derrière chaque page, et d'où ça vient</span>"}</span><span class="chev">${I.chev}</span></button></div>
       <button class="btn block sec" style="margin-top:12px" data-act="upd-check">${UPD.w ? "Installer la nouvelle version" : "Chercher une mise à jour"}</button></section>
     <details class="fk-plus"${state.fkPlus === "installer" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
       <p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p>
