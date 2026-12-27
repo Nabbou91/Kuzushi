@@ -104,26 +104,31 @@ document.addEventListener("keydown", e => {
 document.addEventListener("focusout", e => { if (e.target.matches?.(".crv-g") && CRVT.kb) { CRVT.kb = false; crvOff(); } });
 
 /* ============================== UN MOUVEMENT ==============================
-   Ce qu'on suit : la meilleure série de chaque séance, ramenée au max estimé (ce que tu soulèverais une fois).
-   Sur les 12 dernières semaines : ça monte (record dans les 3 dernières séances), ça tient, ça bloque (5 séances sans mieux) ou ça baisse. */
+   Ce qu'on suit : ton max estimé (ce que tu soulèverais une fois), d'après toutes tes séries (force.js). La courbe ne saute plus d'une
+   séance à l'autre ; les petits points sont la meilleure série de chaque séance, et les records viennent d'eux.
+   4.8 : ça monte, ça tient, ça bloque ou ça baisse d'après la pente et les six dernières semaines, pas d'après le seul dernier record. Mesuré
+   sur des athlètes simulés : « cinq séances sans record » accusait un progrès réel une fois sur quatre, et ne voyait jamais une vraie baisse. */
 function suIndex(){
   const M = {}; allLogs().forEach(l => { if (l.sets) Object.keys(l.sets).forEach(k => (M[k] ||= []).push(l)); });
   Object.values(M).forEach(L => L.sort((a, b) => a.date < b.date ? -1 : 1)); return M;
 }
 function suHist(ex, L){
-  const out = []; L.forEach(d => { let b = null; const D = doneSets(d, ex); D.forEach(x => { const e = scoreOf(ex, x); if (e && (!b || e > b.e)) b = {e, x}; }); if (!b) return;
-    const p = out[out.length - 1], h = {date:d.date, kind:d.kind, e:b.e, x:b.x, sets:D}; if (p && p.date === d.date) { if (h.e > p.e) out[out.length - 1] = h; } else out.push(h); });
+  const out = []; L.forEach(d => { let b = null; const D = doneSets(d, ex); D.forEach(x => { const e = scoreOf(ex, x, d.date); if (e && (!b || e > b.e)) b = {e, x}; }); if (!b) return;
+    const p = out[out.length - 1], h = {date:d.date, kind:d.kind, e:b.e, y:b.e, x:b.x, sets:D}; if (p && p.date === d.date) { if (h.e > p.e) out[out.length - 1] = h; } else out.push(h); });
   return out;
 }
+/* Trop de réserve depuis quatre séances : la charge ne suit pas */
+function suLeger(ex, H){ const R = H.slice(-4).flatMap(h => h.sets).map(x => x.rir).filter(v => v != null); return R.length > 3 && R.reduce((a, b) => a + b, 0) / R.length >= ex.rir[1] + .8; }
 function suOf(ex, H){
   const n = H.length, o = {ex, H, n, st:"new"}; if (!n) return o;
   o.last = H[n - 1]; o.best = H.reduce((a, b) => b.e > a.e ? b : a);
   if (dayDiff(today(), o.last.date) > 28) return {...o, st:"rest"};
+  const nl = noLoad(ex) || ex.t === "carry", q = foTend(ex); if (q && !nl) { const Y = Object.fromEntries(q.T.map(t => [t.d, t.y])); H.forEach(h => { if (Y[h.date] != null) h.y = Y[h.date]; }); }
   const W = o.W = H.filter(h => dayDiff(today(), h.date) <= 84), m = W.length; if (m < 3) return o;
   let top = W[0].e, at = 0; W.forEach((h, i) => { if (h.e > top * 1.005) { top = h.e; at = i; } });
-  const cur = Math.max(...W.slice(-3).map(h => h.e)), base = m > 4 ? Math.max(W[0].e, W[1].e) : W[0].e;
-  o.since = m - 1 - at; o.cur = cur; o.d = cur - base; o.wk = Math.max(1, Math.round(dayDiff(o.last.date, W[0].date) / 7)); o.pc = Math.round((1 - cur / top) * 100);
-  o.st = at && o.since <= 2 ? "up" : cur < top * .95 ? inReprise() ? "back" : "down" : o.since >= 5 ? "stuck" : "flat";
+  const cur = nl ? Math.max(...W.slice(-3).map(h => h.y)) : o.last.y, haut = Math.max(...W.map(h => h.y)), base = m > 4 ? (W[0].y + W[1].y) / 2 : W[0].y, v = q ? q.v : 0, p = q ? q.p : .5, d6 = q ? q.d6 : 0;
+  o.since = m - 1 - at; o.cur = cur; o.d = cur - base; o.wk = Math.max(1, Math.round(dayDiff(o.last.date, W[0].date) / 7)); o.pc = Math.round((1 - cur / haut) * 100); o.q = q;
+  o.st = (p > .7 && d6 > .3 || at && o.since <= 2 && p > .55 && d6 > .1) && o.since <= 5 && o.d > 0 ? "up" : (p < .4 || d6 < -1.2) && o.pc >= 2 ? inReprise() ? "back" : "down" : o.since >= 5 && (v < .06 || d6 < .3) || o.since >= 7 && (d6 < 1 || suLeger(ex, H)) ? "stuck" : "flat";
   return o;
 }
 /* Tous les mouvements du programme, puis ceux qu'on a faits et qui n'y sont plus */
@@ -141,24 +146,27 @@ function suSay(t){
     : t.st === "down" ? `${t.pc} % sous ton meilleur` : t.st === "back" ? `à ${100 - t.pc} % de ton niveau d'avant` : t.st === "rest" ? `pas fait depuis ${suAgo(t.last.date)}` : t.n ? `${t.n} séance${suPl(t.n)} notée${suPl(t.n)}` : "pas encore fait";
 }
 function suSpark(H){
-  const v = H.slice(-10).map(h => h.e); if (v.length < 3) return `<span></span>`; const W = 54, h = 26, mn = Math.min(...v), mx = Math.max(...v), r = Math.max(mx - mn, mx * .05), X = i => 3 + i / (v.length - 1) * (W - 8), Y = y => h - 5 - (y - mn) / r * (h - 10);
+  const v = H.slice(-10).map(h => h.y); if (v.length < 3) return `<span></span>`; const W = 54, h = 26, mn = Math.min(...v), mx = Math.max(...v), r = Math.max(mx - mn, mx * .05), X = i => 3 + i / (v.length - 1) * (W - 8), Y = y => h - 5 - (y - mn) / r * (h - 10);
   return `<svg class="su-sp" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" aria-hidden="true"><path d="${v.map((y, i) => (i ? "L" : "M") + crvPx(X(i)) + " " + crvPx(Y(y))).join("")}"/><circle cx="${crvPx(X(v.length - 1))}" cy="${crvPx(Y(v[v.length - 1]))}" r="3"/></svg>`;
 }
-function suRow(t){ const [v, u] = t.n ? suVal(t.ex, (t.st === "new" || t.st === "rest" ? t.best.e : t.cur)) : ["", ""];
+function suRow(t){ const [v, u] = t.n ? suVal(t.ex, (t.st === "new" || t.st === "rest" ? t.last.y : t.cur)) : ["", ""];
   return `<button class="su-r" data-act="go" data-tab="progres" data-sub="m:${esc(t.ex.k)}"><span class="su-n"><b>${esc(t.ex.n)}</b><small>${esc(suSay(t))}</small></span>${suSpark(t.W || t.H)}<strong>${esc(v)}<small> ${esc(u)}</small></strong></button>`; }
 
-/* Pourquoi ça bloque : une seule raison, la première que les chiffres montrent, et quoi en faire */
+/* Pourquoi ça bloque : une seule raison, la première que les chiffres montrent, et quoi en faire. k : « plateau » quand rien d'autre ne l'explique,
+   et c'est alors Tako qui change quelque chose (force.js, foTick) */
 function suWhy(t){
   const ex = t.ex, D = t.H.slice(-4).flatMap(h => h.sets), R = D.map(x => x.rir).filter(v => v != null), a = R.length ? R.reduce((x, y) => x + y, 0) / R.length : null, u = repsLabel(ex);
   const N = ygNorms(), ws = weightStats(), ls = loadStats(), gap = t.W && t.W.length > 2 ? dayDiff(t.last.date, t.W[0].date) / (t.W.length - 1) : 7;
-  if (D.length && D.filter(x => (num(x.r) || 0) < ex.r[0]).length >= D.length / 3) return {t:`Tes séries tombent sous ${ex.r[0]} ${u} : la charge est montée trop vite. Laisse Tako la redescendre un peu, elle remontera.`};
-  if (a != null && R.length > 3 && a >= ex.rir[1] + .8) return {t:`Tu gardes ${fk(Math.round(a * 2) / 2)} reps en réserve en moyenne, alors que la cible est ${ex.rir[0] === ex.rir[1] ? ex.rir[0] : `${ex.rir[0]} ou ${ex.rir[1]}`}. Tu as de la marge : pousse chaque série plus près de la cible.`};
-  if (gap > 10) return {t:`Tu le fais tous les ${Math.round(gap)} jours environ. Une fois par semaine suffit pour repartir.`};
-  if (P().goal === "seche" || (ws.d != null && ws.d < -.25)) return {t:"Tu perds du poids en ce moment : garder la même force, c'est déjà progresser."};
-  if (ls.ratio > 1.3) return {t:"Ta semaine est plus chargée que d'habitude, et la fatigue cache le progrès. Attends la semaine prochaine avant de changer quoi que ce soit."};
-  if (!N.calib && N.sleep < 6.8) return {t:`Tu dors ${hh(Math.round(N.sleep * 2) / 2)} en moyenne. C'est souvent là que la force se perd.`};
-  if (t.st === "down") return {t:"Tes chiffres ne montrent pas de raison claire. Repars de la charge proposée ci-dessous et remonte de séance en séance."};
-  return {t:"Même charge et même effort depuis des semaines : ton corps s'est habitué. Change de variante pendant quatre à six semaines, puis reviens.", swap:1};
+  const S4 = foHist(ex, foMouv(ex), foJ7(today())).slice(-4).flatMap(h => h.S.slice(1).map(s => s.g)), g = S4.length > 4 ? S4.reduce((x, y) => x + y, 0) / S4.length : 1; /* 1,25 : des repos d'un tiers trop courts */
+  if (D.length && D.filter(x => (num(x.r) || 0) < ex.r[0]).length >= D.length / 3) return {k:"dur", t:`Tes séries tombent sous ${ex.r[0]} ${u} : la charge est montée trop vite. Laisse Tako la redescendre un peu, elle remontera.`};
+  if (g >= 1.25) return {k:"repos", t:`Tes repos durent ${mmss(Math.round(ex.rest / (g * g) / 5) * 5)} au lieu de ${mmss(ex.rest)} : les dernières séries n'ont pas de quoi progresser. Laisse le repos aller au bout.`};
+  if (a != null && suLeger(ex, t.H)) return {k:"effort", t:`Tu gardes ${fk(Math.round(a * 2) / 2)} reps en réserve en moyenne, alors que la cible est ${ex.rir[0] === ex.rir[1] ? ex.rir[0] : `${ex.rir[0]} ou ${ex.rir[1]}`}. Tu as de la marge : pousse chaque série plus près de la cible.`};
+  if (gap > 10) return {k:"rare", t:`Tu le fais tous les ${Math.round(gap)} jours environ. Une fois par semaine suffit pour repartir.`};
+  if (P().goal === "seche" || (ws.d != null && ws.d < -.25)) return {k:"seche", t:"Tu perds du poids en ce moment : garder la même force, c'est déjà progresser."};
+  if (ls.ratio > 1.3) return {k:"charge", t:"Ta semaine est plus chargée que d'habitude, et la fatigue cache le progrès. Attends la semaine prochaine avant de changer quoi que ce soit."};
+  if (!N.calib && N.sleep < 6.8) return {k:"sommeil", t:`Tu dors ${hh(Math.round(N.sleep * 2) / 2)} en moyenne. C'est souvent là que la force se perd.`};
+  if (t.st === "down") return {k:"baisse", t:"Tes chiffres ne montrent pas de raison claire. Repars de la charge proposée ci-dessous et remonte de séance en séance."};
+  return {k:"plateau", t:"Même charge et même effort depuis des semaines : ton corps s'est habitué."};
 }
 /* La prochaine fois que ce mouvement est prévu, et la charge que Tako proposera ce jour-là */
 function suNext(ex){
@@ -178,20 +186,22 @@ function renderMouv(k){
   const t = suOf(ex, suHist(ex, suIndex()[k] || [])), H = t.H, nl = noLoad(ex) || ex.t === "carry", where = sessions("salle").filter(s => s.ex.some(e => e.k === k)), nx = suNext(ex), d0 = H[0]?.date;
   const what = noLoad(ex) ? "ta meilleure série" : ex.t === "carry" ? "ta charge la plus lourde" : `ton max estimé${ex.load === "hal" ? " par haltère" : ex.load === "lest" ? ", en plus de ton poids" : ""}`;
   const line = {up:["Record à ta dernière séance.", "Record à ton avant-dernière séance.", "Record il y a 2 séances."][t.since], flat:`Ça tient : ${suSay(t)}.`, stuck:`Ça bloque : ${suSay(t)}.`, down:`Ça baisse : ${suSay(t)}.`, back:`Tu reviens de pause : ${suSay(t)}.`, rest:suCap(suSay(t)) + ".", new:H.length ? "Encore une ou deux séances, et la tendance se dessine." : ""}[t.st];
-  const W_ = (t.st === "stuck" || t.st === "down") ? suWhy(t) : null, all = state.suAll === k, L = H.slice().reverse();
+  const all = state.suAll === k, L = H.slice().reverse(), pres = t.q && !nl && t.q.pres >= 1 ? `, à ${fk(Math.max(1, Math.round(t.q.pres)))} kg près` : "";
   view().innerHTML = `${backTo("progres", "Progrès")}
   <header class="top sl-h"><div><h1 style="${bigT(ex.n, 40)}">${esc(ex.n)}</h1><p class="sub">${where.length ? esc(where.map(s => s.name).join(", ")) : H.length ? "Plus dans ton programme" : "Pas dans ton programme"}</p></div></header>
   <div class="su-m"><div><div class="su-k">
-  ${H.length > 1 ? crv("mouv", {h:200, label:`${suCap(what)} sur ${ex.n}, ${H.length} séances`, big:suVal(ex, (t.cur ?? t.best.e)), sub:[what, t.d && suDelta(ex, t.d) ? `${suDelta(ex, t.d)} en ${t.wk} semaine${suPl(t.wk)}` : ""].filter(Boolean).join(" · "), pad:nl ? 1 : 1.5, dots:1, d0,
-      pts:H.map(h => ({x:dayDiff(h.date, d0), y:h.e, big:suVal(ex, h.e), sub:`${fmtDate(h.date, {weekday:"long", day:"numeric", month:"long"})} · ${suBest(ex, h.x)}`}))})
-    : H.length ? suUn(...suVal(ex, H[0].e), what) : `<p class="su-none">Note une séance avec ce mouvement : sa courbe commence là.</p>`}
+  ${H.length > 1 ? crv("mouv", {h:200, label:`${suCap(what)} sur ${ex.n}, ${H.length} séances`, big:suVal(ex, (t.cur ?? t.last.y)), sub:[what + pres, t.d && suDelta(ex, t.d) ? `${suDelta(ex, t.d)} en ${t.wk} semaine${suPl(t.wk)}` : ""].filter(Boolean).join(" · "), pad:nl ? 1 : 1.5, dots:1, d0,
+      raw:nl ? null : H.filter(h => Math.abs(h.e - h.y) > .4).map(h => ({x:dayDiff(h.date, d0), y:h.e})),
+      pts:H.map(h => ({x:dayDiff(h.date, d0), y:h.y, big:suVal(ex, h.y), sub:`${fmtDate(h.date, {weekday:"long", day:"numeric", month:"long"})} · ${suBest(ex, h.x)}`}))})
+    : H.length ? suUn(...suVal(ex, H[0].y), what) : `<p class="su-none">Note une séance avec ce mouvement : sa courbe commence là.</p>`}
   ${line ? `<p class="su-say">${esc(line)}</p>` : ""}
-  ${!nl && H.length && hintOnce("max") ? `<p class="small">Le max estimé, c'est ce que tu soulèverais une fois, calculé avec ta meilleure série. Il sert à suivre, pas à tester.</p>` : ""}
+  ${!nl && H.length && hintOnce("max") ? `<p class="small">Le max estimé, c'est ce que tu soulèverais une fois, d'après toutes tes séries. Il sert à suivre, pas à tester.</p>` : ""}
   </div></div><div>
   ${!H.length && ex.cue ? `<section class="jw-c"><div class="h2row"><h2>Comment faire</h2></div><p>${esc(ex.cue)}</p></section>` : ""}
   ${!where.length && sessions("salle").length ? `<button class="btn block sec" style="margin-top:14px" data-act="su-add" data-k="${esc(k)}">${I.add}${H.length ? "Le remettre dans une séance" : "L'ajouter à une séance"}</button>` : ""}
-  ${W_ ? `<section class="jw-c su-w"><div class="h2row"><h2>Pour débloquer</h2></div><p>${esc(W_.t)}</p>${W_.swap && where.length ? `<button class="btn sm sec" data-act="su-swap" data-k="${esc(k)}">Choisir une variante</button>` : ""}</section>` : ""}
-  ${nx ? `<section class="jw-c"><div class="h2row"><h2>La prochaine fois</h2></div><p class="su-nx">${esc(nx.t)}</p><p>${esc(nx.why)}</p></section>` : ""}
+  ${foBloqHtml(ex, t, where)}
+  ${nx ? `<section class="jw-c"><div class="h2row"><h2>La prochaine fois</h2></div><p class="su-nx">${esc(nx.t)}</p><p>${diGras(nx.why)}</p></section>` : ""}
+  ${foTable(ex)}
   ${H.length ? `<section class="sec"><h2>Tes séances</h2><div class="su-l">${(all ? L : L.slice(0, 6)).map(h => `<button class="su-s" data-act="open" data-k="${esc(h.kind)}" data-d="${h.date}" data-from="m:${esc(k)}"${S(h.kind) ? "" : " disabled"}><span>${esc(fmtDate(h.date))}</span><b>${esc(suSets(ex, h.sets))}${h === t.best && H.length > 2 ? `<small>record</small>` : ""}</b></button>`).join("")}</div>
     ${L.length > 6 && !all ? `<button class="btn block sm sec" style="margin-top:10px" data-act="su-tout" data-k="${esc(k)}">Voir les ${L.length} séances</button>` : ""}</section>` : ""}
   </div></div>`;

@@ -248,7 +248,7 @@ function quickSave(){
     const out = arr.slice(0, r.n); while (out.length < r.n) out.push({kg, r:r.r, rir:ex.rir ? ex.rir[0] : 2, done:true, q:true});
     if (out.length) c.sets[ex.k] = out; else delete c.sets[ex.k];
     if (r.n < r.plan) c.skip[ex.k] = true; else delete c.skip[ex.k]; });
-  putLog(c); const sk = L.filter((ex, i) => !R[i].n).length, part = L.filter((ex, i) => R[i].n && R[i].n < R[i].plan).length;
+  foMarque(c); putLog(c); const sk = L.filter((ex, i) => !R[i].n).length, part = L.filter((ex, i) => R[i].n && R[i].n < R[i].plan).length;
   state.quick = false; state.qd = null; state.draft = {}; state.open = null; render();
   toast(`Séance enregistrée${sk ? ` · ${sk} sauté${sk > 1 ? "s" : ""}` : ""}${part ? ` · ${part} incomplet${part > 1 ? "s" : ""}` : ""}.`);
 }
@@ -259,10 +259,10 @@ function logSet(i, v){
   c.sets = c.sets || {}; const arr = c.sets[ex.k] = c.sets[ex.k] || [];
   if (state.edit && state.edit.k === ex.k) { const idx = state.edit.i; arr[idx] = {...arr[idx], kg, r, rir:+v, done:true}; state.edit = null; delete state.draft[key]; putLog(c); render(); toast(`Série ${idx + 1} modifiée.`); return; }
   const idx = arr.filter(z => z && z.done).length, before = JSON.stringify(arr);
-  arr.splice(idx, arr.length - idx, {kg, r, rir:+v, done:true, t:Date.now()});
+  arr.splice(idx, arr.length - idx, {kg, r, rir:+v, done:true, t:Date.now()}); foMarque(c);
   putLog(c);
   const L = exsToday(x, c), es = exState(ex, c), allDone = L.every(e => exState(e, c).done), grp = ssGroups(L)[+i];
-  let rest = ex.rest, label = ex.n, next = false;
+  let rest = es.done ? ex.rest : foPause(ex, c), label = ex.n, next = false; /* 4.8 : le repos suit ce que la série a coûté */
   if (grp) {
     const g = grp.g, nx = g.slice(g.indexOf(+i) + 1).find(k => !exState(L[k], c).done);
     if (nx != null) { state.open = nx; rest = 15; label = "Enchaîne : " + L[nx].n; next = true; }
@@ -272,7 +272,8 @@ function logSet(i, v){
   const undo = () => { const c2 = cur(); c2.sets[ex.k] = JSON.parse(before); putLog(c2); if (!exState(ex, c2).done) state.open = +i; state.draft[key] = {n:idx, kg, r}; if (dir && state.sub === x.id) state.mode = "direct"; stopRest(); render(); };
   const art = document.getElementById("ex" + i); if (art) { const ds = art.querySelectorAll(".ds"); popFx(ds[ds.length - 1]); const pf = art.querySelectorAll(".pips i.f"); popFx(pf[pf.length - 1]); if (es.done) popFx(art.querySelector(".badge")); }
   /* 2.136 : la dernière série ouvre l'écran de fin (la tour, une fenêtre de plus) ; le détail attend dessous */
-  const fin = allDone && wday() === today() && finShow(x, finSalle(c, x), undo);
+  if (allDone && wday() === today()) foTick(true); finShow.dit = allDone && wday() === today() ? foApresDit(x, c) : "";
+  const fin = allDone && wday() === today() && finShow(x, finSalle(c, x), undo); finShow.dit = "";
   if (allDone) setTimeout(() => { const f = document.querySelector(".finish"); if (f) { f.scrollIntoView({behavior:fin ? "auto" : "smooth", block:"center"}); if (!fin) { popFx(f); burst(f); } } }, fin ? 300 : 80);
   if (allDone) SFX.finish(); else if (es.done) SFX.done(); else SFX.set(idx);
   if (!allDone) startRest(rest, label, next); else stopRest();
@@ -544,6 +545,7 @@ function onClick(e){
   if (a.startsWith("mat-") && matClick(a, b)) return;
   if (a === "log-off") { logOff(b.dataset.k); return; }
   if ((a.startsWith("su-") || a === "month-share") && suClick(b)) return;
+  if (a.startsWith("fo-") && foClick(b)) return;
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
@@ -602,7 +604,7 @@ function onClick(e){
     case "forme": { const c = cur(); c.forme = k; putLog(c); state.draft = {}; render(); break; }
     case "d-step": { const ex = exByIndex(b.dataset.i), key = state.sel + ":" + ex.k, d = state.draft[key]; if (!d) break; const f = b.dataset.f, dir = +b.dataset.d;
       if (f === "kg" && d.kg == null) d.kg = ex.load === "lest" ? 0 : ex.load === "hal" ? 10 : ex.bar ? 20 : 10;
-      else d[f] = Math.max(0, Math.round(((num(d[f]) || 0) + dir * (f === "kg" ? ex.step : repStep(ex))) * 100) / 100);
+      else d[f] = f === "kg" ? foVers(foPalier(ex), num(d.kg) || 0, dir) : Math.max(0, (num(d[f]) || 0) + dir * repStep(ex));
       const inp = document.querySelector(`input[data-draft="${f}"][data-i="${b.dataset.i}"]`); if (inp) { inp.value = f === "kg" ? fin(d[f]) : d[f]; inp.style.setProperty("--len", lenOf(inp.value)); }
       if (f === "kg") { const art = document.getElementById("ex" + b.dataset.i); if (ex.bar && !art?.querySelector(".barbell")) { render(); break; } const big = art?.querySelector(".load .big"); if (big) big.firstChild.nodeValue = fk(d.kg); const bb = art?.querySelector(".barbell"); if (bb && ex.bar) { const wrap = document.createElement("div"); wrap.innerHTML = barbell(d.kg); bb.nextElementSibling?.remove(); bb.replaceWith(...wrap.childNodes); } }
       break; }
@@ -921,7 +923,7 @@ function shell(){
   document.addEventListener("touchend", () => { shEnd(); edgeEnd(); }, {passive:true});
   document.addEventListener("touchcancel", () => { shEnd(); edgeEnd(); }, {passive:true});
   addEventListener("pagehide", flush);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); flGarde(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); matTick(); if (state.tab === "jour" && !$("#scrim") && !run) render(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); flGarde(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); matTick(); foTick(); if (state.tab === "jour" && !$("#scrim") && !run) render(); } });
 }
 /* L'ouverture. Elle est déjà à l'écran (index.html), posée sur l'image de lancement ; quand l'app est prête, le cadran se ferme autour de
    Koro-sensei, puis il file se poser où est celui du jour : autour du poing du héros. La page entre au moment où le voile s'ouvre, pas
@@ -997,7 +999,7 @@ else {
   if (/^#seance$/.test(location.hash)) history.replaceState(null, "", location.pathname);
   /* 2.140 : iOS a fermé l'app entre deux séries : on revient sur la série en cours, avec le repos qui reste */
   const direct = typeof diBoot === "function" && !incoming && diBoot();
-  matTick();
+  matTick(); foTick();
   if (next && !direct) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
   else if (P().launch === "ecole" && !direct) state.tab = "ecole"; /* 2.148 : ceux qui viennent pour les cours */
   /* 2.123.2 : rechargé par une mise à jour en changeant d'écran : on arrive sur l'écran demandé */

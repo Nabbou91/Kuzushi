@@ -15,10 +15,12 @@ const diLen = v => { const s = String(v ?? ""); return Math.max(1, s.length - (/
 const diUnit = ex => ex.load === "lest" ? "kg de lest" : ex.load === "hal" ? "kg par haltère" : "kg";
 /* « 72,5 kg × 8 », « 40 s », « 32 kg par haltère × 20 m » */
 const diTxt = (ex, kg, r) => { const u = repsLabel(ex); return `${noLoad(ex) || kg == null ? "" : `${fk(num(kg))} ${diUnit(ex)} × `}${r ?? "–"}${u === "reps" ? noLoad(ex) ? " reps" : "" : " " + u}`; };
+/* « 102,5 kg × 6, 2 en réserve » : la série qu'on vient de faire */
+const diFait = (ex, s) => `${diTxt(ex, s.kg, s.r)}${s.rir == null ? "" : ex.t === "carry" ? "" : `, ${s.rir >= 4 ? "4 ou plus" : s.rir} en réserve`}`;
 const diPlates = kg => { const p = plateList(kg); return p.length ? `Par côté : ${p.map(z => fk(z[0])).join(" + ")} kg` : "Barre seule, 20 kg"; };
-/* Le temps qu'il reste, repos compris : une série dure environ 45 s, mise en place comprise */
-function diLeft(L, c, SS){
-  const s = L.reduce((a, ex, i) => { const e = exState(ex, c), g = SS[i]?.g; return e.done ? a : a + (e.n - e.d) * ((g && i !== g[g.length - 1] ? 15 : ex.rest) + 45); }, 0), m = Math.round(s / 60);
+/* Le temps qu'il reste, à ton rythme à toi (force.js) */
+function diLeft(L, c){
+  const m = Math.round(foTheo(L, ex => { const e = exState(ex, c); return e.done ? 0 : e.n - e.d; }) * (foRythme(cs()) || 1.1) / 60);
   return m > 12 ? Math.round(m / 5) * 5 : Math.max(1, m);
 }
 
@@ -44,7 +46,7 @@ function diBooted(){ const r = DI.boot; DI.boot = null; if (!r || r.end - Date.n
 /* ---------- L'écran ---------- */
 function diWarm(ex, i, L, kg){
   const W = warmSets(ex, kg, warmFirst(L, i)); if (!W.length) return "";
-  return `<div class="di-wu"><p>${W.length > 1 ? "Avant, monte en charge" : "Avant, une série plus légère"}</p><div>${W.map((w, j) => { const k = `${wday()}:${state.sel}:${ex.k}:${j}`; return `<button data-act="wu" data-v="${k}" aria-pressed="${!!state.wu?.[k]}"><b>${esc(w.t)}</b> × ${w.r}</button>`; }).join("")}</div></div>`;
+  return `<div class="di-wu"><p>${W.length > 1 ? "Avant, monte en charge" : "Avant, une série plus légère"}</p><div style="--n:${W.length}">${W.map((w, j) => { const k = `${wday()}:${state.sel}:${ex.k}:${j}`; return `<button data-act="wu" data-v="${k}" aria-pressed="${!!state.wu?.[k]}" aria-label="${esc(w.t)} × ${w.r}"><b>${esc(W.length > 2 ? w.t.replace(" seule", "").replace(" kg", "").replace("Poids du corps", "Corps") : w.t)}</b> × ${w.r}</button>`; }).join("")}</div></div>`;
 }
 function diLast(h, ex){
   if (!h) return ""; const d = pd(h.date), n = Math.round((pd(wday()) - d) / 864e5), when = n < 7 ? DAYN[d.getDay()] : n === 7 ? `${DAYN[d.getDay()]} dernier` : fmtDate(h.date, {day:"numeric", month:"long"});
@@ -59,13 +61,13 @@ function renderDirect(x){
   const ph = (rest ? "r" : "s") + i + ":" + e.d, neuf = DI.ph !== ph; DI.ph = ph; if (DI.ch && DI.ch.k !== ex.k) diChOff();
   const no = `Série ${e.d + 1} sur ${e.n}`, back = DI.from || {tab:"jour", sub:""};
   const head = `<header class="di-top"><button class="back di-x" data-act="di-x" data-pk="${esc(back.tab)}/${esc(back.sub || "")}" aria-label="Quitter la séance en direct">${I.close}</button>
-    <p>Exercice ${i + 1} sur ${L.length}<span>encore ${diLeft(L, c, SS)} min</span></p><button class="di-m" data-act="di-more">Plus</button></header>
+    <p>Exercice ${i + 1} sur ${L.length}<span>encore ${diLeft(L, c)} min</span></p><button class="di-m" data-act="di-more">Plus</button></header>
     <div class="di-bar" aria-hidden="true">${E.map((z, j) => `<i style="flex-grow:${z.n}"${j === i ? ` class="c"` : ""}><b style="width:${z.done ? 100 : Math.round(z.d / z.n * 100)}%"></b></i>`).join("")}</div>`;
   const warn = pn ? `<p class="di-pain">Douleur ${esc(pn.zone.toLowerCase())}, ${pn.level} sur 10. ${pn.level >= 6 ? "Remplace cet exercice aujourd'hui." : "Charge allégée, arrête si ça monte."}</p>` : "";
   /* une supersérie se dit par le nom de l'autre exercice, pas par « A1, A2 » */
   const alt = ss ? `<p class="di-last">En alternance avec ${esc(ss.g.filter(j => j !== i).map(j => L[j].n).join(" et "))}</p>` : "";
-  /* la raison de la charge : seulement avant la première série, et si elle apprend quelque chose de plus */
-  const why = e.d || pn || nl && !sug.last ? "" : sug.why, marge = DI_M.slice(ex.rir[0], ex.rir[1] + 1);
+  /* 4.8 : la raison de la charge, juste sous la dernière fois : ce qui change d'abord, en gras. Ensuite, chaque série dit ce qui change pour elle */
+  const why = e.d || nl && !sug.last ? "" : sug.why, qv = sug.q || ex.rir, marge = DI_M.slice(qv[0], qv[1] + 1), der = num(doneSets(c, ex)[e.d - 1]?.kg), ec = nl || d.kg == null ? 0 : Math.round((d.kg - (e.d ? der : sug.avant ?? d.kg)) * 100) / 100;
   view().innerHTML = rest ? `<div class="di di-r${neuf ? " in" : ""}">${head}
     <section class="di-c"><div class="cdr">${anneau("cd", 1, {vif:1, or:false})}<span class="rd-m"><small class="di-k">${timer.next && timer.total <= 15 ? "Enchaîne" : "Repos"}</small><b class="di-cd" id="di-cd" role="timer">${mmss(Math.ceil((timer.end - Date.now()) / 1000))}</b></span></div>
       <div class="di-adj"><button data-act="di-add" data-d="-15" aria-label="15 secondes de moins">− 15 s</button><button data-act="di-add" data-d="15" aria-label="15 secondes de plus">+ 15 s</button></div>
@@ -73,18 +75,18 @@ function renderDirect(x){
     <section class="di-n"><p class="di-k">Ensuite · ${no.charAt(0).toLowerCase() + no.slice(1)}</p><h1 style="${bigT(ex.n, 40)}">${esc(ex.n)}</h1>
       <p class="di-q">${esc(diTxt(ex, d.kg, d.r))}</p>
       ${warn}${note ? `<p class="di-note">${esc(note)}</p>` : ""}
-      ${e.d || why ? `<p class="di-say${lv.w ? " w" : ""}">${esc(e.d ? lv.t : why)}</p>` : ""}${ex.bar && d.kg != null && (!e.d || d.kg !== num(doneSets(c, ex)[e.d - 1]?.kg)) ? `<p class="di-pl">${esc(diPlates(d.kg))}</p>` : ""}
+      ${e.d ? lv.y || lv.p ? `<p class="di-say${lv.w ? " w" : ""}">${[lv.y ? diGras(lv.y) : "", esc(lv.p || "")].filter(Boolean).join(" ")}</p>` : "" : why ? `<p class="di-say">${diGras(why)}</p>` : ""}${ex.bar && d.kg != null && (!e.d || d.kg !== num(doneSets(c, ex)[e.d - 1]?.kg)) ? `<p class="di-pl">${esc(diPlates(d.kg))}</p>` : ""}
       ${e.d ? "" : diWarm(ex, i, L, d.kg)}
       <button class="btn block cta" data-act="di-go">Commencer la série ${e.d + 1}</button></section></div>`
   : `<div class="di di-s${neuf ? " in" : ""}">${head}
     <section class="di-c"><p class="di-k">${no}</p><h1 style="${bigT(ex.n, 54)}">${esc(ex.n)}</h1>
-      ${alt}${sug.last ? `<p class="di-last">${esc(diLast(sug.last, ex))}</p>` : ""}${warn}${note ? `<p class="di-note">${esc(note)}</p>` : ""}
+      ${alt}${e.d ? `<p class="di-last">Série ${e.d} : ${esc(diFait(ex, doneSets(c, ex)[e.d - 1]))}</p>${lv.y ? `<p class="di-last di-why">${diGras(lv.y)}</p>` : ""}` : sug.last ? `<p class="di-last">${esc(diLast(sug.last, ex))}</p>` : ""}${why ? `<p class="di-last di-why">${diGras(why)}</p>` : ""}${pn && why ? "" : warn}${note ? `<p class="di-note">${esc(note)}</p>` : ""}
       ${e.d ? "" : diWarm(ex, i, L, d.kg)}</section>
-    <section class="di-v${nl ? " un" : ""}">${nl ? "" : diField("kg", i, fin(d.kg), diUnit(ex), "Charge") + `<i aria-hidden="true">×</i>`}${diField("r", i, d.r ?? "", u === "reps" ? "reps" : u === "s" ? "secondes" : "mètres", u === "reps" ? "Reps" : u === "s" ? "Secondes" : "Mètres")}</section>
+    <section class="di-v${nl ? " un" : ""}">${nl ? "" : diField("kg", i, fin(d.kg), diUnit(ex), "Charge", ec) + `<i aria-hidden="true">×</i>`}${diField("r", i, d.r ?? "", u === "reps" ? "reps" : u === "s" ? "secondes" : "mètres", u === "reps" ? "Reps" : u === "s" ? "Secondes" : "Mètres")}</section>
     ${u === "s" ? `<button class="btn block di-ch" data-act="di-ch">${DI.ch ? "Arrêter le chrono" : `Chrono, ${d.r ?? ex.r[1]} s`}</button>` : ""}
-    <p class="di-aim"><span>Vise ${diRange(ex.r[0], ex.r[1])} ${u}${ex.t === "carry" ? marge.length ? `, avec ${diRange(marge[0], marge[marge.length - 1])} m de marge` : "" : u === "s" ? "" : `, garde ${diRange(ex.rir[0], ex.rir[1])} en réserve`}${ex.t === "explo" ? ". Le plus vite possible" : ""}.</span>${why ? ` <em>${esc(why)}</em>` : ""}</p>
+    <p class="di-aim"><span>Vise ${(e.d ? lv.r : sug.R?.[0]) ?? diRange(ex.r[0], ex.r[1])} ${u}${ex.t === "carry" ? marge.length ? `, avec ${diRange(marge[0], marge[marge.length - 1])} m de marge` : "" : u === "s" ? "" : `, garde ${diRange(qv[0], qv[1])} en réserve`}${ex.t === "explo" ? ". Le plus vite possible" : ""}.</span></p>
     <section class="di-b"><p id="di-ask">${ex.t === "carry" ? "Série finie ? Quelle marge te restait-il ?" : u === "s" ? "Série finie ? Tu aurais encore tenu :" : "Série finie ? Combien de reps te restait-il ?"}</p>
-      <div class="di-rir${ex.t === "carry" ? " c4" : ""}" role="group" aria-labelledby="di-ask">${diRirs(ex).map(([v, l]) => `<button class="${v >= ex.rir[0] && v <= ex.rir[1] ? "tgt" : ""}" data-act="log" data-i="${i}" data-v="${v}" aria-label="${esc(l)} en réserve, noter la série">${l}</button>`).join("")}</div>
+      <div class="di-rir${ex.t === "carry" ? " c4" : ""}" role="group" aria-labelledby="di-ask">${diRirs(ex).map(([v, l]) => `<button class="${v >= qv[0] && v <= qv[1] ? "tgt" : ""}" data-act="log" data-i="${i}" data-v="${v}" aria-label="${esc(l)} en réserve, noter la série">${l}</button>`).join("")}</div>
       ${nx != null ? `<button class="di-nx" data-act="di-to" data-i="${nx}"><span>Ensuite</span><b>${esc(L[nx].n)}</b>${I.chev}</button>` : `<p class="di-nx der">Dernier exercice</p>`}</section></div>`;
   diFit(); if (rest) diTour();
 }
@@ -92,7 +94,10 @@ function renderDirect(x){
 function diFit(){ const el = view().querySelector(".di"), h = scroller().clientHeight; if (el) for (const k of ["t1", "t2", "t3"]) { if (el.offsetHeight <= h + 1) return; el.classList.add(k); } }
 const DI_M = [0, 5, 10, 20];
 const diRirs = ex => ex.t === "carry" ? [[0, "Au bout"], [1, "5 m"], [2, "10 m"], [3, "20 m+"]] : repsLabel(ex) === "s" ? [[0, "0"], [1, "5 s"], [2, "10 s"], [3, "15 s"], [4, "20 s+"]] : [[0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4+"]];
-const diField = (f, i, val, unit, label) => `<div class="di-f"><label><input data-draft="${f}" data-i="${i}" inputmode="${f === "kg" ? "decimal" : "numeric"}" value="${esc(val)}" placeholder="?" style="--len:${diLen(val)}" aria-label="${label}"><span>${unit}</span></label>
+/* « +2,5 kg : il te restait… » : ce qui change en gras, la raison derrière */
+const diGras = t => { const i = t.indexOf(" : "); return i > 0 && i < 34 ? `<b>${esc(t.slice(0, i))}</b> : ${esc(t.slice(i + 3))}` : esc(t); };
+const ecart = v => v ? `<em class="ecart${v < 0 ? " m" : ""}">${v > 0 ? "+" : "−"}${fk(Math.abs(v))}</em>` : "";
+const diField = (f, i, val, unit, label, ec = 0) => `<div class="di-f"><label><input data-draft="${f}" data-i="${i}" inputmode="${f === "kg" ? "decimal" : "numeric"}" value="${esc(val)}" placeholder="?" style="--len:${diLen(val)}" aria-label="${label}"><span>${unit}${ecart(ec)}</span></label>
   <div><button data-act="di-step" data-f="${f}" data-d="-1" aria-label="${label} : moins">${I.minus}</button><button data-act="di-step" data-f="${f}" data-d="1" aria-label="${label} : plus">${I.add}</button></div></div>`;
 /* 4.0 : le cadran s'éteint avec le repos, segment par segment ; rouge dans les dix dernières secondes, et c'est reparti */
 const diTour = () => { const left = Math.max(0, (timer.end - Date.now()) / 1000); cdTour(view().querySelector(".di-r"), left, Math.max(timer.total, left)); };
@@ -119,8 +124,8 @@ function diSide(dir){ const c = cur(), L = exsToday(cs(), c), T = L.map((_, i) =
 function diStep(f, dir){
   const ex = exByIndex(state.open), d = ex && state.draft[state.sel + ":" + ex.k]; if (!d) return;
   if (f === "kg" && d.kg == null) d.kg = ex.load === "lest" ? 0 : ex.load === "hal" ? 10 : ex.bar ? 20 : 10;
-  else d[f] = Math.max(0, Math.round(((num(d[f]) || 0) + dir * (f === "kg" ? ex.step : repStep(ex))) * 100) / 100);
-  const inp = view().querySelector(`input[data-draft="${f}"]`); if (inp) { inp.value = f === "kg" ? fin(d[f]) : d[f]; inp.style.setProperty("--len", diLen(inp.value)); }
+  else d[f] = f === "kg" ? foVers(foPalier(ex), num(d.kg) || 0, dir) : Math.max(0, (num(d[f]) || 0) + dir * repStep(ex)); /* 4.8 : − et + passent par les charges que tu utilises vraiment (force.js) */
+  const inp = view().querySelector(`input[data-draft="${f}"]`); if (inp) { inp.value = f === "kg" ? fin(d[f]) : d[f]; inp.style.setProperty("--len", diLen(inp.value)); if (f === "kg") inp.nextElementSibling?.querySelector(".ecart")?.remove(); }
   const ch = view().querySelector(".di-ch"); if (ch && f === "r" && !DI.ch) ch.textContent = `Chrono, ${d.r} s`;
   hap("chime");
 }
@@ -145,6 +150,7 @@ function diMore(){
     ${ex.bar && kg != null ? `<div class="di-bb">${barbell(kg)}</div>` : ""}
     <div class="list" style="margin-top:14px">
       ${DI.did && !diRest() ? row("di-undo", "Corriger la série d'avant", esc((DI.did.n !== ex.n ? DI.did.n + ", s" + DI.did.t.slice(1) : DI.did.t))) : ""}
+      ${foAjOn(ex.k) && !foAjOn(ex.k).fini ? row("fo-no", "Annuler le changement", esc(foCap(foAjDit(foAjOn(ex.k)))), `data-k="${ex.k}"`) : ""}
       ${row("ex-note", exNote(ex.k) ? "Changer la note" : "Ajouter une note", "Réglage de la machine, largeur de prise…", `data-k="${ex.k}"`)}
       ${e.d ? "" : row("swap", "Remplacer cet exercice", "La machine est prise, ou il te fait mal", `data-i="${i}"`)}
       ${row("di-skip", e.d ? "Arrêter cet exercice ici" : "Sauter cet exercice", e.d ? `${e.d} série${e.d > 1 ? "s" : ""} faite${e.d > 1 ? "s" : ""} sur ${e.n}` : "La séance continue sans lui")}

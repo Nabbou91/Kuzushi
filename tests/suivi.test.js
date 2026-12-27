@@ -41,24 +41,24 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:75, blockStart:'2026-
 
   // 2. l'état de chaque mouvement
   await J(DATA); await run(400);
-  const E = await J(() => Object.fromEntries(suAll().L.map(t => [t.ex.k, [t.st, suSay(t), t.st === 'stuck' || t.st === 'down' ? suWhy(t).t : '', suWhy(t).swap ? 1 : 0]])));
+  const E = await J(() => Object.fromEntries(suAll().L.map(t => [t.ex.k, [t.st, suSay(t), t.st === 'stuck' || t.st === 'down' ? suWhy(t).t : '', suWhy(t).k]])));
   const veut = {'squat-high-bar':['up', /^\+\d+(,\d)? kg en 9 semaines$/], 'tractions-lestees':['up', /^\+1\d(,5)? kg en 5 semaines$/], 'front-squat':['stuck', /^7 séances sans record$/, /4 reps en réserve en moyenne, alors que la cible est/], 'rowing-pendlay':['stuck', /^5 séances sans record$/, /tous les 13 jours/],
-    'developpe-couche-halteres':['stuck', /sans record/, /Change de variante/], 'push-press':['down', /% sous ton meilleur$/], 'leg-curl-assis':['flat', /^record il y a 3 séances$/], 'hip-thrust':['rest', /^pas fait depuis 6 semaines$/], 'curl-marteau':['new', /^1 séance notée$/], 'shrugs':['new', /^pas encore fait$/]};
+    'developpe-couche-halteres':['stuck', /sans record/, /ton corps s'est habitué/], 'push-press':['down', /% sous ton meilleur$/], 'leg-curl-assis':['up', /^\+\d+(,5)? kg en 5 semaines$/], 'hip-thrust':['rest', /^pas fait depuis 6 semaines$/], 'curl-marteau':['new', /^1 séance notée$/], 'shrugs':['new', /^pas encore fait$/]};
   for (const [k, [st, say, why]] of Object.entries(veut)) { const e = E[k]; if (!e || e[0] !== st || !say.test(e[1]) || why && !why.test(e[2])) fail(`${k} : ${JSON.stringify(e)}`); }
-  if (/ajoute \d|Même charge et même effort/.test(E['front-squat'][2] + E['push-press'][2])) fail('une raison qui contredit la charge proposée');
+  if (/ajoute \d|Même charge et même effort/.test(E['front-squat'][2] + E['push-press'][2])) fail('une raison qui contredit la charge proposée'); if (E['developpe-couche-halteres'][3] !== 'plateau' || E['front-squat'][3] !== 'effort') fail('la cause ' + [E['developpe-couche-halteres'][3], E['front-squat'][3]]);
 
   // 3. la page : la phrase, ce qui bloque d'abord, rien de « jamais fait », plus d'unités arbitraires
   t = await J(() => document.querySelector('#view').innerText);
-  if (!/2 mouvements sur 7 montent\./.test(t)) fail('la phrase du haut ' + t.slice(0, 80));
+  if (!/3 mouvements sur 7 montent\./.test(t)) fail('la phrase du haut ' + t.slice(0, 80));
   const g = await J(() => [...document.querySelectorAll('.su-g')].map(s => s.querySelector('h2').textContent + ':' + s.querySelectorAll('.su-r').length).join(' '));
-  if (g !== 'Ça bloque:4 Ça monte:2 Ça tient:1') fail('groupes ' + g); if (/pas encore fait|\bUA\b/.test(t)) fail('« pas encore fait » ou UA affiché');
+  if (g !== 'Ça bloque:4 Ça monte:3') fail('groupes ' + g); if (/pas encore fait|\bUA\b/.test(t)) fail('« pas encore fait » ou UA affiché');
   if (!/Tes semaines/.test(t) || !/d'habitude/.test(t) || !/Ton tapis/.test(t) || !/Tapis\s+Salle/.test(t)) fail('semaines et tapis'); await shot('1-progres');
   await J(() => { scroller().scrollTop = 900; }); await run(200); await shot('2-semaines');
 
   // 4. la liste s'arrête à six, et s'ouvre
   await J(() => { const s = suAll; window.suAll0 = s; suAll = () => { const r = s(); const u = r.L.filter(t => t.st === 'up'); r.L.push(...Array.from({length:8}, () => u[0])); return r; }; render(); });
-  if (!/Voir les 4 autres/.test(await J(() => document.querySelector('.su-pl')?.innerText || ''))) fail('« Voir les autres »'); await p.click('.su-pl'); await run(100);
-  if (await J(() => [...document.querySelectorAll('.su-g')].find(s => /monte/.test(s.innerText)).querySelectorAll('.su-r').length) !== 10) fail('la liste entière');
+  if (!/Voir les 5 autres/.test(await J(() => document.querySelector('.su-pl')?.innerText || ''))) fail('« Voir les autres »'); await p.click('.su-pl'); await run(100);
+  if (await J(() => [...document.querySelectorAll('.su-g')].find(s => /monte/.test(s.innerText)).querySelectorAll('.su-r').length) !== 11) fail('la liste entière');
   await J(() => { suAll = window.suAll0; state.suPlus = false; render(); });
 
   // 5. un mouvement : sa valeur, ce qui l'attend, ses séances
@@ -67,7 +67,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:75, blockStart:'2026-
   const nx = await J(() => { const n = suNext(allExercises().find(e => e.k === 'front-squat')); return [n?.t, document.querySelector('.su-nx').innerText]; }); if (!nx[0] || nx[0] !== nx[1] || !/^(Aujourd'hui|Demain|\p{Lu}\p{Ll}+) : \d séries? de [\d-]+ à [\d,]+ kg$/u.test(nx[0])) fail('la prochaine fois ' + nx);
   if (await J(() => document.querySelectorAll('.su-s').length) !== 6 || !/Voir les 10 séances/.test(t)) fail('six séances d\'abord'); await shot('3-mouvement');
   /* la charge annoncée pour ce jour-là compte ce qui vient d'être fait */
-  if (await J(() => { const ex = allExercises().find(e => e.k === 'squat-high-bar'), a = suggestAt(ex, {kind:'x', date:addDays(today(), 7), sets:{}, forme:'normal'}); return exTo === null && a.kg >= 122.5; }) !== true) fail('suggestAt');
+  if (await J(() => { const ex = allExercises().find(e => e.k === 'squat-high-bar'), a = suggestAt(ex, {kind:'x', date:addDays(today(), 7), sets:{}, forme:'normal'}); return a.kg >= 122.5; }) !== true) fail('suggestAt');
 
   // 6. au doigt : la valeur suit, puis revient à aujourd'hui
   const lit = () => J(() => [document.querySelector('.crv-r b').innerText, document.querySelector('.crv-r span').innerText, document.querySelector('.crv').classList.contains('lit'), !document.querySelector('.crv-c')?.hasAttribute('hidden')]);
@@ -89,7 +89,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:75, blockStart:'2026-
   await J(() => go('seances')); await run(200); await p.click('.sm-r[data-act="open"]'); await run(300); if (!/Séances/.test(await p.textContent('#view .back'))) fail('retour vers Séances'); 
 
   // 8. changer de variante depuis un mouvement bloqué : le mouvement change pour de bon
-  await J(() => go('progres', 'm:developpe-couche-halteres')); await run(200); await p.click('[data-act="su-swap"]'); await run(200);
+  /* 4.8 : Tako change d'abord les reps, puis les séries ; la variante, seulement ensuite */
+  await J(() => go('progres', 'm:developpe-couche-halteres')); await run(200); t = await J(() => document.querySelector('.su-w').innerText); if (!/Quatre semaines à 4-6 reps au lieu de 6-10, puis retour/.test(t) || !/Commencer maintenant/.test(t)) fail('ce que Tako propose d\'abord ' + t);
+  await J(() => { P().foH = {'developpe-couche-halteres':[['reps', addDays(today(), -60)], ['serie', addDays(today(), -30)]]}; render(); }); await run(200); await p.click('[data-act="su-swap"]'); await run(200);
   if (await p.getAttribute('.sheet [data-act="swap-perm"][data-v="1"]', 'aria-pressed') !== 'true') fail('« Pour de bon » choisi d\'office'); const nk = await p.getAttribute('.sheet [data-act="swap-go"]', 'data-k'); await p.click('.sheet [data-act="swap-go"]'); await run(300);
   if (!await J(k => sessions('salle').some(s => s.ex.some(e => e.k === k)) && !sessions('salle').some(s => s.ex.some(e => e.k === 'developpe-couche-halteres')), nk)) fail('variante non posée ' + nk);
   if (!await J(() => suAll().old.some(t => t.ex.k === 'developpe-couche-halteres'))) fail('l\'ancien mouvement garde son histoire');
@@ -120,7 +122,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:75, blockStart:'2026-
   await J(() => { state.kCalc = false; go('seances'); }); await run(200); if (!/\d mouvements? montent?, \d bloquent?/.test(await J(() => document.querySelector('[data-tab="progres"]').innerText))) fail('la ligne Progrès de Séances ' + await J(() => document.querySelector('[data-tab="progres"]').innerText));
 
   // 13. le lest compte tout le corps ; les minutes d'une séance ; les espaces insécables
-  const c = await J(() => { const ex = {k:'x', load:'lest', r:[5, 8], rir:[2, 3]}; P().weights = {[today()]:75}; const v = scoreOf(ex, {kg:10, r:5, rir:0}), z = scoreOf(ex, {kg:0, r:5, rir:0}); return [Math.round(v * 10) / 10, Math.round(z * 10) / 10]; }); if (c[0] !== 24.2 || c[1] !== 12.5) fail('max estimé au lest ' + c);
+  const c = await J(() => { const ex = {k:'x', load:'lest', r:[5, 8], rir:[2, 3]}; P().weights = {[today()]:75}; const v = scoreOf(ex, {kg:10, r:5, rir:0}), z = scoreOf(ex, {kg:0, r:5, rir:0}); return [Math.round(v * 10) / 10, Math.round(z * 10) / 10]; }); if (c[0] !== 19.6 || c[1] !== 8.4) fail('max estimé au lest ' + c);
   const m = await J(() => { const s = sessions('salle')[0].id, x = {done:true, kg:50, r:5}; return [logMin({kind:s, sets:{a:[{...x, t:0 + 1}, {...x, t:40 * 6e4}]}}), logMin({kind:s, sets:{a:[{...x, t:1}]}, minutes:55}), logMin({kind:s, sets:{}}), logMin({kind:'grappling', date:'2026-12-01'}), logMin({kind:'grappling', done:true, minutes:75})]; }); if (m.join() !== '50,55,0,0,75') fail('minutes ' + m);
   const nb = await J(() => { const e = document.createElement('p'); e.textContent = 'Charge : 76 kg, 2 h 15 ? « oui » 4 × 5'; frTypo(e); return e.firstChild.nodeValue; }); if (nb !== 'Charge\u00a0: 76\u00a0kg, 2\u00a0h\u00a015\u00a0? «\u00a0oui\u00a0» 4\u00a0×\u00a05') fail('espaces insécables ' + JSON.stringify(nb));
 

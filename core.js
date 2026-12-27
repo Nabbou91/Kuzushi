@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "4.7.2";
+const VERSION = "4.8.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -241,7 +241,7 @@ const S = id => DB.sessions[id] || null;
 const sessions = (type) => DB.order.map(id => DB.sessions[id]).filter(s => s && (!type || s.type === type));
 const logId = (date, kind) => date + "_" + kind;
 const getLog = (date, kind) => DB.logs[logId(date, kind)] || null;
-function putLog(doc){ doc.savedAt = Date.now(); DB.logs[logId(doc.date, doc.kind)] = doc; persist(); }
+function putLog(doc){ foOubli(); doc.savedAt = Date.now(); DB.logs[logId(doc.date, doc.kind)] = doc; persist(); }
 const allLogs = () => Object.values(DB.logs);
 function addSession(s){ DB.sessions[s.id] = s; if (!DB.order.includes(s.id)) DB.order.push(s.id);
   /* créée depuis le « + » d'un jour de la semaine type : elle y est tout de suite */
@@ -266,7 +266,7 @@ const SICO = ["salle", "tapis", "bike", "stretch", "bolt", "flame", "heart", "ne
 const colOf = s => !s ? "var(--ink3)" : SCOL[s.col] || (softCombat(s) ? "var(--jjb)" : TYPES[s.type].col);
 const discOf = s => CATALOG.DISC.find(d => d.id === s.disc) || CATALOG.DISC[CATALOG.DISC.length - 1];
 function subOf(s){
-  if (s.type === "salle") return `${s.ex.length} exercice${s.ex.length > 1 ? "s" : ""}${s.dur ? " · " + s.dur + " min" : ""}`;
+  if (s.type === "salle") return `${s.ex.length} exercice${s.ex.length > 1 ? "s" : ""}${foDuree(s) ? " · " + foDuree(s) + " min" : ""}`;
   if (s.type === "combat") return `${discOf(s).n} · ${(CATALOG.MODES[s.mode] || CATALOG.MODES.normal).n.toLowerCase()}${s.dur ? " · " + s.dur + " min" : ""}`;
   if (s.type === "cardio") return `${(CATALOG.CARDIO[s.proto] || CATALOG.CARDIO.libre).n}${s.machine ? " · " + s.machine.toLowerCase() : ""} · ${s.dur} min`;
   return `${(s.items || []).length} étirements · ${s.dur || 10} min`;
@@ -392,11 +392,13 @@ const wday = () => state.day && state.day < today() ? state.day : today();
 const pastDay = () => wday() !== today();
 function cur(){ const s = state.sel; return getLog(wday(), s) || {kind:s, date:wday(), sets:{}, forme:ygGym(s) === "fatigue" || (wday() === today() && !ygState().etat && lowReady()) ? "fatigue" : "normal"}; }
 /* Historique d'un exercice : toutes séances confondues, pour qu'on puisse le déplacer d'une séance à l'autre. */
-let exTo = null;
-const exLogs = ex => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < (exTo || wday())).sort((a, b) => a.date < b.date ? 1 : -1);
+const exLogs = (ex, to = wday()) => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < to).sort((a, b) => a.date < b.date ? 1 : -1);
+/* 4.8 : la semaine de décharge du bloc, la 7e sauf si Tako l'a avancée ou reculée (force.js, foDecharge) */
+const dechSem = (d = wday()) => P().dech?.[blockStart(d)] ?? 7;
+const decharge = (d = wday()) => blockWeek(d) === dechSem(d);
 /* Mode fatigué : une série de moins, charges gardées (on baisse le volume avant l'intensité). Récupération Yagura = décharge. */
-function modifiers(c){ const w = blockWeek(c?.date || wday()), yg = !!c && c.date === today() ? ygGym(c.kind) : null, recup = yg === "recup", taper = yg === "taper", deload = w === 7 || recup, tired = c?.forme === "fatigue"; return {deload, recup, taper, tired, f:deload ? .9 : 1}; }
-function setsToday(ex, c){ const m = modifiers(c); return m.deload || m.taper ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : ex.s + (c && c.date === today() && typeof ygPlus === "function" && ygPlus(c.kind) === ex.k ? 1 : 0); }
+function modifiers(c){ const yg = !!c && c.date === today() ? ygGym(c.kind) : null, recup = yg === "recup", taper = yg === "taper", deload = decharge(c?.date || wday()) || recup, tired = c?.forme === "fatigue"; return {deload, recup, taper, tired, f:deload ? .9 : 1}; }
+function setsToday(ex, c){ const m = modifiers(c); return m.deload || m.taper ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : (foTrou(ex, c?.date || wday()) >= 21 ? Math.max(2, ex.s - 1) : ex.s) + (c && c.date === today() && typeof ygPlus === "function" && ygPlus(c.kind) === ex.k ? 1 : 0); }
 /* Exercices du jour : remplacements « juste aujourd'hui » et mode express appliqués. */
 function exsToday(x, c){ let L = x.ex.map(e => c?.swap?.[e.k] ? {...c.swap[e.k], ss:e.ss, from:e.k} : e); if (c?.express) L = L.slice(0, 3).map(e => ({...e, s:Math.min(e.s, 3), rest:Math.min(e.rest, 120), ss:null})); return L; }
 function ssGroups(L){ const out = {}; let letter = 0, i = 0; while (i < L.length) { if (L[i].ss && L[i + 1]?.ss === L[i].ss) { const g = []; let j = i; while (j < L.length && L[j].ss === L[i].ss) g.push(j++); const lt = String.fromCharCode(65 + letter++); g.forEach((k, n) => { out[k] = {lt, n:n + 1, g}; }); i = j; } else i++; } return out; }
@@ -411,82 +413,18 @@ function alternatives(ex, x){
 }
 const doneSets = (c, ex) => ((c.sets || {})[ex.k] || []).filter(x => x && x.done);
 function lastSets(ex){ for (const d of exLogs(ex)) { const a = d.sets[ex.k].filter(x => x && x.done && (noLoad(ex) ? num(x.r) != null : num(x.kg) != null)); if (a.length) return {date:d.date, sets:a}; } return null; }
-function refBeforeBlock(ex){
-  const bs = blockStart(), d = exLogs(ex).filter(x => x.date < bs).find(x => x.sets[ex.k].some(s => s && s.done && num(s.kg) != null));
-  if (d) { const a = d.sets[ex.k].filter(s => s && s.done && num(s.kg) != null); return num(a[a.length-1].kg); }
-  return ex.start ?? null;
-}
-function wasHard(ex, h){ if (!h) return false; const rs = h.sets.map(x => num(x.r) || 0), rirs = h.sets.map(x => x.rir).filter(x => x != null); return rs.some(r => r < ex.r[0]) || (rirs.length && Math.min(...rirs) < ex.rir[0] - 1); }
-function suggest(ex, c){ return painAdjust(ex, suggestReprise(ex, c)); }
-/* 2.142 : la charge proposée un jour à venir, en comptant ce qui a été fait aujourd'hui */
-function suggestAt(ex, c){ exTo = c.date; try { return suggest(ex, c); } finally { exTo = null; } }
-function suggestReprise(ex, c){
-  const out = suggestBase(ex, c);
-  if (!inReprise() || noLoad(ex)) return out;
-  const w = blockWeek(), ref = refBeforeBlock(ex), h = lastSets(ex), inBlock = h && h.date >= blockStart(), m = modifiers(c);
-  if (ref == null) return w <= 2 && !inBlock ? {...out, why:out.why + " Reprise : prends nettement plus léger qu'avant ta pause."} : out;
-  let kg = out.kg, why = out.why;
-  if (w === 1 && !inBlock) { kg = rnd(ref * .70, ex.step); why = `Reprise, semaine 1 : 70 % de ta charge d'avant la pause (${fk(ref)} kg). Garde au moins 3 reps en réserve et soigne la technique.`; }
-  else if (w === 2) { if (!(inBlock && wasHard(ex, h))) { const t = rnd(ref * .85, ex.step); if (kg == null || kg < t) { kg = t; why = `Reprise, semaine 2 : 85 % de ta charge d'avant la pause (${fk(ref)} kg). Garde 2-3 reps en réserve.`; } } }
-  else if (w >= 3 && inBlock && !wasHard(ex, h) && kg != null && kg < ref) { const fast = Math.min(rnd(ref, ex.step), num(h.sets[h.sets.length-1].kg) + 2 * ex.step); if (fast > kg) { kg = fast; why += ` Retour progressif vers ta charge d'avant la pause (${fk(ref)} kg) : double palier.`; } }
-  if (kg !== out.kg && m.f !== 1) kg = rnd(kg * m.f, ex.step);
-  return {...out, kg, why};
-}
-function suggestBase(ex, c){
-  const h = lastSets(ex), m = modifiers(c); let kg = null, why = "", reps = ex.r[1];
-  const u = repsLabel(ex);
-  if (noLoad(ex)) {
-    if (!h) return {kg:null, reps:ex.r[0], why:`Première fois : vise ${rangeTxt(ex)} ${u} en gardant ${rirTxt(ex)} en réserve.`};
-    const rs = h.sets.map(x => num(x.r) || 0), rirs = h.sets.map(x => x.rir).filter(x => x != null), minR = rirs.length ? Math.min(...rirs) : null;
-    const full = h.sets.length >= ex.s, top = full && rs.every(r => r >= ex.r[1]) && (minR == null || minR >= ex.rir[0]);
-    reps = clamp((rs[0] || ex.r[0]) + repStep(ex), ex.r[0], ex.r[1]);
-    why = (top ? "Haut de la fourchette partout : ajoute du lest ou passe à une variante plus dure." : `Vise ${reps} ${u} à la première série.`);
-    if (m.deload) why += " Semaine de décharge : moitié des séries.";
-    return {kg:null, reps, why, last:h};
-  }
-  if (!h) {
-    if (ex.start != null) { kg = ex.start; why = "Charge de départ proposée. Si tu as progressé, ajuste avec + et −."; }
-    else return {kg:null, reps, why:ex.t === "carry" ? `Pas encore de charge notée : prends un poids que tu portes sur ${ex.r[1]} m en gardant de la marge. Le conseil s'ajuste après la 1re série.` : `Pas encore de charge notée : prends un poids que tu soulèves ${hintOf(ex)} fois au maximum. Le conseil s'ajuste après la 1re série.`};
-  } else {
-    const last = num(h.sets[h.sets.length-1].kg), rs = h.sets.map(x => num(x.r) || 0);
-    const rirs = h.sets.map(x => x.rir).filter(x => x != null), minR = rirs.length ? Math.min(...rirs) : null;
-    const full = h.sets.length >= ex.s, lo = ex.rir[0], okR = minR == null || minR >= lo;
-    const hard = rs.some(r => r < ex.r[0]) || (minR != null && minR < lo - 1);
-    reps = Math.min(ex.r[1], Math.max(ex.r[0], (rs[0] || ex.r[0]) + (hard ? 0 : 1)));
-    if (hard) { kg = rnd(last * .93, ex.step); why = "C'était trop dur la dernière fois : on redescend un peu."; reps = ex.r[1]; }
-    else if (ex.t === "carry") { if (full && minR != null && minR >= 2) { kg = last + ex.step; why = `Les ${ex.s} allers avec de la marge : +${fk(ex.step)} kg.`; } else { kg = last; why = "Même charge : vise environ 10 m de marge à chaque aller."; } reps = ex.r[1]; }
-    else if (ex.t === "explo") { reps = ex.r[1]; if (full && okR && minR != null) { kg = last + ex.step; why = `Toutes les séries rapides avec ${lo} reps en réserve : +${fk(ex.step)} kg.`; } else { kg = last; why = minR == null ? "Même charge : note ta réserve à chaque série pour progresser." : `Même charge : il faut ${lo} reps en réserve partout avant de monter.`; } }
-    else if (full && rs.every(r => r >= ex.r[1]) && okR) { kg = last + ex.step; why = `Haut de la fourchette partout : +${fk(ex.step)} kg, repars à ${ex.r[0]} ${u}.`; reps = ex.r[0]; }
-    else { kg = last; why = `Même charge : ajoute une rep là où tu n'es pas à ${ex.r[1]}.`; }
-  }
-  if (m.f !== 1 && kg != null) { const b = kg; kg = rnd(kg * m.f, ex.step); why += m.deload ? ` Semaine de décharge : ${fk(b)} → ${fk(kg)} kg.` : ` Mode fatigué : ${fk(b)} → ${fk(kg)} kg.`; }
-  return {kg, reps, why:why.trim(), last:h};
-}
+/* 4.8 : la charge, les reps et la raison viennent de force.js, qui lit toutes tes séries et pas seulement les dernières */
+function suggest(ex, c){ return painAdjust(ex, foCharge(ex, c)); }
+/* La charge proposée un jour à venir, en comptant ce qui a été fait aujourd'hui */
+const suggestAt = suggest;
+/* Pendant l'exercice : la série suivante, d'après celles qu'on vient de faire */
 function live(ex, c, sug){
-  const arr = doneSets(c, ex), n = setsToday(ex, c), u = repsLabel(ex);
-  if (!arr.length) return noLoad(ex) ? {t:`Série 1 : vise ${sug.reps ?? rangeTxt(ex)} ${u} avec ${rirTxt(ex)} en réserve.`} : sug.kg != null ? {t:`Série 1 : ${fk(sug.kg)} ${unitOf(ex)}, vise ${rangeTxt(ex)} ${u} avec ${rirTxt(ex)} en réserve.`} : {t:"Fais ta première série, puis touche la réserve qu'il te restait : je règle la suivante."};
-  if (arr.length >= n) return {t:"Exercice terminé. Tes réserves règlent la prochaine séance.", done:1};
-  const s = arr[arr.length-1], kg = num(s.kg), r = num(s.r) || 0;
-  if (noLoad(ex)) {
-    if (s.rir == null) return {t:`Même objectif pour la série ${arr.length + 1}.`};
-    if (r < ex.r[0] || s.rir < ex.rir[0] - 1) return {t:`Trop dur : vise ${Math.max(1, r - repStep(ex))} ${u} et prends 30 s de repos en plus.`, w:1};
-    if (s.rir > ex.rir[1] + 1) return {t:`Trop facile : vise ${r + 2 * repStep(ex)} ${u} pour la série ${arr.length + 1}, ou ralentis la descente.`};
-    return {t:`Parfait : même objectif pour la série ${arr.length + 1}.`};
-  }
-  if (kg == null) return {t:"Note la charge pour avoir le conseil suivant."};
-  if (s.rir == null) return {t:`Garde ${fk(kg)} ${unitOf(ex)}.`, kg};
-  if (r < ex.r[0] || s.rir < ex.rir[0] - 1) { const k = rnd(kg * .93, ex.step); return {t:`Trop dur : passe à ${fk(k)} ${unitOf(ex)} pour la série ${arr.length + 1}.`, w:1, kg:k}; }
-  if (ex.t === "explo" && s.rir < ex.rir[0]) return {t:`Garde ${fk(kg)} kg. Si la barre ralentit à la prochaine série, arrête l'exercice.`, w:1, kg};
-  if (s.rir > ex.rir[1] + 1) return {t:`Trop facile : monte à ${fk(kg + ex.step)} ${unitOf(ex)} pour la série ${arr.length + 1}.`, kg:kg + ex.step};
-  return {t:`Parfait : garde ${fk(kg)} ${unitOf(ex)} pour la série ${arr.length + 1}.`, kg};
+  const u = repsLabel(ex), r = sug.R?.[0] ?? sug.reps; if (doneSets(c, ex).length) return foLive(ex, c, sug);
+  return noLoad(ex) ? {t:`Série 1 : vise ${r ?? rangeTxt(ex)} ${u}, avec ${rirTxt(ex)} en réserve.`} : sug.kg != null ? {t:`Série 1 : ${fk(sug.kg)} ${unitOf(ex)}, vise ${r ?? rangeTxt(ex)} ${u}, avec ${rirTxt(ex)} en réserve.`} : {t:"Fais ta première série, puis touche la réserve qu'il te restait : je règle la suivante."};
 }
-const e1rm = s => { const kg = num(s.kg), r = num(s.r); if (kg == null || !r) return null; return kg * (1 + (r + (s.rir ?? 0)) / 30); };
-/* 2.142 : avec du lest, c'est tout le corps qu'on soulève : le max estimé se calcule sur ton poids plus le lest, puis on enlève ton poids
-   (avant, 10 kg de lest pour 5 tractions donnaient 12 kg ; c'est plutôt 25). Le poids est gardé en mémoire tant que les pesées ne changent pas. */
-const lestW = () => { const w = P().weights; if (lestW.w !== w || lestW.d !== today()) { lestW.w = w; lestW.d = today(); lestW.v = curW(); } return lestW.v; };
-const e1lest = x => { const kg = num(x.kg), r = num(x.r); if (kg == null || !r) return null; const w = lestW(); return Math.max(0, (w + kg) * (1 + (r + (x.rir ?? 0)) / 30) - w); };
-const scoreOf = (ex, x) => noLoad(ex) ? num(x.r) : ex.t === "carry" ? num(x.kg) : ex.load === "lest" ? e1lest(x) : e1rm(x);
-const bestOf = (d, ex) => { const v = ((d.sets || {})[ex.k] || []).filter(x => x && x.done).map(x => scoreOf(ex, x)).filter(Boolean); return v.length ? Math.max(...v) : 0; };
+/* Une série en un chiffre : le max estimé (force.js), les reps sans charge, la charge d'un porté */
+const scoreOf = (ex, x, d) => noLoad(ex) ? num(x.r) : ex.t === "carry" ? num(x.kg) : foSerie(ex, x, d);
+const bestOf = (d, ex) => { const v = ((d.sets || {})[ex.k] || []).filter(x => x && x.done).map(x => scoreOf(ex, x, d.date)).filter(Boolean); return v.length ? Math.max(...v) : 0; };
 
 /* ============================== PROGRAMME HORS LIGNE ============================== */
 function genSalle(n, equip = "complete", level = "inter", avoid = []){
@@ -615,8 +553,8 @@ function painAdjust(ex, out){
   const hard = pn.level >= 6, why = ` Douleur ${pn.zone.toLowerCase()} (${pn.level}/10) : `;
   if (noLoad(ex)) return {...out, reps:out.reps != null ? Math.max(ex.r[0], out.reps - repStep(ex)) : out.reps, why:out.why + why + (hard ? "remplace l'exercice ou saute-le." : "moins de reps et une de plus en réserve.")};
   if (out.kg == null) return {...out, why:out.why + why + (hard ? "remplace l'exercice ou saute-le." : "prends plus léger que d'habitude.")};
-  const kg = rnd(out.kg * (hard ? .8 : .9), ex.step);
-  return {...out, kg, why:out.why + why + (hard ? `charge −20 % (${fk(kg)} kg). Mieux : remplace l'exercice.` : `charge −10 % (${fk(kg)} kg), une rep de plus en réserve. Arrête si la douleur monte.`)};
+  const kg = foPose({st:foPas(ex, [], null).st, o:out.avant ?? 0}, out.kg * (hard ? .8 : .9));
+  return {...out, kg, K:(out.K || []).map(() => kg), dec:"douleur", d:out.avant != null ? kg - out.avant : 0, why:`Douleur ${pn.zone.toLowerCase()} (${pn.level}/10) : ` + (hard ? `charge −20 %, ${fk(kg)} kg. Mieux : remplace l'exercice.` : `charge −10 %, ${fk(kg)} kg, une rep de plus en réserve. Arrête si la douleur monte.`)};
 }
 
 /* ============================== TECHNIQUES ============================== */

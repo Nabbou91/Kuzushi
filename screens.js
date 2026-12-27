@@ -183,10 +183,12 @@ const field = (id, label, val, attrs = "", unit = "") => `<div class="field"><la
 
 /* ============================== AUJOURD'HUI ============================== */
 function blockNote(){
-  const w = blockWeek(); if (compOn(today())) return ""; /* le jour d'une compétition, rien d'autre ne compte */
+  const w = blockWeek(); if (compOn(today()) || !sessions("salle").length) return ""; /* le jour d'une compétition, rien d'autre ne compte */
   if (reprise() && w <= 2) return `<div class="note"><b>Reprise après une pause.</b> Semaine 1 à 70 % de tes charges d'avant, semaine 2 à 85 %, puis retour progressif. Tako calcule tout.</div>`;
-  if (w === 7) return `<div class="alert"><b>Semaine 7 : décharge.</b> Moitié des séries, charges −10 %. Tako ajuste tout seul.</div>`;
-  if (w === 8) return `<div class="note"><b>Semaine 8.</b> La décharge est faite : tes charges repartent de là où elles étaient, et montent jusqu'à la semaine 12.</div>`;
+  const k = dechSem(), y = foDechDit(); /* 4.8 : en semaine 7, ou quand Tako l'a décidé (force.js, foDecharge) */
+  if (w === k) return `<div class="alert"><b>Semaine ${w} : décharge.</b> ${y?.tot && y.w === w ? `${esc(y.t.split(" : ")[0])}. ` : ""}Moitié des séries, charges −10 %. Tako ajuste tout seul.</div>`;
+  if (y?.t && y.w > w && w === 7) return `<div class="note"><b>Pas de décharge cette semaine.</b> ${esc(y.t)} <button class="linkbtn" data-act="fo-dech" data-v="${w}">La faire maintenant</button></div>`;
+  if (w === k + 1 && k <= 10) return `<div class="note"><b>Semaine ${w}.</b> La décharge est faite : tes charges repartent de là où elles étaient.</div>`;
   if (w === 12) return `<div class="note"><b>Semaine 12 : dernière du bloc.</b> Lundi, un nouveau bloc repart tout seul à la semaine 1, avec sa décharge en semaine 7.</div>`;
   return "";
 }
@@ -241,6 +243,8 @@ function heureDe(s, L = sessOn(wday())){
 }
 /* Ce qui se lit devant une séance : son heure, sinon ce qu'elle est */
 const quandDe = (s, L) => heureDe(s, L) || (s.type === "mobilite" ? /soir/i.test(s.name) ? "Ce soir" : "Souple" : TYPES[s.type].n);
+/* 4.8 : la durée d'une séance de salle suit ses séries du jour et ton rythme (force.js) */
+const durDe = (s, d = wday()) => s.type === "salle" ? foDuree(s, {kind:s.id, date:d, sets:{}, forme:"normal"}) : s.dur;
 /* Le nom d'une séance, en grand : une, deux ou trois lignes, à gauche de l'œuvre */
 function rondNom(n){
   const D_ = n.split(" · "), L = D_.length === 2 && D_.every(x => x.length <= 11) ? D_.map((x, i) => i ? x.charAt(0).toUpperCase() + x.slice(1) : x) : cvLignes(n.replace(/ · /g, " "), 52, 246 / EM), m = Math.max(...L.map(x => x.length));
@@ -256,10 +260,11 @@ const heroNom = (haut, nom, at = "") => `<${at ? "button" : "div"} class="hs-hea
 /* 2.136, refait en 4.0 : la séance du jour dans le cadran, les exercices qui attendent, un bouton */
 function heroSess(s, verb){
   const yd = s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null, past = pastDay();
-  const kick = sessStarted(s) ? "En cours" : s.type === "mobilite" && isRestOn(wday()) ? `Repos · ${s.dur || 10} min` : s.type === "combat" ? `${heureDe(s)} · ${s.dur || 60} min` : `${TYPES[s.type].n}${s.dur ? ` · ${s.dur} min` : ""}`;
+  const kick = sessStarted(s) ? "En cours" : s.type === "mobilite" && isRestOn(wday()) ? `Repos · ${s.dur || 10} min` : s.type === "combat" ? `${heureDe(s)} · ${s.dur || 60} min` : `${TYPES[s.type].n}${durDe(s) ? ` · ${durDe(s)} min` : ""}`;
+  const chg = s.type === "salle" && !past && !sessStarted(s) ? foResume(s, {kind:s.id, date:today(), sets:{}, forme:ygGym(s.id) === "fatigue" ? "fatigue" : "normal"}) : "";
   const go = `<button class="btn block cta hs-go" data-act="${verb === "C'est fait" ? "mat-ok" : s.type === "salle" && !past ? "di-open" : s.type !== "combat" && verb === "Commencer" ? "run" : "open"}" data-k="${s.id}">${verb}</button>`, dec = decBtn(s, "ibtn hs-dec");
   return `<div class="hero-s">${past ? `<button class="hs-head" data-act="open" data-k="${s.id}"><span class="hs-k">${esc(kick)}</span><span class="hs-n" style="${bigT(s.name, 58)}">${nomT(s.name)}</span></button>` : rondSem() + heroNom(kick, s.name, ` data-act="open" data-k="${s.id}" aria-label="${esc(`${s.name}, ouvrir la séance`)}"`)}
-    ${s.type === "salle" ? `<p class="hs-x">${esc(exNames(s))}</p>` : ""}
+    ${s.type === "salle" ? `<p class="hs-x">${esc(exNames(s))}${chg ? `. <b>${esc(chg)}.</b>` : ""}</p>` : ""}
     ${yd ? `<button class="hs-yg" data-act="go" data-tab="jour" data-sub="yagura"><b>${esc(ygNet(yd)[1] || yd.t)}.</b> <u>Pourquoi ?</u></button>` : ""}
     ${dec ? `<div class="hs-a">${go}${dec}</div>` : go}</div>`;
 }
@@ -278,7 +283,7 @@ const planOf = d => sessOn(d).filter(s => s && !daily(s.id));
 function aheadCard(d, close){
   const L = planOf(d), t = dayDiff(d, today()) === 1 ? "Demain" : DAYN[pd(d).getDay()];
   return `<div class="jw-c"><div class="h2row"><h2>${t}</h2>${close ? `<button class="tbtn" data-act="jw-see" data-v="${d}">Fermer</button>` : `<button class="tbtn" data-act="go" data-tab="seances">Ta semaine</button>`}</div>
-    ${compOn(d) ? compRow() : L.length ? L.map(s => `<button class="sm-r" data-act="open" data-k="${s.id}" data-d="${d}" style="--k:${colOf(s)}"><i aria-hidden="true"></i><b>${esc(s.name)}</b><span>${s.dur ? s.dur + " min" : ""}</span></button>`).join("") : `<p>Repos.</p>`}</div>`;
+    ${compOn(d) ? compRow() : L.length ? L.map(s => `<button class="sm-r" data-act="open" data-k="${s.id}" data-d="${d}" style="--k:${colOf(s)}"><i aria-hidden="true"></i><b>${esc(s.name)}</b><span>${durDe(s, d) ? durDe(s, d) + " min" : ""}</span></button>`).join("") : `<p>Repos.</p>`}</div>`;
 }
 /* 4.0 : ce qui est fait porte une coche, partout la même */
 const tamp = (cl = "") => `<i class="tamp${cl ? " " + cl : ""}" aria-hidden="true"></i><span class="vh">fait</span>`;
@@ -354,7 +359,7 @@ function semHtml(){
   /* 2.146 : ce qui n'est pas fait se glisse vers un autre jour (appui maintenu, ranger.js) : ça ne change que cette semaine.
      4.0 : l'heure des cours à droite, une coche sur ce qui est fait */
   const row = (s, d, done, fixe, L) => { const enCours = d === t && !done && sessStarted(s), h = L && d >= t && heureDe(s, L);
-    return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}"${kSt(s)}><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? tamp() : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${h || (s.dur ? s.dur + " min" : "")}</span>`}</button>`; };
+    return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}"${kSt(s)}><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? tamp() : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${h || (durDe(s, d) ? durDe(s, d) + " min" : "")}</span>`}</button>`; };
   return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)}<span> faite${pl(W.ok)}</span> sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)}<span> cette semaine</span>`) : "Rien de prévu<span> cette semaine</span>"}<small>Semaine ${Math.max(1, blockWeek())}<span> sur 12</span> du bloc</small></p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
     <div class="rg-z" data-rg="cette" data-rg-long><div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}${R.length || compOn(d) ? "" : " rep"}" data-rgs><h3><b>${d === t ? "auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3>${compOn(d) ? compRow() : ""}<div data-rgl="${d}">${R.map(x => row(x.s, d, x.done, false, R.map(y => y.s))).join("")}${compOn(d) ? "" : `<p class="rg-v">Repos</p>`}</div></div>`).join("")}</div></div>
     ${W.plan > W.ok && hintOnce("rgs") ? `<p class="small rg-n">${PC() ? "Glisse une séance" : "Garde le doigt sur une séance pour la glisser"} vers un autre jour, cette semaine seulement.</p>` : ""}
@@ -400,7 +405,7 @@ function currentEx(c, x = cs()){ return exsToday(x, c).findIndex(ex => !exState(
 function draftFor(ex, c, sug, lv){
   const key = state.sel + ":" + ex.k; const arr = doneSets(c, ex);
   if (state.edit && state.edit.k === ex.k) { const s = (c.sets[ex.k] || [])[state.edit.i] || {}; return state.draft[key] ||= {kg:num(s.kg) ?? sug.kg ?? null, r:num(s.r) ?? sug.reps}; }
-  if (!state.draft[key] || state.draft[key].n !== arr.length) { const last = arr[arr.length-1]; state.draft[key] = {n:arr.length, kg:lv.kg ?? (last ? num(last.kg) : null) ?? sug.kg ?? null, r:last ? num(last.r) : sug.reps}; }
+  if (!state.draft[key] || state.draft[key].n !== arr.length) { const last = arr[arr.length-1]; state.draft[key] = {n:arr.length, kg:lv.kg ?? (last ? num(last.kg) : null) ?? sug.kg ?? null, r:last ? lv.r ?? num(last.r) : sug.reps}; }
   return state.draft[key];
 }
 function exCard(ex, i, c, ss){
@@ -409,12 +414,12 @@ function exCard(ex, i, c, ss){
   const arr = c.sets[ex.k] || [], dn = arr.filter(x => x && x.done);
   const loadShown = nl ? null : dn.length ? num(dn[dn.length-1].kg) : sug.kg;
   const right = nl ? `<span class="ld">${rangeTxt(ex)}<small>${repsLabel(ex)}</small></span>` : `<span class="ld">${loadShown != null ? fk(loadShown) : "?"}<small>${unitShort(ex)}</small></span>`;
-  const head = `<button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${open}"><span class="badge">${es.skip ? "–" : es.done ? I.check : i + 1}</span><span><span class="nm">${esc(ex.n)}</span><span class="mt">${es.skip ? `<b class="skb">${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""}` : "Sauté"}</b> · ` : ""}${ss ? `<b class="ssb">Supersérie avec ${esc(ygEt(ss.g.filter(j => j !== i).map(j => exsToday(cs(), c)[j].n)))}</b> · ` : ""}${ex.from ? "remplace " + esc((cs().ex.find(e => e.k === ex.from) || {}).n || "") + " · " : ""}${es.skip ? `${es.plan} × ${rangeTxt(ex)} ${repsLabel(ex)} prévues` : `${es.n} × ${rangeTxt(ex)} ${repsLabel(ex)} · réserve ${rirTxt(ex)}`}${ex.t === "explo" ? " · vite" : ""}${painFor(ex) ? " · douleur" : ""}</span></span><span>${right}<span class="pips">${Array.from({length:es.n}, (_, j) => `<i class="${j < es.d ? "f" : ""}"></i>`).join("")}</span></span></button>`;
+  const head = `<button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${open}"><span class="badge">${es.skip ? "–" : es.done ? I.check : i + 1}</span><span><span class="nm">${esc(ex.n)}</span><span class="mt">${es.skip ? `<b class="skb">${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""}` : "Sauté"}</b> · ` : ""}${ss ? `<b class="ssb">Supersérie avec ${esc(ygEt(ss.g.filter(j => j !== i).map(j => exsToday(cs(), c)[j].n)))}</b> · ` : ""}${ex.from ? "remplace " + esc((cs().ex.find(e => e.k === ex.from) || {}).n || "") + " · " : ""}${es.skip ? `${es.plan} × ${rangeTxt(ex)} ${repsLabel(ex)} prévues` : `${es.n} × ${rangeTxt(ex)} ${repsLabel(ex)} · réserve ${rirTxt({rir:sug.q || ex.rir})}`}${ex.t === "explo" ? " · vite" : ""}${painFor(ex) ? " · douleur" : ""}</span></span><span>${right}${!es.d && !es.skip && sug.d ? `<span class="exd${sug.d < 0 ? " m" : ""}">${sug.d > 0 ? "+" : "−"}${fk(Math.abs(sug.d))}</span>` : `<span class="pips">${Array.from({length:es.n}, (_, j) => `<i class="${j < es.d ? "f" : ""}"></i>`).join("")}</span>`}</span></button>`;
   if (!open) return `<article class="ex ${cls}${ss ? " ss" : ""}" id="ex${i}">${head}</article>`;
   const dft = draftFor(ex, c, sug, lv), editing = state.edit && state.edit.k === ex.k, u = repsLabel(ex);
   const setsHtml = arr.map((s, j) => s && s.done ? `<button class="ds" data-act="edit-set" data-i="${i}" data-j="${j}" aria-label="Modifier la série ${j+1}"><span class="sn">S${j+1}</span><b>${nl ? "" : fk(num(s.kg)) + " × "}${esc(s.r)}<small> ${nl || ex.t === "carry" ? u : ""}</small></b><span class="r">${s.rir != null ? (ex.t === "carry" ? ["au bout","5 m de marge","10 m de marge","20 m+ de marge"][s.rir] : "réserve " + (s.rir >= 4 ? "4+" : s.rir)) : ""}</span></button>` : "").join("");
   const rirs = ex.t === "carry" ? [[0,"Au bout"],[1,"5 m"],[2,"10 m"],[3,"20 m+"]] : [[0,"0"],[1,"1"],[2,"2"],[3,"3"],[4,"4+"]];
-  const tgt = v => v >= ex.rir[0] && v <= ex.rir[1];
+  const qv = sug.q || ex.rir, tgt = v => v >= qv[0] && v <= qv[1];
   const W_ = !dn.length && !es.skip ? warmSets(ex, dft.kg ?? sug.kg, warmFirst(exsToday(cs(), c), i)) : [], wk = j => `${wday()}:${state.sel}:${ex.k}:${j}`;
   const editor = (!es.done || editing) ? `<div class="editor">
       <div class="lab"><span>${editing ? `Modifier la série ${state.edit.i + 1}` : `Série <b>${dn.length + 1}</b> sur ${es.n}`}</span>${editing ? `<button class="tlink" data-act="edit-cancel">Annuler</button>` : `<span>${rangeTxt(ex)} ${u} visé${u === "reps" ? "es" : "s"}</span>`}</div>
@@ -434,16 +439,17 @@ function exCard(ex, i, c, ss){
   const note = exNote(ex.k), noteHtml = `<button class="exnote${note ? "" : " empty"}" data-act="ex-note" data-k="${ex.k}">${I.pencil}<span>${note ? esc(note) : "Ajouter une note (réglage, prise…)"}</span></button>`;
   const wuHtml = W_.length ? `<div class="wu"><span class="k">${W_.length > 1 ? "Montée en charge" : "Série de rappel"}</span><div class="wu-l">${W_.map((w, j) => `<button class="wu-s" data-act="wu" data-v="${wk(j)}" aria-pressed="${!!state.wu?.[wk(j)]}"><b>${esc(w.t)}</b><small>× ${w.r}</small></button>`).join("")}</div></div>` : "";
   /* 2.107 : le dessin de la barre se déplie à la demande ; la raison de la charge reste en petit */
-  const info = `<p class="why">${esc(sug.why)}</p>${!nl && ex.bar && dft.kg != null && !es.done ? `<details class="ex-bar"><summary>${I.chev}Comment charger la barre</summary>${barbell(dft.kg)}</details>` : ""}`;
+  const info = `${!nl && ex.bar && dft.kg != null && !es.done ? `<details class="ex-bar"><summary>${I.chev}Comment charger la barre</summary>${barbell(dft.kg)}</details>` : ""}`;
   return `<article class="ex ${cls}${ss ? " ss" : ""}" id="ex${i}">${head}<div class="exb">${painHtml}
     ${noteHtml}
     ${lastLine(sug.last, ex)}
+    ${dn.length || es.skip ? "" : `<p class="why">${diGras(sug.why)}</p>`}${foAjHtml(ex.k)}${sug.haut && foDurN(ex) && !dn.length ? `<button class="btn sm sec fo-dur" data-act="fo-dur" data-k="${esc(ex.k)}" data-v="${esc(state.sel)}">Passer à ${esc(foDurN(ex).n.toLowerCase())}</button>` : ""}
     ${es.skip ? `<div class="note" style="margin-top:10px"><b>${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""} sur ${es.plan}.` : "Sauté aujourd'hui."}</b> La séance peut se terminer sans lui, et la prochaine fois tu repars de ta dernière vraie séance. <button class="linkbtn" data-act="unskip-ex" data-i="${i}">Reprendre</button></div>` : ""}
     ${wuHtml}
     ${setsHtml ? `<div class="done-sets">${setsHtml}</div>` : ""}
     ${editor}
     ${es.skip || (!lv.w && /^(?:Série 1 |Fais ta première)/.test(lv.t)) ? "" : `<div class="live${lv.w ? " warn" : ""}">${lv.w ? I.warn : I.bolt}<span>${esc(lv.t)}</span></div>`}
-    <div class="load lite">${info}</div>
+    ${info ? `<div class="load lite">${info}</div>` : ""}
     <div class="ex-acts"><details class="tech"><summary>Technique</summary><p>${esc(ex.cue || "Pas encore de consignes pour cet exercice.")}</p>${tips}</details>${!dn.length && !es.skip ? `<button class="ex-a" data-act="swap" data-i="${i}">${ex.from ? "Changer encore" : "Remplacer"}</button>` : ""}${!es.done ? `<button class="ex-a skipbtn" data-act="skip-ex" data-i="${i}">${dn.length ? `Arrêter ici (${dn.length}/${es.n})` : "Sauter"}</button>` : ""}</div>
   </div></article>`;
 }
@@ -484,7 +490,7 @@ function renderSalle(x){
   const L = exsToday(x, c), SS = ssGroups(L), all = L.map(ex => exState(ex, c)), tot = all.reduce((a, e) => a + e.n, 0), dn = all.reduce((a, e) => a + Math.min(e.d, e.n), 0), finished = all.every(e => e.done);
   const sib = sessions("salle").filter(s => s.id !== x.id), past = pastDay(), q = quickOn(c), fo = c.forme || "normal";
   /* 2.140 : la séance se fait en direct, plein écran (direct.js). Ici, le détail : ce qui est prévu, ce qui a été noté. */
-  const line = [dn || past ? "" : quand ? decCap(decJour(quand)) : "Hors de ta semaine", dn ? `${dn} série${dn > 1 ? "s" : ""} sur ${tot}` : `${L.length} exercice${L.length > 1 ? "s" : ""}`, dn || !x.dur ? "" : `${c.express ? 30 : x.dur} min`].filter(Boolean).join(" · ");
+  const line = [dn || past ? "" : quand ? decCap(decJour(quand)) : "Hors de ta semaine", dn ? `${dn} série${dn > 1 ? "s" : ""} sur ${tot}` : `${L.length} exercice${L.length > 1 ? "s" : ""}`, dn || !foDuree(x, c) ? "" : `${c.express ? 30 : foDuree(x, c)} min`].filter(Boolean).join(" · ");
   const vals = [c.express ? "30 minutes" : "Séance complète", ({fatigue:"fatigué", normal:"forme normale", forme:"en forme"})[fo], q ? "notée après coup" : ""].filter(Boolean).join(" · ");
   view().innerHTML = `${sessBack()}${pastBanner()}
   <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${esc(line)}</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="edit-mode" aria-label="Modifier la séance">${I.pencil}</button></div></header>
@@ -496,8 +502,8 @@ function renderSalle(x){
     <p>Ta forme</p><div class="seg" role="group" aria-label="Forme du jour">${[["fatigue","Fatigué"],["normal","Normal"],["forme","En forme"]].map(([k, l]) => `<button data-act="forme" data-k="${k}" aria-pressed="${fo === k}">${l}</button>`).join("")}</div>
     <p>Noter</p><div class="seg" role="group" aria-label="Façon de noter">${[[0,"Série par série"],[1,"Après coup"]].map(([v, l]) => `<button data-act="q-mode" data-v="${v}" aria-pressed="${q === !!v}">${l}</button>`).join("")}</div></div></details>
   ${reprise() && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
-  ${m.recup ? `<div class="alert yg-al"><b>Yagura · récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Yagura · affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> Moitié des séries, charges −10 %.</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Yagura · affûtage" : "Yagura · allégé") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
-  <p class="small sl-tip">${combatSameDay ? "Tapis le même jour : jamais l'échec, et 2-3 reps en réserve sur les gros mouvements." : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve."}</p>
+  ${m.recup ? `<div class="alert yg-al"><b>Yagura · récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Yagura · affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> ${foDechDit()?.w === blockWeek() && foDechDit().tot ? `${esc(foDechDit().t.split(" : ")[0])}. ` : ""}Moitié des séries, charges −10 %.${past || dn ? "" : ` <button class="linkbtn" data-act="fo-dech" data-v="${Math.min(12, blockWeek() + 1)}">La semaine prochaine plutôt</button>`}</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Yagura · affûtage" : "Yagura · allégé") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
+  ${finished ? "" : `<p class="small sl-tip">${[past || q ? "" : foResume(x, c), combatSameDay ? "Tapis le même jour : ne va jamais à l'échec" : m.deload || m.taper || m.tired ? "" : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve"].filter(Boolean).map(t => t + ".").join(" ")}</p>`}
   ${q ? quickList(x, c) : `<div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>`}
   ${finished && !q ? finishCard(c, x) : ""}
   ${!finished && !q ? `<div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>` : ""}
@@ -508,7 +514,7 @@ function renderSalle(x){
 function finData(c, x){
   const times = [], recs = [], ton = log => exsToday(x, log).reduce((a, ex) => a + (ex.t === "carry" || noLoad(ex) ? 0 : doneSets(log, ex).reduce((t, s) => t + (num(s.kg) || 0) * (num(s.r) || 0), 0)), 0);
   exsToday(x, c).forEach(ex => { doneSets(c, ex).forEach(s => { if (s.t) times.push(s.t); }); const b = bestOf(c, ex); const prev = Math.max(0, ...exLogs(ex).filter(d => d.date < c.date).map(d => bestOf(d, ex))); if (b && prev && b > prev * 1.005) recs.push({n:ex.n, d:Math.round((b / prev - 1) * 100)}); });
-  const vol = ton(c), last = allLogs().filter(l => l.kind === x.id && l.date < c.date && l.sets).sort((a, b) => a.date < b.date ? 1 : -1)[0], pv = last ? ton(last) : 0;
+  const vol = ton(c), last = allLogs().filter(l => l.kind === x.id && l.date < c.date && l.sets && !foMou(l)).sort((a, b) => a.date < b.date ? 1 : -1)[0], pv = last ? ton(last) : 0;
   const dv = pv ? Math.round((vol / pv - 1) * 100) : null;
   const dur = times.length > 1 ? Math.round((Math.max(...times) - Math.min(...times)) / 6e4) + 3 : null;
   return {recs, vol, dv, dur};
@@ -517,11 +523,10 @@ const finSalle = (c, x) => { const F = finData(c, x), t = Math.round(F.vol / 100
 function finishCard(c, x){
   const {recs, vol, dv, dur} = finData(c, x), mob = sessions("mobilite")[0];
   /* 2.140 : une phrase au lieu de trois cases, les records par leur nom, et plus rien à remplir : l'effort se déduit des réserves */
-  const say = recs.length ? "La prochaine séance part de là." : dv != null && dv >= 0 ? "Pas de record, mais autant de travail ou plus que la dernière fois : c'est ce qui fait progresser." : "Pas de record aujourd'hui. Une séance seule ne dit rien : c'est la tendance sur plusieurs semaines qui compte.";
   const t = Math.round(vol / 100) / 10, line = [dur ? `${dur} min` : "", t >= .1 ? `${fk(t)} tonne${t >= 2 ? "s" : ""} soulevée${t >= 2 ? "s" : ""}` : "", dv ? `${Math.abs(dv)} % de ${dv > 0 ? "plus" : "moins"} que la dernière fois` : ""].filter(Boolean).join(", ");
   return `<section class="finish fc"><h2>Séance terminée</h2>${line ? `<p>${line}.</p>` : ""}
     ${recs.length ? `<div class="recs">${recs.map(r => `<div><span>${esc(r.n)}</span><b>record, +${r.d} %</b></div>`).join("")}</div>` : ""}
-    <p>${esc(say)}</p>
+    ${foApresHtml(x, c, Object.entries(P().fo || {}).filter(([k, a]) => a.d === c.date && !a.fini && x.ex.some(e => e.k === k)).map(([k, a]) => ({...a, k}))[0])}
     <details class="fc-d"${c.rpe ? " open" : ""}><summary>${c.rpe ? "Séance ressentie" : "Dire comment tu l'as ressentie"}</summary><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="rpe" data-v="${v}" aria-pressed="${num(c.rpe) === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · très facile</span><span>10 · à fond</span></div></details></section>
     <div class="sec">${watchBlock(wday() + "_" + x.id, c.watch)}</div>
     ${mob ? `<button class="sm-l" style="margin-top:10px" data-act="open" data-k="${mob.id}"><span><b>${esc(mob.name)}</b><small>${esc(subOf(mob))}</small></span>${I.chev}</button>` : ""}`;
@@ -694,12 +699,13 @@ function renderProfilPage(){
   else if (s === "regles") {
     view().innerHTML = B + H("Comment ça marche") + `<div class="card"><ol class="steps">
       <li><b>Réserve :</b> les reps qu'il te reste en fin de série. Note-la à chaque série : c'est elle qui règle ta charge.</li>
-      <li><b>Progression :</b> haut de la fourchette partout avec la bonne réserve, alors la charge monte d'un palier. Tako le calcule.</li>
+      <li><b>Progression :</b> Tako estime ta force d'après toutes tes séries. La charge monte quand le palier suivant tient dans ta fourchette, elle baisse seulement si deux séances le confirment.</li>
+      <li><b>Blocage :</b> un mouvement qui n'avance plus change une chose à la fois pendant quatre semaines (les reps, puis les séries, puis la variante), et revient. Tu peux toujours annuler.</li>
       <li><b>Vitesse :</b> monte chaque rep aussi vite que possible. Sur les exercices explosifs, arrête la série dès que la barre ralentit.</li>
       <li><b>Jamais l'échec</b> les jours où il y a du tapis.</li>
       <li><b>Calories :</b> calculées chaque jour selon ton corps, tes séances et ton objectif, puis ajustées selon ta balance.</li>
       <li><b>Douleur :</b> une gêne qui revient, arrête la série une rep avant. Une douleur vive ou qui dure plus de 3-4 jours : médecin.</li></ol></div>
-      <section class="sec"><h2>Le bloc de 12 semaines</h2><div class="card"><div class="kv">${[["Semaines 1 à 6","Progression"],["Semaine\u00a07","Décharge : moitié des séries, −10 %"],["Semaine 8","Bilan"],["Semaines 9 à 12","On continue si ça progresse"],["Ensuite","Le bloc suivant repart tout seul"],["Cette semaine","Semaine " + Math.max(1, blockWeek())]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
+      <section class="sec"><h2>Le bloc de 12 semaines</h2><div class="card"><div class="kv">${[[`Semaine\u00a0${dechSem()}`,"Décharge : moitié des séries, −10 %"],["Plus tôt","Si la moitié de tes mouvements recule"],["Plus tard","Si presque tout monte, ou si tu viens de couper"],["Les autres","Tes charges montent dès que tu es prêt"],["Après la 12e","Le bloc suivant repart tout seul"],["Cette semaine","Semaine " + Math.max(1, blockWeek())]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>`;
   }
   else if (s === "donnees") {
     const n = Object.keys(DB.logs).length, quand = t => t ? fmtDate(ds(new Date(t)), {day:"numeric", month:"long", year:"numeric"}) : "jamais", M = DB.meta, auto = bkaOn();

@@ -33,16 +33,8 @@ function ygLoad3(){
   const s3 = s(0), ref = ls.chronic && ls.days >= 21 ? Math.max(ls.chronic / 7 * 3, [1, 2, 3, 4].map(s).reduce((a, b) => a + b, 0) / 4) : null;
   return {s3, ref, ratio:ref ? s3 / ref : null};
 }
-/* Performances en recul : sur les gros mouvements chargés, deux séances de suite en baisse */
-function ygPerfDrop(){
-  if ((reprise() && blockWeek() <= 2) || blockWeek() === 7 || blockWeek() === 8) return [];
-  const out = [];
-  allExercises().filter(ex => !noLoad(ex) && ex.t !== "carry").forEach(ex => {
-    const L = allLogs().filter(l => l.sets?.[ex.k] && dayDiff(today(), l.date) <= 28 && l.date < today()).sort((a, b) => a.date < b.date ? -1 : 1).map(l => bestOf(l, ex)).filter(Boolean);
-    if (L.length >= 3) { const [a, b, c] = L.slice(-3); if (c < b * .97 && b <= a) out.push(ex.n); }
-  });
-  return out;
-}
+/* Performances en recul : deux séances de suite nettement sous ce que Tako attendait de ta force (4.8, force.js) */
+function ygPerfDrop(){ return reprise() && blockWeek() <= 2 ? [] : foEnsemble().L.filter(x => x.t.rec).map(x => x.ex.n); }
 /* 2.145 : ce que tes séances disent toutes seules. Tes deux dernières séances de salle : les reps gardées en réserve, contre ce qui était
    prévu, et contre l'écart que tu fais d'habitude (certains poussent toujours un peu plus loin que la cible). */
 function ygReserve(){
@@ -504,7 +496,7 @@ function bilanProps(B = bilanWeek()){
     if (best) P_.push({id:"mus-" + m.k, t:`Une série de plus sur ${best.e.n}`, why:`${m.n} : ${String(m.done).replace(".", ",")} séries faites, sous ta cible de ${m.lo} à ${m.hi}. Dans « ${best.s.name} ».`, act:{type:"sets", sid:best.s.id, k:best.e.k, d:1}}); });
   /* Une semaine plus légère : parce que tu l'as noté le matin, ou parce que tes séances le montrent (2.145) */
   const ls = loadStats(), bas = B.ready != null && !B.N.calib && B.ready <= B.N.ready - .5;
-  if ((bas || B.drop.length >= 2 || ls.ratio > 1.4) && blockWeek(addDays(B.mon, 7)) !== 7) P_.push({id:"light", t:"Une semaine plus légère à la salle", why:`${bas ? `Forme moyenne ${f1(B.ready)} sur 5, sous ta normale (${f1(B.N.ready)}).` : B.drop.length >= 2 ? `En recul deux séances de suite : ${B.drop.slice(0, 3).join(", ")}.` : "Tu t'es entraîné bien plus que d'habitude ces 7 derniers jours."} Une série de moins partout, mêmes charges.`, act:{type:"light"}});
+  if ((bas || B.drop.length >= 2 || ls.ratio > 1.4) && !decharge(addDays(B.mon, 7))) P_.push({id:"light", t:"Une semaine plus légère à la salle", why:`${bas ? `Forme moyenne ${f1(B.ready)} sur 5, sous ta normale (${f1(B.N.ready)}).` : B.drop.length >= 2 ? `En recul deux séances de suite : ${B.drop.slice(0, 3).join(", ")}.` : "Tu t'es entraîné bien plus que d'habitude ces 7 derniers jours."} Une série de moins partout, mêmes charges.`, act:{type:"light"}});
   if (B.ws.adj && (DB.meta.adjWeek !== mondayOf(today()) || done.kcal != null)) P_.push({id:"kcal", t:`${B.ws.adj > 0 ? "+" : "−"}${Math.abs(B.ws.adj)} kcal par jour`, why:B.ws.msg, act:{type:"kcal", v:B.ws.adj}});
   if (B.sleep != null && B.sleep < 7) P_.push({id:"sleep", t:"Vise 8 h de sommeil chaque nuit", why:`${hh(Math.round(B.sleep * 4) / 4)} en moyenne cette semaine. C'est ce qui récupère le plus, avant tout réglage d'entraînement.`, act:{type:"none"}});
   return P_.map(p => ({...p, st:done[p.id]}));
@@ -535,6 +527,7 @@ function renderBilan(){
   <div class="yg-page yg-pb"><div>
     <div class="su-k yg-b1">${B.tot ? suUn(suH(B.tot), "", !B.fin ? "d'entraînement pour l'instant" : d == null ? "d'entraînement" : Math.abs(d) < 25 ? "d'entraînement, comme d'habitude" : `d'entraînement, ${suH(Math.abs(d))} de ${d > 0 ? "plus" : "moins"} que d'habitude`) : `<p class="su-none">Rien de noté ${B.fin ? "cette semaine" : "pour l'instant"}.</p>`}${T.length ? ygRows(T) : ""}</div>
     ${B.rec.length ? `<section class="sec"><h2>Tes records</h2>${ygRows(B.rec.slice(0, 5))}${B.rec.length > 5 ? `<p class="small">Et ${B.rec.length - 5} autre${suPl(B.rec.length - 5)}, dans Progrès.</p>` : ""}</section>` : ""}
+    ${foSemaine(B.mon).length ? `<section class="sec"><h2>Ce que Tako a changé</h2>${ygRows(foSemaine(B.mon).map(z => ({n:z.n, v:z.v})))}</section>` : ""}
     ${ko.length ? `<section class="sec"><h2>Ce qui coince</h2>${ygRows(ko)}</section>` : ""}
     ${cor.length ? `<section class="sec"><h2>Ton corps</h2>${ygRows(cor)}</section>` : ""}
   </div><div>

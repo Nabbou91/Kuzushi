@@ -24,7 +24,7 @@
   color-scheme:light;
   --bg:#f3f1ec; --haut:#fdfcfa; --s1:#ffffff; --s2:#eae7df; --s3:#dbd7cb; --ink:#10142a; --on:#f5f1e8; --ink2:#585b6c; --ink3:#696c7c;
   --line:rgba(16,20,42,.12); --line2:rgba(16,20,42,.28); --fil:rgba(16,20,42,.13); --soft:rgba(16,20,42,.06); --fant:rgba(16,20,42,.055); --et:rgba(16,20,42,.13);
-  --sceau:#d23a22; --rouge:#b23420; --ocre:#7a5000; --ocre-f:#fbefd6; --or:#a67c35; --or-t:#7d5b1f;
+  --sceau:#d23a22; --rouge:#b23420; --ocre:#7a5000; --ocre-f:#fbefd6; --monte:#17663f; --or:#a67c35; --or-t:#7d5b1f;
   --p-bleu:#3f4688; --p-mousse:#4f6b34; --p-teal:#1f5f60; --p-cuivre:#8a4414; --p-prune:#7a2f45; --p-azur:#2a5f95;
   --gt:#1c2140; --gs:#2c7f7e; --gc:#b87a10; --scrim:rgba(16,20,42,.36);
   --hi:rgba(255,255,255,1); --surf:linear-gradient(180deg,#fff,#fcfbf8); --touche:linear-gradient(180deg,#fff,#f5f3ee); --plein:linear-gradient(180deg,#282e52,#10142a); --verre:rgba(255,255,255,.76); --lueur:none; --sol:rgba(16,20,42,.032); --disque:radial-gradient(circle at 50% 22%,#fff,#ece8df 90%); --disque-o:inset 0 1px 0 #fff,inset 0 -14px 34px rgba(90,70,30,.07),0 26px 50px -26px rgba(16,20,42,.5); --gv1:rgba(16,20,42,.1); --gv2:rgba(255,255,255,.75);
@@ -37,7 +37,7 @@ html.rd-papier.rd-papier,html.rd-papier.rd-papier body{--ink2:#54555f;--ink3:#62
   color-scheme:dark;
   --bg:#0a0d1a; --haut:#151a35; --s1:#171b30; --s2:#20253f; --s3:#2d3354; --ink:#f3efe6; --on:#0c1022; --ink2:#a9abba; --ink3:#989bb0;
   --line:rgba(243,239,230,.12); --line2:rgba(243,239,230,.28); --fil:rgba(243,239,230,.115); --soft:rgba(243,239,230,.085); --fant:rgba(0,0,0,.28); --et:rgba(243,239,230,.15);
-  --sceau:#e8492f; --rouge:#ff8d75; --ocre:#e3b567; --ocre-f:#2b2735; --or:#dcc08c; --or-t:#dcc08c;
+  --sceau:#e8492f; --rouge:#ff8d75; --ocre:#e3b567; --ocre-f:#2b2735; --monte:#9fe0b8; --or:#dcc08c; --or-t:#dcc08c;
   --p-bleu:#a3adf0; --p-mousse:#a9c283; --p-teal:#6dbab6; --p-cuivre:#e19a6a; --p-prune:#dc97b0; --p-azur:#85b4e4;
   --gt:#f0ead8; --gs:#4f9b98; --gc:#d8a13a; --scrim:rgba(3,4,12,.66);
   --hi:rgba(255,255,255,.18); --surf:linear-gradient(180deg,#1b2038,#14182c); --touche:linear-gradient(180deg,#282d4c,#1d2139); --plein:linear-gradient(180deg,#fcf9f2,#e3dccd); --verre:rgba(33,38,66,.72); --lueur:drop-shadow(0 0 2.2px rgba(243,232,205,.42)); --sol:rgba(255,255,255,.05); --disque:radial-gradient(circle at 50% 22%,#1e2449,#0d1125 78%); --disque-o:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -20px 44px rgba(0,0,0,.4),0 26px 60px -22px #000; --gv1:rgba(243,239,230,.085); --gv2:rgba(0,0,0,.3);
@@ -49,7 +49,7 @@ html.rd-noir.rd-noir,html.rd-noir.rd-noir body,body.bg-on.bg-dark{
   color-scheme:dark;
   --bg:#0a0d1a; --haut:#151a35; --s1:#171b30; --s2:#20253f; --s3:#2d3354; --ink:#f3efe6; --on:#0c1022; --ink2:#a9abba; --ink3:#989bb0;
   --line:rgba(243,239,230,.12); --line2:rgba(243,239,230,.28); --fil:rgba(243,239,230,.115); --soft:rgba(243,239,230,.085); --fant:rgba(0,0,0,.28); --et:rgba(243,239,230,.15);
-  --sceau:#e8492f; --rouge:#ff8d75; --ocre:#e3b567; --ocre-f:#2b2735; --or:#dcc08c; --or-t:#dcc08c;
+  --sceau:#e8492f; --rouge:#ff8d75; --ocre:#e3b567; --ocre-f:#2b2735; --monte:#9fe0b8; --or:#dcc08c; --or-t:#dcc08c;
   --p-bleu:#a3adf0; --p-mousse:#a9c283; --p-teal:#6dbab6; --p-cuivre:#e19a6a; --p-prune:#dc97b0; --p-azur:#85b4e4;
   --gt:#f0ead8; --gs:#4f9b98; --gc:#d8a13a; --scrim:rgba(3,4,12,.66);
   --hi:rgba(255,255,255,.18); --surf:linear-gradient(180deg,#1b2038,#14182c); --touche:linear-gradient(180deg,#282d4c,#1d2139); --plein:linear-gradient(180deg,#fcf9f2,#e3dccd); --verre:rgba(33,38,66,.72); --lueur:drop-shadow(0 0 2.2px rgba(243,232,205,.42)); --sol:rgba(255,255,255,.05); --disque:radial-gradient(circle at 50% 22%,#1e2449,#0d1125 78%); --disque-o:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -20px 44px rgba(0,0,0,.4),0 26px 60px -22px #000; --gv1:rgba(243,239,230,.085); --gv2:rgba(0,0,0,.3);
@@ -2773,6 +2773,24 @@ body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;alig
 .di-cd{font-weight:600;letter-spacing:-.06em}
 .qh button,.qn button{border-radius:12px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
 
+/* ---------- 4.8 : ce que Tako change, et pourquoi (force.js) ---------- */
+/* en direct : la dernière fois, puis la raison, l'une sous l'autre ; la montée en charge tient sur une ligne */
+.di .di-why{color:var(--ink)}.di .di-last+.di-why{margin-top:4px}.di-why b,.di-say b,.why b{font-weight:600}.jw-c p:not(.su-nx) b{font:inherit;font-weight:600;color:var(--ink)}.di .di-say{text-wrap:balance}.hs-x b{font-weight:600;color:var(--ink)}.di .di-say b{color:var(--ink)}
+.di-wu>div:has(>:nth-child(3)){flex-wrap:nowrap}.di-wu>div:has(>:nth-child(3)) button{flex:1 1 auto;padding:0 4px;font-size:15px;white-space:nowrap}
+.ecart{margin-left:7px;font-style:normal;font-weight:600;color:var(--monte)}.ecart.m{color:var(--ocre)}
+.t3 .di-last.di-why{display:block}.t2 .di .di-last{font-size:15px}
+/* la liste d'une séance : l'écart à la place des points, tant que rien n'est fait */
+.exd{display:block;margin-top:3px;font:600 13px/1 var(--t);text-align:right;color:var(--monte)}.exd.m{color:var(--ocre)}
+.exb .why{margin-top:10px;font-size:15px;line-height:1.45;color:var(--ink2)}.exb .why b{color:var(--ink)}.exb :is(.why,.fo-aj)+.wu{margin-top:16px}
+.fo-aj{margin-top:10px;font-size:15px;line-height:1.45;color:var(--ink2)}.fo-aj b{color:var(--ink);font-weight:600}.btn.fo-dur{margin-top:10px}
+/* la fin d'une séance */
+.fc-p{margin-top:18px;padding-top:16px;border-top:.5px solid var(--fil)}.fc-p h3{font:600 17px/1.3 var(--t);color:var(--ink)}.fc-p>p{margin-top:8px;color:var(--ink2)}
+.fc-p h3+.fc-n{margin-top:2px}.fc-n>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;font:400 17px/1.3 var(--t)}.fc-n>div+div{border-top:.5px solid var(--fil)}.fc-n span{min-width:0}.fc-n b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.fin-c .fin-p{margin-top:14px;font-size:15px;line-height:1.45;color:var(--ink2);text-wrap:pretty}
+/* la page d'un mouvement : ta force, en quatre chiffres */
+.fo-t>div:nth-child(2){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px}.fo-t p{margin:0}.fo-t.fo-t div>p b{display:block;font:600 22px/1.15 var(--h);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}.fo-t.fo-t div>p b small{font:400 13px var(--t);letter-spacing:0;color:var(--ink2)}.fo-t div>p span{font-size:15px;color:var(--ink2)}.fo-t .small{padding-bottom:8px}
+.fo-b{display:flex;flex-wrap:wrap;gap:8px}
+
 /* ============================== 4.0 : LE DOJO ==============================
    Un cours est une plaque : sa teinte profonde, sa gravure à lui, le nom de l'instructeur, et un petit cadran à son avancée. */
 .cvz,.cv-post,.cv-hero{--pl:linear-gradient(168deg,color-mix(in srgb,var(--cv) 86%,#fff),var(--cv) 36%,color-mix(in srgb,var(--cv) 60%,#000));--gv:rgba(255,246,228,.25);--gvo:rgba(0,0,0,.22);--et:rgba(255,246,228,.2);--sceau:#ff6a4d;--or:#f0d49a;--lueur:none}
@@ -2957,7 +2975,7 @@ body .sheet.sr{background:linear-gradient(180deg,var(--haut),var(--bg) 40%)}.sr-
 
 /* ============================== 4.0 : FORME, PROGRÈS, YAGURA, RÉGLAGES ==============================
    Les panneaux de ces pages, tous pareils. */
-:is(.su-k,.su-l,.su-cal,.su-m .jw-c,.su-eat .jw-c,.yg-fs,.yg-ds,.yg-gs,.gd-p,.st-l,.dn-l,.cp-d,.ob-r,.ai-l,.rg-l,.dr-jour.dr-jour,.card.yg-card,.fc .recs){border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}
+:is(.su-k,.su-l,.su-cal,.su-m .jw-c,.su-eat .jw-c,.yg-fs,.yg-ds,.yg-gs,.gd-p,.st-l,.dn-l,.cp-d,.ob-r,.ai-l,.rg-l,.dr-jour.dr-jour,.card.yg-card){border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}
 :is(.su-r+.su-r,.su-s+.su-s,.yg-fs>div+div,.yg-dec+.yg-dec,.rg-l>.rg-r+.rg-r)::before{left:16px;right:16px;height:0;background:none;border-top:.5px solid var(--fil)}
 .su-k>.yg-fs{border-radius:0;background:none;box-shadow:none}.su-k>.yg-fs>div:first-child::before{right:16px;height:0;background:none;border-top:.5px solid var(--fil)}
 :is(.st-l .st+.st,.ai-l details+details,.gd-p div+div,.yg-g+.yg-g,.yg-log li+li,.su-pl){border-top:.5px solid var(--fil)}
