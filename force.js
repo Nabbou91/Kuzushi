@@ -117,7 +117,7 @@ function foMoy(H, f){ let m = 0, v = 0; H.forEach(h => { const [x, s2] = f(h); h
 /* H0 : [{j, S:[{w, q, m, g}], b, doux, arret}], de la plus vieille à la plus récente. Rend les hypothèses au jour J. */
 function foFiltre(M, H0, J, arret){
   if (!H0.length) return null; const f = H0[0], H = foDepart(M, l => Math.max(...f.S.map(x => (M.nl ? 0 : Math.log(Math.max(.5, x.w + f.b))) + l * (x.m.n - (M.nl ? 0 : 1))))), T = [];
-  let j = f.j; H0.forEach(s => { if (s.j > j) foTemps(H, M, s.j - j, s.arret); j = s.j; const x = foMoy(H, h => [h.L, h.a]), out = foSeance(H, M, s.S, s.b, s.doux), n = foMoy(H, h => [h.L, h.a]); T.push({j, av:x.m, L:n.m, s:n.s, n:foReps({H}, M, M.nl ? 0 : foTravail(s.S), s.b, 0).m, v:foMoy(H, h => [h.v, h.c]), e:foMoy(H, h => [h.e / h.l, 0]).m, out}); });
+  let j = f.j; H0.forEach(s => { if (s.j > j) foTemps(H, M, s.j - j, s.arret); j = s.j; const x = foMoy(H, h => [h.L, h.a]), out = foSeance(H, M, s.S, s.b, s.doux), n = foMoy(H, h => [h.L, h.a]); T.push({j, av:x.m, L:n.m, s:n.s, n:foReps({H}, M, M.nl ? 0 : foTravail(s.S), s.b, 0).m, v:foMoy(H, h => [h.v, h.c]), e:foMoy(H, h => [h.e / h.l, 0]).m, out, doux:!!s.doux}); });
   if (J > j) foTemps(H, M, J - j, arret); return {H, T, n:H0.length, j, trou:J - j};
 }
 /* Les reps jusqu'à l'échec à la charge w, après c de fatigue. d : la forme du jour. */
@@ -249,7 +249,8 @@ function foSerie(ex, z, d){ const M = foSerie.k === ex.k && foSerie.p === P().le
    après chaque séance. La pente a de la mémoire, les six semaines disent si ça s'est arrêté : il faut les deux (outils/force, tests/force.test.js). */
 function foTend(ex){
   const E = foEtat(ex, foJ7(today())), F = E.F; if (!F || F.n < 3) return null; const M = E.M, v = foMoy(F.H, h => [h.v * 7 / h.l, h.c * 49 / (h.l * h.l)]), T = F.T.map((t, i) => ({d:E.H[i].d, y:foUn(M, M.nl ? 0 : foTravail(E.H[i].S), E.H[i].b, t.n), e:t.e}));
-  const x = T[T.length - 1], rec = T.length > 3 && x.e + T[T.length - 2].e < -2.2, s = foMoy(F.H, h => [h.L, h.a]).s, z = F.T[F.n - 1], ref = F.T.slice().reverse().find(t => z.j - t.j >= 35) || F.T[0]; return {E, v:v.m, p:foPhi(v.m / v.s), d6:(z.L - ref.L) / M.l, T, max:x.y, pres:M.nl ? s * M.u : s * (x.y + M.b(today())), rec};
+  const x = T[T.length - 1], N = F.T.filter(t => !t.doux), rec = N.length > 3 && N[N.length - 1].e + N[N.length - 2].e < -2.2, /* une décharge est légère exprès : elle ne dit pas un recul */
+    s = foMoy(F.H, h => [h.L, h.a]).s, z = F.T[F.n - 1], ref = F.T.slice().reverse().find(t => z.j - t.j >= 35) || F.T[0]; return {E, v:v.m, p:foPhi(v.m / v.s), d6:(z.L - ref.L) / M.l, T, max:x.y, pres:M.nl ? s * M.u : s * (x.y + M.b(today())), rec};
 }
 /* Ce que tu peux soulever pour n reps, en gardant q en réserve */
 function foPour(ex, E, n, q, to){ const g = foPalier(ex), kg = Math.exp(foMoy(E.F.H, h => [h.L - h.l * (n + q - 1), 0]).m) - E.M.b(to); return Math.max(0, foVers(g, kg + g.st * .3, 0)); }

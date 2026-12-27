@@ -46,6 +46,8 @@ r = pose('squat-high-bar', fois(6, [120, [7, 7, 7, 6], [3, 3, 2, 2]]), {trou:14}
 r = pose('squat-high-bar', fois(4, [120, [8, 8, 8, 8], [4, 4, 4, 4]]), {plus:{forme:'fatigue'}}); ok('jour de fatigue : jamais plus lourd, une série de moins, une rep de plus en réserve', r.kg === 120 && r.s === 3 && r.q[0] === 3 && r.q[1] === 4, r);
 r = pose('squat-high-bar', [...fois(4, [120, [7, 7, 7, 6], [3, 3, 2, 2]]), [107.5, [7, 7], [4, 4], {mod:1}]]); ok('après une décharge, la charge d\'avant', r.kg === 120 || r.kg === 122.5, r);
 g(`DB.pains = [{id:"p", zone:"genou", side:"g", start:A.J0, end:null, lv:{[A.J0]:4}}]`); r = JSON.parse(g(`JSON.stringify((G = suggest(E, C)))`)); ok('douleur : −10 %, sur une charge qui existe', r.dec !== 'monte' && (r.kg === 120 || r.kg === 122.5 || (r.kg * 10) % 25 === 0), r);
+/* une décharge n'est ni un recul, ni une séance sans record */
+pose('squat-high-bar', [[100, [7, 7, 7, 7], [2, 2, 2, 2]], [102.5, [7, 7, 7, 7], [2, 2, 2, 2]], [105, [7, 7, 7, 7], [2, 2, 2, 2]], [107.5, [7, 7, 7, 7], [2, 2, 2, 2]], [97.5, [7, 7], [1, 1], {mod:1}], [97.5, [7, 7], [1, 1], {mod:1}]]); r = JSON.parse(g('(() => { const t = suOf(E, suHist(E, suIndex()[E.k])); return JSON.stringify({st:t.st, since:t.since, rec:t.q.rec}); })()')); ok('une décharge ne compte pas', r.since === 0 && !r.rec && r.st !== 'down' && r.st !== 'stuck', r);
 /* une faute de frappe n'emporte rien */
 r = pose('developpe-couche', [...fois(5, [80, [7, 7, 6, 6], [3, 3, 2, 2]]), [800, [7, 7, 6, 6], [3, 3, 2, 2]], [80, [7, 7, 6, 6], [3, 3, 2, 2]]]); ok('800 au lieu de 80 : oublié', r.kg >= 77.5 && r.kg <= 85, r);
 /* sans réserve notée, ou noté après coup */

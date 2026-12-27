@@ -125,9 +125,10 @@ function suOf(ex, H){
   if (dayDiff(today(), o.last.date) > 28) return {...o, st:"rest"};
   const nl = noLoad(ex) || ex.t === "carry", q = foTend(ex); if (q && !nl) { const Y = Object.fromEntries(q.T.map(t => [t.d, t.y])); H.forEach(h => { if (Y[h.date] != null) h.y = Y[h.date]; }); }
   const W = o.W = H.filter(h => dayDiff(today(), h.date) <= 84), m = W.length; if (m < 3) return o;
-  let top = W[0].e, at = 0; W.forEach((h, i) => { if (h.e > top * 1.005) { top = h.e; at = i; } });
+  /* une décharge ou un jour de fatigue ne compte pas comme une séance « sans record » */
+  const D = W.filter(h => !foMou(getLog(h.date, h.kind) || h)), V = D.length > 2 ? D : W; let top = V[0].e, at = 0; V.forEach((h, i) => { if (h.e > top * 1.005) { top = h.e; at = i; } });
   const cur = nl ? Math.max(...W.slice(-3).map(h => h.y)) : o.last.y, haut = Math.max(...W.map(h => h.y)), base = m > 4 ? (W[0].y + W[1].y) / 2 : W[0].y, v = q ? q.v : 0, p = q ? q.p : .5, d6 = q ? q.d6 : 0;
-  o.since = m - 1 - at; o.cur = cur; o.d = cur - base; o.wk = Math.max(1, Math.round(dayDiff(o.last.date, W[0].date) / 7)); o.pc = Math.round((1 - cur / haut) * 100); o.q = q;
+  o.since = V.length - 1 - at; o.cur = cur; o.d = cur - base; o.wk = Math.max(1, Math.round(dayDiff(o.last.date, W[0].date) / 7)); o.pc = Math.round((1 - cur / haut) * 100); o.q = q;
   o.st = (p > .7 && d6 > .3 || at && o.since <= 2 && p > .55 && d6 > .1) && o.since <= 5 && o.d > 0 ? "up" : (p < .4 || d6 < -1.2) && o.pc >= 2 ? inReprise() ? "back" : "down" : o.since >= 5 && (v < .06 || d6 < .3) || o.since >= 7 && (d6 < 1 || suLeger(ex, H)) ? "stuck" : "flat";
   return o;
 }
