@@ -243,7 +243,7 @@ function renderCardio(x){
   <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${esc(line)}</p></div>${decBtn(x)}</header>
   ${done ? doneLine(x, d) : ""}
   ${ph.length && !pastDay() ? `<button class="btn block ${done ? "sec" : "cta"} sl-go" data-act="run" data-k="${x.id}">${I.play}${done ? "Refaire" : "Commencer"}</button>` : ""}
-  ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygCardio(x.id))}
+  ${(yd => yd ? `<div class="note yg-note-in"><b>Récupération :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygCardio(x.id))}
   <p class="small sl-tip">${esc(P_.d)}</p>
   ${G.length && !perso ? `<div class="gd-p">${G.map(g => `<div><span>${esc(g.l)}</span><b>${g.n > 1 ? `${g.n} × ` : ""}${g.s ? durTxt(g.s) : ""}</b></div>`).join("")}</div>` : ""}
   ${perso ? `<section class="sec"><h2>Tes blocs</h2>${persoBlocks(x)}${km ? `<p class="small">Un effort en distance n'a pas de minuteur : la séance chronomètre, et tu touches « Fait » au bout.</p>` : ""}</section>` : ""}

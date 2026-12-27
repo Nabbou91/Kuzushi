@@ -85,26 +85,20 @@ function ambScene(k, {x0, y0, u, t, W, y1}){ const C = ANI.m.scenes[k]; return x
 /* Le héros d'un cours, sur ses couleurs : la page du cours et ses fiches */
 const ambHero = (k, W, y1) => x => { const h = ANI.m.heros[k], im = ambPetit(h.f), [a, b, c] = h.c, g = x.createRadialGradient(W * .64, y1 * .4, 0, W * .64, y1 * .4, y1 * .95); g.addColorStop(0, c); g.addColorStop(.5, b); g.addColorStop(1, a); x.fillStyle = g; x.fillRect(0, 0, W, y1);
   if (im) { const w = Math.min(W, 460) * .66; x.drawImage(im, W - w * 1.02, y1 * .06, w, w * im.height / im.width); } };
-/* Yagura a sa peinture à elle (bg.js), à l'heure qu'il est : son ciel, son soleil, son eau. Ses couleurs, comme celles d'un héros : la nuit, puis le jour */
-const AMB_T = {nuit:[["#c9d6ff", "#0b1226", "#0a1020", "#1a2740", "#121c30", "#273858", "#1a2740"], ["#34508f", "#dfe7f7", "#eef2fa", "#ffffff", "#f8faff", "#ffffff", "#edf2fc"]],
-  or:[["#ffbf8c", "#24204a", "#150f20", "#34273f", "#241b2e", "#4a3854", "#33273f"], ["#9c4a24", "#f9dfd2", "#faf0ea", "#ffffff", "#fffaf7", "#ffffff", "#fdf0e9"]],
-  jour:[["#bfe0ff", "#16365c", "#0c1a2c", "#1c3552", "#12263c", "#2a4a6e", "#1c3552"], ["#1c5f9e", "#cfe4f5", "#eef5fb", "#ffffff", "#f7fbff", "#ffffff", "#e9f3fc"]]};
-const ambHeure = () => { const h = TOUR.phase(); return AMB_T[h] ? h : "or"; };
-const ambTour = (W, y1) => x => { const Q = TOUR.pal(), r = y1 * .74, d = (a, b, L) => { const g = x.createLinearGradient(0, a, 0, b); L.forEach(([t, c]) => g.addColorStop(t, c)); x.fillStyle = g; x.fillRect(0, a, W, b - a + 1); }; d(0, r, Q.sky); d(r, y1, Q.water); const g = x.createRadialGradient(W * .14, r * .8, 0, W * .14, r * .8, W * .42); g.addColorStop(0, `rgba(${Q.path},.8)`); g.addColorStop(1, `rgba(${Q.path},0)`); x.fillStyle = g; x.fillRect(0, 0, W, y1); };
 /* Le calme : une page où l'on lit et où l'on révise reste sombre ; la page d'un cours et les réglages sont entre les deux */
 const ambCalme = () => ANI.x.s ? 0 : /^(fiche:|cartes|devine|quiz|edit:|carte:)/.test(state.sub || "") ? 1 : .5;
 /* G : où anime.js vient de poser la scène ; sans elle, la même image, à sa place habituelle, sans qu'on la voie */
 /* Rien ici ne doit pouvoir gêner la page : au moindre ennui (une toile refusée par le navigateur), elle garde son dégradé */
 function ambPose(G){ try { ambMet(G); } catch (e) { ambOte(); } }
 function ambMet(G){
-  const hote = document.getElementById("aura"), X = ANI.x, p = hote && X?.p, m = p && /^(s|h|t)-(\w+?)(?:-([nj]))?$/.exec(p), S = m?.[1] === "s" && ANI.m?.scenes[m[2]], he = m?.[1] === "h" && ANI.m?.heros[m[2]], to = m?.[1] === "t" && AMB_T[m[2]];
-  if (!S && !he && !to) return ambOte(); if (S && X.s && !G) return; /* aniCadre va le dire */
+  const hote = document.getElementById("aura"), X = ANI.x, p = hote && X?.p, m = p && /^(s|h)-(\w+?)(?:-([nj]))?$/.exec(p), S = m?.[1] === "s" && ANI.m?.scenes[m[2]], he = m?.[1] === "h" && ANI.m?.heros[m[2]];
+  if (!S && !he) return ambOte(); if (S && X.s && !G) return; /* aniCadre va le dire */
   const F = (S ? [S.f, S.g?.f] : he ? [he.f] : []).filter(Boolean), W = hote.clientWidth, H = hote.clientHeight, q = ambCalme(), j = S ? S.j : m[3] === "j", u0 = Math.max(1, W >= 700 ? 1.42 : W / 390), g = G || {x0:W >= 700 ? W - 390 * u0 : (W - 390 * u0) / 2, y0:0, u:u0, W, y1:S ? Math.min(H * .56, S.m[3] * u0) : Math.min(H * .5, 420)};
   if (!W || !H) return; g.y1 = clamp(g.y1, 120, H * .9);
   const cle = [p, ...F.map(f => ANI.m.files[f]?.[0]), W, H, q, ...[g.x0, g.y0, g.u * 100, g.y1].map(Math.round)].join("|"); if (AMB.cle === cle) return; AMB.cle = cle;
   /* pas encore décodée : la page garde l'ambiance d'avant, elle vient dès que l'image est là */
   const manque = F.filter(f => !ambPetit(f)); if (manque.length) { Promise.all(manque.map(ambIm)).then(ok => { if (AMB.cle !== cle) return; AMB.cle = null; if (ok.every(Boolean)) ambPose(G); }); return; }
-  let el = AMB.cache.get(cle); if (!el) { const P = S ? S.p : he ? he[j ? "q" : "p"] : to[j ? 1 : 0]; el = ambPeint({W, H, y1:g.y1, j, q, haut:amCo(P[1]), lum:amCo(P[0]), dessine:S ? ambScene(m[2], g) : he ? ambHero(m[2], W, g.y1) : ambTour(W, g.y1)}); AMB.cache.set(cle, el); if (AMB.cache.size > 14) AMB.cache.delete(AMB.cache.keys().next().value); }
+  let el = AMB.cache.get(cle); if (!el) { const P = S ? S.p : he[j ? "q" : "p"]; el = ambPeint({W, H, y1:g.y1, j, q, haut:amCo(P[1]), lum:amCo(P[0]), dessine:S ? ambScene(m[2], g) : ambHero(m[2], W, g.y1)}); AMB.cache.set(cle, el); if (AMB.cache.size > 14) AMB.cache.delete(AMB.cache.keys().next().value); }
   const la = AMB.el; AMB.el = el; el.cle = cle; el.className = la && la !== el && !calm() ? "am-c vient" : "am-c"; hote.append(el); if (la && la !== el) { if (calm()) la.remove(); else setTimeout(() => { if (AMB.el !== la) la.remove(); }, 420); }
   const B = document.body.style; for (const [n, c] of Object.entries(el.amb)) B.setProperty("--" + n, c); document.documentElement.classList.add("amb-on");
 }

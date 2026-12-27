@@ -87,7 +87,7 @@ function oeNom(){
   if (aniOn()) return null; /* 4.3 : quand les héros sont là, ce sont eux (anime.js) */
   if (bgPrefs().id === "aucun" || state.onb) return null; /* « Uni » : aucune scène, nulle part */ const t = state.tab, s = state.sub;
   /* un fond choisi prend la place de l'œuvre sur Le jour, même un fond privé qui n'est pas encore déchiffré */
-  if (t === "jour") return s ? (s === "bilan" ? "tresors" : null) : document.body.classList.contains("bg-on") || oeAttend() || state.reorder ? null : pastDay() ? "baie" : "jour:" + (compOn(today()) ? "rugit" : oeGenre(sessOn(today()).find(z => !sessDone(z))));
+  if (t === "jour") return s ? s === "bilan" ? "jour:origine" : s === "yagura" ? "jour:" + ({pousse:"tigre", tiens:"carpe", recup:"baie"}[ygState().etat] || "chouette") : null : document.body.classList.contains("bg-on") || oeAttend() || state.reorder ? null : pastDay() ? "baie" : "jour:" + (compOn(today()) ? "rugit" : oeGenre(sessOn(today()).find(z => !sessDone(z))));
   if (t === "seances") return state.mode || s && pastDay() ? null : !s ? "aigle" : S(s) ? "seance:" + oeGenre(S(s)) : null;
   if (t === "jeu") return state.crf || state.jxEdit || s ? null : "branche"; /* un plan ouvert, même vide, se lit seul */
   if (t === "ecole") return !s ? "dojo" : s === "positions" ? "seance:lutteurs" : null;

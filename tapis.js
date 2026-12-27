@@ -76,7 +76,7 @@ function matRows(x){
     row(`data-act="rnd-open" data-k="${x.id}"`, "Chrono de rounds", esc(rndTxt(rndSet())))].join("");
 }
 function renderCombat(x){
-  const l = getLog(wday(), x.id), d = l || {kind:x.id, date:wday()}, done = sessDone(x), soon = matSoon(x), off = !done && matOff(wday(), x.id), tags = d.tags || [], disc = discOf(x), mode = CATALOG.MODES[x.mode] || CATALOG.MODES.normal;
+  const l = getLog(wday(), x.id), d = l || {kind:x.id, date:wday()}, done = sessDone(x), soon = !done && matSoon(x), off = !done && matOff(wday(), x.id), tags = d.tags || [], disc = discOf(x), mode = CATALOG.MODES[x.mode] || CATALOG.MODES.normal;
   const allTags = [...new Set([...(disc.tags || []), ...(x.tags || [])])], last = lastNotes(x, 1)[0], sits = typeof jeu === "function" ? jeu().s.filter(z => !z.x && z.id !== JROOT).map(z => z.n).slice(0, 16) : [];
   const J = allLogs().filter(j => { const s = S(j.kind); return s && s.type === "combat" && s.disc === x.disc && j !== l && (j.notes || j.tags?.length || j.sit?.length || j.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 20);
   const a = wday().slice(0, 7) + "-01", mn = matLogs(a, wday()).length, mh = Math.round(matMin(a, wday()) / 60), mois = pd(a).toLocaleDateString("fr-FR", {month:"long"});
@@ -85,7 +85,7 @@ function renderCombat(x){
   view().innerHTML = `${sessBack()}${pastBanner()}
   <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${esc(disc.n)} · ${esc(mode.n.toLowerCase())} · ${num(x.dur) || 90} min</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="combat-edit" aria-label="Modifier">${I.pencil}</button></div></header>
   ${done ? doneLine(x, d) : soon ? "" : ok("cta") + (off ? `<p class="small sl-tip">Tu as dit que tu n'y étais pas.</p>` : plan && matAutoOn() && hintOnce("matp") ? `<p class="small sl-tip">Si tu oublies, Tako le comptera demain.</p>` : "")}
-  ${(yd => yd ? `<div class="note yg-note-in"><b>Yagura :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygMat(x.id))}
+  ${(yd => yd ? `<div class="note yg-note-in"><b>Récupération :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygMat(x.id))}
   ${last?.notes ? `<section class="sec mt-n"><h2>Ta dernière note</h2><p>${esc(last.notes)}</p><small>${esc(S(last.kind).name)}, ${esc(fmtDate(last.date, {weekday:"long", day:"numeric", month:"long"}))}</small></section>` : ""}
   ${pastDay() || done ? "" : `<section class="sec mt-p"><h2>${soon ? "Avant d'y aller" : "Sur place"}</h2><div class="sm-b">${matRows(x)}</div></section>`}
   ${soon ? ok("sec") : ""}

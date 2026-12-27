@@ -20,7 +20,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
     DB.logs = {}; hist(1, 6); persist(); });
   // moins de deux semaines : elle apprend, et le dit sans réclamer de bilan
   const e0 = await p.evaluate(() => etat()); console.log('6 jours', JSON.stringify(e0));
-  if (e0.e !== null || e0.t !== 'Yagura apprend' || !/^Encore \d+ jours/.test(e0.l) || !/rien à remplir/.test(e0.l)) fail('début ' + JSON.stringify(e0));
+  if (e0.e !== null || e0.t !== 'Tako apprend' || !/^Encore \d+ jours/.test(e0.l) || !/rien à remplir/.test(e0.l)) fail('début ' + JSON.stringify(e0));
   // une semaine habituelle, regardée chaque jour : jamais allégée, jamais « feu vert »
   const vus = [];
   for (let j = 0; j < 7; j++) { await ctx.clock.setSystemTime(new Date(Date.UTC(2026, 11, 14 + j, 8, 30))); vus.push(await p.evaluate(() => { DB.logs = {}; hist(1, 40); return etat(); })); }
@@ -44,9 +44,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (!c.length || new Set(c.map(x => x.k)).size !== c.length || !/^Douleur : genou 4\/10\. Tako allège /.test(c[0].t)) fail('à surveiller ' + JSON.stringify(c));
   // la page, depuis Séances : l'état en une ligne, puis retour à Séances
   await p.evaluate(() => { DB.pains = []; ygState.memo = null; persist(); go('seances'); }); await p.waitForTimeout(250);
-  const li = p.locator('.sm-b [data-sub="yagura"]'); if (!/suis ton plan/.test(await li.textContent())) fail('ligne de Séances ' + await li.textContent());
+  const li = p.locator('.et-2 [data-sub="yagura"]'); if (!/Suis ton plan/.test(await li.textContent())) fail('ligne de Séances ' + await li.textContent());
   await li.click(); await p.waitForTimeout(500); await p.screenshot({path:OUT + '0-yagura.png'});
-  if (await p.textContent('#view h1') !== 'Suis ton plan') fail('titre ' + await p.textContent('#view h1'));
+  if ((await p.innerText('#view h1')).replace(/\s+/g, ' ') !== 'Suis ton plan') fail('titre ' + await p.innerText('#view h1'));
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('page trop large');
   if (await p.locator('.yg-page .sec h2', {hasText:'Ce que ça change'}).count()) fail('section vide affichée');
   await p.click('#view .back'); await p.waitForTimeout(250); if (await p.evaluate(() => state.tab) !== 'seances') fail('retour ' + await p.evaluate(() => state.tab));

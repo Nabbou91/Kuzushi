@@ -85,7 +85,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'202
   // 6. la fiche d'un exercice : un toucher par réglage, un champ suivi d'une pastille ne perd rien
   await p.locator('[data-rgi="squat-high-bar"] .rg-m').tap(); await run(400); await shot('5-fiche'); const E = () => J(() => { const z = S('jambes').ex.find(e => e.k === 'squat-high-bar'); return [z.s, z.r.join('-'), z.rir.join('-'), z.rest, z.n].join(' '); });
   for (const [f, v] of [['s', '5'], ['r', '4-6'], ['rir', '1-2'], ['rest', '240']]) await p.locator(`[data-act="xe-set"][data-f="${f}"][data-v="${v}"]`).tap(); await run(100); if (await E() !== '5 4-6 1-2 240 Squat high bar') fail('réglages ' + await E());
-  if (!/5 × 4 à 6 reps/.test(await p.textContent('[data-rgi="squat-high-bar"]'))) fail('la page derrière ne suit pas');
+  if (!/5 × 4-6 · /.test(await p.textContent('[data-rgi="squat-high-bar"]'))) fail('la page derrière ne suit pas');
   await p.locator('.xe-p summary').tap(); await run(200); await p.fill('#xe-r0', '7'); await p.fill('#xe-r1', '9'); await p.locator('[data-act="xe-set"][data-f="s"][data-v="3"]').tap(); await run(400);
   if (await E() !== '3 7-9 1-2 240 Squat high bar' || !await p.locator('[data-act="xe-set"][data-f="r"][data-v="7-9"][aria-pressed="true"]').count()) fail('champ puis pastille ' + await E());
   await p.fill('#xe-n', 'Squat du lundi'); await p.locator('[data-act="ss-link"]').first().tap(); await run(300); if (await J(() => S('jambes').ex[1].n) !== 'Squat du lundi' || !/\*,.*\*/.test(await ex())) fail('nom et supersérie ' + await ex());

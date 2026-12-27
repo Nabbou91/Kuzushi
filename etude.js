@@ -38,8 +38,8 @@ const fkLit = () => state.tab === "ecole" && /^(?:fiche:|cartes$|devine$|revisio
 function fkFond(){
   const h = document.documentElement, b = fkLit() ? P().fkBg || 0 : 0;
   h.classList.toggle("rd-papier", b === 1); h.classList.toggle("rd-noir", b === 2);
-  /* La barre d'état prend la couleur du haut de la page : le fond de lecture, ou le ciel de la tour sur la page Yagura (2.145) */
-  const haut = document.querySelector('meta[name="theme-color"]')?.content, col = b ? b === 1 ? "#f7f2e6" : "#000000" : state.tab === "jour" && state.sub === "yagura" && !PC() && typeof TOUR !== "undefined" ? TOUR.pal().top : null, on = fkFond.on;
+  /* La barre d'état prend la couleur du fond de lecture */
+  const haut = document.querySelector('meta[name="theme-color"]')?.content, col = b ? b === 1 ? "#f7f2e6" : "#000000" : null, on = fkFond.on;
   if (col) { if (!on) fkFond.haut = haut; setTop(fkFond.on = col); }
   /* en sortant, la couleur se recalcule : la page suivante a posé la sienne pendant que le fond de lecture était encore là */
   else if (on) { fkFond.on = null; if (!document.body.classList.contains("bg-on")) themeColor(); else { if (fkFond.haut) setTop(fkFond.haut); if (typeof bgTop === "function") bgTop(); } }

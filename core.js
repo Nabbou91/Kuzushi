@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "4.8.3";
+const VERSION = "4.9.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -396,7 +396,7 @@ const exLogs = (ex, to = wday()) => allLogs().filter(d => d.sets && d.sets[ex.k]
 /* 4.8 : la semaine de décharge du bloc, la 7e sauf si Tako l'a avancée ou reculée (force.js, foDecharge) */
 const dechSem = (d = wday()) => P().dech?.[blockStart(d)] ?? 7;
 const decharge = (d = wday()) => blockWeek(d) === dechSem(d);
-/* Mode fatigué : une série de moins, charges gardées (on baisse le volume avant l'intensité). Récupération Yagura = décharge. */
+/* Mode fatigué : une série de moins, charges gardées (on baisse le volume avant l'intensité). Une récupération (yagura.js) = décharge. */
 function modifiers(c){ const yg = !!c && c.date === today() ? ygGym(c.kind) : null, recup = yg === "recup", taper = yg === "taper", deload = decharge(c?.date || wday()) || recup, tired = c?.forme === "fatigue"; return {deload, recup, taper, tired, f:deload ? .9 : 1}; }
 function setsToday(ex, c){ const m = modifiers(c); return m.deload || m.taper ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : (foTrou(ex, c?.date || wday()) >= 21 ? Math.max(2, ex.s - 1) : ex.s) + (c && c.date === today() && typeof ygPlus === "function" && ygPlus(c.kind) === ex.k ? 1 : 0); }
 /* Exercices du jour : remplacements « juste aujourd'hui » et mode express appliqués. */
@@ -604,7 +604,7 @@ function monthReport(off = 0){
   const L = allLogs().filter(l => l.date >= A && l.date <= Z && logMin(l) > 0), of = k => L.filter(l => S(l.kind)?.type === k), hr = k => of(k).reduce((x, l) => x + logMin(l), 0) / 60;
   const ws = weights().filter(([d]) => d >= A && d <= Z), wa = ws.length ? ws[0][1] : null, wz = ws.length ? ws[ws.length - 1][1] : null, gain = [];
   allExercises().forEach(ex => { const B = allLogs().filter(l => l.sets?.[ex.k] && l.date <= Z), top = f => Math.max(0, ...B.filter(f).map(l => bestOf(l, ex)));
-    const m = top(l => l.date >= A), b = top(l => l.date < A); if (m && b && m > b * 1.01) { const d = suDelta(ex, m - b); if (d) gain.push({n:ex.n, t:d, p:m / b}); } });
+    const m = top(l => l.date >= A), b = top(l => l.date < A); if (m && b && m > b * 1.01) { const d = suDelta(ex, m - b); if (d) gain.push({n:ex.n, k:ex.k, g:ex.g, t:d, p:m / b}); } });
   gain.sort((x, y) => y.p - x.p);
   const pains = (DB.pains || []).filter(p => p.start <= Z && (!p.end || p.end >= A)).map(p => ZONES[p.zone].n.toLowerCase());
   return {label:a.toLocaleDateString("fr-FR", {month:"long", year:"numeric"}), salle:of("salle").length, tapis:of("combat").length, cardio:of("cardio").length, matH:hr("combat"), gymH:hr("salle"), carH:hr("cardio"), wa, wz, gain, pains};

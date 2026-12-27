@@ -19,7 +19,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (r5.g !== 'taper' || r5.n !== Math.ceil(r5.s / 2) || r5.f !== 1 || !r5.mat || r5.flow || !/moitié des séries, charges gardées/.test(r5.cur) || r5.titre !== 'Compét dans 5 jours') fail('affûtage J-5');
   await p.evaluate(() => render()); await p.waitForTimeout(800);
   await p.screenshot({path:OUT + '0-jour.png'});
-  if (!/Yagura règle ton affûtage/.test(await p.textContent('#toast').catch(() => ''))) fail('pas de notification affûtage');
+  if (!/Tako règle ton affûtage/.test(await p.textContent('#toast').catch(() => ''))) fail('pas de notification affûtage');
   await p.evaluate(() => go("seances", "puissance")); await p.waitForTimeout(300);
   await p.screenshot({path:OUT + '1-salle.png'});
   // annuler l'affûtage de la salle

@@ -546,6 +546,8 @@ function onClick(e){
   if (a === "log-off") { logOff(b.dataset.k); return; }
   if ((a.startsWith("su-") || a === "month-share") && suClick(b)) return;
   if (a.startsWith("fo-") && foClick(b)) return;
+  if ((a.startsWith("co-") || a === "mus-prio") && coClick(a, b, e)) return;
+  if (a.startsWith("et-") && etClick(a, b)) return;
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
@@ -563,8 +565,8 @@ function onClick(e){
   if (b.classList.contains("back")) NAV.hint = "pop"; else if (b.closest(".tabbar")) NAV.hint = "tab";
   if (a.startsWith("pf-") && v != null) { const f = a.slice(3); P()[f] = f === "compGi" || f === "sound" || f === "lockBell" || f === "vib" || f === "voix" || f === "matAuto" ? v === "1" : isNaN(+v) || v === "" ? v : +v; if (f === "lockBell" && P().lockBell) { audio(); lbBell(); } if (f === "vib") hap("done"); persist(); if (f === "voix") dire("La voix annonce chaque étape."); render(); if ((f === "remind" || f === "classStart" || /^n[A-Z]/.test(f)) && typeof nRemind === "function") { nRemind(); nAsk(); } return; }
   if (a === "cb-disc" || a === "cb-mode") { sheetState.cb[a.slice(3)] = v; setPressed(b); return; }
-  if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); return; }
-  if (a === "pain-zone") { sheetState.pain.zone = v; document.querySelectorAll('.body .hot').forEach(g => g.classList.toggle("on", g.dataset.v === v)); document.querySelectorAll('#pz .chip').forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === v))); return; }
+  if (a === "pain-side" || a === "pain-lv") { sheetState.pain[a.slice(5)] = a === "pain-lv" ? +v : v; setPressed(b); if (!sheetState.pain.id) coChoisi(); return; }
+  if (a === "pain-zone") { Object.assign(sheetState.pain, {zone:v, side:"deux"}); coChoisi(); return; }
   if (a === "swap-perm") { sheetState.swap.perm = v === "1"; setPressed(b); return; }
   if (a === "bg-priv") { const t = ($("#bg-code")?.value || "").trim(), c = bgPrivCode(t) || (/^[\w-]{6,64}$/.test(t) ? t : null); if (!c) { toast("Colle le lien (il contient « #fonds= ») ou le code."); return; } bgPrivUnlock(c); return; }
   if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "oeuvres" ? (aniOn() ? "Les héros sont de retour." : "Les œuvres sont de retour.") : v === "aucun" ? (aniOn() ? "Page unie, sans héros." : "Page unie, sans œuvre.") : "Fond appliqué sur Le jour."); return; }
@@ -627,7 +629,7 @@ function onClick(e){
     case "prog-see": progSheet(); break;
     case "prog-apply": progApply(); break;
     case "prog-undo": progUndo(); break;
-    case "prog-no": P().prog245 = "no"; persist(); closeSheet(); render(); toast("Yagura ne le proposera plus."); break;
+    case "prog-no": P().prog245 = "no"; persist(); closeSheet(); render(); toast("Tako ne le proposera plus."); break;
     case "qz-open": qzSheet(k || null); break;
     case "qz-fiche": { const key = fkey(vidOf(k), +v), W = {scope:"fiche", id:key}; qzVids("fiche", key).then(V => { const Z = qzStart("fiche", key, 3, V); if (!Z) { toast("Pas assez de contenu dans cette fiche pour un exercice."); return; } QZV.el = null; go("ecole", "quiz"); }); break; }
     case "rev-day": state.revScope = null; if (!(state.qz?.rev && state.qz.day === today() && (state.qz.scope || "tout") === "tout")) state.qz = null; go("ecole", "revision"); break;
@@ -710,7 +712,6 @@ function onClick(e){
     case "vp-skip": { const vd = document.querySelector("#vplay video"); if (vd) vd.currentTime = Math.max(0, vd.currentTime + +v); break; }
     case "vp-rate": { const vd = document.querySelector("#vplay video"); if (!vd) break; vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1; b.textContent = `Vitesse ${String(vd.playbackRate).replace(".", ",")}×`; break; }
     /* nutrition */
-    case "mus-prio": { const p = P(), L = [...musPrio()], j = L.indexOf(v); if (j >= 0) L.splice(j, 1); else L.push(v); p.musPrio = L; persist(); render(); break; }
     case "wu": { (state.wu ||= {})[v] = !state.wu[v]; b.setAttribute("aria-pressed", String(state.wu[v])); break; }
     case "q-mode": state.quick = v === "1"; state.qd = null; state.open = null; render(); break;
     case "q-n": { const r = state.qd?.rows?.[+b.dataset.i]; if (!r) break; r.n = clamp(r.n + +b.dataset.d, 0, r.plan + 3); render(); break; }
@@ -794,7 +795,7 @@ function onClick(e){
     case "yg-off": { const Y = YG(), o = (Y.off[today()] ||= {}), dd = ygDecisions().find(z => z.id === v); o[v] = !o[v]; if (v === "recup" && o[v]) Y.recup = null; ygState.memo = null;
       ygLog(`${o[v] ? "Tu as annulé" : "Tu as rétabli"} : ${dd ? dd.t.charAt(0).toLowerCase() + dd.t.slice(1) : v}.`); Y.seen[today()] = ygDecisions().filter(z => z.on).map(z => z.id).join(","); persist(); render(); toast(o[v] ? "Réglage annulé. Ton plan reprend." : "Réglage rétabli."); break; }
     case "yg-lock": { const Y = YG(), was = !!Y.lock[v], nm = ({salle:"la salle", tapis:"le mode du tapis", cardio:"le cardio", sommeil:"le sommeil visé", recup:"la récupération"})[v] || v; if (was) delete Y.lock[v]; else Y.lock[v] = true; if (v === "recup" && !was) Y.recup = null; ygState.memo = null;
-      ygLog(was ? `Tu as rendu ${nm} à Yagura.` : `Tu as coupé ${nm} : Yagura n'y touche plus.`); persist(); render(); toast(was ? `Yagura règle de nouveau ${nm}.` : `Yagura ne touchera plus à ${nm}.`); break; }
+      ygLog(was ? `Tu as rendu ${nm} à Tako.` : `Tu as coupé ${nm} : Tako n'y touche plus.`); persist(); render(); toast(was ? `Tako règle de nouveau ${nm}.` : `Tako ne touchera plus à ${nm}.`); break; }
     case "skip-ex": case "unskip-ex": { const ex = exByIndex(b.dataset.i), c = cur(); if (!ex) break; c.skip = c.skip || {}; c.sets = c.sets || {};
       if (a === "skip-ex") c.skip[ex.k] = true; else delete c.skip[ex.k]; putLog(c);
       const L = exsToday(cs(), c), allDone = L.every(e => exState(e, c).done), nx = currentEx(c); state.open = a === "unskip-ex" ? +b.dataset.i : nx < 0 ? null : nx;
@@ -814,7 +815,7 @@ function onClick(e){
     case "ck-edit": state.ckEdit = true; render(); break;
     case "pain-new": painSheet(null); break;
     case "pain-edit": painSheet((DB.pains || []).find(p => p.id === k)); break;
-    case "pain-save": { const z = sheetState.pain; if (!z.zone) { toast("Touche la zone qui fait mal."); break; } if (!z.lv) { toast("Indique l'intensité."); break; }
+    case "pain-save": { const z = sheetState.pain; if (!z.zone) { toast("Touche l'endroit qui fait mal."); break; } if (!z.lv) { toast("Indique l'intensité."); break; }
       let p = z.id ? DB.pains.find(x => x.id === z.id) : null;
       if (!p) { p = {id:uid("pain"), zone:z.zone, side:z.side, start:today(), end:null, lv:{}}; DB.pains.push(p); }
       p.lv[today()] = z.lv; p.end = null; state.draft = {}; persist(); closeSheet(); render(); toast(z.lv >= 6 ? "Noté. Les exercices qui chargent cette zone sont à remplacer aujourd'hui." : "Noté. Tako allège les exercices concernés."); break; }

@@ -176,7 +176,7 @@ function pnHtml(M){
     <button class="pn-ret" id="pn-ret" data-act="pn-back" hidden></button></div>`;
 }
 /* Après l'affichage : le repère, et l'endroit demandé (une position ouverte depuis une fiche, un ajout…) */
-function pnAfter(){ requestAnimationFrame(() => { pnSpy(); const to = state.pnTo; state.pnTo = null; if (to) pnLand(to.st, to.o, true); }); pnRet(); }
+function pnAfter(){ PN.hov = null; /* la page vient d'être réécrite : la flèche survolée se rallume (4.9) */ requestAnimationFrame(() => { pnSpy(); const to = state.pnTo; state.pnTo = null; if (to) pnLand(to.st, to.o, true); }); pnRet(); }
 /* Les noms sont mesurés : la carte se refait si la police arrive après, ou si la fenêtre change de largeur */
 const pnRefait = () => { const m = $("#pn .pn-map"), M = PN.m; if (!m || !M) return; if (pnPc() !== PN.pc || Math.abs(innerWidth - PN.w) > 1) return render(); m.outerHTML = pnMap(M, m.offsetWidth, M.st[0].id); PN.cur = null; pnSpy(); };
 document.fonts?.load?.("600 15px Geist").then(pnRefait).catch(() => {});

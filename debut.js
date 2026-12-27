@@ -151,7 +151,7 @@ const AIDE = [
     ["Comment tes charges se décident", `<p>Tako estime ta force sur chaque mouvement d'après <b>toutes</b> tes séries : la charge, les reps, la réserve. Peu à peu, il apprend ce que te coûte une rep, et une série de plus.</p><p><b>Elle monte</b> quand la charge suivante tient dans ta fourchette. Si elle est trop loin, tu montes d'abord en reps. <b>Elle baisse</b> seulement si plusieurs séances le confirment : un jour sans ne change rien.</p><p><b>Un mouvement bloque vraiment ?</b> Tako change une chose pendant quatre semaines (les reps, puis une série, puis une variante), et revient. <b>La décharge</b> tombe en semaine 7, plus tôt si tout recule, plus tard si tout monte.</p><p>La raison est toujours écrite, et tout s'annule d'un toucher.</p>`],
     ["Tapis, cardio, étirements", `<p><b>Au tapis, rien à remplir.</b> Un cours prévu se compte tout seul le lendemain. Le jour te le dit, et <b>Corriger</b> l'enlève si tu n'y étais pas. Avant d'y aller, ouvre-le : échauffement, drill à deux, chrono de rounds.</p><p><b>Cardio et étirements</b> : <b>Commencer</b> guide la séance, une étape à la fois. Tu peux verrouiller le téléphone. La <b>voix</b>, en haut à droite, annonce les étapes.</p>`],
     ["Changer un jour", `<p>Dans <b>Séances</b>, garde le doigt sur une séance et glisse-la vers un autre jour : seule cette semaine change. Le petit calendrier à côté de <b>Commencer</b> fait pareil.</p><p>Pour toutes les semaines : <b>Semaine type</b>.</p>`],
-    ["Savoir quand lever le pied", `<p><b>Yagura</b>, dans Séances, lit tes séances : des jours plus durs que d'habitude, des séries plus près de l'échec, une semaine sans repos, une douleur. Après deux semaines, elle dit si tu suis ton plan ou si tu allèges, et elle règle la séance du jour. Tu peux toujours annuler.</p><p>Du dimanche soir au lundi midi, <b>Ta semaine</b> arrive sur Le jour : tes heures, tes records, ce qui coince.</p>`],
+    ["Savoir quand lever le pied", `<p><b>Récupération</b>, dans Séances, lit tes séances : des jours plus durs que d'habitude, des séries plus près de l'échec, une semaine sans repos, une douleur. Après deux semaines, Tako dit si tu suis ton plan ou si tu allèges, et il règle la séance du jour. Tu peux toujours annuler.</p><p>Le cercle montre ta <b>fraîcheur</b> sur 10. Dessous, une colonne par jour : tu vois quand tu seras le plus frais, d'après ce qui est prévu. Sur la silhouette, touche un muscle pour savoir ce qui l'a fatigué.</p><p>Du dimanche soir au lundi midi, <b>Ta semaine</b> arrive sur Le jour : tes heures, tes records, ce qui coince.</p>`],
     ["Préparer une compétition", `<p><b>Profil</b> › <b>Compétition</b> : donne la date et ta catégorie. Tako allège les derniers jours, suit ton poids, et <b>Le jour J</b> garde ton plan de jeu et quoi faire entre deux combats.</p>`]]],
   ["Apprendre", [
     ["Prendre un cours dans la Bibliothèque", `<p>Dans <b>Dojo</b>, touche un cours sous <b>Chez tes amis</b>, puis <b>Prendre ce cours</b>. Pas de compte à créer. Tes notes et tes révisions restent à toi.</p><p><b>Nouvelle version</b> s'affiche quand un cours a été amélioré. La liste ne vient pas ? Vérifie ta connexion, puis <b>Réessayer</b>.</p>`],
@@ -181,8 +181,11 @@ function renderGuide(){
 /* ============================== À PROPOS, QUOI DE NEUF (3.0) ==============================
    Les mises à jour se font toutes seules : sans cette page, on ne saurait jamais qu'une nouveauté existe. Seulement ce qui change
    quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
-const NEUF_V = "4.8";
+const NEUF_V = "4.9";
 const NEUF = () => [
+  ["Récupération, à la place de Yagura", "Ta fraîcheur sur 10, le jour où tu seras le plus frais, et ce qui change dans tes séances. Tout vient de ce que tu fais, rien à remplir.", 'data-act="go" data-tab="jour" data-sub="yagura"'],
+  ["Ton corps, à toucher", "Touche un muscle pour savoir s'il est reposé, ou l'endroit qui te fait mal pour le noter. Et chaque exercice montre ce qu'il travaille.", 'data-act="go" data-tab="profil" data-sub="corps"'],
+  ["Ta semaine, d'un coup d'œil", "Ce que tu as fait, jour par jour, et ce qui reste. Le dimanche soir, ce qui peut changer.", 'data-act="go" data-tab="jour" data-sub="bilan"'],
   ["Tes charges, vraiment calculées", "Tako estime ta force d'après toutes tes séries. Chaque charge dit pourquoi elle monte, tient ou baisse, et la fin d'une séance annonce la prochaine.", 'data-act="tab" data-tab="seances"'],
   ["Il décide aussi sur plusieurs semaines", "Un mouvement qui bloque change une chose pendant quatre semaines, puis revient. La décharge vient plus tôt si tout recule, plus tard si tout monte. Tu peux toujours annuler.", 'data-act="go" data-tab="progres"'],
   aniOn() ? ["Un héros par page", "Il annonce ta séance, change d'un jour à l'autre, et la page prend ses couleurs. Le cercle autour de lui, c'est ta semaine : un segment par séance.", 'data-act="go" data-tab="profil" data-sub="oeuvres"']
@@ -191,8 +194,6 @@ const NEUF = () => [
   ...(aniOn() ? [["Chaque cours a son héros", "Il sort de la carte, et donne ses couleurs au cours. Touche-le sur la page du cours pour en changer.", 'data-act="tab" data-tab="ecole"']]
     : [["Une œuvre par page", "De vraies peintures et laques du Japon, en or le soir, à l'encre le jour. Sur Le jour, elle annonce ta séance et change d'une fois à l'autre.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
       ["Chaque cours a son affiche", "Une peinture japonaise à l'encre, sur la couleur du cours. Touche-la sur la page du cours pour la voir en entier ou en changer.", 'data-act="tab" data-tab="ecole"']]),
-  ["Une fiche, plus d'étapes sous les yeux", "Celle qui se joue se détache, le trait rouge devant. Les réglages de la vidéo sont en toutes lettres.", 'data-act="tab" data-tab="ecole"'],
-  ["Réviser d'une main", "Cartes et exercices : la réponse est en bas, sous le pouce, et il n'y a rien d'autre à toucher.", 'data-act="cards" data-k="tout"'],
   ["Ton fond d'écran, si tu préfères", `Le moine, la pagode ou ta photo se mettent toujours sur Le jour, à la place ${aniOn() ? "du héros" : "de l'œuvre"}.`, 'data-act="go" data-tab="profil" data-sub="fond"']
 ];
 function renderNeuf(){
@@ -207,7 +208,7 @@ function renderApropos(){
     <details class="fk-plus"${state.fkPlus === "installer" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
       <p class="small">Tako (蛸) : la pieuvre, huit bras pour tout contrôler. L'app s'appelait d'abord Kuzushi (崩し) : en judo, l'art de déséquilibrer l'adversaire avant de le projeter.</p>
       <p class="small">Son visage est celui de Koro-sensei, le professeur-pieuvre d'<i>Assassination Classroom</i>, de Yūsei Matsui.</p>
-      <p class="small">Police Geist, sous licence SIL Open Font. ${NATIVE ? "App iPhone (AltStore)" : "Version web"}. Écran : ${px(innerHeight)} / ${px(Math.max(screen.height, screen.width))} pt, écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"}, fond ${px($("#aura")?.getBoundingClientRect().bottom || 0)}.</p></div></details>`;
+      <p class="small">Police Geist, sous licence SIL Open Font. Silhouette du corps d'Hicham Elabbassi, sous licence MIT. ${NATIVE ? "App iPhone (AltStore)" : "Version web"}. Écran : ${px(innerHeight)} / ${px(Math.max(screen.height, screen.width))} pt, écart ${getComputedStyle(document.documentElement).getPropertyValue("--vgap").trim() || "0px"}, fond ${px($("#aura")?.getBoundingClientRect().bottom || 0)}.</p></div></details>`;
 }
 function neufVu(){ if (DB.meta.neuf !== NEUF_V) { DB.meta.neuf = NEUF_V; persist(); } }
 /* À qui se servait déjà de l'app (qui la configure ici ne le voit pas : finishOnb pose le repère), quand Le jour ou le Dojo est là et que rien d'autre ne parle.

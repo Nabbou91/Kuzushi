@@ -18,8 +18,9 @@ const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-1
   await p.screenshot({path:OUT + '1-jour-avant.png'});
   for (const [f, v] of [['sleepH',5.5],['forme',3]]) await p.click(`[data-act="ck"][data-f="${f}"][data-v="${v}"]`);
   await p.click('[data-act="ck-edit"]'); await p.click('[data-act="ck"][data-f="forme"][data-v="2"]');
-  await p.click('[data-act="pain-new"]'); await p.waitForTimeout(150);
-  await p.click('.body .hot[data-v="genou"] circle >> nth=0'); await p.click('[data-act="pain-side"][data-v="gauche"]'); await p.click('[data-act="pain-lv"][data-v="6"]');
+  const touche = (z, i = 0, v = 'f') => p.evaluate(([z, i, v]) => { const g = document.querySelector(`.sheet .co-g[data-vue="${v}"]`), r = g.getBoundingClientRect(), c = coFig(v), [x, y] = c.z[z][i]; return [r.left + x / c.w * r.width, r.top + y / c.h * r.height]; }, [z, i, v]).then(q => p.mouse.click(...q)); /* 4.9 : le doigt sur la silhouette */
+  await p.click('[data-act="pain-new"]'); await p.waitForTimeout(450);
+  await touche('genou'); if (await p.textContent('#pz-n') !== 'Genou droit') errs.push('FAIL le genou touché : ' + await p.textContent('#pz-n')); await p.click('[data-act="pain-side"][data-v="gauche"]'); await p.click('[data-act="pain-lv"][data-v="6"]');
   await p.screenshot({path:OUT + '2-douleur.png'}); await ov('douleur');
   await p.click('[data-act="pain-save"]'); await p.waitForTimeout(200);
   await p.screenshot({path:OUT + '3-jour.png', fullPage:true}); await ov('jour');

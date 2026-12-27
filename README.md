@@ -33,7 +33,7 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 | `oeuvres.js` | En attendant les héros, ou sans eux : les œuvres derrière les pages (or la nuit, encre le jour), la lune de la semaine, l'affiche de chaque cours, la collection |
 | `anime.js` | L'apparence de Tako : un héros par page et par cours, ses couleurs partout, le cercle de la semaine autour de son poing (les images, chiffrées, sont dans `heros/`) |
 | `ambiance.js` | L'ambiance : les couleurs de l'image de la page, reflétées jusqu'en bas (calculées sur l'appareil) |
-| `bg.js` | Les fonds d'écran (illustrations, ton image, fonds privés chiffrés), la peinture de la tour, et leur page |
+| `bg.js` | Les fonds d'écran (illustrations, ton image, fonds privés chiffrés) et leur page |
 | `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
 | `cours.js` | Ajouter un cours, import d'un fichier de fiches partagé, partage aux potes |
 | `atelier.js` (nommé `analyse.js` avant 2.122.3 : les bloqueurs de pub bloquent ce nom) | Vidéo en fichier → cours : envoi sur le dépôt GitHub privé, Whisper écoute, Claude écrit les fiches avec l'abonnement ; l'app recontrôle chaque ligne, publie, reprend après une coupure, file d'attente, import des fiches faites sur GitHub |
@@ -63,7 +63,9 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 | `plan.js` | Le plan d'un cours et de ton jeu : la carte des positions, les options rangées par destination, les réactions, le mode Réviser |
 | `devine.js` | Devine la suite : la vidéo se coupe juste avant un geste, on répond de tête, elle montre la réponse |
 | `etude.js` | Étude d'une fiche : extrait en boucle, statut, maîtrise, note, favori, image |
-| `yagura.js` | Yagura : la fatigue lue dans les séances, les réglages du jour, les muscles de la semaine, « Ta semaine » |
+| `yagura.js` | Récupération, le calcul (elle s'appelait Yagura) : la fatigue lue dans les séances, les réglages du jour, les séries par muscle, le compte de la semaine |
+| `corps.js` | Ton corps : la silhouette, les muscles encore fatigués, les douleurs au toucher, la vignette de chaque exercice (dessin : [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter), licence MIT, préparé par `outils/corps/fabrique.js`) |
+| `recup.js` | Récupération et Ta semaine, ce qu'on voit : la fraîcheur sur 10, les jours qui viennent, la semaine jour par jour |
 | `perso.js` | Ce que tu crées : tes exercices, tes étirements, tes blocs de cardio, une nouvelle séance |
 | `screens.js` | Les écrans |
 | `app.js` | Actions, gestes (retour au toucher, feuilles, bord gauche), minuteurs, Apple Watch, démarrage |
@@ -82,6 +84,7 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 
 ## Notes de version
 
+- **4.9.0 — Récupération, ton corps et ta semaine, refaits.** Yagura datait : une tour dessinée au-dessus d'un tableau. La page s'appelle maintenant **Récupération** (la recherche la trouve toujours sous son ancien nom) et se lit d'un coup d'œil. **Le héros dit ton état avant les mots** : en sombre, Tanjirō dans les flammes quand c'est le feu vert, Giyū et son eau calme quand tu suis ton plan, une pause ou la lune quand il faut lever le pied. **Le cercle est ta fraîcheur, sur 10.** Dessous, **les jours qui viennent** : quand tu seras le plus frais, d'après ce qui est prévu. On touche un jour pour savoir pourquoi, on glisse pour revoir les deux dernières semaines. **Ton corps est une vraie silhouette** : les muscles encore fatigués s'allument, et en toucher un dit d'où ça vient et quand ce sera passé ; à côté, les séries de la semaine. **Une douleur se note en touchant l'endroit** : Tako reconnaît la zone et le côté, de face comme de dos. **Ta semaine** a son héros, son cercle et ses sept jours en colonnes, ce qui reste à faire en pâle. **Chaque exercice a sa vignette**, avec les muscles qu'il travaille : dans tes séances, quand tu en choisis ou en remplaces un, et sur sa page dans Progrès. Les muscles prioritaires s'allument du doigt, un programme rééquilibré se montre avant et après, et en bas de Séances deux cercles remplacent deux lignes de texte. La fraîcheur et la fatigue des muscles sont des estimations, tirées de tes séances ; sans assez de séances, Tako ne donne pas de chiffre. Et trois défauts de moins : le cercle d'un héros ne passe plus jamais sur un titre long, un cours noté en avance ne propose plus « C'est fait » une deuxième fois, et sur ordinateur la flèche qu'on survole dans un plan ne s'éteint plus toute seule.
 - **4.8.3 — Une décharge n'est pas un recul.** Une semaine de décharge ou un jour de fatigue, légers exprès, pouvaient s'afficher « en recul » dans Ta semaine et compter comme une séance sans record. Ils sont mis de côté.
 - **4.8.2 — Tout tient, même sur le plus petit iPhone.** Avec un nom d'exercice sur trois lignes et une longue raison, l'écran de la série débordait de quelques points sur les petits téléphones. Il se resserre maintenant d'un cran de plus : l'objectif s'efface, parce que le grand chiffre et les touches claires le disent déjà, et la raison tient en deux lignes. Vérifié jusqu'à l'écran du premier iPhone SE.
 - **4.8.1 — La bonne raison sur les exercices explosifs.** À l'épaulé ou au push press, quand la charge baisse, Tako dit maintenant pourquoi : tu ne gardes plus assez de reps en réserve pour que la barre reste rapide, et non « tu tomberais sous 3 reps ». Et pendant le repos, la série légère d'avant est au milieu de l'écran, comme le reste.

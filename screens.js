@@ -99,7 +99,7 @@ addEventListener("resize", () => { navBackSync.st = null; });
 const navSub = () => state.sub && state.mode === "direct" ? state.sub + "~direct" : state.sub || (state.tab === "jeu" ? state.crf ? "plan:" + state.crf : state.jxEdit ? "mien" : "" : "");
 const navKeep = () => { if (render.k) state.scroll[render.k] = scrTop(); };
 function go(tab, sub = null){ if (typeof updGo === "function" && updGo(tab, sub)) return; const tabChange = tab !== state.tab; navKeep(); if (!/^fiche:/.test(sub || "")) state.crfFrom = state.atFrom = null;
-  /* 2.145 : Yagura et le bilan de la semaine s'ouvrent de plusieurs endroits, et « retour » y ramène */
+  /* 2.145 : Récupération et le bilan de la semaine s'ouvrent de plusieurs endroits, et « retour » y ramène */
   if (tab === "jour" && sub === "yagura" && state.sub !== "bilan") state.ygVia = state.tab; if (tab === "jour" && sub === "bilan") state.bilVia = state.sub;
   state.tab = tab; state.sub = sub; state.mode = null; state.forD = state.newD = state.edJ = null; $("#toast")?.remove(); closeSheet(); const pk0 = render.k; render(); toTop();
   /* 2.136 : revenir rouvre la page d'avant là où on l'avait laissée */
@@ -202,7 +202,7 @@ function sessStarted(s){ const d = getLog(wday(), s.id); return !!d && (s.type !
 const swipe = (html, type, id) => `<div class="sw"><button class="sw-del" data-act="del" data-v="${type}" data-k="${id}" tabindex="-1">${I.trash}Supprimer</button>${html}</div>`;
 function sessRow(s, extra = ""){
   const done = sessDone(s), started = !done && sessStarted(s), yd = !done && !extra ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null) : null;
-  if (yd) extra = ` · <span class="yg-sub">Yagura : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>`;
+  if (yd) extra = ` · <span class="yg-sub">Tako : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>`;
   return `<button class="li" data-act="open" data-k="${s.id}"><span class="ic" style="--k:${colOf(s)}">${icOf(s)}</span><span><b>${esc(s.name)}</b><span>${esc(subOf(s))}${extra}</span></span><span class="chev">${done ? `<span class="okmark">${I.check}</span>` : started ? `<span class="small">en cours</span>` : I.chev}</span></button>`;
 }
 function weighCard(){
@@ -222,7 +222,7 @@ function installCard(){
   return !standalone() && !DB.meta.hideInstall ? `<div class="card hint-card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>Installe Tako sur ton téléphone</b><p class="small" style="margin-top:4px">Sur iPhone, dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». L'app s'ouvre en plein écran et marche hors ligne.</p></div><button class="ibtn" data-act="hide-install" aria-label="Masquer">${I.close}</button></div></div>` : "";
 }
 /* Cartes d'Aujourd'hui que l'on peut masquer (le bilan du matin et la séance restent toujours) */
-const JOUR_CARDS = [["bilan","Ta semaine","Le résumé, du dimanche soir au lundi midi"],["yagura","Yagura","Ton état du jour et ce qu'elle a réglé"],["kcal","Calories du jour","Ton objectif de calories et de protéines"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Forme"],["checkin","Ce matin","Sommeil, forme et douleurs au réveil"]];
+const JOUR_CARDS = [["bilan","Ta semaine","Le résumé, du dimanche soir au lundi midi"],["yagura","Récupération","Ta fraîcheur du jour, et ce que Tako a réglé"],["kcal","Calories du jour","Ton objectif de calories et de protéines"],["revision","Révision des fiches","Les fiches à revoir aujourd'hui"],["video","Cours du jour","Le cours lié à ta séance de tapis"],["pesee","Pesée du matin","Aussi dans Forme"],["checkin","Ce matin","Sommeil, forme et douleurs au réveil"]];
 /* 2.97 : par défaut, Aujourd'hui garde la séance du jour, Reprendre et la révision. Les autres cartes se rallument dans « Choisir les cartes ». */
 const JH_OFF = ["video", "yagura", "kcal", "pesee", "checkin"];
 const jh = k => (P().jourHide || JH_OFF).includes(k);
@@ -246,8 +246,8 @@ const quandDe = (s, L) => heureDe(s, L) || (s.type === "mobilite" ? /soir/i.test
 /* 4.8 : la durée d'une séance de salle suit ses séries du jour et ton rythme (force.js) */
 const durDe = (s, d = wday()) => s.type === "salle" ? foDuree(s, {kind:s.id, date:d, sets:{}, forme:"normal"}) : s.dur;
 /* Le nom d'une séance, en grand : une, deux ou trois lignes, à gauche de l'œuvre */
-function rondNom(n){
-  const D_ = n.split(" · "), L = D_.length === 2 && D_.every(x => x.length <= 11) ? D_.map((x, i) => i ? x.charAt(0).toUpperCase() + x.slice(1) : x) : cvLignes(n.replace(/ · /g, " "), 52, 246 / EM), m = Math.max(...L.map(x => x.length));
+function rondNom(n){ /* n : un nom, ou ses lignes déjà choisies */
+  const D_ = Array.isArray(n) ? [] : n.split(" · "), L = Array.isArray(n) ? n : D_.length === 2 && D_.every(x => x.length <= 11) ? D_.map((x, i) => i ? x.charAt(0).toUpperCase() + x.slice(1) : x) : cvLignes(n.replace(/ · /g, " "), 52, 246 / EM), m = Math.max(...L.map(x => x.length));
   return `<b class="rd-n" style="--f:${Math.min(L.length > 2 ? 42 : 52, 246 / EM / m).toFixed(1)}">${L.map(esc).join("<br>")}</b>`;
 }
 /* 4.1 : la semaine est une lune (oeuvres.js). Elle se remplit à chaque séance ; autour, un segment par séance, l'aiguille rouge sur la
@@ -296,7 +296,7 @@ function doneSub(s){
 }
 function jrRow(s){
   const done = sessDone(s), started = !done && sessStarted(s), yd = !done ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : null) : null;
-  return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}"${kSt(s)}><span class="jr-h">${esc(quandDe(s))}</span><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : s.type === "combat" ? subOf(s).replace(/ · \d+ min$/, "") : subOf(s))}${yd ? ` · <span class="yg-sub">Yagura : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span>${done ? tamp() : started ? `<span class="chev"><span class="small">en cours</span></span>` : ""}</button>`;
+  return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}"${kSt(s)}><span class="jr-h">${esc(quandDe(s))}</span><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : s.type === "combat" ? subOf(s).replace(/ · \d+ min$/, "") : subOf(s))}${yd ? ` · <span class="yg-sub">Tako : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span>${done ? tamp() : started ? `<span class="chev"><span class="small">en cours</span></span>` : ""}</button>`;
 }
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
@@ -386,10 +386,9 @@ function renderSeances(){
   view().innerHTML = `<header class="top"><div><h1>Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></div></header>
   ${pastBanner()}
   ${all.length ? semHtml() : `<div class="card empty-st"><b>Aucune séance</b><p>Touche + pour créer la première.</p></div>`}
+  ${etTuiles()}
   <div class="sm-b">
   ${typeof progCard === "function" ? progCard() : ""}
-  <button class="sm-l" data-act="go" data-tab="progres"><span><b>Progrès</b><small>${esc(suResume())}</small></span>${I.chev}</button>
-  <button class="sm-l" data-act="go" data-tab="jour" data-sub="yagura"><span><b>Yagura</b><small>${esc(ygLigne())}</small></span>${I.chev}</button>
   <button class="sm-l" data-act="rnd-open"><span><b>Chrono de rounds</b><small>${esc(rndTxt(rndSet()))}</small></span>${I.chev}</button>
   ${all.length ? `<details class="cmore sm-all" data-k="sess"${state.cmore?.sess ? " open" : ""}><summary><b>Toutes tes séances</b><small>${all.length} séance${pl(all.length)}${loose.length ? `, dont ${loose.length} hors de ta semaine` : ""}</small></summary>
     ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · hors semaine"), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
@@ -414,7 +413,7 @@ function exCard(ex, i, c, ss){
   const arr = c.sets[ex.k] || [], dn = arr.filter(x => x && x.done);
   const loadShown = nl ? null : dn.length ? num(dn[dn.length-1].kg) : sug.kg;
   const right = nl ? `<span class="ld">${rangeTxt(ex)}<small>${repsLabel(ex)}</small></span>` : `<span class="ld">${loadShown != null ? fk(loadShown) : "?"}<small>${unitShort(ex)}</small></span>`;
-  const head = `<button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${open}"><span class="badge">${es.skip ? "–" : es.done ? I.check : i + 1}</span><span><span class="nm">${esc(ex.n)}</span><span class="mt">${es.skip ? `<b class="skb">${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""}` : "Sauté"}</b> · ` : ""}${ss ? `<b class="ssb">Supersérie avec ${esc(ygEt(ss.g.filter(j => j !== i).map(j => exsToday(cs(), c)[j].n)))}</b> · ` : ""}${ex.from ? "remplace " + esc((cs().ex.find(e => e.k === ex.from) || {}).n || "") + " · " : ""}${es.skip ? `${es.plan} × ${rangeTxt(ex)} ${repsLabel(ex)} prévues` : `${es.n} × ${rangeTxt(ex)} ${repsLabel(ex)} · réserve ${rirTxt({rir:sug.q || ex.rir})}`}${ex.t === "explo" ? " · vite" : ""}${painFor(ex) ? " · douleur" : ""}</span></span><span>${right}${!es.d && !es.skip && sug.d ? `<span class="exd${sug.d < 0 ? " m" : ""}">${sug.d > 0 ? "+" : "−"}${fk(Math.abs(sug.d))}</span>` : `<span class="pips">${Array.from({length:es.n}, (_, j) => `<i class="${j < es.d ? "f" : ""}"></i>`).join("")}</span>`}</span></button>`;
+  const head = `<button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${open}"><span class="ex-v">${coMini(ex)}<span class="badge${es.skip ? " sk" : ""}">${es.skip ? "–" : es.done ? I.check : i + 1}</span></span><span><span class="nm">${esc(ex.n)}</span><span class="mt">${es.skip ? `<b class="skb">${es.d ? `Arrêté après ${es.d} série${es.d > 1 ? "s" : ""}` : "Sauté"}</b> · ` : ""}${ss ? `<b class="ssb">Supersérie avec ${esc(ygEt(ss.g.filter(j => j !== i).map(j => exsToday(cs(), c)[j].n)))}</b> · ` : ""}${ex.from ? "remplace " + esc((cs().ex.find(e => e.k === ex.from) || {}).n || "") + " · " : ""}${es.skip ? `${es.plan} × ${rangeTxt(ex)} ${repsLabel(ex)} prévues` : `${es.n} × ${rangeTxt(ex)} ${repsLabel(ex)} · réserve ${rirTxt({rir:sug.q || ex.rir})}`}${ex.t === "explo" ? " · vite" : ""}${painFor(ex) ? " · douleur" : ""}</span></span><span>${right}${!es.d && !es.skip && sug.d ? `<span class="exd${sug.d < 0 ? " m" : ""}">${sug.d > 0 ? "+" : "−"}${fk(Math.abs(sug.d))}</span>` : `<span class="pips">${Array.from({length:es.n}, (_, j) => `<i class="${j < es.d ? "f" : ""}"></i>`).join("")}</span>`}</span></button>`;
   if (!open) return `<article class="ex ${cls}${ss ? " ss" : ""}" id="ex${i}">${head}</article>`;
   const dft = draftFor(ex, c, sug, lv), editing = state.edit && state.edit.k === ex.k, u = repsLabel(ex);
   const setsHtml = arr.map((s, j) => s && s.done ? `<button class="ds" data-act="edit-set" data-i="${i}" data-j="${j}" aria-label="Modifier la série ${j+1}"><span class="sn">S${j+1}</span><b>${nl ? "" : fk(num(s.kg)) + " × "}${esc(s.r)}<small> ${nl || ex.t === "carry" ? u : ""}</small></b><span class="r">${s.rir != null ? (ex.t === "carry" ? ["au bout","5 m de marge","10 m de marge","20 m+ de marge"][s.rir] : "réserve " + (s.rir >= 4 ? "4+" : s.rir)) : ""}</span></button>` : "").join("");
@@ -502,7 +501,7 @@ function renderSalle(x){
     <p>Ta forme</p><div class="seg" role="group" aria-label="Forme du jour">${[["fatigue","Fatigué"],["normal","Normal"],["forme","En forme"]].map(([k, l]) => `<button data-act="forme" data-k="${k}" aria-pressed="${fo === k}">${l}</button>`).join("")}</div>
     <p>Noter</p><div class="seg" role="group" aria-label="Façon de noter">${[[0,"Série par série"],[1,"Après coup"]].map(([v, l]) => `<button data-act="q-mode" data-v="${v}" aria-pressed="${q === !!v}">${l}</button>`).join("")}</div></div></details>
   ${reprise() && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
-  ${m.recup ? `<div class="alert yg-al"><b>Yagura · récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Yagura · affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> ${foDechDit()?.w === blockWeek() && foDechDit().tot ? `${esc(foDechDit().t.split(" : ")[0])}. ` : ""}Moitié des séries, charges −10 %.${past || dn ? "" : ` <button class="linkbtn" data-act="fo-dech" data-v="${Math.min(12, blockWeek() + 1)}">La semaine prochaine plutôt</button>`}</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Yagura · affûtage" : "Yagura · allégé") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
+  ${m.recup ? `<div class="alert yg-al"><b>Récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Yagura · affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> ${foDechDit()?.w === blockWeek() && foDechDit().tot ? `${esc(foDechDit().t.split(" : ")[0])}. ` : ""}Moitié des séries, charges −10 %.${past || dn ? "" : ` <button class="linkbtn" data-act="fo-dech" data-v="${Math.min(12, blockWeek() + 1)}">La semaine prochaine plutôt</button>`}</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Yagura · affûtage" : "Yagura · allégé") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
   ${finished ? "" : `<p class="small sl-tip">${[past || q ? "" : foResume(x, c), combatSameDay ? "Tapis le même jour : ne va jamais à l'échec" : m.deload || m.taper || m.tired ? "" : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve"].filter(Boolean).map(t => t + ".").join(" ")}</p>`}
   ${q ? quickList(x, c) : `<div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>`}
   ${finished && !q ? finishCard(c, x) : ""}
@@ -634,7 +633,7 @@ function renderProfilPage(){
         <div class="field"><label>Matériel</label>${seg("pf-equip", p.equip, [["complete","Complet"],["basique","Basique"],["maison","Maison"]])}</div>
         <div class="field"><label>Tes cours commencent vers</label>${seg("pf-classStart", clsStart(), CLS_START)}</div>
         <div class="field"><label>et finissent vers</label>${seg("pf-nClassEnd", clsEnd(), CLS_END)}<p class="small" style="margin-top:4px">Avant l'heure, Tako te propose de te préparer ; après, de cocher le cours.</p></div>
-        ${typeof musPrioField === "function" ? musPrioField() : ""}
+        ${coPrio()}
         <div class="field"><label for="pf-dislikes">Exercices à éviter</label><input class="input" id="pf-dislikes" data-pf="dislikes" value="${esc(p.dislikes || "")}" placeholder="Squat, développé militaire"><p class="small" style="margin-top:4px">Tako ne les met plus dans tes séances.</p></div>
       </div><div class="list pf-l" style="margin-top:10px">${pfTgl("matAuto", "Compter tes cours tout seuls", "Un cours prévu se compte le lendemain. Le jour te le dit, et tu l'enlèves si tu n'y étais pas.", p.matAuto !== false)}</div></section>
       <section class="sec"><h2>Ton bloc de 12 semaines</h2><div class="card pf-card">
@@ -691,11 +690,7 @@ function renderProfilPage(){
         <li>Choisis l'heure et les jours, puis <b>Exécuter immédiatement</b>.</li>
         <li>Ajoute l'action <b>Afficher la notification</b> et écris ton texte : « Pesée », « Étirements, 12 min »…</li></ol></div></section>`;
   }
-  else if (s === "corps") {
-    const all = (DB.pains || []).slice().sort((a, b) => a.start < b.start ? 1 : -1);
-    view().innerHTML = B + H("Douleurs", "Note une douleur dès qu'elle apparaît : Tako adapte les exercices qui la chargent.") + `<button class="btn block" data-act="pain-new">${I.add}Nouvelle douleur</button>
-      <div class="sec">${all.length ? `<div class="list">${all.map(p => swipe(`<button class="li" data-act="pain-edit" data-k="${p.id}"><span class="ic" style="--k:${p.end ? "var(--s3)" : painLevel(p) >= 6 ? "var(--red)" : "var(--cardio)"}">${p.end ? I.check : painLevel(p)}</span><span><b>${esc(painN(p))}</b><span>${esc(fmtDate(p.start, {day:"numeric", month:"short"}))}${p.end ? " → " + esc(fmtDate(p.end, {day:"numeric", month:"short"})) + " · guérie" : " · en cours, " + painLevel(p) + "/10"}</span></span><span class="chev">${I.chev}</span></button>`, "pain", p.id)).join("")}</div>` : `<div class="card empty-st"><span class="empty-ic">${I.check}</span><b>Aucune douleur notée</b><p>Tant que rien ne fait mal, tes séances restent telles quelles. Au moindre souci, note-le : Tako allège ce qui le charge.</p></div>`}</div>`;
-  }
+  else if (s === "corps") renderDouleurs(B);
   else if (s === "regles") {
     view().innerHTML = B + H("Comment ça marche") + `<div class="card"><ol class="steps">
       <li><b>Réserve :</b> les reps qu'il te reste en fin de série. Note-la à chaque série : c'est elle qui règle ta charge.</li>
@@ -787,19 +782,6 @@ function painsCard(){
     <div class="list">${L.map(p => `<button class="li noic" data-act="pain-edit" data-k="${p.id}"><span><b>${esc(painN(p))}, ${painLevel(p)}/10</b><span>${esc(dit(p))}</span></span><span class="chev">${I.chev}</span></button>`).join("")}${[...new Set(L.map(p => ZONE_ROUTINE[p.zone]).filter(Boolean))].map(k => `<button class="li noic" data-act="routine" data-k="${k}"><span><b>${esc(CATALOG.ROUTINES[k].name)}</b><span>${CATALOG.ROUTINES[k].dur} min, guidé</span></span><span class="chev">${I.play}</span></button>`).join("")}</div>
     ${L.filter(needsDoctor).map(p => `<div class="alert"><b>${esc(ZONES[p.zone].n)} :</b> ${painLevel(p) >= 7 ? "douleur forte" : "ça dure"}. Montre-la à un médecin ou à un kiné avant de forcer dessus.</div>`).join("")}</section>`;
 }
-function painSheet(p){
-  const z = sheetState.pain = {id:p?.id || null, zone:p?.zone || null, side:p?.side || "deux", lv:p ? (p.lv?.[today()] ?? painLevel(p)) : null};
-  const dots = Object.entries(ZONES).map(([k, Z]) => `<g class="hot${z.zone === k ? " on" : ""}" data-act="pain-zone" data-v="${k}" role="button" aria-label="${Z.n}"><circle cx="${Z.x}" cy="${Z.y}" r="13"/><circle cx="${200 - Z.x}" cy="${Z.y}" r="13" class="${["cou","dos","cotes"].includes(k) ? "hide" : ""}"/></g>`).join("");
-  openSheet(`<h2>${p ? esc(ZONES[p.zone].n) : "Où as-tu mal ?"}</h2>
-    ${p ? `<p class="small">Depuis le ${esc(fmtDate(p.start, {day:"numeric", month:"long"}))}. Note l'intensité d'aujourd'hui.</p>` : `<div class="body-wrap"><svg class="body" viewBox="0 0 200 300" aria-label="Silhouette">
-      <circle cx="100" cy="28" r="20" class="sil"/><rect x="92" y="44" width="16" height="16" rx="5" class="sil"/><rect x="66" y="60" width="68" height="104" rx="18" class="sil"/><rect x="44" y="64" width="18" height="108" rx="9" class="sil"/><rect x="138" y="64" width="18" height="108" rx="9" class="sil"/><rect x="70" y="150" width="28" height="142" rx="12" class="sil"/><rect x="102" y="150" width="28" height="142" rx="12" class="sil"/>${dots}</svg>
-      <div class="chips" id="pz">${Object.entries(ZONES).map(([k, Z]) => `<button class="chip" data-act="pain-zone" data-v="${k}" aria-pressed="${z.zone === k}">${Z.n}</button>`).join("")}</div></div>`}
-    ${p ? "" : `<div class="field" style="margin-top:12px"><label>Côté</label>${seg("pain-side", z.side, [["gauche","Gauche"],["droite","Droite"],["deux","Les deux"]])}</div>`}
-    <div class="field" style="margin-top:12px"><label>Intensité aujourd'hui</label><div class="scale">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-act="pain-lv" data-v="${v}" aria-pressed="${z.lv === v}">${v}</button>`).join("")}</div><div class="scale-ends"><span>1 · gêne légère</span><span>10 · insupportable</span></div></div>
-    <button class="btn block" style="margin-top:14px" data-act="pain-save">${p ? "Noter" : "Enregistrer"}</button>
-    ${p ? `<div class="grid2" style="margin-top:8px"><button class="btn sm sec" data-act="pain-heal">${I.check}C'est guéri</button><button class="btn sm line" style="color:var(--rouge)" data-act="del" data-v="pain" data-k="${p.id}">${I.trash}Supprimer</button></div>` : ""}
-    <p class="small">Tako allège ou te fait remplacer les exercices qui chargent cette zone. Une douleur forte, qui gonfle, ou qui dure plus de quelques jours : médecin ou kiné.</p>`);
-}
 
 /* ============================== TECHNIQUES ============================== */
 /* L'onglet École : accueil, cours, fiche, révision, import, analyse, techniques */
@@ -847,7 +829,7 @@ function swapSheet(i, perm = false){
   sheetState.swap = {i, perm};
   openSheet(`<h2>Remplacer ${esc(plan.n)}</h2><p class="small">Des exercices qui travaillent la même chose${P().equip !== "complete" ? " avec ton matériel" : ""}, sans ceux que tu évites ni ceux qui chargent une douleur.</p>
     <div class="field" style="margin-top:10px">${seg("swap-perm", perm ? 1 : 0, [[0,"Juste aujourd'hui"],[1,"Pour de bon"]])}</div>
-    <div class="list" style="margin-top:10px">${alts.map(e => `<button class="li" data-act="swap-go" data-k="${e.id}"><span class="ic" style="--k:var(--salle)">${I.swap}</span><span><b>${esc(e.n)}</b><span>${esc(CATALOG.GROUPS[e.g])} · ${e.s} × ${e.r[0] === e.r[1] ? e.r[0] : e.r[0] + "-" + e.r[1]}</span></span><span class="chev">${I.chev}</span></button>`).join("") || `<p class="small" style="padding:14px">Pas d'équivalent évident dans le catalogue.</p>`}</div>
+    <div class="list" style="margin-top:10px">${alts.map(e => `<button class="li co-li2" data-act="swap-go" data-k="${e.id}">${coMini(e)}<span><b>${esc(e.n)}</b><span>${esc(CATALOG.GROUPS[e.g])} · ${e.s} × ${e.r[0] === e.r[1] ? e.r[0] : e.r[0] + "-" + e.r[1]}</span></span><span class="chev">${I.chev}</span></button>`).join("") || `<p class="small" style="padding:14px">Pas d'équivalent évident dans le catalogue.</p>`}</div>
     ${now.from ? `<button class="btn block sec" style="margin-top:10px" data-act="swap-undo">Revenir à ${esc(plan.n)}</button>` : ""}
     <button class="btn block line" style="margin-top:10px" data-act="swap-all">${I.search}Tout le catalogue</button>`);
 }

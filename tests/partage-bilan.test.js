@@ -11,7 +11,7 @@ const v1 = {v:1, logs:{"2026-12-01_grappling":{kind:"grappling",date:"2026-12-01
   const url = await p.evaluate(() => shareUrl([S("volume")]));
   console.log('share url length', url.length);
   // douleur + routine de prévention
-  await p.click('[data-act="pain-new"]'); await p.click('[data-act="pain-zone"][data-v="cou"] >> nth=0'); await p.click('[data-act="pain-lv"][data-v="4"]'); await p.click('[data-act="pain-save"]'); await p.waitForTimeout(150);
+  await p.click('[data-act="pain-new"]'); await p.waitForTimeout(450); await p.evaluate(() => { document.querySelector('.co-li').open = true; }); await p.click('[data-act="pain-zone"][data-v="cou"] >> nth=0'); await p.click('[data-act="pain-lv"][data-v="4"]'); await p.click('[data-act="pain-save"]'); await p.waitForTimeout(150);
   await p.click('[data-act="routine"][data-k="prev_cou"]'); await p.waitForTimeout(300); await p.screenshot({path:OUT + '1-routine.png'}); await p.click('#runner [data-act="run-close"] >> nth=0');
   await p.click('[data-act="tab"][data-tab="seances"]'); await p.waitForTimeout(100); await p.screenshot({path:OUT + '2-seances.png', fullPage:true}); await ov('seances');
   await p.evaluate(() => go('progres')); await p.click('[data-act="month"]'); await p.waitForTimeout(200); await p.screenshot({path:OUT + '3-mois.png'}); await ov('mois');

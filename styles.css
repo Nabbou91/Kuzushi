@@ -348,12 +348,12 @@ details.tech ul.tips li{color:var(--ink)}
 .ck-score small{font-size:15px;color:var(--ink3);font-weight:500}
 .screen>.card+.card,.screen>.card+.note,.screen>.card+.alert{margin-top:10px}
 .screen>.card+.today,.screen>.note+.today,.screen>.alert+.today{margin-top:10px}
-.body-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:8px}
+
 .body{width:min(190px,52vw);height:auto}
-.body .sil{fill:var(--s3)}
-.body .hot circle{fill:var(--c);opacity:.22;cursor:pointer}
-.body .hot circle.hide{display:none}
-.body .hot.on circle{opacity:1;fill:var(--red)}
+
+
+
+
 .li .ic{font:600 15px var(--t)}
 
 /* ---------- techniques, avant le cours ---------- */
@@ -2377,14 +2377,14 @@ header.top>.ibtn:is([data-act=ec-search],[data-was=ec-search]){background:var(--
 /* ============================== 2.145 : YAGURA ET LE BILAN DE LA SEMAINE ==============================
    La tour peinte tient le haut de la page et s'y fond ; dessous, des phrases et des noms, dans le thème de l'app (avant : une page
    toujours de nuit, avec sa propre police et des jauges). */
-.screen:has(>.yg-hero){--cvh:calc(clamp(250px,36vh,330px) + var(--safe-t))}
-.yg-hero{position:absolute;left:0;right:0;top:0;height:var(--cvh);overflow:hidden;-webkit-mask-image:linear-gradient(#000 52%,transparent);mask-image:linear-gradient(#000 52%,transparent)}
-.yg-hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.yg-t{position:relative;z-index:1;padding-top:calc(var(--cvh) - var(--safe-t) - 10px - 40px)}.yg-t h1{margin-bottom:0}.yg-t .hs-k{color:var(--fg)}.yg-t .hs-x{font-size:17px}
-body.bg-on.bg-dark .yg-t :is(.hs-n,.hs-x){text-shadow:none}
+
+
+
+
+
 .yg-page>div>.sec:first-child{margin-top:26px}
 /* des lignes : à gauche de quoi on parle, à droite où tu en es. Un trait orange devant ce qui pèse aujourd'hui */
-.yg-fs,.yg-ds,.yg-gs{overflow:hidden;border-radius:var(--r);background:var(--pcd);color:var(--fg)}
+.yg-fs,.yg-ds{overflow:hidden;border-radius:var(--r);background:var(--pcd);color:var(--fg)}
 .yg-fs>div{position:relative;display:flex;justify-content:space-between;gap:16px;padding:12px 16px}
 :is(.yg-fs>div+div,.yg-dec+.yg-dec)::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--phr)}
 .yg-fs span{font:400 17px/1.35 var(--t);color:var(--fg2)}.yg-fs b{max-width:64%;text-align:right;font:600 17px/1.35 var(--t);text-wrap:pretty}.yg-fs small{display:block;font:400 15px/1.4 var(--t);color:var(--fg2)}
@@ -2399,17 +2399,17 @@ body.bg-on.bg-dark .yg-t :is(.hs-n,.hs-x){text-shadow:none}
 .yg-dec.col{flex-direction:column;align-items:stretch}.yg-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.yg-two .btn{min-height:46px}.yg-two .btn:not(.sec){background:var(--fg);color:var(--fgi);box-shadow:none}
 .screen .yg-ck.yg-ck{margin-top:10px}.yg-ck>.card{box-shadow:none}
 /* les muscles */
-.yg-mus{--yg-z:#c9cfe2;--yg-b:#e4e8f3}@media (prefers-color-scheme:dark){.yg-mus{--yg-z:#3b4463;--yg-b:#272e47}}body.bg-on.bg-dark .yg-mus{--yg-z:#3b4463;--yg-b:#272e47}body.bg-on.bg-light .yg-mus{--yg-z:#c9cfe2;--yg-b:#e4e8f3}
-svg.yg-fig{display:block;width:100%;max-width:320px;height:auto;margin:0 auto}.yg-bb{fill:var(--yg-b)}.yg-bz :is(path,ellipse){stroke:var(--pcd);stroke-width:1.4;stroke-linejoin:round}svg.yg-fig text{fill:var(--fg2);font:500 13px var(--t)}
-.yg-mus .crv-k{justify-content:center}.yg-mus>.su-say:first-child{margin-top:0}.yg-mus .btn{margin-top:12px}.yg-mus .small{margin:10px 0 0}
-.screen details.cmore.yg-more.yg-more{margin-top:10px}.yg-gs{margin-top:10px;padding:4px 16px 14px}.yg-g{padding:12px 0}.yg-g+.yg-g{border-top:1px solid var(--phr)}
-.yg-gh{display:flex;justify-content:space-between;gap:12px;margin:0;font:600 17px/1.3 var(--t)}.yg-gh small{font:400 15px/1.3 var(--t);color:var(--fg2)}.yg-g>small{font:400 15px/1.4 var(--t);color:var(--fg2)}
-.yg-mb{position:relative;height:10px;margin:9px 0 7px;border-radius:var(--r);background:var(--soft)}.yg-mb :is(i,b){position:absolute;left:0;top:0;bottom:0;border-radius:var(--r)}
-.yg-mb i{background:color-mix(in srgb,var(--yg-tiens) 34%,transparent)}.yg-mb b{background:var(--yg-tiens)}.yg-mb.ok b{background:var(--yg-pousse)}.yg-mb u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--fg);box-shadow:0 0 0 1.5px var(--pcd)}
+
+
+
+
+
+
+
 /* le journal, la ligne sur Le jour */
 .yg-sem{margin-top:26px}.yg-plus .list{margin-top:8px;background:var(--pcd)}.yg-log{list-style:none;margin:8px 0 0;padding:0}.yg-log li{padding:10px 0}.yg-log li+li{border-top:1px solid var(--phr)}.yg-log span{font:400 15px/1.4 var(--t);color:var(--fg2)}.yg-log p{margin:1px 0 0;font:400 17px/1.4 var(--t);color:var(--fg)}
 .card.yg-card{display:flex;align-items:center;gap:14px;width:100%;margin-top:26px;padding:12px 14px;border:0;border-radius:var(--r);background:var(--pcd);color:var(--fg);font:inherit;text-align:left;cursor:pointer;box-shadow:none}
-.yg-card>svg{flex:none;width:18px;height:18px;color:var(--fg2)}.yg-thumb{flex:none;width:54px;height:64px;border-radius:var(--r);overflow:hidden;background:#0b1020}.yg-thumb canvas{display:block;width:100%;height:100%}
+.yg-card>svg{flex:none;width:18px;height:18px;color:var(--fg2)}
 .yg-hd{flex:1;min-width:0}.yg-hd b{display:block;font:600 17px/1.3 var(--t)}.yg-hd :is(span,small){display:block;margin-top:2px;font:400 15px/1.4 var(--t);color:var(--fg2)}.yg-hd small{color:var(--fg)}
 .sm-l.yg-bil{margin-top:26px}
 button.hs-yg{display:block;width:100%;min-height:44px;margin:10px 0 0;padding:4px 0;border:0;background:none;font:400 15px/1.4 var(--t);color:var(--fg2);text-align:left;cursor:pointer}.hs-yg b{font-weight:600;color:var(--fg)}.hs-yg u{white-space:nowrap;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
@@ -2417,8 +2417,8 @@ button.hs-yg{display:block;width:100%;min-height:44px;margin:10px 0 0;padding:4p
 @media (min-width:1000px){
   .screen:has(>.yg-page){max-width:1080px;padding-left:40px;padding-right:40px}.yg-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 44px;align-items:start}
   /* sur PC, la peinture est un tableau posé en haut de la page : plus de bords fondus, qui bavaient sur le fond clair */
-  .screen:has(>.yg-hero){--cvh:330px}.yg-hero{left:40px;right:40px;top:20px;border-radius:var(--r);-webkit-mask-image:none;mask-image:none}.yg-t{padding-top:calc(var(--cvh) + 34px)}.screen:has(>.yg-hero)>.back.cv-back{left:54px;top:34px}
-  .yg-t .hs-x{max-width:56ch}}
+  
+  }
 @media (min-width:1000px) and (hover:hover){.yg-btn:hover{background:color-mix(in srgb,var(--fg) 18%,transparent)}.hs-yg:hover u{text-decoration-color:currentColor}}
 
 /* ============================== 2.146 : RANGER DU DOIGT (ranger.js) ============================== */
@@ -3000,9 +3000,9 @@ body .sheet.sr{background:linear-gradient(180deg,var(--haut),var(--bg) 40%)}.sr-
 .su-ok .okmark{border-radius:50%;background:var(--plein);color:var(--on)}
 
 /* --- Yagura : sa peinture, puis ce qu'elle voit --- */
-.yg-t .hs-x{max-width:none;margin:8px 0 0;text-align:left}.yg-btn{border-radius:12px;background:var(--touche);box-shadow:var(--e1);font-weight:550}.yg-two .btn:not(.sec){background:var(--plein);color:var(--on)}
-.yg-fs b,.yg-dec b,.yg-gh{font-weight:550;letter-spacing:-.012em}.yg-fs .ko::after{left:0;top:14px;bottom:auto;width:3px;height:20px;border-radius:0 2px 2px 0;background:var(--ocre)}
-.yg-thumb{border-radius:12px;box-shadow:var(--e3)}.card.yg-card{gap:16px;padding:14px 16px}
+.yg-btn{border-radius:12px;background:var(--touche);box-shadow:var(--e1);font-weight:550}.yg-two .btn:not(.sec){background:var(--plein);color:var(--on)}
+.yg-fs b,.yg-dec b{font-weight:550;letter-spacing:-.012em}.yg-fs .ko::after{left:0;top:14px;bottom:auto;width:3px;height:20px;border-radius:0 2px 2px 0;background:var(--ocre)}
+.card.yg-card{gap:16px;padding:14px 16px}
 
 /* --- les pages d'une séance --- */
 .sl-go,.screen>.btn.sec.sl-go{margin-top:12px}.sl-h h1{font-weight:600;line-height:1.08;letter-spacing:-.034em}.sl-h .ibtn{background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
@@ -3284,3 +3284,73 @@ html.amb-on .ob0{background:none}
 .amb-on .ze :is(.top .ibtn,.top .avatar,.jr-top .avatar){background:var(--touche),color-mix(in srgb,var(--vm) 44%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
 /* les lignes qui glissent : transparentes au repos, pleines dès qu'on les tire (le bouton rouge est dessous) */
 .amb-on .vch{background:var(--surf)}.amb-on .vch>.sw:not(.open):not(.drag) .vc.vrow:not(.ici){background:none}.amb-on .list:has(>.sw){background:var(--surf)}.amb-on .screen .list>.sw:not(.open):not(.drag)>.li{background:none}
+
+/* ============================== 4.9 : RÉCUPÉRATION, LE CORPS, TA SEMAINE ==============================
+   « Améliore surtout ce qui date » : la tour dessinée, les tableaux de texte et le bonhomme en rectangles s'en vont. */
+.et-h{display:flex;align-items:center;min-height:44px;margin:0;padding:0}.et-h .back{margin:0}.et-p{margin-top:0}.et-t{margin:0;font:inherit;letter-spacing:inherit}.hero-s>.et-r{cursor:default}
+.et-p .hero-s:is(:has(>.rond),.hero-j){min-height:calc(var(--ciel) + 176px)}
+/* Les jours : une colonne par matin, pleine quand on est frais */
+.et-k{padding-bottom:12px}.et-l,.co-l{min-height:44px;margin:0;font:400 15px/1.45 var(--t);color:var(--ink2);text-wrap:pretty}:is(.et-l,.co-l) b{font:600 17px/1.35 var(--t);letter-spacing:-.012em;color:var(--ink)}
+.et-j{display:flex;gap:0;margin:4px -16px 0;padding:6px 16px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.et-j::-webkit-scrollbar{display:none}
+.et-c{position:relative;flex:0 0 calc((100% + 0px)/7);display:flex;flex-direction:column;align-items:center;gap:0;min-width:44px;padding:0 0 4px;border:0;background:none;color:var(--ink2);font:inherit;cursor:pointer;scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+.et-c i{position:relative;display:block;width:30px;height:104px;border-radius:15px;background:var(--fant);box-shadow:inset 0 0 0 .5px var(--fil);overflow:hidden}
+.et-c i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--f)*100%);border-radius:15px;background:linear-gradient(180deg,var(--lum,var(--or)),color-mix(in srgb,var(--lum,var(--or)) 38%,transparent));opacity:.62}
+.et-c.av i::after{opacity:.3}.et-c.bas i::after{background:linear-gradient(180deg,var(--ocre),color-mix(in srgb,var(--ocre) 34%,transparent))}
+.et-c.auj i::after{opacity:1}.et-c.auj i{box-shadow:0 0 0 2px var(--ink),0 0 18px color-mix(in srgb,var(--lum,var(--or)) 60%,transparent)}
+.et-c b{margin-top:9px;font:600 17px/1.2 var(--t);letter-spacing:-.012em;font-variant-numeric:tabular-nums;color:var(--ink)}.et-c.av b{color:var(--ink2);font-weight:500}
+.et-c span{font:400 13px/1.35 var(--t)}.et-c.auj span{color:var(--ink);font-weight:600}
+.et-c small{display:flex;justify-content:center;gap:3px;height:4px;margin-top:5px}.et-c u{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.75;text-decoration:none}
+.et-c[aria-pressed=true] i{box-shadow:0 0 0 2px var(--lum,var(--or))}.et-c[aria-pressed=true] span{color:var(--ink);font-weight:600}.et-c:focus-visible{outline:none}.et-c:focus-visible i{outline:2px solid var(--ink);outline-offset:3px}
+/* Le reste est normal : une ligne qui s'ouvre */
+.screen details.cmore.et-w>.yg-fs{margin-top:0;border-radius:0;background:none;box-shadow:none}
+/* La carte de Le jour : le même cercle, en petit */
+.et-m{position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px}.et-m .an{position:absolute;inset:0}.et-m .an svg{display:block;width:100%;height:100%}.et-m .an .lu{stroke:var(--lum,var(--or))}.et-m .an .et{stroke:var(--et)}.et-m b{font:600 20px/1 var(--t);font-variant-numeric:tabular-nums;color:var(--ink)}
+
+/* ---------- Le corps ----------
+   La silhouette est du trait et du verre ; ce qui pèse s'allume. Trois états, trois forces de la même chaleur ; les séries prennent la lumière de la page. */
+.co-k{--co-0:color-mix(in srgb,var(--ink) 22%,transparent);--co-l:color-mix(in srgb,var(--ink) 38%,transparent);--co-1:color-mix(in srgb,var(--chaud) 46%,transparent);--co-2:var(--chaud)}
+:root{--chaud:#d9541e}@media (prefers-color-scheme:dark){:root{--chaud:#ff8f56}}body.bg-on.bg-dark{--chaud:#ff8f56}body.bg-on.bg-light{--chaud:#d9541e}
+.co-f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0 10px}.co-f figure{margin:0;text-align:center}.co-f figcaption{margin-top:6px;font:400 13px/1.3 var(--t);color:var(--ink2)}
+svg.co-g{display:block;width:100%;height:auto;max-height:320px;margin:0 auto;overflow:visible;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.co-g[data-act]{cursor:pointer}
+.co-g path{stroke:var(--co-l);stroke-width:1.6;stroke-linejoin:round;fill:color-mix(in srgb,var(--ink) 7%,transparent)}.co-g .co-m{fill:var(--co-0);transition:fill .25s,opacity .25s,stroke .25s}
+.co-g .r1{fill:var(--co-1);stroke:color-mix(in srgb,var(--chaud) 70%,transparent)}.co-g .r2{fill:var(--co-2);stroke:color-mix(in srgb,var(--chaud) 70%,#fff)}
+.co-g .v1{fill:color-mix(in srgb,var(--lum,var(--or)) 42%,transparent);stroke:color-mix(in srgb,var(--lum,var(--or)) 70%,transparent)}.co-g .v2{fill:var(--lum,var(--or));stroke:color-mix(in srgb,var(--lum,var(--or)) 70%,#fff)}
+.co-g .v0{fill:color-mix(in srgb,var(--ocre) 20%,transparent);stroke:var(--ocre);stroke-width:2.4}
+.co-k.sel .co-m{opacity:.42}.co-k.sel .co-m.on{opacity:1;stroke:var(--ink);stroke-width:4}
+.co-c{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;font:400 13px/1.4 var(--t);color:var(--ink2)}.co-c span{display:inline-flex;align-items:center;gap:7px}.co-c i{width:11px;height:11px;border-radius:4px;background:var(--co-0);box-shadow:inset 0 0 0 1px var(--co-l)}.co-c .r1{background:var(--co-1)}.co-c .r2{background:var(--co-2);box-shadow:none}.co-c .v1{background:color-mix(in srgb,var(--lum,var(--or)) 42%,transparent)}.co-c .v2{background:var(--lum,var(--or));box-shadow:none}.co-c .v0{background:color-mix(in srgb,var(--ocre) 20%,transparent);box-shadow:inset 0 0 0 1.5px var(--ocre)}
+.co-k .seg{margin:0}.co-k>.btn{margin-top:14px}.co-b{display:block;width:100%;min-height:44px;margin:12px 0 -8px;padding:0;border:0;border-top:.5px solid var(--fil);background:none;color:var(--ink);font:550 15px var(--t);cursor:pointer}
+/* Une douleur : un point rouge là où ça fait mal */
+.co-p circle:first-child{fill:color-mix(in srgb,var(--rouge) 34%,transparent)}.co-p circle+circle{fill:var(--rouge)}.co-p text{fill:var(--mal-t,#fff);font:700 52px/1 var(--t);text-anchor:middle;pointer-events:none}@media (prefers-color-scheme:dark){.co-p text{--mal-t:#2b0b05}}body.bg-on.bg-dark .co-p text{--mal-t:#2b0b05}body.bg-on.bg-light .co-p text{--mal-t:#fff}.co-p[data-act]{cursor:pointer}
+@media (prefers-reduced-motion:no-preference){.co-p.fort circle:first-child{animation:co-bat 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes co-bat{50%{transform:scale(1.22);opacity:.55}}}
+.co-z{--co-l:color-mix(in srgb,var(--ink) 46%,transparent)}.co-z svg.co-g{max-height:min(290px,38vh)}.co-z.fixe{pointer-events:none}.co-z .co-m{fill:color-mix(in srgb,var(--ink) 22%,transparent)}.co-pg svg.co-g{max-height:min(400px,52vh)}.co-pg .co-f{margin:6px 0 4px}
+.co-lv{margin-top:14px}.co-lv .co-cote{margin-bottom:14px}.co-lv .btn{margin-top:16px}.co-fin{margin-top:10px}.co-li{margin-top:14px}.co-lv[hidden],.co-cote[hidden]{display:none}
+
+/* Ce que ça change : le nom et « Annuler » sur la première ligne, la raison sur toute la largeur */
+.yg-dec:not(.col){display:block;position:relative}.yg-dec:not(.col):has(>:is(.yg-btn,.yg-tag)) :is(b,p){padding-right:104px}.yg-dec:not(.col) small{margin-top:7px}.yg-dec:not(.col)>:is(.yg-btn,.yg-tag){position:absolute;top:12px;right:14px;margin:0}
+
+/* ---------- Un exercice, en petit ---------- */
+.co-i{flex:none;display:block;width:46px;height:46px;border-radius:13px;background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 .5px var(--fil);overflow:hidden}
+.co-i use{fill:color-mix(in srgb,var(--ink) 17%,transparent)}.co-i .m{fill:var(--lum,var(--or))}.co-i .a{fill:color-mix(in srgb,var(--lum,var(--or)) 46%,transparent)}
+.li.co-li2{grid-template-columns:46px minmax(0,1fr) auto;gap:0 14px;align-items:center}.li.co-li2[disabled] .co-i{opacity:.5}.rg-m.co-rm{display:flex;align-items:center;gap:14px}.rg-m.co-rm>span{flex:1;min-width:0}.rg-fly .co-i{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+/* La séance : le muscle, et dans son coin le numéro, puis la coche */
+.exh{grid-template-columns:48px minmax(0,1fr) auto;gap:14px}.ex-v{position:relative;display:block;width:48px;height:48px}.ex-v .co-i{width:48px;height:48px}.ex .ex-v .badge{position:absolute;right:-6px;bottom:-6px;width:22px;height:22px;background:var(--badge,#2a2438);box-shadow:0 0 0 1px var(--fil),0 2px 6px rgba(0,0,0,.35);color:var(--ink);font-size:12px}.ex.on .ex-v .badge{background:var(--plein);color:var(--on);box-shadow:0 2px 8px rgba(0,0,0,.4)}.ex.done .ex-v .badge{background:var(--lum,var(--or));color:var(--on);box-shadow:none}.ex .ex-v .badge.sk{background:var(--badge);color:var(--ink);box-shadow:0 0 0 1px var(--fil),0 2px 6px rgba(0,0,0,.25)}.ex-v .badge svg{width:13px;height:13px;stroke-width:3}.ex.done .co-i{opacity:.62}
+:root{--badge:#fff}@media (prefers-color-scheme:dark){:root{--badge:color-mix(in srgb,var(--mi) 70%,#3a3448)}}
+.pips i{background:color-mix(in srgb,var(--ink) 20%,transparent)}.pips i.f{background:var(--ink)}
+/* La page d'un mouvement : ce qu'il travaille, à droite du nom. Les muscles prioritaires : on les allume du doigt */
+.screen .top.co-h{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.co-h>div{flex:1;min-width:0}.co-gr{flex:none;margin-top:2px}.co-gr .co-i{width:76px;height:76px;border-radius:20px}
+.co-q svg.co-g{max-height:min(250px,34vh)}.co-q .co-f{margin:10px 0 8px}.co-q .co-li{margin-top:10px}.co-q .co-li .chips{margin-top:12px}
+/* Le programme rééquilibré : avant, après */
+.co-av{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.co-av figure{margin:0;padding:14px 8px 12px;border-radius:var(--r);background:var(--fant);text-align:center}.co-av figure>div{display:flex;justify-content:center;gap:4px}.co-av svg.co-g{width:48%;max-height:170px;margin:0}.co-av figcaption b{display:block;margin-top:10px;font:600 15px/1.3 var(--t);color:var(--ink)}.co-av figcaption span{display:block;font:400 13px/1.35 var(--t);color:var(--ink2)}
+.co-g .v3{fill:color-mix(in srgb,var(--chaud) 60%,transparent);stroke:var(--chaud)}.co-c .v3{background:color-mix(in srgb,var(--chaud) 60%,transparent);box-shadow:none}
+.pr-l{margin-top:14px}.pr-l details{border-top:.5px solid var(--fil)}.pr-l summary{position:relative;display:block;padding:12px 30px 12px 0;cursor:pointer;list-style:none}.pr-l summary::-webkit-details-marker{display:none}.pr-l summary::after{content:"";position:absolute;right:6px;top:22px;width:8px;height:8px;border:solid var(--ink2);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);transition:transform .2s}.pr-l details[open]>summary::after{transform:rotate(225deg)}
+.pr-l summary b{display:block;font:550 17px/1.3 var(--t);letter-spacing:-.012em;color:var(--ink)}.pr-l summary small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font:400 15px/1.4 var(--t);color:var(--ink2)}.pr-l details[open]>summary small{display:none}
+:is(.pr-l,.mo-g) p{display:flex;align-items:center;gap:14px;margin:0;padding:6px 0;font:400 16px/1.35 var(--t);color:var(--ink)}:is(.pr-l,.mo-g) p span{flex:1;min-width:0}:is(.pr-l,.mo-g) p b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}.pr-l details p:last-child{padding-bottom:14px}.mo-g{margin-top:8px}
+
+/* ---------- Séances : deux tuiles ---------- */
+.et-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.et-q{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-height:130px;padding:16px;border:0;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.et-q>span:last-child{margin-top:auto}.et-q>span>b{display:block;font:550 17px/1.3 var(--t);letter-spacing:-.012em}.et-q small{display:block;margin-top:1px;font:400 15px/1.35 var(--t);color:var(--ink2)}
+
+/* ---------- Ta semaine ---------- */
+.sm-fin{margin:22px 2px 0}
+.sm-c{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;text-align:center}.sm-c b{display:block;font:600 22px/1.2 var(--h);letter-spacing:-.03em;color:var(--ink);white-space:nowrap}.sm-c b small{font:500 14px/1 var(--t);letter-spacing:0;color:var(--ink2)}.sm-c span{display:block;margin-top:3px;font:400 13px/1.35 var(--t);color:var(--ink2)}
+.mo-c{margin-top:18px}.mo-c div{position:relative;padding:12px 6px 10px;border-radius:var(--r);background:var(--fant)}.mo-c i{display:block;width:18px;height:4px;margin:0 auto 9px;border-radius:2px;background:var(--k)}
+@media (min-width:1000px){.co-h>div{flex:none}.screen .top.co-h{justify-content:flex-start;gap:22px}.et-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.et-q{min-height:0;flex-direction:row;align-items:center;gap:16px}.et-q>span:last-child{margin:0}.et-h{padding-top:6px}.et-c{flex-basis:calc(100%/10)}svg.co-g{max-height:360px}.yg-page>div>.sec:first-child{margin-top:26px}}

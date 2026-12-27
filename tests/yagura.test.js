@@ -25,7 +25,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (!st.d.includes('salle-puissance') || !st.d.includes('tapis-grappling') || !st.d.includes('sommeil')) fail('décisions manquantes');
   if (st.d.some(x => x.startsWith('tapis-jjbflow'))) fail('le flow ne doit pas être allégé');
   const toastTxt = await p.textContent('#toast').catch(() => ''); console.log('toast:', toastTxt);
-  if (!/Yagura a allégé/.test(toastTxt)) fail('pas de notification');
+  if (!/Tako a allégé/.test(toastTxt)) fail('pas de notification');
   await p.screenshot({path:OUT + '0-jour.png', fullPage:true}); await ov('jour');
   // la salle : une série de moins, charges gardées
   const gym = await p.evaluate(() => { state.sel = "puissance"; const c = cur(), ex = S("puissance").ex[1]; return {forme:c.forme, n:setsToday(ex, c), s:ex.s, f:modifiers(c).f}; });
@@ -35,7 +35,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (!await p.locator('.yg-page').count()) fail('écran Yagura absent');
   await p.screenshot({path:OUT + '1-tour.png'}); await p.screenshot({path:OUT + '2-tour-full.png', fullPage:true}); await ov('tour');
   /* 2.145 : ce qui pèse passe en premier, marqué ; ce que Yagura a changé porte le nom de la séance */
-  const g = await p.evaluate(() => ({t:document.querySelector('#view h1').textContent, f:[...document.querySelectorAll('.yg-page .yg-fs>div')].map(d => (d.className ? '!' : '') + d.querySelector('span').textContent), d:[...document.querySelectorAll('.yg-dec b')].map(b => b.textContent), c:document.querySelectorAll('.yg-dec .yg-btn[data-act=open]').length})); console.log('page', JSON.stringify(g));
+  const g = await p.evaluate(() => ({t:document.querySelector('#view h1').innerText.replace(/\s+/g, ' '), f:[...document.querySelectorAll('.yg-page .yg-fs>div')].map(d => (d.className ? '!' : '') + d.querySelector('span').textContent), d:[...document.querySelectorAll('.yg-dec b')].map(b => b.textContent), c:document.querySelectorAll('.yg-dec .yg-btn[data-act=open]').length})); console.log('page', JSON.stringify(g));
   if (g.t !== "Allège aujourd'hui" || g.f.slice(0, 3).join() !== '!Sommeil,!Forme ce matin,!Douleurs' || !g.d.includes('Grappling') || !g.d.includes('Cette nuit')) fail('page Yagura ' + JSON.stringify(g));
   // annuler le réglage du tapis
   await p.click('.yg-dec [data-act="yg-off"][data-v="tapis-grappling"]'); await p.waitForTimeout(300);

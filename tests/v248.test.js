@@ -65,11 +65,11 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   await p.click('.tabbar [data-tab="jour"]'); await p.waitForTimeout(150); await p.click('.tabbar [data-tab="nutrition"]'); await p.waitForTimeout(250);
   const ny = await p.evaluate(() => document.getElementById('scroller').scrollTop);
   if (Math.abs(ny - 600) > 30) fail('Nutrition n\'a pas gardé sa position : ' + ny);
-  // Yagura : silhouette face et dos, détail et réglages repliés
+  // Récupération (4.9) : deux silhouettes, les dix muscles dessus, et le détail replié
   await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(300);
-  const yg = await p.evaluate(() => ({fig:!!document.querySelector('svg.yg-fig'), zones:document.querySelectorAll('svg.yg-fig [data-m]').length, det:document.querySelectorAll('#view details').length, open:document.querySelectorAll('#view details[open]').length, h:document.getElementById('scroller').scrollHeight}));
+  const yg = await p.evaluate(() => ({fig:document.querySelectorAll('#view svg.co-g').length === 2, zones:new Set([...document.querySelectorAll('#view .co-g [data-m]')].map(e => e.dataset.m)).size, det:document.querySelectorAll('#view details').length, open:document.querySelectorAll('#view details[open]').length, h:document.getElementById('scroller').scrollHeight}));
   console.log('yagura', JSON.stringify(yg));
-  if (!yg.fig || yg.zones < 12 || yg.det < 3 || yg.open) fail('Yagura ' + JSON.stringify(yg));
+  if (!yg.fig || yg.zones !== 10 || yg.det < 2 || yg.open) fail('Récupération ' + JSON.stringify(yg));
   // École : recherche dans les fiches, les notes et les techniques
   const se = await p.evaluate(() => { const z = allFiches()[3]; vkSet(z.k, {note:'mon coach dit : pense au xylophone'}); DB.techs.push({id:'t-x', n:'Kimura depuis la garde', pos:'Garde fermée', note:'', status:'decouverte'});
     SR.ix = null; const R = q => srCherche(q), G = (q, g) => (R(q).R.find(x => x.g === g) || {L:[]}).L; /* 2.143 : chercher.js */

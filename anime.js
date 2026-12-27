@@ -70,8 +70,7 @@ function aniPal([L, haut, bg, s1, s2, t1, t2], j){ const m = (a, k, b) => `color
 function aniStyle(garde){ let st = document.getElementById("ani-st"); document.documentElement.classList.toggle("he-on", !!ANI.m); /* les cours ont leur héros */ if (!ANI.m) { st?.remove(); return; } if (!st) { st = document.createElement("style"); st.id = "ani-st"; document.head.append(st); }
   /* un nouveau paquet arrive : la page à l'écran garde les couleurs de son image jusqu'à ce qu'elle se redessine (aniTeinte). Sans ça, elle devenait bleue sous le doigt (4.6.1) */
   const vu = document.documentElement.dataset.ani, reste = garde && vu && st.textContent.split("\n").find(l => l.startsWith(`html[data-ani="${vu}"]`)); ANI.reste = !!reste;
-  const R = (k, p, j) => `html[data-ani="${k}"],html[data-ani="${k}"] body,.mv-old[data-ani="${k}"]{${aniPal(p, j)}}`; st.textContent = Object.entries(ANI.m.scenes).map(([k, c]) => R("s-" + k, c.p, c.j)).join("\n") + "\n" + Object.entries(ANI.m.heros).map(([k, h]) => R(`h-${k}-n`, h.p, false) + "\n" + R(`h-${k}-j`, h.q, true)).join("\n") + "\n" + Object.entries(typeof AMB_T === "undefined" ? {} : AMB_T).map(([k, [n, j]]) => R(`t-${k}-n`, n, false) + "\n" + R(`t-${k}-j`, j, true)).join("\n") + (reste ? "\n" + reste : ""); }
-/* une première fois au bas d'ambiance.js : la tour y a ses couleurs */
+  const R = (k, p, j) => `html[data-ani="${k}"],html[data-ani="${k}"] body,.mv-old[data-ani="${k}"]{${aniPal(p, j)}}`; st.textContent = Object.entries(ANI.m.scenes).map(([k, c]) => R("s-" + k, c.p, c.j)).join("\n") + "\n" + Object.entries(ANI.m.heros).map(([k, h]) => R(`h-${k}-n`, h.p, false) + "\n" + R(`h-${k}-j`, h.q, true)).join("\n") + (reste ? "\n" + reste : ""); }
 
 /* ---------- Quel héros, sur quelle page ---------- */
 const aniT = () => themeNuit() ? 0 : 1;
@@ -84,16 +83,19 @@ const aniPg = (g, n = aniT(), d = today()) => { const L = ANI.m.tours?.[g]?.[n];
 const aniJour = () => ANI.f || aniTour(compOn(today()) ? "comp" : aniGenre(sessOn(today()).find(z => !sessDone(z))));
 /* Le cours dont parle cette page du Dojo : elle prend les couleurs de son héros */
 function aniCours(s){ const m = /^(?:video|fiche|carte|edit):([^:]+)/.exec(s || ""); if (m) return m[1]; const C = state.cards; return s === "cartes" && C?.scope === "cours" ? C.id : s === "devine" && state.dv?.scope === "cours" ? state.dv.id : null; }
-/* {s : la scène, ou : comment elle s'accroche, p : la palette} ; Yagura a sa peinture à elle, et ses couleurs (ambiance.js) */
+/* 4.9 : sur Récupération, le héros dit l'état avant les mots : le feu, l'eau calme, la pause, la lune. S'il est déjà sur Le jour, son remplaçant.
+   Ta semaine a les siens. Un paquet d'avant la 4.9 ne les range pas encore : une image de repos, en attendant le nouveau. */
+const aniEtat = (n = aniT()) => { const L = ygComp() ? ANI.m.jour.comp[n] : ANI.m.tours?.[ygState().etat || "apprend"]?.[n]; return ANI.f || (L?.length ? L.find(k => k !== aniJour()) || L[0] : aniTour("repos")); };
+/* {s : la scène, ou : comment elle s'accroche, p : la palette} */
 function aniPage(){
   const n = aniT(), t = state.tab, s = state.sub, g = k => aniPg(k, n), R = (k, ou, vu = true) => ({s:vu ? k : null, ou, p:"s-" + k});
-  if (t === "jour") return s === "yagura" ? {s:null, ou:"tour", p:`t-${ambHeure()}-${n ? "j" : "n"}`} : R(aniJour(), "jour", !s && !state.reorder && !pastDay());
+  if (t === "jour") return s === "yagura" ? R(aniEtat(n), "jour") : s === "bilan" ? R(ANI.f || aniPg("semaine", n) || aniPg("fin", n), "jour") : R(aniJour(), "jour", !s && !state.reorder && !pastDay());
   if (t === "seances") { const x = S(s); return x ? R(ANI.f || aniTour(aniGenre(x)), "page", !state.mode && !pastDay()) : R(g("seances"), "carte", !s); }
   if (t === "progres") return R(g("progres"), "tete", !s);
   if (t === "jeu") return R(g("jeu"), "tete", !s && !state.crf && !state.jxEdit);
   if (t === "ecole") { const c = aniCours(s); return c && vidOf(c) ? {s:null, p:`h-${aniHero(c)}-${n ? "j" : "n"}`} : R(g("ecole"), "tete", !s); }
   if (t === "nutrition") return R(g("nutrition"), "carte", !s);
-  if (t === "profil") return s === "comp" || s === "jourj" ? R(aniTour("comp"), "page", s === "comp") : R(g("profil"), "tete", !s && !pnPc()); /* sur PC, les réglages prennent toute la page */
+  if (t === "profil") return s === "comp" || s === "jourj" ? R(aniTour("comp"), "page") : R(g("profil"), "tete", !s && !pnPc()); /* sur PC, les réglages prennent toute la page */
   return null;
 }
 /* Avant d'écrire une page : ses couleurs d'abord, la barre d'état les lit */
@@ -114,13 +116,18 @@ function aniSync(){
     ANI.cle = cle; ANI.el = d("ani neuf", `${C.c.length ? `<i class="ani-c"></i>` : ""}${C.f ? aniIm(C.f) : ""}${C.h.map(() => `<i class="ani-h"></i>`).join("")}<i class="ani-v"></i>`); ANI.el.dataset.ou = X.ou; ANI.fg = C.g ? d("ani-f neuf", (C.g.o ? `<i></i>` : "") + aniIm(C.g.f)) : null; }
   V.append(ANI.el); if (ANI.fg) V.append(ANI.fg); aniCadre();
 }
+/* Les lignes du texte, là où elles sont écrites : [gauche, haut, droite, bas]. Des écarts, jamais des places : la page peut être en train de glisser */
+function aniLignes(h){
+  const b = h.getBoundingClientRect(), p = oePlace(h), g = document.createRange();
+  return [...h.querySelectorAll(".hs-k,.rd-n")].flatMap(e => { g.selectNodeContents(e); return [...g.getClientRects()].filter(z => z.width > 4).map(z => [z.left - b.left + p.x, z.top - b.top + p.y + 4, z.right - b.left + p.x, z.bottom - b.top + p.y - 4]); });
+}
 function aniCadre(){
   const el = ANI.el, V = view(); if (!el?.isConnected || !V.contains(el)) return; const C = ANI.m.scenes[el.dataset.k]; if (!C) return; /* un nouveau paquet l'a retirée ; la page va se redessiner */ const ou = el.dataset.ou, W = scroller().clientWidth, pc = W >= 700, st = parseFloat(getComputedStyle(V).paddingTop) - 10 || 0, px = v => v.toFixed(1) + "px";
   const h = ou === "jour" && V.querySelector(".hero-s:has(>.rond),.hero-j"), ca = ou === "carte" && V.querySelector(ANI_CARTE[state.tab]), hd = V.querySelector(".pf-main header.top") || V.querySelector("header.top"); let u, x0, y0, fin = 1e9;
-  if (h) { const p = oePlace(h), t = h.querySelector(".hs-head"), j = V.querySelector(".daybtn"), g = C.r && C.r[0] - C.r[2] / 2 < 140; u = clamp(h.offsetHeight / 454, .72, pc ? 1.7 : W / 390);
+  if (h) { const p = oePlace(h), t = h.querySelector(".hs-head"), j = V.querySelector(".daybtn,.et-h>.back"), g = C.r && C.r[0] - C.r[2] / 2 < 140; u = clamp(h.offsetHeight / (h.closest(".et-p") ? 384 : 454), .72, pc ? 1.7 : W / 390); /* Récupération et Ta semaine n'ont pas de bouton sous le nom : leur bloc est plus court, l'image garde sa largeur */
     /* un cercle au-dessus du texte tient entre la date et le nom : il remonte, et se resserre si le nom prend trois lignes sur un petit écran */
     if (g && t && j) u = clamp((oePlace(t).y - oePlace(j).y - j.offsetHeight - 10) / C.r[2], .6, u);
-    x0 = C.r && C.r[0] < 150 ? p.x - 16 * u : p.x + h.offsetWidth - 374 * u; /* le cadre s'accroche du côté du cercle */ y0 = p.y - 62 * u; const n = V.querySelector(".jr-prog"); if (g && t) y0 -= Math.max(0, y0 + (C.r[1] + C.r[2] / 2) * u - oePlace(t).y + 6); fin = oePlace(n).y + n.offsetHeight + 30; }
+    x0 = C.r && C.r[0] < 150 ? p.x - 16 * u : p.x + h.offsetWidth - 374 * u; /* le cadre s'accroche du côté du cercle */ y0 = p.y - 62 * u; const n = V.querySelector(".jr-prog"); if (g && t) y0 -= Math.max(0, y0 + (C.r[1] + C.r[2] / 2) * u - oePlace(t).y + 6); /* à côté du texte, il monte juste assez pour ne pas toucher un nom long */ else if (C.r) { const L = aniLignes(h), cx = x0 + C.r[0] * u, ry = C.r[2] / 2 * u + 7; for (let k = 0; k < 50 && L.some(([a, b, c, d]) => Math.hypot(Math.max(a - cx, 0, cx - c), Math.max(b - y0 - C.r[1] * u, 0, y0 + C.r[1] * u - d)) < ry); k++) y0 -= 4; } fin = oePlace(n).y + n.offsetHeight + 30; }
   else { u = pc ? ca ? clamp(oePlace(ca).y / 250, .7, 1.2) : 1.42 : ou === "tete" ? clamp(W / 390, .8, 1.25) : clamp(Math.min(W / 390, innerHeight / 844), .72, 1.2); const b = ca || hd; x0 = (pc && b ? oePlace(b).x + b.offsetWidth + 16 : W) - 390 * u; y0 = ca ? oePlace(ca).y : st; }
   const g = V.offsetLeft, [m0, m1, m2, m3] = C.m.map(v => y0 + v * u), bas = Math.min(m3, fin), mb = Math.min(m2, bas - 60), [ix, iy, iw] = ou === "page" ? C.t || [C.i[0] * .8 + 74, C.i[1] * .8 - 30, C.i[2] * .8] : C.i || [0, 0, 0], im = el.querySelector("img");
   const pg = ou === "page", h0 = pg ? Math.max(0, y0 + iy * u) : Math.max(0, m0), h1 = pg ? h0 + 60 : Math.max(m1, m0 + 40, 40), b1 = pg ? Math.min(st + 280 * u, y0 + (iy + iw * C.z) * u) : bas, b0 = pg ? b1 - 130 * u : mb;
@@ -128,7 +135,7 @@ function aniCadre(){
   if (im) { const gl = x0 + ix * u, gr = W - gl - iw * u, [a, b] = pc ? C.b.map(v => Math.max(v, 13)) : [gl > 1 ? Math.max(C.b[0], pg ? 34 : 20) : C.b[0], gr > 1 ? Math.max(C.b[1], 20) : C.b[1]]; /* le bord d'une image ne se voit jamais */ im.style.cssText = `left:${px(x0 + ix * u)};top:${px(y0 + iy * u)};width:${px(iw * u)}` + (a || b ? `;--cm:linear-gradient(90deg,transparent,#000 ${a}%,#000 ${100 - b}%,transparent)` : ""); im.classList.toggle("bord", !!(a || b)); }
   const c = el.querySelector(".ani-c"); if (c) c.style.background = `linear-gradient(${C.c.map(([z, y]) => `${z} ${px(y0 + y * u)}`).join(",")})`;
   el.querySelectorAll(".ani-h").forEach((e, i) => { const [x, y, rx, ry, z, o] = C.h[i]; e.style.cssText = `left:${px(x0 + (x - rx) * u)};top:${px(y0 + (y - ry) * u)};width:${px(2 * rx * u)};height:${px(2 * ry * u)};background:radial-gradient(closest-side,${z},transparent);opacity:${o}`; });
-  el.querySelector(".ani-v").style.cssText = `height:${px(Math.max(st + 110, (h ? y0 : st) + 130 * u))};opacity:${C.v[0]}`; V.style.setProperty("--vt", C.v[1]);
+  el.querySelector(".ani-v").style.cssText = `height:${px(Math.max(st + 110, (h ? y0 : st) + 130 * u))};opacity:${V.querySelector(".et-h") ? Math.max(.72, C.v[0]) : C.v[0]}`; V.style.setProperty("--vt", C.v[1]);
   if (ANI.fg) { const [fx, fy, fw] = C.g.i, i = ANI.fg.querySelector("img"), o = ANI.fg.querySelector("i"), l = x0 + fx * u - g; ANI.fg.style.cssText = `left:${px(l)};top:${px(y0 + fy * u)};width:${px(fw * u)}`; if (o) o.style.cssText = `opacity:${C.g.o}`; i.style.cssText = "width:100%"; }
   ambPose({x0:x0 + (W >= 1000 ? scroller().offsetLeft : 0), y0, u, t:im ? [ix, iy, iw] : null, W:document.documentElement.clientWidth, y1:b1}); if (im) ambVerre(b1);
   /* le cercle de la semaine, autour du poing */

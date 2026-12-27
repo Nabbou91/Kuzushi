@@ -103,7 +103,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:75, blockStart:'2026-
   await p.click('[data-act="cal"][data-v="-1"]'); await run(150); if (!/novembre 2026/i.test(await J(() => document.querySelector('.su-cal h3').innerText)) || !await J(() => document.querySelector('details[data-k="cal"]').open)) fail('mois précédent');
 
   // 10. le bilan : des heures et des noms
-  await p.click('[data-act="month"]'); await run(200); t = await J(() => document.querySelector('.sheet').innerText); if (!/Décembre 2026/.test(t) || !/\d+ cours, \d+ h/.test(t) || !/Ça a monté[\s\S]*Squat high bar/.test(t) || !/\d+\s+séances? pour l'instant/.test(t)) fail('bilan ' + t);
+  await p.click('[data-act="month"]'); await run(200); t = await J(() => document.querySelector('.sheet').innerText); if (!/Décembre 2026/.test(t) || !/\d+ h[\s\S]*Tapis, \d+ cours/.test(t) || !/Ça a monté[\s\S]*Squat high bar/.test(t) || !/\d+\s+séances? pour l'instant/.test(t)) fail('bilan ' + t);
   await shot('6-bilan'); await p.click('.sheet [data-act="month"][data-v="-1"]'); await run(200); if (!/Novembre 2026/.test(await J(() => document.querySelector('.sheet').innerText))) fail('bilan de novembre');
   const rt = await J(() => { window.__p = null; navigator.share = o => { window.__p = o.text; return Promise.resolve(); }; document.querySelector('[data-act="month-share"]').click(); return window.__p; }); if (!/^Bilan de novembre 2026 \(Tako\)\nTapis : \d+ cours, \d+ h\nSalle : \d+ séances, /.test(rt || '') || /UA|undefined|null|Sparring|Objectif/.test(rt)) fail('texte envoyé ' + rt);
   await J(() => closeSheet(true));
@@ -119,7 +119,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:75, blockStart:'2026-
   await J(() => { document.querySelector('.k-calc').open = true; }); await run(200); if (await J(() => state.kCalc) !== true) fail('« Objectif et calcul » reste ouvert'); t = await J(() => document.querySelector('.k-calc').innerText); if (!/Glucides/.test(t) || !/Calories fixes/.test(t)) fail('détail du calcul');
 
   // 12. Séances dit où tu en es
-  await J(() => { state.kCalc = false; go('seances'); }); await run(200); if (!/\d mouvements? montent?, \d bloquent?/.test(await J(() => document.querySelector('[data-tab="progres"]').innerText))) fail('la ligne Progrès de Séances ' + await J(() => document.querySelector('[data-tab="progres"]').innerText));
+  await J(() => { state.kCalc = false; go('seances'); }); await run(200); if (!/Progrès\s+\d+ sur \d+ montent?/.test(await J(() => document.querySelector('.et-2 [data-tab="progres"]').innerText))) fail('la tuile Progrès de Séances ' + await J(() => document.querySelector('[data-tab="progres"]').innerText));
 
   // 13. le lest compte tout le corps ; les minutes d'une séance ; les espaces insécables
   const c = await J(() => { const ex = {k:'x', load:'lest', r:[5, 8], rir:[2, 3]}; P().weights = {[today()]:75}; const v = scoreOf(ex, {kg:10, r:5, rir:0}), z = scoreOf(ex, {kg:0, r:5, rir:0}); return [Math.round(v * 10) / 10, Math.round(z * 10) / 10]; }); if (c[0] !== 19.6 || c[1] !== 8.4) fail('max estimé au lest ' + c);

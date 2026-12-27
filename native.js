@@ -5,7 +5,7 @@
    - Sauvegarde automatique chaque jour dans Fichiers → Sur mon iPhone → Tako (10 dernières)
    - Export par la feuille de partage d'iOS
    - Rappel du bilan du matin (notifications locales, sautées les jours où le bilan est fait)
-   - Santé / Apple Watch : sommeil de la nuit pour le bilan, pesée importée et enregistrée, VFC et pouls au repos pour Yagura */
+   - Santé / Apple Watch : sommeil de la nuit pour le bilan, pesée importée et enregistrée, VFC et pouls au repos pour Récupération */
 
 /* ---------- Le petit coup sous le doigt ---------- */
 const HAP = {set:["impact", "MEDIUM"], done:["impact", "HEAVY"], bell:["notification", "WARNING"], finish:["notification", "SUCCESS"], soft:["impact", "LIGHT"], chime:["selection"], tap:["selection"], tick:["selection"], warn:["impact", "HEAVY"], coche:["impact", "HEAVY"]};
@@ -71,7 +71,7 @@ async function nRemindAM(){
   const [h, m] = t.split(":").map(Number), out = [];
   for (let i = 0; i < 7; i++) { const d = addDays(today(), i), at = pd(d); at.setHours(h, m, 0, 0);
     if (at <= new Date() || (i === 0 && ckDone(checkin()))) continue;
-    out.push({id:REMIND_IDS[i], title:"Bilan du matin", body:"Sommeil et forme : 2 taps. Yagura règle ta journée avec.", schedule:{at, allowWhileIdle:true}, extra:{go:"jour"}}); }
+    out.push({id:REMIND_IDS[i], title:"Bilan du matin", body:"Sommeil et forme : 2 taps. Tako règle ta journée avec.", schedule:{at, allowWhileIdle:true}, extra:{go:"jour"}}); }
   if (out.length) L.schedule({notifications:out}).catch(() => {});
 }
 /* Tous les rappels sont replanifiés ensemble : au réveil de l'app, après le bilan du matin, après un réglage. */
@@ -169,7 +169,7 @@ async function hkSync(force){
   ygState.memo = null; persist(); if (state.tab === "jour" || state.tab === "progres") render();
 }
 function hkSaveWeight(w){ const H = HK(); if (!H || !DB.health?.on) return; H.saveSample({dataType:"weight", value:w}).catch(() => {}); }
-/* Pour Yagura : VFC et pouls au repos sur 7 jours, comparés aux 4 semaines d'avant */
+/* Pour Récupération : VFC et pouls au repos sur 7 jours, comparés aux 4 semaines d'avant */
 function hkTrend(){
   const D = DB.health?.d; if (!D) return null;
   const pick = (k, a, b) => { const v = []; for (let i = a; i < b; i++) { const x = D[addDays(today(), -i)]?.[k]; if (x) v.push(x); } return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null; };
@@ -183,7 +183,7 @@ function nProfileCard(){
   const p = P(), H = DB.health || {}, last = H.d?.[today()] || {}, hasH = !!CP("Health"), hasF = !!CP("Filesystem");
   return `<section class="sec"><h2>App iPhone</h2><div class="card">
     ${nShellOld() ? `<div class="note" style="margin:0 0 12px"><b>Mise à jour à faire.</b> Le son des vidéos en mode silencieux demande la version 1.3 de l'app. En attendant, le bouton « Paysage » d'une fiche fait pivoter l'écran d'étude.<button class="btn sm block" style="margin-top:10px" data-act="n-update">Comment faire</button></div>` : `<p class="small" style="margin:0 0 10px">Son en mode silencieux et paysage : prêts.</p>`}
-    ${!hasH ? "" : `<div class="field"><label>Santé et Apple Watch</label>${H.on ? `<p class="small" style="margin:0 0 8px">Connecté. Tako lit ton sommeil, ta pesée, ta VFC et ton pouls au repos, et enregistre tes pesées dans Santé.${last.sl ? ` Cette nuit : ${hh(last.sl)}.` : ""}</p><button class="btn sm sec" data-act="hk-sync">Mettre à jour maintenant</button>` : `<p class="small" style="margin:0 0 8px">Ta montre remplit ton bilan du matin (sommeil) et ta pesée, et aide Yagura à repérer la fatigue.</p><button class="btn sm" data-act="hk-connect">Connecter Santé</button>`}</div>`}
+    ${!hasH ? "" : `<div class="field"><label>Santé et Apple Watch</label>${H.on ? `<p class="small" style="margin:0 0 8px">Connecté. Tako lit ton sommeil, ta pesée, ta VFC et ton pouls au repos, et enregistre tes pesées dans Santé.${last.sl ? ` Cette nuit : ${hh(last.sl)}.` : ""}</p><button class="btn sm sec" data-act="hk-sync">Mettre à jour maintenant</button>` : `<p class="small" style="margin:0 0 8px">Ta montre remplit ton bilan du matin (sommeil) et ta pesée, et aide Tako à repérer la fatigue.</p><button class="btn sm" data-act="hk-connect">Connecter Santé</button>`}</div>`}
     <div class="field"><label>Notifications</label><button class="btn sm sec block" data-act="go" data-tab="profil" data-sub="rappels">Régler les rappels</button></div>
     ${!hasF ? "" : `<div class="field"><label>Sauvegarde automatique</label><p class="small" style="margin:0 0 8px">Chaque jour, dans Fichiers → Sur mon iPhone → Tako (les 10 dernières).${DB.meta.autoBackup ? ` Dernière : ${esc(fmtDate(DB.meta.autoBackup, {weekday:"long", day:"numeric", month:"long"}))}.` : ""}</p><button class="btn sm sec" data-act="nbackup">Sauvegarder maintenant</button></div>`}
     ${hasH && hasF ? "" : `<p class="small" style="margin:0">Santé, vibrations et sauvegarde dans Fichiers arrivent avec la version 1.2 de l'app, à installer avec AltStore depuis ton PC.</p>`}

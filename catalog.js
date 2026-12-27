@@ -188,7 +188,7 @@ const TEMPLATES = {
  1:[{name:"Full body", slots:["explo","squat","vpull","hinge","hpush","carry","neck"]}],
  2:[{name:"Force", slots:["explo","squat","vpull","hpush","hinge2","neck"]},
     {name:"Athlète", slots:["explo","hinge","hpull","vpush","adduct","carry","neck"]}],
- /* (2.45) Trois séances autour de quatre entraînements de tapis : séries par muscle dans les cibles de Yagura, 5 ou 6 exercices.
+ /* (2.45) Trois séances autour de quatre entraînements de tapis : séries par muscle dans les cibles (yagura.js), 5 ou 6 exercices.
     Dans l'ordre de la semaine : volume en machines, puis haut du corps léger (souvent un jour de tapis), puis la séance lourde avant le repos.
     « emplacement:n » fixe le nombre de séries, « emplacement:n:a-b » aussi les répétitions.
     (2.47) Audit complet, séries effectives (explosifs non comptés) : chaque muscle dans sa cible, presse profonde plutôt qu'un

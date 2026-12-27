@@ -112,9 +112,9 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(300); await ov(p, 'école');
   const ec = await p.evaluate(() => { const bb = document.querySelector('#ec-amis [data-sub="biblio"]'); return {add:Math.round(document.querySelector('.h2row [data-act="c-add"]').getBoundingClientRect().height), biblio:!!bb, top:!!bb && bb.getBoundingClientRect().top > document.querySelector('.cv-row').getBoundingClientRect().bottom, jeu:!!document.querySelector('#view .li[data-tab="jeu"]')}; });
   if (ec.add < 40 || !ec.biblio || !ec.top || ec.jeu) fail('école ' + JSON.stringify(ec));
-  // Yagura › Séries par muscle et Profil › Muscles prioritaires : plus de gainage
-  await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(400);
-  const yg = await p.evaluate(() => ({n:document.querySelectorAll('.yg-mb').length, g:[...document.querySelectorAll('.yg-gh span')].some(x => /Gainage/.test(x.textContent))}));
+  // Récupération › Séries de la semaine et Profil › Muscles prioritaires : plus de gainage
+  await p.evaluate(() => { go('jour', 'yagura'); state.coV = 'series'; render(); }); await p.waitForTimeout(400);
+  const yg = await p.evaluate(() => { state.coV = null; const M = [...new Set([...document.querySelectorAll('.co-g [data-m]')].map(e => e.dataset.m))]; return {n:M.length, g:M.includes('gainage')}; });
   await p.evaluate(() => go('profil', 'entrainement')); await p.waitForTimeout(300);
   const gp = await p.evaluate(() => !!document.querySelector('[data-act="mus-prio"][data-v="gainage"]'));
   console.log('séries par muscle', JSON.stringify(yg), 'priorité gainage', gp); if (yg.n !== 10 || yg.g || gp) fail('gainage encore là');

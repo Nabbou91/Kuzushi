@@ -8,7 +8,7 @@
    à l'autre (rien n'est caché dessous), et elle revient à aujourd'hui quand on le lève. Au clavier : ← et →.
    crv(id, s) rend le bloc pendant l'écriture de la page ; crvAll(), appelé par render(), dessine à la vraie largeur.
    s = {h, label, big:[valeur, unité], sub, keys?, pts:[{x, y, big, sub}], raw?, goal?:{y, t}, to?:{x, y}, x0?, d0}   une courbe dans le temps
-     ou {h, label, big, sub, keys?, cols:[{v:[[n, couleur]…], big, sub, l}], ref?:{y, t}, u}                            des colonnes empilées */
+     ou {h, label, big, sub, keys?, cols:[{v:[[n, couleur]…], big, sub, l}], ref?:{y, t}, u, n?}                        des colonnes empilées ; n : leur nombre, sinon 8 places au moins */
 const CRV = {};
 const crvN = s => (s.pts || s.cols).length, crvB = ([v, u]) => esc(v) + (u ? `<small> ${esc(u)}</small>` : "");
 function crv(id, s){
@@ -55,7 +55,7 @@ function crvLine(s, W){
 }
 const crvBar = (x, y, w, h) => { const r = Math.min(4, w / 2, h); return `M${crvPx(x)} ${crvPx(y + h)}V${crvPx(y + r)}Q${crvPx(x)} ${crvPx(y)} ${crvPx(x + r)} ${crvPx(y)}H${crvPx(x + w - r)}Q${crvPx(x + w)} ${crvPx(y)} ${crvPx(x + w)} ${crvPx(y + r)}V${crvPx(y + h)}Z`; };
 function crvCols(s, W){
-  const H = s.h, T = 14, B = 24, C = s.cols, R = W - crvGut, N = Math.max(C.length, 8), sl = R / N, w = Math.min(24, sl - (sl > 12 ? 4 : 2)), tot = c => c.v.reduce((a, z) => a + z[0], 0);
+  const H = s.h, T = 14, B = 24, C = s.cols, R = W - crvGut, N = s.n || Math.max(C.length, 8), sl = R / N, w = Math.min(24, sl - (sl > 12 ? 4 : 2)), tot = c => c.v.reduce((a, z) => a + z[0], 0);
   const mx = Math.max(1, s.ref ? s.ref.y : 0, ...C.map(tot)) * 1.04, Y = v => T + (1 - v / mx) * (H - T - B), y0 = H - B;
   s.X = C.map((c, i) => sl * (N - C.length + i + .5));
   const tk = crvTicks(0, mx, 3).filter(v => v > 0 && !(s.ref && Math.abs(Y(v) - Y(s.ref.y)) < 16)); let lx = -99;
@@ -189,7 +189,7 @@ function renderMouv(k){
   const line = {up:["Record à ta dernière séance.", "Record à ton avant-dernière séance.", "Record il y a 2 séances."][t.since], flat:`Ça tient : ${suSay(t)}.`, stuck:`Ça bloque : ${suSay(t)}.`, down:`Ça baisse : ${suSay(t)}.`, back:`Tu reviens de pause : ${suSay(t)}.`, rest:suCap(suSay(t)) + ".", new:H.length ? "Encore une ou deux séances, et la tendance se dessine." : ""}[t.st];
   const all = state.suAll === k, L = H.slice().reverse(), pres = t.q && !nl && t.q.pres >= 1 ? `, à ${fk(Math.max(1, Math.round(t.q.pres)))} kg près` : "";
   view().innerHTML = `${backTo("progres", "Progrès")}
-  <header class="top sl-h"><div><h1 style="${bigT(ex.n, 40)}">${esc(ex.n)}</h1><p class="sub">${where.length ? esc(where.map(s => s.name).join(", ")) : H.length ? "Plus dans ton programme" : "Pas dans ton programme"}</p></div></header>
+  <header class="top sl-h co-h"><div><h1 style="${bigT(ex.n, 40)}">${esc(ex.n)}</h1><p class="sub">${where.length ? esc(where.map(s => s.name).join(", ")) : H.length ? "Plus dans ton programme" : "Pas dans ton programme"}</p></div><span class="co-gr">${coMini(ex)}</span></header>
   <div class="su-m"><div><div class="su-k">
   ${H.length > 1 ? crv("mouv", {h:200, label:`${suCap(what)} sur ${ex.n}, ${H.length} séances`, big:suVal(ex, (t.cur ?? t.last.y)), sub:[what + pres, t.d && suDelta(ex, t.d) ? `${suDelta(ex, t.d)} en ${t.wk} semaine${suPl(t.wk)}` : ""].filter(Boolean).join(" · "), pad:nl ? 1 : 1.5, dots:1, d0,
       raw:nl ? null : H.filter(h => Math.abs(h.e - h.y) > .4).map(h => ({x:dayDiff(h.date, d0), y:h.e})),
@@ -281,11 +281,12 @@ const sessBack = () => state.sfrom ? backTo("progres", state.sfrom === "p" ? "Pr
 /* ============================== LE BILAN DU MOIS ============================== */
 function monthSheet(off = 0){
   const r = monthReport(off), q = monthReport(off - 1), n = r.salle + r.tapis + r.cardio, m = q.salle + q.tapis + q.cardio, dif = n - m, pm = q.label.split(" ")[0]; state.monthOff = off;
-  const row = (a, b) => b ? `<div><span>${a}</span><b>${esc(b)}</b></div>` : "", cnt = (k, h, u) => k ? `${k} ${u}${suPl(k) && u !== "cours" ? "s" : ""}${h ? `, ${suH(h * 60)}` : ""}` : "";
+  const row = (a, b) => b ? `<div><span>${a}</span><b>${esc(b)}</b></div>` : "";
   openSheet(`<div class="su-calh"><button class="ibtn sm" data-act="month" data-v="${off - 1}" aria-label="Mois précédent">${I.back}</button><h2>${esc(suCap(r.label))}</h2><button class="ibtn sm" data-act="month" data-v="${off + 1}" aria-label="Mois suivant"${off >= 0 ? " disabled" : ""}>${I.chev}</button></div>
     ${n ? `<p class="su-1 su-c"><b>${n}</b><span>séance${suPl(n)}${m && off < 0 ? dif ? `, ${Math.abs(dif)} de ${dif > 0 ? "plus" : "moins"} qu'en ${esc(pm)}` : `, autant qu'en ${esc(pm)}` : off === 0 ? " pour l'instant" : ""}</span></p>
-    <div class="kv su-kv">${row("Tapis", cnt(r.tapis, r.matH, "cours"))}${row("Salle", cnt(r.salle, r.gymH, "séance"))}${row("Cardio", cnt(r.cardio, r.carH, "séance"))}${row("Poids", r.wa != null && r.wz != null ? r.wa === r.wz ? f1(r.wz) + " kg" : `${f1(r.wa)} → ${f1(r.wz)} kg` : "")}${row("Douleurs", r.pains.join(", "))}</div>
-    ${r.gain.length ? `<h3 class="su-h3">Ça a monté</h3><div class="kv su-kv">${r.gain.slice(0, 6).map(g => row(esc(g.n), g.t)).join("")}</div>` : ""}
+    ${/* 4.9 : les heures d'abord, en grand ; le tableau ne garde que ce qui n'a pas de chiffre à montrer */ ""}<div class="sm-c mo-c">${[["Tapis", r.tapis, r.matH, "cours", "var(--gt)"], ["Salle", r.salle, r.gymH, "séance", "var(--gs)"], ["Cardio", r.cardio, r.carH, "séance", "var(--gc)"]].filter(z => z[1]).map(([t, k, h, u, c]) => `<div><i style="--k:${c}"></i><b>${suH(h * 60)}</b><span>${t}, ${k} ${u}${suPl(k) && u !== "cours" ? "s" : ""}</span></div>`).join("")}</div>
+    <div class="kv su-kv">${row("Poids", r.wa != null && r.wz != null ? r.wa === r.wz ? f1(r.wz) + " kg" : `${f1(r.wa)} → ${f1(r.wz)} kg` : "")}${row("Douleurs", r.pains.join(", "))}</div>
+    ${r.gain.length ? `<h3 class="su-h3">Ça a monté</h3><div class="mo-g">${r.gain.slice(0, 6).map(g => `<p>${coMini(g)}<span>${esc(g.n)}</span><b>${esc(g.t)}</b></p>`).join("")}</div>` : ""}
     <button class="btn block" style="margin-top:16px" data-act="month-share">${I.share}Envoyer le bilan</button>` : `<p class="su-none">Rien de noté ce mois-là.</p>`}`);
 }
 

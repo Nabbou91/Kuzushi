@@ -21,7 +21,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   await p.click('[data-act="prog-see"]'); await p.waitForTimeout(300);
   const sh = await p.textContent('.sheet'); await p.screenshot({path:OUT + '1-feuille.png'});
   /* 2.107 : les séances portent un nom qui dit leur contenu ; leur rôle (Volume, Lutteur, Force) reste dans `role` */
-  if (!/Mardi · .*volume/.test(sh) || !/Jeudi · .*léger/.test(sh) || !/Samedi · .*force/.test(sh)) fail('séances mal posées sur les jours : ' + sh.slice(0, 300));
+  if (!/Mardi : .*volume/.test(sh) || !/Jeudi : .*léger/.test(sh) || !/Samedi : .*force/.test(sh)) fail('séances mal posées sur les jours : ' + sh.slice(0, 300));
   await p.click('[data-act="prog-apply"]'); await p.waitForTimeout(300);
   const after = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan, m.lo, m.hi]), logs:allLogs().length, hist:exLogs({k:"squat-high-bar"}).length,
     s:sessions("salle").map(s => [s.id, s.name, dowsOf(s.id).join(), s.ex.map(e => e.k + ":" + e.s).join(" ")]), card:!!document.querySelector('[data-act="prog-see"]'), bak:!!P().progBak}));
@@ -35,9 +35,9 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   // la charge du squat suit son historique dans sa nouvelle séance
   const sug = await p.evaluate(() => { const x = S("volume"), ex = x.ex.find(e => e.k === "squat-high-bar"); return suggest(ex, {date:today(), sets:{}}).kg; });
   console.log('squat proposé', sug); if (!sug) fail('pas de charge proposée pour le squat');
-  // Yagura : revenir à l'ancien
-  await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(400); await ov('yagura');
-  if (!await p.locator('[data-act="prog-undo"]').count()) fail('pas de retour possible dans Yagura');
+  // Récupération, sous « Séries de la semaine » : revenir à l'ancien
+  await p.evaluate(() => go('jour', 'yagura')); await p.waitForTimeout(400); await p.click('[data-act="co-v"][data-v="series"]'); await p.waitForTimeout(100); await ov('récupération');
+  if (!await p.locator('[data-act="prog-undo"]').count()) fail('pas de retour possible dans Récupération');
   await p.click('[data-act="prog-undo"]'); await p.waitForTimeout(300);
   const back = await p.evaluate(() => ({mus:musWeek().map(m => [m.k, m.plan]), names:sessions("salle").map(s => s.name).join(","), ex:sessions("salle").map(s => s.ex.length)}));
   console.log('annulé', JSON.stringify(back));

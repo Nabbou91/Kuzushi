@@ -119,7 +119,7 @@ document.addEventListener("keydown", e => {
 
 /* La poignée ouvre la même chose que la ligne quand on la touche sans la tirer */
 const rgGrip = (act, n, i, tot) => `<button class="rg-h" ${act} aria-label="Déplacer ${esc(n)}${tot > 1 ? `, ${i + 1} sur ${tot}` : ""}">${I.grip}</button>`;
-const rgRow = (id, act, n, small, col, i, tot, cls = "") => `<div class="rg-r${cls}" data-rgi="${esc(id)}"${col ? ` style="--k:${col}" data-kc` : ""}><button class="rg-m" ${act}><span><b>${esc(n)}</b>${small ? `<small>${small}</small>` : ""}</span></button>${rgGrip(act, n, i, tot)}</div>`;
+const rgRow = (id, act, n, small, col, i, tot, cls = "", ic = "") => `<div class="rg-r${cls}" data-rgi="${esc(id)}"${col ? ` style="--k:${col}" data-kc` : ""}><button class="rg-m${ic ? " co-rm" : ""}" ${act}>${ic}<span><b>${esc(n)}</b>${small ? `<small>${small}</small>` : ""}</span></button>${rgGrip(act, n, i, tot)}</div>`;
 
 /* ---------- 2. Les jours ---------- */
 const decCap = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -220,7 +220,7 @@ function dayAddSheet(d){
 /* ---------- 3. Modifier une séance de salle ---------- */
 const xR = r => r[0] === r[1] ? String(r[0]) : `${r[0]} à ${r[1]}`;
 const xUnit = e => e.t === "carry" || e.u === "m" ? " m" : e.u === "s" ? " s" : "";
-const xSub = e => `${e.s} × ${xR(e.r)}${xUnit(e) || " reps"} · réserve ${xR(e.rir)} · ${durTxt(e.rest)}`;
+const xSub = e => `${e.s} × ${xK(e.r)}${xUnit(e)} · réserve ${xK(e.rir)} · ${durTxt(e.rest)}`;
 /* Le temps que prend la séance : 40 s par série, les repos (un seul par tour de supersérie), dix minutes d'échauffement et d'installation */
 function xMin(x){ const G = ssGroups(x.ex); return 5 * Math.round((x.ex.reduce((a, e, i) => a + e.s * ((e.u === "s" ? e.r[1] : 40) + (G[i] && G[i].n < G[i].g.length ? 0 : e.rest)), 0) / 60 + 10) / 5); }
 /* Les muscles qu'elle travaille le plus, quatre au maximum */
@@ -231,7 +231,7 @@ function renderSalleEdit(x){
   view().innerHTML = `<button class="back" data-act="edit-done">${I.back}Retour à la séance</button>
   <div class="ed-h"><input id="se-name" class="ed-n" data-sf="name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(x.name)}" aria-label="Nom de la séance" style="font-size:${clamp(Math.round(690 / Math.max(1, x.name.length)), 24, 38)}px">
     <p>${n ? `${n} exercice${n > 1 ? "s" : ""}, ${sets} séries, environ ${suH(xMin(x))}.${M.length ? ` Surtout ${esc(ygEt(M))}.` : ""}` : "Donne-lui un nom, puis ajoute tes exercices."}</p></div>
-  ${n ? `<div class="rg-z" data-rg="ex"><div class="rg-l ed-l" data-rgl="ex" data-rgs>${x.ex.map((e, i) => rgRow(e.k, `data-act="ex-edit" data-i="${i}"`, e.n, `${G[i] ? `<em>${G[i].n === 1 ? `Supersérie avec ${esc(ygEt(G[i].g.slice(1).map(j => x.ex[j].n)))}` : G[i].n < G[i].g.length ? "À la suite" : "À la suite, puis repos"}</em> ` : ""}${esc(xSub(e))}${e.src === "ia" ? ` · ${I.claude}` : ""}`, "", i, n, G[i] ? " ss" + (G[i].n === 1 ? " s1" : "") : "")).join("")}</div></div>` : ""}
+  ${n ? `<div class="rg-z" data-rg="ex"><div class="rg-l ed-l" data-rgl="ex" data-rgs>${x.ex.map((e, i) => rgRow(e.k, `data-act="ex-edit" data-i="${i}"`, e.n, `${G[i] ? `<em>${G[i].n === 1 ? `Supersérie avec ${esc(ygEt(G[i].g.slice(1).map(j => x.ex[j].n)))}` : G[i].n < G[i].g.length ? "À la suite" : "À la suite, puis repos"}</em> ` : ""}${esc(xSub(e))}${e.src === "ia" ? ` · ${I.claude}` : ""}`, "", i, n, G[i] ? " ss" + (G[i].n === 1 ? " s1" : "") : "", coMini(e))).join("")}</div></div>` : ""}
   <button class="btn block cta ed-a" data-act="pick" data-v="add">${I.add}Ajouter un exercice</button>
   ${libre ? `<section class="sec rg-q"><h2>Quels jours ?</h2>${rgDots(x.id)}</section>` : ""}
   <details class="fk-plus"${state.fkPlus === state.sub ? " open" : ""}><summary>Plus</summary>
@@ -314,7 +314,7 @@ function drawPick(){
   const p = state.pick, el = $("#pick-list"); if (!p || !el) return;
   const q = slugify(p.q || ""), mine = (P().myEx || []).filter(e => (!p.g || p.g === "perso") && (!q || slugify(e.n).includes(q))).map(e => ({...e, id:e.k, g:"perso", perso:1}));
   const L = [...mine, ...(p.g === "perso" ? [] : CATALOG.EX.filter(e => (!p.g || e.g === p.g) && (!q || e.id.includes(q) || slugify(CATALOG.GROUPS[e.g]).includes(q))))], has = new Set((cs()?.ex || []).map(e => e.k));
-  el.innerHTML = L.map(e => { const on = has.has(e.id), neuf = p.add.includes(e.id); return `<button class="li noic" data-act="pick-ex" data-k="${e.id}"${on ? ` aria-pressed="true"${neuf ? "" : " disabled"}` : ""}><span><b>${esc(e.n)}</b><span>${e.perso ? "À toi" : esc(CATALOG.GROUPS[e.g])} · ${on && !neuf ? "déjà dans la séance" : `${e.s} × ${xR(e.r)}${xUnit(e)}`}</span></span><span class="chev">${on ? `<span class="okmark">${I.check}</span>` : I.add}</span></button>`; }).join("")
+  el.innerHTML = L.map(e => { const on = has.has(e.id), neuf = p.add.includes(e.id); return `<button class="li co-li2" data-act="pick-ex" data-k="${e.id}"${on ? ` aria-pressed="true"${neuf ? "" : " disabled"}` : ""}>${coMini(e)}<span><b>${esc(e.n)}</b><span>${e.perso ? "À toi" : esc(CATALOG.GROUPS[e.g])} · ${on && !neuf ? "déjà dans la séance" : `${e.s} × ${xR(e.r)}${xUnit(e)}`}</span></span><span class="chev">${on ? `<span class="okmark">${I.check}</span>` : I.add}</span></button>`; }).join("")
     + (p.q ? `<button class="li noic" data-act="pick-free"><span><b>Créer « ${esc(p.q)} »</b><span>Un exercice à toi, gardé dans Mes exercices</span></span><span class="chev">${I.add}</span></button>` : "")
     || `<p class="small" style="padding:14px">Rien trouvé.</p>`;
   const ok = $("#pk-ok"); if (ok && p.mode !== "swap") ok.textContent = p.add.length ? `Terminé, ${p.add.length} ajouté${p.add.length > 1 ? "s" : ""}` : "Terminé";
