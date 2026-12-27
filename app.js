@@ -222,9 +222,13 @@ function nCancel(){ CP("LocalNotifications")?.cancel({notifications:[{id:7}]}).c
 function nRest(sec){ const L = CP("LocalNotifications"); if (!L) return; nAsk();
   const body = timer.next ? `Exercice suivant : ${timer.label}` : `C'est reparti${timer.label ? " : " + timer.label : ""}.`;
   L.cancel({notifications:[{id:7}]}).catch(() => {}).then(() => L.schedule({notifications:[{id:7, title:"Fin du repos", body, schedule:{at:new Date(Date.now() + Math.max(1, sec) * 1000), allowWhileIdle:true}}]})).catch(() => {}); }
-/* iOS (app installée) : la fenêtre que voit la page s'arrête une soixantaine de points avant le bas de l'écran.
-   On mesure l'écart et on prolonge le fond et le défilement jusqu'en bas, pour éviter la bande unie sous la barre. */
-function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width), g = sa ? Math.round(sh - innerHeight) : 0;
+/* iOS (app installée) : il arrive que la fenêtre que voit la page s'arrête une soixantaine de points avant le bas de l'écran.
+   On mesure l'écart et on prolonge le fond et le défilement jusqu'en bas, pour éviter la bande unie sous la barre.
+   4.7.2 : seulement si la page commence tout en haut, derrière l'heure (sa marge du haut n'est pas nulle). Quand elle commence sous la barre
+   d'état, comme sur l'iPhone de sa vidéo, elle finit bien au bas de l'écran : l'écart, c'est la barre d'état. L'app le comptait quand même, la barre
+   d'onglets touchait le trait du bas et « Continuer » sortait de l'écran à la fin d'une séance. */
+const hautSur = () => { const e = document.createElement("i"); e.style.cssText = "position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top,0px)"; document.documentElement.append(e); const v = parseFloat(getComputedStyle(e).paddingTop) || 0; e.remove(); return v; };
+function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width), g = sa && (!port || hautSur() > 0) ? Math.round(sh - innerHeight) : 0;
   const gap = g > 0 && g < 140 ? g : 0, sig = gap + "|" + sa;
   /* Safari renvoie un resize à chaque fois que sa barre d'adresse se replie : sans ce garde-fou, la page refaisait le fond à chaque fois. */
   if (fitGap.sig === sig) return; fitGap.sig = sig;
@@ -232,7 +236,7 @@ function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh
   /* iOS (bug WebKit 301994) laisse une bande de 59 points sous la page dans l'app de l'écran d'accueil. Seul le fond de la
      page (html) s'y dessine : bg.js y prolonge la scène, la barre d'onglets reste flottante au-dessus. */
   document.body?.classList.toggle("band", gap > 0); document.body?.classList.toggle("sbar", sa && !NATIVE); if (typeof bgBand === "function") bgBand(); }
-fitGap(); addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
+fitGap(); setTimeout(fitGap, 1200); /* les marges de l'iPhone arrivent parfois après la page */ addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
 const exByIndex = i => exsToday(cs(), cur())[+i];
 function quickSave(){
   document.activeElement?.blur?.();
