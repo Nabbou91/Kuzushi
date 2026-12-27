@@ -91,7 +91,7 @@ function renderDirect(x){
   diFit(); if (rest) diTour();
 }
 /* Tout tient sans défiler, même sur un petit téléphone : on resserre par étapes, l'accessoire d'abord */
-function diFit(){ const el = view().querySelector(".di"), h = scroller().clientHeight; if (el) for (const k of ["t1", "t2", "t3"]) { if (el.offsetHeight <= h + 1) return; el.classList.add(k); } }
+function diFit(){ const el = view().querySelector(".di"), h = scroller().clientHeight; if (el) for (const k of ["t1", "t2", "t3", "t4", "t5"]) { if (el.offsetHeight <= h + 1) return; el.classList.add(k); } }
 const DI_M = [0, 5, 10, 20];
 const diRirs = ex => ex.t === "carry" ? [[0, "Au bout"], [1, "5 m"], [2, "10 m"], [3, "20 m+"]] : repsLabel(ex) === "s" ? [[0, "0"], [1, "5 s"], [2, "10 s"], [3, "15 s"], [4, "20 s+"]] : [[0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4+"]];
 /* « +2,5 kg : il te restait… » : ce qui change en gras, la raison derrière */

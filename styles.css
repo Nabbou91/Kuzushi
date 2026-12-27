@@ -2778,7 +2778,14 @@ body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;alig
 .di .di-why{color:var(--ink)}.di .di-last+.di-why{margin-top:4px}.di-why b,.di-say b,.why b{font-weight:600}.jw-c p:not(.su-nx) b{font:inherit;font-weight:600;color:var(--ink)}.di .di-say{text-wrap:balance}.hs-x b{font-weight:600;color:var(--ink)}.di .di-say b{color:var(--ink)}
 .di-r .di-wu>div{justify-content:center}.di-wu>div:has(>:nth-child(3)){flex-wrap:nowrap}.di-wu>div:has(>:nth-child(3)) button{flex:1 1 auto;padding:0 4px;font-size:15px;white-space:nowrap}
 .ecart{margin-left:7px;font-style:normal;font-weight:600;color:var(--monte)}.ecart.m{color:var(--ocre)}
-.t3 .di-last.di-why{display:block}.t2 .di .di-last{font-size:15px}
+.t3 .di-last.di-why{display:block}
+/* le dernier cran : l'objectif s'efface (le grand chiffre et les touches claires le disent déjà), la raison tient en deux lignes */
+.t4 .di-aim{display:none}.di.t4 .di-last.di-why{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.t4 .di-rir button{height:52px}.t4 .di-wu{margin-top:8px}
+/* et si ça ne suffit pas (un long nom, une douleur, une note, sur le tout premier iPhone SE) : l'exercice suivant attend, un glissement y mène */
+.t5 .di-nx{display:none}
+@media (max-width:359px){.di-f input{font-size:min(66px,calc(118px / (var(--len) * .56)))}.di-wu>div:has(>:nth-child(3)){gap:4px}.di-wu>div:has(>:nth-child(3)) button{padding:0 2px;font-size:13px}}
+.t4 .cdr{--t:min(180px,19vh)}.t4 .cdr .di-cd{font-size:calc(var(--t)*.27)}.di.t4 .di-say{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.t2 .di .di-last{font-size:15px}
 /* la liste d'une séance : l'écart à la place des points, tant que rien n'est fait */
 .exd{display:block;margin-top:3px;font:600 13px/1 var(--t);text-align:right;color:var(--monte)}.exd.m{color:var(--ocre)}
 .exb .why{margin-top:10px;font-size:15px;line-height:1.45;color:var(--ink2)}.exb .why b{color:var(--ink)}.exb :is(.why,.fo-aj)+.wu{margin-top:16px}
