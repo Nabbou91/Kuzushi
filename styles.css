@@ -3252,6 +3252,8 @@ html.amb-on .ob0{background:none}
 /* la nuit, la plaque d'un cours se fond dans la page, au lieu de s'arrêter net ; les noms d'une courbe ont un halo de la couleur de l'endroit */
 @media (max-width:999px){.amb-on[data-ani$="-n"] .he.cv-hero::before{background:linear-gradient(transparent 44%,color-mix(in srgb,var(--cv) 46%,#000) 82%,var(--vp)),linear-gradient(90deg,color-mix(in srgb,var(--cv) 92%,#000) 30%,transparent 66%)}}
 .amb-on .crv .chart .crv-t{stroke:color-mix(in srgb,var(--vl) 74%,transparent)}.amb-on .crv-e{stroke:var(--vl)}
+/* une scène sans image n'est qu'une couleur : la page la porte déjà, elle s'y fond */
+.amb-on .screen>.ani>.ani-c{opacity:.32}
 /* une carte devant l'image : du verre dépoli ; les boutons du haut aussi */
 .amb-on .vr{background:var(--surf),color-mix(in srgb,var(--va) 66%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35)}
 .amb-on .ze :is(.top .ibtn,.top .avatar,.jr-top .avatar){background:var(--touche),color-mix(in srgb,var(--vm) 44%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}

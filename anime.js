@@ -76,10 +76,11 @@ function aniStyle(garde){ let st = document.getElementById("ani-st"); document.d
 /* ---------- Quel héros, sur quelle page ---------- */
 const aniT = () => themeNuit() ? 0 : 1;
 const aniGenre = s => !s ? "repos" : s.type === "combat" ? (s.mode === "flow" || s.mode === "technique" ? "souple" : "dur") : s.type === "salle" || s.type === "cardio" ? s.type : "mobilite";
-/* Plusieurs héros pour une même sorte de séance : ils se relaient, un par jour */
-const aniTour = (g, d = today()) => { const L = ANI.m.jour[g][aniT()]; return L[Math.round(pd(d) / 864e5) % L.length]; };
+/* Plusieurs héros pour une même sorte de séance : ils se relaient, un par jour. S'ils sont sept, chaque lundi retrouverait toujours le même : le tour avance alors d'un cran de plus par semaine (4.7.1) */
+const aniRelais = (L, d) => { const j = Math.round(pd(d) / 864e5); return L[(j + (L.length % 7 ? 0 : Math.floor(j / 7))) % L.length]; };
+const aniTour = (g, d = today()) => aniRelais(ANI.m.jour[g][aniT()], d);
 /* 4.5 : les autres pages aussi peuvent en avoir plusieurs (tours) ; pages garde le premier de chacune, celui que montrent les apps restées en 4.4 */
-const aniPg = (g, n = aniT(), d = today()) => { const L = ANI.m.tours?.[g]?.[n]; return L?.length ? L[Math.round(pd(d) / 864e5) % L.length] : ANI.m.pages[g]?.[n]; };
+const aniPg = (g, n = aniT(), d = today()) => { const L = ANI.m.tours?.[g]?.[n]; return L?.length ? aniRelais(L, d) : ANI.m.pages[g]?.[n]; };
 const aniJour = () => ANI.f || aniTour(compOn(today()) ? "comp" : aniGenre(sessOn(today()).find(z => !sessDone(z))));
 /* Le cours dont parle cette page du Dojo : elle prend les couleurs de son héros */
 function aniCours(s){ const m = /^(?:video|fiche|carte|edit):([^:]+)/.exec(s || ""); if (m) return m[1]; const C = state.cards; return s === "cartes" && C?.scope === "cours" ? C.id : s === "devine" && state.dv?.scope === "cours" ? state.dv.id : null; }
@@ -137,7 +138,9 @@ function aniCadre(){
 function aniFin(el, x, plein){
   const k = plein ? aniPg("fin") : ANI.f || aniTour(aniGenre(x)), C = ANI.m.scenes[k], h = el.querySelector(".fin-oe"); if (!C || !h) return; el.classList.add("fin-ani"); el.dataset.k = k; document.documentElement.dataset.ani = "s-" + k; themeColor();
   h.innerHTML = `<div class="ani neuf" data-k="${k}">${C.c.length ? `<i class="ani-c"></i>` : ""}${C.f ? aniIm(C.f) : ""}${C.h.map(() => `<i class="ani-h"></i>`).join("")}</div>`;
-  const pose = () => { if (!el.isConnected) return; const W = el.clientWidth, H = el.clientHeight, pc = W >= 700, u = Math.max(.72, Math.min(pc ? 1.6 : W / 390 * 1.08, H / 760)), x0 = pc ? W / 2 - 195 * u : (W - 390 * u) * .5, [cx, cy, d] = C.r || [195, 210, 170], px = v => v.toFixed(1) + "px", a = h.firstChild, im = a.querySelector("img"), [ix, iy, iw] = C.i, y0 = Math.min(Math.min(H * .5, el.querySelector("h2").offsetTop - 14) - (cy + d / 2) * u, iy < 0 ? -iy * u : 1e9), /* le cercle finit au-dessus du titre, même sur trois lignes, et l'image touche le haut */
+  const pose = () => { if (!el.isConnected) return; const W = el.clientWidth, H = el.clientHeight, pc = W >= 700, [cx, cy, d] = C.r || [195, 210, 170], px = v => v.toFixed(1) + "px", a = h.firstChild, im = a.querySelector("img"), [ix, iy, iw] = C.i, ti = el.querySelector("h2").offsetTop - 14, ho = parseFloat(getComputedStyle(el.querySelector(".fin-c")).paddingTop) - 12 || 12, v = Math.max(.72, Math.min(pc ? 1.6 : W / 390 * 1.08, H / 760)),
+      u = im && !pc ? v * clamp((ti + 60) / ((iw * C.z + Math.min(0, iy)) * v), 1, clamp(Math.min(W - 40, ti - ho) / (d * v), 1, 1.25)) : v, mg = z => clamp(z * u, 2, 12), x0 = pc ? W / 2 - 195 * u : clamp((W - 390 * u) * .5, mg(cx - d / 2 - ix) - (cx - d / 2) * u, W - mg(ix + iw - cx - d / 2) - (cx + d / 2) * u), /* une image trop courte pour descendre jusqu'au titre grandit d'un quart au plus ; le cercle reste entier dans l'écran, sans découvrir un bord d'image */
+      y0 = Math.max(Math.min(ho, ti - d * u) - (cy - d / 2) * u, Math.min(Math.min(H * .5, ti) - (cy + d / 2) * u, im ? -iy * u : 1e9)), /* le cercle va de sous la barre d'état au-dessus du titre, même sur trois lignes, et l'image touche le haut : pas de bande vide au-dessus d'elle (4.7.1) */
       gl = x0 + ix * u, gr = W - gl - iw * u, bas = Math.min(H * .74, y0 + (iy + iw * C.z) * u); /* et aucun bord d'image ne se voit */
     a.style.cssText = `left:0;width:100%;height:${px(H * .74)};--mk:linear-gradient(transparent ${px(Math.max(0, y0 + iy * u))},#000 ${px(Math.max(H * .09, y0 + (iy + 74) * u))},#000 ${px(Math.min(H * .5, bas - 130 * u))},transparent ${px(bas)})`; if (im) { const l = Math.max(C.b[0], pc ? 14 : gl > 1 ? 34 : 0), r = Math.max(C.b[1], pc ? 14 : gr > 1 ? 34 : 0); im.style.cssText = `left:${px(x0 + ix * u)};top:${px(y0 + iy * u)};width:${px(iw * u)}` + (l || r ? `;--cm:linear-gradient(90deg,transparent,#000 ${l}%,#000 ${100 - r}%,transparent)` : ""); im.classList.toggle("bord", !!(l || r)); }
     const c = a.querySelector(".ani-c"); if (c) c.style.background = `linear-gradient(${C.c.map(([z, y]) => `${z} ${px(y0 + y * u)}`).join(",")})`;

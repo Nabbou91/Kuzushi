@@ -15,7 +15,14 @@
      ambCopie    la page qui s'en va (mouv.js) emporte la sienne. */
 "use strict";
 /* La lumière que la page ne dépasse pas la nuit, ou sous laquelle elle ne descend pas le jour : une page d'onglet, une page où l'on étudie */
-const AMB_L = [[.046, .018], [.68, .8]];
+const AMB_L = [[.0255, .0125], [.76, .85]];
+/* 4.7.1, le juste milieu : « pour les fond desfois c'est un peu trop ». La vivacité que la page ne dépasse pas, telle que l'œil la voit, près de l'image
+   puis tout en bas (la nuit, le jour) ; et la part de lumière perdue en descendant. Mesuré à mi-chemin entre la 4.6, presque noire, et la 4.7.0 */
+const AMB_C = [[.13, .074], [.066, .038]], AMB_F = [.52, .45];
+/* Une couleur dans les mesures de l'œil (OKLab), ramenée sous la vivacité m, en douceur : un rouge vif perd beaucoup, un gris bleu presque rien */
+const amVif = (E, m) => { const l = Math.cbrt(.4122214708 * E[0] + .5363325363 * E[1] + .0514459929 * E[2]), a = Math.cbrt(.2119034982 * E[0] + .6806995451 * E[1] + .1073969566 * E[2]), b = Math.cbrt(.0883024619 * E[0] + .2817188376 * E[1] + .6299787005 * E[2]), L = .2104542553 * l + .793617785 * a - .0040720468 * b; let A = 1.9779984951 * l - 2.428592205 * a + .4505937099 * b, B = .0259040371 * l + .7827717662 * a - .808675766 * b;
+  const c = Math.hypot(A, B); if (c < 1e-5) return; const k = m * (1 - Math.exp(-c / m)) / c; A *= k; B *= k; const x = (L + .3963377774 * A + .2158037573 * B) ** 3, y = (L - .1055613458 * A - .0638541728 * B) ** 3, z = (L - .0894841775 * A - 1.291485548 * B) ** 3;
+  E[0] = Math.max(0, 4.0767416621 * x - 3.3077115913 * y + .2309699292 * z); E[1] = Math.max(0, -1.2684380046 * x + 2.6097574011 * y - .3413193965 * z); E[2] = Math.max(0, -.0041960863 * x - .7034186147 * y + 1.707614701 * z); };
 const AMB = {el:null, cle:null, cache:new Map(), p:new Map()};
 const amLin = Float32Array.from({length:256}, (_, i) => i <= 10 ? i / 3294.6 : ((i / 255 + .055) / 1.055) ** 2.4);
 const amS = v => v <= 0 ? 0 : v >= 1 ? 255 : 255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055);
@@ -40,9 +47,9 @@ function ambPeint({W, H, y1, j, q, haut, lum, dessine}){
   const s = T(cw, hs), x = s.getContext("2d", {willReadFrequently:true}); x.imageSmoothingQuality = "high"; x.fillStyle = amHex(haut); x.fillRect(0, 0, cw, hs); x.save(); x.scale(k, k); dessine(x); x.restore();
   const D = x.getImageData(0, 0, cw, hs).data, A = new Float32Array(cw * hs * 4);
   for (let i = 0; i < D.length; i += 4) { const r = amLin[D[i]], g = amLin[D[i + 1]], b = amLin[D[i + 2]], M = Math.max(r, g, b), v = .1 + ((M - Math.min(r, g, b)) / (M + .02)) ** 1.5; A[i] = r * v; A[i + 1] = g * v; A[i + 2] = b * v; A[i + 3] = v; }
-  /* la teinte d'un gris : l'ombre de la scène. Un jaune ou un vert d'olive, une fois sombre, fait de la boue : il penche vers elle aussi ; et si elle est jaune, vers le cuivre */
-  const boue = (r, g, b) => { const M = Math.max(r, g, b), d = M - Math.min(r, g, b); if (d < 1e-6 || M === b) return 0; const h = M === r ? 60 * (g - b) / d : 120 + 60 * (b - r) / d; return amDoux((h - 14) / 18) * amDoux((112 - h) / 30); };
-  const lh = amLu(...haut) || .1, ll = amLu(...lum) || .1, bh = j ? 0 : .7 * boue(...haut), te = haut.map((v, i) => Math.max(0, (j ? v / lh * .5 + lum[i] / ll * .5 : 1 + (v / lh - 1) * 1.3) * (1 - bh) + [2.35, .7, .37][i] * bh));
+  /* la teinte d'un gris : l'ombre de la scène. Un jaune ou un vert d'olive, une fois sombre, fait de la boue : il penche vers elle aussi ; et si elle est brune, vers le grenat */
+  const boue = (r, g, b) => { const M = Math.max(r, g, b), d = M - Math.min(r, g, b); if (d < 1e-6 || M === b) return 0; const h = M === r ? 60 * (g - b) / d : 120 + 60 * (b - r) / d; return amDoux((h - 7) / 17) * amDoux((112 - h) / 30); };
+  const lh = amLu(...haut) || .1, ll = amLu(...lum) || .1, bh = j ? 0 : .7 * boue(...haut), te = haut.map((v, i) => Math.max(0, (j ? v / lh * .5 + lum[i] / ll * .5 : 1 + (v / lh - 1) * 1.3) * (1 - bh) + [2.7, .56, .5][i] * bh));
   /* une couleur c, amenée à la lumière n, sa vivacité multipliée par v, teintée de a ; puis le plafond, ou le plancher */
   const E = [0, 0, 0], regle = (r, g, b, n, v, a, pale) => { const l = Math.max(1e-6, amLu(r, g, b)), z = n / l; E[0] = r * z; E[1] = g * z; E[2] = b * z; for (let c = 0; c < 3; c++) { const u = Math.max(0, n + (E[c] - n) * v) * (1 - a) + (1 + (te[c] - 1) * pale) * n * a; E[c] = j ? Math.min(1, u) : u; } const m = amLu(E[0], E[1], E[2]);
     if (!j) { if (m > cap) for (let c = 0; c < 3; c++) E[c] *= cap / m; } else { const n = Math.min(E[0], E[1], E[2]), w = Math.max(0, (cap - m) / Math.max(.02, 1 - m), (.34 - n) / (1 - n)); /* le jour, un pastel : aucune couleur ne crie, même un gazon en plein soleil */ if (w > 0) for (let c = 0; c < 3; c++) E[c] = E[c] * (1 - w) + w; } };
@@ -54,12 +61,12 @@ function ambPeint({W, H, y1, j, q, haut, lum, dessine}){
   /* 2. le reflet : l'image renversée sous elle-même, étirée jusqu'en bas s'il le faut, plus floue à mesure qu'elle s'éloigne (et derrière la scène, d'où elle ne se voit que quand on défile) */
   const F = [14, 34, 76].map(v => amFlou(M, cw, hs, v * su)), O = new Float32Array(cw * ho * 3), rr = Math.min(1, (ho - Y1) / Y1), m = [0, 0, 0], G = [];
   for (let y = 0; y < ho; y++) { const d = Math.max(0, (y - Y1) / Math.max(1, ho - Y1)), v = y < Y1 ? y : Y1 - d * rr * Y1, a = clamp(Math.floor(v), 0, hs - 1), b = Math.min(hs - 1, a + 1), f = clamp(v - a, 0, 1), n = y < Y1 ? .7 + .9 * amDoux(((Y1 - y) / k - 50) / 170) : .7 + 1.3 * amDoux(d * 1.9), i = Math.min(1, Math.floor(n)), e = n - i;
-    const N = F[i], Q = F[i + 1], p00 = (1 - f) * (1 - e), p01 = f * (1 - e), p10 = (1 - f) * e, p11 = f * e, g = j ? 1 - .2 * d : 1 - .24 * d, h = j ? .2 * d : 0, bas = y > Y1 - 60 * k;
+    const N = F[i], Q = F[i + 1], p00 = (1 - f) * (1 - e), p01 = f * (1 - e), p10 = (1 - f) * e, p11 = f * e, g = 1 - AMB_F[j ? 1 : 0] * d, h = j ? AMB_F[1] * d : 0, bas = y > Y1 - 60 * k;
     for (let X = 0; X < cw; X++) { const A0 = (a * cw + X) * 4, B0 = (b * cw + X) * 4, o = (y * cw + X) * 3; for (let c = 0; c < 3; c++) O[o + c] = (N[A0 + c] * p00 + N[B0 + c] * p01 + Q[A0 + c] * p10 + Q[B0 + c] * p11) * g + h; if (bas && X % 3 === 0) { G.push(amLu(O[o], O[o + 1], O[o + 2])); for (let c = 0; c < 3; c++) m[c] += O[o + c]; } } }
   /* 3. l'étalonnage : mélanger des couleurs les éteint. La page reprend sa lumière (le plus clair touche le plafond), sa vivacité, et aucun coin ne reste noir. Tout en haut, la couleur de la barre d'état */
   for (let c = 0; c < 3; c++) m[c] /= G.length; G.sort((a, b) => a - b); const p8 = Math.max(1e-4, G[G.length * .8 | 0]), f0 = j ? 0 : .22;
-  for (let y = 0; y < ho; y++) { const t = amDoux(y / k / 66); for (let o = y * cw * 3, z = o + cw * 3; o < z; o += 3) { const r = O[o] * (1 - f0) + m[0] * f0, g = O[o + 1] * (1 - f0) + m[1] * f0, b = O[o + 2] * (1 - f0) + m[2] * f0, l = amLu(r, g, b), X = Math.max(r, g, b, 1e-5), gris = 1 - Math.min(1, 2.2 * (X - Math.min(r, g, b)) / X);
-      regle(r, g, b, j ? l : cap * (1 - Math.exp(-1.7 * l / p8)), j ? 1.6 : 1.3, (j ? .5 : .4) * gris, j ? .3 : 1); for (let c = 0; c < 3; c++) O[o + c] = haut[c] * (1 - t) + E[c] * t; } }
+  for (let y = 0; y < ho; y++) { const t = amDoux(y / k / 66), d = clamp((y - Y1) / Math.max(1, ho - Y1), 0, 1), vif = AMB_C[j ? 1 : 0][0] * (1 - d) + AMB_C[j ? 1 : 0][1] * d; for (let o = y * cw * 3, z = o + cw * 3; o < z; o += 3) { const r = O[o] * (1 - f0) + m[0] * f0, g = O[o + 1] * (1 - f0) + m[1] * f0, b = O[o + 2] * (1 - f0) + m[2] * f0, l = amLu(r, g, b), X = Math.max(r, g, b, 1e-5), gris = 1 - Math.min(1, 2.2 * (X - Math.min(r, g, b)) / X);
+      regle(r, g, b, j ? l : cap * (1 - Math.exp(-1.7 * l / p8)), j ? 1.6 : 1.3, (j ? .5 : .4) * gris, j ? .3 : 1); amVif(E, vif); if (!j) { const m = amLu(E[0], E[1], E[2]); if (m > cap) for (let c = 0; c < 3; c++) E[c] *= cap / m; } for (let c = 0; c < 3; c++) O[o + c] = haut[c] * (1 - t) + E[c] * t; } }
   const moy = (x0, x1, a, b) => { const m = [0, 0, 0]; let n = 0; for (let y = clamp(Math.round(a * k), 0, ho - 1); y <= clamp(Math.round(b * k), 0, ho - 1); y++) for (let X = Math.round(x0 * cw); X < x1 * cw; X++) { const o = (y * cw + X) * 3; for (let c = 0; c < 3; c++) m[c] += O[o + c]; n++; } return m.map(v => v / Math.max(1, n)); };
   /* tout en bas, une seule couleur : la page y disparaît sous la barre */
   const vb = moy(0, 1, H - 128, H - 70); for (let y = Math.max(0, Math.floor((H - 130) * k)); y < ho; y++) { const t = amDoux((y / k - H + 130) / 66); for (let o = y * cw * 3, z = o + cw * 3; o < z; o++) O[o] = O[o] * (1 - t) + vb[o % 3] * t; }
