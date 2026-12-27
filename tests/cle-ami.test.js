@@ -6,7 +6,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
 const TOK = 'github_pat_TEST' + 'x'.repeat(40), REPO = 'moi/kuzushi-fiches';
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
-  const page = async (key, hash = '') => {
+  const page = async (key, hash = '', icone = false) => {
     const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
     await ctx.route(/api\.github\.com/, r => { const u = r.request().url();
       if (/\/repos\/[^/]+\/[^/]+$/.test(u)) return r.fulfill({json:{private:true, full_name:REPO}});
@@ -15,6 +15,7 @@ const TOK = 'github_pat_TEST' + 'x'.repeat(40), REPO = 'moi/kuzushi-fiches';
     await ctx.route(/raw\.githubusercontent|ytimg|youtube/, r => r.abort());
     const seed = key ? `localStorage.setItem('kuzushi.ghclaude', ${JSON.stringify(JSON.stringify({repo:REPO, token:TOK}))});` : '';
     await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!sessionStorage.getItem('i')) { sessionStorage.setItem('i','1'); localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))}); ${seed} }`);
+    if (icone) await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', {get:() => true}));
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push('pageerror ' + e.message));
     p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource|youtube|ytimg/i.test(m.text())) errs.push('console ' + m.text()); });
     await p.goto(BASE + hash); await p.waitForTimeout(900); return {p, ctx};
@@ -31,10 +32,14 @@ const TOK = 'github_pat_TEST' + 'x'.repeat(40), REPO = 'moi/kuzushi-fiches';
   const B = await page(false, link.slice(link.indexOf('#')));
   await B.p.waitForTimeout(800);
   const R = await B.p.evaluate(() => ({c:JSON.parse(localStorage.getItem('kuzushi.ghclaude') || '{}'), hash:location.hash, sheet:document.querySelector('.sheet')?.innerText || ''}));
-  if (R.hash) fail('le lien est effacé de la barre d\'adresse : ' + R.hash.slice(0, 30));
-  // 4.10 : dans Safari, sur iPhone, rien n'est branché d'office : l'invitation se colle dans l'app de l'écran d'accueil, ou sert ici si on le veut
-  if (!/^Ton invitation/.test(R.sheet) || !/Copie l'invitation[\s\S]*Ouvre Tako depuis son icône[\s\S]*puis Coller/.test(R.sheet) || R.c.token) fail('explication pour l\'app de l\'écran d\'accueil : ' + R.sheet.slice(0, 200));
-  await B.p.click('[data-act="aj-ici"]'); await B.p.waitForFunction(() => /C'est branché/.test(document.querySelector('.sheet')?.innerText || ''), null, {timeout:8000}).catch(() => fail('rester dans Safari'));
+  // 4.11 : dans Safari, l'adresse garde l'invitation : l'icône la prendra, et elle s'ouvrira déjà branchée. Rien n'est branché ici tant qu'il n'y reste pas
+  if (!R.hash.startsWith('#cle=')) fail('l\'adresse perd l\'invitation avant que l\'icône soit posée');
+  const MA = await B.p.evaluate(async () => { const o = await (await fetch('manifest.webmanifest')).json(), m = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json(), abs = x => new URL(x, location.href.split('#')[0]).href; return {start:m.start_url === location.href, meme:JSON.stringify({...o, id:abs(o.id), start_url:0, scope:abs(o.scope), icons:o.icons.map(i => ({...i, src:abs(i.src)}))}) === JSON.stringify({...m, start_url:0})}; });
+  if (!MA.start || !MA.meme) fail('le manifeste de l\'invitation : même app, et l\'adresse avec elle : ' + JSON.stringify(MA));
+  if (!/déjà Tako sur ton écran d'accueil/.test(R.sheet) || R.c.token) fail('la page Safari : ' + R.sheet.slice(0, 200));
+  await B.p.click('[data-act="aj-deja"]'); await B.p.waitForTimeout(300); if (!/touche \+ en haut[\s\S]*Touche Coller/.test(await B.p.evaluate(() => document.querySelector('.sheet').innerText))) fail('déjà l\'icône : quoi faire');
+  await B.p.evaluate(() => ajPose()); await B.p.waitForTimeout(200); if (!/Sur l'écran d'accueil[\s\S]*depuis son icône/.test(await B.p.evaluate(() => document.querySelector('.sheet').innerText))) fail('pas encore l\'icône : quoi faire');
+  await B.p.click('[data-act="aj-ici"]'); await B.p.waitForFunction(() => /C'est branché/.test(document.querySelector('.sheet')?.innerText || '') && !location.hash, null, {timeout:8000}).catch(() => fail('rester dans Safari'));
   const R1 = await B.p.evaluate(() => JSON.parse(localStorage.getItem('kuzushi.ghclaude') || '{}')); if (R1.repo !== REPO || R1.token !== TOK || !R1.inv) fail('le lien remplit dépôt et clé ' + JSON.stringify(R1).slice(0, 80));
   await B.ctx.close();
   // 3. Dans l'app : coller le lien ; un mauvais lien est refusé
@@ -50,6 +55,11 @@ const TOK = 'github_pat_TEST' + 'x'.repeat(40), REPO = 'moi/kuzushi-fiches';
   if (await C.p.evaluate(() => JSON.stringify(exportPayload ? exportPayload() : {}).includes('github_pat_')).catch(() => false)) fail('la clé n\'est pas dans la sauvegarde');
   if (await C.p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement horizontal');
   await C.ctx.close();
+  // 4. L'icône posée avec l'invitation s'ouvre à chaque fois sur elle : branchée sans rien toucher la première fois, puis plus rien ; rendue, elle ne revient pas ; une autre clé reste en place
+  { const D = await page(false, link.slice(link.indexOf('#')), true), lit = () => D.p.evaluate(() => ({c:clCfg(), hash:location.hash, sheet:!!document.querySelector('.sheet'), toast:document.querySelector('#toast')?.innerText || ''})), rouvre = async () => { await D.p.goto(BASE + '?n=' + Date.now() + link.slice(link.indexOf('#'))); await D.p.waitForTimeout(700); };
+    let r = await lit(); if (r.c.token !== TOK || !r.c.inv || r.hash || r.sheet) fail('l\'icône arrive branchée, sans rien demander : ' + JSON.stringify(r).slice(0, 200));
+    await D.p.evaluate(() => { go('profil', 'fiches-claude'); }); await D.p.waitForTimeout(200); await D.p.click('[data-act="cl-cfg-del"]'); await rouvre(); r = await lit(); if (r.c.token) fail('une invitation rendue revient toute seule');
+    await D.p.evaluate(() => { localStorage.removeItem('kuzushi.clenon'); clSet({repo:'autre/depot', token:'github_pat_' + 'Q'.repeat(30), inv:true}); }); await rouvre(); r = await lit(); if (r.c.repo !== 'autre/depot') fail('l\'icône écrase une invitation plus récente'); await D.ctx.close(); }
   console.log(errs.length ? errs.join('\n') : 'cle-ami OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

@@ -440,14 +440,20 @@ function clLinkUse(){
   if (c.sync) return void bkUse(c);
   clUse(c);
 }
+/* 4.11 : ouverte par son icône, l'app reçoit l'invitation que l'icône porte (index.html), à chaque lancement : elle ne sert que s'il n'y a pas
+   encore de clé, et sans rien dire. Dans Safari, l'adresse garde l'invitation : c'est elle que l'icône prendra. */
 function clHash(){
   const c = clParse(location.hash); if (!c) return;
-  const url = location.href; history.replaceState(null, "", location.pathname + location.search);
+  const url = location.href, ote = () => history.replaceState(null, "", location.pathname + location.search);
   /* 2.122.1 : le lien « Sauvegardes GitHub » branche la clé et ouvre la liste des sauvegardes */
-  if (c.sync) return void bkUse(c);
-  setTimeout(() => obSafari() ? ajSafari(c, url) : ajAccepte(c), 500);
+  if (c.sync) { ote(); return void bkUse(c); }
+  if (obSafari()) return ajSafari(c, url);
+  ote(); if (/iP(hone|ad|od)/.test(navigator.userAgent) && standalone()) return ajIcone(c);
+  setTimeout(() => ajAccepte(c), 500);
 }
 addEventListener("load", clHash);
+/* L'invitation touchée alors que Tako est déjà ouvert dans un onglet : la page repart, pour que l'icône la prenne aussi */
+addEventListener("hashchange", () => { if (CL_RE.test(location.hash)) location.reload(); });
 async function clCfgSave(){
   const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Le dépôt s'écrit compte/nom, par exemple Nabbou91/kuzushi-fiches.");

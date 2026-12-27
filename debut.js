@@ -1,7 +1,9 @@
 "use strict";
 /* ============================== LA PREMIÈRE OUVERTURE ==============================
    2.148. Une image et trois chemins : s'entraîner avec Tako, venir seulement pour les cours, retrouver ses données.
-   Puis quatre pages courtes : toi, ton objectif, ta semaine, ta salle (sautée sans jour de salle).
+   Puis deux pages courtes : ta semaine, ta salle (sautée sans jour de salle). 4.11 : l'âge, le poids et l'objectif ne servent qu'aux
+   calories : Forme les demande quand on y va (« le moins de choses possible à mettre lui-même »). Refaire la configuration garde les
+   quatre pages (toi, ton objectif, ta semaine, ta salle).
    - Dans Safari sur iPhone, Tako propose d'abord l'écran d'accueil : Safari et l'app installée gardent chacun leurs
      données, et tout serait à refaire.
    - La semaine se remplit en touchant les jours de chaque activité ; la dernière page montre les vraies séances avant de valider.
@@ -18,7 +20,7 @@ const obWeek = () => Object.fromEntries(ORDER.map(w => [w, [...new Set(daySess(w
 
 function startOnb(){
   const p = P(), w = weightStats(), re = !!DB.meta.onboarded;
-  state.onb = {step:re ? 1 : 0, re, had:Object.values(DB.week).flat().length > 0, d:{classStart:p.classStart || "19:00", nClassEnd:p.nClassEnd || "21:00", name:p.name || "", sex:p.sex || "h", age:p.age ?? "", height:p.height ?? "", w:w.last ?? p.startW ?? "", activity:p.activity || "assis", goal:p.goal || "masse", rate:num(p.rate) || .5, goalW:p.goalW ?? "",
+  state.onb = {step:re ? 1 : 0, re, had:Object.values(DB.week).flat().length > 0, d:{classStart:p.classStart || "19:00", nClassEnd:p.nClassEnd || "21:00", name:p.name || "", sex:p.sex || "h", age:p.age ?? "", height:p.height ?? "", w:w.last ?? p.startW ?? "", activity:p.activity || "assis", goal:re ? p.goal || "masse" : "maintien", rate:num(p.rate) || .5, goalW:p.goalW ?? "",
     week:re ? obWeek() : emptyWeek(), level:re ? p.level || "inter" : "debutant", equip:p.equip || "complete", likes:p.likes || "", dislikes:p.dislikes || ""}};
   render(); toTop();
 }
@@ -35,15 +37,15 @@ function obSalle(d){
 /* ============================== LES PAGES ============================== */
 function obPage(st, t, p, body, cta){
   const o = state.onb;
-  return `<div class="onb"><div class="ob-h"><button class="ibtn" data-act="onb-prev" aria-label="${o.re && st === 1 ? "Quitter" : "Retour"}">${o.re && st === 1 ? I.close : I.back}</button><span class="ob-bar" role="progressbar" aria-label="Avancée" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${st}"><i style="width:${st * 25}%"></i></span></div>
+  return `<div class="onb"><div class="ob-h"><button class="ibtn" data-act="onb-prev" aria-label="${o.re && st === 1 ? "Quitter" : "Retour"}">${o.re && st === 1 ? I.close : I.back}</button><span class="ob-bar" role="progressbar" aria-label="Avancée" aria-valuemin="1" aria-valuemax="${o.re ? 4 : 2}" aria-valuenow="${o.re ? st : st - 2}"><i style="width:${o.re ? st * 25 : (st - 2) * 50}%"></i></span></div>
     <h1 class="onb-h">${t}</h1>${p ? `<p class="onb-p">${p}</p>` : ""}<div class="ob-f">${body}</div><div class="ob-go">${cta || `<button class="btn block cta" data-act="onb-next">Continuer</button>`}</div></div>`;
 }
 /* L'accueil : la laque entière, sa baie sous la pleine lune, puis le nom, une phrase, un bouton */
 function obAccueil(o){
-  const wait = obSafari() && !o.web;
+  const wait = obSafari() && !o.web, inv = AJ.lien?.c || (ajInv() ? clCfg() : null);
   return `<div class="ob0"><div class="ob0-i" aria-hidden="true"><div class="fin-oe"><div class="oe-s"></div></div></div><div class="ob0-c">${flPerdu()}
-    <h1>Tako</h1><p>Ta salle, ton tapis et tes cours de grappling, au même endroit.</p>
-    ${wait ? `<div class="ob0-a"><b>Mets-le d'abord sur ton écran d'accueil</b><ol><li>${I.share}<span>Touche Partager, en bas de Safari (ou dans son menu •••)</span></li><li>${I.add}<span>Choisis « Sur l'écran d'accueil »</span></li></ol><p>Puis ouvre Tako depuis son icône : c'est là que tes données seront gardées.</p></div>
+    <h1>Tako</h1><p>${inv ? `Avec l'invitation ${esc(ajD(inv.de || "ton ami"))}, tes vidéos deviennent des cours.` : "Ta salle, ton tapis et tes cours de grappling, au même endroit."}</p>
+    ${wait ? `<div class="ob0-a"><b>Mets-le d'abord sur ton écran d'accueil</b><ol><li>${I.share}<span>Touche Partager, en bas de Safari (ou dans son menu •••)</span></li><li>${I.add}<span>Choisis « Sur l'écran d'accueil »</span></li></ol><p>Puis ouvre Tako depuis son icône : ${inv ? "tout est déjà branché, rien à coller." : "c'est là que tes données seront gardées."}</p></div>
       <button class="btn block" data-act="onb-web">Continuer dans Safari</button>`
     : `<button class="btn block cta" data-act="onb-next">Commencer</button><button class="btn block" data-act="onb-skip">Je viens pour les cours</button>`}
     <button class="ob0-l" data-act="import">J'ai déjà une sauvegarde</button><input type="file" id="importIn" hidden></div></div>`;
@@ -94,12 +96,12 @@ function obClick(b){
   if (a === "onb-restart") return startOnb();
   if (!o) return;
   const d = o.d;
-  if (a === "onb-web") { o.web = 1; render(); }
-  else if (a === "onb-prev") { if (o.re && o.step === 1) { obQuitte(); render(); } else { o.step = Math.max(0, o.step - 1); render(); } toTop(); }
+  if (a === "onb-web") { o.web = 1; render(); if (AJ.lien) ajIci(); }
+  else if (a === "onb-prev") { if (o.re && o.step === 1) { obQuitte(); render(); } else { o.step = !o.re && o.step === 3 ? 0 : Math.max(0, o.step - 1); render(); } toTop(); }
   else if (a === "onb-next") {
     const x = o.step === 1 ? [[d.age, 8, 99, "ton âge"], [d.height, 120, 230, "ta taille, en cm"], [d.w, 30, 250, "ton poids, en kg"]].find(([z, lo, hi]) => String(z ?? "").trim() && !(num(z) >= lo && num(z) <= hi)) : null;
     if (x) return toast(`Vérifie ${x[3]}.`);
-    o.step++; render(); toTop();
+    o.step = o.step || o.re ? o.step + 1 : 3; render(); toTop();
   }
   else if (a === "onb-skip") finishOnb(true);
   else if (a === "onb-finish") { if (!Object.values(d.week).some(z => z.length)) return toast("Touche au moins un jour."); finishOnb(); }
@@ -161,7 +163,7 @@ const AIDE = [
     ["Driller à deux", `<p>Sur un plan, une fiche ou un cours de tapis, touche <b>Driller</b>, coche des techniques et pose le téléphone au bord du tapis. L'extrait tourne en boucle sans le son, l'étape du moment s'écrit en gros, et Tako dit quand changer de rôle.</p>`],
     ["Te comparer en vidéo", `<p>Filme-toi pendant un drill. Sur la fiche de la technique, ouvre <b>Plus</b>, puis <b>Te comparer en vidéo</b>, et choisis ta vidéo : elle se pose sous celle de l'instructeur.</p><p>Glisse-la jusqu'au même geste que lui : elles jouent alors ensemble, étape par étape. À l'étape suivante, recale-la si tu vas plus vite ou plus lentement. Deux doigts agrandissent, un toucher arrête. Rien n'est gardé.</p>`],
     ["Ajouter un cours", `<p>Dans <b>Dojo</b>, touche <b>+</b>. Colle le lien d'une vidéo YouTube, ou choisis une vidéo de ton téléphone, puis <b>Faire le cours</b>. Tako l'écoute en entier, écrit les fiches et te prévient. Une demi-heure en général, même l'app fermée.</p><p><b>Une liste YouTube</b> devient un seul cours. <b>Instagram, TikTok, Bilibili</b> : enregistre d'abord la vidéo, puis choisis-la.</p><p>Si un ami a déjà fait ce cours, tu l'as tout de suite.</p>`],
-    ["Avec l'invitation d'un ami", `<p>Les cours se font avec le compte de celui qui t'a donné Tako. Son <b>invitation</b> est un message à coller une seule fois.</p>` + aideL(["Copie son message en entier.", "Dans <b>Dojo</b>, touche <b>+</b>, puis <b>Coller</b>."]) + `<p>Sans invitation, colle quand même ton lien YouTube : <b>Envoyer la vidéo</b> la lui donne, et le cours arrive tout seul dans ton Dojo.</p><p>Pour un lien YouTube, son PC doit être allumé.</p>`],
+    ["Avec l'invitation d'un ami", `<p>Les cours se font avec le compte de celui qui t'a donné Tako. Son <b>invitation</b> est un lien, à ouvrir une seule fois.</p><p><b>Tu n'as pas encore Tako ?</b> Ouvre le lien dans <b>Safari</b> et pose l'icône sur ton écran d'accueil : tout est déjà branché dedans.</p><p><b>Tu as déjà Tako ?</b></p>` + aideL(["Copie le message reçu.", "Dans <b>Dojo</b>, touche <b>+</b>, puis <b>Coller</b>."]) + `<p>Sans invitation, colle quand même ton lien YouTube : <b>Envoyer la vidéo</b> la lui donne, et le cours arrive tout seul dans ton Dojo.</p><p>Pour un lien YouTube, son PC doit être allumé.</p>`],
     ["Inviter un ami", `<p><b>Profil</b> › <b>Inviter un ami</b> lui envoie Tako.</p><p>Si c'est toi qui fais les cours, il peut aussi faire les siens avec ton compte : envoie l'invitation depuis l'appareil où tu ajoutes tes cours. Elle contient ta clé : envoie-la en privé, à quelqu'un de confiance. Pour couper l'accès, supprime la clé sur GitHub.</p>`]]],
   ["Garder tes données", [
     ["Sauvegarder", `<p>Tout est sur ton appareil. Tako en garde une copie chaque jour : <b>Profil</b> › <b>Sauvegardes</b> › <b>Revenir à un autre jour</b>.</p><p>Mais si tu changes de téléphone ou supprimes l'app, il te faut un fichier : <b>Sauvegarder mes données</b>, à ranger dans iCloud Drive. <b>Sauvegarde complète</b> ajoute les vidéos et les images. Pour tout remettre : <b>Restaurer un fichier</b>.</p>`],
@@ -182,9 +184,9 @@ function renderGuide(){
 /* ============================== À PROPOS, QUOI DE NEUF (3.0) ==============================
    Les mises à jour se font toutes seules : sans cette page, on ne saurait jamais qu'une nouveauté existe. Seulement ce qui change
    quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
-const NEUF_V = "4.10";
+const NEUF_V = "4.11";
 const NEUF = () => [
-  ["Un lien, et le cours se fait", "Dans le Dojo, touche +, colle un lien YouTube ou choisis une vidéo. Tako l'écoute, écrit les fiches et te prévient.", 'data-act="c-add"'],
+  ["Un lien, et le cours se fait", "Dans le Dojo, touche +, colle un lien YouTube ou choisis une vidéo. Tako l'écoute, écrit les fiches et te prévient. Pour un ami, un seul lien suffit : Profil, Inviter un ami.", 'data-act="c-add"'],
   ["Récupération, à la place de Yagura", "Ta fraîcheur sur 10, le jour où tu seras le plus frais, et ce qui change dans tes séances. Tout vient de ce que tu fais, rien à remplir.", 'data-act="go" data-tab="jour" data-sub="yagura"'],
   ["Ton corps, à toucher", "Touche un muscle pour savoir s'il est reposé, ou l'endroit qui te fait mal pour le noter. Et chaque exercice montre ce qu'il travaille.", 'data-act="go" data-tab="profil" data-sub="corps"'],
   ["Ta semaine, d'un coup d'œil", "Ce que tu as fait, jour par jour, et ce qui reste. Le dimanche soir, ce qui peut changer.", 'data-act="go" data-tab="jour" data-sub="bilan"'],

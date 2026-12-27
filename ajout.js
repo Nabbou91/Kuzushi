@@ -8,7 +8,7 @@
    3. Avec la clé (la sienne, ou l'invitation d'un ami), l'analyse part et tout se fait sans lui (atelier.js, attente.js).
    4. Sans clé, un toucher envoie la vidéo à celui qui fait les cours. Le cours arrive ensuite tout seul, par la Bibliothèque (ajArrive).
    P().attend = [{yt, n, a, at, qui}] : les vidéos demandées à un ami. Rien de tout ça ne parle de GitHub, de Whisper ni de JSON à l'écran. */
-const AJ = {vu:{}, yts:{}, suite:null, fichier:null, occupe:false};
+const AJ = {vu:{}, yts:{}, suite:null, fichier:null, occupe:false, lien:null};
 const ajInv = () => !!(clCfg().inv || clCfg().ami); /* cet appareil se sert de l'invitation d'un ami, pas de sa propre clé */
 /* Celui qui fait les cours : le nom de l'invitation, sinon le prénom le plus présent dans la Bibliothèque */
 function ajQui(){
@@ -162,7 +162,8 @@ async function ajArrive(){
 /* ---------- L'invitation ----------
    Celui qui a la clé l'envoie en un message ; l'ami colle ce message au même endroit que ses liens, et c'est branché.
    Elle porte la clé : l'écran le dit à celui qui l'envoie. « a » : c'est l'IA de l'ami qui écrira ses fiches (2.103), sinon le Claude du dépôt. */
-const ajMsg = ia => `Voici ton invitation Tako : avec elle, tes vidéos deviennent des cours toutes seules.\n\nCopie ce message en entier. Puis, dans Tako : Dojo, le + en haut, Coller.\n\nGarde-la pour toi.\n\n${clLink(ia)}`;
+/* 4.11 : un seul message, pour celui qui a déjà Tako comme pour celui qui ne l'a pas : la page ouverte le guide */
+const ajMsg = ia => `Voici ton invitation Tako : tu lui donnes une vidéo de grappling, il en fait un cours. Tout est déjà branché.\n\nOuvre ce lien sur ton téléphone, il te guide. Garde-le pour toi.\n\n${clLink(ia)}`;
 function ajInvite(){
   /* 4.10.1 : sans sa clé sur cet appareil, le même bouton copiait en silence le lien de l'app, et il croyait envoyer l'invitation */
   if (!clOn() || ajInv()) return openSheet(`<h2>Inviter un ami</h2><p class="aj-p">Envoie-lui Tako : il aura l'app et les cours de la Bibliothèque.</p><div class="aj">
@@ -171,7 +172,7 @@ function ajInvite(){
     <p class="small">Il lui faut aussi l'invitation de celui qui fait les cours${ajQui() ? ` (${esc(ajQui())})` : ""}. C'est toi ? ${PC() ? "Elle part de ton téléphone, là où tu ajoutes tes cours : ouvre Tako dessus, Profil, Inviter un ami." : "Elle part de l'appareil où tu ajoutes tes cours, pas de ce téléphone."}</p>
     <button class="btn block sec" data-act="aj-moi">C'est moi : brancher ${ICI()}</button></div>`);
   const ia = P().invIa === true;
-  openSheet(`<h2>Inviter un ami</h2><p class="aj-p">Il colle un lien ou choisit une vidéo dans son Tako, et son cours se fait tout seul.</p><div class="aj">
+  openSheet(`<h2>Inviter un ami</h2><p class="aj-p">Il ouvre ton message, et son Tako est prêt : ses vidéos deviennent des cours, il n'a rien à régler.</p><div class="aj">
     <div class="field"><label>Qui écrit ses fiches ?</label>${seg("aj-qui", ia ? "ia" : "", [["", "Ton Claude"], ["ia", "Son IA"]])}</div>
     <p class="small">${ia ? "Il devra copier un texte dans l'IA de son téléphone, puis recoller sa réponse. Ton abonnement Claude ne sert pas." : "Il n'a rien d'autre à faire. Chaque cours prend un peu de ton abonnement Claude."}</p>
     <button class="btn block cta" data-act="aj-inviter">${I.share}Envoyer l'invitation</button>
@@ -210,12 +211,34 @@ async function ajLance(z){
   await ajBibSait().catch(() => {}); P().attend = (P().attend || []).filter(q => q.yt !== z.yt); persist(); const b = ajBib(z.yt); if (b) return bibTake(b.id, true);
   const e = gAdd({lien:1, yt:z.yt, fid:"yt-" + z.yt, name:z.n || "", at:Date.now(), lang:gLang(), gh:1}); if (e) toast(e);
 }
-/* L'invitation ouverte dans Safari, sur iPhone : l'app de l'écran d'accueil a ses propres données, il faut la coller là-bas */
-function ajSafari(c, url){
-  openSheet(`<h2>${c.de ? `L'invitation ${esc(ajD(c.de))}` : "Ton invitation"}</h2><p class="aj-p">Elle se colle dans Tako, l'app de ton écran d'accueil.</p>
-    <ol class="ca-steps"><li><b>Copie l'invitation</b><span>avec le bouton, juste en dessous</span></li><li><b>Ouvre Tako depuis son icône</b><span>Pas encore d'icône ? Dans Safari : Partager, puis « Sur l'écran d'accueil »</span></li><li><b>Dojo, le + en haut, puis Coller</b></li></ol><div class="aj">
-    <button class="btn block cta" data-act="aj-copie" data-k="${esc(url)}">Copier l'invitation</button><button class="btn block sec" data-act="aj-ici" data-k="${esc(url)}">Rester dans Safari</button></div>`);
+/* 4.11 : l'icône arrive avec l'invitation. Refusée ou rendue, elle ne revient pas au lancement suivant (kuzushi.clenon : son empreinte) */
+const ajEmp = t => { let h = 5381; for (const x of String(t || "")) h = (h * 33 ^ x.charCodeAt(0)) >>> 0; return String(h); };
+const ajNonMerci = t => { try { localStorage.setItem("kuzushi.clenon", ajEmp(t)); } catch {} };
+function ajIcone(c){
+  let non = ""; try { non = localStorage.getItem("kuzushi.clenon"); } catch {} if (clOn() || non === ajEmp(c.token)) return;
+  clSet({...c, inv:true}); if (state.onb || state.tab === "ecole") render();
+  ghApi("").catch(e => { if (e.code !== "ghkey" || clCfg().token !== c.token) return; clSet(null); ajNonMerci(c.token); toast(`L'invitation${c.de ? ` ${ajD(c.de)}` : ""} ne marche plus : demande-en une nouvelle.`, null, null, 7000); if (state.onb || state.tab === "ecole") render(); });
 }
+/* L'invitation ouverte dans Safari, sur iPhone. Pas encore l'icône : il la pose, et elle s'ouvre déjà branchée. Déjà l'icône : elle a ses propres
+   données, il faut coller l'invitation dedans, une seule fois. Une question, puis une seule chose à faire. */
+function ajSafari(c, url){
+  AJ.lien = {c, url}; if (state.onb) render();
+  setTimeout(() => openSheet(`<h2>${c.de ? `L'invitation ${esc(ajD(c.de))}` : "Ton invitation"}</h2><p class="aj-p">Avec elle, tes vidéos deviennent des cours. Tu as déjà Tako sur ton écran d'accueil ?</p><div class="aj">
+    <button class="btn block cta" data-act="aj-pose">Pas encore</button><button class="btn block sec" data-act="aj-deja">Oui, j'ai déjà Tako</button></div>`), 400);
+}
+function ajPose(){
+  if (state.onb) { state.onb.step = 0; delete state.onb.web; closeSheet(); render(); return toTop(); }
+  openSheet(`<h2>Pose l'icône</h2><p class="aj-p">Tout est déjà branché dedans : rien à coller.</p>
+    <ol class="ca-steps"><li><b>Touche Partager</b><span>en bas de Safari, ou dans son menu •••</span></li><li><b>Choisis « Sur l'écran d'accueil »</b><span>puis Ajouter</span></li><li><b>Ouvre Tako depuis son icône</b></li></ol><div class="aj"><button class="btn block sec" data-act="aj-ici">Rester dans Safari</button></div>`);
+}
+/* Le presse-papier s'écrit pendant le toucher, sinon l'iPhone refuse */
+function ajDeja(){
+  const url = AJ.lien?.url || "", dit = ok => openSheet(`<h2>${ok ? "C'est copié" : "Copie ce lien"}</h2>${ok ? "" : `<textarea readonly class="aj-t">${esc(url)}</textarea>`}
+    <ol class="ca-steps"><li><b>Ouvre Tako depuis son icône</b></li><li><b>Dans le Dojo, touche + en haut</b></li><li><b>Touche Coller</b><span>C'est fini, tu n'auras plus à le refaire</span></li></ol>`);
+  try { navigator.clipboard.writeText(url).then(() => dit(true), () => dit(false)); } catch { dit(false); }
+}
+/* Il reste dans Safari : l'invitation sert ici, et quitte l'adresse */
+function ajIci(){ const c = AJ.lien?.c; AJ.lien = null; history.replaceState(null, "", location.pathname + location.search); if (c) { closeSheet(true); ajAccepte(c); } }
 
 function ajClick(a, b){
   const k = b.dataset.k;
@@ -230,8 +253,9 @@ function ajClick(a, b){
   else if (a === "aj-inviter") ajPartage(ajMsg(P().invIa === true), "Invitation copiée : envoie-la à ton ami, en privé.").then(ok => { if (ok && !document.querySelector(".aj-t")) closeSheet(); });
   else if (a === "aj-demande-inv") ajPartage("Tu peux m'envoyer une invitation Tako, pour que mes vidéos deviennent des cours ? C'est dans ton Tako : Profil, Inviter un ami.", `Message copié : envoie-le ${ajA()}.`);
   else if (a === "aj-pc") ajPartage("Tu peux allumer ton PC quelques minutes ? Tako attend qu'il récupère la vidéo de mon cours.", `Message copié : envoie-le ${ajA()}.`);
-  else if (a === "aj-copie") { try { navigator.clipboard.writeText(k).then(() => toast("Invitation copiée. Ouvre Tako depuis son icône."), () => toast("Copie impossible : garde le doigt sur le lien du message.")); } catch {} }
-  else if (a === "aj-ici") { const c = clParse(k); closeSheet(true); if (c) ajAccepte(c); }
+  else if (a === "aj-pose") ajPose();
+  else if (a === "aj-deja") ajDeja();
+  else if (a === "aj-ici") ajIci();
   else return false;
   return true;
 }

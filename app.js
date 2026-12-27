@@ -677,7 +677,7 @@ function onClick(e){
     case "ghmin": ghMinutes(true); render(); break;
     case "hard-reload": (async () => { try { const ks = await caches.keys(); await Promise.all(ks.filter(x => x.startsWith("kuzushi-") || x.startsWith("tako-")).map(x => caches.delete(x))); const rg = await navigator.serviceWorker?.getRegistration(); await rg?.update(); } catch {} location.reload(); })(); break;
     case "racc-copy": try { navigator.clipboard.writeText(RACC_INSTALL[+v || 0]).then(() => toast("Commande copiée : colle-la dans a-Shell.")).catch(() => toast("Copie impossible : recopie la commande.")); } catch { toast("Copie impossible : recopie la commande."); } break;
-    case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("C'est retiré : Tako ne peut plus faire de nouveaux cours ici."); break;
+    case "cl-cfg-del": if (ajInv()) ajNonMerci(clCfg().token); clSet(null); clState.msg = ""; render(); toast("C'est retiré : Tako ne peut plus faire de nouveaux cours ici."); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }
     case "g-clretry": { const J = gJob(); if (J) { ["clStop", "clErr", "noCl", "byCl", "fa", "fb", "tr", "dur", "trN", "draft", "holes"].forEach(x => delete J[x]); J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.rn = 0; gState.err = null; gRun(); render(); break; }
     case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }

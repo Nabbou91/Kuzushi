@@ -48,13 +48,12 @@ const v1 = {v:1, logs:{
   [ctx, p] = await mk(null);
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(500); await shot(p, 'B0-bienvenue', false);
   await p.click('[data-act="onb-web"]'); await p.click('[data-act="onb-next"]');
-  await p.fill('#ob-name', 'Lina'); await p.click('[data-act="ob-set"][data-f="sex"][data-v="f"]'); await p.fill('#ob-age', '29'); await p.fill('#ob-h', '165'); await p.fill('#ob-w', '61,5'); await shot(p, 'B1-toi', false);
-  await p.click('[data-act="onb-next"]'); await p.click('[data-act="ob-set"][data-f="goal"][data-v="seche"]'); await shot(p, 'B2-objectif', false);
-  await p.click('[data-act="onb-next"]');
   for (const [d, v] of [[1,'salle'],[1,'jjb'],[2,'nogi'],[3,'jjb'],[4,'salle'],[5,'nogi'],[6,'cardio']]) await p.click(`[data-act="ob-day"][data-d="${d}"][data-v="${v}"]`);
   await shot(p, 'B3-semaine');
   await p.click('[data-act="onb-next"]'); await p.click('[data-act="ob-set"][data-f="equip"][data-v="basique"]'); await p.click('.ob-p summary'); await p.fill('#ob-dislikes', 'squat'); await shot(p, 'B4-salle', false);
   await p.click('[data-act="onb-finish"]'); await p.waitForTimeout(300);
+  /* 4.11 : qui elle est et son objectif se règlent après, dans le Profil */
+  await p.evaluate(() => { Object.assign(P(), {name:'Lina', sex:'f', age:29, height:165, startW:61.5, goal:'seche'}); persist(); go('profil', 'moi'); }); await p.waitForTimeout(150); if (!/29/.test(await p.evaluate(() => [...document.querySelectorAll('#view input')].map(i => i.value).join()))) errs.push('Profil › Toi'); await shot(p, 'B1-toi', false); await p.evaluate(() => go('jour'));
   console.log('B sessions:', await p.evaluate(() => DB.order.map(id => DB.sessions[id].name + (DB.sessions[id].ex ? ':' + DB.sessions[id].ex.map(e => e.n).join('/') : '')).join(' | ')));
   console.log('B kcal:', await p.evaluate(() => ORDER.map(d => DAYN[d].slice(0,3) + ' ' + kcalFor(d)).join(', ')), 'prot', await p.evaluate(() => protFor()));
   await shot(p, 'B5-jour');
