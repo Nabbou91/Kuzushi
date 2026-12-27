@@ -77,7 +77,7 @@ const COURS = {kuzushi:"cours", v:1, n:"Demi-garde moderne", a:"Instructeur test
   if (!RI || RI.ch.length !== 1 || RI.ch[0].det[0][1] !== 0 || !RI.ch[0].err || RI.ch[0].chap !== 'Chapitre importé') fail('résultat importé : ' + JSON.stringify(RI && RI.ch[0]));
   // 2.79 : la même réponse d'IA, collée depuis le téléphone (au lieu d'un fichier), passe par le même contrôle
   await p.evaluate(() => { closeSheet(); go("seances", "videos"); }); await p.click('[data-act="c-add"] >> nth=0'); await p.waitForTimeout(200);
-  await p.click('[data-act="c-paste"]'); await p.waitForSelector('#c-paste', {timeout:5000}).catch(() => fail('bouton « Coller les fiches d\'une IA » absent'));
+  await p.click('.sheet .fk-plus>summary'); await p.click('[data-act="c-paste"]'); await p.waitForSelector('#c-paste', {timeout:5000}).catch(() => fail('bouton « Coller les fiches d\'une IA » absent'));
   const fz = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById('c-paste')).fontSize));
   if (!(fz >= 16)) fail('zone de collage trop petite pour iOS : ' + fz + 'px');
   await p.fill('#c-paste', JSON.stringify({...RES, n:"Cours collé"})); await p.click('[data-act="c-paste-go"]'); await p.waitForTimeout(300);

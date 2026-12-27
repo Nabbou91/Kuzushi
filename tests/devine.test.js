@@ -33,7 +33,9 @@ const FAUX_YT = `window.YT = {Player:function(host, o){ const p = this, box = do
   if (M[1].length || M[2].length) fail('moments en trop (désordre, trop proche, autre étape entre les deux, une seule étape) : ' + JSON.stringify(M.slice(1)));
 
   // ---- pas de vidéo sur le téléphone : rien n'est proposé pour ce cours ; YouTube, oui
-  await p.evaluate(() => go("ecole", "video:clip")); await w(400);
+  /* 4.10 : ces boutons attendent la première fiche ouverte */
+  await p.evaluate(() => go("ecole", "video:tube")); await w(300); if (await p.locator('.vprog-2 [data-act="dv"], .vprog-2 [data-act="cards"]').count()) fail('réviser proposé avant la première fiche');
+  await p.evaluate(() => { for (const id of ["clip", "tube"]) vkSet(fkey(vidOf(id), 0), {seen:today()}); go("ecole", "video:clip"); }); await w(400);
   if (await p.locator('.vprog-2 [data-act="dv"]').count()) fail('« En vidéo » proposé sans vidéo');
   await p.evaluate(() => go("ecole", "video:tube")); await w(400);
   if (await p.locator('.vprog-2 [data-act="dv"]').count() !== 1) fail('« En vidéo » absent pour un cours YouTube');

@@ -44,8 +44,8 @@ const cvCard = v => { const g = cvProg(v); return `<button class="cv-c" data-act
    2.148 : sans aucun cours à soi, ce sont eux qu'on montre en grand : choisir le premier est la seule chose à faire ici. */
 const amiCard = e => { const a = vAuthor(e) || e.by; return `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg({id:e.id, n:e.n, a:e.a, nf:e.nf, ch:[]})}</span><b>${esc(e.n)}</b><small>${e.nf} fiche${e.nf > 1 ? "s" : ""}${a && a !== cvNom(e) ? ` · ${esc(a)}` : ""}</small></button>`; };
 function cvAmis(){
-  const mine = new Set(Object.values(P().bibOut || {}).map(x => x.id)), L = bibOn() ? (bibState.list || []).filter(e => !mine.has(e.id) && !bibMine(e.id) && !vidOf(e.id)) : [];
-  if (!VIDEOS.length && L.length) return `<h2>Choisis ton premier cours</h2><p class="cv-0">Touche-en un pour voir ce qu'il contient. Ses fiches et son plan viennent avec.</p><div class="bib-l">${L.map(amiCard).join("")}</div>`;
+  const mine = new Set(Object.values(P().bibOut || {}).map(x => x.id)), L = bibOn() ? bibVus().filter(e => !mine.has(e.id) && !bibMine(e.id) && !vidOf(e.id)) : [];
+  if (!VIDEOS.length && L.length) return `<h2>${gJob() || (P().attend || []).length ? "En attendant, prends un cours déjà fait" : "Ou prends un cours déjà fait"}</h2><div class="bib-l">${L.map(amiCard).join("")}</div>`;
   return L.length ? `<div class="h2row cv-h2"><h2>Chez tes amis</h2><button class="tbtn" data-act="go" data-tab="ecole" data-sub="biblio">Tout voir</button></div>
     <div class="cv-row" data-car="amis">${L.slice(0, 12).map(amiCard).join("")}</div>`
     : `<div class="list"><button class="li" data-act="go" data-tab="ecole" data-sub="biblio"><span class="ic" style="--k:var(--tapis)">${I.share}</span><span><b>Bibliothèque</b><span>${bibOn() ? "Les cours de tes amis" : "Partage tes cours entre amis"}</span></span><span class="chev">${I.chev}</span></button></div>`;
@@ -60,16 +60,16 @@ function renderVideos(){
   const pv = last?.v || VIDEOS.find(v => v.ch.length), nx = pv ? (last && P().vlast?.[pv.id] == null ? {i:last.i, w:"Reprendre"} : cvNext(pv)) : null, g = pv && cvProg(pv);
   const due = revQueue().length, Z = state.qz, going = Z?.rev && Z.day === today() && (Z.scope || "tout") === "tout" && Z.at > 0 && Z.at < (Z.items?.length || 0), dv = dvAny("tout");
   const three = pv ? [revStudied().length ? `<button class="btn sec" data-act="${going ? "rev-resume" : !due && (P().revDays || {})[today()] ? "rev-again" : "rev-day"}">${going ? "Reprendre" : "Réviser"}${due && !going ? `<em>${Math.min(REV_MAX, due)}</em>` : ""}</button>` : "", `<button class="btn sec" data-act="cards" data-k="tout">En cartes</button>`, dv ? `<button class="btn sec" data-act="dv" data-k="tout" aria-label="Devine la suite, en vidéo">En vidéo</button>` : ""].filter(Boolean) : [];
-  view().innerHTML = `<header class="top"><div><h1>Dojo</h1></div></header>
-    ${gMiniCard()}
+  view().innerHTML = `<header class="top"><div><h1>Dojo</h1></div><button class="ibtn" data-act="c-add" aria-label="Ajouter un cours">${I.add}</button></header>
+    ${gMiniCard()}${ajCartes()}
+    ${/* 4.10 : aucun cours encore : la première chose à faire est en haut, devant l'image */ VIDEOS.length || gJob() || (P().attend || []).length ? "" : `<section class="card cv-1"><h2>Fais ton premier cours</h2><p>Un lien YouTube, ou une vidéo de ${ICI().replace("ce ", "ton ")} : Tako l'écoute et en fait un cours.</p><button class="btn block cta" data-act="c-add">Ajouter un cours</button></section>`}
     ${nx ? `<button class="cv-post${aniOn() ? " he" : ""}" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}" style="${pigSt(pv.id)}">${aniOn() ? aniHIm(aniHero(pv.id), "d") : affImg(affDe(pv.id))}<span class="cv-ro">${anneau("cv:" + pv.id, g.seen / g.n, {n:g.n, vif:1, now:1, w:2.2})}<i class="cv-pl">${I.play}</i></span><span class="cv-px"><small>${nx.w}</small><b class="cv-px-t" style="${grand(pv.ch[nx.i].n, 176, 104, 28, 20)}">${esc(pv.ch[nx.i].n)}</b><small>${esc(cvNom(pv))}<br>Fiche ${nx.i + 1} sur ${g.n}</small></span></button>` : ""}
     ${three.length ? `<div class="cd-entries" style="--n:${three.length}">${three.join("")}</div>` : ""}
     ${typeof drHomeCard === "function" ? drHomeCard() : ""}
-    ${VIDEOS.length ? `<section class="sec"><div class="h2row cv-h2"><h2>Mes cours</h2><button class="tbtn" data-act="c-add">Ajouter</button></div>
+    ${VIDEOS.length ? `<section class="sec"><div class="h2row cv-h2"><h2>Mes cours</h2></div>
     ${(L => `<div class="cv-row" data-car="cours:${esc(L[0].v.id)}">${L.map(z => cvCard(z.v)).join("")}</div>`)(VIDEOS.map(v => ({v, s:v.ch.reduce((a, c, i) => { const s = vk(fkey(v, i)).seen || ""; return s > a ? s : a; }, "")})).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : 0))}${atOn() ? `<div class="list at-row">${atRow()}</div>` : ""}</section>` : ""}
     ${(P().vhide || []).length ? `<p class="small" style="margin-top:8px">${P().vhide.length} cours retiré${P().vhide.length > 1 ? "s" : ""} · <button class="linkbtn" data-act="c-unhide">Rétablir</button></p>` : ""}
     <section class="sec" id="ec-amis">${cvAmis()}</section>
-    ${VIDEOS.length ? "" : `<button class="btn block sec cv-1" data-act="c-add">${I.add}Ajouter un cours</button>`}
     ${typeof vkQuick === "function" ? vkQuick() : ""}`;
   VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); if (!(v.id in vInfo)) vLocalCheck(v.id); });
   if (bibOn() && !bibState.list && !bibState.err && navigator.onLine !== false) setTimeout(() => bibLoad(), 0);
@@ -87,7 +87,7 @@ function renderVideo(id){
   const v = vidOf(id); if (!v) { state.sub = null; return renderVideos(); }
   const keys = v.ch.map((c, i) => fkey(v, i)), favs = keys.filter(k => vk(k).fav).length, tr = keys.filter(k => vkStatus(k) === "retravailler").length, f = state.vf === "fav" && favs ? "fav" : state.vf === "tr" && tr ? "tr" : "";
   const L = v.ch.map((c, i) => ({c, i, k:keys[i], st:vkStatus(keys[i])})).filter(z => !f || (f === "fav" ? vk(z.k).fav : z.st === "retravailler"));
-  const g = cvProg(v), nx = cvNext(v), dv = dvAny("cours", v.id), need = !vInfo[v.id] && !v.yt;
+  const g = cvProg(v), nx = cvNext(v), dv = dvAny("cours", v.id), vu = g.seen || keys.some(k => vk(k).seen || vk(k).sr), need = !vInfo[v.id] && !v.yt;
   /* les fiches qui se suivent dans le même chapitre font un groupe */
   const G = []; L.forEach(z => { const n = z.c.chap || "", q = G[G.length - 1]; if (q && q.n === n) q.L.push(z); else G.push({n, L:[z]}); });
   const row = ({c, i, k, st}) => { const x = vk(k), sub = [st === "retravailler" ? `<em>à retravailler</em>` : "", x.note ? "note" : ""].filter(Boolean);
@@ -96,7 +96,7 @@ function renderVideo(id){
   view().innerHTML = `<button class="back cv-back" data-act="go" data-tab="ecole" style="${pigSt(v.id)}">${I.back}<span>Dojo</span></button><div class="cv-g"><div class="cv-a"><div class="cv-hero${aniOn() ? " he" : ""}" style="${pigSt(v.id)}"><button class="cv-ho" data-act="aff-see" data-k="${aniOn() ? aniHero(v.id) : affDe(v.id)}" data-v="${esc(v.id)}" aria-label="${aniOn() ? "Le héros" : "L'affiche"} de ce cours. ${g.seen} fiche${g.seen > 1 ? "s" : ""} travaillée${g.seen > 1 ? "s" : ""} sur ${g.n}${g.m ? `, ${g.m} maîtrisée${g.m > 1 ? "s" : ""}` : ""}">${aniOn() ? aniHIm(aniHero(v.id), "h") : affImg(affDe(v.id))}</button>
     <header class="cv-t">${(N => `<b class="cv-nom" aria-hidden="true" style="--f:${cvTaille(N, 13.5, 62)}">${N.map(esc).join("<br>")}</b>`)(cvLignes(cvNom(v), 13.5, 62 / EM)) /* 4.1 : 62 % de la largeur, le nom laisse voir l'affiche */}<h1>${esc(v.n)}</h1><p class="cv-m">${g.seen ? `${g.seen} sur ${g.n} fiche${g.n > 1 ? "s" : ""}` : `${g.n} fiche${g.n > 1 ? "s" : ""}`} · ${Math.round(v.dur / 60)} min${v.disc ? " · " + esc(v.disc) : ""}</p>${anneau("cv:" + v.id, g.seen / g.n, {n:g.n, vif:1, now:1, barre:1})}</header></div>
     ${nx ? `<button class="btn block cta vprog-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${nx.i}" aria-label="${nx.w}, fiche ${nx.i + 1} : ${esc(v.ch[nx.i].n)}">${nx.w} · fiche ${nx.i + 1}</button>` : ""}
-    ${(B => `<div class="cd-entries vprog-2" style="--n:${B.length}">${B.join("")}</div>`)([`<button class="btn sec" data-act="rev-course" data-k="${v.id}">Réviser</button>`, `<button class="btn sec" data-act="cards" data-k="cours" data-v="${esc(v.id)}">En cartes</button>`, dv ? `<button class="btn sec" data-act="dv" data-k="cours" data-v="${esc(v.id)}" aria-label="Devine la suite, en vidéo">En vidéo</button>` : "", v.ch.length > 1 ? `<button class="btn sec cr-go" data-act="crf-open" data-k="${esc(v.id)}" aria-label="Plan du cours">Plan</button>` : ""].filter(Boolean))}
+    ${(B => B.length ? `<div class="cd-entries vprog-2" style="--n:${B.length}">${B.join("")}</div>` : "")([/* 4.10 : rien à réviser avant la première fiche */ vu ? `<button class="btn sec" data-act="rev-course" data-k="${v.id}">Réviser</button>` : "", vu ? `<button class="btn sec" data-act="cards" data-k="cours" data-v="${esc(v.id)}">En cartes</button>` : "", vu && dv ? `<button class="btn sec" data-act="dv" data-k="cours" data-v="${esc(v.id)}" aria-label="Devine la suite, en vidéo">En vidéo</button>` : "", v.ch.length > 1 ? `<button class="btn sec cr-go" data-act="crf-open" data-k="${esc(v.id)}" aria-label="Plan du cours">${vu ? "Plan" : "Voir le plan du cours"}</button>` : ""].filter(Boolean))}
     ${v.d && !g.seen ? `<p class="vc-desc" onclick="this.classList.toggle('open')">${esc(v.d)}</p>` : ""}
     ${need ? vLocalCard(v) : ""}
     ${v.rel?.holes?.length && !v.chk ? `<div class="alert v-holes"><b>Passage${v.rel.holes.length > 1 ? "s" : ""} sans fiche : ${v.rel.holes.map(([a, b]) => `${v.vids ? `vidéo ${vPart(v, a).k + 1}, ` : ""}${vMm(v, a)} à ${vMm(v, Math.min(b, vPart(v, a)?.e ?? b), a)}`).join(", ")}.</b> L'instructeur y enseigne, mais l'analyse n'en a rien gardé. ${v.src === "file" ? `<button class="linkbtn" data-act="g-redo" data-k="${v.id}">Refaire l'analyse</button>` : ""}</div>` : ""}
@@ -142,12 +142,15 @@ async function vBlob(id){ if (vMem[id]) return vMem[id]; try { const a = vAlias(
 async function vLocalCheck(id){ const b = await vBlob(id), had = vInfo[id]; vInfo[id] = b ? {size:b.size, saved:!vMem[id]?.temp} : null;
   if (JSON.stringify(had) !== JSON.stringify(vInfo[id]) && (state.sub || "").includes(":" + id)) render(); }
 const mb = n => n >= 1e9 ? f1(n / 1e9) + " Go" : n >= 1e6 ? Math.round(n / 1e6) + " Mo" : Math.max(1, Math.round(n / 1e3)) + " Ko";
-function vLocalCard(v, mini){
-  const inf = vInfo[v.id]; mini = mini && !inf && !v.yt;
+function vLocalCard(v, mini, t){
+  const inf = vInfo[v.id]; mini = mini && !inf && !v.yt; if (mini && v.bib && !vidUrl(v)) return ""; /* dit une fois, sur la page du cours */
   return `<div class="card vloc${mini ? " vloc-mini" : ""}">${inf ? `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Vidéo sur ${ICI()}</b><small>${mb(inf.size)}${inf.saved ? "" : " · à rechoisir à la prochaine ouverture"}</small></div><button class="btn sm sec" data-act="v-at" data-k="${v.id}" data-v="0">${I.play}Lire</button></div>
       <button class="linkbtn" style="margin-top:8px" data-act="v-del" data-k="${v.id}">Retirer la vidéo de ${ICI()}</button>`
     : v.vids ? `<div class="vloc-yt"><div><b>${v.vids.length} vidéos YouTube</b><small>Chaque fiche ouvre la sienne, avec Internet.</small></div></div>`
     : v.yt ? `<div class="vloc-yt"><div><b>Vidéo YouTube</b><small>Les extraits se lisent ici avec Internet.</small></div><label class="btn sm sec">Hors ligne<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>${v.yt ? "</div>" : ""}`
+    /* 4.10 : le cours d'un ami, sans sa vidéo : on ne réclame pas un fichier qu'il n'a pas */
+    : v.bib && !vidUrl(v) ? `<div class="vloc-yt"><div><b>Sans vidéo</b><small>Elle est restée chez ${esc(v.bib.from || "ton ami")} : les fiches se lisent sans elle.</small></div><label class="btn sm sec">J'ai le fichier<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label></div>`
+    : mini && v.bib && vidUrl(v) ? `<div><b>${v.src === "bilibili" ? "Sur Bilibili" : "En ligne"}</b><small>Le passage commence à ${vMm(v, t || 0)}.</small></div><a class="btn sm sec" href="${esc(vidUrl(v, t || 0))}" target="_blank" rel="noopener">${I.play}Ouvrir</a>`
     : mini ? `<div><b>Vidéo absente ${PC() ? "de l'ordinateur" : "du téléphone"}</b><small>${PC() ? "Glisse le fichier ici, ou choisis-le une fois" : "Choisis-la une fois"} pour voir l'extrait ici.</small></div><label class="btn sm sec">${I.add}Choisir<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-vfile="${v.id}" hidden></label>`
     : vidUrl(v) ? `<div class="vloc-yt"><div><b>Vidéo ${v.src === "bilibili" ? "sur Bilibili" : "en ligne"}</b><small>${PC() ? "Glisse le fichier ici" : "Le fichier"} pour les extraits</small></div>
       <a class="btn sm sec" href="${esc(vidUrl(v))}" target="_blank" rel="noopener">${I.play}Ouvrir</a>

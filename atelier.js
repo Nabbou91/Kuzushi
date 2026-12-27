@@ -285,24 +285,21 @@ function gPlVoir(){
 const gPlMode = v => { const b = $("#g-pl"); if (!b) return; b.dataset.m = v; b.querySelectorAll('[data-act="g-pl-m"]').forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === v))); b.querySelector(".g-pl-n").hidden = v === "une"; };
 function gLien(){
   const box = $("#g-fst"), say = (m, bad) => { if (box && box.isConnected) { box.hidden = false; box.textContent = m; box.classList.toggle("bad", !!bad); } else toast(m); };
-  if (!clOn()) return say("Branche d'abord Claude (Profil › Claude pour les fiches), ou ouvre le lien d'invitation d'un ami.", true);
-  const u = $("#g-url")?.value || "", yt = ytIdOf(u);
-  const pl = plIdOf(u);
+  const L = ajAvant($("#g-url")?.value || ""); if (!L) return; /* 4.10 : une invitation, des fiches, un cours qui existe déjà, ou pas de clé : réglé dans ajout.js */
+  const {yt, pl} = L, vu = AJ.vu[yt || "pl:" + pl]?.n || "";
   if (pl && !(yt && $("#g-pl")?.dataset.m === "une")) {
     if (clCfg().ami) return say("Une liste entière est trop longue pour l'IA de ton téléphone : ajoute ses vidéos une par une.", true);
     const nb = i => { const x = ($("#g-pl-" + i)?.value || "").trim(); return !x ? null : /^[1-9]\d{0,2}$/.test(x) ? +x : NaN; }, de = nb("de") ?? 1, a = nb("a");
     if (Number.isNaN(de) || Number.isNaN(a) || a != null && a < de) return say("Écris deux numéros de vidéo, du plus petit au plus grand (par exemple de 2 à 11), ou laisse vide pour toute la liste.", true);
-    const liste = {id:pl, ...(de > 1 ? {de} : {}), ...(a ? {a} : {})}, e = gAdd({lien:1, liste, fid:"yl-" + pl.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24) + (de > 1 || a ? `-${de}-${a || "fin"}` : ""), name:"Liste YouTube" + (de > 1 || a ? `, ${a ? `vidéos ${de} à ${a}` : `à partir de la vidéo ${de}`}` : ""), at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true); return;
+    const liste = {id:pl, ...(de > 1 ? {de} : {}), ...(a ? {a} : {})}, e = gAdd({lien:1, liste, fid:"yl-" + pl.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24) + (de > 1 || a ? `-${de}-${a || "fin"}` : ""), name:(!yt && vu || "Liste YouTube") + (de > 1 || a ? `, ${a ? `vidéos ${de} à ${a}` : `à partir de la vidéo ${de}`}` : ""), at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true); return;
   }
-  if (!yt) return say("Ce n'est pas un lien de vidéo ou de liste YouTube (youtube.com/watch?v=…, youtu.be/… ou youtube.com/playlist?list=…).", true);
-  const wh = ytWhisper(yt); if (wh) return say(`Ce cours est déjà dans ton Dojo, écouté par Whisper : « ${wh.n} ».`, true);
   const old = VIDEOS.find(v => v.yt === yt && v.by === "lien");
-  const e = gAdd({lien:1, yt, fid:old?.id || "yt-" + yt, name:"", at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true);
+  const e = gAdd({lien:1, yt, fid:old?.id || "yt-" + yt, name:vu, at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true);
 }
 async function gGhDemande(J, jid, more){
   /* 2.103 : un ami (lien d'invitation) : GitHub fait seulement l'écoute Whisper, son IA à lui écrit les fiches sur son téléphone */
   const ami = !!clCfg().ami;
-  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : P().vue === false ? {} : {vue:true}), ...(avId() ? {avis:avId()} : {}), titre:J.liste && !J.reid ? "" : J.name || "", source:J.liste ? plUrl(J.liste.id) : J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
+  const D = {kuzushi:"demande", v:3, id:jid, ...(ami ? {fiches:"ami"} : P().vue === false || ajInv() ? {} : {vue:true}) /* 4.10 : les images prennent beaucoup d'abonnement : pas pour les cours des amis */, ...(avId() ? {avis:avId()} : {}), titre:J.liste && !J.reid ? "" : J.name || "", source:J.liste ? plUrl(J.liste.id) : J.yt ? `https://www.youtube.com/watch?v=${J.yt}` : J.bv ? `https://www.bilibili.com/video/${J.bv}/` : "fichier vidéo", langue:J.lang || gLang(), images:false, carnet:gErrs(), cours:J.reid || J.fid, ...more};
   if (!await ghApi(`contents/demandes/${jid}.json`, {ok404:true})) await ghApi(`contents/demandes/${jid}.json`, {method:"PUT", body:JSON.stringify({message:`demande ${jid} : ${gClTitle(J)}`, content:ghB64(JSON.stringify(D))}), to:120000});
   if (ami && gJob()) gSave({...gJob(), ami:1});
 }
@@ -317,7 +314,7 @@ async function gGhAgain(){
 async function gGh(){
   for (;;) {
     let J = gJob(); if (!J || gState.halt) return;
-    if (!clOn()) throw new GemErr("Claude n'est pas branché sur ce téléphone : la clé GitHub manque, par exemple après une réinstallation.", "clnone");
+    if (!clOn()) throw new GemErr("Il manque ton invitation, ou ta clé GitHub, par exemple après une réinstallation. Rien n'est perdu.", "clnone");
     if (J.clStop) throw new GemErr(`Claude n'a pas pu faire les fiches (${J.clErr || "raison inconnue"}).`, "clfail");
     if (!J.up?.done) { await (J.lien ? gGhLien() : gGhSend()); continue; }
     if (J.req.cl?.st === "send") { await gGhAgain(); continue; }
@@ -430,24 +427,13 @@ function ghMinCard(){
    envoyée à un serveur et n'est écrite dans aucun fichier du site public ; elle est effacée de la barre d'adresse dès la lecture.
    Sur iPhone, un lien s'ouvre dans Safari (données à part de l'app de l'écran d'accueil) : dans l'app, on colle le lien. */
 const CL_RE = /#cle=([\w-]{20,})/;
-const clLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, a:1}))}` : ""; };
+/* 4.10 : ia : c'est l'IA de l'ami qui écrit ses fiches (a:1) ; sinon le Claude du dépôt, et il n'a rien à faire. n : le prénom de celui qui invite */
+const clLink = ia => { const c = clCfg(), n = String(P()?.name || "").trim().slice(0, 30); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, ...(n ? {n} : {}), ...(ia ? {a:1} : {})}))}` : ""; };
 function clParse(txt){
   const m = CL_RE.exec(String(txt || "")); if (!m) return null;
-  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|gh[pousr]_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t, ...(o.a ? {ami:true} : {}), ...(o.s ? {sync:true} : {})} : null; } catch { return null; }
+  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|gh[pousr]_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t, ...(o.a ? {ami:true} : {}), ...(o.s ? {sync:true} : typeof o.n === "string" && o.n.trim() ? {de:o.n.trim().slice(0, 30)} : {})} : null; } catch { return null; }
 }
-async function clInvite(){
-  const url = clLink(); if (!url) return;
-  const text = "Pour que Whisper écoute tes cours dans Tako (ton IA à toi écrit les fiches, même gratuite) : ouvre ce lien sur ton iPhone. Si tu as Tako sur l'écran d'accueil, copie le lien et colle-le dans l'app (Profil › Claude pour les fiches). Garde-le pour toi : il contient ma clé GitHub.";
-  try { if (navigator.share) { await navigator.share({title:"Tako : les fiches avec Whisper", text, url}); return; } } catch (e) { if (e?.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(url); toast("Lien copié : envoie-le à ton ami, en privé."); } catch { toast("Copie impossible."); }
-}
-function clUse(c){
-  clSet(c); clState.msg = ""; clState.list = null;
-  const qui = c.ami ? "Whisper écoutera tes cours, et ton IA écrira les fiches" : "Whisper et Claude feront tes cours";
-  if (!DB.meta.onboarded) return toast(`Fiches branchées : ${qui}.`);
-  go("profil", "fiches-claude"); setTimeout(() => { clCfgSave(); }, 50);
-  toast(`Fiches branchées : ${qui}. Ajoute une vidéo dans Dojo › Ajouter.`, null, null, 7000);
-}
+const clUse = c => ajAccepte(c); /* 4.10 : la suite est dans ajout.js */
 function clLinkUse(){
   const txt = $("#cl-link")?.value || "", fc = typeof bgPrivCode === "function" && bgPrivCode(txt); if (fc) return void bgPrivUnlock(fc);
   const c = clParse(txt); if (!c) return toast("Ce n'est pas un lien d'invitation pour les fiches (il contient « #cle= »).");
@@ -459,28 +445,30 @@ function clHash(){
   const url = location.href; history.replaceState(null, "", location.pathname + location.search);
   /* 2.122.1 : le lien « Sauvegardes GitHub » branche la clé et ouvre la liste des sauvegardes */
   if (c.sync) return void bkUse(c);
-  setTimeout(() => { clUse(c);
-    if (typeof standalone === "function" && !standalone()) openSheet(`<h2>Fiches branchées</h2><p class="small">C'est fait ici, dans Safari. Si tu utilises Tako depuis l'écran d'accueil, c'est une autre app (ses données sont à part) :</p>
-      <ol class="small racc"><li>Copie le lien ci-dessous.</li><li>Dans l'app : <b>Profil</b> › <b>Claude pour les fiches</b> › <b>Coller le lien</b>.</li></ol>
-      <button class="btn block" data-act="cl-link-copy" data-k="${esc(url)}">Copier le lien</button>`); }, 500);
+  setTimeout(() => obSafari() ? ajSafari(c, url) : ajAccepte(c), 500);
 }
 addEventListener("load", clHash);
 async function clCfgSave(){
   const repo = ($("#cl-repo")?.value || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, ""), token = ($("#cl-tok")?.value || "").trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Le dépôt s'écrit compte/nom, par exemple Nabbou91/kuzushi-fiches.");
   if (!/^(github_pat_|gh[pousr]_)\w{20,}$/.test(token)) return toast("Cette clé ne ressemble pas à une clé GitHub : elle commence par github_pat_.");
-  clSet({repo, token, ...(clCfg().ami ? {ami:true} : {})}); clState.msg = "Vérification…"; render();
+  clSet({repo, token, ...(clCfg().ami ? {ami:true} : {}), ...(clCfg().inv && clCfg().token === token ? {inv:true} : {})}); clState.msg = "Vérification…"; render();
   try { const R = await ghApi(""), kit = await ghApi("contents/CLAUDE.md", {ok404:true}), wf = await ghApi("contents/.github/workflows/fiches.yml", {ok404:true});
     clState.msg = !R?.private ? "Attention : ce dépôt est public. Rends-le privé (Settings › General › Danger Zone) : les transcriptions de cours ne doivent pas être publiques."
       : !kit || !wf ? "Clé et dépôt reconnus, mais le dépôt n'est pas encore équipé (CLAUDE.md et l'action Fiches)."
-      : "Prêt : Claude fera tes prochaines fiches. Pense au secret CLAUDE_CODE_OAUTH_TOKEN dans le dépôt (l'app ne peut pas le voir), et au workflow Écoute (ecoute.yml)."; }
+      : "Prêt : Claude fera tes prochaines fiches. Pense au secret CLAUDE_CODE_OAUTH_TOKEN dans le dépôt (l'app ne peut pas le voir), et au workflow Écoute (ecoute.yml).";
+    if (gJob() && gState.err && /^(clnone|ghkey)$/.test(gState.code)) ajReprend(); /* 4.10 : l'analyse arrêtée faute de clé repart */ }
   catch (e) { clState.msg = e.message; }
   render();
 }
 function renderClaudeCfg(){
   const c = clCfg();
+  /* 4.10 : la clé d'un ami ne s'affiche pas, et il n'y a rien à régler */
+  if (c.inv && c.token) { view().innerHTML = backTo("profil", "Profil") + H("Ton invitation", `Tes vidéos deviennent des cours avec le compte ${esc(c.de ? ajD(c.de) : "de ton ami")}.`) + `<div class="card"><p class="small" style="margin:0">${c.ami ? "Tako écoute la vidéo, puis te prépare un texte pour l'IA de ton téléphone, qui écrit les fiches." : "Tu n'as rien à régler : ajoute un cours dans le Dojo, tout se fait seul."}</p>
+      <button class="btn block" style="margin-top:12px" data-act="c-add">Ajouter un cours</button><button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Rendre l'invitation</button></div>
+    <p class="small">Tes cours restent dans ton Tako si tu la rends.</p>`; return; }
   view().innerHTML = backTo("profil", "Profil") + H("Claude pour les fiches", "Ton abonnement Claude écrit les fiches, sans API payante, grâce à un dépôt GitHub privé.") + `
-    ${c.token ? "" : `<div class="card cl-inv"><b>Un ami t'a envoyé un lien ?</b><p class="small" style="margin:4px 0 8px">Colle-le ici : le dépôt et la clé se remplissent tout seuls.</p>
+    ${c.token ? "" : `<div class="card cl-inv"><b>Un ami t'a envoyé un lien ?</b><p class="small" style="margin:4px 0 8px">Colle-le ici, une seule fois : tes vidéos deviendront des cours toutes seules.</p>
       <input class="input" id="cl-link" placeholder="https://…#cle=…" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:16px">
       <button class="btn block" style="margin-top:8px" data-act="cl-link-use">Coller le lien</button></div>`}
     <div class="card"><div class="field"><label for="cl-repo">Dépôt privé</label><input class="input" id="cl-repo" value="${esc(c.repo || "")}" placeholder="ton-compte/kuzushi-fiches" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -494,8 +482,8 @@ function renderClaudeCfg(){
       <button class="btn block${c.token ? "" : " sec"}" style="margin-top:12px" data-act="cl-cfg-save">Enregistrer et vérifier</button>${c.token ? `<button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Retirer</button>` : ""}
       ${clState.msg ? `<p class="small cl-st" style="margin:10px 0 0">${esc(clState.msg)}</p>` : ""}</div>
     <p class="small">La clé reste sur ce téléphone : jamais dans les sauvegardes ni les partages. Sans elle, l'app ne peut pas analyser de nouveaux cours.</p>
-    ${c.token ? `<section class="sec"><h2>Tes amis</h2><p class="small">Envoie-leur ce lien en privé : un toucher, et leurs cours passent par ton GitHub (Whisper écoute, Claude écrit). Ils n'ont rien à recopier. Le lien contient ta clé : ne le publie pas. Pour couper l'accès, supprime la clé sur GitHub.</p>
-      <button class="btn block sec" data-act="cl-invite">${I.share}Inviter un ami</button></section>` : ""}
+    ${c.token ? `<section class="sec"><h2>Tes amis</h2><p class="small">Ils collent un lien ou choisissent une vidéo dans leur Tako, et leur cours se fait tout seul, avec ton compte. L'invitation contient ta clé : pour couper l'accès, supprime la clé sur GitHub.</p>
+      <button class="btn block sec" data-act="aj-invite">${I.share}Inviter un ami</button></section>` : ""}
     ${ghMinCard()}
     ${c.token ? `<section class="sec cl-gh"><h2>Fiches faites sur GitHub</h2><p class="small">Toutes les fiches que Claude a faites sur ton dépôt. Utile après une réinstallation, ou pour l'autre app du téléphone.</p>
       ${Array.isArray(clState.list) ? clState.list.length ? `<div class="list">${clState.list.map(x => `<div class="li"><span><b>${esc(x.t || "Cours sans titre")}</b><span>${[x.nf ? pl(x.nf, "fiche") : "", x.in ? "déjà dans l'app" : ""].filter(Boolean).join(" · ") || "fiches de Claude"}</span></span><button class="btn sm${x.in ? " sec" : ""}" data-act="cl-imp" data-v="${esc(x.id)}"${clState.imp ? " disabled" : ""}>${clState.imp === x.id ? "…" : x.in ? "Mettre à jour" : "Ajouter"}</button></div>`).join("")}</div>` : `<p class="small">Aucune fiche sur le dépôt.</p>` : clState.list ? `<p class="small">${esc(clState.list)}</p>` : ""}
@@ -1015,7 +1003,7 @@ async function gRedo(id){
    Ce qui se passe s'affiche dans la fenêtre « Ajouter un cours ». */
 async function gNewFile(file){
   const box = $("#g-fst"), say = (m, bad) => { if (box && box.isConnected) { box.hidden = false; box.textContent = m; box.classList.toggle("bad", !!bad); } else toast(m); };
-  if (!clOn()) return say("Branche d'abord Claude (Profil › Claude pour les fiches) : c'est lui qui fait les fiches, sur ton GitHub.", true);
+  if (!clOn() && file.size) return ajSansFichier(file);
   if (!file.size) return say("Ce fichier est vide : le téléphone ne l'a pas transmis. Réessaie depuis l'app Fichiers.", true);
   if (file.size > 2e9) return say(`Fichier trop lourd (${mb(file.size)}, 2 Go au plus). Exporte-le en 720p.`, true);
   const fid = "c" + Date.now().toString(36);

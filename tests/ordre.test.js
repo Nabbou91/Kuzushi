@@ -43,6 +43,8 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (WG.j !== 7 || WG.on !== WG.plan || WG.hors !== WG.sans) fail('la semaine type ' + JSON.stringify(WG));
   await p.evaluate(() => go('seances')); await p.waitForTimeout(200);
   const EN = await p.evaluate(() => ({card:!!document.querySelector('.tday'), go:document.querySelector('.tday-go')?.dataset.k || '', rt:!!document.querySelector('details.rt-more:not([open])'), names:sessions('salle').map(s => s.name)}));
-  if (EN.card || !EN.rt || EN.names.some(n => /^(Puissance|Lutteur|Volume|Force)$/.test(n))) fail('accueil Entraînement ' + JSON.stringify(EN));
+  /* 4.10 : les routines toutes prêtes attendent la troisième séance notée */
+  const RT = await p.evaluate(() => { const L = {...DB.logs}, avant = debute(), a = !!document.querySelector('.rt-more'); for (let i = 1; i < 5; i++) DB.logs['z' + i] = {kind:'salle', date:addDays(today(), -i), done:true}; render(); const b = !!document.querySelector('details.rt-more:not([open])'); DB.logs = L; render(); return [avant ? !a : a, b]; });
+  if (EN.card || RT.includes(false) || EN.names.some(n => /^(Puissance|Lutteur|Volume|Force)$/.test(n))) fail('accueil Entraînement ' + JSON.stringify(EN));
   console.log('errors', JSON.stringify(errs)); process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

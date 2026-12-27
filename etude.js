@@ -92,7 +92,7 @@ function renderFiche(id, i){
   view().innerHTML = `
     <header class="fk-h2">${backB}${pathHtml}
       <button class="fav" data-act="fk-fav" data-k="${esc(k)}" aria-pressed="${!!x.fav}" aria-label="${x.fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${I.heart}</button><h1>${esc(c.n).replace(/ ([:;?!»])/g, "&nbsp;$1")}</h1></header>
-    ${has ? "" : vLocalCard(v, true)}
+    ${has ? "" : vLocalCard(v, true, c.t)}
     ${v.chk ? `<div class="note fk-chk">Vérification automatique en cours : des détails peuvent encore être retirés. Les exercices attendent la fin.</div>` : ""}
     <div class="fk-card"${fkZoom()}>${sec("Objectif", c.idee ? `<p class="fs-p">${esc(c.idee)}</p>` : "", " fs-obj", "fk-obj")}
     ${sec("L'essentiel", li(c.ctrl, "ctrl"), " fs-ess", "fk-ctrl")}

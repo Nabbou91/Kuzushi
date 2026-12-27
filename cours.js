@@ -123,27 +123,6 @@ function raccSheet(){
     </ol>
     <p class="small">Si un téléchargement échoue, le raccourci met yt-dlp à jour tout seul : relance-le. Les vidéos privées ou réservées aux membres ne se téléchargent pas.</p>`);
 }
-/* Un lien YouTube suffit (2.101 : le PC de la maison récupère le son, Whisper écoute, Claude écrit) ; la vidéo en fichier part
-   sur GitHub (2.58). Sans GitHub, le lien passe par Gemini (2.100), qui reste un secours avec.
-   2.148 : un champ, un bouton ; ce qui sert rarement (fiches reçues, langue, secours) attend dans « Plus ». */
-function courseAddSheet(){
-  const cl = typeof clOn === "function" && clOn(), fst = `<p class="small g-fst" id="g-fst" role="status" hidden></p>`;
-  const recu = `<label class="btn block sec">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label><button class="btn block sec" data-act="c-paste">Coller les fiches d'une IA</button>`;
-  openSheet(`<h2>Ajouter un cours</h2><div class="ca">` + (cl ? `
-    <input class="input" id="g-url" type="url" inputmode="url" autocomplete="off" aria-label="Lien YouTube du cours" placeholder="Colle un lien YouTube"><div id="g-pl" hidden></div>
-    <button class="btn block cta" data-act="g-lien">Faire les fiches</button>${fst}
-    <p class="small">Whisper écoute tout le cours, puis ${clCfg().ami ? "ton IA" : "Claude"} écrit les fiches. Tu peux fermer l'app.</p>
-    <label class="btn block sec">${I.upload}Choisir une vidéo<input type="file" accept="video/*,.mp4,.mov,.m4v,.webm,.flv,.avi,.3gp,.mpg" data-gfile="1" hidden></label>
-    <p class="small">Elle reste sur ${ICI()} et part sur ton GitHub, de préférence en wifi.</p>
-    <details class="fk-plus"><summary>Plus</summary><div class="ca">
-      <h3>Des fiches toutes faites</h3>${recu}
-      <div class="field"><label for="g-lang">Langue de l'instructeur</label><select class="input" id="g-lang" data-glang="1">${[["en-US", "Anglais"], ["fr-FR", "Français"], ["pt-BR", "Portugais"], ["es-ES", "Espagnol"], ["zh-CN", "Chinois"], ["ja-JP", "Japonais"], ["ru-RU", "Russe"]].map(([v, l]) => `<option value="${v}"${gLang() === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-      <h3>Un lien Bilibili</h3><p class="small">Télécharge d'abord la vidéo sur ton téléphone, avec <button class="linkbtn" data-act="racc">le raccourci « Pour Tako »</button>, puis choisis-la ici.</p>
-      <h3>Le PC est éteint pour longtemps</h3><p class="small">Gemini peut faire les fiches d'un lien YouTube, mais il entend moins bien que Whisper.</p><button class="btn block sec" data-act="yt-add">Passer par Gemini</button></div></details>`
-  : `<button class="btn block cta" data-act="yt-add">Un lien YouTube</button>
-    <p class="small">Gemini regarde la vidéo et écrit les fiches, Tako les vérifie. Gratuit, sans compte à créer.</p>${recu}${fst}
-    <p class="small">Ta propre vidéo ? Il faut <button class="linkbtn" data-act="go" data-tab="profil" data-sub="fiches-claude">brancher Claude</button> sur ${ICI()}.</p>`) + `</div>`);
-}
 /* Une réponse d'IA collée (ou un fichier de fiches) : même contrôle qu'un fichier importé, puis validation avant publication. */
 function coursePasteSheet(){
   openSheet(`<h2>Coller les fiches d'une IA</h2>

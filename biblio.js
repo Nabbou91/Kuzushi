@@ -57,7 +57,12 @@ async function bibLoad(force){
   try { const key = await bibKeyGet(), u8 = await bibGet("index.bin"); bibState.list = u8 ? (await bibJson(key, u8)).c || [] : []; }
   catch (e) { bibState.err = e.message || "Bibliothèque illisible."; }
   bibState.loading = false; if (state.tab === "ecole" && state.sub === "biblio") render(); else cvAmisFill();
+  ajArrive(); /* 4.10 : un cours demandé à un ami y est peut-être arrivé */
 }
+/* 4.10 : le même cours fait deux fois (même vidéo, ou même durée à deux secondes près quand l'une des deux ne dit pas la sienne) ne se propose
+   qu'une fois : celui qu'on a déjà, sinon le plus récent. Le tien et ceux que tu as pris restent toujours visibles. */
+const bibJumeau = (a, b) => a !== b && (ajYt(a) && ajYt(b) ? ajYt(a) === ajYt(b) : a.dur > 120 && Math.abs(a.dur - b.dur) <= 2);
+const bibVus = () => { const L = bibState.list || [], a = e => bibEst(e) || !!bibMine(e.id); return L.filter(e => a(e) || !L.some(f => bibJumeau(e, f) && (a(f) || (f.ver || 0) > (e.ver || 0)))); };
 
 /* ---------- Écriture (clé GitHub) : un seul commit par partage, via l'API git ---------- */
 const bibApi = (path, o = {}) => ghApi(path, {...o, repo:bibCfg().repo});
@@ -215,8 +220,9 @@ function bibNameSheet(id){
 }
 
 /* ---------- Prendre un cours ---------- */
-async function bibTake(bid){
-  if (bibState.busy) return; const e = (bibState.list || []).find(x => x.id === bid); if (!e) return;
+/* 4.10 : vers = true : le cours s'ouvre dès qu'il est là ; "arrive" : il était attendu, il se pose tout seul. Renvoie vrai s'il est pris */
+async function bibTake(bid, vers){
+  if (bibState.busy) return false; const e = (bibState.list || []).find(x => x.id === bid); if (!e) return false; let ok = false;
   bibState.busy = {what:"Réception", n:0, tot:(e.ni || 0) + 1, id:bid}; render();
   try {
     const key = await bibKeyGet(), u8 = await bibGet(`c/${bid}.bin`); if (!u8) throw new Error("Ce cours n'est plus dans la bibliothèque.");
@@ -228,9 +234,11 @@ async function bibTake(bid){
       const blob = new Blob([await bibDec(key, b)], {type:"image/jpeg"}), fk = fkey(c, i); await VDB.put(fk, blob, "cap");
       if (capUrl[fk]) URL.revokeObjectURL(capUrl[fk]); capUrl[fk] = URL.createObjectURL(blob); n++; }
     (P().ill ||= {})[c.id] = 1; persist();
-    toast(`${prev ? "Mis à jour" : "Ajouté"} : « ${c.n} », ${c.ch.length} fiches${n ? ` et ${n} images` : ""}. Choisis sa vidéo pour les extraits.`, "Voir", () => go("ecole", "video:" + c.id), 8000);
-  } catch (err) { toast(err.message || "Impossible de prendre ce cours."); }
-  bibState.busy = null; render();
+    ok = true; P().attend = (P().attend || []).filter(z => z.yt !== c.yt); persist();
+    if (vers === true) { bibState.busy = null; go("ecole", "video:" + c.id); toast(`« ${c.n} » est dans ton Dojo.`); }
+    else toast(vers ? `Ton cours est arrivé : « ${c.n} ».` : `${prev ? "Mis à jour" : "Ajouté"} : « ${c.n} », ${pl(c.ch.length, "fiche")}.`, "Voir", () => go("ecole", "video:" + c.id), 8000);
+  } catch (err) { if (vers !== "arrive") toast(err.message || "Impossible de prendre ce cours."); }
+  bibState.busy = null; render(); return ok;
 }
 /* Un cours pris : celui de la bibliothèque est-il plus récent ? */
 const bibMine = bid => VIDEOS.find(v => v.bib?.id === bid);
@@ -270,17 +278,18 @@ function renderBiblio(){
   }
   if (can && bibState.can == null && !bibState.sweep && !bibState.wait) bibSweep();
   if (!bibState.list && !bibState.err) bibLoad();
-  const q = norm(bibState.q || ""), L = (bibState.list || []).filter(e => !q || norm(`${e.n} ${e.a} ${e.by} ${e.disc}`).includes(q));
+  const q = norm(bibState.q || ""), L = bibVus().filter(e => !q || norm(`${e.n} ${e.a} ${e.by} ${e.disc}`).includes(q));
   /* 2.148 : les mêmes affiches qu'au Dojo ; en toucher une dit ce qu'elle contient et propose de la prendre */
   const row = e => { const m = bibMine(e.id), a = vAuthor(e), st = B?.id === e.id ? `<small id="bib-prog" role="status">…</small>` : bibEst(e) ? `<small>Le tien</small>` : m ? (bibNewer(m) ? `<small class="bib-up">Nouvelle version</small>` : `<small class="bib-ok">${I.check}Pris</small>`) : `<small>Partagé par ${esc(e.by || "un ami")}</small>`;
     return `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg(m || {id:e.id, n:e.n, a:e.a, nf:e.nf, ch:[]})}</span><b>${esc(e.n)}</b><small>${a ? esc(a) + " · " : ""}${e.nf} fiche${e.nf > 1 ? "s" : ""}</small>${st}</button>`; };
   const mineList = can ? bibOwn() : [];
   view().innerHTML = head + `
-    ${can && bibState.werr ? `<div class="alert">${esc(bibState.werr)} <button class="linkbtn" data-act="bib-recheck">Réessayer</button></div>` : ""}
+    ${can && bibState.werr && !ajInv() ? `<div class="alert">${esc(bibState.werr)} <button class="linkbtn" data-act="bib-recheck">Réessayer</button></div>` : ""}
     ${bibState.err ? `<div class="alert">${esc(bibState.err)} <button class="linkbtn" data-act="bib-reload">Réessayer</button></div>` : ""}
-    ${(bibState.list || []).length > 5 ? `<div class="field bib-q"><input class="input" id="bib-q" type="search" placeholder="Chercher un cours, un instructeur…" value="${esc(bibState.q || "")}"></div>` : ""}
+    ${bibVus().length > 5 ? `<div class="field bib-q"><input class="input" id="bib-q" type="search" placeholder="Chercher un cours, un instructeur…" value="${esc(bibState.q || "")}"></div>` : ""}
     ${!bibState.list && !bibState.err ? `<p class="small">Chargement…</p>` : bibState.list && !bibState.list.length ? `<div class="note">La bibliothèque est vide pour l'instant.</div>` : ""}
     <div class="bib-l">${L.map(row).join("")}</div>
+    ${ajInvLigne()}
     ${B && !B.id ? `<p class="small" id="bib-prog" role="status">${esc(B.what)}…</p>` : ""}
     ${can && mineList.length ? `<section class="sec"><h2>Ce que tu partages</h2><div class="list">${mineList.map(v => bibRow(v)).join("")}</div>
       <p class="small">Tes cours y vont tout seuls. Partent les fiches et leurs images, jamais la vidéo, tes notes ni tes révisions.</p></section>` : ""}

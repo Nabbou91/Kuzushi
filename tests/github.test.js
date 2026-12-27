@@ -47,10 +47,9 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; window.GRETRY = 300; go("ecole", null); }); await p.waitForTimeout(300);
   // « Ajouter un cours » : la vidéo en fichier, plus de lien YouTube ni de Gemini (2.58)
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(400);
-  const sheet = await p.evaluate(() => document.querySelector('.sheet')?.textContent.replace(/\s+/g, ' ') || '');
-  // 2.100 : avec GitHub branché, la vidéo en fichier (Whisper) reste en premier ; le lien YouTube (Gemini) n'est qu'une voie de secours, après
+  const sheet = await p.evaluate(() => document.querySelector('.sheet')?.innerText.replace(/\s+/g, ' ') || '');
   // 2.101 : avec GitHub branché, le lien YouTube passe aussi par Whisper (le PC de la maison récupère le son) ; Gemini n'est qu'un secours, à la fin
-  if (!/^Ajouter un cours\s*Faire les fiches[\s\S]*Whisper écoute tout le cours, puis Claude écrit[\s\S]*Choisir une vidéo/.test(sheet) || !/Le PC est éteint pour longtemps[\s\S]*moins bien que Whisper/.test(sheet)) fail('« Ajouter un cours » : Whisper d\'abord, le lien YouTube en secours : ' + sheet.slice(0, 300));
+  if (!/^Ajouter un cours\s[\s\S]*Coller\s*Faire le cours[\s\S]*Choisir une vidéo[\s\S]*Plus/.test(sheet) || !/avec Gemini[\s\S]*moins juste/.test(await p.evaluate(() => document.querySelector('.sheet .fk-plus').textContent))) fail('« Ajouter un cours » : un lien ou une vidéo d\'abord, Gemini en secours : ' + sheet.slice(0, 300));
   await shot({path:OUT + '0-ajouter.png'}); await ov('ajouter');
   await p.locator('input[data-gfile]').setInputFiles(__dirname + '/clip-test.webm');
   await p.waitForFunction(() => gJob()?.up?.done, null, {timeout:60000}).catch(() => fail('envoi de la vidéo pas fini : ' + JSON.stringify(gJob()?.up || null) + ' ' + gState.err));
@@ -64,7 +63,7 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   if (!D || D.envoi !== 'envoi/' + M.jid || D.lignes || D.v !== 3 || !D.cours || D.morceaux !== M.blobs.length || !M.refs['refs/heads/envoi/' + M.jid]) fail('demande v3 : ' + JSON.stringify(D || null).slice(0, 300));
   await p.waitForTimeout(800);
   const st1 = await p.evaluate(() => document.querySelector('.ga')?.innerText || '');
-  if (!/Vidéo envoyée/.test(st1) || !/Whisper écoute/.test(st1) || !/fermer l'app/.test(st1) || /Google/.test(st1)) fail('écran pendant le travail sur GitHub : ' + st1.slice(0, 300));
+  if (!/Vidéo envoyée/.test(st1) || !/Tako écoute/.test(st1) || !/fermer l'app/.test(st1) || /Google/.test(st1)) fail('écran pendant le travail sur GitHub : ' + st1.slice(0, 300));
   await shot({path:OUT + '1-github.png'}); await ov('github');
   // sur GitHub : Whisper a écrit les phrases dans la demande, Claude a fait les fiches
   M.demandes[M.jid].body = {...D, v:3, duree:400, transcription:'whisper', lignes:LIGNES, lexique:[]}; delete M.demandes[M.jid].body.envoi; M.res[M.jid] = RESULT;

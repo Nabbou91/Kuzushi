@@ -76,7 +76,7 @@ function etRegarde(st){
 function renderYagura(){
   setAccent("var(--nuit2)");
   const st = ygState(), J = etJours(st), m = etMesure(st, J), D = ygDecisions(), C = ygConflicts(), c = checkin(), ck = ckDone(c), sea = state.ygVia === "seances";
-  view().innerHTML = `${etRetour(sea ? "seances" : "jour", "", sea ? "Séances" : "Aujourd'hui")}
+  view().innerHTML = `${etRetour(sea ? "seances" : "jour", "", sea ? "Séances" : "Le jour")}
   ${etHaut(etRond(m), m.t, ygTitre(st), ygLead(st))}
   <div class="yg-page"><div>
     ${etReglages(D, C)}${etBande(J, st)}${etRegarde(st)}
@@ -89,6 +89,7 @@ function renderYagura(){
 }
 /* Dans Séances, deux tuiles au lieu de deux lignes de texte : comment tu es, et ce qui monte. Le même cercle, un segment par chose comptée */
 function etTuiles(){
+  if (debute()) return ""; /* 4.10 : deux cercles vides ne disent rien à qui commence */
   const st = ygState(), m = etMesure(st, etJours(st)), L = suAll().L.filter(t => ["up", "stuck", "down", "flat", "back"].includes(t.st)), up = L.filter(t => t.st === "up").length, ko = L.filter(t => t.st === "stuck" || t.st === "down").length, c = ygComp();
   const tuile = (act, id, p, n, v, t, s) => `<button class="et-q" ${act}><span class="et-m">${anneau(id, p, {n, w:7, or:false})}<b>${v}</b></span><span><b>${t}</b><small>${esc(s)}</small></span></button>`;
   return `<div class="et-2">${tuile(`data-act="go" data-tab="jour" data-sub="yagura"`, "etat-m", m.v / m.n, m.n, m.n === YG_JOURS ? "…" : m.v, "Récupération", c ? ygQuandComp(c) : {pousse:"Feu vert", tiens:"Suis ton plan", allege:"Allège aujourd'hui", recup:"En cours"}[st.etat] || "Tako apprend")}
@@ -122,7 +123,7 @@ function renderBilan(){
   const rond = `<span class="rond${plein ? " or" : ""}" role="img" aria-label="${ok} séance${suPl(ok)} sur ${plan}" style="--pp:${p.toFixed(3)}">${aniVu() ? "" : `<span class="rd-d">${luneHtml(p)}</span>`}${anneau("bilan", p, {n:plan || 12, vif:1, w:aniVu() ? 2.6 : 0})}</span>`;
   const ko = [...B.drop.slice(0, 3).map(n => ({n, v:"En recul", s:"deux séances de suite"})), ...(low.length && B.plan.salle[0] ? [{n:"Pas assez de séries", v:suCap(ygEt(low.map(m => m.n.toLowerCase())))}] : []), ...B.pains.map(([n, l]) => ({n:"Douleur", v:`${n}, ${l}`}))], kg = B.ws.d;
   const cor = [...(B.sleep != null ? [[hh(Math.round(B.sleep * 4) / 4), "de sommeil"]] : []), ...(B.ready != null ? [[`${f1(B.ready)}<small> / 5</small>`, "forme du matin"]] : []), ...(kg != null ? [[Math.abs(kg) < .05 ? "Stable" : `${kg > 0 ? "+" : "−"}${f1(Math.abs(kg))}<small> kg</small>`, "ton poids"]] : [])];
-  view().innerHTML = `${etRetour("jour", yg ? "yagura" : "", yg ? "Récupération" : "Aujourd'hui")}
+  view().innerHTML = `${etRetour("jour", yg ? "yagura" : "", yg ? "Récupération" : "Le jour")}
   ${etHaut(rond, per, !plan && !B.tot ? "Ta semaine" : plein ? "Semaine complète" : plan ? [`${ok} séance${suPl(ok)}`, `sur ${plan}`] : suH(B.tot), plan ? lead : B.tot ? "d'entraînement, sans rien de prévu." : `Rien de noté ${B.fin ? "cette semaine" : "pour l'instant"}.`)}
   <div class="yg-page yg-pb"><div>
     ${smJours(B)}

@@ -343,7 +343,7 @@ function importJson(file){
    2.144 : la même chose toute seule, une fois par jour, seulement si on l'allume (interrupteur de la page). */
 const BK_DIR = "sauvegardes", BK_MAX = 20;
 const bkDev = () => /iPad/.test(navigator.userAgent) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "PC";
-const bkOk = () => typeof clCfg === "function" && !!clCfg().token && !clCfg().ami;
+const bkOk = () => typeof clCfg === "function" && !!clCfg().token && !ajInv();
 const BK = {list:null, busy:false, err:""};
 async function bkGz(txt){ if (typeof CompressionStream !== "function") return new Blob([txt]);
   return new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"))).blob(); }
@@ -429,7 +429,7 @@ function renderPc(){
   if (ok && !BK.list && !BK.err) setTimeout(bkLoad, 0);
   const clavier = [["Rechercher partout", "/ ou Ctrl + K"], ["Séance guidée, drill : pause", "Espace"], ["Séance guidée, drill : changer d'étape", "← / →"], ["Cartes : voir la réponse", "Espace"], ["Cartes : à revoir / je savais", "1 / 2"], ["Devine la suite : continuer / revoir", "Espace / R"], ["Fiche : lecture, pause", "Espace"], ["Fiche : reculer, avancer", "← / →"], ["Fiche : image par image", ", / ."], ["Fiche : plein écran", "F"], ["Revenir", "Échap"]];
   view().innerHTML = backTo("profil", "Profil") + H("Sauvegardes GitHub", "Cours, progression, Mon jeu, séances et profil, dans ton dépôt privé. Pas les vidéos.") + (!ok
-    ? `<div class="card"><p style="margin:0">Il faut d'abord la clé GitHub de tes fiches : <b>Profil › Claude pour les fiches</b>${clCfg().ami ? " (la clé d'un ami ne sert pas pour ça)" : ""}. Ou ouvre ici le lien envoyé depuis ton téléphone.</p>
+    ? `<div class="card"><p style="margin:0">Il faut d'abord la clé GitHub de tes fiches : <b>Profil › Claude pour les fiches</b>${ajInv() ? " (l'invitation d'un ami ne sert pas pour ça)" : ""}. Ou ouvre ici le lien envoyé depuis ton téléphone.</p>
       <button class="btn block" style="margin-top:12px" data-act="go" data-tab="profil" data-sub="fiches-claude">Claude pour les fiches</button></div>`
     : `<div class="list"><button class="li noic" data-act="bk-auto" aria-pressed="${!!A.on}"><span><b>Chaque jour, toute seule</b><span>${A.ko && A.on ? `La dernière n'est pas partie : ${esc(A.ko.m)}` : "Quand tu ouvres Tako, si quelque chose a changé."}</span></span><span class="tgl${A.on ? " on" : ""}" aria-hidden="true"></span></button></div>
       <button class="btn block cta" style="margin-top:14px" data-act="bk-save"${BK.busy ? " disabled" : ""}>${BK.busy ? "Sauvegarde…" : "Sauvegarder maintenant"}</button>
@@ -548,6 +548,7 @@ function onClick(e){
   if (a.startsWith("fo-") && foClick(b)) return;
   if ((a.startsWith("co-") || a === "mus-prio") && coClick(a, b, e)) return;
   if (a.startsWith("et-") && etClick(a, b)) return;
+  if (a.startsWith("aj-") && ajClick(a, b)) return;
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
@@ -668,7 +669,6 @@ function onClick(e){
     case "yt-use": ytUse(); break;
     case "yt-pub": ytPub(); break;
     case "cl-cfg-save": clCfgSave(); break;
-    case "cl-invite": clInvite(); break;
     case "cl-link-use": clLinkUse(); break;
     case "cl-link-copy": try { navigator.clipboard.writeText(k).then(() => toast("Lien copié : colle-le dans l'app."), () => toast("Copie impossible.")); } catch {} break;
     case "cl-list": clList(); break;
@@ -677,7 +677,7 @@ function onClick(e){
     case "ghmin": ghMinutes(true); render(); break;
     case "hard-reload": (async () => { try { const ks = await caches.keys(); await Promise.all(ks.filter(x => x.startsWith("kuzushi-") || x.startsWith("tako-")).map(x => caches.delete(x))); const rg = await navigator.serviceWorker?.getRegistration(); await rg?.update(); } catch {} location.reload(); })(); break;
     case "racc-copy": try { navigator.clipboard.writeText(RACC_INSTALL[+v || 0]).then(() => toast("Commande copiée : colle-la dans a-Shell.")).catch(() => toast("Copie impossible : recopie la commande.")); } catch { toast("Copie impossible : recopie la commande."); } break;
-    case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("Clé GitHub retirée : l'app ne peut plus analyser de nouveaux cours."); break;
+    case "cl-cfg-del": clSet(null); clState.msg = ""; render(); toast("C'est retiré : Tako ne peut plus faire de nouveaux cours ici."); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }
     case "g-clretry": { const J = gJob(); if (J) { ["clStop", "clErr", "noCl", "byCl", "fa", "fb", "tr", "dur", "trN", "draft", "holes"].forEach(x => delete J[x]); J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.rn = 0; gState.err = null; gRun(); render(); break; }
     case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }

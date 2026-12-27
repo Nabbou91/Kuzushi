@@ -14,6 +14,7 @@ const HEROS = () => { if (!process.env.HEROS) return 'window.ANIMS ??= 2e9;'; co
   d.setAuthTag(u.subarray(-16)); return `window.ANIMS ??= 2e9; try { if (!localStorage.getItem('kuzushi.anime')) localStorage.setItem('kuzushi.anime', JSON.stringify({at:Date.now(), av:'${/const VERSION = "([^"]+)"/.exec(fs.readFileSync(path.join(__dirname, '../core.js'), 'utf8'))[1]}', m:${Buffer.concat([d.update(u.subarray(28, -16)), d.final()])}})); } catch {}`; };
 /* 3.1.1 : la vraie Bibliothèque montre les miniatures YouTube de ses cours ; un test ne dépend pas de YouTube : une image d'un point, sauf si le test en donne une autre */
 const VIGNETTE = r => r.fulfill({contentType:'image/gif', headers:{'Access-Control-Allow-Origin':'*'}, body:Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')});
+/* 4.10 : et le titre d'une vidéo collée ne se demande pas au vrai YouTube (oembed, plus bas) */
 /* 4.0.1 : la Bibliothèque commune est un vrai dépôt public. Un test ne dépend pas de lui (le 25 décembre 2026, GitHub a répondu « 503 »
    et huit tests sont tombés) : en voici une fausse, chiffrée comme la vraie avec le code public de l'app, sauf si le test en donne une autre */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -28,6 +29,6 @@ const RAW = r => { const f = BIBLIO[new URL(r.request().url()).pathname.split('/
 const lire = o => { const P = Object.getPrototypeOf(o); if (P.plat) return; P.plat = true;
   for (const k of ['textContent', 'innerText', 'allTextContents', 'allInnerTexts']) { const f = P[k]; if (f) P[k] = async function(...a){ return plat(await f.apply(this, a)); }; } };
 const launch = async o => { const b = await pw.chromium.launch(o), nc = b.newContext.bind(b);
-  b.newContext = async c => { const x = await nc(c), np = x.newPage.bind(x); await x.addInitScript(DANS); await x.addInitScript(DIT); await x.addInitScript(HEROS()); await x.route('https://i.ytimg.com/**', VIGNETTE); await x.route('https://raw.githubusercontent.com/**', RAW); x.newPage = async () => { const p = await np(); lire(p); lire(p.locator('x')); oeil.ouvrir(p); return p; }; return x; };
+  b.newContext = async c => { const x = await nc(c), np = x.newPage.bind(x); await x.addInitScript(DANS); await x.addInitScript(DIT); await x.addInitScript(HEROS()); await x.route('https://i.ytimg.com/**', VIGNETTE); await x.route('https://www.youtube.com/oembed**', r => r.fulfill({headers:{'Access-Control-Allow-Origin':'*'}, json:{title:'Une vidéo inventée', author_name:'Une chaîne'}})); await x.route('https://raw.githubusercontent.com/**', RAW); x.newPage = async () => { const p = await np(); lire(p); lire(p.locator('x')); oeil.ouvrir(p); return p; }; return x; };
   return b; };
 module.exports = {chromium:{launch}, devices:pw.devices};

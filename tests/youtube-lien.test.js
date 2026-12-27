@@ -30,10 +30,10 @@ const PART2 = {partie:2, total:2, lignes:[L('L6', 40, 'From the backstep, keep h
   p.on('console', m => { if (m.type() === 'error' && !/youtube|ytimg|ERR_FAILED|Failed to load resource/i.test(m.text())) errs.push('console ' + m.text()); });
   const shot = async n => { try { await p.screenshot({path:OUT + n + '.png', timeout:15000}); } catch {} };
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(700);
-  // 1. Ajouter un cours : le lien YouTube est proposé en premier, même sans GitHub
+  // 1. Ajouter un cours : Gemini attend dans « Plus » (4.10), même sans GitHub
   await p.evaluate(() => go('ecole')); await p.waitForTimeout(300);
   await p.click('[data-act="c-add"]'); await p.waitForTimeout(300);
-  if (!await p.locator('[data-act="yt-add"]').count()) fail('le bouton « lien YouTube » dans Ajouter un cours');
+  await p.click('.sheet .fk-plus>summary'); await p.waitForTimeout(150); if (!await p.locator('[data-act="yt-add"]').isVisible()) fail('« Passer par Gemini » dans Plus');
   await p.click('[data-act="yt-add"]'); await p.waitForTimeout(400);
   // 2. Un mauvais lien est refusé ; un bon lien prépare le texte pour Gemini
   await p.fill('#yt-url', 'https://exemple.com/video'); await p.waitForTimeout(150);
@@ -71,8 +71,8 @@ const PART2 = {partie:2, total:2, lignes:[L('L6', 40, 'From the backstep, keep h
   if (!/fait avec l'écoute Whisper/.test(await p.textContent('#yt-ok')) || !(await p.locator('#yt-copy').isDisabled())) fail('un cours Whisper n\'est pas remplacé par Gemini');
   // 7. Avec GitHub branché, Whisper vient en premier (un lien ou un fichier) ; Gemini n'est qu'un secours, replié
   await p.evaluate(() => { localStorage.setItem('kuzushi.ghclaude', JSON.stringify({repo:'moi/kuzushi-fiches', token:'github_pat_test'})); closeSheet(); courseAddSheet(); }); await p.waitForTimeout(300);
-  const ORD = await p.evaluate(() => [...document.querySelectorAll('.sheet .ca .btn, .sheet .ca summary')].map(h => [h.textContent.trim(), !!h.closest('details')]));
-  if (ORD[0]?.[0] !== 'Faire les fiches' || ORD[1]?.[0] !== 'Choisir une vidéo' || ORD.find(z => /Gemini/.test(z[0]))?.[1] !== true || !/Whisper écoute/.test(await p.textContent('.sheet .ca > .small:not([hidden])'))) fail('ordre avec GitHub : ' + JSON.stringify(ORD));
+  const ORD = await p.evaluate(() => [...document.querySelectorAll('.sheet .aj .btn, .sheet .aj summary')].map(h => [h.textContent.trim(), !!h.closest('details')]));
+  if (ORD.filter(z => !z[1]).map(z => z[0]).join() !== 'Coller,Faire le cours,Choisir une vidéo' || ORD.find(z => /Gemini/.test(z[0]))?.[1] !== true) fail('ordre avec GitHub : ' + JSON.stringify(ORD));
   console.log(errs.length ? errs.join('\n') : 'youtube-lien OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();
 })();

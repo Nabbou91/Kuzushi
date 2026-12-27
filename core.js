@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "4.9.0";
+const VERSION = "4.10.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -393,6 +393,8 @@ const pastDay = () => wday() !== today();
 function cur(){ const s = state.sel; return getLog(wday(), s) || {kind:s, date:wday(), sets:{}, forme:ygGym(s) === "fatigue" || (wday() === today() && !ygState().etat && lowReady()) ? "fatigue" : "normal"}; }
 /* Historique d'un exercice : toutes séances confondues, pour qu'on puisse le déplacer d'une séance à l'autre. */
 const exLogs = (ex, to = wday()) => allLogs().filter(d => d.sets && d.sets[ex.k] && d.date < to).sort((a, b) => a.date < b.date ? 1 : -1);
+/* 4.10 : moins de trois séances notées : on ne lui montre pas encore ce qui n'a rien à dire (cercles vides, semaine du bloc, outils) */
+const debute = () => { let n = 0; for (const k in DB.logs) if (DB.logs[k]?.done && ++n > 2) return false; return true; };
 /* 4.8 : la semaine de décharge du bloc, la 7e sauf si Tako l'a avancée ou reculée (force.js, foDecharge) */
 const dechSem = (d = wday()) => P().dech?.[blockStart(d)] ?? 7;
 const decharge = (d = wday()) => blockWeek(d) === dechSem(d);

@@ -44,7 +44,7 @@ async function drWrite(fn, msg){
 function drHomeCard(){
   if (!bibOn()) return ""; if (!CLUBDR.at) setTimeout(() => drLoad(), 0);
   const L = drSoon(), can = drCanWrite();
-  if (!L.length && !can) return "";
+  if (!L.length && (!can || !VIDEOS.length)) return "";
   return `<section class="sec dr-home"><div class="h2row"><h2>Drills avec le club</h2>${can ? `<button class="btn sm sec" data-act="dr-new">${I.add}Prévoir</button>` : ""}</div>
     ${L.length ? `<div class="list">${L.slice(0, 3).map(d => { const S = drState(d), ok = S.filter(x => x.ok).length;
       return `<button class="li dr-li" data-act="go" data-tab="ecole" data-sub="drill:${esc(d.id)}"><span class="ic" style="--k:var(--tapis)">${I.tapis}</span><span><b>${esc(drWhen(d)[0].toUpperCase() + drWhen(d).slice(1))}</b><span>${S.length} passage${S.length > 1 ? "s" : ""} à réviser · ${ok === S.length ? "tu es prêt" : `${ok} sur ${S.length} fait${ok > 1 ? "s" : ""}`}${d.by ? " · par " + esc(d.by) : ""}</span></span><span class="chev">${I.chev}</span></button>`; }).join("")}</div>`

@@ -50,7 +50,7 @@ const GOOD = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(600);
   await p.evaluate(() => { if (typeof BGX !== 'undefined') BGX.hold = true; window.GRETRY = 300; });
   // 1. Le lien d'invitation marque l'ami : son IA écrira les fiches
-  const INV = await p.evaluate(([r, t]) => { localStorage.setItem('kuzushi.ghclaude', JSON.stringify({repo:r, token:t})); const l = clLink(), c = clParse(l); clUse(c); return {c, cfg:clCfg()}; }, [REPO, GH]);
+  const INV = await p.evaluate(([r, t]) => { localStorage.setItem('kuzushi.ghclaude', JSON.stringify({repo:r, token:t})); const l = clLink(true), c = clParse(l); clSet(c); /* 4.10 : « Son IA » */ return {c, cfg:clCfg()}; }, [REPO, GH]);
   if (!INV.c?.ami || !INV.cfg.ami) fail('le lien d\'invitation marque l\'ami : ' + JSON.stringify(INV));
   await p.evaluate(() => go('profil', 'fiches-claude')); await p.waitForTimeout(300);
   if (await p.getAttribute('[data-act="cl-who"][data-v="ami"]', 'aria-pressed') !== 'true' || !/L'abonnement Claude du dépôt n'est pas utilisé/.test(await p.textContent('#view'))) fail('réglage « Qui écrit les fiches ? »');
@@ -70,13 +70,13 @@ const GOOD = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch
   const D = M.demandes[M.jid]?.body;
   if (!D || D.fiches !== 'ami' || !D.lien) fail('demande d\'ami : ' + JSON.stringify(D || null).slice(0, 300));
   M.runs = [{status:'in_progress', head_commit:{message:'lien ' + M.jid + ' : son récupéré'}, created_at:new Date().toISOString()}];
-  await p.waitForFunction(() => /Whisper écoute le cours/.test(document.querySelector('.ga')?.innerText || ''), null, {timeout:15000}).catch(() => fail('étape d\'écoute'));
+  await p.waitForFunction(() => /Tako écoute le cours/.test(document.querySelector('.ga')?.innerText || ''), null, {timeout:15000}).catch(() => fail('étape d\'écoute'));
   // 3. L'écoute est finie : à l'ami de jouer (on n'attend jamais de résultat de Claude)
   M.demandes[M.jid].body = {...D, duree:400, transcription:'whisper', lignes:LIGNES, lexique:[{terme:'leg drag', ecrire:'leg drag', sens:'passage'}]};
   await p.waitForFunction(() => gJob()?.req?.cl?.st === 'ami', null, {timeout:20000}).catch(() => fail('fin de l\'écoute pas vue : ' + gState.err));
   await p.waitForTimeout(400);
   const ST = await p.evaluate(() => document.querySelector('#view').innerText);
-  if (!/Whisper a écouté le cours/.test(ST) || !/Ton IA écrit les fiches/.test(ST) || !/À toi : les fiches avec ton IA/.test(ST) || /Claude fait les fiches/.test(ST)) fail('écran après l\'écoute : ' + ST.slice(0, 500));
+  if (!/Tako a écouté le cours/.test(ST) || !/Ton IA écrit les fiches/.test(ST) || !/À toi : les fiches avec ton IA/.test(ST) || /Claude fait les fiches/.test(ST)) fail('écran après l\'écoute : ' + ST.slice(0, 500));
   await p.screenshot({path:OUT + '1-a-toi.png'}).catch(() => {});
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');
   // 4. Le texte pour l'IA : les fichiers du dépôt, en entier, et la demande

@@ -19,7 +19,7 @@ const ROOT = path.join(__dirname, "..");
 
 /* Les tests qui passent en clair ET en sombre. Les autres tournent en clair seulement.
    Pour faire basculer un test d'une liste à l'autre : changer son nom ici. */
-const VISUAL = new Set(['accueil', 'ouverture', 'oeuvres', 'anime', 'anime-ecrans', 'ambiance', 'cadran', 'direct', 'guide', 'comparer', 'tapis', 'suivi', 'force-ecrans', 'mouvements', 'lecture', 'perso', 'drill', 'lecteur', 'devine',
+const VISUAL = new Set(['accueil', 'ajout', 'ouverture', 'oeuvres', 'anime', 'anime-ecrans', 'ambiance', 'cadran', 'direct', 'guide', 'comparer', 'tapis', 'suivi', 'force-ecrans', 'mouvements', 'lecture', 'perso', 'drill', 'lecteur', 'devine',
   "ergonomie", "fonds", "recup",               // couleurs, fonds, Récupération et le corps
   "jeu", "jeucours", "plancours", "plan", "carte",      // Mon jeu et les plans
   "etude", "lecteur", "orientation", "videos",  // fiche vidéo et plein écran

@@ -65,7 +65,7 @@ const FAUX = `(() => { const W = window.__av = {perm:'default', rep:'granted', s
   const pose = (J, f = '') => p.evaluate(([J, f]) => { gState.busy = true; gState.err = gState.wait = gState.code = null; gSave(J); if (f) eval(f); go('ecole', 'analyse'); render(); }, [J, f]);
   await pose(job0({k:'ecoute', at:Date.parse(min(4)), n:3, ok:1})); await p.waitForTimeout(250);
   let t = await ga(p);
-  if (!/Leg drag complet/.test(t) || !/Prêt vers 17 h (05|10|15)/.test(t) || !/1 morceau sur 3/.test(t) || !/Claude se relit/.test(t) || !/Claude regarde les images/.test(t)) fail('page d\'analyse : ' + t.slice(0, 400));
+  if (!/Leg drag complet/.test(t) || !/Prêt vers 17 h (05|10|15)/.test(t) || !/1 partie sur 3/.test(t) || !/Tako se relit/.test(t) || !/Tako regarde les images/.test(t)) fail('page d\'analyse : ' + t.slice(0, 400));
   if (await p.locator('#view .btn.cta').count() !== 1 || !/Me prévenir quand c'est prêt/.test(await p.textContent('#view .btn.cta'))) fail('un seul grand bouton : Me prévenir');
   if (await p.locator('.ga-plus[open]').count()) fail('« Plus » est replié');
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');
@@ -75,15 +75,15 @@ const FAUX = `(() => { const W = window.__av = {perm:'default', rep:'granted', s
   await pose(job0({k:'ecoute', at:Date.parse(min(1)), n:3, ok:0})); await p.evaluate(() => { P().vue = false; render(); }); if (/regarde les images/.test(await ga(p))) fail('étape des images seulement si elle est allumée'); await p.evaluate(() => { P().vue = undefined; });
   // l'écran suit tout seul : une étape change, il se redessine ; « Plus » reste ouvert
   await p.click('.ga-plus > summary'); await p.waitForTimeout(100);
-  await p.evaluate(at => { const J = gJob(); J.req.cl.vif = {k:'ecrit', at, n:3, ok:3}; gSave(J); }, Date.parse(min(0))); await p.waitForFunction(() => /Claude écrit/.test(document.querySelector('.ga-steps .run')?.innerText || ''), null, {timeout:5000}).catch(() => fail('l\'étape change toute seule'));
+  await p.evaluate(at => { const J = gJob(); J.req.cl.vif = {k:'ecrit', at, n:3, ok:3}; gSave(J); }, Date.parse(min(0))); await p.waitForFunction(() => /Tako écrit/.test(document.querySelector('.ga-steps .run')?.innerText || ''), null, {timeout:5000}).catch(() => fail('l\'étape change toute seule'));
   if (!await p.locator('.ga-plus[open]').count()) fail('« Plus » se referme au redessin'); await p.evaluate(() => { state.gaPlus = false; });
   // un échec : dit une seule fois, et l'étape qui a raté est la dernière
   await pose(job0({k:'ecrit', at:Date.parse(min(2)), n:3, ok:3}, {clStop:1, clErr:'son quota est peut-être épuisé'}), `gState.err = 'Claude n\\'a pas pu faire les fiches (son quota est peut-être épuisé).'; gState.code = 'clfail'`); t = await ga(p);
-  if ((t.match(/quota est peut-être épuisé/g) || []).length !== 1 || /Claude se relit/.test(t) || !/Redemander à Claude/.test(t) || !/L'analyse s'est arrêtée/.test(t) || await p.locator('.ga-spin').count()) fail('échec : ' + t.slice(0, 300));
+  if ((t.match(/quota est peut-être épuisé/g) || []).length !== 1 || /Tako se relit/.test(t) || !/Redemander à Claude/.test(t) || !/L'analyse s'est arrêtée/.test(t) || await p.locator('.ga-spin').count()) fail('échec : ' + t.slice(0, 300));
   await p.screenshot({path:OUT + '1-echec.png'}).catch(() => {});
   // l'accueil du Dojo : le nom, l'étape, l'heure, la barre
   await pose(job0({k:'ecrit', at:Date.parse(min(1)), n:3, ok:3})); await p.evaluate(() => { gQSet([{name:'Autre', fid:'z'}]); go('ecole', null); }); t = await p.textContent('.ga-mini');
-  if (!/Leg drag complet/.test(t) || !/Claude écrit les fiches, (presque prêt|prêt vers 17 h)/.test(t) || !/1 en attente/.test(t)) fail('ligne du Dojo : ' + t); await p.evaluate(() => gQSet([]));
+  if (!/Leg drag complet/.test(t) || !/Tako écrit les fiches, (presque prêt|prêt vers 17 h)/.test(t) || !/1 en attente/.test(t)) fail('ligne du Dojo : ' + t); await p.evaluate(() => gQSet([]));
 
   // 3. « Me prévenir » : l'accord, l'abonnement, le fichier de l'appareil ; la demande suivante porte son numéro
   await p.evaluate(() => { go('ecole', 'analyse'); }); await p.click('[data-act="av-on"]');

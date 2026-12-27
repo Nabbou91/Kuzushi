@@ -227,7 +227,7 @@ const JOUR_CARDS = [["bilan","Ta semaine","Le résumé, du dimanche soir au lund
 const JH_OFF = ["video", "yagura", "kcal", "pesee", "checkin"];
 const jh = k => (P().jourHide || JH_OFF).includes(k);
 function jourCardsSheet(){
-  openSheet(`<h2>Cartes d'Aujourd'hui</h2><p class="small">La séance du jour, la carte Reprendre et la révision restent toujours affichées.</p>
+  openSheet(`<h2>Ce que Le jour affiche</h2><p class="small">La séance du jour, la carte Reprendre et la révision restent toujours affichées.</p>
     <div class="list" style="margin-top:12px">${JOUR_CARDS.map(([k, t, d]) => `<button class="li noic" data-act="jour-card" data-v="${k}" aria-pressed="${!jh(k)}"><span><b>${t}</b><span>${d}</span></span><span class="tgl${jh(k) ? "" : " on"}" aria-hidden="true"></span></button>`).join("")}</div>`);
 }
 /* 2.139 : les premiers exercices, par leur nom : on sait ce qui attend sans ouvrir la séance */
@@ -360,7 +360,7 @@ function semHtml(){
      4.0 : l'heure des cours à droite, une coche sur ce qui est fait */
   const row = (s, d, done, fixe, L) => { const enCours = d === t && !done && sessStarted(s), h = L && d >= t && heureDe(s, L);
     return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}"${kSt(s)}><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? tamp() : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${h || (durDe(s, d) ? durDe(s, d) + " min" : "")}</span>`}</button>`; };
-  return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)}<span> faite${pl(W.ok)}</span> sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)}<span> cette semaine</span>`) : "Rien de prévu<span> cette semaine</span>"}<small>Semaine ${Math.max(1, blockWeek())}<span> sur 12</span> du bloc</small></p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
+  return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)}<span> faite${pl(W.ok)}</span> sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)}<span> cette semaine</span>`) : "Rien de prévu<span> cette semaine</span>"}${debute() ? "" : `<small>Semaine ${Math.max(1, blockWeek())}<span> sur 12</span> du bloc</small>`}</p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
     <div class="rg-z" data-rg="cette" data-rg-long><div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}${R.length || compOn(d) ? "" : " rep"}" data-rgs><h3><b>${d === t ? "auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3>${compOn(d) ? compRow() : ""}<div data-rgl="${d}">${R.map(x => row(x.s, d, x.done, false, R.map(y => y.s))).join("")}${compOn(d) ? "" : `<p class="rg-v">Repos</p>`}</div></div>`).join("")}</div></div>
     ${W.plan > W.ok && hintOnce("rgs") ? `<p class="small rg-n">${PC() ? "Glisse une séance" : "Garde le doigt sur une séance pour la glisser"} vers un autre jour, cette semaine seulement.</p>` : ""}
     ${W.chaque.length ? `<div class="sm-t"><h3>Chaque jour</h3>${W.chaque.map(s => row(s, t, sessDone(s, t), true)).join("")}</div>` : ""}</section>`;
@@ -393,8 +393,8 @@ function renderSeances(){
   ${all.length ? `<details class="cmore sm-all" data-k="sess"${state.cmore?.sess ? " open" : ""}><summary><b>Toutes tes séances</b><small>${all.length} séance${pl(all.length)}${loose.length ? `, dont ${loose.length} hors de ta semaine` : ""}</small></summary>
     ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · hors semaine"), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
     <p class="small">Glisse une séance vers la gauche pour la supprimer.</p></details>` : ""}
-  ${rl.length ? `<details class="rt-more"><summary><b>Ajouter une routine toute prête</b><small>${rl.length} routines de mobilité et de prévention</small></summary><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div></details>` : ""}
-  <button class="sm-l" data-act="go-perso"><span><b>Mes exercices</b><small>Ceux que tu as créés toi-même</small></span>${I.chev}</button>
+  ${rl.length && !debute() ? `<details class="rt-more"><summary><b>Ajouter une routine toute prête</b><small>${rl.length} routines de mobilité et de prévention</small></summary><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div></details>` : ""}
+  ${debute() && !(P().myEx || []).length && !(P().mySt || []).length ? "" : `<button class="sm-l" data-act="go-perso"><span><b>Mes exercices</b><small>Ceux que tu as créés toi-même</small></span>${I.chev}</button>`}
   </div>`;
 }
 /* ---------- Salle : séance en cours ---------- */
@@ -562,13 +562,13 @@ const MENU = [
   ["entrainement","Niveau, horaires, bloc",I.salle,() => `${({debutant:"Débutant", inter:"Intermédiaire", avance:"Avancé"})[P().level] || "Niveau à choisir"} · cours à ${hmTxt(clsStart())} · semaine ${Math.max(1, blockWeek())} sur 12`],
   ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }],
   ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }],
-  ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : P().launch === "ecole" ? "le Dojo" : "Aujourd'hui"} · sons ${P().sound === false ? "coupés" : "activés"}`],
+  ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : P().launch === "ecole" ? "le Dojo" : "Le jour"} · sons ${P().sound === false ? "coupés" : "activés"}`],
   ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : b.id === "aucun" ? "Uni" : BGS[b.id]?.n || (aniOn() ? "Les héros" : "Les œuvres"); }],
   ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours" : avEtat() === "on" ? "Quand un cours est prêt" : avEtat() ? "Éteints" : "Avec l'app Raccourcis de l'iPhone"],
   ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0, M.lastGh || 0); return bkaOn() ? "Chaque jour, sur GitHub" : t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
   ["guide","Aide",I.rules,() => "Installer, s'entraîner, apprendre, sauvegarder"],
   ["regles","Comment ça marche",I.rules,() => "Réserve, progression, bloc, douleurs"],
-  ["fiches-claude","Claude pour les fiches",I.fiche,() => "Analyse tes cours et écrit les fiches"],
+  ["fiches-claude","Claude pour les fiches",I.fiche,() => ajInv() ? `Avec l'invitation ${ajDe()}` : "Analyse tes cours et écrit les fiches"],
   ["montre","Apple Watch",I.watch,() => "Le raccourci qui envoie tes données"],
   ["pc","Sauvegardes GitHub",I.upload,() => bkaOn() ? "Chaque jour, toute seule" : "Tes données sur tous tes appareils"],
   ["installer","",I.phone,() => "Tako " + VERSION]
@@ -582,7 +582,7 @@ function pfMenu(){
     <h2 class="pgrp">Ton entraînement</h2>
     <div class="list pf-l">${pfRow(I.week, "Ta semaine type", w || "Aucune séance prévue", `data-act="go" data-tab="seances" data-sub="semaine"`)}${PM("entrainement")}${pfRow(I.nutrition, "Objectif et calories", `${GOALS[P().goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui`, `data-act="tab" data-tab="nutrition"`)}${PM("comp", "corps")}</div>
     <h2 class="pgrp">L'app</h2>
-    <div class="list pf-l">${PM("donnees", "app", "fond", "rappels", "guide", "installer")}</div>
+    <div class="list pf-l">${PM("donnees", "app", "fond", "rappels")}${ajInvRow()}${PM("guide", "installer")}</div>
     ${typeof nProfileCard === "function" ? nProfileCard() : ""}
     <details class="cmore pgrp-adv" data-k="pfadv"${state.cmore?.pfadv ? " open" : ""}><summary><b>Avancé</b><small>Claude, Apple Watch, GitHub</small></summary>
       <div class="list pf-l">${PM("fiches-claude", "montre", "pc")}</div>
@@ -649,7 +649,7 @@ function renderProfilPage(){
   else if (s === "app") {
     view().innerHTML = B + H("Ouverture et sons") + `
       <section class="sec pf-first"><div class="card pf-card">
-        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", ["seance", "ecole"].includes(p.launch) ? p.launch : "jour", [["jour","Aujourd'hui"],["seance","Ma séance"],["ecole","Le Dojo"]])}<p class="small" style="margin-top:4px">« Ma séance » ouvre directement la prochaine de ta journée.</p></div>
+        <div class="field"><label>À l'ouverture de l'app</label>${seg("pf-launch", ["seance", "ecole"].includes(p.launch) ? p.launch : "jour", [["jour","Le jour"],["seance","Ma séance"],["ecole","Le Dojo"]])}<p class="small" style="margin-top:4px">« Ma séance » ouvre directement la prochaine de ta journée.</p></div>
       </div></section>
       <div class="list pf-l" style="margin-top:14px">
         ${pfTgl("sound", "Sons", "Mélangés à ta musique, muets en mode silencieux.", p.sound !== false)}
@@ -658,7 +658,7 @@ function renderProfilPage(){
         ${typeof hapCan === "function" && hapCan() ? pfTgl("vib", "Petit coup sous le doigt", `Quand tu notes une série, quand le repos se termine.${/iPhone|iPad/.test(navigator.userAgent) ? " Il faut iOS 18 ou plus récent." : ""}`, p.vib !== false) : ""}
       </div>
       ${p.sound === false ? "" : `<details class="fk-plus"${state.fkPlus === "app" ? " open" : ""}><summary>Écouter les sons</summary><div class="chips">${[["set","Série"],["done","Exercice fini"],["bell","Fin du repos"],["finish","Séance finie"],["soft","Étape"],["chime","Check-in"]].map(([k, l]) => `<button class="chip" data-act="sfx-try" data-v="${k}">${I.play || ""}${l}</button>`).join("")}</div></details>`}
-      <div class="list pf-l" style="margin-top:14px"><button class="li noic" data-act="jour-cards"><span><b>Cartes de la page Aujourd'hui</b><span>${JOUR_CARDS.filter(([k]) => !jh(k)).map(z => z[1]).join(" · ") || "Seulement la séance du jour"}</span></span><span class="chev">${I.chev}</span></button></div>`;
+      <div class="list pf-l" style="margin-top:14px"><button class="li noic" data-act="jour-cards"><span><b>Ce que Le jour affiche</b><span>${JOUR_CARDS.filter(([k]) => !jh(k)).map(z => z[1]).join(" · ") || "Seulement la séance du jour"}</span></span><span class="chev">${I.chev}</span></button></div>`;
   }
   else if (s === "gemini") { state.sub = "fiches-claude"; renderClaudeCfg(); } /* ancien lien vers la clé Gemini */
   else if (s === "fiches-claude") renderClaudeCfg();

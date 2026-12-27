@@ -105,14 +105,16 @@ const RESULT = jid => ({n:"Cours " + jid, a:"Coach", lang:"anglais", ch:[{t:4, n
   await add('troisieme.mp4'); await p.waitForFunction(() => gJob()?.req?.cl?.st === 'run', null, {timeout:30000}).catch(() => fail('troisième envoi'));
   const clSave = await p.evaluate(() => { const c = clCfg(); clSet(null); return c; });
   await p.evaluate(() => { closeSheet(); courseAddSheet(); }); await p.waitForTimeout(250);
-  if (!/Il faut brancher Claude sur ce téléphone/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || ''))) fail('avertissement dans « Ajouter un cours »');
+  /* 4.10 : la même feuille pour tout le monde ; c'est en choisissant sa vidéo qu'on apprend qu'il faut une invitation */
+  await p.locator('input[data-gfile]').setInputFiles({name:'sans-cle.mp4', mimeType:'video/mp4', buffer:Buffer.alloc(9000, 3)}); await p.waitForTimeout(250);
+  if (!/Il te faut une invitation/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || '')) || await p.evaluate(() => gQueue().length)) fail('sans clé, une vidéo demande une invitation');
   await p.evaluate(() => { closeSheet(); go("ecole", "analyse"); gState.err = null; gRun(); });
   await p.waitForFunction(() => gState.code === 'clnone' && gState.err, null, {timeout:30000}).catch(() => fail('Claude pas branché : non signalé'));
   await p.waitForTimeout(300);
   const none = await p.evaluate(() => document.querySelector('.ga')?.innerText || '');
-  if (!/Brancher Claude/.test(none) || /Gemini/.test(none)) fail('arrêt quand Claude n\'est pas branché : ' + none.slice(0, 300));
+  if (!/J'ai une invitation\s*Brancher Claude/.test(none) || /Gemini/.test(none)) fail('arrêt quand Claude n\'est pas branché : ' + none.slice(0, 300));
   await shot({path:OUT + '2-pas-branche.png'});
-  await p.evaluate(c => clSet(c), clSave); const jid = await p.evaluate(() => gJob().req.cl.jid);
+  await p.evaluate(c => { clSet(c); render(); }, clSave); const jid = await p.evaluate(() => gJob().req.cl.jid);
   M.demandes[jid] = {...M.demandes[jid], duree:30, transcription:'whisper', lignes:LIGNES}; M.res[jid] = RESULT(jid);
   await p.click('[data-act="g-retry"]', {timeout:5000}).catch(() => fail('bouton Réessayer absent'));
   await p.waitForFunction(() => !gJob(), null, {timeout:30000}).catch(() => fail('reprise avec Claude rebranché'));

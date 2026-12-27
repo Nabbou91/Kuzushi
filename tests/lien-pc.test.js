@@ -48,16 +48,16 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.waitForTimeout(300);
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(300);
   await p.click('[data-act="g-lien"]'); await p.waitForTimeout(150);
-  if (!/pas un lien de vidéo ou de liste YouTube/.test(await p.textContent('#g-fst'))) fail('lien vide refusé');
+  if (!/Colle d'abord le lien d'une vidéo YouTube/.test(await p.textContent('#g-fst'))) fail('lien vide refusé');
   await p.fill('#g-url', 'https://youtu.be/AbCdEfGhIjK?si=x'); await p.click('[data-act="g-lien"]');
   await p.waitForFunction(() => gJob()?.up?.done, null, {timeout:20000}).catch(() => fail('demande pas déposée : ' + gState.err));
   const D = M.demandes[M.jid]?.body;
   if (!D || D.lien !== 'https://www.youtube.com/watch?v=AbCdEfGhIjK' || D.envoi || D.lignes || D.cours !== 'yt-AbCdEfGhIjK' || M.blobs.length) fail('demande par lien : ' + JSON.stringify(D || null).slice(0, 300) + ' blobs ' + M.blobs.length);
   // le PC n'a pas encore pris la demande : l'écran le dit
   M.runs = [{status:'queued', head_commit:{message:'demande ' + M.jid + ' : cours'}, created_at:new Date().toISOString()}];
-  await p.waitForFunction(() => /en attente du PC/.test(document.querySelector('.ga')?.innerText || ''), null, {timeout:15000}).catch(() => fail('« en attente du PC » : ' + (document.querySelector?.('.ga')?.innerText || '')));
+  await p.waitForFunction(() => /Ton PC récupère la vidéo\s+en attente/.test(document.querySelector('.ga')?.innerText || ''), null, {timeout:15000}).catch(() => fail('en attente du PC : ' + (document.querySelector?.('.ga')?.innerText || '')));
   const st = await p.evaluate(() => document.querySelector('.ga')?.innerText || '');
-  if (!/Lien YouTube envoyé/.test(st) || /Envoi de la vidéo/.test(st)) fail('étapes : ' + st.slice(0, 200));
+  if (!/Lien envoyé/.test(st) || /Envoi de la vidéo/.test(st)) fail('étapes : ' + st.slice(0, 200));
   await p.screenshot({path:OUT + '1-attente-pc.png'}).catch(() => {});
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');
   // le PC a récupéré le son, Whisper et Claude ont fini
@@ -66,10 +66,11 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.waitForFunction(() => !gJob(), null, {timeout:30000}).catch(() => fail('analyse pas finie : ' + gState.err));
   const C = await p.evaluate(() => VIDEOS.filter(v => v.yt === 'AbCdEfGhIjK').map(v => ({id:v.id, by:v.by, src:v.src, n:v.ch.length, ecoute:v.rel?.ecoute})));
   if (C.length !== 1 || C[0].id !== 'yt-AbCdEfGhIjK' || C[0].by !== 'claude' || C[0].src !== 'youtube' || C[0].ecoute !== 'whisper' || C[0].n !== 3) fail('cours publié, Gemini remplacé : ' + JSON.stringify(C));
-  // ce lien est maintenant écouté par Whisper : le redonner est refusé
+  // ce lien est maintenant écouté par Whisper : le redonner ouvre le cours, sans rien relancer
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(300);
-  await p.fill('#g-url', 'https://www.youtube.com/watch?v=AbCdEfGhIjK'); await p.click('[data-act="g-lien"]'); await p.waitForTimeout(200);
-  if (!/déjà dans ton Dojo, écouté par Whisper/.test(await p.textContent('#g-fst')) || await p.evaluate(() => !!gJob())) fail('lien déjà écouté');
+  await p.fill('#g-url', 'https://www.youtube.com/watch?v=AbCdEfGhIjK'); await p.waitForTimeout(100);
+  if (!/déjà dans ton Dojo/.test(await p.textContent('#aj-v'))) fail('lien déjà écouté : pas dit'); await p.click('[data-act="g-lien"]'); await p.waitForTimeout(300);
+  if (await p.evaluate(() => state.sub !== 'video:yt-AbCdEfGhIjK' || !!gJob())) fail('lien déjà écouté');
   if (M.gem) fail('Gemini appelé');
   console.log(errs.length ? errs.join('\n') : 'lien-pc OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

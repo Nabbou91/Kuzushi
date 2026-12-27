@@ -22,7 +22,7 @@ const TOK = 'github_pat_TEST' + 'x'.repeat(40), REPO = 'moi/kuzushi-fiches';
   // 1. Toi : « Inviter un ami » sur l'écran des fiches ; le lien ne montre pas la clé en clair
   const A = await page(true);
   await A.p.evaluate(() => go('profil', 'fiches-claude')); await A.p.waitForTimeout(400);
-  if (!await A.p.locator('[data-act="cl-invite"]').count()) fail('bouton Inviter un ami');
+  if (!await A.p.locator('[data-act="aj-invite"]').count()) fail('bouton Inviter un ami');
   if (await A.p.locator('#cl-link').count()) fail('pas de case « coller un lien » quand la clé est déjà là');
   const link = await A.p.evaluate(() => clLink());
   if (!/#cle=[\w-]{40,}$/.test(link) || link.includes('github_pat_')) fail('lien d\'invitation : ' + link.slice(0, 80));
@@ -31,9 +31,11 @@ const TOK = 'github_pat_TEST' + 'x'.repeat(40), REPO = 'moi/kuzushi-fiches';
   const B = await page(false, link.slice(link.indexOf('#')));
   await B.p.waitForTimeout(800);
   const R = await B.p.evaluate(() => ({c:JSON.parse(localStorage.getItem('kuzushi.ghclaude') || '{}'), hash:location.hash, sheet:document.querySelector('.sheet')?.innerText || ''}));
-  if (R.c.repo !== REPO || R.c.token !== TOK) fail('le lien remplit dépôt et clé ' + JSON.stringify(R.c).slice(0, 80));
   if (R.hash) fail('le lien est effacé de la barre d\'adresse : ' + R.hash.slice(0, 30));
-  if (!/Coller le lien/.test(R.sheet)) fail('explication pour l\'app de l\'écran d\'accueil');
+  // 4.10 : dans Safari, sur iPhone, rien n'est branché d'office : l'invitation se colle dans l'app de l'écran d'accueil, ou sert ici si on le veut
+  if (!/^Ton invitation/.test(R.sheet) || !/Copie l'invitation[\s\S]*Ouvre Tako depuis son icône[\s\S]*puis Coller/.test(R.sheet) || R.c.token) fail('explication pour l\'app de l\'écran d\'accueil : ' + R.sheet.slice(0, 200));
+  await B.p.click('[data-act="aj-ici"]'); await B.p.waitForFunction(() => /C'est branché/.test(document.querySelector('.sheet')?.innerText || ''), null, {timeout:8000}).catch(() => fail('rester dans Safari'));
+  const R1 = await B.p.evaluate(() => JSON.parse(localStorage.getItem('kuzushi.ghclaude') || '{}')); if (R1.repo !== REPO || R1.token !== TOK || !R1.inv) fail('le lien remplit dépôt et clé ' + JSON.stringify(R1).slice(0, 80));
   await B.ctx.close();
   // 3. Dans l'app : coller le lien ; un mauvais lien est refusé
   const C = await page(false);
@@ -41,8 +43,10 @@ const TOK = 'github_pat_TEST' + 'x'.repeat(40), REPO = 'moi/kuzushi-fiches';
   await C.p.fill('#cl-link', 'https://exemple.com/#club=x'); await C.p.click('[data-act="cl-link-use"]'); await C.p.waitForTimeout(200);
   if (await C.p.evaluate(() => !!localStorage.getItem('kuzushi.ghclaude'))) fail('un mauvais lien ne branche rien');
   await C.p.fill('#cl-link', 'Voici : ' + link); await C.p.click('[data-act="cl-link-use"]'); await C.p.waitForTimeout(900);
-  const R2 = await C.p.evaluate(() => ({c:JSON.parse(localStorage.getItem('kuzushi.ghclaude') || '{}'), repo:document.getElementById('cl-repo')?.value, msg:document.querySelector('.cl-st')?.textContent || ''}));
-  if (R2.c.token !== TOK || R2.repo !== REPO || !/Prêt/.test(R2.msg)) fail('coller le lien dans l\'app ' + JSON.stringify({repo:R2.repo, msg:R2.msg}));
+  const R2 = await C.p.evaluate(() => ({c:JSON.parse(localStorage.getItem('kuzushi.ghclaude') || '{}'), t:document.querySelector('.sheet')?.innerText || ''}));
+  if (R2.c.token !== TOK || R2.c.repo !== REPO || !/^C'est branché/.test(R2.t)) fail('coller le lien dans l\'app ' + R2.t.slice(0, 120));
+  // la page du Profil ne montre plus la clé d'un ami, et la rendre la retire
+  await C.p.evaluate(() => { closeSheet(true); go('profil', 'fiches-claude'); }); await C.p.waitForTimeout(200); if (await C.p.locator('#cl-tok').count() || !/Ton invitation/.test(await C.p.textContent('#view'))) fail('la clé d\'un ami s\'affiche');
   if (await C.p.evaluate(() => JSON.stringify(exportPayload ? exportPayload() : {}).includes('github_pat_')).catch(() => false)) fail('la clé n\'est pas dans la sauvegarde');
   if (await C.p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement horizontal');
   await C.ctx.close();

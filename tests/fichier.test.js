@@ -12,11 +12,12 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForTimeout(800);
   const open = async () => { await p.evaluate(() => { closeSheet(); courseAddSheet(); }); await p.waitForTimeout(300); };
   const msg = () => p.evaluate(() => { const e = document.querySelector('#g-fst'); return e && !e.hidden ? {t:e.textContent, bad:e.classList.contains('bad'), vis:(() => { const r = e.getBoundingClientRect(); return r.height > 0; })()} : null; });
-  // 2.58 : sans Claude branché, pas de fichier à choisir : la fenêtre dit de brancher Claude (plus de Gemini)
+  // 4.10 : la même feuille avec ou sans clé ; sans elle, la vidéo choisie est gardée le temps de coller une invitation
   await open();
   let m = await p.evaluate(() => ({t:document.querySelector('.sheet')?.innerText || '', inp:!!document.querySelector('input[data-gfile]')}));
-  // 2.100 : sans GitHub, le lien YouTube (Gemini) est proposé en premier ; la vidéo en fichier (Whisper) attend toujours Claude
-  if (m.inp || !/Il faut brancher Claude/.test(m.t) || !/^Ajouter un cours\s*Un lien YouTube\s*Gemini regarde la vidéo/.test(m.t)) fail('sans Claude : ' + JSON.stringify(m).slice(0, 300));
+  if (!m.inp || !/^Ajouter un cours[\s\S]*Coller\s*Faire le cours[\s\S]*Choisir une vidéo/.test(m.t) || /Claude|GitHub/.test(m.t)) fail('sans clé : ' + JSON.stringify(m).slice(0, 300));
+  await p.locator('input[data-gfile]').setInputFiles({name:'a.mp4', mimeType:'video/mp4', buffer:Buffer.alloc(9000, 7)}); await p.waitForTimeout(250);
+  if (!/^Il te faut une invitation/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || '')) || await p.evaluate(() => !!gJob() || AJ.fichier?.name !== 'a.mp4')) fail('sans clé, la vidéo attend l\'invitation');
   await p.evaluate(() => clSet({repo:'moi/kuzushi-fiches', token:'github_pat_' + 'x'.repeat(30)})); await open();
   const acc = await p.getAttribute('input[data-gfile]', 'accept'); if (!/\.flv/.test(acc) || /\.mkv/.test(acc)) fail('accept ' + acc);
   // fichier vide
