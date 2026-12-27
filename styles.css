@@ -3235,3 +3235,25 @@ html[data-ani] .ob0-c .btn:not(.cta),html[data-ani] .ob0-a,html[data-ani] .ob0 .
 @media (max-width:359px){html[data-ani] .z0 .jr-top>div:first-child::before,html[data-ani] .hero-s>.hs-head::before{opacity:1}html[data-ani] .z1 .top-tab>div:first-child::before{background:radial-gradient(closest-side,var(--mi) 62%,transparent);opacity:.96}}
 /* --- la fin d'une séance --- */
 .fin.fin-ani .rond{position:absolute;margin:0}.fin.fin-ani .fin-c{justify-content:flex-end}
+
+/* ============================== L'AMBIANCE (4.7) ==============================
+   ambiance.js peint les couleurs de l'image sur toute la page, jusqu'en bas. Ici, ce qui la laisse voir : les cartes sont du verre teinté, et les
+   voiles prennent la couleur de l'endroit où ils sont (--va près du nom de la séance, --vm sous un titre, --vl sous ce qui le suit, --vp sous la plaque d'un cours, --vb en bas). */
+.am-c{position:absolute;inset:0;display:block;width:100%;height:100%}.am-c.vient{animation:amb-vient .42s ease backwards}@keyframes amb-vient{from{opacity:0}}
+.mv-old>.am-c{z-index:-3}.fin-oe>.am-c{z-index:-3}@media (min-width:1000px){.mv-old>.am-c{left:calc(-1*var(--side));width:100vw}}
+.amb-on .tb-fade{background:linear-gradient(0deg,var(--vb) 34%,color-mix(in srgb,var(--vb) 62%,transparent) 66%,transparent)}
+.amb-on .screen{--bg:var(--va);--mi:var(--vm)}.amb-on .cd-bas{background:linear-gradient(0deg,var(--vb) 74%,transparent)}.amb-on #view:has(.fk-flip)::after{background:linear-gradient(0deg,var(--vb) 34%,color-mix(in srgb,var(--vb) 62%,transparent) 66%,transparent)}
+.amb-on .hero-s .hs-x::before{background:linear-gradient(transparent,var(--vl) 34%,var(--vl) 70%,transparent)}
+/* Progrès, avant la première séance de salle : la phrase tient à gauche du héros */
+@media (max-width:999px){html[data-ani] .ze .su-none:not(.su-k>*){position:relative;max-width:9.6em}html[data-ani] .ze .su-none:not(.su-k>*)::before{content:"";position:absolute;z-index:-1;inset:-26px -34px -26px -40px;background:radial-gradient(closest-side,var(--mi) 66%,transparent);opacity:.92}}
+.amb-on .tabbar{background:color-mix(in srgb,var(--lum) 9%,color-mix(in srgb,var(--vb) 66%,transparent))}
+.sheet,body.bg-on .sheet,.amb-on .cd-card{background:var(--surfo,var(--surf))}.amb-on body .sheet.sr{isolation:isolate;overflow:hidden;background:linear-gradient(180deg,var(--haut),var(--vm) 42%,var(--vb))}.sheet.sr>.am-c{z-index:-1}.amb-on .sheet.sr :is(.sr-b,.sr-m,.sr-t){background:color-mix(in srgb,var(--lum) 9%,transparent)!important}.amb-on .sheet.sr .sr-b.on{background:color-mix(in srgb,var(--lum) 20%,transparent)!important}
+html.amb-on .ob0{background:none}
+/* la nuit, la plaque d'un cours se fond dans la page, au lieu de s'arrêter net ; les noms d'une courbe ont un halo de la couleur de l'endroit */
+@media (max-width:999px){.amb-on[data-ani$="-n"] .he.cv-hero::before{background:linear-gradient(transparent 44%,color-mix(in srgb,var(--cv) 46%,#000) 82%,var(--vp)),linear-gradient(90deg,color-mix(in srgb,var(--cv) 92%,#000) 30%,transparent 66%)}}
+.amb-on .crv .chart .crv-t{stroke:color-mix(in srgb,var(--vl) 74%,transparent)}.amb-on .crv-e{stroke:var(--vl)}
+/* une carte devant l'image : du verre dépoli ; les boutons du haut aussi */
+.amb-on .vr{background:var(--surf),color-mix(in srgb,var(--va) 66%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35)}
+.amb-on .ze :is(.top .ibtn,.top .avatar,.jr-top .avatar){background:var(--touche),color-mix(in srgb,var(--vm) 44%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+/* les lignes qui glissent : transparentes au repos, pleines dès qu'on les tire (le bouton rouge est dessous) */
+.amb-on .vch{background:var(--surf)}.amb-on .vch>.sw:not(.open):not(.drag) .vc.vrow:not(.ici){background:none}.amb-on .list:has(>.sw){background:var(--surf)}.amb-on .screen .list>.sw:not(.open):not(.drag)>.li{background:none}

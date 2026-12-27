@@ -29,7 +29,7 @@ const TAB_OF = t => t === "progres" ? "seances" : t;
 function render(){
   if (typeof renderSoon === "function") clearTimeout(renderSoon.t);
   if (RG.el) { RG.again = true; return; } /* 2.146 : une ligne est tenue du doigt : on redessinera quand elle sera posée (ranger.js) */
-  if (state.onb) { aniTeinte(); document.body.classList.add("onb-on"); renderOnb(); frTypo(view()); return; }
+  if (state.onb) { aniTeinte(); document.body.classList.add("onb-on"); renderOnb(); frTypo(view()); if (state.onb?.step) ambPose(); return; }
   document.body.classList.remove("onb-on");
   /* L'école a son onglet depuis la 2.37 : les anciens chemins (Séances › Mes vidéos, Aujourd'hui › révision) y mènent. */
   if ((state.tab === "seances" && /^(videos$|video:|fiche:|import$|analyse$)/.test(state.sub || "")) || (state.tab === "jour" && state.sub === "revision")) { state.tab = "ecole"; if (state.sub === "videos") state.sub = null; }

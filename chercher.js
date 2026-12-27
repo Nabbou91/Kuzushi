@@ -135,7 +135,7 @@ function srVus(){ try { const L = JSON.parse(localStorage.getItem(SRK) || "[]");
 function srOpen(){
   if (state.onb || run || $("#ec-q")) return; SR.ix = null; SR.all = null;
   openSheet(`<div class="sr-h"><label class="sr-i">${I.search}<input id="ec-q" type="search" value="${esc(SR.q)}" placeholder="Rechercher" aria-label="Rechercher dans Tako" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="sr-c" data-act="sr-cls" aria-label="Effacer" hidden>${I.close}</button></label><button class="sr-x" data-act="close-sheet">Fermer</button></div><p class="vh" role="status" id="sr-n"></p><div class="sr-r" id="ec-r"></div>`, false);
-  const inp = $("#ec-q"), box = $("#ec-r"), sh = inp.closest(".sheet"); sh.classList.add("sr"); sh.setAttribute("aria-label", "Rechercher"); inp.focus({preventScroll:true}); try { inp.setSelectionRange(0, 999); } catch {}
+  const inp = $("#ec-q"), box = $("#ec-r"), sh = inp.closest(".sheet"); sh.classList.add("sr"); sh.setAttribute("aria-label", "Rechercher"); if (!PC()) ambCopie(sh); inp.focus({preventScroll:true}); try { inp.setSelectionRange(0, 999); } catch {}
   inp.addEventListener("input", () => { SR.all = null; srDraw(); box.scrollTop = 0; });
   inp.addEventListener("keydown", ev => { const B = [...box.querySelectorAll(".sr-b")];
     if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeSheet(); }

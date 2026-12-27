@@ -56,22 +56,22 @@ function aniUrl(f){ if (ANI.u[f]) return ANI.u[f]; if (!ANI.m?.files[f]) return 
 const aniIm = (f, cl = "") => { const u = aniUrl(f); return `<img class="${cl}" data-ai="${esc(f)}"${u ? ` src="${u}"` : ""} alt="" decoding="${cl ? "sync" : "async"}" draggable="false">`; }; /* un héros de carte est réécrit à chaque dessin de la page : décodé tout de suite, il ne clignote pas */
 /* Les onglets d'à côté, lus et décodés dès que l'app est tranquille : leur héros arrive avec la page, pas un instant après */
 function aniAvance(){ if (!aniVu() || document.hidden) return; const n = aniT(), S = [aniJour(), ...["seances", "jeu", "ecole", "nutrition", "progres"].map(g => aniPg(g, n))].map(k => ANI.m.scenes[k]);
-  for (const f of new Set([...S.flatMap(c => [c?.f, c?.g?.f]), ...VIDEOS.slice(0, 6).map(v => ANI.m.heros[P().hro?.[v.id]]?.f)])) if (f && !ANI.k[f]) { aniUrl(f); Promise.resolve(ANI.q[f]).then(() => { if (!ANI.u[f] || ANI.k[f]) return; const i = ANI.k[f] = new Image(); i.src = ANI.u[f]; i.decode?.().catch(() => {}); }); } }
+  for (const f of new Set([...S.flatMap(c => [c?.f, c?.g?.f]), ...VIDEOS.slice(0, 6).map(v => ANI.m.heros[P().hro?.[v.id]]?.f)])) if (f && !ANI.k[f]) { aniUrl(f); Promise.resolve(ANI.q[f]).then(() => { if (!ANI.u[f] || ANI.k[f]) return; const i = ANI.k[f] = new Image(); i.src = ANI.u[f]; i.decode?.().then(() => setTimeout(() => ambPetit(f), 30)).catch(() => {}); }); } }
 
 /* ---------- Les couleurs ----------
    [lumière, haut de la page, bas, carte haut, carte bas, touche haut, touche bas]. La nuit, le bouton du jour est un blanc chauffé par
    la lumière du héros ; le jour, il est de sa couleur. Les fonds de lecture « Papier » et « Noir » passent devant (leur règle est plus précise). */
 function aniPal([L, haut, bg, s1, s2, t1, t2], j){ const m = (a, k, b) => `color-mix(in srgb,${a} ${k}%,${b})`;
-  return `--lum:${L};--haut:${haut};--bg:${bg};--s1:${s1};--s2:${t2};--s3:${t1};--surf:linear-gradient(180deg,${s1},${s2});--touche:linear-gradient(180deg,${t1},${t2});--pile:${s1};--or:${L};--or-t:${L};--sceau:${L};--mi:${m(haut, 54, bg)};--ocre-f:${m("#e3b567", j ? 26 : 15, s1)};`
+  return `--lum:${L};--haut:${haut};--bg:${bg};--s1:${s1};--s2:${t2};--s3:${t1};--surfo:linear-gradient(180deg,${s1},${s2});--surf:linear-gradient(180deg,${m(j ? s1 : L, j ? 74 : 11, "transparent")},${m(j ? s2 : L, j ? 62 : 5, "transparent")});--touche:linear-gradient(180deg,${m(j ? t1 : L, j ? 88 : 20, "transparent")},${m(j ? t2 : L, j ? 82 : 11, "transparent")});--pile:${s1};--or:${L};--or-t:${L};--sceau:${L};--mi:${m(haut, 54, bg)};--ocre-f:${m("#e3b567", j ? 26 : 15, s1)};`
     + (j ? `--ink:${m(L, 16, "#0c0a14")};--on:#ffffff;--ink2:${m(L, 20, "#46454f")};--ink3:${m(L, 16, "#5a5964")};--plein:linear-gradient(180deg,${m(L, 90, "#fff")},${m(L, 88, "#000")});--verre:${m(s1, 78, "transparent")};--fil:${m(L, 24, "rgba(16,20,42,.12)")};--soft:${m(L, 9, "transparent")};--fant:${m(L, 9, "transparent")};--et:${m(L, 26, "rgba(16,20,42,.12)")};--line:${m(L, 26, "rgba(16,20,42,.12)")};--line2:${m(L, 44, "rgba(16,20,42,.28)")};--cta-o:inset 0 1px 0 rgba(255,255,255,.3),0 16px 32px -14px ${m(L, 70, "transparent")};--rl:var(--ink);--rn:${L};--ro:${m(L, 52, "transparent")};--rb:rgba(255,255,255,.84);--e2:0 0 0 .5px ${m(L, 22, "transparent")},0 1px 2px rgba(16,20,42,.05),0 22px 40px -26px ${m(L, 60, "rgba(16,20,42,.4)")};--gl:.5`
-      : `--ink2:${m(L, 16, "#b9bac8")};--ink3:${m(L, 16, "#a3a5b6")};--plein:linear-gradient(180deg,#fff9f4,${m(L, 24, "#efe6dc")});--verre:${m(t2, 74, "transparent")};--fil:${m(L, 16, "rgba(243,239,230,.1)")};--et:${m(L, 22, "rgba(243,239,230,.17)")};--cta-o:inset 0 1px 0 #fff,0 18px 44px -14px ${m(L, 70, "transparent")};--rl:#fff;--rn:${L};--ro:rgba(255,255,255,.46);--rb:${m(bg, 62, "transparent")};--e2:inset 0 1px 0 ${m(L, 42, "transparent")},inset 0 0 0 .5px ${m(L, 20, "transparent")},0 22px 40px -24px #000;--gl:.62`);
+      : `--ink2:${m(L, 16, "#cbccd8")};--ink3:${m(L, 16, "#b6b8c8")};--plein:linear-gradient(180deg,#fff9f4,${m(L, 24, "#efe6dc")});--verre:${m(t2, 74, "transparent")};--fil:${m(L, 16, "rgba(243,239,230,.1)")};--et:${m(L, 22, "rgba(243,239,230,.17)")};--cta-o:inset 0 1px 0 #fff,0 18px 44px -14px ${m(L, 70, "transparent")};--rl:#fff;--rn:${L};--ro:rgba(255,255,255,.46);--rb:${m(bg, 62, "transparent")};--e2:inset 0 1px 0 ${m(L, 42, "transparent")},inset 0 0 0 .5px ${m(L, 20, "transparent")},0 18px 30px -22px rgba(0,0,0,.5);--gl:.62`);
 }
 /* Une règle par palette, écrite une fois ; une page ne change ensuite qu'un attribut */
 function aniStyle(garde){ let st = document.getElementById("ani-st"); document.documentElement.classList.toggle("he-on", !!ANI.m); /* les cours ont leur héros */ if (!ANI.m) { st?.remove(); return; } if (!st) { st = document.createElement("style"); st.id = "ani-st"; document.head.append(st); }
   /* un nouveau paquet arrive : la page à l'écran garde les couleurs de son image jusqu'à ce qu'elle se redessine (aniTeinte). Sans ça, elle devenait bleue sous le doigt (4.6.1) */
   const vu = document.documentElement.dataset.ani, reste = garde && vu && st.textContent.split("\n").find(l => l.startsWith(`html[data-ani="${vu}"]`)); ANI.reste = !!reste;
-  const R = (k, p, j) => `html[data-ani="${k}"],html[data-ani="${k}"] body,.mv-old[data-ani="${k}"]{${aniPal(p, j)}}`; st.textContent = Object.entries(ANI.m.scenes).map(([k, c]) => R("s-" + k, c.p, c.j)).join("\n") + "\n" + Object.entries(ANI.m.heros).map(([k, h]) => R(`h-${k}-n`, h.p, false) + "\n" + R(`h-${k}-j`, h.q, true)).join("\n") + (reste ? "\n" + reste : ""); }
-aniStyle();
+  const R = (k, p, j) => `html[data-ani="${k}"],html[data-ani="${k}"] body,.mv-old[data-ani="${k}"]{${aniPal(p, j)}}`; st.textContent = Object.entries(ANI.m.scenes).map(([k, c]) => R("s-" + k, c.p, c.j)).join("\n") + "\n" + Object.entries(ANI.m.heros).map(([k, h]) => R(`h-${k}-n`, h.p, false) + "\n" + R(`h-${k}-j`, h.q, true)).join("\n") + "\n" + Object.entries(typeof AMB_T === "undefined" ? {} : AMB_T).map(([k, [n, j]]) => R(`t-${k}-n`, n, false) + "\n" + R(`t-${k}-j`, j, true)).join("\n") + (reste ? "\n" + reste : ""); }
+/* une première fois au bas d'ambiance.js : la tour y a ses couleurs */
 
 /* ---------- Quel héros, sur quelle page ---------- */
 const aniT = () => themeNuit() ? 0 : 1;
@@ -83,10 +83,10 @@ const aniPg = (g, n = aniT(), d = today()) => { const L = ANI.m.tours?.[g]?.[n];
 const aniJour = () => ANI.f || aniTour(compOn(today()) ? "comp" : aniGenre(sessOn(today()).find(z => !sessDone(z))));
 /* Le cours dont parle cette page du Dojo : elle prend les couleurs de son héros */
 function aniCours(s){ const m = /^(?:video|fiche|carte|edit):([^:]+)/.exec(s || ""); if (m) return m[1]; const C = state.cards; return s === "cartes" && C?.scope === "cours" ? C.id : s === "devine" && state.dv?.scope === "cours" ? state.dv.id : null; }
-/* {s : la scène, ou : comment elle s'accroche, p : la palette} ; null : la nuit de Tako, sans héros (Yagura a sa peinture à elle) */
+/* {s : la scène, ou : comment elle s'accroche, p : la palette} ; Yagura a sa peinture à elle, et ses couleurs (ambiance.js) */
 function aniPage(){
   const n = aniT(), t = state.tab, s = state.sub, g = k => aniPg(k, n), R = (k, ou, vu = true) => ({s:vu ? k : null, ou, p:"s-" + k});
-  if (t === "jour") return s === "yagura" ? null : R(aniJour(), "jour", !s && !state.reorder && !pastDay());
+  if (t === "jour") return s === "yagura" ? {s:null, ou:"tour", p:`t-${ambHeure()}-${n ? "j" : "n"}`} : R(aniJour(), "jour", !s && !state.reorder && !pastDay());
   if (t === "seances") { const x = S(s); return x ? R(ANI.f || aniTour(aniGenre(x)), "page", !state.mode && !pastDay()) : R(g("seances"), "carte", !s); }
   if (t === "progres") return R(g("progres"), "tete", !s);
   if (t === "jeu") return R(g("jeu"), "tete", !s && !state.crf && !state.jxEdit);
@@ -106,7 +106,7 @@ function aniSync(){
   const p0 = ANI.x?.p; aniTeinte(); if (ANI.x?.p !== p0) themeColor(); /* une page peut se corriger en s'écrivant (une séance supprimée, un jour refermé) */
   const X = ANI.x, V = view(), k = X?.s, C = k && ANI.m.scenes[k], cle = C ? [render.k, k, X.ou].join("|") : null, la = ANI.el?.parentNode; document.body.classList.toggle("oe-on", !!C); if (aniOn()) oeZone(!!C);
   if (C && la === V && ANI.cle === cle) return aniCadre(); if (la && la === V) { ANI.el.remove(); ANI.fg?.remove(); }
-  if (!C || !V) { ANI.cle = ANI.el = ANI.fg = null; return; }
+  if (!C || !V) { ANI.cle = ANI.el = ANI.fg = null; return ambPose(); }
   /* la même page redessinée : la même scène se repose, sans clignoter. Si l'ancienne est partie avec la page d'avant (mouv.js), on en fait une autre */
   if (ANI.cle === cle && ANI.el && !la) { ANI.el.classList.remove("neuf"); ANI.fg?.classList.remove("neuf"); }
   else { const d = (cl, h) => { const e = document.createElement("div"); e.className = cl; e.dataset.k = k; e.setAttribute("aria-hidden", "true"); e.innerHTML = h; return e; };
@@ -129,6 +129,7 @@ function aniCadre(){
   el.querySelectorAll(".ani-h").forEach((e, i) => { const [x, y, rx, ry, z, o] = C.h[i]; e.style.cssText = `left:${px(x0 + (x - rx) * u)};top:${px(y0 + (y - ry) * u)};width:${px(2 * rx * u)};height:${px(2 * ry * u)};background:radial-gradient(closest-side,${z},transparent);opacity:${o}`; });
   el.querySelector(".ani-v").style.cssText = `height:${px(Math.max(st + 110, (h ? y0 : st) + 130 * u))};opacity:${C.v[0]}`; V.style.setProperty("--vt", C.v[1]);
   if (ANI.fg) { const [fx, fy, fw] = C.g.i, i = ANI.fg.querySelector("img"), o = ANI.fg.querySelector("i"), l = x0 + fx * u - g; ANI.fg.style.cssText = `left:${px(l)};top:${px(y0 + fy * u)};width:${px(fw * u)}`; if (o) o.style.cssText = `opacity:${C.g.o}`; i.style.cssText = "width:100%"; }
+  ambPose({x0:x0 + (W >= 1000 ? scroller().offsetLeft : 0), y0, u, t:im ? [ix, iy, iw] : null, W:document.documentElement.clientWidth, y1:b1}); if (im) ambVerre(b1);
   /* le cercle de la semaine, autour du poing */
   const r = h && h.querySelector(".rond"); if (r && C.r) { const [cx, cy, d] = C.r, p = oePlace(h); r.style.setProperty("--t", px(d * u)); r.style.left = px(x0 + (cx - d / 2) * u - p.x); r.style.top = px(y0 + (cy - d / 2) * u - p.y); r.style.right = "auto"; }
 }
@@ -141,7 +142,7 @@ function aniFin(el, x, plein){
     a.style.cssText = `left:0;width:100%;height:${px(H * .74)};--mk:linear-gradient(transparent ${px(Math.max(0, y0 + iy * u))},#000 ${px(Math.max(H * .09, y0 + (iy + 74) * u))},#000 ${px(Math.min(H * .5, bas - 130 * u))},transparent ${px(bas)})`; if (im) { const l = Math.max(C.b[0], pc ? 14 : gl > 1 ? 34 : 0), r = Math.max(C.b[1], pc ? 14 : gr > 1 ? 34 : 0); im.style.cssText = `left:${px(x0 + ix * u)};top:${px(y0 + iy * u)};width:${px(iw * u)}` + (l || r ? `;--cm:linear-gradient(90deg,transparent,#000 ${l}%,#000 ${100 - r}%,transparent)` : ""); im.classList.toggle("bord", !!(l || r)); }
     const c = a.querySelector(".ani-c"); if (c) c.style.background = `linear-gradient(${C.c.map(([z, y]) => `${z} ${px(y0 + y * u)}`).join(",")})`;
     a.querySelectorAll(".ani-h").forEach((e, i) => { const [x, y, rx, ry, z, o] = C.h[i]; e.style.cssText = `left:${px(x0 + (x - rx) * u)};top:${px(y0 + (y - ry) * u)};width:${px(2 * rx * u)};height:${px(2 * ry * u)};background:radial-gradient(closest-side,${z},transparent);opacity:${o}`; });
-    const r = el.querySelector(".rond"); r.style.cssText = `--t:${px(d * u)};left:${px(x0 + (cx - d / 2) * u)};top:${px(y0 + (cy - d / 2) * u)}`; };
+    ambFin(el, k, {x0, y0, u, t:im ? C.i : null, y1:im ? bas : H * .6}); const r = el.querySelector(".rond"); r.style.cssText = `--t:${px(d * u)};left:${px(x0 + (cx - d / 2) * u)};top:${px(y0 + (cy - d / 2) * u)}`; };
   pose(); aniFin.pose = pose;
 }
 /* La toute première ouverture (debut.js) : son héros, toujours de nuit sur la première page ; les suivantes prennent ses couleurs */
@@ -150,7 +151,7 @@ function aniDebut(h){ const k = aniOnb().k, C = ANI.m.scenes[k]; if (!C.f || !C.
   const pose = () => { const a = h.firstElementChild, im = a?.querySelector("img"), t = view()?.querySelector(".ob0-c>h1"); if (!im || !t) return; const W = h.clientWidth, H = h.clientHeight, pc = W >= 1000, st = parseFloat(getComputedStyle(t.parentNode).paddingTop) - 20 || 0, T = t.getBoundingClientRect().top - h.getBoundingClientRect().top, [ix, iy, iw] = C.i, px = v => v.toFixed(1) + "px";
     /* sur un téléphone, toute la largeur, au-dessus du nom ; sur un ordinateur, la moitié droite, en grand */
     const u = pc ? Math.min(W * .56 / iw, H * .86 / (iw * C.z)) : W / 390 * 1.04, l = pc ? W - iw * u - W * .03 : (W - 390 * u) / 2 + ix * u, ih = iw * C.z * u, y = pc ? (H - ih) * .42 : clamp((st + T - ih) / 2, st - 30, H * .12), b = pc ? H : Math.min(T + 70, y + ih), [g, d] = C.b.map(v => Math.max(v, pc ? 16 : 0));
-    a.style.cssText = `left:0;width:100%;height:${px(b)};--mk:linear-gradient(transparent ${px(Math.max(0, y))},#000 ${px(y + 70 * u)},#000 ${px(Math.min(b, y + ih) - 120 * u)},transparent ${px(Math.min(b, y + ih))})`; im.style.cssText = `left:${px(l)};top:${px(y)};width:${px(iw * u)}` + (g || d ? `;--cm:linear-gradient(90deg,transparent,#000 ${g}%,#000 ${100 - d}%,transparent)` : ""); im.classList.toggle("bord", !!(g || d)); };
+    a.style.cssText = `left:0;width:100%;height:${px(b)};--mk:linear-gradient(transparent ${px(Math.max(0, y))},#000 ${px(y + 70 * u)},#000 ${px(Math.min(b, y + ih) - 120 * u)},transparent ${px(Math.min(b, y + ih))})`; im.style.cssText = `left:${px(l)};top:${px(y)};width:${px(iw * u)}` + (g || d ? `;--cm:linear-gradient(90deg,transparent,#000 ${g}%,#000 ${100 - d}%,transparent)` : ""); im.classList.toggle("bord", !!(g || d)); ambPose({x0:l - ix * u, y0:y - iy * u, u, t:[ix, iy, iw], W, y1:b}); };
   pose(); aniDebut.pose = pose; }
 addEventListener("resize", () => { clearTimeout(ANI.rz); ANI.rz = setTimeout(() => { if (typeof state !== "undefined" && ANI.el) aniCadre(); if (document.getElementById("fin")) aniFin.pose?.(); if (typeof state !== "undefined" && state.onb) aniDebut.pose?.(); }, 120); });
 document.fonts?.ready.then(() => { if (typeof state !== "undefined" && ANI.el) aniCadre(); });

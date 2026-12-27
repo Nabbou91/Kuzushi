@@ -20,7 +20,7 @@ function mvTake(pk, nk){
   if (id) { const e = to ? mvCov(v, to) : v.querySelector(".cv-hero"), r = e?.getBoundingClientRect();
     if (r && r.width && r.bottom > S.top + 40 && r.top < S.bottom - 40) MV.cov = {id, open:!!to, r, ry:mvRay(e), el:e}; }
   const el = document.createElement("div"), p = document.createElement("div");
-  el.className = "mv-old"; el.inert = true; el.setAttribute("aria-hidden", "true"); { const a = document.documentElement.dataset.ani; if (a) el.dataset.ani = a; } /* 4.3 : elle part avec les couleurs de son héros */
+  el.className = "mv-old"; el.inert = true; el.setAttribute("aria-hidden", "true"); { const a = document.documentElement.dataset.ani; if (a) el.dataset.ani = a; } /* 4.3 : elle part avec les couleurs de son héros */ ambCopie(el, p);
   p.className = v.className.replace(/\b(nav-\w+|enter)\b/g, ""); p.style.cssText = `position:absolute;margin:0;max-width:none;box-sizing:border-box;padding:${getComputedStyle(v).padding};left:${V.left - S.left}px;top:${V.top - S.top}px;width:${V.width}px;min-height:${V.height}px`;
   p.append(...v.childNodes); p.querySelectorAll("[id],[data-act]").forEach(mvMort);
   el.append(p); MV.old = {el, pk};
