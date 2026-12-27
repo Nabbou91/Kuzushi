@@ -67,8 +67,10 @@ function aniPal([L, haut, bg, s1, s2, t1, t2], j){ const m = (a, k, b) => `color
       : `--ink2:${m(L, 16, "#b9bac8")};--ink3:${m(L, 16, "#a3a5b6")};--plein:linear-gradient(180deg,#fff9f4,${m(L, 24, "#efe6dc")});--verre:${m(t2, 74, "transparent")};--fil:${m(L, 16, "rgba(243,239,230,.1)")};--et:${m(L, 22, "rgba(243,239,230,.17)")};--cta-o:inset 0 1px 0 #fff,0 18px 44px -14px ${m(L, 70, "transparent")};--rl:#fff;--rn:${L};--ro:rgba(255,255,255,.46);--rb:${m(bg, 62, "transparent")};--e2:inset 0 1px 0 ${m(L, 42, "transparent")},inset 0 0 0 .5px ${m(L, 20, "transparent")},0 22px 40px -24px #000;--gl:.62`);
 }
 /* Une règle par palette, écrite une fois ; une page ne change ensuite qu'un attribut */
-function aniStyle(){ let st = document.getElementById("ani-st"); document.documentElement.classList.toggle("he-on", !!ANI.m); /* les cours ont leur héros */ if (!ANI.m) { st?.remove(); return; } if (!st) { st = document.createElement("style"); st.id = "ani-st"; document.head.append(st); }
-  const R = (k, p, j) => `html[data-ani="${k}"],html[data-ani="${k}"] body,.mv-old[data-ani="${k}"]{${aniPal(p, j)}}`; st.textContent = Object.entries(ANI.m.scenes).map(([k, c]) => R("s-" + k, c.p, c.j)).join("\n") + "\n" + Object.entries(ANI.m.heros).map(([k, h]) => R(`h-${k}-n`, h.p, false) + R(`h-${k}-j`, h.q, true)).join("\n"); }
+function aniStyle(garde){ let st = document.getElementById("ani-st"); document.documentElement.classList.toggle("he-on", !!ANI.m); /* les cours ont leur héros */ if (!ANI.m) { st?.remove(); return; } if (!st) { st = document.createElement("style"); st.id = "ani-st"; document.head.append(st); }
+  /* un nouveau paquet arrive : la page à l'écran garde les couleurs de son image jusqu'à ce qu'elle se redessine (aniTeinte). Sans ça, elle devenait bleue sous le doigt (4.6.1) */
+  const vu = document.documentElement.dataset.ani, reste = garde && vu && st.textContent.split("\n").find(l => l.startsWith(`html[data-ani="${vu}"]`)); ANI.reste = !!reste;
+  const R = (k, p, j) => `html[data-ani="${k}"],html[data-ani="${k}"] body,.mv-old[data-ani="${k}"]{${aniPal(p, j)}}`; st.textContent = Object.entries(ANI.m.scenes).map(([k, c]) => R("s-" + k, c.p, c.j)).join("\n") + "\n" + Object.entries(ANI.m.heros).map(([k, h]) => R(`h-${k}-n`, h.p, false) + "\n" + R(`h-${k}-j`, h.q, true)).join("\n") + (reste ? "\n" + reste : ""); }
 aniStyle();
 
 /* ---------- Quel héros, sur quelle page ---------- */
@@ -94,7 +96,7 @@ function aniPage(){
   return null;
 }
 /* Avant d'écrire une page : ses couleurs d'abord, la barre d'état les lit */
-function aniTeinte(){ const h = document.documentElement, X = state.onb && ANI.m ? aniOnb() : aniVu() ? aniPage() : null; ANI.x = X; ANI.vu = true; if (X && document.getElementById("fin")?.dataset.k) return; /* la fin d'une séance garde les siennes */ if (X?.p) { if (h.dataset.ani !== X.p) h.dataset.ani = X.p; } else if (h.dataset.ani) delete h.dataset.ani; }
+function aniTeinte(){ if (ANI.reste) aniStyle(); const h = document.documentElement, X = state.onb && ANI.m ? aniOnb() : aniVu() ? aniPage() : null; ANI.x = X; ANI.vu = true; if (X && document.getElementById("fin")?.dataset.k) return; /* la fin d'une séance garde les siennes */ if (X?.p) { if (h.dataset.ani !== X.p) h.dataset.ani = X.p; } else if (h.dataset.ani) delete h.dataset.ani; }
 
 /* ---------- Poser la scène ----------
    Un cadre de 390 de large, celui d'un iPhone, que chaque scène remplit avec ses propres mesures. Il s'accroche au bloc de la séance (Le
@@ -112,7 +114,7 @@ function aniSync(){
   V.append(ANI.el); if (ANI.fg) V.append(ANI.fg); aniCadre();
 }
 function aniCadre(){
-  const el = ANI.el, V = view(); if (!el?.isConnected || !V.contains(el)) return; const C = ANI.m.scenes[el.dataset.k], ou = el.dataset.ou, W = scroller().clientWidth, pc = W >= 700, st = parseFloat(getComputedStyle(V).paddingTop) - 10 || 0, px = v => v.toFixed(1) + "px";
+  const el = ANI.el, V = view(); if (!el?.isConnected || !V.contains(el)) return; const C = ANI.m.scenes[el.dataset.k]; if (!C) return; /* un nouveau paquet l'a retirée ; la page va se redessiner */ const ou = el.dataset.ou, W = scroller().clientWidth, pc = W >= 700, st = parseFloat(getComputedStyle(V).paddingTop) - 10 || 0, px = v => v.toFixed(1) + "px";
   const h = ou === "jour" && V.querySelector(".hero-s:has(>.rond),.hero-j"), ca = ou === "carte" && V.querySelector(ANI_CARTE[state.tab]), hd = V.querySelector(".pf-main header.top") || V.querySelector("header.top"); let u, x0, y0, fin = 1e9;
   if (h) { const p = oePlace(h), t = h.querySelector(".hs-head"), j = V.querySelector(".daybtn"), g = C.r && C.r[0] - C.r[2] / 2 < 140; u = clamp(h.offsetHeight / 454, .72, pc ? 1.7 : W / 390);
     /* un cercle au-dessus du texte tient entre la date et le nom : il remonte, et se resserre si le nom prend trois lignes sur un petit écran */
@@ -194,7 +196,7 @@ async function aniSuite(force){
       if (!Q.length && ANI.m && JSON.stringify(m) === JSON.stringify(ANI.m)) { ANI.iv = iv; ANI.trou = false; aniGarde(); return false; }
       const un = async () => { for (let f; (f = Q.shift());) { const b = await bibDec(K, await aniPrend(m.files[f][0])); if (b.length !== m.files[f][1]) throw new Error("image incomplète : " + f); await c.put(cle(f), new Response(new Blob([b], {type:"image/webp"}))); } };
       await Promise.all([un(), un(), un(), un()]); const neuf = !ANI.m; for (const [f, z] of Object.entries(ANI.m?.files || {})) if (m.files[f]?.[0] !== z[0]) { URL.revokeObjectURL(ANI.u[f]); delete ANI.u[f]; delete ANI.k[f]; }
-      ANI.m = m; ANI.iv = iv; ANI.trou = false; ANI.cle = null; aniGarde(); aniStyle(); { const K = new Set(F.map(f => new URL(cle(f), location.href).href)); for (const r of await c.keys()) if (!K.has(r.url)) await c.delete(r); }
+      ANI.m = m; ANI.iv = iv; ANI.trou = false; ANI.cle = null; aniGarde(); aniStyle(true); { const K = new Set(F.map(f => new URL(cle(f), location.href).href)); for (const r of await c.keys()) if (!K.has(r.url)) await c.delete(r); }
       caches.delete(OE_RESERVE); /* les œuvres du musée ne servent plus ici : 4 Mo rendus au téléphone */
       /* la première fois, tout le monde commence par lui ; le fond d'avant reste à un geste (Profil › Fond d'écran) */
       { const b = bgPrefs(); if (!b.ani) { bgSave({...b, id:"oeuvres", ani:1}); bgMount(); } }

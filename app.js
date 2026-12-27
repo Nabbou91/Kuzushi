@@ -919,12 +919,12 @@ function shell(){
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { flush(); flGarde(); state.hiddenAt = Date.now(); } else { if (state.day && Date.now() - (state.hiddenAt || 0) > 20 * 6e4) { state.day = null; state.dayPick = false; render(); } tickTimer(); wakeSync(); matTick(); if (state.tab === "jour" && !$("#scrim") && !run) render(); } });
 }
-/* L'ouverture. Elle est déjà à l'écran (index.html), sur le fond de l'image de lancement ; quand l'app est prête, le cadran se ferme autour de
+/* L'ouverture. Elle est déjà à l'écran (index.html), posée sur l'image de lancement ; quand l'app est prête, le cadran se ferme autour de
    Koro-sensei, puis il file se poser où est celui du jour : autour du poing du héros. La page entre au moment où le voile s'ouvre, pas
    après : elle clignotait (4.3). */
 function intro(){
-  const el = $("#intro"); if (!el) return; if (calm()) { el.remove(); return; }
-  const t = Math.max(0, 420 - performance.now() + (window.INTRO || 0)); /* le temps qu'il soit bien arrivé */
+  const el = $("#intro"); if (!el) return; if (calm()) { el.remove(); introBarre(); return; }
+  const t = Math.max(0, 240 - performance.now() + (window.INTRO || 0)); /* le temps que l'image de lancement finisse de s'effacer */
   el.querySelector(".rond").insertAdjacentHTML("beforeend", anneau("intro", 1, {n:12, or:false}).replace(/<path class="lu" d="([^"]*)"\/>/, (_, d) => d.split("M").slice(1).map(x => `<path class="lu" d="M${x}"/>`).join("")));
   el.querySelectorAll(".lu").forEach((s, k) => s.animate([{opacity:0}, {opacity:1}], {duration:240, delay:t + k * 32, fill:"both"}));
   setTimeout(introFin, t + 640);
@@ -932,8 +932,13 @@ function intro(){
 function introFin(){
   const el = $("#intro"); if (!el || el.classList.contains("out")) return; const r = el.querySelector(".rond"), c = view()?.querySelector(".rond"), a = r.getBoundingClientRect(), b = c?.getBoundingClientRect();
   if (b?.width) r.style.transform = `translate(${(b.left + b.width / 2 - a.left - a.width / 2).toFixed(1)}px,${(b.top + b.height / 2 - a.top - a.height / 2).toFixed(1)}px) scale(${(b.width / a.width).toFixed(3)})`;
-  el.classList.add("out"); if (setTop.k) setTop(setTop.k); enterFx(false, true); setTimeout(() => el.remove(), 520); /* après son vol, même si le téléphone est lent */
+  /* l'iris : du milieu du cadran jusqu'au coin le plus loin ; la barre d'état change quand il arrive en haut */
+  const x = a.left + a.width / 2, y = a.top + a.height / 2, V = el.style; V.setProperty("--ix", x.toFixed(1) + "px"); V.setProperty("--iy", y.toFixed(1) + "px"); V.setProperty("--is", Math.ceil(2.06 * Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + "px"); V.setProperty("--vers", themeNuit() ? "#fff" : "#10142a");
+  if (CSS.supports("mask-composite", "exclude") || CSS.supports("-webkit-mask-composite", "xor")) { el.classList.add("iris"); el.offsetWidth; }
+  el.classList.add("out"); setTimeout(introBarre, 210); enterFx(false, true); setTimeout(() => el.remove(), 540); /* après son vol, même si le téléphone est lent */
 }
+/* la barre d'état quitte les couleurs du téléphone pour celles de la page */
+function introBarre(){ themePose(1); if (setTop.k) setTop(setTop.k); }
 const UPD = {reg:null, w:null, at:0};
 /* 2.123.2 : une mise à jour prête s'applique au prochain changement d'écran, si rien n'est en cours (séance, minuteur, vidéo
    d'une fiche, feuille ouverte, saisie) ; l'app se recharge directement sur l'écran demandé. */

@@ -2999,12 +2999,25 @@ body .sheet.sr{background:linear-gradient(180deg,var(--haut),var(--bg) 40%)}.sr-
    4.5.1, « ya une image qui apparait avant de voir le vrai écran de chargement » : l'image de lancement de l'iPhone montrait déjà Koro-sensei, plus
    petit et plus haut. Elle n'est plus que ce fond (outils/cadran/lancement.js, mêmes couleurs), et l'ouverture, écrite dans index.html, paraît
    dès la première image de la page. Koro-sensei arrive ; l'app est prête, le cadran se ferme autour de lui ; il file se poser où est celui du jour. */
-#intro{--haut:#fdfcfa;--bg:#f3f1ec;--ink:#10142a;--ink2:#585b6c;position:fixed;inset:0;z-index:100;color:var(--ink);background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh));transition:opacity .46s ease}
-@media (prefers-color-scheme:dark){#intro{--haut:#151a35;--bg:#0a0d1a;--ink:#f3efe6;--ink2:#a9abba}}
+/* L'ouverture (index.html ; intro, dans app.js). 4.6.1 : elle continue l'image de lancement au lieu de la remplacer. L'iPhone garde celle du
+   jour où l'app a été ajoutée, et la choisit selon SON thème, pas selon celui qu'on a pris dans Profil : l'ouverture est donc aux couleurs du
+   téléphone (.tel-n, posé dans index.html), et la tête, le cadran et le nom tombent au point près sur ceux de la 4.5.0, la dernière image qui
+   portait un dessin. Ne pas changer ces mesures : ouverture.test.js les contrôle. */
+#intro{--haut:#fdfcfa;--bg:#f3f1ec;--ink:#10142a;--ink2:#585b6c;--et:rgba(16,20,42,.13);position:fixed;inset:0;z-index:100;color:var(--ink)}
+#intro>i{position:absolute;inset:0;background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh))}
+.tel-n #intro{--haut:#151a35;--bg:#0a0d1a;--ink:#f3efe6;--ink2:#a9abba;--et:rgba(243,239,230,.15)}
 #intro .rond{--t:min(292px,74vw);position:absolute;left:50%;top:50%;margin:calc(var(--t)/-2);transition:transform .5s cubic-bezier(.5,0,.15,1)}
-#intro .rd-tk{animation:tkin .42s cubic-bezier(.2,.8,.3,1) backwards paused}#intro .rd-tk.la{animation-play-state:running}@keyframes tkin{from{opacity:0;transform:scale(.88)}}
-#intro>b{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 34px);text-align:center;font:500 15px/1 var(--h);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;color:var(--ink2);animation:fadein .42s .1s ease backwards}
-#intro.out{opacity:0;pointer-events:none}#intro.out .rd-tk{opacity:0;transition:opacity .34s .12s ease}
+#intro.plein .rond{top:auto;bottom:calc(var(--eh)/2)}/* le milieu de l'écran entier, barre d'état comprise, comme l'image de lancement */
+#intro .rd-tk{left:15.05%;top:14.19%;width:69.8%;height:69.8%}#intro .rond>svg,#intro .rond>.an{position:absolute;inset:0}#intro .rond>svg{display:block;width:100%;height:100%;overflow:visible}
+#intro .rond .et{stroke:var(--et)}#intro .rond .an .lu{stroke:currentColor}#intro .rond .an svg{filter:none}.tel-n #intro .rond .an svg{filter:drop-shadow(0 0 6px rgba(150,190,255,.55))}
+#intro>b{position:absolute;left:0;right:0;bottom:calc(var(--safe-b) + 34px);text-align:center;font:500 15px/1 var(--h);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;color:var(--ink2)}
+/* elle s'ouvre comme un iris : un trou part du cadran et grandit (deux masques, l'un moins l'autre), et la page est nette dedans. Un fondu, entre un
+   téléphone clair et une app sombre, passait par un gris de brume. Le cadran prend la couleur de la page et file se poser où est celui du jour. */
+#intro.out{pointer-events:none}#intro.out .rd-tk{opacity:0;transform:scale(.42);transition:opacity .07s .1s,transform .17s cubic-bezier(.5,0,.8,.5)}#intro.out>b{opacity:0;transition:opacity .16s}
+#intro.out .rond{color:var(--vers);transition:transform .5s cubic-bezier(.5,0,.15,1),color .05s .12s,opacity .16s .36s;opacity:0}
+#intro.iris>i{-webkit-mask-image:linear-gradient(#000 0 0),radial-gradient(circle closest-side,#000 calc(100% - 1.5px),transparent);mask-image:linear-gradient(#000 0 0),radial-gradient(circle closest-side,#000 calc(100% - 1.5px),transparent);-webkit-mask-composite:xor;mask-composite:exclude;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0,var(--ix) var(--iy);mask-position:0 0,var(--ix) var(--iy);-webkit-mask-size:100% 100%,0 0;mask-size:100% 100%,0 0}
+#intro.iris.out>i{-webkit-mask-position:0 0,calc(var(--ix) - var(--is)/2) calc(var(--iy) - var(--is)/2);mask-position:0 0,calc(var(--ix) - var(--is)/2) calc(var(--iy) - var(--is)/2);-webkit-mask-size:100% 100%,var(--is) var(--is);mask-size:100% 100%,var(--is) var(--is);transition:-webkit-mask-position .48s cubic-bezier(.5,.04,.4,1),mask-position .48s cubic-bezier(.5,.04,.4,1),-webkit-mask-size .48s cubic-bezier(.5,.04,.4,1),mask-size .48s cubic-bezier(.5,.04,.4,1)}
+#intro.out:not(.iris)>i{opacity:0;transition:opacity .4s}
 /* --- la première ouverture --- */
 .onb-h{font:600 34px/1.08 var(--h);letter-spacing:-.036em}.ob-bar{height:4px;border-radius:2px;background:var(--et)}.ob-h .ibtn{background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
 .ob-r{background:var(--surf);box-shadow:var(--e2)}.ob-r button+button{border-top:.5px solid var(--fil)}.ob-r b{font-weight:550;letter-spacing:-.012em}.ob-r i{width:24px;height:24px;box-shadow:inset 0 0 0 1px var(--line2)}.ob-r [aria-pressed=true] i{background:var(--plein);color:var(--on);box-shadow:var(--e1)}
