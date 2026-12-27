@@ -94,9 +94,9 @@ function ajVoit(){
   const L = ajLit(i.value), vid = L.k === "yt" || L.k === "pl", x = vid ? AJ.vu[L.yt || "pl:" + L.pl] : null, m = ajMien(L), b = !m && L.k === "yt" ? ajBib(L.yt) : null; gPlVoir(); if ($("#aj-h")) $("#aj-h").hidden = L.k !== "vide";
   const dit = x?.ko ? `YouTube ne trouve pas cette ${L.k === "pl" ? "liste" : "vidéo"} . Vérifie le lien : elle est peut-être privée.` : m ? "Il est déjà dans ton Dojo." : b ? `Ce cours existe déjà${b.by ? `, fait par ${b.by}` : ""} : ${pl(b.nf, "fiche")}.` : "";
   const h = vid ? `<div class="aj-vid">${L.yt ? ajMini(L.yt) : `<span class="aj-l">${I.fiche}</span>`}<span><b>${esc(x?.n || (L.k === "pl" && !L.yt ? "Liste YouTube" : "Vidéo YouTube"))}</b>${x?.a ? `<small>${esc(x.a)}</small>` : ""}${dit ? `<em>${esc(dit)}</em>` : ""}</span></div>`
-    : L.k === "inv" ? `<p class="aj-ok">${I.check}<span>${L.c.de ? `C'est l'invitation ${esc(ajD(L.c.de))}.` : "C'est bien une invitation."}</span></p>` : L.k === "fiches" || L.k === "bib" ? `<p class="aj-ok">${I.check}<span>${L.k === "bib" ? "Une Bibliothèque partagée." : "Des fiches déjà faites."}</span></p>` : L.k === "vide" ? "" : `<p class="aj-ko">${esc(ajNon(L))}</p>`;
+    : L.k === "inv" ? `<p class="aj-ok">${I.check}<span>${L.c.sync ? "C'est bien ton lien." : L.c.de ? `C'est l'invitation ${esc(ajD(L.c.de))}.` : "C'est bien une invitation."}</span></p>` : L.k === "fiches" || L.k === "bib" ? `<p class="aj-ok">${I.check}<span>${L.k === "bib" ? "Une Bibliothèque partagée." : "Des fiches déjà faites."}</span></p>` : L.k === "vide" ? "" : `<p class="aj-ko">${esc(ajNon(L))}</p>`;
   if (box._h !== h) { box._h = h; box.innerHTML = h; frTypo(box); }
-  go.textContent = L.k === "inv" ? "Accepter l'invitation" : L.k === "bib" ? "Ouvrir la Bibliothèque" : L.k === "fiches" ? "Voir ces fiches" : m ? "Ouvrir le cours" : b ? "Prendre ce cours" : i.dataset.inv && L.k === "vide" ? "Accepter l'invitation" : "Faire le cours";
+  go.textContent = L.c?.sync || i.dataset.inv === "moi" && L.k === "vide" ? "Brancher" : L.k === "inv" ? "Accepter l'invitation" : L.k === "bib" ? "Ouvrir la Bibliothèque" : L.k === "fiches" ? "Voir ces fiches" : m ? "Ouvrir le cours" : b ? "Prendre ce cours" : i.dataset.inv && L.k === "vide" ? "Accepter l'invitation" : "Faire le cours";
   if (vid && !x) ajTitre(L).then(z => { if (z && $("#g-url") === i) ajVoit(); });
   if (vid && L.yt && !ajVoit.bib) { ajVoit.bib = ajBibSait().then(() => { if ($("#g-url") === i) ajVoit(); }); }
 }
@@ -164,6 +164,12 @@ async function ajArrive(){
    Elle porte la clé : l'écran le dit à celui qui l'envoie. « a » : c'est l'IA de l'ami qui écrira ses fiches (2.103), sinon le Claude du dépôt. */
 const ajMsg = ia => `Voici ton invitation Tako : avec elle, tes vidéos deviennent des cours toutes seules.\n\nCopie ce message en entier. Puis, dans Tako : Dojo, le + en haut, Coller.\n\nGarde-la pour toi.\n\n${clLink(ia)}`;
 function ajInvite(){
+  /* 4.10.1 : sans sa clé sur cet appareil, le même bouton copiait en silence le lien de l'app, et il croyait envoyer l'invitation */
+  if (!clOn() || ajInv()) return openSheet(`<h2>Inviter un ami</h2><p class="aj-p">Envoie-lui Tako : il aura l'app et les cours de la Bibliothèque.</p><div class="aj">
+    <button class="btn block cta" data-act="app-share">${I.share}Envoyer Tako</button>
+    <h3 class="aj-t3">Pour que ses vidéos deviennent des cours</h3>
+    <p class="small">Il lui faut aussi l'invitation de celui qui fait les cours${ajQui() ? ` (${esc(ajQui())})` : ""}. C'est toi ? ${PC() ? "Elle part de ton téléphone, là où tu ajoutes tes cours : ouvre Tako dessus, Profil, Inviter un ami." : "Elle part de l'appareil où tu ajoutes tes cours, pas de ce téléphone."}</p>
+    <button class="btn block sec" data-act="aj-moi">C'est moi : brancher ${ICI()}</button></div>`);
   const ia = P().invIa === true;
   openSheet(`<h2>Inviter un ami</h2><p class="aj-p">Il colle un lien ou choisit une vidéo dans son Tako, et son cours se fait tout seul.</p><div class="aj">
     <div class="field"><label>Qui écrit ses fiches ?</label>${seg("aj-qui", ia ? "ia" : "", [["", "Ton Claude"], ["ia", "Son IA"]])}</div>
@@ -171,13 +177,22 @@ function ajInvite(){
     <button class="btn block cta" data-act="aj-inviter">${I.share}Envoyer l'invitation</button>
     <p class="small">Elle contient ta clé GitHub : avec elle, on peut lire et modifier ce dépôt, tes sauvegardes comprises. Envoie-la en privé, à quelqu'un de confiance.</p></div>`);
 }
+/* Brancher un autre de ses appareils pour inviter depuis là : son lien à lui (celui de « Sauvegardes GitHub »), collé ici */
+function ajMoi(){
+  openSheet(`<h2>Brancher ${ICI()}</h2><p class="aj-p">Il te faut ton lien, pris sur l'appareil où tu ajoutes tes cours.</p>
+    <ol class="ca-steps"><li><b>Là-bas : Profil, Avancé, Sauvegardes GitHub</b></li><li><b>Sur un autre appareil, puis Copier le lien</b><span>Envoie-le-toi, par mail ou par message</span></li><li><b>Colle-le ici</b></li></ol><div class="aj">
+    <div class="aj-f"><input class="input" id="g-url" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ton lien" placeholder="Ton lien"><button class="btn sm sec" data-act="aj-coller">Coller</button></div>
+    <div id="aj-v" role="status"></div><button class="btn block cta" id="aj-go" data-act="g-lien">Brancher</button>
+    <p class="small g-fst" id="g-fst" role="status" hidden></p></div>`);
+  $("#g-url").dataset.inv = "moi"; $("#g-url").addEventListener("input", ajVoit);
+}
 /* Une analyse arrêtée faute de clé (réinstallation, invitation périmée) repart avec la nouvelle */
 const ajReprend = () => { gState.err = null; gState.wait = null; gState.rn = 0; gRun(); render(); };
 /* La ligne « Inviter un ami », dans le Profil et la Bibliothèque : celui qui a la clé donne ses cours, les autres donnent l'app */
 const ajInvLigne = () => clOn() && !ajInv() ? `<div class="list" style="margin-top:18px">${ajInvRow()}</div>` : "";
-const ajInvRow = () => pfRow(I.share, "Inviter un ami", clOn() && !ajInv() ? "Ses vidéos deviennent des cours, toutes seules" : "Lui envoyer Tako", clOn() && !ajInv() ? 'data-act="aj-invite"' : 'data-act="app-share"');
+const ajInvRow = () => pfRow(I.share, "Inviter un ami", clOn() && !ajInv() ? "Ses vidéos deviennent des cours, toutes seules" : "Lui envoyer Tako", 'data-act="aj-invite"');
 async function ajAccepte(c){
-  if (c.sync) return bkUse(c);
+  if (c.sync) { if ($("#g-url")?.dataset.inv !== "moi") return bkUse(c); const {sync, ...k} = c; clSet(k); hap("done"); return ajInvite(); }
   const avant = clCfg(); if (avant.token === c.token && !ajInv()) return ajSay("C'est ta propre invitation : envoie-la à un ami.");
   ajSay("Un instant…"); clSet({...c, inv:true}); clState.msg = ""; clState.list = null; bibState.can = null; bibState.werr = null;
   /* sans réseau, on la garde : elle servira au prochain cours */
@@ -210,6 +225,7 @@ function ajClick(a, b){
   else if (a === "aj-non") { P().attend = (P().attend || []).filter(q => q.yt !== k); persist(); render(); }
   else if (a === "aj-lance") { const z = (P().attend || []).find(q => q.yt === k); if (z) ajLance(z); }
   else if (a === "aj-invite") ajInvite();
+  else if (a === "aj-moi") ajMoi();
   else if (a === "aj-qui") { P().invIa = b.dataset.v === "ia"; persist(); ajInvite(); }
   else if (a === "aj-inviter") ajPartage(ajMsg(P().invIa === true), "Invitation copiée : envoie-la à ton ami, en privé.").then(ok => { if (ok && !document.querySelector(".aj-t")) closeSheet(); });
   else if (a === "aj-demande-inv") ajPartage("Tu peux m'envoyer une invitation Tako, pour que mes vidéos deviennent des cours ? C'est dans ton Tako : Profil, Inviter un ami.", `Message copié : envoie-le ${ajA()}.`);
