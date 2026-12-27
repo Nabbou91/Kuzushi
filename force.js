@@ -66,7 +66,7 @@ function foMesure(ex, M, z){
 /* Ce que coûte une série à la suivante : plus on finit près de l'échec, plus elle pèse (1 = deux reps en réserve). Un repos plus court
    que prévu pèse aussi : on le mesure entre deux séries notées. */
 const foCout = q => q == null ? 1 : [1.6, 1.3, 1, .75, .5][Math.min(4, Math.round(q))];
-const foRepos = (a, b, rest) => { if (!a?.t || !b?.t || a.q || b.q) return 1; const s = (b.t - a.t) / 1000 - 40; return s < 10 || s > 1500 ? 1 : clamp(Math.pow(rest / Math.max(20, s), .5), .75, 1.7); };
+const foRepos = (a, b, rest) => { if (!a?.t || !b?.t || a.q || b.q) return 1; const s = (b.t - a.t) / 1000 - 40; return !(s >= 10 && s <= 1500) ? 1 : clamp(Math.pow(rest / Math.max(20, s), .5), .75, 1.7); };
 
 /* ---------- Le filtre ----------
    L : la force (log du max, charge et corps ; pour un exercice sans charge, les reps à l'échec). v : sa pente par jour.
@@ -286,7 +286,7 @@ function foCharge(ex, c){
   else if (E.trou >= 21) { kg = Math.min(kg, foPose(o.g, W * (1 - Math.min(.2, .02 + (E.trou - 14) * .0018 * (E.arret ? 1.3 : .8))))); dec = kg < W ? "pause" : "tient"; plat(); why = `${foCap(foTemps2(E.trou))} sans ce mouvement : ${kg < W ? `${k(kg)} au lieu de ${k(W)}. Ça revient vite` : "même charge, sans forcer"}.`; }
   else if (neuf) why = neuf.y + (kg !== W ? ` ${k(kg)} au lieu de ${k(W)}.` : "");
   else if (dec === "monte") why = `+${k(kg - W)} : ${foPreuve(ex, M, o, p, k(W))}.`;
-  else if (dec === "baisse") why = `−${k(W - kg)} : ${E.F.n < 3 || p.r1 > o.lo - .5 ? `à ${k(W)}, tes dernières séries passent sous ${ex.r[0]} ${u}` : `à ${k(W)}, tu ne tiens plus ${ex.r[0]} ${u}`}. Tu remonteras vite.`;
+  else if (dec === "baisse") why = `−${k(W - kg)} : ${ex.t === "explo" ? `à ${k(W)}, tu ne gardes plus ${ex.rir[0]} reps en réserve` : E.F.n < 3 || p.r1 > o.lo - .5 ? `à ${k(W)}, tes dernières séries passent sous ${ex.r[0]} ${u}` : `à ${k(W)}, tu ne tiens plus ${ex.r[0]} ${u}`}. Tu remonteras vite.`;
   else if (p.seul) why = "Même charge : la dernière fois était un jour sans, et une seule séance ne suffit pas pour baisser.";
   else if (o.m.tired) why = `Jour de fatigue : même charge, ${ser(o.J)}, une rep de plus en réserve.`;
   else if (o.m.taper) why = `Affûtage : même charge, ${ser(o.J)}.`;
@@ -323,7 +323,9 @@ function foLive(ex, c, sug){
   /* t : la phrase entière ; y : seulement ce qui change et pourquoi (l'écran montre déjà la charge et les reps en grand) ; p : le repos en plus */
   const x = foSuite(F, M, S, o), last = S[S.length - 1], calme = o.m.deload || inReprise() && blockWeek(to) <= 2, r = calme ? sug.reps ?? x.r * M.u : Math.max(1, x.r) * M.u, p = foPause(ex, c) - ex.rest, dur = p >= 25 ? `${p >= 55 ? "Une minute" : `${p} secondes`} de repos en plus : cette série t'a coûté.` : "", dit = (t, y, z) => ({t:[t, dur].filter(Boolean).join(" "), y, p:dur, r, ...z});
   if (M.nl) return dit(`Série ${k} : vise ${r} ${u}.`, "", {w:last.q === 0 && num(s.r) < ex.r[0] ? 1 : 0});
-  if (x.kg < w) return dit(`Passe à ${fk(x.kg)} ${un}, vise ${r} : à ${fk(w)}, tu tomberais sous ${ex.r[0]} ${u}.`, `−${fk(w - x.kg)} kg : à ${fk(w)}, tu tomberais sous ${ex.r[0]} ${u}.`, {kg:x.kg, w:1});
+  /* explosif : ce n'est pas le nombre de reps qui manque, c'est la vitesse, donc la réserve */
+  const trop = ex.t === "explo" ? `à ${fk(w)}, tu ne gardes plus ${ex.rir[0]} reps en réserve` : `à ${fk(w)}, tu tomberais sous ${ex.r[0]} ${u}`;
+  if (x.kg < w) return dit(`Passe à ${fk(x.kg)} ${un}, vise ${r} : ${trop}.`, `−${fk(w - x.kg)} kg : ${trop}.`, {kg:x.kg, w:1});
   if (x.kg > w && !calme) return dit(`Monte à ${fk(x.kg)} ${un}, vise ${r} : tu avais de la marge.`, `+${fk(x.kg - w)} kg : tu avais de la marge.`, {kg:x.kg});
   if (ex.t === "explo" && last.q != null && last.q < ex.rir[0]) return dit(`Garde ${fk(w)} ${un}. Si la barre ralentit encore, arrête l'exercice.`, "Si la barre ralentit encore, arrête l'exercice.", {kg:w, w:1});
   return dit(`Garde ${fk(w)} ${un}, vise ${r} ${u}.`, "", {kg:w});
