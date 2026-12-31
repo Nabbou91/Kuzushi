@@ -1,6 +1,6 @@
 /* ============================== RÉGULARITÉ ==============================
    Semaines tenues d'affilée, sur les 12 dernières semaines. (Jalons et principe du jour retirés en 2.20 : du bruit à la longue.) */
-function logCounts(l){ const s = S(l.kind); if (!s) return null; if (s.type === "salle") return Object.values(l.sets || {}).some(a => (a || []).some(x => x && x.done)) ? "salle" : null; return l.done || l.rpe || l.minutes || l.watch ? s.type : null; }
+function logCounts(l){ const s = SL(l); if (!s) return null; if (s.type === "salle") return Object.values(l.sets || {}).some(a => (a || []).some(x => x && x.done)) ? "salle" : null; return l.done || l.rpe || l.minutes || l.watch ? s.type : null; }
 const planWeek = (mon = mondayOf(today())) => Array.from({length:7}, (_, i) => sessOn(addDays(mon, i)).filter(s => s.type === "salle" || s.type === "combat").length).reduce((a, n) => a + n, 0);
 /* Une semaine est « tenue » quand au moins 3 séances sur 4 prévues (salle et tapis) sont faites. */
 function weekHeld(mon){ const end = addDays(mon, 6), plan = planWeek(mon); if (!plan) return null;

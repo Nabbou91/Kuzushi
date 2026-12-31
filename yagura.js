@@ -38,8 +38,8 @@ function ygPerfDrop(){ return reprise() && blockWeek() <= 2 ? [] : foEnsemble().
 /* 2.145 : ce que tes séances disent toutes seules. Tes deux dernières séances de salle : les reps gardées en réserve, contre ce qui était
    prévu, et contre l'écart que tu fais d'habitude (certains poussent toujours un peu plus loin que la cible). */
 function ygReserve(){
-  const L = allLogs().filter(l => l.sets && l.date < today() && dayDiff(today(), l.date) <= 42 && S(l.kind)?.type === "salle").sort((a, b) => a.date < b.date ? 1 : -1);
-  const sum = X => { let n = 0, r = 0, v = 0; X.forEach(l => S(l.kind).ex.forEach(ex => { if (ex.t !== "carry" && ex.rir) doneSets(l, ex).forEach(x => { if (x.rir != null) { n++; r += x.rir; v += ex.rir[0]; } }); })); return {n, r:r / n, v:v / n, e:(r - v) / n}; };
+  const L = allLogs().filter(l => l.sets && l.date < today() && dayDiff(today(), l.date) <= 42 && SL(l)?.type === "salle").sort((a, b) => a.date < b.date ? 1 : -1);
+  const sum = X => { let n = 0, r = 0, v = 0; X.forEach(l => (SL(l).ex || []).forEach(ex => { if (ex.t !== "carry" && ex.rir) doneSets(l, ex).forEach(x => { if (x.rir != null) { n++; r += x.rir; v += ex.rir[0]; } }); })); return {n, r:r / n, v:v / n, e:(r - v) / n}; };
   const now = L.filter(l => dayDiff(today(), l.date) <= 9).slice(0, 2), R = sum(now); if (R.n < 8) return null;
   const H = sum(L.slice(now.length)); return {...R, d:R.e - (H.n >= 30 ? H.e : 0)};
 }
@@ -93,7 +93,7 @@ function ygState(){
   ygState.memo = {at:ygStamp(), v}; return v;
 }
 /* Recalcul dès que quelque chose change (empreinte légère des données du jour) */
-function ygStamp(){ const c = checkin() || {}, Y = YG(); return [today(), JSON.stringify(c), Object.keys(DB.logs).length, (DB.pains || []).length, JSON.stringify(Y.off[today()] || {}), JSON.stringify(Y.lock), JSON.stringify(Y.recup), JSON.stringify(DB.week), JSON.stringify(DB.dec || 0), activePains().map(p => painLevel(p)).join()].join("|"); }
+function ygStamp(){ const c = checkin() || {}, Y = YG(); return [today(), JSON.stringify(c), Object.keys(DB.logs).length, (DB.pains || []).length, JSON.stringify(Y.off[today()] || {}), JSON.stringify(Y.lock), JSON.stringify(Y.recup), JSON.stringify(DB.week), JSON.stringify(DB.dec || 0), activePains().map(p => painLevel(p)).join(), DB.meta.maj || 0 /* 4.14 : une séance d'hier corrigée change aussi l'état du jour */].join("|"); }
 
 const ygHard = s => s.type === "combat" && ["normal", "sparring", "open"].includes(s.mode || "normal");
 const ygIntense = s => s.type === "cardio" && ["4x4", "frac", "rounds"].includes(s.proto);
@@ -206,7 +206,7 @@ const exMus = ex => MEX[ex.k] || MPAT[catEx(ex.k)?.g || ex.g] || {};
 function musWeek(mon = mondayOf(today())){
   const end = addDays(mon, 6), plan = {}, done = {}, add = (o, m, v) => o[m] = (o[m] || 0) + v;
   ORDER.forEach(d => daySess(d).filter(s => s.type === "salle").forEach(s => s.ex.forEach(ex => Object.entries(exMus(ex)).forEach(([m, w]) => add(plan, m, w * ex.s)))));
-  allLogs().filter(l => l.date >= mon && l.date <= end && l.sets).forEach(l => { const x = S(l.kind); Object.keys(l.sets).forEach(k => { const ex = x?.ex.find(e => e.k === k) || l.swap && Object.values(l.swap).find(e => e.k === k) || {k, g:catEx(k)?.g}; const n = doneSets(l, {k}).length; if (n) Object.entries(exMus(ex)).forEach(([m, w]) => add(done, m, w * n)); }); });
+  allLogs().filter(l => l.date >= mon && l.date <= end && l.sets).forEach(l => { const x = SL(l); Object.keys(l.sets).forEach(k => { const ex = x?.ex?.find(e => e.k === k) || l.swap && Object.values(l.swap).find(e => e.k === k) || {k, g:catEx(k)?.g}; const n = doneSets(l, {k}).length; if (n) Object.entries(exMus(ex)).forEach(([m, w]) => add(done, m, w * n)); }); });
   const r1 = v => Math.round((v || 0) * 2) / 2;
   const pr = musPrio();
   return MUSC.map(([k, n, lP, hP, lS, hS]) => { const prio = pr.includes(k); return {k, n, lo:prio ? lP : lS, hi:prio ? hP : hS, prio, plan:r1(plan[k]), done:r1(done[k])}; });
@@ -375,12 +375,12 @@ function bilanWeek(mon = bilanMon()){
   const days = Array.from({length:7}, (_, i) => addDays(mon, i)), sun = days[6], avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const plan = {salle:[0, 0], combat:[0, 0], cardio:[0, 0]}, min = {salle:0, combat:0, cardio:0}, miss = {salle:[], combat:[], cardio:[]};
   days.forEach(d => { if (d > today()) return; sessOn(d).forEach(s => { const ok = sessDone(s, d); if (!plan[s.type] || !ok && d === today()) return; /* une séance de ce soir n'est pas manquée */ plan[s.type][1]++; if (ok) plan[s.type][0]++; else miss[s.type].push(`${s.name}, ${DAYN[pd(d).getDay()].toLowerCase()}`); }); });
-  allLogs().forEach(l => { if (l.date >= mon && l.date <= sun) { const s = S(l.kind); if (min[s?.type] != null) min[s.type] += logMin(l); } });
+  allLogs().forEach(l => { if (l.date >= mon && l.date <= sun) { const s = SL(l); if (min[s?.type] != null) min[s.type] += logMin(l); } });
   const wm = k => allLogs().reduce((a, l) => a + (l.date >= addDays(mon, -7 * k) && l.date <= addDays(sun, -7 * k) ? logMin(l) : 0), 0), prev = [1, 2, 3].map(wm).filter(v => v > 0);
   const rd = days.map(d => readiness(checkin(d))).filter(v => v != null), sl = days.map(d => sleepOf(checkin(d))).filter(v => v != null);
   /* Les records de la semaine, avec la série qui les a faits */
   const rec = [], seen = new Set(), wk = allLogs().filter(l => l.date >= mon && l.date <= sun && l.sets);
-  wk.forEach(l => { const x = S(l.kind); Object.keys(l.sets).forEach(k => { if (seen.has(k)) return; seen.add(k); const ex = x?.ex.find(e => e.k === k) || exFromCat(k); if (!ex) return;
+  wk.forEach(l => { const x = SL(l); Object.keys(l.sets).forEach(k => { if (seen.has(k)) return; seen.add(k); const ex = x?.ex?.find(e => e.k === k) || exFromCat(k); if (!ex) return;
     const top = suHist(ex, wk.filter(z => z.sets[k])).sort((a, b) => b.e - a.e)[0], before = Math.max(0, ...allLogs().filter(z => z.date < mon && z.sets?.[k]).map(z => bestOf(z, ex)));
     if (top && before && top.e > before * 1.005) rec.push({n:ex.n, v:suBest(ex, {...top.x, rir:null}), p:top.e / before}); }); });
   return {mon, sun, fin:today() >= sun, plan, min, miss, tot:min.salle + min.combat + min.cardio, usual:avg(prev), ready:avg(rd), sleep:avg(sl), N:ygNorms(), rec:rec.sort((a, b) => b.p - a.p), drop:ygPerfDrop(), ws:weightStats(), mus:musWeek(mon), pains:activePains().map(p => [ZONES[p.zone]?.n || "", `${painLevel(p)}/10`])};

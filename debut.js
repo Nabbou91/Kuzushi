@@ -117,7 +117,7 @@ function finishOnb(cours){
   Object.assign(p, {name:String(d.name || "").trim(), sex:d.sex, age:num(d.age), height:num(d.height), goal:d.goal, rate:num(d.rate) || .5, goalW:num(d.goalW), activity:d.activity, level:d.level, equip:d.equip, likes:d.likes, dislikes:d.dislikes, blockStart:mondayOf(today()), reprise:false, kcalAdj:0});
   if (mat.length) { p.classStart = d.classStart || "19:00"; p.nClassEnd = d.nClassEnd || "21:00"; }
   const w = num(d.w); if (w) { if (!p.startW || DB.meta.onboarded) { p.startW = w; p.startD = today(); } if (w !== last) p.weights = {...(p.weights || {}), [today()]:w}; }
-  DB.sessions = {}; DB.order = []; DB.week = emptyWeek();
+  sVieux(Object.values(DB.sessions)); DB.sessions = {}; DB.order = []; DB.week = emptyWeek();
   const salle = obSalle(d); salle.forEach(addSession);
   const disc = {}; mat.forEach(id => { disc[id] = addSession({id:uid("combat"), type:"combat", name:CATALOG.DISC.find(x => x.id === id).n.replace(/ \(.*\)/, ""), disc:id, mode:"normal", dur:90}).id; });
   const z2 = d.goal === "seche", car = all.includes("cardio") ? addSession({id:uid("cardio"), type:"cardio", name:z2 ? "Endurance" : "4×4 norvégien", proto:z2 ? "z2" : "4x4", machine:"Vélo", dur:z2 ? 45 : 38}).id : null;

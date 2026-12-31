@@ -39,6 +39,8 @@ const jImp = s => s.id !== JROOT && !jEnd(s) && !jOut(s.id).some(e => e.w === "m
 const jNorm = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
 const jFind = n => jeu().s.find(s => !s.x && jNorm(s.n) === jNorm(n)) || null;
 const jTechOf = e => e.t ? techOf(e.t) : null;
+/* où une technique est placée : dans le jeu ouvert d'abord, sinon dans un autre (4.14 : une fiche placée dans un autre jeu faisait planter la carte du cours) */
+const jOu = tid => { for (const g of [P().jeuId, ...Object.keys(jGames())]) { const e = (jGames()[g]?.e || []).find(e => e.t === tid); if (e) return {g, a:e.a}; } return null; };
 const jPlaced = id => Object.values(jGames()).some(g => (g.e || []).some(e => e.t === id));
 /* L'arbre : chaque situation s'affiche en entier là où on l'atteint le plus tôt ; ailleurs, un lien vers elle */
 /* 2.99 : un jeu peut avoir d'autres départs (`dep:1`), par exemple un chapitre d'un cours qui commence ailleurs :
@@ -202,7 +204,7 @@ function jAct(a, k, v, b){
   else if (a === "jx-add") { closeSheet(); setTimeout(() => jEdgeSheet(k, v), 60); }
   else if (a === "jx-e") { const e = jE(k); if (e) jEdgeSheet(e.a, e.w, e.id); }
   else if (a === "jx-s") jSitSheet(k);
-  else if (a === "jx-go") { if (!jS(k)) return true; closeSheet(); jGoTo(k); if (state.tab !== "jeu" || state.sub) go("jeu"); else { render(); toTop(); } }
+  else if (a === "jx-go") { if (v && jGames()[v] && v !== P().jeuId) { P().jeuId = v; persist(); } if (!jS(k)) return true; closeSheet(); jGoTo(k); if (state.tab !== "jeu" || state.sub) go("jeu"); else { render(); toTop(); } }
   else if (a === "jx-fill") { const el = $("#" + k); if (el) { el.value = v; if (k === "jq-n") { const t = (DB.techs || []).find(t => t.n === v); if (t) sheetState.jx.t = t.id; } } }
   else if (a === "jx-save") { const z = sheetState.jx; let n = String($("#jq-n")?.value || "").trim().slice(0, 90), bn = String($("#jq-b")?.value || "").trim().slice(0, 50);
     if (!n) { toast(z.w === "moi" ? "Écris ce que tu fais." : "Écris ce qu'il fait."); return true; }
@@ -332,7 +334,7 @@ function renderCarte(id){
           ${z.moi ? `<div class="cr-a"><span class="cr-who m">${I.bolt}Je</span> ${esc(z.moi)}</div>` : ""}<button class="linkbtn cr-eq" data-act="fk-at" data-k="${esc(v.id)}" data-v="${c.t || 0}">${I.play}Écouter ce passage · ${mmss(c.t || 0)}</button>${ref(i, tx)}
           <button class="linkbtn cr-add" data-act="jx-react" data-k="${esc(v.id)}" data-v="${i}:${r}">${I.add}Dans mon jeu</button></div>`; }).join("")}
         ${N.map(tx => `<div class="cr-p nx"><div><span class="cr-who m">${I.chev}Ensuite</span> ${esc(tx)}</div><button class="linkbtn cr-eq" data-act="fk-at" data-k="${esc(v.id)}" data-v="${c.t || 0}">${I.play}Écouter ce passage · ${mmss(c.t || 0)}</button>${ref(i, tx)}</div>`).join("")}
-        <div class="cr-ft">${placed(i) ? `<button class="cr-in" data-act="jx-go" data-k="${jeu().e.find(e => e.t === tf(i).id).a}">${I.check}Dans ton jeu</button>` : `<button class="btn sm sec" data-act="jx-placef" data-k="${esc(v.id)}" data-v="${i}">${I.add}Dans mon jeu</button>`}
+        <div class="cr-ft">${placed(i) ? `<button class="cr-in" data-act="jx-go" data-k="${jOu(tf(i).id).a}" data-v="${jOu(tf(i).id).g}">${I.check}Dans ton jeu</button>` : `<button class="btn sm sec" data-act="jx-placef" data-k="${esc(v.id)}" data-v="${i}">${I.add}Dans mon jeu</button>`}
           <button class="linkbtn" data-act="go" data-tab="ecole" data-sub="fiche:${esc(v.id)}:${i}">Toute la fiche</button></div></div>` : ""}</div>`; };
   const nR = crRxN(v), nN = v.ch.reduce((a, c) => a + (c.next?.length || 0), 0);
   view().innerHTML = backTo("ecole", esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n), "video:" + v.id) + H("Réactions et suites", `${esc(v.n)} · ${pl(v.ch.length, "fiche")}, ${pl(nR, "réaction")} de l'adversaire, ${pl(nN, "enchaînement")}.`) + `
@@ -854,7 +856,7 @@ function crfPlanView(v){
   const validHtml = `<section class="sec cf-valid" id="cf-valid"><h2>Le plan est-il juste ?</h2>
     ${vOk ? `<p class="small cf-vok">${I.check}Plan validé le ${esc(vRec.at || "")}. Une nouvelle analyse le redemandera.</p><button class="linkbtn" data-act="crf-ok-del">Annuler la validation</button>`
       : `<p class="small">Vérifie les options et là où elles mènent. Si tout est juste, valide.</p>${vIss.length ? `<ul class="small cf-vlist">${vIss.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small cf-vok">${I.check}Aucun défaut repéré.</p>`}<button class="btn block sec" data-act="crf-ok">Oui, ce plan est juste</button>`}
-    ${vIss.length ? `<button class="btn block sec cf-tidy" style="margin-top:8px" data-act="crf-tidy">Remettre ce plan au propre</button><p class="small">${v.tidy ? `Déjà remis au propre le ${esc(v.tidy)}. ` : ""}Sans réanalyser la vidéo : l'IA de ton téléphone range les positions, réécrit les réactions et ajoute les suites écrites dans les fiches.</p>` : ""}</section>`;
+    ${vIss.length ? `<button class="btn block sec cf-tidy" style="margin-top:8px" data-act="crf-tidy">Remettre ce plan au propre</button><p class="small">${v.tidy ? `Déjà remis au propre le ${esc(v.tidy)}. ` : ""}Sans réanalyser la vidéo : Gemini range les positions, réécrit les réactions et ajoute les suites écrites dans les fiches.</p>` : ""}</section>`;
   const from = state.crfV || "", back = /^video:/.test(from) ? "Le cours" : /^fiche:/.test(from) ? "La fiche" : "Mon jeu";
   view().innerHTML = `<button class="back" data-act="crf-back" data-pk="${from ? "ecole/" + esc(from) : "jeu/"}">${I.back}${back}</button><header class="top pn-top"><div><h1 style="${bigT(v.n, 34)}">${esc(v.n)}</h1><p class="sub">${mjSum(M)}${M.nR ? ` · ${pl(M.nR, "réaction")}` : ""}</p></div></header>
     ${pnHtml(M)}
@@ -980,7 +982,7 @@ function crfTidyApply(v, text){
     const pf = typeof f.pos === "string" ? crfPosFixed(f.pos.trim().slice(0, 90)) : null;
     if (pf && f.pos.trim() !== c.pos) { c.pos = f.pos.trim().slice(0, 90); C.pos++; }
     const n = typeof f.n === "string" ? f.n.trim() : "";
-    if (n && n !== c.n && n.length <= 60 && !/^(?:tu|quand|lorsque|lorsqu)\b/i.test(n) && !titles.has(jNorm(n))) { c.n = n; C.n++; }
+    if (n && n !== c.n && n.length <= 60 && !/^(?:tu|quand|lorsque|lorsqu)\b/i.test(n) && !titles.has(jNorm(n))) { c.n = n; titles.add(jNorm(n)); C.n++; }
     if (f.type === "base" && c.type !== "base") { c.type = "base"; C.base++; } else if (f.type == null && c.type === "base") delete c.type;
     const orig = c.react || [];
     if (Array.isArray(f.react) && f.react.length === orig.length) {

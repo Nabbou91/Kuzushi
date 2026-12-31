@@ -174,7 +174,7 @@ function decSheet(id, from){
 const joursToast = (m, id) => dowsOf(id).length ? toast(m) : toast(m, "Choisir ses jours", () => typeSheet(id), 8000);
 /* La séance de salle prévue hier et pas faite : une ligne sous la journée, et un bouton pour la caser. Rien à répondre, elle s'efface demain. */
 function decHier(){
-  const t = today(), h = addDays(t, -1); if (!allLogs().some(l => l.date >= addDays(t, -28) && S(l.kind)?.type === "salle")) return null;
+  const t = today(), h = addDays(t, -1); if (!allLogs().some(l => l.date >= addDays(t, -28) && SL(l)?.type === "salle")) return null;
   const s = sessOn(h).find(s => s.type === "salle" && !decFait(s, h) && !getLog(t, s.id) && !idsOn(t).includes(s.id)); if (!s) return null;
   const ici = !sessOn(t).some(z => z.type === "salle");
   return {s, b:`<div class="mt-b"><button class="btn sm sec" data-act="${ici ? "dec-to" : "dec-open"}" data-k="${s.id}" data-from="${h}" data-d="${ici ? t : h}">${ici ? "La faire aujourd'hui" : "La faire un autre jour"}</button></div>`};
@@ -290,7 +290,7 @@ function xeSet(f, v, b){
   if (f === "s" || f === "rest") e[f] = +v; else { const [a, c] = v.split("-").map(Number); e[f] = [a, c ?? a]; }
   hap("tap"); setPressed(b); [["xe-r0", e.r[0]], ["xe-r1", e.r[1]], ["xe-rest", e.rest]].forEach(([id, z]) => { const n = $("#" + id); if (n) n.value = z; }); xeDone(X);
 }
-function xeSeg(f, v, b){ const X = xeEx(); if (!X || X.e[f] === v) return; X.e[f] = v; if (f === "t" && v === "carry") { X.e.u = ""; X.e.r = [40, 40]; } if (f === "u") X.e.r = v === "s" ? [30, 45] : [8, 12]; setPressed(b); xeDone(X); if (f !== "load") exSheet(X.s, X.i, true); }
+function xeSeg(f, v, b){ const X = xeEx(); if (!X || X.e[f] === v) return; const avant = X.e[f]; X.e[f] = v; if (f === "t" && v === "carry") { X.e.u = ""; X.e.r = [40, 40]; } else if (f === "t" && avant === "carry") X.e.r = v === "explo" ? [3, 5] : [8, 12]; /* 40 mètres ne deviennent pas 40 reps */ if (f === "u") X.e.r = v === "s" ? [30, 45] : [8, 12]; setPressed(b); xeDone(X); if (f !== "load") exSheet(X.s, X.i, true); }
 function xeField(t){
   const X = xeEx(); if (!X) return; const {e} = X, n = num(t.value), id = t.id.slice(3);
   if (id === "n") { e.n = t.value.trim().slice(0, 60) || e.n; const h = document.querySelector("#scrim h2"); if (h) h.textContent = e.n; } else if (id === "cue") e.cue = t.value.slice(0, 700);

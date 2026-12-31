@@ -150,7 +150,7 @@ function courseFromImport(){
 }
 function coursePublish(c){
   vSync(); const prev = VIDEOS.find(v => v.id === c.id); courseSave(c, prev); state.cimp = null;
-  go("ecole", "video:" + c.id); toast(`${c.ch.length} fiche${c.ch.length > 1 ? "s" : ""} publiée${c.ch.length > 1 ? "s" : ""}. Choisis la vidéo sur ce téléphone pour les extraits.`);
+  go("ecole", "video:" + c.id); toast(`${c.ch.length} fiche${c.ch.length > 1 ? "s" : ""} publiée${c.ch.length > 1 ? "s" : ""}.${c.yt || vInfo[c.id] ? "" : ` Choisis la vidéo sur ${ICI()} pour les extraits.`}`);
 }
 /* Partage aux partenaires : les fiches seules, déjà validées. La vidéo ne part jamais avec. */
 async function courseShare(id){
@@ -164,16 +164,25 @@ async function courseShare(id){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 /* 2.56.1 : retirer un cours (le tien, ou un cours livré avec l'app) ou une fiche, de partout, avec « Annuler » */
-function courseRemove(id){ const v = vidOf(id); if (!v) return;
+function courseRemove(id, video){ const v = vidOf(id); if (!v) return;
   const before = {c:JSON.stringify(myCourses()), h:[...(P().vhide || [])]}, builtIn = !v.local || v.over;
   P().courses = myCourses().filter(c => c.id !== id); if (builtIn) P().vhide = [...new Set([...(P().vhide || []), id])];
   persist(); vSync(); if (state.tab === "ecole" && String(state.sub || "").includes(id)) go("ecole", null); else render();
-  toast(`« ${v.n} » retiré.`, "Annuler", () => { P().courses = JSON.parse(before.c); P().vhide = before.h; persist(); vSync(); render(); }, 7000); }
+  /* la vidéo ne part qu'une fois le délai d'« Annuler » passé, et jamais si une autre analyse s'en sert */
+  let garde = !video; if (video) setTimeout(() => { if (!garde && !vidOf(id)) vSeules().then(L => L.some(z => z.id === id) && vSeulesOff([id])); }, 8000);
+  toast(`« ${v.n} » retiré${video ? ", avec sa vidéo" : ""}.`, "Annuler", () => { garde = true; P().courses = JSON.parse(before.c); P().vhide = before.h; persist(); vSync(); render(); }, 7000); }
 function ficheRemove(id, i){ const v = vidOf(id); if (!v || !v.ch[i]) return; if (v.ch.length < 2) return courseRemove(id);
   const before = JSON.stringify(myCourses()), n = v.ch[i].n, {local, over, ...base} = v;
   courseSave({...base, ch:v.ch.filter((c, j) => j !== i)}, null);
   if (String(state.sub || "").startsWith(`fiche:${id}:`)) go("ecole", "video:" + id); else render();
   toast(`Fiche « ${n} » supprimée.`, "Annuler", () => { P().courses = JSON.parse(before); persist(); vSync(); render(); }, 7000); }
+/* 4.14 : les vidéos gardées dont le cours est parti. Rien ne les retirait : elles prenaient la place sans qu'on puisse les voir. */
+async function vSeules(){
+  if (!CS.ready || CS.off) return []; /* sans la liste des cours, toutes les vidéos auraient l'air seules */
+  const C = new Set([...myCourses().map(c => c.id), ...VIDEOS.map(v => v.id), ...Object.values(P().valias || {})]), L = [];
+  for (const id of await VDB.keys("v").catch(() => [])) if (!C.has(id)) { const b = await VDB.get(id).catch(() => null); L.push({id, size:b?.size || 0}); } return L;
+}
+async function vSeulesOff(ids){ for (const id of ids) { await VDB.del(id).catch(() => {}); await VDB.del(id, "raw").catch(() => {}); delete vMem[id]; delete vInfo[id]; vUrlOff(id); } }
 function courseUnhide(){ P().vhide = []; persist(); vSync(); render(); toast("Cours rétablis."); }
 function courseDelete(id){ const over = vidOf(id)?.over; P().courses = myCourses().filter(c => c.id !== id); persist(); vSync();
   if (over) { go("ecole", "video:" + id); toast("Fiches d'origine rétablies."); } else { go("ecole", null); toast("Cours retiré. Tes notes et statuts sont gardés s'il revient."); } }

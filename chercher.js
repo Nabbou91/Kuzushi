@@ -50,6 +50,7 @@ function srPages(){
     ["Chrono de rounds", "minuteur timer round sparring repos", `data-act="rnd-open"`, () => rndTxt(rndSet())], ["Ton poids et tes calories", "peser pesee balance calorie kcal proteine manger objectif seche masse forme", `data-act="tab" data-tab="nutrition"`, () => `${f1(curW())} kg`],
     ["Récupération", "yagura fatigue fraicheur frais sommeil tour forme repos alleger lever pied muscle serie corps silhouette courbature", `data-act="go" data-tab="jour" data-sub="yagura"`, () => ygLigne()], ["Ta semaine", "bilan resume semaine dimanche reglage", `data-act="go" data-tab="jour" data-sub="bilan"`, () => "Ce que tu as fait, et la suite"], ["Mes exercices", "creer exercice etirement perso", `data-act="go-perso"`, () => "Ceux que tu as créés toi-même"],
     ["Nouvelle séance", "creer ajouter seance", `data-act="new-sess"`, () => "Salle, tapis, cardio ou étirements"], ["Bibliothèque", "cours amis partager prendre", `data-act="go" data-tab="ecole" data-sub="biblio"`, () => "Les cours de tes amis"], ["Ajouter un cours", "video youtube lien importer analyse fiches invitation coller", `data-act="c-add"`, () => "Un lien YouTube ou ta vidéo, Tako fait le reste"], ["Inviter un ami", "partager envoyer application cle lien", `data-act="aj-invite"`, () => "Lui envoyer Tako"]];
+  if (!S(HX_ID)) A.push(["Ouvrir les hanches", "hanche mobilite souplesse adducteur fesse grand ecart papillon grenouille etirement test routine", `data-act="routine" data-k="hanche"`, () => "Un test, puis une routine qui se règle seule"]);
   if (revStudied().length) A.push(["Réviser tes fiches", "revision question quiz carte", `data-act="rev-day"`, () => { const n = revQueue().length; return n ? pl(n, "fiche") + " à revoir" : "Rien à revoir aujourd'hui"; }]);
   if (atOn()) A.push(["Par position", "position atlas plan cours", `data-act="go" data-tab="ecole" data-sub="positions"`, () => pl(pnTous().st.length, "position")]);
   return [...A.map(([t, m, a, s]) => ({g:"app", id:"app:" + t, t, s, a, N:[norm(t)], B:norm(t) + " " + m})), ...MENU.map(([k, t, , s]) => { const n = t || "À propos et mises à jour"; return {g:"app", id:"app:" + k, t:n, s, a:`data-act="go" data-tab="profil" data-sub="${k}"`, N:[norm(n)], B:norm(n) + " " + (SR_CLE[k] || "")}; })];
@@ -154,5 +155,5 @@ function srClick(a, k, v){
 }
 document.addEventListener("keydown", ev => {
   const champ = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target?.tagName) || ev.target?.isContentEditable, k = (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && /^k$/i.test(ev.key), s = ev.key === "/" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !champ;
-  if (!k && !s || $("#scrim") || run || state.onb) return; ev.preventDefault(); srOpen();
+  if (!k && !s || $("#scrim") || $("#fin") || run || state.onb) return; ev.preventDefault(); srOpen();
 });

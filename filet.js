@@ -8,8 +8,8 @@
    qui changent peu, ne sont rangés qu'une fois (« c:<empreinte> », citée par ch). k = la date, ou « avant:<heure> » juste avant une restauration. */
 "use strict";
 const FL = {p:null, busy:null, perdu:null, sig:"",
-  open(){ return this.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open("kuzushi-filet", 1); r.onupgradeneeded = () => { r.result.createObjectStore("i", {keyPath:"k"}); r.result.createObjectStore("d"); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
-  async tx(mode, f){ const db = await this.open(); return new Promise((ok, ko) => { const t = db.transaction(["i", "d"], mode); let q; q = f(t.objectStore("i"), t.objectStore("d")); t.oncomplete = () => ok(q && "result" in q ? q.result : undefined); t.onerror = t.onabort = () => ko(t.error); }); },
+  open(){ return idbOuvre(this, "kuzushi-filet", 1, db => { db.createObjectStore("i", {keyPath:"k"}); db.createObjectStore("d"); }); },
+  tx(mode, f){ return idbFait(this, db => new Promise((ok, ko) => { const t = db.transaction(["i", "d"], mode), q = f(t.objectStore("i"), t.objectStore("d")); t.oncomplete = () => ok(q && "result" in q ? q.result : undefined); t.onerror = t.onabort = () => ko(t.error); })); },
   async liste(){ return (await this.tx("readonly", i => i.getAll()) || []).sort((a, b) => b.at - a.at); }
 };
 const flSum = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + "." + h.toString(36); };

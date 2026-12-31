@@ -26,8 +26,8 @@ const CO_TAU = 1.5, CO_SEUIL = [1.8, 4.2], CO_VU = 8;
 const CO_RIR = r => r == null ? 1 : clamp(1.3 - .15 * r, .6, 1.3), coReste = n => Math.exp(-Math.max(0, n - .4) / CO_TAU);
 const CO_TAPIS = {biceps:2, dos:1.5, cou:1.5, adduct:1.5, fessiers:1, cuisses:1, ischios:1, epaules:1, pecs:.5, triceps:.5}, CO_CARDIO = {cuisses:2, fessiers:1, ischios:1, adduct:.5};
 function coLog(l){
-  const s = S(l.kind), o = {}, add = (m, v) => { o[m] = (o[m] || 0) + v; }; if (!s) return o;
-  if (s.type === "salle") Object.keys(l.sets || {}).forEach(k => { const ex = s.ex.find(e => e.k === k) || l.swap && Object.values(l.swap).find(e => e.k === k) || {k, g:catEx(k)?.g}, q = doneSets(l, {k}).reduce((a, x) => a + CO_RIR(num(x.rir)), 0); if (q) Object.entries(exMus(ex)).forEach(([m, w]) => add(m, w * q)); });
+  const s = SL(l), o = {}, add = (m, v) => { o[m] = (o[m] || 0) + v; }; if (!s) return o;
+  if (s.type === "salle") Object.keys(l.sets || {}).forEach(k => { const ex = s.ex?.find(e => e.k === k) || l.swap && Object.values(l.swap).find(e => e.k === k) || {k, g:catEx(k)?.g}, q = doneSets(l, {k}).reduce((a, x) => a + CO_RIR(num(x.rir)), 0); if (q) Object.entries(exMus(ex)).forEach(([m, w]) => add(m, w * q)); });
   else { const T = s.type === "combat" ? CO_TAPIS : s.type === "cardio" ? CO_CARDIO : null, min = T ? logMin(l) : 0; if (min) Object.entries(T).forEach(([m, w]) => add(m, w * min / 60 * (num(l.rpe) || RPE_DEF(s)) / 6.5)); }
   return o;
 }
@@ -42,7 +42,7 @@ const CO_LE = {cuisses:"les cuisses", ischios:"les ischios", fessiers:"les fessi
 const coNom = L => ygEt(L.map(m => CO_LE[m.k]));
 /* Un muscle, en une phrase */
 function coDit(m){
-  const p = m.par, s = p && S(p.l.kind), q = p && Math.round(p.q), par = !p ? "" : s.type === "salle" ? `${q} série${suPl(q)} ${coHier(p.n)}, ${s.name}` : `${s.name}, ${coHier(p.n)}`;
+  const p = m.par, s = p && SL(p.l), q = p && Math.round(p.q), par = !p ? "" : s.type === "salle" ? `${q} série${suPl(q)} ${coHier(p.n)}, ${s.name}` : `${s.name}, ${coHier(p.n)}`;
   return [m.etat ? `${m.etat > 1 ? "encore de la fatigue" : "un peu de fatigue"}, en forme ${coQuand(m.dans)}` : "en forme", par ? `${par}.` : "Rien ces derniers jours."];
 }
 /* Et tout le corps : ce qui pèse, jusqu'à quand, et la séance prévue d'ici là qui retombe dessus */

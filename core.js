@@ -1,7 +1,7 @@
 /* Kuzushi · cœur : données, moteur de charge, nutrition, IA.
    Tout fonctionne hors ligne ; les données restent sur l'appareil (localStorage). */
 "use strict";
-const VERSION = "4.13.0";
+const VERSION = "4.14.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -127,7 +127,7 @@ function fresh(){ return {v:2, prof:{...PDEF, blockStart:mondayOf(today())}, ses
 function normalize(o){
   if (!o || typeof o !== "object") return fresh();
   if (Array.isArray(o.prof?.compHist)) o.prof.compHist = o.prof.compHist.filter(h => h && (h.res || h.won || h.lost || h.work || h.fights)); /* de la 2.107 à la 2.146, « Créer la séance » de tapis écrivait ici un bilan vide */
-  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, exNotes:o.exNotes && typeof o.exNotes === "object" && !Array.isArray(o.exNotes) ? o.exNotes : {}, dec:o.dec && typeof o.dec === "object" && !Array.isArray(o.dec) ? o.dec : {}, meta:o.meta || {}};
+  if (o.v === 2 && o.sessions) return {v:2, prof:{...PDEF, ...(o.prof || {})}, sessions:o.sessions, order:(o.order || Object.keys(o.sessions)).filter(id => o.sessions[id]), week:{...emptyWeek(), ...(o.week || {})}, logs:o.logs || {}, checkins:o.checkins || {}, pains:Array.isArray(o.pains) ? o.pains : [], techs:Array.isArray(o.techs) ? o.techs : [], goals:Array.isArray(o.goals) ? o.goals : [], tests:Array.isArray(o.tests) ? o.tests : [], yagura:{off:{}, lock:{}, log:[], seen:{}, recup:null, ...(o.yagura || {})}, exNotes:o.exNotes && typeof o.exNotes === "object" && !Array.isArray(o.exNotes) ? o.exNotes : {}, dec:o.dec && typeof o.dec === "object" && !Array.isArray(o.dec) ? o.dec : {}, ...(o.health && typeof o.health === "object" ? {health:o.health} : {}), meta:o.meta || {}}; /* health : Santé, dans l'app iPhone (native.js) */
   if (o.logs && o.prof) return migrate1(o);
   return fresh();
 }
@@ -214,17 +214,24 @@ function persist(){ clearTimeout(saveT); saveT = setTimeout(flush, 200); }
 /* 2.64 : les cours (P().courses, 40 à 80 Ko chacun) ne tiennent pas longtemps dans localStorage (environ 5 Mo pour tout) :
    ils vivent dans IndexedDB (base « kuzushi-cours »). En mémoire rien ne change, P().courses reste un tableau.
    Prudence : ils ne quittent localStorage qu'une fois la copie IndexedDB confirmée ; si IndexedDB ne marche pas, ils y restent. */
+/* iOS coupe parfois la connexion à une base quand l'app dort : tout échouait alors jusqu'à la prochaine ouverture (4.14). La base o se
+   rouvre quand sa connexion se ferme, et une opération qui trouve porte close recommence une fois. */
+const idbOuvre = (o, nom, v, neuf) => o.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open(nom, v); r.onupgradeneeded = () => neuf(r.result); r.onsuccess = () => { r.result.onclose = () => { o.p = null; }; ok(r.result); }; r.onerror = () => { o.p = null; ko(r.error); }; } catch (e) { o.p = null; ko(e); } });
+const idbFait = async (o, f) => { try { return await f(await o.open()); } catch (e) { if (!/InvalidState|UnknownError|AbortError/.test(e?.name || "")) throw e; o.p = null; return f(await o.open()); } };
 const CDB = {
-  open(){ return this.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open("kuzushi-cours", 1); r.onupgradeneeded = () => r.result.createObjectStore("c"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
-  async get(){ const db = await this.open(); return new Promise((ok, ko) => { const q = db.transaction("c").objectStore("c").get("courses"); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); }); },
-  async put(v){ const db = await this.open(); return new Promise((ok, ko) => { const tx = db.transaction("c", "readwrite"); tx.objectStore("c").put(v, "courses"); tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); }); }
+  open(){ return idbOuvre(this, "kuzushi-cours", 1, db => db.createObjectStore("c")); },
+  get(){ return idbFait(this, db => new Promise((ok, ko) => { const q = db.transaction("c").objectStore("c").get("courses"); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); })); },
+  put(v){ return idbFait(this, db => new Promise((ok, ko) => { const tx = db.transaction("c", "readwrite"); tx.objectStore("c").put(v, "courses"); tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); })); }
 };
 const CS = {ready:false, saved:null, busy:false, off:false};
 function flush(){ clearTimeout(saveT);
   const c = DB.prof.courses, js = CS.ready && !CS.off && Array.isArray(c) ? JSON.stringify(c) : null, inIdb = js !== null && js === CS.saved;
   DB.meta.maj = Date.now();
-  try { localStorage.setItem(KEY, inIdb ? JSON.stringify({...DB, prof:{...DB.prof, courses:undefined}}) : JSON.stringify(DB)); saveFail = false; } catch { if (!saveFail) toast("Enregistrement impossible : le stockage du téléphone est plein."); saveFail = true; }
-  if (js !== null && !inIdb && !CS.busy) { CS.busy = true; CDB.put(JSON.parse(js)).then(() => { CS.saved = js; CS.busy = false; flush(); }).catch(() => { CS.busy = false; CS.off = true; }); }
+  const sans = () => JSON.stringify({...DB, prof:{...DB.prof, courses:undefined}});
+  /* 4.14 : avec beaucoup de cours, la copie complète ne tient plus dans localStorage. Les cours partent dans IndexedDB juste après :
+     on écrit le reste tout de suite, et on ne parle de stockage plein que si l'un des deux échoue vraiment. */
+  try { localStorage.setItem(KEY, inIdb ? sans() : JSON.stringify(DB)); saveFail = false; } catch { let ok = false; if (js !== null && !inIdb) try { localStorage.setItem(KEY, sans()); ok = true; } catch {} if (!ok) { if (!saveFail) toast("Enregistrement impossible : le stockage du téléphone est plein."); saveFail = true; } }
+  if (js !== null && !inIdb && !CS.busy) { CS.busy = true; CDB.put(JSON.parse(js)).then(() => { CS.saved = js; CS.busy = false; flush(); }).catch(() => { CS.busy = false; CS.off = true; flush(); }); }
 }
 /* Au démarrage : on reprend les cours rangés dans IndexedDB (ceux encore dans localStorage, plus récents, l'emportent) */
 (function coursesLoad(){ const boot = Array.isArray(DB.prof.courses);
@@ -247,10 +254,16 @@ function addSession(s){ DB.sessions[s.id] = s; if (!DB.order.includes(s.id)) DB.
   /* créée depuis le « + » d'un jour de la semaine type : elle y est tout de suite */
   if (state.newD != null) { DB.week[state.newD] = dayInsert(dayIds(state.newD), s.id); state.newD = null; }
   persist(); return s; }
+/* 4.14 : la séance d'une ligne du journal, même supprimée depuis, ou remplacée en refaisant la configuration : ses heures, son tapis et ses jours
+   restent dans Progrès (avant, ils disparaissaient d'un coup). Son nom et son type sont gardés quand elle part (P().vieux) ; pour celles parties
+   avant la 4.14, le type se lit dans leur identifiant, ou dans les séries notées. gone : elle ne s'ouvre plus. */
+const SL_N = {salle:"Séance de salle", combat:"Cours de tapis", cardio:"Cardio"};
+function SL(l){ const s = S(l.kind) || P().vieux?.[l.kind]; if (s) return s; const t = Object.values(l.sets || {}).some(a => a?.length) ? "salle" : /^(?:grappling|jjb|jjbflow)$/.test(l.kind) ? "combat" : /^(combat|cardio)(?:-|$)/.exec(l.kind)?.[1]; return t ? {id:l.kind, type:t, name:SL_N[t], ex:[], gone:1} : null; }
+function sVieux(L){ const A = new Set(allLogs().map(l => l.kind)); L.forEach(s => { if (!s || s.type === "mobilite" || !A.has(s.id)) return; const {id, type, name, dur, disc, mode, proto} = s; (P().vieux ||= {})[id] = {id, type, name, dur, disc, mode, proto, gone:1, ...(s.ex ? {ex:s.ex.map(({k, n, g, t, load, u, r, rir}) => ({k, n, g, t, load, u, r, rir}))} : {})}; }); }
 /* Suppression réversible : on garde de quoi tout remettre en place (ordre, jours de la semaine). */
 function removeSession(id){ const snap = {s:DB.sessions[id], at:DB.order.indexOf(id), week:{}}; for (const d in DB.week) { const i = DB.week[d].indexOf(id); if (i >= 0) snap.week[d] = i; }
-  delete DB.sessions[id]; DB.order = DB.order.filter(x => x !== id); for (const d in DB.week) DB.week[d] = DB.week[d].filter(x => x !== id); persist(); return snap; }
-function restoreSession(snap){ if (!snap?.s) return; DB.sessions[snap.s.id] = snap.s; DB.order.splice(Math.max(0, Math.min(snap.at, DB.order.length)), 0, snap.s.id); for (const d in snap.week) DB.week[d].splice(Math.min(snap.week[d], DB.week[d].length), 0, snap.s.id); persist(); }
+  sVieux([snap.s]); delete DB.sessions[id]; DB.order = DB.order.filter(x => x !== id); for (const d in DB.week) DB.week[d] = DB.week[d].filter(x => x !== id); persist(); return snap; }
+function restoreSession(snap){ if (!snap?.s) return; if (P().vieux) delete P().vieux[snap.s.id]; DB.sessions[snap.s.id] = snap.s; DB.order.splice(Math.max(0, Math.min(snap.at, DB.order.length)), 0, snap.s.id); for (const d in snap.week) DB.week[d].splice(Math.min(snap.week[d], DB.week[d].length), 0, snap.s.id); persist(); }
 
 /* ============================== TYPES DE SÉANCE ============================== */
 const TYPES = {
@@ -466,7 +479,7 @@ function parseAI(txt){
   const s = String(txt || ""), c = []; let m; const re = /```(?:json)?\s*([\s\S]*?)```/g;
   while ((m = re.exec(s))) c.push(m[1]);
   const i = s.indexOf("{"), j = s.lastIndexOf("}"); if (i >= 0 && j > i) c.push(s.slice(i, j + 1));
-  for (const x of c) { try { const o = JSON.parse(x.replace(/[“”]/g, '"')); if (o && typeof o === "object" && (o.kuzushi || o.n || o.seances || o.ex)) return o; } catch {} }
+  for (const x of c.flatMap(z => [z, z.replace(/[“”]/g, '"')])) { try { const o = JSON.parse(x); if (o && typeof o === "object" && (o.kuzushi || o.n || o.seances || o.ex)) return o; } catch {} }
   return null;
 }
 function cleanEx(o){
@@ -490,7 +503,7 @@ const RPE_DEF = s => s.type === "salle" ? 6 : s.type === "combat" ? ({normal:7, 
 const gymRpe = l => { const v = Object.values(l.sets || {}).flat().filter(x => x && x.done && x.rir != null && !x.q).map(x => x.rir); return v.length > 3 ? clamp(Math.round((8.3 - v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10, 4, 9) : null; };
 /* Les minutes d'une séance : notées, données par la montre, ou mesurées entre la première et la dernière série */
 function logMin(l){
-  const s = S(l.kind); if (!s || s.type === "mobilite") return 0;
+  const s = SL(l); if (!s || s.type === "mobilite") return 0;
   if (s.type === "salle") {
     const t = []; let any = false;
     Object.values(l.sets || {}).forEach(a => (a || []).forEach(x => { if (x && x.done) { any = true; if (x.t) t.push(x.t); } }));
@@ -500,8 +513,8 @@ function logMin(l){
   if (!(l.done || l.rpe || l.minutes || l.watch || l.notes || l.tags?.length)) return 0;
   return num(l.minutes) ?? l.watch?.min ?? num(s.dur) ?? 60;
 }
-function logLoad(l){ const m = logMin(l); if (!m) return 0; const s = S(l.kind); return m * (num(l.rpe) || (s.type === "salle" ? gymRpe(l) : null) || RPE_DEF(s)); }
-function loadsByDay(){ const m = {}; allLogs().forEach(l => { const v = logLoad(l); if (!v) return; const t = S(l.kind).type; (m[l.date] ||= {salle:0, combat:0, cardio:0})[t] += v; }); return m; }
+function logLoad(l){ const m = logMin(l); if (!m) return 0; const s = SL(l); return m * (num(l.rpe) || (s.type === "salle" ? gymRpe(l) : null) || RPE_DEF(s)); }
+function loadsByDay(){ const m = {}; allLogs().forEach(l => { const v = logLoad(l); if (!v) return; const t = SL(l).type; (m[l.date] ||= {salle:0, combat:0, cardio:0})[t] += v; }); return m; }
 function loadStats(){
   const m = loadsByDay(), tot = d => d ? d.salle + d.combat + d.cardio : 0;
   const sum = (a, b) => { let x = 0; for (let i = a; i <= b; i++) x += tot(m[addDays(today(), -i)]); return x; };
@@ -534,7 +547,7 @@ const lowReady = () => { const r = readiness(checkin()); return r != null && r <
 /* ============================== DOULEURS ============================== */
 const ZONES = {
   cou:{n:"Cou", x:100, y:58, p:["cou-","nuque","shrug","zercher","front-squat"]},
-  epaule:{n:"Épaule", x:62, y:72, p:["developpe","dips","push-press","snatch","pompes","elevations","barre-au-front","traction","montee-de-corde","oiseau"]},
+  epaule:{n:"Épaule", x:62, y:72, p:["developpe","dips","push-press","snatch","pompes","elevations","barre-au-front","traction","tirage-vertical","landmine","montee-de-corde","oiseau"]},
   coude:{n:"Coude", x:53, y:120, p:["curl","barre-au-front","extension-triceps","dips","traction","montee-de-corde"]},
   main:{n:"Poignet et doigts", x:53, y:164, p:["clean","snatch","front-squat","farmer","suspension","pinch","corde","zercher","rowing","souleve","curl"]},
   cotes:{n:"Côtes", x:118, y:108, p:["roue","crunch","pallof","releves","zercher","sandbag","developpe-couche","dips"]},
@@ -549,7 +562,9 @@ const activePains = () => (DB.pains || []).filter(x => !x.end);
 const painLevel = x => { const e = Object.entries(x.lv || {}).sort((a, b) => a[0] < b[0] ? -1 : 1); return e.length ? e[e.length - 1][1] : 0; };
 const painDays = x => dayDiff(today(), x.start) + 1;
 const needsDoctor = x => { const l = painLevel(x), d = painDays(x); return l >= 7 || (d >= 4 && l >= 4) || (d >= 14 && l >= 2); };
-function painFor(ex){ let best = null; activePains().forEach(x => { const z = ZONES[x.zone]; if (z && z.p.some(t => ex.k.includes(t))) { const l = painLevel(x); if (l >= 3 && (!best || l > best.level)) best = {level:l, zone:z.n, pain:x}; } }); return best; }
+/* « curl » pour le coude et le poignet, c'est celui des bras : ni leg curl, ni nordic */
+const painSur = (k, t) => k.includes(t) && !(t === "curl" && /leg-curl|nordic|ischio/.test(k));
+function painFor(ex){ let best = null; activePains().forEach(x => { const z = ZONES[x.zone]; if (z && z.p.some(t => painSur(ex.k, t))) { const l = painLevel(x); if (l >= 3 && (!best || l > best.level)) best = {level:l, zone:z.n, pain:x}; } }); return best; }
 function painAdjust(ex, out){
   const pn = painFor(ex); if (!pn) return out;
   const hard = pn.level >= 6, why = ` Douleur ${pn.zone.toLowerCase()} (${pn.level}/10) : `;
@@ -560,14 +575,14 @@ function painAdjust(ex, out){
 }
 
 /* ============================== TECHNIQUES ============================== */
-function lastNotes(x, n = 3){ return allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && (s.id === x.id || s.disc === x.disc) && l.date < wday() && (l.notes || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, n); }
+function lastNotes(x, n = 3){ return allLogs().filter(l => { const s = SL(l); return s && s.type === "combat" && (s.id === x.id || s.disc === x.disc) && l.date < wday() && (l.notes || l.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, n); }
 const techOf = id => (DB.techs || []).find(t => t.id === id);
 const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || "").trim()) ? String(u).trim() : "";
 
 /* ============================== TAPIS : CEINTURE ET HEURES ============================== */
 const BELTS = {blanche:["Blanche","#f4f4f4"], bleue:["Bleue","#2f6fd1"], violette:["Violette","#7b44b8"], marron:["Marron","#7a4a2a"], noire:["Noire","#161616"]};
-const matLogs = (from, to) => allLogs().filter(l => { const s = S(l.kind); return s && s.type === "combat" && (!from || l.date >= from) && (!to || l.date <= to) && (l.done || l.rpe || l.minutes || l.notes || l.tags?.length || l.techs?.length); });
-const matMin = (from, to) => matLogs(from, to).reduce((a, l) => a + (num(l.minutes) ?? num(S(l.kind).dur) ?? 90), 0);
+const matLogs = (from, to) => allLogs().filter(l => { const s = SL(l); return s && s.type === "combat" && (!from || l.date >= from) && (!to || l.date <= to) && (l.done || l.rpe || l.minutes || l.notes || l.tags?.length || l.techs?.length); });
+const matMin = (from, to) => matLogs(from, to).reduce((a, l) => a + (num(l.minutes) ?? num(SL(l).dur) ?? 90), 0);
 
 /* ============================== COMPÉTITION ============================== */
 function compPlan(){
@@ -588,9 +603,10 @@ const PHASES = {
 const COMP_LIST = ["Inscription validée et horaire de ta catégorie","Pièce d'identité et licence","Kimono propre et réglementaire, ceinture","Rashguard et short (no-gi)","Ongles des mains et des pieds coupés","Protège-dents","Gourde, banane, riz ou pain pour la journée","Élastique pour les cheveux, strap","Une tenue chaude entre les combats","Échauffement prêt : 15 min avant le premier combat"];
 
 /* ============================== ROUTINES, PARTAGE, BILAN DU MOIS ============================== */
-const ZONE_ROUTINE = {cou:"prev_cou", epaule:"prev_epaule", coude:"prev_epaule", main:"prev_main", genou:"prev_genou", cheville:"prev_genou", hanche:"garde", dos:"recup", cotes:"recup"};
+const ZONE_ROUTINE = {cou:"prev_cou", epaule:"prev_epaule", coude:"prev_epaule", main:"prev_main", genou:"prev_genou", cheville:"prev_genou", hanche:"hanche", dos:"recup", cotes:"recup"};
 function routineSession(key){
   const R = CATALOG.ROUTINES[key]; if (!R) return null;
+  if (key === "hanche") return hxCreer(); /* hanche.js : une seule, elle avance d'étape en étape */
   const id = "r-" + key; if (S(id)) return S(id);
   const same = sessions("mobilite").find(s => (s.items || []).join() === R.items.join()); if (same) return same;
   return addSession({id, type:"mobilite", name:R.name, items:[...R.items], dur:R.dur});
@@ -603,7 +619,7 @@ function shareUrl(list){ const data = {kuzushi:"partage", seances:list.map(s => 
 function readShare(){ const m = /#k=([\w-]+)/.exec(location.hash); if (!m) return null; try { const o = JSON.parse(b64d(m[1])); return o && Array.isArray(o.seances) ? o : null; } catch { return null; } }
 function monthReport(off = 0){
   const t = new Date(), a = new Date(t.getFullYear(), t.getMonth() + off, 1), z = new Date(t.getFullYear(), t.getMonth() + off + 1, 0), A = ds(a), Z = ds(z) > today() ? today() : ds(z);
-  const L = allLogs().filter(l => l.date >= A && l.date <= Z && logMin(l) > 0), of = k => L.filter(l => S(l.kind)?.type === k), hr = k => of(k).reduce((x, l) => x + logMin(l), 0) / 60;
+  const L = allLogs().filter(l => l.date >= A && l.date <= Z && logMin(l) > 0), of = k => L.filter(l => SL(l)?.type === k), hr = k => of(k).reduce((x, l) => x + logMin(l), 0) / 60;
   const ws = weights().filter(([d]) => d >= A && d <= Z), wa = ws.length ? ws[0][1] : null, wz = ws.length ? ws[ws.length - 1][1] : null, gain = [];
   allExercises().forEach(ex => { const B = allLogs().filter(l => l.sets?.[ex.k] && l.date <= Z), top = f => Math.max(0, ...B.filter(f).map(l => bestOf(l, ex)));
     const m = top(l => l.date >= A), b = top(l => l.date < A); if (m && b && m > b * 1.01) { const d = suDelta(ex, m - b); if (d) gain.push({n:ex.n, k:ex.k, g:ex.g, t:d, p:m / b}); } });

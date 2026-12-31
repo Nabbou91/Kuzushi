@@ -31,7 +31,7 @@ function stSide(it, l){
   const p = String(l).split(" · "), full = slugify(it.n); if (p.length > 1 && full.includes(slugify(p[0]))) p.shift(); else if (p.length === 1 && slugify(p[0]) === full) p.shift();
   const t = p.join(", "); return /^\d+$/.test(t) ? `Série ${t}` : t.charAt(0).toUpperCase() + t.slice(1);
 }
-function mobPhases(x){ return (x.items || []).map(stretchOf).filter(Boolean).flatMap(it => it.ph.map(([l, s]) => ({l, s, n:it.n, a:stSide(it, l), how:it.how, feel:it.feel, k:"var(--souple)"}))); }
+function mobPhases(x){ return (x.items || []).filter(id => !hxPause(x, id)).map(stretchOf).filter(Boolean).flatMap(it => it.ph.map(([l, s]) => ({l, s, n:it.n, a:stSide(it, l), how:it.how, feel:it.feel, k:"var(--souple)"}))); }
 /* Le chrono de rounds : nombre, durée et repos gardés d'une fois sur l'autre */
 const rndSet = () => ({n:5, w:360, r:60, ...(P().rnd || {})});
 const rndDur = R => Math.round((R.n * R.w + (R.n - 1) * R.r) / 60);
@@ -59,6 +59,7 @@ const dureeVoix = s => { const m = Math.floor(s / 60), r = Math.round(s % 60), p
    x0 : ce qui n'est pas une séance enregistrée, un drill (driller.js) ou des rounds réglés d'avance ({R}) */
 function startRunner(id, kind, x0){
   const x = x0 || S(id), kd = kind || (x?.type === "cardio" ? "cardio" : "mob"), p = runPhases(kd, x); if (!p.length) return;
+  if (id === HX_ID && !x0 && hxStop()) return openSession(id); /* un signe à montrer d'abord : la page le dit, elle ne se lance pas */
   audio(); stopRunner(); closeSheet(true); $("#toast")?.remove(); VS.vd?.pause();
   run = {id:x && !x0 ? id : null, x:x0 || null, kind:kd, p, k:0, hold:false, left:0, t0:Date.now(), end:phEnd(p[0]), sp:0, dn:{}};
   runOpen(); SFX.soft(); runSay(); runKeep();
@@ -138,7 +139,7 @@ function runEnd(){
   if (r.kind === "drill") { const f = dgFin(r); toast(f.t, f.undo && "Annuler", f.undo, 7000); return; }
   if (!x) { toast(`${n > 1 ? "Rounds terminés" : "Round terminé"}. Bien joué.`); return; }
   const undo = runLog(x, r), d = getLog(wday(), x.id); render();
-  const F = r.kind === "rounds" && typeof matFin === "function" ? matFin(x, d) : x.type === "cardio" ? [[d.minutes, "min"], d.km ? [d.km, "km"] : [null]] : [[Math.max(1, Math.round(r.sp / 6e4)), "min"], [(x.items || []).length, "étirements"]];
+  const F = r.kind === "rounds" && typeof matFin === "function" ? matFin(x, d) : x.type === "cardio" ? [[d.minutes, "min"], d.km ? [d.km, "km"] : [null]] : [[Math.max(1, Math.round(r.sp / 6e4)), "min"], [(x.items || []).length, x.id === HX_ID ? "exercices" : "étirements"]];
   if (wday() !== today() || !finShow(x, F, undo, "Ne pas compter cette séance")) toast("Séance terminée. Bien joué.");
 }
 /* Ce qui est noté : fait, et pour le cardio le temps et la distance vraiment faits. Rien à remplir. */
@@ -258,13 +259,15 @@ function renderCardio(x){
 }
 
 /* ---------- Mobilité : les étirements par leur nom, le détail se déplie ---------- */
-function stCard(x){ return `<details class="st" data-k="st-${x.id}"${state.cmore?.["st-" + x.id] ? " open" : ""}><summary><h3 class="h3">${esc(x.n)}</h3><span class="dur">${esc(x.d)}</span></summary><ol>${x.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol>${x.feel ? `<div class="feel">${I.ok}<span><b>Tu dois sentir</b> ${esc(x.feel)}</span></div>` : ""}${x.err ? `<div class="err">${I.warn}<span><b>Erreur fréquente :</b> ${esc(x.err)}</span></div>` : ""}</details>`; }
+function stCard(x){ return `<details class="st" data-k="st-${x.id}"${state.cmore?.["st-" + x.id] ? " open" : ""}><summary><h3 class="h3">${esc(x.n)}</h3><span class="dur">${esc(x.d)}</span></summary><ol>${x.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol>${hxGeste(x)}${x.feel ? `<div class="feel">${I.ok}<span><b>Tu dois sentir</b> ${esc(x.feel)}</span></div>` : ""}${x.err ? `<div class="err">${I.warn}<span><b>Erreur fréquente :</b> ${esc(x.err)}</span></div>` : ""}</details>`; }
 function renderMob(x){
-  const items = (x.items || []).map(stretchOf).filter(Boolean), ph = mobPhases(x), d = getLog(wday(), x.id), done = !!d?.done;
+  if (x.id === HX_ID) return renderHanche(x);
+  const stop = (x.items || []).filter(id => hxPause(x, id)).map(stretchOf).filter(Boolean), items = (x.items || []).map(stretchOf).filter(it => it && !stop.includes(it)), ph = mobPhases(x), d = getLog(wday(), x.id), done = !!d?.done;
   view().innerHTML = `${sessBack()}${pastBanner()}
   <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${items.length} étirement${items.length > 1 ? "s" : ""} · ${phasesDur(ph)} min</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></div></header>
   ${done ? doneLine(x, d) : ""}
   ${ph.length && !pastDay() ? `<button class="btn block ${done ? "sec" : "cta"} sl-go" data-act="run" data-k="${x.id}">${I.play}${done ? "Refaire" : "Commencer"}</button>` : ""}
+  ${stop.length ? `<div class="note yg-note-in"><b>${esc(hxEt(stop.map(z => z.n)))} en pause.</b> Tes hanches se calment d'abord. <button class="linkbtn" data-act="hx-np">Remettre</button></div>` : ""}
   <p class="small sl-tip">Une tension qui tire, autour de 6 sur 10, jamais une douleur vive. Respire lentement par le ventre. À chaque expiration, laisse-toi descendre un peu.</p>
   <div class="st-l">${items.map(stCard).join("") || `<p class="small">Aucun étirement. Touche le crayon pour en ajouter.</p>`}</div>
   ${items.length ? `<p class="small sl-tip"><b>Pour progresser plus vite :</b> dans la position, sans bouger, pousse 5 secondes avec le muscle étiré contre le sol. Relâche en soufflant et descends un peu plus. Deux à trois fois par étirement.</p>` : ""}`;

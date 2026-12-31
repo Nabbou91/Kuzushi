@@ -15,12 +15,15 @@ function revQueue(d = today()){
     .sort((a, b) => (vkStatus(b.k) === "retravailler") - (vkStatus(a.k) === "retravailler") || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
 }
 function revGrade(k, g){
-  const x = vk(k), sr = x.sr || {iv:0, n:0}, first = !sr.n;
-  let iv = g === 0 ? 1 : g === 1 ? (first ? 2 : Math.max(2, Math.round(sr.iv * 1.5))) : (first ? 4 : Math.max(4, Math.round(sr.iv * 2.5)));
+  const x = vk(k), sr = x.sr || {iv:0, n:0}, first = !sr.n, tot = !first && !!sr.last && sr.due > today(), base = tot ? Math.min(sr.iv, Math.max(0, dayDiff(today(), sr.last))) : sr.iv;
+  /* 4.14 : revue avant l'heure, l'intervalle ne grandit que du temps vraiment passé ; deux fois le même jour, il ne bouge pas. Avant, trois
+     séries d'affilée (« Encore 5 minutes ») envoyaient une fiche à deux mois sans qu'on l'ait jamais retrouvée de mémoire après un délai. */
+  let iv = g === 0 ? 1 : g === 1 ? (first ? 2 : Math.max(2, tot ? sr.iv : 0, Math.round(base * 1.5))) : (first ? 4 : Math.max(tot ? sr.iv : 4, Math.round(base * 2.5)));
   if (vkStatus(k) === "retravailler") iv = Math.min(iv, 3);
   iv = Math.min(iv, IV_MAX);
   const log = [...(x.rl || []), [today(), g]].slice(-40);
-  vkSet(k, {sr:{due:addDays(today(), iv), iv, n:(sr.n || 0) + 1, last:today(), g}, rl:log});
+  const meme = g > 0 && !first && sr.last === today();
+  vkSet(k, {sr:meme ? {...sr, n:sr.n + 1} : {due:addDays(today(), iv), iv, n:(sr.n || 0) + 1, last:today(), g}, rl:log});
   if (typeof crfAutoMark === "function") { if (g === 0) crfAutoMark(k, "rev"); else if (g === 2) crfAutoMark(k, "done"); }
   const days = (P().revDays ||= {}); days[today()] = (days[today()] || 0) + 1; persist();
 }

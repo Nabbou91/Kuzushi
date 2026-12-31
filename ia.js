@@ -10,7 +10,8 @@
    localStorage : « kuzushi.ia » = {m, k, ex} (la clé, les modèles épuisés aujourd'hui) ; « kuzushi.iaw » = le travail en cours.
    Ni l'un ni l'autre n'est dans une sauvegarde. */
 const IAK = "kuzushi.ia", IAW = "kuzushi.iaw", IA = {D:null, K:null, et:0};
-const iaLis = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } }, iaEcris = (k, o) => { try { o ? localStorage.setItem(k, JSON.stringify(o)) : localStorage.removeItem(k); return true; } catch { return false; } };
+/* 4.14 : stockage plein, le travail continue en mémoire. Avant, il se perdait à chaque pas et la même demande repartait chez Google jusqu'à finir le gratuit du jour */
+const IA_MEM = {}, iaLis = k => { try { return JSON.parse(IA_MEM[k] ?? localStorage.getItem(k) ?? "null"); } catch { return null; } }, iaEcris = (k, o) => { const t = o ? JSON.stringify(o) : null; delete IA_MEM[k]; try { t ? localStorage.setItem(k, t) : localStorage.removeItem(k); } catch { IA_MEM[k] = t; } return true; };
 const iaCfg = () => iaLis(IAK) || {}, iaOn = () => !!iaCfg().k;
 
 /* ---------- 1. Couper le cours ----------
@@ -210,7 +211,7 @@ async function iaFini(W, D, K){
   const Z = {...gJob(), fa:{0:c}, fb:{}, eN:1, byCl:1, ...(claude ? {} : {byIa:"Gemini"}), ...(X?.fait ? {prof:{n:X.fait, note:X.note}} : {})}; delete Z.clStop; delete Z.clErr; Z.req.cl = {...Z.req.cl, st:"done", at:Date.now()}; gSave(Z); iaEcris(IAW, null); IA.D = null;
 }
 /* Les fiches de Claude sont arrivées et Gemini est branché : il les note et les corrige avant la publication */
-function iaProfClaude(o){ const J = gJob(); if (!J || !iaOn()) return false; const jid = J.req.cl.jid; if (!iaGarde({jid, m:[], k:0, p:[], prof:{o, i:0, tour:1, fait:0, par:"claude"}})) return false; J.req = {...J.req, cl:{...J.req.cl, st:"prof"}}; gSave(J); return true; }
+function iaProfClaude(o){ const J = gJob(); if (!J || !iaOn()) return false; const jid = J.req.cl.jid; iaGarde({jid, m:[], k:0, p:[], prof:{o, i:0, tour:1, fait:0, par:"claude"}}); J.req = {...J.req, cl:{...J.req.cl, st:"prof"}}; gSave(J); return true; }
 /* Deux passages, comme mesuré : le second voit ce que le premier a laissé ou abîmé. Un seul quand il n'y avait presque rien à corriger */
 const iaTours = X => X.par === "claude" ? 2 : 3; /* ce que Gemini a écrit lui-même a droit à une dernière lecture : refaire chaque geste */
 async function iaProfPas(W, D, K, texte){

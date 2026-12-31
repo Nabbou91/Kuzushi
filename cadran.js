@@ -73,8 +73,6 @@ const pigOf = id => { const M = P().pig ||= {}; if (M[id] == null) { const n = P
 const pigHash = id => PIG[([...String(id)].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 5) >>> 0) % PIG.length];
 const pigDe = id => { if (aniOn()) return ANI.m.heros[aniHero(id)].c[0]; const v = vidOf(id) || (typeof bibMine === "function" && bibMine(id)) || VIDEOS.find(x => P().bibOut?.[x.id]?.id === id); return v ? pigOf(v.id) : pigHash(id); };
 const pigSt = id => aniOn() ? aniHSt(aniHero(id)) : `--cv:${pigDe(id)};--cve:#f5f1e8`; /* 4.3 : la couleur vient du héros (anime.js) */
-/* La gravure d'un cours : autant d'ondes que de chapitres, le décalage vient de son nom */
-function pigGv(v, o = {}){ const h = [...String(v.n || v.id)].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 7) >>> 0, nc = new Set((v.ch || []).map(c => c.chap || "")).size, m = clamp(nc > 1 ? nc : 3 + h % 9, 3, 12); return gravure({m:m * 2, m2:h % 2 ? m : 0, ph:.17 + h % 11 * .034, x:.7, y:.31, dr:3.1, a:7.5, croit:1, ...o}); }
 /* Le nom qui fait la plaque : l'instructeur, sinon le début du titre */
 const cvNom = v => { const a = vAuthor(v) || v.a || ""; return (a && !/non nomm/i.test(a) ? a : String(v.n || "").split(/[:(,]/)[0]).trim(); };
 /* ---------- Des mots à la bonne taille ----------

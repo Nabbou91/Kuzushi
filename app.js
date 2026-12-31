@@ -177,7 +177,7 @@ const SFX = {
   tick:() => play(() => wood(700, 0, .2)),
   warn:() => play(() => { clack(0, .5); clack(.14, .4); })
 };
-function keepAwake(){ try { if (!wake && navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { wake = w; w.addEventListener?.("release", () => { wake = null; }); }).catch(() => {}); } catch {} }
+function keepAwake(){ try { if (!wake && !keepAwake.on && navigator.wakeLock && !document.hidden) { keepAwake.on = true; /* une demande à la fois : la première perdue ne se rendait jamais */ navigator.wakeLock.request("screen").then(w => { keepAwake.on = false; wake = w; w.addEventListener?.("release", () => { if (wake === w) wake = null; }); }).catch(() => { keepAwake.on = false; }); } } catch { keepAwake.on = false; } }
 /* Écran allumé tant qu'une séance de salle, de cardio ou de mobilité est ouverte, ou qu'un chrono tourne.
    iOS rend le verrou dès que l'app passe en arrière-plan : on le reprend au retour. */
 function wakeWanted(){ const x = state.tab === "seances" && state.sub && S(state.sub), t = $("#timer"); return !!run || (t && !t.hidden) || !!(x && ["salle", "cardio", "mobilite"].includes(x.type))
@@ -357,6 +357,7 @@ function bkInfo(f){ const m = /^(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)(?:-(\d\d))?_
 async function bkList(){ const r = await ghApi(`contents/${BK_DIR}`, {ok404:true});
   return (Array.isArray(r) ? r : []).map(bkInfo).filter(Boolean).sort((a, b) => b.at - a.at); }
 async function bkEcrit(){
+  for (let i = 0; !CS.ready && i < 20; i++) await new Promise(ok => setTimeout(ok, 250)); /* jamais sans les cours : ils arrivent juste après l'ouverture */
   await ghApi(`contents/${BK_DIR}/${bkName()}`, {method:"PUT", to:180000, body:JSON.stringify({message:`Tako : sauvegarde du ${bkDev()}`, content:await bkB64(await bkGz(JSON.stringify({app:"kuzushi", at:new Date().toISOString(), dev:bkDev(), ver:VERSION, ...DB})))})});
   DB.meta.lastGh = Date.now(); persist(); bkaSet({...bkaGet(), at:Date.now(), sig:bkSig(), ko:undefined});
   let L = await bkList().catch(() => null); const X = L ? bkTrop(L) : [];
@@ -445,6 +446,7 @@ document.addEventListener("keydown", ev => {
   const q = sel => document.querySelector(sel), k = ev.key, sheetOn = q("#scrim");
   if (run && !sheetOn && runKey(ev)) return;
   if (CM.on && !sheetOn && cmKey(ev)) return;
+  if (q("#fin") && !sheetOn) { if (k === "Escape") { ev.preventDefault(); finHide(); } return; } /* la page « c'est fait » : les touches ne vont pas à celle de dessous */
   if (k === "Escape") { if (sheetOn) { closeSheet(); return; } const b = view()?.querySelector(".back"); if (b) { ev.preventDefault(); b.click(); } return; }
   if (sheetOn) return;
   if (state.tab === "ecole" && state.sub === "cartes") {
@@ -541,6 +543,7 @@ function onClick(e){
   const a = b.dataset.act, k = b.dataset.k, v = b.dataset.v, x = state.sub ? S(state.sub) : null;
   if (a.startsWith("di-") && typeof diClick === "function" && diClick(a, b)) return;
   if (/^(run$|run-|rnd)/.test(a) && runClick(a, b)) return;
+  if (a.startsWith("hx-") && hxClick(a, b)) return;
   if (a.startsWith("cm-") && cmClick(a, k, v)) return;
   if (a.startsWith("mat-") && matClick(a, b)) return;
   if (a === "log-off") { logOff(b.dataset.k); return; }
@@ -660,7 +663,6 @@ function onClick(e){
     case "g-pl-m": gPlMode(v); break;
     case "cl-cfg-save": clCfgSave(); break;
     case "cl-link-use": clLinkUse(); break;
-    case "cl-link-copy": try { navigator.clipboard.writeText(k).then(() => toast("Lien copié : colle-le dans l'app."), () => toast("Copie impossible.")); } catch {} break;
     case "cl-list": clList(); break;
     case "cl-imp": clImport(v); break;
     case "racc": raccSheet(); break;
@@ -674,9 +676,11 @@ function onClick(e){
     case "c-pub": coursePublish(courseFromImport()); break;
     case "c-cancel": state.cimp = null; go("ecole", null); break;
     case "c-share": courseShare(k); break;
-    case "c-del-ask": { const cv = vidOf(k); openSheet(`<h2>Supprimer ce cours ?</h2><p class="small">Ses fiches disparaissent de l'app. Tes notes, statuts et révisions sont gardés : ils reviennent si le cours revient. La vidéo reste sur le téléphone jusqu'à ce que tu la retires.</p><button class="btn block dng" style="margin-top:12px" data-act="c-rm" data-k="${esc(k)}">${I.trash}Supprimer le cours</button>${cv?.over ? `<button class="btn block line" style="margin-top:8px" data-act="c-del" data-k="${esc(k)}">Seulement revenir aux fiches d'origine</button>` : ""}`); break; }
+    case "c-del-ask": { const cv = vidOf(k); openSheet(`<h2>Supprimer ce cours ?</h2><p class="small">Ses fiches disparaissent de l'app. Tes notes, statuts et révisions sont gardés : ils reviennent si le cours revient. ${vInfo[k] ? `Sa vidéo, ${mb(vInfo[k].size)}, reste sur ${ICI()} si tu la gardes.` : ""}</p><button class="btn block dng" style="margin-top:12px" data-act="c-rm" data-k="${esc(k)}">${I.trash}Supprimer le cours${vInfo[k] ? ", garder la vidéo" : ""}</button>${vInfo[k] ? `<button class="btn block dng" style="margin-top:8px" data-act="c-rm" data-k="${esc(k)}" data-v="v">${I.trash}Supprimer le cours et sa vidéo</button>` : ""}${cv?.over ? `<button class="btn block line" style="margin-top:8px" data-act="c-del" data-k="${esc(k)}">Seulement revenir aux fiches d'origine</button>` : ""}`); break; }
     case "c-del": closeSheet(); courseDelete(k); break;
-    case "c-rm": closeSheet(); courseRemove(k); break;
+    case "c-rm": closeSheet(); courseRemove(k, v === "v"); break;
+    case "v-seules": vSeules().then(L => { const n = L.length; if (!n) return render(); openSheet(`<h2>Retirer ${n > 1 ? `ces ${n} vidéos` : "cette vidéo"} ?</h2><p class="small">${n > 1 ? "Leurs cours ne sont plus" : "Son cours n'est plus"} dans Tako : elle${n > 1 ? "s ne servent" : " ne sert"} plus à rien ici. Tu libères ${mb(L.reduce((a, z) => a + z.size, 0))}.</p><button class="btn block dng" style="margin-top:12px" data-act="v-seules-go">Retirer</button>`); }); break;
+    case "v-seules-go": closeSheet(); vSeules().then(L => vSeulesOff(L.map(z => z.id))).then(() => { render(); toast("C'est retiré."); }); break;
     case "c-unhide": courseUnhide(); break;
     case "fk-rm-ask": { const fv = vidOf(k); openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">${fv?.ch.length < 2 ? "C'est la dernière fiche du cours : le cours entier sera retiré. " : ""}Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block dng" style="margin-top:12px" data-act="fk-rm" data-k="${esc(k)}" data-v="${esc(v)}">${I.trash}Supprimer</button>`); break; }
     case "fk-rm": closeSheet(); ficheRemove(k, +v); break;
@@ -697,7 +701,7 @@ function onClick(e){
     case "vs-adj": segSheet(); break;
     case "seg-adj": segAdj(+v, +b.dataset.d); break;
     case "seg-reset": { const r = vsRoute(); if (r) { delete (P().vseg || {})[fkey(r.v, r.i)]; persist(); VS.key = null; closeSheet(); render(); } break; }
-    case "v-del": { const ids = vSame(k); Promise.all(ids.map(x => VDB.del(x).catch(() => {}))).then(() => { ids.forEach(x => { delete vMem[x]; vInfo[x] = null; }); render(); toast(ids.length > 1 ? "Vidéo retirée du téléphone (elle servait aussi à l'autre analyse de ce cours)." : "Vidéo retirée du téléphone."); }); break; }
+    case "v-del": { const ids = vSame(k); Promise.all(ids.map(x => VDB.del(x).catch(() => {}))).then(() => { ids.forEach(x => { delete vMem[x]; vInfo[x] = null; vUrlOff(x); }); render(); toast(ids.length > 1 ? "Vidéo retirée du téléphone (elle servait aussi à l'autre analyse de ce cours)." : "Vidéo retirée du téléphone."); }); break; }
     case "vp-close": { const el = document.getElementById("vplay"); el?.querySelector("video")?.pause(); el?.remove(); break; }
     case "vp-skip": { const vd = document.querySelector("#vplay video"); if (vd) vd.currentTime = Math.max(0, vd.currentTime + +v); break; }
     case "vp-rate": { const vd = document.querySelector("#vplay video"); if (!vd) break; vd.playbackRate = vd.playbackRate === 1 ? .5 : vd.playbackRate === .5 ? .75 : 1; b.textContent = `Vitesse ${String(vd.playbackRate).replace(".", ",")}×`; break; }
@@ -824,13 +828,13 @@ function onClick(e){
       else { const id = A.ss || B.ss || uid("ss"); const old = B.ss; A.ss = id; for (let j = i + 1; j < s.ex.length && (j === i + 1 || (old && s.ex[j].ss === old)); j++) s.ex[j].ss = id; }
       fixSS(s); persist(); render(); break; }
     /* routines, partage, bilan du mois */
-    case "routine": { const s = routineSession(k); if (s) { persist(); startRunner(s.id); } break; }
+    case "routine": { const s = routineSession(k); if (s) { persist(); k === "hanche" ? openSession(s.id) : startRunner(s.id); } break; }
     case "routine-add": { const s = routineSession(k); persist(); if (s) openSession(s.id); break; }
     case "month": monthSheet(v != null ? Math.min(0, +v) : 0); break;
     case "share": shareSheet(v === "all" ? sessions("salle") : [cs()]); break;
     case "share-go": { const u = sheetState.shareUrl; if (navigator.share) navigator.share({title:"Séance Tako", text:"Ma séance dans Tako :", url:u}).catch(() => {}); else { try { navigator.clipboard.writeText(u); toast("Lien copié."); } catch {} } break; }
     case "share-copy": try { navigator.clipboard.writeText(sheetState.shareUrl).then(() => toast("Lien copié.")).catch(() => toast("Copie impossible.")); } catch {} break;
-    case "share-import": { const o = sheetState.incoming; if (!o) break; const made = o.seances.map(s => ({name:String(s.name || "Séance").slice(0, 40), ex:dedupe((s.ex || []).map(cleanEx).filter(Boolean).map((e, i) => ({...e, src:"partage", ss:typeof s.ex[i]?.ss === "string" ? s.ex[i].ss : null})))})).filter(s => s.ex.length).map(s => addSession({id:uid("salle"), type:"salle", name:s.name, dur:60, ex:s.ex}));
+    case "share-import": { const o = sheetState.incoming; if (!o) break; const made = o.seances.map(s => ({name:String(s.name || "Séance").slice(0, 40), ex:dedupe((Array.isArray(s.ex) ? s.ex : []).map(o => { const e = cleanEx(o); return e && {...e, src:"partage", ss:typeof o.ss === "string" ? o.ss.slice(0, 40) : null}; }).filter(Boolean))})).filter(s => s.ex.length).map(s => addSession({id:uid("salle"), type:"salle", name:s.name, dur:60, ex:s.ex}));
       made.forEach(fixSS); sheetState.incoming = null; persist(); closeSheet(); go("seances", "semaine"); toast(`${made.length} séance${made.length > 1 ? "s" : ""} ajoutée${made.length > 1 ? "s" : ""}. Place-les dans ta semaine.`); break; }
     /* compétition, tests, calendrier */
     case "comp-chk": { const p = P(); if (!p.compCheck || p.compCheck.date !== p.comp) p.compCheck = {date:p.comp, items:{}}; p.compCheck.items[v] = !p.compCheck.items[v]; persist(); render(); break; }
@@ -862,6 +866,10 @@ let tapOn = false;
 document.addEventListener("pointerdown", () => { tapOn = true; }, {capture:true, passive:true});
 ["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, () => { tapOn = false; }, {capture:true, passive:true}));
 function renderSoon(){ clearTimeout(renderSoon.t); renderSoon.t = setTimeout(() => { if (tapOn) return renderSoon(); if (document.activeElement?.matches?.("#view input,#view textarea")) return; render(); }, 80); }
+/* 4.14 : ce qui arrive tout seul (la Bibliothèque lue, un cours envoyé, les minutes comptées) ne redessine jamais pendant un toucher ni pendant
+   qu'on écrit : la page repartait de zéro et le texte tapé disparaissait. On attend que la main soit libre. */
+const ecrit = () => !!document.activeElement?.matches?.("#view textarea,#view input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=button])");
+function renderLibre(){ clearTimeout(renderLibre.t); if (tapOn || ecrit()) renderLibre.t = setTimeout(renderLibre, 250); else render(); }
 function onChange(e){
   const t = e.target, x = state.sub ? S(state.sub) : null;
   if (t.id === "bgIn") { const f = t.files?.[0]; t.value = ""; if (f) bgPickImage(f).then(img => { const p = bgPrefs(); if (!bgSave({...p, id:"image", img, motion:p.motion || "lent", fx:p.fx || "aucun"})) { toast("Image trop lourde pour le stockage du téléphone."); return; } bgMount(); render(); toast("Ton image est en fond."); }).catch(() => toast("Impossible de lire cette image.")); return; }
@@ -881,7 +889,7 @@ function onChange(e){
   if (t.dataset.sf && x) { if (t.dataset.sf === "name") x.nameSet = 1; x[t.dataset.sf] = t.dataset.sf === "dur" ? clamp(Math.round(num(t.value) || 60), 10, 300) : (t.value.trim().slice(0, 40) || x.name); persist(); return; }
   if (t.dataset.pf) {
     const f = t.dataset.pf, raw = t.value.trim();
-    P()[f] = ["name","blockStart","comp","coachNotes","likes","dislikes","beltDate"].includes(f) ? (raw || (f === "blockStart" ? mondayOf(today()) : f === "comp" || f === "beltDate" ? null : "")) : num(raw);
+    P()[f] = ["name","blockStart","comp","coachNotes","likes","dislikes","beltDate"].includes(f) ? (f === "blockStart" && raw ? mondayOf(raw) : raw || (f === "blockStart" ? mondayOf(today()) : f === "comp" || f === "beltDate" ? null : "")) : num(raw);
     if (f === "startW" && num(raw)) { if (!P().startD) P().startD = today(); if (!Object.keys(P().weights || {}).length) P().weights = {[today()]: num(raw)}; }
     persist(); if (state.tab === "nutrition" || f === "comp" || f === "compClass") renderSoon(); else toast("Enregistré."); return;
   }

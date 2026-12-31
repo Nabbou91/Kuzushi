@@ -127,8 +127,8 @@ function renderVideo(id){
    téléphone seulement, jamais sur GitHub. Toucher un détail lance la vidéo dans l'app, à la bonne seconde. */
 const VDB = {
   /* v : les fichiers vidéo · cap : l'image de chaque fiche (2.33) · raw : le rapport brut de Gemini, la source d'un cours (2.37) */
-  open(){ return this.p ||= new Promise((ok, ko) => { try { const r = indexedDB.open("kuzushi-videos", 3); r.onupgradeneeded = () => { const db = r.result; ["v", "cap", "raw"].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); }); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); },
-  async run(mode, f, st = "v"){ const db = await this.open(); return new Promise((ok, ko) => { const tx = db.transaction(st, mode), q = f(tx.objectStore(st)); tx.oncomplete = () => ok(q?.result); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); }); },
+  open(){ return idbOuvre(this, "kuzushi-videos", 3, db => ["v", "cap", "raw"].forEach(n => { if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); })); },
+  run(mode, f, st = "v"){ return idbFait(this, db => new Promise((ok, ko) => { const tx = db.transaction(st, mode), q = f(tx.objectStore(st)); tx.oncomplete = () => ok(q?.result); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); })); },
   get(id, st){ return this.run("readonly", s => s.get(id), st); },
   put(id, blob, st){ return this.run("readwrite", s => s.put(blob, id), st); },
   del(id, st){ return this.run("readwrite", s => s.delete(id), st); },
@@ -161,6 +161,7 @@ function vLocalCard(v, mini, t){
 async function vSave(id, file){
   { const L = vidOf(id)?.vids; if (L) return toast(`Ce cours est fait de ${L.length} vidéos YouTube : un seul fichier ne peut pas les remplacer.`); }
   toast("Enregistrement de la vidéo…", null, null, 60000);
+  vUrlOff(id);
   try { await VDB.put(id, file); vMem[id] = file; toast(`Vidéo enregistrée sur ${ICI()}.`); }
   catch { vMem[id] = file; file.temp = true; toast("Stockage plein : la vidéo marche jusqu'à la fermeture de l'app."); }
   await vLocalCheck(id); render();
@@ -168,9 +169,11 @@ async function vSave(id, file){
 async function vAt(id, t){
   const v = vidOf(id), b = await vBlob(id);
   if (!b) { const p = vPart(v, t); openSheet(`<h2>Avance à ${vMm(v, t)}</h2><p class="small">Le passage commence à ${vMm(v, t)} dans ${p?.n ? `« ${esc(p.n)} »` : "la vidéo"}.${p ? "" : " Pour la lancer directement au bon moment, choisis une fois le fichier vidéo en haut de cette page."}</p>
-    ${vidUrl(v, t) ? `<a class="btn block sec" style="margin-top:12px" href="${vidUrl(v, t)}" target="_blank" rel="noopener">Ouvrir sur ${v.yt ? "YouTube" : v.src === "bilibili" ? "Bilibili" : "le site"}</a>` : ""}`); return; }
+    ${vidUrl(v, t) ? `<a class="btn block sec" style="margin-top:12px" href="${esc(vidUrl(v, t))}" target="_blank" rel="noopener">Ouvrir sur ${v.yt ? "YouTube" : v.src === "bilibili" ? "Bilibili" : "le site"}</a>` : ""}`); return; }
   vPlayer(v, b, t);
 }
+/* un autre fichier choisi pour ce cours : le lecteur ne rouvre pas l'ancien */
+function vUrlOff(id){ const U = vPlayer.urls || {}; if (VS.vid === id && VS.kind === "file") { vsClose(); VS.vid = null; } if (U[id]) { URL.revokeObjectURL(U[id]); delete U[id]; } }
 function vPlayer(v, blob, t){
   document.getElementById("vplay")?.remove();
   const url = (vPlayer.urls ||= {})[v.id] ||= URL.createObjectURL(blob), ch = v.ch.filter(c => c.t <= t).pop();

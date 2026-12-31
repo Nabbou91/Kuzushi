@@ -287,7 +287,7 @@ const vsPipOk = vd => !!vd && vd.tagName === "VIDEO" && (typeof vd.webkitSupport
 /* 2.135 : « Devine la suite » (devine.js) se sert du même lecteur : dv est le moment en cours */
 const vsRoute = () => { if (state.sub === "devine") { const z = dvNow(); return z ? {v:vidOf(z.vid), i:z.i, dv:z} : null; }
   const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
-function vsClose(){ vsNextHide(); vsMetaOff(); const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); } VS.vd = null; VS.key = null; VS.dv = false; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide", "vs-mini"); VS.big = false;
+function vsClose(){ vsNextHide(); vsMetaOff(); const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {} /* 4.14 : sinon, le prochain petit son de l'app coupait la musique */ } VS.vd = null; VS.key = null; VS.dv = false; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide", "vs-mini"); VS.big = false;
   /* la hauteur du lecteur ne doit pas rester écrite : la barre de la fiche et le retour flottant s'y appuieraient pour rien */
   document.documentElement.style.removeProperty("--vs-h"); if (typeof nOrient === "function") nOrient(); }
 async function vStudySync(){
@@ -692,7 +692,6 @@ const capUrl = {}, capTried = {};
    téléphone. Plus d'image par fiche : on regarde la vidéo, et c'est autant de travail en moins (GitHub et téléphone). */
 function vThumb(v, t){ if (!v) return ""; if (v.yt) return `https://i.ytimg.com/vi/${encodeURIComponent(vYt(v, t))}/mqdefault.jpg`; return v.ch.map((c, i) => capUrl[fkey(v, i)]).find(Boolean) || ""; }
 async function capLoad(v){
-  if (typeof ghIllus === "function") ghIllus(v);
   if (capTried[v.id]) return capAutoRun(v); capTried[v.id] = true; let n = 0;
   for (let i = 0; i < v.ch.length; i++) { const k = fkey(v, i); try { const b = await VDB.get(k, "cap"); if (b) { capUrl[k] = URL.createObjectURL(b); n++; } } catch {} }
   if (n && (state.sub || "").includes(v.id)) render();

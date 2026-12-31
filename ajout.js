@@ -91,7 +91,7 @@ function ajInvSheet(){
 function ajVoit(){
   const i = $("#g-url"), box = $("#aj-v"), go = $("#aj-go"), st = $("#g-fst"); if (!i || !box || !go) return; if (st) st.hidden = true;
   const L = ajLit(i.value), vid = L.k === "yt" || L.k === "pl", x = vid ? AJ.vu[L.yt || "pl:" + L.pl] : null, m = ajMien(L), b = !m && L.k === "yt" ? ajBib(L.yt) : null; gPlVoir(); if ($("#aj-h")) $("#aj-h").hidden = L.k !== "vide";
-  const dit = x?.ko ? `YouTube ne trouve pas cette ${L.k === "pl" ? "liste" : "vidéo"} . Vérifie le lien : elle est peut-être privée.` : m ? "Il est déjà dans ton Dojo." : b ? `Ce cours existe déjà${b.by ? `, fait par ${b.by}` : ""} : ${pl(b.nf, "fiche")}.` : "";
+  const dit = x?.ko ? `YouTube ne trouve pas cette ${L.k === "pl" ? "liste" : "vidéo"}. Vérifie le lien : elle est peut-être privée.` : m ? "Il est déjà dans ton Dojo." : b ? `Ce cours existe déjà${b.by ? `, fait par ${b.by}` : ""} : ${pl(b.nf, "fiche")}.` : "";
   const h = vid ? `<div class="aj-vid">${L.yt ? ajMini(L.yt) : `<span class="aj-l">${I.fiche}</span>`}<span><b>${esc(x?.n || (L.k === "pl" && !L.yt ? "Liste YouTube" : "Vidéo YouTube"))}</b>${x?.a ? `<small>${esc(x.a)}</small>` : ""}${dit ? `<em>${esc(dit)}</em>` : ""}</span></div>`
     : L.k === "inv" ? `<p class="aj-ok">${I.check}<span>${L.c.sync ? "C'est bien ton lien." : L.c.de ? `C'est l'invitation ${esc(ajD(L.c.de))}.` : "C'est bien une invitation."}</span></p>` : L.k === "fiches" || L.k === "bib" ? `<p class="aj-ok">${I.check}<span>${L.k === "bib" ? "Une Bibliothèque partagée." : "Des fiches déjà faites."}</span></p>` : L.k === "vide" ? "" : `<p class="aj-ko">${esc(ajNon(L))}</p>`;
   if (box._h !== h) { box._h = h; box.innerHTML = h; frTypo(box); }

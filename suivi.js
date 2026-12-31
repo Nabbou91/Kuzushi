@@ -218,7 +218,7 @@ const suUn = (v, u, t) => `<p class="su-1"><b>${crvB([v, u])}</b><span>${esc(t)}
 /* Les heures de chaque semaine, par type ; « d'habitude » : la moyenne des 4 dernières */
 function suWeeks(){
   const M = {}, Z = () => ({combat:0, salle:0, cardio:0, n:0}); let first = null, w7 = 0, w28 = 0;
-  allLogs().forEach(l => { const v = logMin(l); if (!v) return; const o = M[mondayOf(l.date)] ||= Z(); o[S(l.kind).type] += v; o.n++; if (!first || l.date < first) first = l.date; const a = dayDiff(today(), l.date); if (a >= 0 && a < 7) w7 += v; if (a >= 0 && a < 28) w28 += v; });
+  allLogs().forEach(l => { const v = logMin(l); if (!v) return; const o = M[mondayOf(l.date)] ||= Z(); o[SL(l).type] += v; o.n++; if (!first || l.date < first) first = l.date; const a = dayDiff(today(), l.date); if (a >= 0 && a < 7) w7 += v; if (a >= 0 && a < 28) w28 += v; });
   if (!first) return null; const mon = mondayOf(today()), n = clamp(Math.round(dayDiff(mon, mondayOf(first)) / 7) + 1, 1, 26);
   return {W:Array.from({length:n}, (_, i) => { const d = addDays(mon, -7 * (n - 1 - i)); return {d, ...(M[d] || Z())}; }), w7, usual:dayDiff(today(), first) >= 21 ? w28 / 4 : null};
 }
@@ -243,7 +243,7 @@ function suTapis(){
 }
 function suCal(){
   const off = state.calM || 0, t = new Date(), m0 = new Date(t.getFullYear(), t.getMonth() + off, 1), y = m0.getFullYear(), mo = m0.getMonth(), first = ds(m0), nD = new Date(y, mo + 1, 0).getDate(), lead = (m0.getDay() + 6) % 7, by = {};
-  allLogs().forEach(l => { if (!l.date.startsWith(first.slice(0, 7)) || !logMin(l)) return; const k = S(l.kind).type; (by[l.date] ||= []).push(k); });
+  allLogs().forEach(l => { if (!l.date.startsWith(first.slice(0, 7)) || !logMin(l)) return; const k = SL(l).type; (by[l.date] ||= []).push(k); });
   const n = Object.values(by).reduce((a, v) => a + v.length, 0), mm = matMin(first, ds(new Date(y, mo, nD)));
   const cell = i => { const d = ds(new Date(y, mo, i + 1)), c = by[d] || [], N = [...new Set(c)]; return `<button data-act="su-day" data-d="${d}" class="${d === today() ? "on" : ""}${c.length ? " has" : ""}"${d > today() ? " disabled" : ""} aria-label="${esc(fmtDate(d, {weekday:"long", day:"numeric", month:"long"}))}${N.length ? " : " + N.map(k => SU_NOM[k]).join(", ") : ""}"><b>${i + 1}</b><i>${["combat", "salle", "cardio"].filter(k => N.includes(k)).map(k => `<em style="--k:${SU_COL[k]}"></em>`).join("")}</i></button>`; };
   return `<details class="cmore sec" data-k="cal"${state.cmore?.cal ?? PC() ? " open" : ""}><summary><b>Calendrier</b><small>${n} séance${suPl(n)} en ${esc(m0.toLocaleDateString("fr-FR", {month:"long"}))}${mm ? `, ${n0(mm / 60)} h de tapis` : ""}</small></summary><div class="su-cal">
@@ -270,10 +270,10 @@ function renderProgres(){
 }
 /* Un jour du calendrier : ce qui a été fait, ce qui était prévu et n'est pas noté */
 function suDay(d){
-  const L = allLogs().filter(l => l.date === d && S(l.kind) && (logMin(l) || l.done)), miss = sessOn(d).filter(s => s.type !== "mobilite" && !L.some(l => l.kind === s.id) && !matOff(d, s.id));
-  const say = l => { const s = S(l.kind); if (s.type === "salle") { const N = Object.keys(l.sets || {}).filter(k => doneSets(l, {k}).length).length; return `${N} mouvement${suPl(N)}, ${suH(logMin(l))}`; } return [l.minutes ? `${l.minutes} min` : s.dur ? `${s.dur} min` : "", l.km ? `${String(l.km).replace(".", ",")} km` : "", l.notes ? `« ${l.notes.slice(0, 60)}${l.notes.length > 60 ? "…" : ""} »` : ""].filter(Boolean).join(", "); };
-  const row = (s, t) => `<button class="sm-l" data-act="open" data-k="${s.id}" data-d="${d}" data-from="p"><span><b>${esc(s.name)}</b><small>${esc(t)}</small></span>${I.chev}</button>`;
-  openSheet(`<h2>${esc(suCap(fmtDate(d, {weekday:"long", day:"numeric", month:"long"})))}</h2><div class="su-dl">${L.map(l => row(S(l.kind), say(l))).join("")}${miss.length && (d <= today()) ? miss.map(s => row(s, d === today() ? "prévue aujourd'hui" : "prévue, pas notée")).join("") : ""}${L.length || miss.length ? "" : `<p class="small">Rien ce jour-là.</p>`}</div>`);
+  const L = allLogs().filter(l => l.date === d && SL(l) && (logMin(l) || l.done)), miss = sessOn(d).filter(s => s.type !== "mobilite" && !L.some(l => l.kind === s.id) && !matOff(d, s.id));
+  const say = l => { const s = SL(l); if (s.type === "salle") { const N = Object.keys(l.sets || {}).filter(k => doneSets(l, {k}).length).length; return `${N} mouvement${suPl(N)}, ${suH(logMin(l))}`; } return [l.minutes ? `${l.minutes} min` : s.dur ? `${s.dur} min` : "", l.km ? `${String(l.km).replace(".", ",")} km` : "", l.notes ? `« ${l.notes.slice(0, 60)}${l.notes.length > 60 ? "…" : ""} »` : ""].filter(Boolean).join(", "); };
+  const row = (s, t) => `<button class="sm-l" data-act="open" data-k="${esc(s.id)}" data-d="${d}" data-from="p"${s.gone ? " disabled" : ""}><span><b>${esc(s.name)}</b><small>${esc(t)}</small></span>${s.gone ? "" : I.chev}</button>`;
+  openSheet(`<h2>${esc(suCap(fmtDate(d, {weekday:"long", day:"numeric", month:"long"})))}</h2><div class="su-dl">${L.map(l => row(SL(l), say(l))).join("")}${miss.length && (d <= today()) ? miss.map(s => row(s, d === today() ? "prévue aujourd'hui" : "prévue, pas notée")).join("") : ""}${L.length || miss.length ? "" : `<p class="small">Rien ce jour-là.</p>`}</div>`);
 }
 /* Revenir d'une séance ouverte depuis Progrès ramène à Progrès (ou au mouvement) */
 const sessBack = () => state.sfrom ? backTo("progres", state.sfrom === "p" ? "Progrès" : "Mouvement", state.sfrom === "p" ? "" : state.sfrom) : backTo("seances", "Séances");

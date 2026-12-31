@@ -7,8 +7,10 @@
    L'app n'a besoin d'être ouverte que pendant l'envoi de la vidéo : ensuite tout tourne sur GitHub, et les fiches arrivent
    à la prochaine ouverture. Un lien YouTube ne peut pas être analysé (YouTube bloque GitHub) : télécharge la vidéo. */
 const GJOB = "kuzushi.gemjob"; /* nom gardé : une analyse en cours avant la 2.58 est reprise */
-const gJob = () => { try { return JSON.parse(localStorage.getItem(GJOB) || "null"); } catch { return null; } };
-const gSave = j => { try { j ? localStorage.setItem(GJOB, JSON.stringify(j)) : localStorage.removeItem(GJOB); } catch {} };
+/* 4.14 : stockage plein, l'analyse continue en mémoire. Avant, l'écriture ratée passait inaperçue et l'app redemandait la même chose à GitHub sans fin. */
+let gMem = null;
+const gJob = () => { try { return JSON.parse(gMem ?? localStorage.getItem(GJOB) ?? "null"); } catch { return null; } };
+const gSave = j => { const t = j ? JSON.stringify(j) : null; gMem = null; try { t ? localStorage.setItem(GJOB, t) : localStorage.removeItem(GJOB); } catch { gMem = t; } };
 /* Fiches extraites : chaque ligne cite les phrases dites (identifiants « L12 ») d'où elle vient.
    Format volontairement plat (une liste de lignes par fiche, rubrique en étiquette, identifiants en simple texte) :
    le même format que celui que Claude écrit sur GitHub. */
@@ -178,7 +180,7 @@ async function gPublish(){
   gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
   gSave(null); courseSave(c, side ? undefined : old || lien || VIDEOS.find(v => v.id === c.id));
   if (lien && lien.id !== c.id) { P().courses = myCourses().filter(x => x.id !== lien.id); persist(); vSync(); }
-  ghIllus(c).finally(() => typeof bibSweep === "function" && bibSweep());
+  setTimeout(bibSweep);
   if (state.tab === "ecole" && state.sub === "analyse") go("ecole", "video:" + c.id);
   toast(side ? `La nouvelle analyse a ${c.ch.length} fiches, le cours actuel en a ${old.ch.length} : il est gardé tel quel, et la nouvelle version est publiée à côté.` : `${c.ch.length} fiches prêtes : tu peux réviser.`, "Voir", () => go("ecole", "video:" + c.id), side ? 10000 : 7000);
   gQueueNext();
@@ -201,6 +203,8 @@ async function ghApi(path, {raw = false, blob = false, ok404 = false, to = 30000
   catch { throw Object.assign(new GemErr("GitHub ne répond pas (connexion ?).", "ghnet"), {off:true}); }
   if (r.status === 404 && ok404) return null;
   if (r.status === 401) throw new GemErr("GitHub refuse la clé : elle est fausse ou expirée. Profil › Claude pour les fiches.", "ghkey");
+  /* trop de demandes en peu de temps : GitHub répond 403, mais la clé n'y est pour rien, ça passe tout seul (4.14) */
+  if (r.status === 429 || r.status === 403 && (r.headers.get("x-ratelimit-remaining") === "0" || r.headers.get("retry-after") || /rate limit|abuse/i.test(await r.clone().text().catch(() => "")))) throw new GemErr("GitHub demande de patienter un peu. Ça reprendra tout seul.", "ghnet");
   if (r.status === 403 || r.status === 404) throw new GemErr(`GitHub refuse l'accès au dépôt ${rp} : vérifie son nom, et les droits de la clé (Contents en lecture et écriture, Actions en lecture).`, "ghkey");
   if (!r.ok) { const m = (await r.json().catch(() => null))?.message; throw new GemErr(`GitHub a répondu ${r.status}${m ? " : " + String(m).slice(0, 160) : ""}.`, "ghnet"); }
   return blob ? r.blob() : raw ? r.text() : r.json().catch(() => null);
@@ -375,30 +379,10 @@ async function clImport(jid){
       ...(base && !side ? {was:[...new Set([...(base.was || []), base.jid])].filter(x => x && x !== jid), ...(base.added ? {added:base.added} : {})} : {})};
     if (side && !yt) { (P().valias ||= {})[id] = base.id; persist(); }
     if (tr.length) await VDB.put(id, {rap:{lignes:tr.map(({id, ens, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
-    courseSave(c, base && !side ? base : undefined); ghIllus(c).finally(() => typeof bibSweep === "function" && bibSweep()); if (Array.isArray(clState.list)) clState.list = clState.list.map(x => x.id === jid ? {...x, in:true} : x);
+    courseSave(c, base && !side ? base : undefined); setTimeout(bibSweep); if (Array.isArray(clState.list)) clState.list = clState.list.map(x => x.id === jid ? {...x, in:true} : x);
     toast(side ? `${c.ch.length} fiches ajoutées à côté de « ${base.n} », qui en a plus, avec sa vidéo.` : base ? `« ${base.n} » est remplacé par ces ${c.ch.length} fiches ; tes notes et révisions suivent.` : `${c.ch.length} fiches ajoutées.`, "Voir", () => go("ecole", "video:" + id), 9000);
   } catch (e) { toast(e.message); }
   finally { clState.imp = null; render(); }
-}
-/* 2.65 : les images des fiches, choisies par Claude sur GitHub parmi trois images du cours (resultats/<jid>/images.json).
-   Elles remplacent l'image que l'app tire elle-même de la vidéo. Retenté à l'ouverture du cours si le réseau manquait. */
-const illBusy = {};
-/* 2.68.1 : plus d'images de fiches (la miniature de la vidéo suffit) : on ne demande ni ne récupère plus rien */
-async function ghIllus(v){
-  return;
-  if (!v?.jid || illBusy[v.id] || (P().ill || {})[v.id] || !clCfg().token) return; illBusy[v.id] = true; let n = 0;
-  try {
-    const M = gJson(await ghApi(`contents/resultats/${v.jid}/images.json`, {raw:true, ok404:true}) || "");
-    if (M?.ch) for (const [k, x] of Object.entries(M.ch)) {
-      const i = x.n ? v.ch.findIndex(f => f.n === x.n) : +k; if (!(i >= 0) || !v.ch[i] || !/^\d+\.jpg$/.test(x.f || "")) continue;
-      const b = await ghApi(`contents/resultats/${v.jid}/${x.f}`, {blob:true, ok404:true, to:60000}); if (!b?.size) continue;
-      const fk = fkey(v, i); await VDB.put(fk, b.type ? b : b.slice(0, b.size, "image/jpeg"), "cap");
-      if (capUrl[fk]) URL.revokeObjectURL(capUrl[fk]); capUrl[fk] = URL.createObjectURL(await VDB.get(fk, "cap")); n++;
-    }
-    (P().ill ||= {})[v.id] = 1; persist();
-    if (n && (state.sub || "").includes(v.id) && !document.getElementById("scrim")) render();
-  } catch {}
-  illBusy[v.id] = false;
 }
 /* 2.66 : les minutes GitHub du mois sur le dépôt d'analyse. GitHub facture chaque machine à la minute supérieure : on
    additionne, run par run, la durée de chaque machine (API Actions, lecture). Un run fini ne change plus : gardé sur ce téléphone. */
@@ -418,7 +402,7 @@ async function ghMinutes(force){
     try { localStorage.setItem(K, JSON.stringify(C)); } catch {}
     ghMin.v = {tot, run, n:runs.length}; ghMin.at = Date.now();
   } catch (e) { ghMin.err = e.message || "Minutes illisibles."; }
-  ghMin.busy = false; if (state.tab === "profil" && state.sub === "fiches-claude") render();
+  ghMin.busy = false; if (state.tab === "profil" && state.sub === "fiches-claude") renderLibre();
 }
 function ghMinCard(){
   if (!clCfg().token) return ""; if (!ghMin.v && !ghMin.err) ghMinutes();
@@ -547,10 +531,9 @@ function gVerifie(src, D, R, ver){
       try { new Function("require", "process", "console", "__dirname", src)(m => m === "fs" ? fs : {}, proc, con, "."); }
       catch (x) { if (x instanceof Stop) c = x.k; else { postMessage({err:String(x && x.message || x)}); return; } }
       postMessage({code:c, out:out.join("\\n")}); };`;
-    let w; try { w = new Worker(URL.createObjectURL(new Blob([code], {type:"text/javascript"}))); } catch { return res(null); }
-    const t = setTimeout(() => { w.terminate(); res(null); }, 20000);
-    w.onmessage = e => { clearTimeout(t); w.terminate(); res(e.data && !e.data.err ? e.data : null); };
-    w.onerror = () => { clearTimeout(t); w.terminate(); res(null); };
+    const url = URL.createObjectURL(new Blob([code], {type:"text/javascript"})); let w; try { w = new Worker(url); } catch { URL.revokeObjectURL(url); return res(null); }
+    const fin = x => { clearTimeout(t); w.terminate(); URL.revokeObjectURL(url); res(x); }, t = setTimeout(() => fin(null), 20000);
+    w.onmessage = e => fin(e.data && !e.data.err ? e.data : null); w.onerror = () => fin(null);
     w.postMessage({src, D, R, ver});
   });
 }

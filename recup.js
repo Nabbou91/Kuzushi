@@ -21,7 +21,7 @@ const etPrevu = (s, logs) => { const L = logs.filter(l => l.kind === s.id && log
 /* Les jours, d'il y a deux semaines à dans six jours : {i, d, f : la fraîcheur du matin, fait : les séances faites, plan : celles qui restent} */
 function etJours(st = ygState()){
   const t = today(), logs = allLogs(), m = loadsByDay(), U = {}, E = {}, FA = {}, PL = {}, k0 = Object.keys(m).sort()[0]; if (!st.etat || !k0) return [];
-  logs.forEach(l => { if (l.date <= t && l.date >= addDays(t, -ET_PASSE) && logMin(l)) (FA[l.date] ||= []).push(S(l.kind)); });
+  logs.forEach(l => { if (l.date <= t && l.date >= addDays(t, -ET_PASSE) && logMin(l)) (FA[l.date] ||= []).push(SL(l)); });
   for (let i = -46; i <= ET_SUITE; i++) { const d = addDays(t, i), z = m[d], P_ = i < 0 ? [] : sessOn(d).filter(s => s.type !== "mobilite" && !(i === 0 && sessDone(s, t))); PL[i] = P_; U[i] = (z ? z.salle + z.combat + z.cardio : 0) + P_.reduce((a, s) => a + (E[s.id] ??= etPrevu(s, logs)), 0); }
   const F = i => { let f = 0; for (let n = 1; n <= 14; n++) f += (U[i - n] || 0) * etReste(n); return f; }, N = []; for (let i = -27; i <= 0; i++) if (dayDiff(addDays(t, i), k0) >= 5) N.push(F(i));
   if (N.length < 7) return []; /* pas encore de quoi comparer : aucun chiffre plutôt qu'un chiffre inventé */
@@ -105,7 +105,7 @@ function ygCard(){
    Le héros et le cercle disent combien, les colonnes disent quand, et seulement ensuite ce qui a progressé, ce qui coince et ce qui change. */
 const smJour = x => { const n = pd(x).getDate(); return n === 1 ? "1er" : n; };
 function smJours(B){
-  const COL = {combat:"var(--gt)", salle:"var(--gs)", cardio:"var(--gc)"}, H = {}; allLogs().forEach(l => { if (l.date < B.mon || l.date > B.sun) return; const m = logMin(l), s = S(l.kind); if (m && COL[s.type]) (H[l.date] ||= []).push({m, s}); });
+  const COL = {combat:"var(--gt)", salle:"var(--gs)", cardio:"var(--gc)"}, H = {}; allLogs().forEach(l => { if (l.date < B.mon || l.date > B.sun) return; const m = logMin(l), s = SL(l); if (m && COL[s.type]) (H[l.date] ||= []).push({m, s}); });
   const T = ["combat", "salle", "cardio"].filter(k => Object.values(H).flat().some(z => z.s.type === k)); if (!T.length) return "";
   const tot = Object.values(H).flat().reduce((a, z) => a + z.m, 0), d = B.usual && B.fin ? B.tot - B.usual : null;
   /* ce qui reste à faire se devine : une colonne pâle, à la hauteur de ce qui est prévu */

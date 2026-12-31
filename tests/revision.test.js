@@ -50,9 +50,11 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const S = await p.evaluate(() => state.qz.items.map(q => vk(q.k).sr)); console.log('intervalles', JSON.stringify(S.map(x => [x.iv, x.due])));
   if (S[0].iv !== 3 || S[1].iv !== 4 || S[2].iv !== 1 || S[2].due !== '2026-12-11') fail('intervalles');
   if (!/Révision terminée/.test(await p.textContent('h1'))) fail('bilan de fin'); await shot({path:OUT + '3-fin.png'});
-  // une fiche revue facile deux fois : 4 j puis 10 j
-  await p.evaluate(() => { const k = state.qz.items[2].k; revGrade(k, 2); revGrade(k, 2); }); const iv = await p.evaluate(() => vk(state.qz.items[2].k).sr.iv);
-  if (iv !== 10) fail('allongement de l\'intervalle : ' + iv);
+  // une fiche sue à chaque échéance : 4 j puis 10 j. Revue plusieurs fois le même jour, rien ne bouge (4.14) ; revue avant l'heure, l'intervalle ne rallonge pas
+  const iv = await p.evaluate(() => { const k = state.qz.items[2].k, x = () => vk(k).sr, R = [], passe = (n, due) => { x().last = addDays(today(), -n); x().due = due || today(); };
+    revGrade(k, 2); revGrade(k, 2); R.push(x().iv, x().due === addDays(today(), 1)); passe(1); revGrade(k, 2); R.push(x().iv); passe(4); revGrade(k, 2); R.push(x().iv);
+    revGrade(k, 2); revGrade(k, 2); R.push(x().iv); passe(3, addDays(today(), 7)); revGrade(k, 2); R.push(x().iv); revGrade(k, 0); R.push(x().iv); passe(4); x().iv = 4; revGrade(k, 2); return R; });
+  if (iv.join() !== '1,true,4,10,10,10,1') fail('allongement de l\'intervalle : ' + iv);
   // la fiche montre sa mémorisation
   await p.evaluate(() => go("seances", "fiche:olivarez-outside:15")); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('details.fk-more').open = true); const mem = await p.locator('.fk-dim').nth(1).textContent(); console.log('mémorisation', mem.replace(/\s+/g, ' ').trim()); if (!/Fragile|En place|Solide/.test(mem)) fail('mémorisation sur la fiche');

@@ -271,7 +271,7 @@ function heroSess(s, verb){
 /* 4.0 : derrière la date, deux semaines : la dernière et celle-ci. Un jour passé se touche pour le
    compléter, un jour à venir pour voir ce qui est prévu. */
 function weekDots(){
-  const t = today(), m = addDays(mondayOf(t), -7), did = new Set(allLogs().filter(l => l.date >= m && S(l.kind) && S(l.kind).type !== "mobilite" && (l.done || l.rpe || l.minutes || l.watch || Object.values(l.sets || {}).some(A => (A || []).some(x => x?.done)))).map(l => l.date));
+  const t = today(), m = addDays(mondayOf(t), -7), did = new Set(allLogs().filter(l => l.date >= m && SL(l) && SL(l).type !== "mobilite" && (l.done || l.rpe || l.minutes || l.watch || Object.values(l.sets || {}).some(A => (A || []).some(x => x?.done)))).map(l => l.date));
   return `<div class="jw" role="group" aria-label="Deux semaines">${["L","M","M","J","V","S","D"].map(x => `<span aria-hidden="true">${x}</span>`).join("")}${Array.from({length:14}, (_, i) => { const d = addDays(m, i), dw = pd(d).getDay(), rest = isRestOn(d), ok = did.has(d), n = pd(d).getDate();
     return `<button class="${[ok ? "f" : "", d === t ? "n" : "", d === wday() && d !== t ? "s" : "", d > t ? "v" : "", rest && !ok ? "z" : ""].filter(Boolean).join(" ")}" data-act="${d > t ? "jw-see" : "day-set"}" data-v="${d === t ? "" : d}"${d > t ? ` aria-expanded="${state.jwD === d}"` : ""} aria-label="${esc(DAYN[dw])} ${n}${d === t ? ", aujourd'hui" : ""} : ${ok ? "fait" : rest ? "repos" : d > t ? "prévu" : "rien de noté"}">${ok ? `<i class="tamp"></i>` : ""}<b>${n}</b></button>`; }).join("")}</div>`;
 }
@@ -382,7 +382,7 @@ function renderSeances(){
   if (state.dayVia) { state.day = null; state.dayVia = false; } decAuto();
   const days = id => daily(id) ? "chaque jour" : dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
   const all = DB.order.map(S).filter(Boolean), loose = all.filter(x => !dowsOf(x.id).length), pl = n => n > 1 ? "s" : "";
-  const rl = Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !sessions("mobilite").some(x => (x.items || []).join() === R.items.join()));
+  const rl = Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !(rk === "hanche" && S(HX_ID)) && !sessions("mobilite").some(x => (x.items || []).join() === R.items.join()));
   view().innerHTML = `<header class="top"><div><h1>Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></div></header>
   ${pastBanner()}
   ${all.length ? semHtml() : `<div class="card empty-st"><b>Aucune séance</b><p>Touche + pour créer la première.</p></div>`}
@@ -501,7 +501,7 @@ function renderSalle(x){
     <p>Ta forme</p><div class="seg" role="group" aria-label="Forme du jour">${[["fatigue","Fatigué"],["normal","Normal"],["forme","En forme"]].map(([k, l]) => `<button data-act="forme" data-k="${k}" aria-pressed="${fo === k}">${l}</button>`).join("")}</div>
     <p>Noter</p><div class="seg" role="group" aria-label="Façon de noter">${[[0,"Série par série"],[1,"Après coup"]].map(([v, l]) => `<button data-act="q-mode" data-v="${v}" aria-pressed="${q === !!v}">${l}</button>`).join("")}</div></div></details>
   ${reprise() && blockWeek() <= 2 ? `<div class="note"><b>Reprise, semaine ${blockWeek()} :</b> ${blockWeek() === 1 ? "70 %" : "85 %"} de tes charges d'avant la pause. Garde ${blockWeek() === 1 ? "au moins 3" : "2-3"} reps en réserve.</div>` : ""}
-  ${m.recup ? `<div class="alert yg-al"><b>Récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Yagura · affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> ${foDechDit()?.w === blockWeek() && foDechDit().tot ? `${esc(foDechDit().t.split(" : ")[0])}. ` : ""}Moitié des séries, charges −10 %.${past || dn ? "" : ` <button class="linkbtn" data-act="fo-dech" data-v="${Math.min(12, blockWeek() + 1)}">La semaine prochaine plutôt</button>`}</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Yagura · affûtage" : "Yagura · allégé") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
+  ${m.recup ? `<div class="alert yg-al"><b>Récupération.</b> Moitié des séries, charges −10 %. <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button></div>` : m.taper && !m.deload ? `<div class="alert yg-al"><b>Affûtage.</b> Moitié des séries, charges gardées : tu restes vif, la fatigue part.${!getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : m.deload ? `<div class="alert"><b>Semaine de décharge.</b> ${foDechDit()?.w === blockWeek() && foDechDit().tot ? `${esc(foDechDit().t.split(" : ")[0])}. ` : ""}Moitié des séries, charges −10 %.${past || dn ? "" : ` <button class="linkbtn" data-act="fo-dech" data-v="${Math.min(12, blockWeek() + 1)}">La semaine prochaine plutôt</button>`}</div>` : m.tired ? `<div class="alert"><b>${ygGym(x.id) === "fatigue" ? (ygComp() ? "Affûtage" : "Séance allégée") : "Mode fatigué"} :</b> une série de moins par exercice, charges gardées. Garde 3 reps en réserve.${ygGym(x.id) === "fatigue" && !getLog(wday(), x.id) ? ` <button class="linkbtn" data-act="yg-off" data-v="${ygGymId(x.id)}">Annuler</button>` : ""}</div>` : ""}
   ${finished ? "" : `<p class="small sl-tip">${[past || q ? "" : foResume(x, c), combatSameDay ? "Tapis le même jour : ne va jamais à l'échec" : m.deload || m.taper || m.tired ? "" : "Pas de tapis ce jour-là : tu peux viser le bas de la réserve"].filter(Boolean).map(t => t + ".").join(" ")}</p>`}
   ${q ? quickList(x, c) : `<div class="exs">${L.map((ex, i) => exCard(ex, i, c, SS[i])).join("")}</div>`}
   ${finished && !q ? finishCard(c, x) : ""}
@@ -515,7 +515,7 @@ function finData(c, x){
   exsToday(x, c).forEach(ex => { doneSets(c, ex).forEach(s => { if (s.t) times.push(s.t); }); const b = bestOf(c, ex); const prev = Math.max(0, ...exLogs(ex).filter(d => d.date < c.date).map(d => bestOf(d, ex))); if (b && prev && b > prev * 1.005) recs.push({n:ex.n, d:Math.round((b / prev - 1) * 100)}); });
   const vol = ton(c), last = allLogs().filter(l => l.kind === x.id && l.date < c.date && l.sets && !foMou(l)).sort((a, b) => a.date < b.date ? 1 : -1)[0], pv = last ? ton(last) : 0;
   const dv = pv ? Math.round((vol / pv - 1) * 100) : null;
-  const dur = times.length > 1 ? Math.round((Math.max(...times) - Math.min(...times)) / 6e4) + 3 : null;
+  const dur = times.length > 1 ? logMin(c) : null; /* les mêmes minutes que dans Progrès et le bilan du mois */
   return {recs, vol, dv, dur};
 }
 const finSalle = (c, x) => { const F = finData(c, x), t = Math.round(F.vol / 100) / 10; return [[F.dur, "min"], t >= .1 ? [t, t >= 2 ? "tonnes" : "tonne"] : [null], F.recs.length ? [F.recs.length, F.recs.length > 1 ? "records" : "record"] : [null]]; };
@@ -713,13 +713,14 @@ function renderProfilPage(){
         <p class="small">Séances, profil et cours, dans un petit fichier : choisis « Enregistrer dans Fichiers ».</p>
         <p class="bk-l" style="margin-top:18px"><span>Avec les vidéos</span><b>${quand(M.lastFull)}</b></p>
         <button class="btn block sec" style="margin-top:12px" data-act="export-full">${I.share}Sauvegarde complète</button>
-        <p class="small">Avant de changer de téléphone : tout, y compris les vidéos de tes cours. Vidéos gardées ici : <span id="fullsz">…</span>.</p></div></section>
+        <p class="small">Avant de changer de téléphone : tout, y compris les vidéos de tes cours. Vidéos gardées ici : <span id="fullsz">…</span>.<span id="vseules"></span></p></div></section>
       <section class="sec"><h2>Retrouver tes données</h2>
         <div class="list" style="margin-bottom:10px"><button class="li noic" data-act="fl-open"><span><b>Revenir à un autre jour</b><span>Tako garde seul une copie des derniers jours, ici, contre une fausse manœuvre.</span></span><span class="chev">${I.chev}</span></button></div>
         <button class="btn block sec" data-act="import">${I.upload}Restaurer un fichier</button><input type="file" id="importIn" hidden>
         <p class="small">Les deux sortes de fichier marchent.${bkOk() ? " Pour une copie faite sur GitHub, ouvre « Chaque jour, toute seule »." : ""}</p></section>
       <p class="small" style="margin-top:16px">${n} séance${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""} · ${size} Ko · stockage protégé : <span id="persist">…</span></p>`;
     fullSize().then(r => { const el = $("#fullsz"); if (el) el.textContent = r.size ? `${r.n} vidéo${r.n > 1 ? "s" : ""} · ${mb(r.size)}` : "aucune"; }).catch(() => {});
+    vSeules().then(L => { const el = $("#vseules"); if (el && L.length) { el.innerHTML = ` ${L.length > 1 ? `${L.length} n'ont` : "Une n'a"} plus de cours, ${mb(L.reduce((a, z) => a + z.size, 0))}. <button class="linkbtn" data-act="v-seules">Retirer</button>`; frTypo(el); } }).catch(() => {});
     try { navigator.storage?.persisted?.().then(v => { const el = $("#persist"); if (el) el.textContent = v ? "oui" : "non (normal sur iPhone)"; }); } catch {}
   }
   else if (s === "pc") renderPc();
@@ -865,7 +866,7 @@ function shareSheet(list){
 function importShareSheet(o){
   sheetState.incoming = o;
   openSheet(`<h2>Séance${o.seances.length > 1 ? "s" : ""} partagée${o.seances.length > 1 ? "s" : ""}</h2><p class="small">Quelqu'un t'a envoyé ${o.seances.length > 1 ? o.seances.length + " séances" : "une séance"}. Elles s'ajoutent à tes séances de salle : place-les ensuite dans ta semaine.</p>
-    ${o.seances.map(s => `<div class="card" style="margin-top:10px"><b>${esc(s.name)}</b><p class="small">${esc((s.ex || []).map(e => e.n).join(", "))}</p></div>`).join("")}
+    ${o.seances.map(s => `<div class="card" style="margin-top:10px"><b>${esc(s.name)}</b><p class="small">${esc((Array.isArray(s.ex) ? s.ex : []).map(e => e?.n || "").filter(Boolean).join(", "))}</p></div>`).join("")}
     <button class="btn block" style="margin-top:12px" data-act="share-import">Ajouter à mes séances</button>`);
 }
 

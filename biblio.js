@@ -15,7 +15,6 @@ const bibCfg = () => { let o; try { o = JSON.parse(localStorage.getItem(BIB_K) |
 const bibSet = o => { try { o ? localStorage.setItem(BIB_K, JSON.stringify(o)) : localStorage.removeItem(BIB_K); } catch {} bibState.key = null; bibState.list = null; };
 const bibOn = () => !!(bibCfg().repo && bibCfg().code);
 const bibState = {list:null, err:null, busy:null, key:null, q:"", loading:false, werr:null, can:null, sweep:0, fail:{}};
-const bibLink = () => { const c = bibCfg(); return `${location.origin}${location.pathname.replace(/index\.html$/, "")}#club=${c.repo}:${c.code}`; };
 const BIB_RE = /club=([\w.-]+\/[\w.-]+):([A-Za-z0-9]{12,64})/;
 
 /* ---------- Chiffrement ---------- */
@@ -29,7 +28,6 @@ async function bibDerive(code, salt){
 async function bibEnc(key, u8){ const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, u8));
   const o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return o; }
 async function bibDec(key, u8){ return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM", iv:u8.subarray(0, 12)}, key, u8.subarray(12))); }
-const bibCode = () => { const A = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(20)); return [...r].map(x => A[x % A.length]).join(""); };
 
 /* ---------- Lecture (sans compte) ---------- */
 async function bibGet(path, repo){
@@ -56,7 +54,7 @@ async function bibLoad(force){
   if (bibState.loading || (bibState.list && !force)) return; bibState.loading = true; bibState.err = null;
   try { const key = await bibKeyGet(), u8 = await bibGet("index.bin"); bibState.list = u8 ? (await bibJson(key, u8)).c || [] : []; }
   catch (e) { bibState.err = e.message || "Bibliothèque illisible."; }
-  bibState.loading = false; if (state.tab === "ecole" && state.sub === "biblio") render(); else cvAmisFill();
+  bibState.loading = false; if (state.tab === "ecole" && state.sub === "biblio") renderLibre(); else cvAmisFill();
   ajArrive(); /* 4.10 : un cours demandé à un ami y est peut-être arrivé */
 }
 /* 4.10 : le même cours fait deux fois (même vidéo, ou même durée à deux secondes près quand l'une des deux ne dit pas la sienne) ne se propose
@@ -98,23 +96,6 @@ async function bibIndexNow(key){ const u8 = await bibApiBytes("index.bin"); retu
 async function bibFiles(bid){ const T = await bibApi("git/trees/main?recursive=1"); return (T.tree || []).filter(x => x.type === "blob" && (x.path === `c/${bid}.bin` || x.path.startsWith(`c/${bid}/`))).map(x => x.path); }
 function bibTick(){ const el = document.getElementById("bib-prog"), B = bibState.busy; if (el && B) el.textContent = `${B.what} : ${B.n} sur ${B.tot}`; }
 
-/* Créer la bibliothèque (une fois, par celui qui a le dépôt) */
-async function bibCreate(repo){
-  repo = String(repo || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, "");
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Le dépôt s'écrit compte/nom, par exemple Nabbou91/tako-biblio.");
-  bibState.busy = {what:"Création", n:0, tot:2}; render();
-  try {
-    const R = await ghApi("", {repo}); if (R?.permissions && !R.permissions.push) throw new Error(`Ta clé GitHub ne peut pas écrire dans ${repo} : ajoute ce dépôt à ta clé (Contents en lecture et écriture).`);
-    if (await ghApi("contents/club.json", {repo, ok404:true})) throw new Error("Ce dépôt a déjà une bibliothèque : colle ton lien d'invitation pour la rejoindre.");
-    const code = bibCode(), salt = crypto.getRandomValues(new Uint8Array(16)), key = await bibDerive(code, salt);
-    const club = {v:1, salt:bibB64(salt), chk:bibB64(await bibEnc(key, bibTE.encode("tako-club")))};
-    await ghApi("contents/club.json", {repo, method:"PUT", body:JSON.stringify({message:"Bibliothèque Tako", content:bibB64(bibTE.encode(JSON.stringify(club)))})});
-    bibSet({repo, code}); bibState.key = key;
-    await ghApi("contents/index.bin", {repo, method:"PUT", body:JSON.stringify({message:"Liste vide", content:bibB64(await bibSeal(key, {v:1, c:[]}))})});
-    bibState.list = []; toast("Bibliothèque créée. Invite tes amis avec le lien.", "Inviter", bibInvite, 8000);
-  } catch (e) { toast(e.message); }
-  bibState.busy = null; render();
-}
 function bibJoin(txt){
   const m = BIB_RE.exec(String(txt || "")); if (!m) return toast("Ce n'est pas un lien d'invitation Tako (il contient « #club= »).");
   bibSet({repo:m[1], code:m[2]}); bibLoad(true); go("ecole", "biblio"); toast("Bibliothèque ajoutée.");
@@ -131,15 +112,9 @@ function bibHash(){
   setTimeout(() => { go("ecole", "biblio"); bibLoad(true);
     if (app) return toast("Bienvenue dans la bibliothèque : prends les cours que tu veux.");
     openSheet(`<h2>Bienvenue dans la bibliothèque</h2><p class="small">Tu peux prendre des cours ici, dans Safari. Pour les avoir dans l'app Tako :</p>
-      <ol class="small racc"><li>Si ce n'est pas fait : bouton Partager de Safari › <b>Sur l'écran d'accueil</b>.</li><li>Copie le lien d'invitation ci-dessous.</li><li>Dans l'app : Dojo › Bibliothèque › <b>Coller le lien d'invitation</b>.</li></ol>
+      <ol class="small racc"><li>Si ce n'est pas fait : bouton Partager de Safari › <b>Sur l'écran d'accueil</b>.</li><li>Copie le lien d'invitation ci-dessous.</li><li>Dans l'app : Dojo, touche <b>+</b> en haut, puis <b>Coller</b>.</li></ol>
       <button class="btn block" data-act="bib-copy" data-k="${esc(url)}">Copier le lien d'invitation</button>`); }, 300);
 }
-async function bibInvite(){
-  const url = bibLink(), text = "Rejoins ma bibliothèque de cours dans Tako : ouvre ce lien sur ton iPhone. Si tu as déjà Tako sur l'écran d'accueil, copie le lien et colle-le dans l'app (Dojo › Bibliothèque).";
-  try { if (navigator.share) { await navigator.share({title:"Bibliothèque Tako", text, url}); return; } } catch (e) { if (e?.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(url); toast("Lien copié : envoie-le à tes amis."); } catch { toast("Copie impossible : " + url, null, null, 12000); }
-}
-
 /* ---------- Partager un cours ---------- */
 function bibPayload(v){
   const {local, added, over, edited, raw, chk, jid, was, side, bib, ...c} = v;
@@ -166,7 +141,7 @@ async function bibSweep(){
   try { const can = await bibCanWrite();
     /* 3.0.1 : pas de réseau, ce n'est pas un échec : la ligne du cours le dit, rien n'interrompt, et l'envoi repart tout seul */
     bibState.wait = can == null ? Date.now() : 0;
-    if (can !== true) { if (state.tab === "ecole") render(); return; }
+    if (can !== true) { if (state.tab === "ecole") renderLibre(); return; }
     for (const v of todoL) { const was = !!(P().bibOut || {})[v.id]; if (!await bibShare(v.id, true)) break; if (!was) nw++; }
     if (nw) toast(nw > 1 ? `${nw} de tes cours sont dans la bibliothèque.` : "Ton cours est dans la bibliothèque : tes amis peuvent le prendre.", "Voir", () => go("ecole", "biblio"), 6000);
   } finally { bibState.sweep = 0; }
@@ -176,10 +151,12 @@ async function bibShare(id, quiet){
   if (!quiet && !P().name) return bibNameSheet(id), false;
   const imgs = []; for (let i = 0; i < v.ch.length; i++) { const b = await VDB.get(fkey(v, i), "cap").catch(() => null); if (b?.size) imgs.push([i, b]); }
   (bibState.fail ||= {}); delete bibState.fail[id];
-  bibState.busy = {what:"Envoi", n:0, tot:imgs.length + 2}; render();
+  const dessine = quiet ? renderLibre : render; bibState.busy = {what:"Envoi", n:0, tot:imgs.length + 2}; dessine();
   let ok = false;
   try {
-    const key = await bibKeyGet(), bid = slug(v.id).slice(0, 60) || "cours", ver = Date.now(), mine = (P().bibOut ||= {});
+    const key = await bibKeyGet(), ver = Date.now(), mine = (P().bibOut ||= {}); let bid = mine[v.id]?.id || slug(v.id).slice(0, 60) || "cours";
+    /* 4.14 : le même lien YouTube donne le même nom de fichier chez tout le monde : le cours d'un ami ne s'écrase plus, le tien se range à côté */
+    if (!mine[v.id] && (await bibIndexNow(key)).some(x => x.id === bid && x.by && x.by !== P().name)) bid = `${bid.slice(0, 54)}-${ver.toString(36).slice(-5)}`;
     const base = bibPayload(v), course = {...base, img:imgs.map(([i]) => i), by:P().name, ver};
     const pics = []; for (const [i, b] of imgs) pics.push({path:`c/${bid}/${i}.bin`, u8:await bibEnc(key, new Uint8Array(await b.arrayBuffer()))});
     const cu8 = await bibSeal(key, course);
@@ -199,7 +176,7 @@ async function bibShare(id, quiet){
     const msg = e.code === "ghkey" ? bibState.werr : (e.message || "Partage impossible.");
     (bibState.fail ||= {})[id] = msg;
     toast(msg, null, null, 9000);
-  } finally { bibState.busy = null; render(); }
+  } finally { bibState.busy = null; dessine(); }
   return ok;
 }
 async function bibUnshare(bid){
@@ -251,22 +228,6 @@ function bibToggle(id){
 }
 const bibNewer = v => { const e = v?.bib && (bibState.list || []).find(x => x.id === v.bib.id); return !!e && (e.ver || 0) > (v.bib.ver || 0); };
 
-/* ---------- Changer le code (retirer quelqu'un) ---------- */
-async function bibRotate(){
-  if (bibState.busy) return; const c = bibCfg();
-  try {
-    const old = await bibKeyGet(), T = await bibApi("git/trees/main?recursive=1"), paths = (T.tree || []).filter(x => x.type === "blob" && /\.bin$/.test(x.path)).map(x => x.path);
-    bibState.busy = {what:"Nouveau code", n:0, tot:paths.length + 1}; render();
-    const code = bibCode(), salt = crypto.getRandomValues(new Uint8Array(16)), key = await bibDerive(code, salt), files = [];
-    for (const p of paths) { const b = await bibApiBytes(p); if (!b) continue; files.push({path:p, u8:await bibEnc(key, await bibDec(old, b))}); }
-    const club = {v:1, salt:bibB64(salt), chk:bibB64(await bibEnc(key, bibTE.encode("tako-club")))};
-    await bibCommit(async () => [...files, {path:"club.json", u8:bibTE.encode(JSON.stringify(club))}], "nouveau code");
-    bibSet({repo:c.repo, code}); bibState.key = key; bibLoad(true);
-    toast("Nouveau code : les anciens liens ne marchent plus. Renvoie le nouveau à ceux que tu gardes.", "Inviter", bibInvite, 10000);
-  } catch (e) { toast(e.message || "Changement impossible."); }
-  bibState.busy = null; render();
-}
-
 /* ---------- Écran ---------- */
 function renderBiblio(){
   const c = bibCfg(), can = typeof clOn === "function" && clOn(), B = bibState.busy;
@@ -315,15 +276,11 @@ function bibRow(v){ const on = !bibNo(v.id), s = (P().bibOut || {})[v.id], fail 
   const st = !on ? "Pas dans la bibliothèque" : fail ? `Échec de l'envoi : ${fail}` : s && s.sig === bibSig(v) ? "Dans la bibliothèque : tes amis peuvent le prendre" : bibState.werr ? "En attente : ta clé GitHub ne peut pas écrire dans la bibliothèque" : bibState.wait ? "Partira dès que GitHub répond" : s ? "Mise à jour en cours d'envoi" : "Envoi en cours";
   return `<button class="li noic" data-act="bib-tgl" data-k="${esc(v.id)}" aria-pressed="${on}"${bibState.busy ? " disabled" : ""}><span><b>${esc(v.n)}</b><span>${esc(st)}</span></span><span class="tgl${on ? " on" : ""}" aria-hidden="true"></span></button>${fail ? `<button class="btn sm line block" style="margin:6px 0 0" data-act="bib-retry" data-k="${esc(v.id)}">Réessayer l'envoi</button>` : ""}`; }
 function bibAct(a, k){
-  if (a === "bib-join") bibJoin($("#bib-join")?.value);
-  else if (a === "bib-create") bibCreate($("#bib-repo")?.value);
-  else if (a === "bib-take") { closeSheet(); bibTake(k); }
+  if (a === "bib-take") { closeSheet(); bibTake(k); }
   /* 2.136 : un cours d'ami touché au Dojo : ce qu'il contient, et un bouton pour le prendre */
   else if (a === "bib-see") { const e = (bibState.list || []).find(x => x.id === k); if (e) bibSee(e); }
   else if (a === "bib-share") bibShare(k);
   else if (a === "bib-unshare") { closeSheet(); bibUnshare(k); }
-  else if (a === "bib-invite") bibInvite();
-  else if (a === "bib-paste") { try { navigator.clipboard.readText().then(t => BIB_RE.test(t) ? bibJoin(t) : toast("Pas de lien d'invitation dans le presse-papier : copie-le d'abord, ou colle-le dans le champ."), () => toast("Colle le lien dans le champ en dessous.")); } catch { toast("Colle le lien dans le champ en dessous."); } }
   else if (a === "bib-copy") { try { navigator.clipboard.writeText(k).then(() => toast("Lien copié : colle-le dans l'app."), () => toast(k, null, null, 15000)); } catch { toast(k, null, null, 15000); } }
   else if (a === "bib-reload") { bibState.list = null; bibState.err = null; bibState.key = null; bibLoad(true); render(); }
   else if (a === "bib-retry") { if (bibState.fail) delete bibState.fail[k]; bibState.can = null; bibState.werr = null; render(); bibSweep(); }
@@ -331,8 +288,6 @@ function bibAct(a, k){
   else if (a === "bib-back") { bibSet(null); bibLoad(true); render(); }
   else if (a === "bib-recheck") { bibState.can = null; bibState.werr = null; render(); bibSweep(); }
   else if (a === "bib-leave") { bibSet({off:1}); render(); toast("Bibliothèque oubliée sur ce téléphone. Les cours pris restent."); }
-  else if (a === "bib-rotate-ask") openSheet(`<h2>Changer le code ?</h2><p class="small">Tout est rechiffré avec un nouveau code : les anciens liens d'invitation ne marchent plus, y compris chez tes amis. Tu leur renverras le nouveau lien. Les cours qu'ils ont déjà pris restent chez eux.</p><button class="btn block" data-act="bib-rotate">Changer le code</button>`);
-  else if (a === "bib-rotate") { closeSheet(); bibRotate(); }
   else if (a === "bib-name") { const n = ($("#bib-name")?.value || "").trim().slice(0, 30); if (!n) return true; P().name = n; persist(); closeSheet(); bibShare(k); }
   else return false;
   return true;

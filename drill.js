@@ -24,11 +24,11 @@ function drState(d){ return d.items.map(it => { const v = drCourse(it.b), j = dr
 async function drLoad(force){
   if (!bibOn() || CLUBDR.loading || navigator.onLine === false) return; if (!force && CLUBDR.at && Date.now() - CLUBDR.at < 5 * 60e3) return;
   CLUBDR.loading = true;
-  try { const key = await bibKeyGet(), u8 = await bibGet("drills.bin"); CLUBDR.list = u8 ? (await bibJson(key, u8)).d || [] : []; CLUBDR.at = Date.now(); CLUBDR.err = "";
+  try { const key = await bibKeyGet(), u8 = await bibGet("drills.bin"); CLUBDR.list = (u8 ? (await bibJson(key, u8)).d || [] : []).filter(d => d?.id && /^\d{4}-\d\d-\d\d$/.test(d.date) && Array.isArray(d.items)); CLUBDR.at = Date.now(); CLUBDR.err = "";
     try { localStorage.setItem(DR_K, JSON.stringify(CLUBDR.list)); } catch {} }
   catch (e) { CLUBDR.err = e.message || "Drills illisibles."; CLUBDR.at = Date.now(); }
   CLUBDR.loading = false;
-  if ((state.tab === "ecole" && (!state.sub || /^drill/.test(state.sub))) || (state.tab === "jour" && !state.sub)) render();
+  if ((state.tab === "ecole" && (!state.sub || /^drill/.test(state.sub))) || (state.tab === "jour" && !state.sub)) renderLibre();
 }
 /* Lecture fraîche (API) avant d'écrire, puis un seul commit */
 async function drWrite(fn, msg){
@@ -59,7 +59,8 @@ function drJourCard(){
 }
 function renderDrill(id){
   const B = backTo("ecole", "Dojo"), d = (CLUBDR.list || []).find(x => x.id === id);
-  if (!d) { if (!CLUBDR.at || CLUBDR.loading) { drLoad(true); view().innerHTML = B + H("Drill", "Chargement…"); return; }
+  if (!d) { if (navigator.onLine === false || CLUBDR.err) { view().innerHTML = B + H("Drill", "La bibliothèque ne répond pas : il faut du réseau pour lire ce drill."); return; }
+    if (!CLUBDR.at || CLUBDR.loading) { drLoad(true); view().innerHTML = B + H("Drill", "Chargement…"); return; }
     view().innerHTML = B + H("Drill", "Ce drill n'existe plus : il a peut-être été retiré."); return; }
   const S = drState(d), ok = S.filter(x => x.ok).length, keys = S.filter(x => x.k).map(x => x.k), miss = [...new Set(S.filter(x => !x.v).map(x => x.it.b))];
   const mine = drCanWrite();

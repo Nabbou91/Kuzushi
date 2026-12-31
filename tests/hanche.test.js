@@ -1,0 +1,63 @@
+// 4.14 — ouvrir les hanches (hanche.js) : le test (les questions, l'inclinaison du téléphone, ce qu'il en dit), la routine placée dans la
+// semaine, la question de fin de séance et ce que l'app décide, les étirements en pause ailleurs, le retour en arrière.
+const {chromium, devices} = require('./pw');
+const CS = process.env.CS || 'light', OUT = 'tests/shots/hanche-' + CS + '-'; const errs = [], fail = m => { errs.push('FAIL ' + m); console.log('FAIL', m); };
+const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'2026-11-23', weights:{}}, meta:{onboarded:true, hideInstall:true, vu:'2026-12-23'}};
+(async () => {
+  const b = await chromium.launch();
+  const mk = async (capteur = true, vp = {width:390, height:844}) => {
+    const ctx = await b.newContext({...devices['iPhone 13'], viewport:vp, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris', reducedMotion:'reduce'});
+    await ctx.clock.install({time:new Date('2026-12-23T18:00:00+01:00')}); await ctx.route(/raw\.githubusercontent|api\.github|ytimg|youtube/, r => r.abort());
+    await ctx.addInitScript(`if (window !== top) return; sessionStorage.setItem('kz-intro','1'); if (!localStorage.getItem('kuzushi.v1')) localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))});${capteur ? '' : 'delete window.DeviceMotionEvent;'}
+      window.PENTE = 0; window.incline = deg => { const e = new Event('devicemotion'), r = deg * Math.PI / 180; e.accelerationIncludingGravity = {x:3 * Math.cos(r), y:9.81 * Math.sin(r), z:Math.cos(r) * Math.sqrt(9.81 ** 2 - 9)}; dispatchEvent(e); };`);
+    const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
+    p.setDefaultTimeout(6000); await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.clock.runFor(900); return p;
+  };
+  const p = await mk(), J = (f, a) => p.evaluate(f, a), run = ms => p.clock.runFor(ms), txt = (s = '#view') => J(s => document.querySelector(s)?.innerText.replace(/\s+/g, ' ').trim() || '', s), shot = async (n, q = p) => { await q.screenshot({path:OUT + n + '.png'}); };
+  const clic = async s => { await p.click(s); await run(250); }, large = async n => { const w = await J(() => document.documentElement.scrollWidth - innerWidth); if (w > 0) fail(`${n} déborde de ${w}`); };
+
+  // 1. depuis Séances : la routine s'ajoute, se place trois jours qui ne se suivent pas, et propose d'abord le test
+  await J(() => { ['2026-12-20', '2026-12-21', '2026-12-22'].forEach(d => putLog({kind:'souplesse', date:d, done:true})); go('seances'); }); await run(300); await J(() => { document.querySelector('.rt-more').open = true; }); await clic('[data-act="routine-add"][data-k="hanche"]');
+  const js = await J(() => dowsOf('hanches').map(d => (d + 6) % 7).sort()); if (js.length !== 3 || js.some((d, i) => i && d - js[i - 1] < 2) || js[2] - js[0] > 5) fail('jours ' + js);
+  if (!/Ouvrir les hanches/.test(await txt('h1')) || !/Calmer · \d+ min · 3 fois par semaine/.test(await txt('.sub')) || !await p.locator('.cta[data-act="hx-test"]').count()) fail('page : ' + await txt()); await shot('1-page'); await large('page');
+  await clic('.st summary'); if (!/Tu dois sentir/.test(await txt('.st[open]'))) fail('un exercice ne se déplie pas'); await clic('.st[open] [data-act="hx-yt"]'); if (!await J(() => /youtube-nocookie.com\/embed\/MJhduenoSI8/.test(document.querySelector('.hx-yt iframe')?.src))) fail('le geste en vidéo');
+  await J(() => go('seances')); await run(200); if (await p.locator('[data-act="routine-add"][data-k="hanche"]').count()) fail('la routine se propose deux fois');
+  // 2. pendant qu'elle calme, grenouille et pigeon sont en pause ailleurs, et on peut les remettre
+  await J(() => openSession('souplesse')); await run(200); if (!/Grenouille et pigeon en pause/.test(await txt()) || await J(() => mobPhases(S('souplesse')).some(z => /Grenouille|Pigeon/.test(z.n)))) fail('la pause : ' + (await txt()).slice(0, 300)); await shot('2-pause');
+  await clic('[data-act="hx-np"]'); if (!await J(() => mobPhases(S('souplesse')).some(z => z.n === 'Pigeon'))) fail('remettre'); await J(() => { P().hx.np = 0; });
+
+  // 3. le test : la mesure par l'inclinaison, puis les questions ; retour possible
+  await J(() => openSession('hanches')); await run(200); await clic('[data-act="hx-test"]'); if (!/Un de ces signes/.test(await txt('h1'))) fail('test'); await shot('3-signes'); await clic('[data-act="hx-r"][data-v="non"]');
+  const mesure = async (deg, bouge) => { await clic('[data-act="hx-mes"]'); for (let i = 0; i < 40; i++) { await J(d => incline(d), deg + (bouge && i < 25 ? i % 2 * 12 : 0)); await run(100); if (!await p.locator('#hx-a').count() || i > 20 && await J(() => state.hxt?.k !== 'g' && state.hxt?.k !== 'd')) break; } await run(200); };
+  if (!/côté gauche/.test(await txt('h1'))) fail('mesure gauche'); await shot('4-mesure'); await mesure(21); if (!/côté droit/.test(await txt('h1')) || await J(() => state.hxt.r.g) !== 21) fail('gauche mesurée ' + await J(() => JSON.stringify(state.hxt)));
+  await mesure(33, true); if (await J(() => state.hxt.r.d) !== 33) fail('droite mesurée ' + await J(() => JSON.stringify(state.hxt)));
+  if (!/où ça gêne/.test(await txt('h1'))) fail('où ça gêne'); await shot('5-ou'); await clic('[data-act="hx-ou"][data-v="cote"]'); await clic('[data-act="hx-cote"][data-v="d"]'); await shot('6-bassin'); await clic('[data-act="hx-ret"]'); if (!/quel côté/.test(await txt('h1'))) fail('question d\'avant'); await clic('[data-act="hx-cote"][data-v="d"]');
+  await clic('[data-act="hx-ut"][data-v="1"]'); if (!/jambe droite/.test(await txt())) fail('la jambe qui gêne'); await clic('[data-act="hx-go"]'); await run(5000); if (await txt('#hx-j b') !== '25') fail('trente secondes ' + await txt('#hx-j b')); await shot('7-trente'); await clic('[data-act="hx-jam"][data-v="0"]'); await shot('8-nerf'); await clic('[data-act="hx-nerf"][data-v="0"]');
+  let t = await txt(); if (!/Ta cuisse bute contre le bassin/.test(t) || !/genou droit reste 12° plus haut/.test(t) || !/21° Genou gauche 33° Genou droit/.test(t) || !/pas un diagnostic/.test(t)) fail('ce que dit le test : ' + t.slice(0, 700)); if (await J(() => P().hx.e) !== 1 || !await p.locator('.cta[data-act="run"]').count()) fail('après le test'); await shot('9-resultat'); await large('résultat');
+  await J(() => { document.querySelectorAll('#view .fk-plus').forEach(d => { d.open = true; }); document.querySelector('.hx-e').scrollIntoView(); }); await run(200); await shot('10-chemin'); await J(() => { scroller().scrollTop = 1e5; }); await run(200); await shot('11-bas'); await large('bas');
+
+  // 4. ce que disent les autres réponses
+  const L = await J(() => ({al:hxLit({alerte:1}), ne:hxLit({ou:'cote', nerf:1, ut:1}), te:hxLit({ou:'cote', jam:1, ut:1}), ai:hxLit({ou:'aine'}), pr:hxLit({ou:'cote', ut:0}), mu:hxLit({ou:'tire', g:20, d:24}), li:hxLit({ou:'rien'}), dos:hxLit({ou:'dos'})}));
+  if (Object.values(L).map(z => z.k).join() !== 'alerte,nerf,tendon,joint,profond,muscle,libre,dos' || !L.al.stop || !L.ne.stop || L.te.stop || L.mu.plus) fail('lectures ' + JSON.stringify(L));
+
+  // 5. la séance va au bout ; la question ; ce que l'app décide, séance après séance
+  const seance = async (v, d) => { if (d) { await p.clock.setSystemTime(new Date(d + 'T18:00:00+01:00')); await J(() => { state.day = null; openSession('hanches'); }); await run(300); } await J(() => { startRunner('hanches'); run.sp = 5e5; run.k = run.p.length - 1; run.end = Date.now(); drawRunner(); }); await run(2200); if (!await p.locator('.hx-q button').count()) { fail('pas de question'); return ''; } if (!d) await shot('12-fin'); await p.click(`.hx-q [data-v="${v}"]`); await run(200); const r = await txt('.hx-q'); if (!d) await shot('13-dit'); return r; };
+  t = await seance(2); if (!/arrête-toi juste avant/.test(t)) fail('ça a pincé : ' + t); await clic('[data-act="fin-ok"]'); if (await J(() => P().hx.f['2026-12-23']) !== 2 || !await J(() => getLog('2026-12-23', 'hanches')?.done)) fail('réponse notée');
+  for (const [d, re] of [['2026-12-25', /Encore 2 séances/], ['2026-12-28', /Encore 1 séance /], ['2026-12-30', /tu passes à « Ouvrir »/]]) { t = await seance(0, d); if (!re.test(t)) fail(d + ' : ' + t); if (d < '2026-12-30') await clic('[data-act="fin-ok"]'); }
+  if (await J(() => P().hx.e) !== 2 || !await J(() => S('hanches').items.includes('grenouille-inclinee') && S('hanches').dur === hxDur(2))) fail('étape 2'); await clic('[data-act="hx-un"]'); if (await J(() => P().hx.e) !== 1 || await J(() => S('hanches').items.includes('grenouille-inclinee'))) fail('annuler le passage'); await clic('[data-act="fin-ok"]');
+  await J(() => { hxVa(2); render(); }); await run(200); if (await J(() => mobPhases(S('souplesse')).some(z => z.n === 'Pigeon')) !== true) fail('la pause ne se lève pas à « Ouvrir »'); await shot('14-ouvrir');
+  await seance(2, '2027-01-01'); await clic('[data-act="fin-ok"]'); t = await seance(2, '2027-01-04'); if (!/retour à « Calmer »/.test(t) || await J(() => P().hx.e) !== 1) fail('deux pincements : ' + t); await clic('[data-act="fin-ok"]');
+  // huit semaines d'« Ouvrir » : une fois par semaine ; un mois de « Calmer » sans mieux : montrer sa hanche
+  const D = await J(() => { hxVa(2); const h = P().hx; h.f = {}; h.du = '2026-11-02'; for (let i = 0; i < 18; i++) { const d = addDays('2026-11-02', i * 3); DB.logs[logId(d, 'hanches')] = {kind:'hanches', date:d, done:true}; h.f[d] = 0; } const r = hxDit(0).t, n = dowsOf('hanches').length, e = h.e; hxVa(1); P().hx.du = '2026-11-02'; Object.keys(P().hx.f).forEach(d => { P().hx.f[d] = 1; }); return {r, n, e, v:hxVoir(), j:dowsOf('hanches').length}; });
+  if (!/tu passes à « Tenir »/.test(D.r) || D.n !== 1 || D.e !== 3 || !D.v || D.j !== 3) fail('la suite ' + JSON.stringify(D));
+  // supprimée, elle ne met plus rien en pause ; recréée, elle reprend où elle en était ; tout tient au rechargement
+  await J(() => { removeSession('hanches'); }); if (await J(() => mobPhases(S('souplesse')).some(z => z.n === 'Pigeon')) !== true) fail('supprimée, la pause reste'); await J(() => { routineSession('hanche'); flush(); }); await p.reload(); await run(900); if (await J(() => S('hanches')?.items.length) !== 6 || await J(() => P().hx.t.length) !== 1) fail('au rechargement');
+
+  // 6. un signe qui demande un médecin : rien à lancer avant son feu vert
+  await J(() => { P().hx = null; hx(); openSession('hanches'); }); await run(200); await clic('[data-act="hx-test"]'); await clic('[data-act="hx-r"][data-v="alerte"]'); if (!/Vois d'abord un médecin/.test(await txt()) || await p.locator('#view [data-act="run"]').count()) fail('alerte'); await J(() => startRunner('hanches')); if (await p.locator('#runner').count()) fail('lancée malgré l\'alerte'); await shot('15-alerte'); await clic('[data-act="hx-ok"]'); if (!await p.locator('#view [data-act="run"]').count()) fail('feu vert');
+
+  // 7. sans capteur, sur un petit téléphone : le test va au bout, et « ce sont les adducteurs » commence à « Ouvrir »
+  { const q = await mk(false, {width:320, height:568}), c = async s => { await q.click(s); await q.clock.runFor(250); }; await q.evaluate(() => { openSession(routineSession('hanche').id); }); await q.clock.runFor(300); await c('[data-act="hx-test"]'); await c('[data-act="hx-r"][data-v="non"]'); await c('[data-act="hx-mes"]'); if (!/ne donne pas son inclinaison/.test(await q.textContent('#toast'))) fail('sans capteur'); await shot('16-petit', q); await c('[data-act="hx-sans"]'); await c('[data-act="hx-ou"][data-v="tire"]'); if (await q.evaluate(() => P().hx.e) !== 2 || !/Ce sont les adducteurs/.test(await q.innerText('#view'))) fail('adducteurs'); await shot('17-petit-page', q); if (await q.evaluate(() => document.documentElement.scrollWidth) > 320) fail('déborde à 320');
+    await q.evaluate(() => { startRunner('hanches'); }); await q.clock.runFor(9000); for (let i = 0; i < 24; i++) { const o = await q.evaluate(() => { const d = document.querySelector('#runner .di'), r = document.querySelector('#runner'); return d ? d.offsetHeight - r.clientHeight : 0; }); if (o > 1) { fail('le guide dépasse de ' + o + ' : ' + await q.innerText('#runner h1')); break; } if (!await q.locator('[data-act="run-next"]').count()) break; await q.evaluate(() => { document.querySelector('#runner [data-act="run-next"]')?.click(); }); await q.clock.runFor(120); } await q.context().close(); }
+  await b.close(); console.log(errs.length ? errs.join('\n') : 'hanche OK'); process.exitCode = errs.length ? 1 : 0;
+})().catch(e => { console.error(e); process.exit(1); });
