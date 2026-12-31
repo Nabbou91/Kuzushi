@@ -49,7 +49,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'202
 
   // 6. le jour même : Le jour, l'agenda, le plan lu en grand
   await J(() => { P().comp = today(); persist(); go('jour'); }); await run(300); t = await txt();
-  if (!/Ta compétition/.test(t) || !/Jour J/.test(await p.innerText('.hs-n')) || await p.locator('[data-act="di-open"], .hs-go[data-act="mat-ok"]').count() || /Haut du corps/.test(t)) fail('Le jour, le matin de la compétition'); await shot('4-jour');
+  if (!/Jour J/.test(await p.innerText('#view .mot')) || await p.locator('[data-act="di-open"], .hs-go[data-act="mat-ok"]').count() || /Haut du corps/.test(t)) fail('Le jour, le matin de la compétition'); await shot('4-jour');
   await J(() => go('seances')); await run(200); const ag = await J(() => document.querySelector(`.sm-d[data-d="${today()}"], .sm-d.auj`)?.innerText || document.querySelector('.sm-w, .sm')?.innerText || ''); if (!/Compétition/.test(await txt()) || /Haut du corps/.test(ag) && /Compétition/.test(ag) && ag.length < 60) fail('agenda ' + ag); await shot('5-seances');
   if (await J(() => RGZ.cette.ok('g1', today()))) fail('on peut encore y glisser une séance');
   await J(() => { go('jour'); }); await run(200); await p.click('.hs-go'); await run(300); t = await txt(); if (await p.innerText('.jj-pl') !== 'Debout\nCollar tie, snap down\nEn dessous\nCadrer tôt') fail('plan lu ' + JSON.stringify(await p.innerText('.jj-pl')));

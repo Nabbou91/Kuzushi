@@ -68,9 +68,10 @@ function renderDirect(x){
   const alt = ss ? `<p class="di-last">En alternance avec ${esc(ss.g.filter(j => j !== i).map(j => L[j].n).join(" et "))}</p>` : "";
   /* 4.8 : la raison de la charge, juste sous la dernière fois : ce qui change d'abord, en gras. Ensuite, chaque série dit ce qui change pour elle */
   const why = e.d || nl && !sug.last ? "" : sug.why, qv = sug.q || ex.rir, marge = DI_M.slice(qv[0], qv[1] + 1), der = num(doneSets(c, ex)[e.d - 1]?.kg), ec = nl || d.kg == null ? 0 : Math.round((d.kg - (e.d ? der : sug.avant ?? d.kg)) * 100) / 100;
+  const quoi = timer.next && timer.total <= 15 ? "Enchaîne" : "Repos";
   view().innerHTML = rest ? `<div class="di di-r${neuf ? " in" : ""}">${head}
-    <section class="di-c"><b class="mot di-cd" id="di-cd" role="timer">${mmss(Math.ceil((timer.end - Date.now()) / 1000))}</b><i class="di-l" aria-hidden="true"></i>
-      <div class="di-adj"><button data-act="di-add" data-d="-15" aria-label="15 secondes de moins">− 15 s</button>${DI.did ? `<p class="di-did"><span>${esc(DI.did.t)}</span><button data-act="di-undo">Corriger</button></p>` : `<small class="di-k">${timer.next && timer.total <= 15 ? "Enchaîne" : "Repos"}</small>`}<button data-act="di-add" data-d="15" aria-label="15 secondes de plus">+ 15 s</button></div></section>
+    <section class="di-c"><small class="di-k vh">${quoi}</small><b class="mot di-cd" id="di-cd" role="timer">${mmss(Math.ceil((timer.end - Date.now()) / 1000))}</b><i class="di-l" aria-hidden="true"></i>
+      <div class="di-adj"><button data-act="di-add" data-d="-15" aria-label="15 secondes de moins">− 15 s</button>${DI.did ? `<p class="di-did"><span>${esc(DI.did.t)}</span><button data-act="di-undo">Corriger</button></p>` : `<small aria-hidden="true">${quoi}</small>`}<button data-act="di-add" data-d="15" aria-label="15 secondes de plus">+ 15 s</button></div></section>
     <section class="di-n"><div class="di-su"><div><p class="di-k">Ensuite, ${no.charAt(0).toLowerCase() + no.slice(1)}</p><h1>${esc(ex.n)}</h1></div><p class="di-q">${esc(diTxt(ex, d.kg, d.r))}</p></div>
       ${warn}${note ? `<p class="di-note">${esc(note)}</p>` : ""}
       ${e.d ? lv.y || lv.p ? `<p class="di-say${lv.w ? " w" : ""}">${[lv.y ? diGras(lv.y) : "", esc(lv.p || "")].filter(Boolean).join(" ")}</p>` : "" : why ? `<p class="di-say">${diGras(why)}</p>` : ""}${ex.bar && d.kg != null && (!e.d || d.kg !== num(doneSets(c, ex)[e.d - 1]?.kg)) ? `<p class="di-pl">${esc(diPlates(d.kg))}</p>` : ""}

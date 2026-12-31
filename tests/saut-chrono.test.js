@@ -28,7 +28,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const s1 = await p.evaluate(() => { const c = cur(), ex = exsToday(cs(), c)[0]; return {st:exState(ex, c), open:state.open}; });
   console.log('arrêté', JSON.stringify(s1)); if (!s1.st.skip || s1.st.d !== 1 || s1.open !== 1) fail('arrêt après 1 série');
   // sauter tout le reste : la séance se termine
-  for (let i = 1; i < 7; i++) { if (await p.locator(`#ex${i} [data-act="skip-ex"]`).count() === 0) await p.click(`#ex${i} [data-act="toggle"]`); await p.click(`#ex${i} [data-act="skip-ex"]`); await p.waitForTimeout(120); }
+  for (let i = 1; i < 7; i++) { await p.evaluate(() => document.getElementById('toast')?.remove()); /* le « Annuler » du saut d'avant peut être sous le doigt */ if (await p.locator(`#ex${i} [data-act="skip-ex"]`).count() === 0) await p.click(`#ex${i} [data-act="toggle"]`); await p.click(`#ex${i} [data-act="skip-ex"]`); await p.waitForTimeout(120); }
   const done = await p.evaluate(() => sessDone(S("puissance"))); console.log('séance finie', done); if (!done) fail('séance pas terminée');
   await p.screenshot({path:OUT + '0-saute.png'});
   // reprendre un exercice sauté

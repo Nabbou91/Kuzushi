@@ -3303,7 +3303,7 @@ svg.co-g{display:block;width:100%;height:auto;max-height:320px;margin:0 auto;ove
 .pl img,.pl-f img{position:absolute;display:block;max-width:none}.pl-i>i{position:absolute;inset:0;mix-blend-mode:multiply}.pl-i>i.pl-o{mix-blend-mode:normal;background:radial-gradient(78% 62% at 50% 34%,transparent 50%,rgba(8,6,13,.34))}
 .pl.large>.pl-i>img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%)}
 /* les voiles : sous la date et les boutons, puis derrière le mot */
-.pl-v{position:absolute;inset:0;background:linear-gradient(rgba(6,6,12,.58),rgba(6,6,12,.26) 62px,transparent 128px),linear-gradient(transparent calc(var(--b) - 190px),rgba(6,6,12,.34) calc(var(--b) - 66px),rgba(6,6,12,.4) var(--b),transparent)}
+.pl-v{position:absolute;inset:0;background:linear-gradient(rgba(6,6,12,.66),rgba(6,6,12,.56) 62px,transparent 140px),linear-gradient(transparent calc(var(--b) - 190px),rgba(6,6,12,.34) calc(var(--b) - 66px),rgba(6,6,12,.5) var(--b),transparent)}
 .pl{animation:pl-vient .34s ease backwards}.mv-old .pl{animation:none}@keyframes pl-vient{from{opacity:0}}
 /* le mot */
 .mot{position:relative;display:block;margin:0;font:600 72px/.98 var(--h);letter-spacing:-.052em;color:var(--ink);text-align:left;white-space:nowrap}.mot>span{display:block;margin-left:-3px}
@@ -3320,7 +3320,7 @@ body[data-tab] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top)){position:
 body[data-tab=nutrition] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top))>.avatar{right:16px}
 /* Le jour */
 .hero-s{display:block}.sc .hs-x,.hs-x{min-height:20px;margin:14px 0 0;font:400 15px/1.4 var(--t);color:var(--ink2);text-align:left}.hs-x b{font-weight:600;color:var(--ink)}
-.hs-go{margin-top:16px}.hs-go small,.dj-p .btn small{margin-left:9px;font:500 17px var(--t);opacity:.6}
+.hs-go{margin-top:16px}.hs-go small,.dj-p .btn small{margin-left:9px;font:500 17px var(--t);opacity:.8}
 .jr-next{margin-top:18px}.jr-f{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(82px,1fr));gap:0;margin:0 -16px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.jr-f::-webkit-scrollbar{display:none}
 .jr-row{position:relative;display:block;min-width:0;min-height:74px;padding:22px 10px 4px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .jr-row::before{content:"";position:absolute;left:0;right:0;top:9px;height:1px;background:var(--fil)}.jr-row:last-child::before{right:40%}
@@ -3337,9 +3337,9 @@ body[data-tab=nutrition] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top))
 /* Séances : une ligne par jour fini, la suite se touche et se glisse */
 .sm-n{margin:12px 0 4px}.sm-n p{font-size:15px;color:var(--ink2)}@media (max-width:699px){.sm-n p span{display:none}}.sm-n small{display:inline;margin:0;font-size:15px;color:inherit}.sm-n small::before{content:", "}.sm-n .tbtn{min-height:40px}
 .smw .sm-d,.smw .sm-d.now{grid-template-columns:58px minmax(0,1fr);margin:0;padding:5px 0;border-radius:0;background:none;box-shadow:none}.smw .sm-d.now h3{padding-left:0}.smw .sm-d.now h3::before{display:none}.smw .sm-d+.sm-d::before,.smw .sm-d.now::before,.smw .sm-d.now+.sm-d::before{display:block!important;content:"";position:absolute;left:0;right:0;top:0;height:0;border-top:.5px solid var(--fil)}
-.smw h3{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:5px;padding:9px 0 0}.smw h3 b{margin:0;font:500 15px/1.4 var(--t);color:var(--ink2)}.smw h3 b::first-letter{text-transform:uppercase}.smw h3 span{font:400 15px/1.4 var(--t);letter-spacing:0;color:var(--ink3)}.sm-d.now h3 b{font-weight:600;color:var(--ink)}
-.smw .sm-r{min-height:40px}.smw .sm-r b{font-weight:500}.sm-d.now .sm-r b{font-weight:600}.smw .sm-d p{padding:9px 0;font-size:15px;line-height:22px}
-.sm-d.fini [data-rgl]{display:flex;flex-wrap:wrap;align-items:center;column-gap:7px;padding-right:26px;position:relative}.sm-d.fini .sm-r{display:block;width:auto;padding:0;min-height:40px}.sm-d.fini .sm-r b{font-weight:400;color:var(--ink2)}.sm-d.fini .sm-r:not(:nth-last-child(2)) b::after{content:","}.sm-d.fini .tamp{display:none}.sm-d.fini .sm-r:first-child .tamp{display:grid;position:absolute;right:0;top:8px;margin:0}
+.smw h3{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:5px;padding:11px 0 0}.smw h3 b{margin:0;font:500 15px/1.4 var(--t);color:var(--ink2)}.smw h3 b::first-letter{text-transform:uppercase}.smw h3 span{font:400 15px/1.4 var(--t);letter-spacing:0;color:var(--ink3)}.sm-d.now h3 b{font-weight:600;color:var(--ink)}
+.smw .sm-r{min-height:44px}.smw .sm-r b{font-weight:500}.sm-d.now .sm-r b{font-weight:600}.smw .sm-d p{padding:9px 0;font-size:15px;line-height:22px}
+.sm-d.fini [data-rgl]{display:flex;flex-wrap:wrap;align-items:center;column-gap:7px;padding-right:26px;position:relative}.sm-d.fini .sm-r{display:block;width:auto;padding:0;min-height:44px}.sm-d.fini .sm-r b{font-weight:400;color:var(--ink2)}.sm-d.fini .sm-r:not(:nth-last-child(2)) b::after{content:","}.sm-d.fini .tamp{display:none}.sm-d.fini .sm-r:first-child .tamp{display:grid;position:absolute;right:0;top:8px;margin:0}
 /* Dojo : le maître, la fiche où tu en es */
 .dj-p{display:block;width:100%;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}.dj-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:14px;font:600 24px/1.12 var(--h);letter-spacing:-.035em;text-wrap:balance}.dj-p>small{display:block;margin-top:3px;font:400 17px/1.35 var(--t);color:var(--ink2)}
 .dj-a{display:block;height:3px;margin:12px 0 14px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--p),var(--et) 0)}.dj-p .btn{display:flex;margin:0}
@@ -3351,7 +3351,7 @@ body[data-tab=nutrition] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top))
 /* La salle, entre deux séries : le chrono est le mot */
 .di-r{position:relative}.di-r .di-c{position:static;margin:0;text-align:left}.di-r .di-cd.mot{font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.06em}.sc .di-r .di-cd.bientot{color:#ffb7a3}.sc :is(.di-top,.di-top p,.di-top p span,.di-x,.di-m){color:var(--iv)}.sc .di-top{text-shadow:0 1px 12px rgba(4,4,10,.6)}.sc .di-bar i{background:rgba(255,255,255,.26)}.sc .di-bar b{background:var(--iv)}
 .di-l{display:block;height:3px;margin:8px 0 0;border-radius:2px;background:var(--et);overflow:hidden}.di-l::after{content:"";display:block;height:100%;border-radius:2px;background:var(--ink);transform-origin:0 50%;transform:scaleX(var(--p,1));transition:transform .26s linear}.di-l.bientot::after{background:#ff6a4a}
-.di-r .di-adj{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:10px 0 0}.di-r .di-adj button[data-act=di-add],.di-r .di-adj button[data-was=di-add]{height:44px;padding:0 14px;font:500 15px var(--t)}.di-r .di-did{display:block;margin:0;padding:0;text-align:center;font:400 13px/1.35 var(--t);color:var(--ink2)}.di-r .di-did button{display:inline;min-height:0;margin:0 0 0 6px;padding:8px 0;text-decoration:underline;text-underline-offset:3px}.di-r .di-adj .di-k{text-align:center}
+.di-r .di-adj{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:10px 0 0}.di-r .di-adj button[data-act=di-add],.di-r .di-adj button[data-was=di-add]{height:44px;padding:0 14px;font:500 15px var(--t)}.di-r .di-did{display:block;margin:0;padding:0;text-align:center;font:400 13px/1.35 var(--t);color:var(--ink2)}.di-r .di-did button{display:inline;min-height:0;margin:0 0 0 6px;padding:8px 0;text-decoration:underline;text-underline-offset:3px}.di-r .di-adj small{text-align:center;font:400 15px/1.3 var(--t);color:var(--ink2)}
 .di-r .di-n{margin-top:auto;padding-top:14px;text-align:left}.di-su{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}.di-su .di-k{font-size:15px}.di-su h1{margin:0;font:600 20px/1.2 var(--h);letter-spacing:-.03em;text-align:left}.di-su .di-q{margin:0;font:500 26px/1.1 var(--h);letter-spacing:-.045em;white-space:nowrap;color:var(--ink)}
 .di-r .di-n>.btn.cta{margin-top:14px}
 /* La fin d'une séance */
@@ -3381,3 +3381,7 @@ body[data-tab=nutrition] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top))
 .pl.large{background:linear-gradient(90deg,var(--fd,transparent) 40%,transparent 78%);-webkit-mask-image:linear-gradient(#000 var(--m0),transparent);mask-image:linear-gradient(#000 var(--m0),transparent)}
 .fin-c>.an,.fin-c .fin-n,.fin-c .btn.cta{max-width:560px}
 .screen :is(.cmore,.rt-more){background:none;box-shadow:none;border-radius:0}
+/* une petite ligne juste sous le mot est encore sur l'image */
+html:not([data-ani$="-j"]) .sc :is(.hs-x,.fo-l,.sm-n p,.su-hd,.sub,.dj-p>small,.et-n>span){color:color-mix(in srgb,var(--ink) 88%,transparent);text-shadow:0 0 10px rgba(6,6,12,.6)}
+/* la tête qui passe devant le mot passe aussi devant le voile du haut : il se remet sur elle, sous la date */
+.pl-f::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,6,12,.6),rgba(6,6,12,.5) 58px,transparent 96px)}.sc :is(.jr-top,.back){position:relative;z-index:3}

@@ -16,10 +16,11 @@ const LIRE = () => {
   const teintes = (z, b, r) => { const f = b.height ? (r.top + r.height / 2 - b.top) / b.height : .5, T = coupe(z.backgroundSize), L = []; coupe(z.backgroundImage).forEach((g, i) => { if (!/gradient/.test(g)) return; const m = (T[i] || '').match(/^([\d.]+)px(?: ([\d.]+)px)?/); if (m && (+m[1] < r.width * .7 || m[2] && +m[2] < r.height * .7)) return; const c = degrade(g, Math.max(0, Math.min(1, f))); if (c) L.push(c); }); const c = nb(z.backgroundColor); if (c) L.push(c);
     const V = []; for (const x of L) { if (x[3] > .9) return [x, V]; if (x[3] > .02) V.push(x); } return [null, V]; };
   const oui = typeof state !== 'undefined' ? [state.tab, state.sub && String(state.sub).split(':')[0], state.mode].filter(Boolean).join('/') : '';
+  const FIN = document.getElementById('fin');
   /* 5.0 : sur l'affiche d'une page (.pl), on ne sait pas non plus : plans.test.js mesure ces textes-là sur les vrais pixels */
   const PLB = [...document.querySelectorAll('.pl')].map(B), dessus = r => PLB.some(b => r.top < b.bottom && r.bottom > b.top && r.left < b.right && r.right > b.left);
   for (const e of document.querySelectorAll('body *')) {
-    if (e.closest('svg') && e.tagName !== 'svg' || /^(SCRIPT|STYLE|CANVAS|VIDEO|IFRAME)$/.test(e.tagName) || e.closest('.scrim-out,#aura,[hidden],.vh')) continue;
+    if (e.closest('svg') && e.tagName !== 'svg' || /^(SCRIPT|STYLE|CANVAS|VIDEO|IFRAME)$/.test(e.tagName) || e.closest('.scrim-out,#aura,[hidden],.vh')) continue; if (FIN && !FIN.contains(e)) continue; /* la page est cachée derrière */
     const r = B(e); if (r.width < 3 || r.height < 3 || r.bottom < 0 || r.top > innerHeight) continue; const s = S(e); if (s.visibility === 'hidden') continue;
     if (e.tagName === 'svg') { if (r.width > 60 && r.height > 60 && !e.getAttribute('class') && !e.closest('.an,.crv,.pn,.pn-map,.rond')) R.push(`icône géante, ${Math.round(r.width)} px, dans ${dit(e.parentElement)}`); continue; }
     if (e.tagName === 'INPUT') { if (/decimal|numeric/.test(e.inputMode) && e.value && e.scrollWidth > e.clientWidth + 1) R.push(`nombre coupé : ${e.value} dans ${dit(e.parentElement)}`); continue; }

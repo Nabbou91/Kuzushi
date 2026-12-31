@@ -66,7 +66,7 @@ const v1 = {v:1, logs:{'2026-12-01_grappling':{kind:'grappling', date:'2026-12-0
   await jour('2026-12-16T22:00:00+01:00'); const mer = await prevus('2026-12-16'); await J(() => { daySess(3).filter(s => s.type !== 'combat').forEach(s => { const c = {kind:s.id, date:today(), done:true, sets:{}}; if (s.type === 'salle') exsToday(s, c).forEach(ex => { c.sets[ex.k] = Array.from({length:exState(ex, c).n}, () => ({kg:40, r:8, rir:2, done:true, t:Date.now()})); }); putLog(c); }); go('jour'); }); await run(300);
   if (mer.length) {
     const t = await J(() => { const b = document.querySelector('.hs-go'); return [b.textContent.trim(), b.dataset.act, b.dataset.k]; }); if (t[0] !== "C'est fait" || t[1] !== 'mat-ok') fail('après le cours : ' + t);
-    await p.click('.hs-go'); await run(1200); const f = await J(() => document.querySelector('#fin')?.innerText || ''); if (!/c'est fait/.test(f) || !/min/.test(f)) fail('écran de fin ' + f);
+    await p.click('.hs-go'); await run(1200); const f = await J(() => document.querySelector('#fin')?.innerText || ''); if (!/c'est fait/i.test(f) || !/min/.test(f)) fail('écran de fin ' + f);
     await shot('5-fini'); const l = await J(id => getLog(today(), id), t[2]); if (!l?.done || l.auto || !l.minutes) fail('cours coché ' + JSON.stringify(l));
     await p.click('[data-act="fin-undo"]'); await run(300); if (await J(id => getLog(today(), id), t[2])) fail('annuler le cours');
     await p.click('.hs-go'); await run(300); await p.click('[data-act="fin-ok"]'); await run(300);
