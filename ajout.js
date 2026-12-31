@@ -74,9 +74,8 @@ function courseAddSheet(txt){
     <label class="btn block sec aj-fi">${I.upload}Choisir une vidéo<input type="file" ${AJ_FILE}></label>
     <details class="fk-plus"><summary>Plus</summary><div class="ca">
       <h3>Une vidéo d'un autre site</h3><p class="small">Instagram, TikTok, Bilibili : enregistre-la sur ${ICI()}, puis choisis-la ici.${cl && !ajInv() ? ` Pour Bilibili, <button class="linkbtn" data-act="racc">le raccourci « Pour Tako »</button> la télécharge.` : ""}</p>
-      <h3>Des fiches déjà faites</h3><label class="btn block sec">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label><button class="btn block sec" data-act="c-paste">Coller les fiches d'une IA</button>
-      ${cl ? `<div class="field"><label for="g-lang">Langue de l'instructeur, si Tako se trompe</label><select class="input" id="g-lang" data-glang="1">${[["en-US", "Anglais"], ["fr-FR", "Français"], ["pt-BR", "Portugais"], ["es-ES", "Espagnol"], ["zh-CN", "Chinois"], ["ja-JP", "Japonais"], ["ru-RU", "Russe"]].map(([v, l]) => `<option value="${v}"${gLang() === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}
-      <h3>Le faire toi-même, avec Gemini</h3><p class="small">Tako te donne un texte à copier dans l'app Gemini, et tu recolles sa réponse. Plus long, et moins juste.</p><button class="btn block sec" data-act="yt-add">Passer par Gemini</button></div></details></div>`);
+      <h3>Des fiches déjà faites</h3><label class="btn block sec">${I.upload}Importer un fichier de fiches<input type="file" accept="application/json,.json,.txt" data-cfile="1" hidden></label>
+      ${cl ? `<div class="field"><label for="g-lang">Langue de l'instructeur, si Tako se trompe</label><select class="input" id="g-lang" data-glang="1">${[["en-US", "Anglais"], ["fr-FR", "Français"], ["pt-BR", "Portugais"], ["es-ES", "Espagnol"], ["zh-CN", "Chinois"], ["ja-JP", "Japonais"], ["ru-RU", "Russe"]].map(([v, l]) => `<option value="${v}"${gLang() === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}</div></details></div>`);
   const i = $("#g-url"); i.addEventListener("input", ajVoit); if (txt) { i.value = txt; ajVoit(); }
   if (bibOn() && !bibState.list) ajBibSait();
 }
@@ -175,8 +174,8 @@ function ajInvite(){
   /* 4.12 : « mes amis vont soit utiliser GPT version free, soit Gemini via clé API dans l'app » : leur IA, sauf s'il choisit de prêter la sienne */
   const ia = iaInv();
   openSheet(`<h2>Inviter un ami</h2><p class="aj-p">Il ouvre ton message, et son Tako est prêt : ses vidéos deviennent des cours.</p><div class="aj">
-    <div class="field"><label>Qui écrit ses fiches ?</label>${seg("aj-qui", ia ? "ia" : "", [["ia", "Son IA"], ["", "Ton Claude"]])}</div>
-    <p class="small">${ia ? "Il choisit Gemini, qui fait tout seul avec une clé gratuite, ou ChatGPT, en copiant des messages. Ton abonnement Claude ne sert pas." : "Il n'a rien d'autre à faire. Chaque cours prend un peu de ton abonnement Claude."}</p>
+    <div class="field"><label>Qui écrit ses fiches ?</label>${seg("aj-qui", ia ? "ia" : "", [["ia", "Son Gemini"], ["", "Ton Claude"]])}</div>
+    <p class="small">${ia ? "Gemini écrit ses fiches, avec sa clé gratuite : Tako l'accompagne pour la mettre. Ton abonnement Claude ne sert pas." : "Il n'a rien d'autre à faire. Chaque cours prend un peu de ton abonnement Claude."}</p>
     <button class="btn block cta" data-act="aj-inviter">${I.share}Envoyer l'invitation</button>
     <p class="small">Elle contient ta clé GitHub : avec elle, on peut lire et modifier ce dépôt, tes sauvegardes comprises. Envoie-la en privé, à quelqu'un de confiance.</p></div>`);
 }
@@ -206,8 +205,8 @@ async function ajAccepte(c){
   if (z?.yt) { closeSheet(true); return ajLance(z); }
   if (z?.pl) return courseAddSheet(plUrl(z.pl));
   if (state.onb) { closeSheet(true); return toast("Invitation acceptée : tes vidéos deviendront des cours."); }
-  if (c.ami && !iaMode()) return iaChoix("C'est branché");
-  openSheet(`<h2>C'est branché</h2><p class="aj-p">${c.ami ? `Donne une vidéo à Tako : il l'écoute, puis ${iaNom()} écrit les fiches.` : "Donne une vidéo à Tako, il en fait un cours. Une demi-heure en général, même l'app fermée."}</p><div class="aj"><button class="btn block cta" data-act="c-add">Ajouter un cours</button></div>`);
+  if (c.ami && !iaOn()) { toast("Invitation acceptée. Dernière chose : la clé Gemini."); return iaGuide(0); }
+  openSheet(`<h2>C'est branché</h2><p class="aj-p">${c.ami ? `Donne une vidéo à Tako : il l'écoute, puis Gemini écrit les fiches.` : "Donne une vidéo à Tako, il en fait un cours. Une demi-heure en général, même l'app fermée."}</p><div class="aj"><button class="btn block cta" data-act="c-add">Ajouter un cours</button></div>`);
 }
 /* Une vidéo mise de côté faute de clé : elle part maintenant */
 async function ajLance(z){

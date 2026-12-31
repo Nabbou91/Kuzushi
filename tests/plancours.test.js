@@ -302,9 +302,9 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.evaluate(() => { closeSheet(); crfOpen('olivarez-outside'); }); await p.waitForTimeout(400);
   await openAdv();
   if (!await p.locator('[data-act="crf-tidy"]').count()) fail('bouton Remettre ce plan au propre');
-  await p.click('[data-act="crf-tidy"]'); await p.waitForTimeout(300);
-  const TP = await p.evaluate(() => document.getElementById('gm-prompt')?.value || '');
-  if (!/EXACTEMENT une case par ligne « react »/.test(TP) || !/#29 « Headquarters contre celui qui veut se relever »/.test(TP) || !/« Il a ton dos »/.test(TP)) fail('texte pour l\'IA : ' + TP.slice(0, 200));
+  /* 4.13 : Gemini le fait, avec sa clé ; sans clé, le bouton ouvre l'accompagnement */
+  await p.click('[data-act="crf-tidy"]'); await p.waitForTimeout(300); if (!/Branche Gemini/.test(await p.evaluate(() => document.querySelector('.sheet')?.innerText || ''))) fail('sans clé : l\'accompagnement');
+  await p.evaluate(k => { closeSheet(true); localStorage.setItem('kuzushi.ia', JSON.stringify({m:'gemini', k})); window.GHPOLL = 100; }, 'AIza' + 'x'.repeat(35)); await p.waitForTimeout(200); let TP = '';
   const REP = JSON.stringify({fiches:[
     {i:29, pos:'Headquarters, il veut se relever', next:['Suite : Headquarters']},
     {i:25, react:["S'il fait passer sa jambe libre derrière ton bras : flare le coude"]},
@@ -312,7 +312,9 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
     {i:0, type:'base', n:'Posture face à la garde assise'},
     {i:1, pos:'Salon de thé', react:["S'il invente : fais rien"]},
     {i:12, n:'Tu changes de direction'}]});
-  await p.fill('#crf-tidy-rep', 'Voici :\n' + REP); await p.click('[data-act="crf-tidy-go"]'); await p.waitForTimeout(500);
+  { const cors = {'Access-Control-Allow-Origin':'*', 'Access-Control-Allow-Headers':'*', 'Access-Control-Allow-Methods':'GET,POST,DELETE,OPTIONS'}; await p.route('https://generativelanguage.googleapis.com/**', r => { const m = r.request().method(), js = o => r.fulfill({status:200, headers:{...cors, 'content-type':'application/json'}, body:JSON.stringify(o)}); if (m === 'OPTIONS') return r.fulfill({status:204, headers:cors}); if (m === 'POST') { TP = JSON.parse(r.request().postData()).input; return js({id:'t1', status:'in_progress'}); } return js({status:'completed', steps:[{type:'model_output', content:[{type:'text', text:'Voici :\n' + REP}]}]}); }); }
+  await p.click('[data-act="crf-tidy"]'); await p.waitForTimeout(300); await p.click('[data-act="crf-tidy-go"]'); await p.waitForFunction(() => /Plan remis au propre/.test(document.querySelector('#toast')?.innerText || ''), null, {timeout:8000}).catch(() => fail('Gemini n\'a pas rangé le plan'));
+  if (!/EXACTEMENT une case par ligne « react »/.test(TP) || !/#29 « Headquarters contre celui qui veut se relever »/.test(TP) || !/« Il a ton dos »/.test(TP)) fail('texte pour Gemini : ' + TP.slice(0, 200));
   const TA = await p.evaluate(() => { const c = vidOf('olivarez-outside').ch; return {p29:c[29].pos, nx29:c[29].next, r25:c[25].react.map(crTx), r26:(c[26].react || []).length, b0:c[0].type, p1:c[1].pos, r1:(c[1].react || []).length, n12:c[12].n, tidy:vidOf('olivarez-outside').tidy, toast:document.querySelector('#toast')?.innerText || ''}; });
   if (TA.p29 !== 'Headquarters, il veut se relever' || !TA.nx29.includes('Suite : Headquarters') || !/^S'il fait passer sa jambe libre/.test(TA.r25[0]) || TA.r26 !== 0 || TA.b0 !== 'base'
     || /Salon/.test(TA.p1) || TA.r1 !== 0 || /^Tu /.test(TA.n12) || !TA.tidy || !/Plan remis au propre/.test(TA.toast)) fail('remise au propre : ' + JSON.stringify(TA));

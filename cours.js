@@ -123,17 +123,6 @@ function raccSheet(){
     </ol>
     <p class="small">Si un téléchargement échoue, le raccourci met yt-dlp à jour tout seul : relance-le. Les vidéos privées ou réservées aux membres ne se téléchargent pas.</p>`);
 }
-/* Une réponse d'IA collée (ou un fichier de fiches) : même contrôle qu'un fichier importé, puis validation avant publication. */
-function coursePasteSheet(){
-  openSheet(`<h2>Coller les fiches d'une IA</h2>
-    <p class="small">Colle ici la réponse de l'IA (un JSON qui commence par « { ») ou un fichier de fiches Tako. Tako reconnaît les deux formats, puis te montre les fiches avant de publier.</p>
-    <textarea id="c-paste" placeholder="Colle la réponse ici" spellcheck="false" style="height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
-    <button class="btn block" style="margin-top:10px" data-act="c-paste-go">Vérifier ces fiches</button>
-    <p class="small" id="c-paste-msg"></p>`);
-}
-function coursePasteGo(){
-  const err = courseOpen($("#c-paste")?.value || ""), el = $("#c-paste-msg"); if (err && el) el.textContent = err;
-}
 /* Après lecture : un cours déjà validé (partagé par un partenaire) s'ajoute tel quel ; sinon, écran de validation. */
 function courseOpen(txt){
   const r = courseParse(txt); if (r.err) return r.err;

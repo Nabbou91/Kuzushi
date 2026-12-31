@@ -44,6 +44,9 @@ Lance `node plan.js <id>` : il montre le plan tel que Tako le dessine (chaque po
 14. **L'essentiel, le but, les raisons.** `ctrl` : trois lignes au plus, celles qui décident si ça marche. `idee` dit ce qu'on obtient. `pourquoi` donne l'effet et sa cause.
 15. **Rien d'utile n'est perdu.** `node plan.js <id>` finit par « Phrases non reprises » : un détail de geste, une raison ou une réponse à une réaction qui y figure rejoint sa fiche. C'est la seule chose que tu peux ajouter, toujours avec `ids` et `cite`.
 16. **Les mots sont expliqués.** Chaque nom de technique ou de prise employé dans les fiches est dans `termes`, avec une définition qui a le sens de ce cours.
+17. **Chaque condition est la sienne.** Pour chaque `react` et chaque `err`, retrouve les mots exacts qui disent dans quel cas il fait ça. La ligne dit-elle ce cas, tout ce cas, et rien que ce cas ? Il se corrige parfois en parlant (« actually, maybe I can get my elbow in, but… ») : seule sa dernière version compte. Deux lignes ne donnent jamais deux réponses au même cas.
+18. **Refais le geste avec ton corps.** Après chaque étape, dis-toi où sont tes mains, tes genoux, ses deux jambes et sa prise. L'étape suivante est-elle possible depuis là ? On ne passe pas par-dessus la jambe qu'on tient, on n'attrape pas ce qui est déjà attrapé. La fin du geste est-elle là, même si l'instructeur ne la dit que dans une autre démonstration ?
+19. **Une attaque, une fiche.** Trois fiches qu'il faut ouvrir ensemble pour refaire une seule attaque n'en font qu'une. Une fiche sans aucun geste n'existe pas : ses raisons vont sous les gestes qu'elles expliquent. Quand ça rate, la réaction nomme la fiche où aller, par son titre exact.
 
 ## Comment tu corriges
 

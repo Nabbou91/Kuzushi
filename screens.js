@@ -574,7 +574,7 @@ const MENU = [
   ["installer","",I.phone,() => "Tako " + VERSION]
 ];
 const pfRow = (ic, t, d, act, on) => `<button class="li" ${act}${on ? ' aria-current="true"' : ""}><span class="ic">${ic}</span><span><b>${t}</b><span>${esc(d)}</span></span><span class="chev">${I.chev}</span></button>`;
-const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, ic, d]) => pfRow(ic, t || (standalone() ? "À propos et mises à jour" : "Installer l'app"), d(), `data-act="go" data-tab="profil" data-sub="${k}"`, state.sub === k)).join("");
+const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, ic, d]) => pfRow(ic, (k === "fiches-claude" && ajInv() ? "Ton invitation" : t) || (standalone() ? "À propos et mises à jour" : "Installer l'app"), d(), `data-act="go" data-tab="profil" data-sub="${k}"`, state.sub === k)).join("");
 function pfMenu(){
   const n = t => ORDER.reduce((a, d) => a + daySess(d).filter(s => s.type === t).length, 0), w = [["salle","salle"],["combat","tapis"],["cardio","cardio"]].map(([k, l]) => n(k) ? `${n(k)} ${l}` : "").filter(Boolean).join(" · ");
   return `<div class="list pf-l">${PM("moi")}</div>

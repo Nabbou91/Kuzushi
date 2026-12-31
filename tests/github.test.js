@@ -49,7 +49,7 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.evaluate(() => courseAddSheet()); await p.waitForTimeout(400);
   const sheet = await p.evaluate(() => document.querySelector('.sheet')?.innerText.replace(/\s+/g, ' ') || '');
   // 2.101 : avec GitHub branché, le lien YouTube passe aussi par Whisper (le PC de la maison récupère le son) ; Gemini n'est qu'un secours, à la fin
-  if (!/^Ajouter un cours\s[\s\S]*Coller\s*Faire le cours[\s\S]*Choisir une vidéo[\s\S]*Plus/.test(sheet) || !/avec Gemini[\s\S]*moins juste/.test(await p.evaluate(() => document.querySelector('.sheet .fk-plus').textContent))) fail('« Ajouter un cours » : un lien ou une vidéo d\'abord, Gemini en secours : ' + sheet.slice(0, 300));
+  if (!/^Ajouter un cours\s[\s\S]*Coller\s*Faire le cours[\s\S]*Choisir une vidéo[\s\S]*Plus/.test(sheet) || /Gemini|Coller les fiches/.test(await p.evaluate(() => document.querySelector('.sheet .fk-plus').textContent))) fail('« Ajouter un cours » : un lien ou une vidéo, rien à copier dans une IA : ' + sheet.slice(0, 300));
   await shot({path:OUT + '0-ajouter.png'}); await ov('ajouter');
   await p.locator('input[data-gfile]').setInputFiles(__dirname + '/clip-test.webm');
   await p.waitForFunction(() => gJob()?.up?.done, null, {timeout:60000}).catch(() => fail('envoi de la vidéo pas fini : ' + JSON.stringify(gJob()?.up || null) + ' ' + gState.err));
@@ -89,7 +89,7 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.waitForFunction(() => gState.code === 'clfail', null, {timeout:30000}).catch(() => fail('échec de Claude non signalé'));
   await p.waitForTimeout(300);
   const ko = await p.evaluate(() => document.querySelector('.ga')?.innerText || '');
-  /* 4.12 : l'écoute est faite, une autre IA peut finir (ia.js) */ if (!/Finir avec Gemini ou ChatGPT/.test(ko) || !/Redemander à Claude/.test(ko) || /Réessayer/.test(ko)) fail('écran d\'échec du circuit GitHub : ' + ko.slice(0, 300));
+  /* 4.12 : l'écoute est faite, une autre IA peut finir (ia.js) */ if (!/Finir avec Gemini/.test(ko) || !/Redemander à Claude/.test(ko) || /Réessayer/.test(ko)) fail('écran d\'échec du circuit GitHub : ' + ko.slice(0, 300));
   await shot({path:OUT + '3-echec.png'});
   const up2 = M.blobs.length;
   await p.click('[data-act="g-clretry"]');

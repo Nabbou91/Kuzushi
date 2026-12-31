@@ -1,5 +1,5 @@
 // 4.12 : son Claude est au bout de son quota de la semaine (28 décembre 2026 : trois analyses arrêtées). L'écoute est faite, il ne manque que les
-// fiches : Tako dit quand Claude repart, et propose de finir avec Gemini ou ChatGPT (ia.js). Avec Gemini déjà branché, il prend le relais tout seul.
+// fiches : Tako dit quand Claude repart, et propose de finir avec Gemini (ia.js). Avec Gemini déjà branché, il prend le relais tout seul.
 // Aussi : la lecture des réponses en morceaux (gJsonAll, gMainFuse), et les notes visuelles d'une ligne « vu ».
 const { chromium, devices } = require('./pw');
 const fs = require('fs'), KIT = __dirname + '/../outils/depot-fiches-claude/', CLE = 'AIza' + 'Sy0-faux_'.repeat(4), RAISON = 'Ton Claude a fini son quota de la semaine, il repart le jeudi 31 décembre à 7 h.';
@@ -20,8 +20,8 @@ const REPONSE = {n:"Cours fait sur le téléphone", a:"Coach Test", lang:"anglai
   const M = {gem:0, demandes:{}};
   const cors = {'Access-Control-Allow-Origin':'*', 'Access-Control-Allow-Headers':'*', 'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS'};
   await ctx.route('https://generativelanguage.googleapis.com/**', async route => {
-    const r = route.request(), j = o => route.fulfill({status:200, headers:{...cors, 'content-type':'application/json'}, body:JSON.stringify(o)}); if (r.method() === 'OPTIONS') return route.fulfill({status:204, headers:cors}); if (r.method() === 'POST') { M.gem++; return j({id:'i' + M.gem, status:'in_progress'}); }
-    return j({status:'completed', output_text:JSON.stringify(REPONSE)}); });
+    const r = route.request(), j = o => route.fulfill({status:200, headers:{...cors, 'content-type':'application/json'}, body:JSON.stringify(o)}); if (r.method() === 'OPTIONS') return route.fulfill({status:204, headers:cors}); if (r.method() === 'POST') { M.gem++; M.der = JSON.parse(r.postData()).input; return j({id:'i' + M.gem, status:'in_progress'}); }
+    return j({status:'completed', output_text:JSON.stringify(/CE QUE DIT L'INSTRUCTEUR/.test(M.der) ? {note:9, op:[]} : REPONSE)}); });
   await ctx.route('https://api.github.com/**', async route => {
     const r = route.request(), u = new URL(r.url()), path = u.pathname.replace('/repos/' + REPO, ''), json = (o, st = 200) => route.fulfill({status:st, headers:{...cors, 'content-type':'application/json'}, body:JSON.stringify(o)});
     if (r.method() === 'OPTIONS') return route.fulfill({status:204, headers:cors});
@@ -46,18 +46,17 @@ const REPONSE = {n:"Cours fait sur le téléphone", a:"Coach Test", lang:"anglai
   const envoie = async nom => { await p.evaluate(() => { closeSheet(true); courseAddSheet(); }); await p.waitForTimeout(300); await p.locator('input[data-gfile]').setInputFiles({name:nom, mimeType:'video/mp4', buffer:Buffer.alloc(50000, 7)}); await p.waitForFunction(() => gJob()?.up?.done, null, {timeout:40000}).catch(() => fail('envoi de la vidéo pas fini')); await p.evaluate(() => { closeSheet(true); go("ecole", "analyse"); render(); }); await p.waitForTimeout(300); };
   const txt = () => p.evaluate(() => (document.querySelector('.sheet') || document.querySelector('#view')).innerText.replace(/\s+/g, ' '));
   // 1. Pendant que Claude travaille, l'autre voie est rangée dans « Plus »
-  M.panne = false; await envoie('cours-main.mp4'); if (!await p.locator('.ga-plus [data-act="gm-prep"]').count()) fail('« Finir avec Gemini ou ChatGPT » absent');
+  M.panne = false; await envoie('cours-main.mp4'); if (!await p.locator('.ga-plus [data-act="gm-prep"]').count()) fail('« Finir avec Gemini » absent');
   // 2. Son quota est fini : la vraie raison, quand il repart, et de quoi finir maintenant
-  M.panne = true; await p.waitForFunction(() => gState.err, null, {timeout:15000}).catch(() => fail('panne pas vue')); await p.waitForTimeout(300); if (!/quota de la semaine, il repart le jeudi 31 décembre à 7 h.*Redemander à Claude.*Finir avec Gemini ou ChatGPT/.test(await txt())) fail('la raison : ' + await txt()); await ov('quota'); await shot({path:OUT + '1-quota.png'});
-  await p.click('[data-act="gm-prep"]'); await p.waitForSelector('.ia-ch', {timeout:10000}).catch(async () => fail('choisir son IA : ' + await txt())); await p.click('[data-act="ia-gpt"]'); await p.waitForFunction(() => /Message 1 sur 2/.test($('#view').innerText), null, {timeout:10000}).catch(async () => fail('ChatGPT : ' + await txt())); await shot({path:OUT + '2-chatgpt.png'});
-  // 3. « Redemander à Claude » reste possible ensuite, sans rester bloqué sur l'autre voie
+  M.panne = true; await p.waitForFunction(() => gState.err, null, {timeout:15000}).catch(() => fail('panne pas vue')); await p.waitForTimeout(300); if (!/quota de la semaine, il repart le jeudi 31 décembre à 7 h.*Redemander à Claude.*Finir avec Gemini/.test(await txt())) fail('la raison : ' + await txt()); await ov('quota'); await shot({path:OUT + '1-quota.png'});
+  await p.click('[data-act="gm-prep"]'); await p.waitForFunction(() => /Branche Gemini/.test(document.querySelector('.sheet')?.innerText || ''), null, {timeout:10000}).catch(async () => fail('l\'accompagnement : ' + await txt())); await p.evaluate(() => closeSheet(true)); if (!/Il manque la clé Gemini/.test(await txt())) fail('la page dit ce qui manque : ' + await txt());
   // 4. Il branche Gemini : le cours se finit tout seul
   await p.evaluate(k => { localStorage.setItem('kuzushi.ia', JSON.stringify({m:'gemini', k})); gRun(); render(); }, CLE); await p.waitForFunction(() => !gJob(), null, {timeout:20000}).catch(async () => fail('pas publié : ' + await txt()));
   const C = await p.evaluate(() => VIDEOS.filter(v => v.n === "Cours fait sur le téléphone").map(v => ({by:v.by, ia:v.rel?.ia, n:v.ch.length, det:v.ch[0]?.det?.length, chap:v.ch[0]?.chap, src:v.src}))); if (C.length !== 1 || C[0].by !== 'ia' || C[0].ia !== 'Gemini' || C[0].det !== 3 || C[0].chap !== 'Départ' || C[0].src !== 'file') fail('cours : ' + JSON.stringify(C));
   // 5. La fois d'après, Gemini est déjà branché : il prend le relais sans un toucher
   M.gem = 0; await envoie('autre-cours.mp4'); await p.waitForFunction(() => !gJob(), null, {timeout:25000}).catch(async () => fail('relais tout seul : ' + await txt())); if (!M.gem) fail('Gemini n\'a pas pris le relais');
   // 6. Dans le Profil, on le prévoit
-  await p.evaluate(() => go('profil', 'fiches-claude')); await p.waitForTimeout(250); if (!/Quand ton Claude est au bout Gemini prend le relais tout seul/.test(await txt())) fail('réglage du relais : ' + (await txt()).slice(0, 600));
+  await p.evaluate(() => go('profil', 'fiches-claude')); await p.waitForTimeout(250); if (!/Gemini, en renfort Il relit les fiches et prend le relais/.test(await txt())) fail('réglage du relais : ' + (await txt()).slice(0, 600));
   const U = await p.evaluate(() => {
     const tr = [{id:"L0", s:5, dit:"Welcome to the course.", fr:"", ens:true, st:"ok"}];
     const a = gAssemble({tr, dur:600, vu:[{s:132,texte:"Knee on hip"}], fa:{0:gFrom3({ch:[{t:125,n:"Le drag",l:[

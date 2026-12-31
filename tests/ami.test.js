@@ -1,5 +1,5 @@
 // 2.103 : un ami sans abonnement Claude. Son lien d'invitation le marque : ses demandes portent "fiches":"ami" (le workflow Fiches
-// les saute), Whisper écoute sur GitHub, puis Tako lui fait choisir son IA (la suite, l'écriture des fiches, est dans ia.test.js).
+// les saute), Whisper écoute sur GitHub, puis Tako lui fait choisir son IA (la suite, sa clé puis l'écriture des fiches, est dans ia.test.js).
 const { chromium, devices } = require('./pw');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-AMI';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
@@ -65,7 +65,7 @@ const LIGNES = [[5, "Welcome to the course."], [20, "Grab the pants low, near th
   await p.waitForFunction(() => gJob()?.req?.cl?.st === 'ami', null, {timeout:20000}).catch(() => fail('fin de l\'écoute pas vue : ' + gState.err));
   await p.waitForTimeout(400);
   const ST = await p.evaluate(() => document.querySelector('#view').innerText);
-  if (!/Tako a écouté le cours/.test(ST) || !/Ton IA écrit les fiches/.test(ST) || !/Choisis ton IA/.test(ST) || /Claude fait les fiches/.test(ST)) fail('écran après l\'écoute : ' + ST.slice(0, 500));
+  if (!/Tako a écouté le cours/.test(ST) || !/Gemini écrit les fiches/.test(ST) || !/Il manque la clé Gemini/.test(ST) || /Claude fait les fiches/.test(ST)) fail('écran après l\'écoute : ' + ST.slice(0, 500));
   await p.screenshot({path:OUT + '1-a-toi.png'}).catch(() => {});
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');
   if (M.res[M.jid]) fail('aucun résultat de Claude attendu');

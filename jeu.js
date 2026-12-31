@@ -944,7 +944,7 @@ function crfToJeu(v, o = {}){
 }
 /* ============================== 2.99 : REMETTRE UN PLAN AU PROPRE, SANS RÉANALYSER ==============================
    Pour un cours fait avant la 2.95 : positions en texte libre, réactions mal écrites, liens absents. On donne les fiches
-   existantes à une IA (celle du téléphone, n'importe laquelle) avec des règles strictes ; elle ne fait que réécrire ce qui
+   existantes à Gemini (4.13 : avec sa clé, plus rien à copier) avec des règles strictes ; elle ne fait que réécrire ce qui
    existe : la position de départ (liste fermée), le titre, « base », les réactions (une par ligne d'origine, jamais une de plus)
    et les liens (« Suite : <position> » ou titre exact d'une autre fiche). Tako vérifie tout, applique, et permet d'annuler. */
 const crfLines = (c, k) => (c[k] || []).map(crTx).filter(Boolean);
@@ -1008,22 +1008,15 @@ function crfTidyApply(v, text){
   return {nv, C};
 }
 function crfTidySheet(){
-  const v = vidOf(state.crf); if (!v) return;
-  openSheet(`<h2>Remettre ce plan au propre</h2>
-    <p class="small">Pour un cours fait avant la 2.95 : l'IA range chaque fiche à sa position de départ, réécrit les réactions en « S'il … : … » et ajoute les suites que les fiches disent. Elle ne réécoute pas la vidéo et n'ajoute aucun enseignement ; Tako vérifie sa réponse et tu peux annuler.</p>
-    <p class="small" style="margin-top:12px"><b>1.</b> Copie ce texte dans l'IA de ton téléphone (Claude, ChatGPT…).</p>
-    <textarea id="gm-prompt" readonly spellcheck="false" style="height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
-    <button class="btn block" style="margin-top:8px" data-act="gm-copy">Copier le texte</button>
-    <p class="small" style="margin-top:16px"><b>2.</b> Colle ici sa réponse (elle commence par « { »).</p>
-    <textarea id="crf-tidy-rep" placeholder="Colle la réponse de l'IA" spellcheck="false" style="height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
-    <button class="btn block" style="margin-top:8px" data-act="crf-tidy-go">Appliquer</button>
-    <p class="small" id="crf-tidy-msg"></p>`);
-  const t = $("#gm-prompt"); if (t) t.value = crfTidyPrompt(v);
+  const v = vidOf(state.crf); if (!v) return; if (!iaOn()) return iaGuide(0);
+  openSheet(`<h2>Remettre ce plan au propre</h2><p class="aj-p">Pour un cours fait avant la 2.95 : Gemini range chaque fiche à sa position de départ, réécrit les réactions et relie les suites que les fiches disent.</p><div class="aj">
+    <button class="btn block cta" data-act="crf-tidy-go">Ranger ce plan</button><p class="small g-fst" id="g-fst" role="status" hidden></p>
+    <p class="small">Il ne réécoute pas la vidéo et n'ajoute aucun enseignement. Tako vérifie sa réponse, et tu peux annuler.</p></div>`);
 }
-function crfTidyGo(){
-  const v = vidOf(state.crf); if (!v) return;
-  const r = crfTidyApply(v, $("#crf-tidy-rep")?.value || "");
-  if (r.err) { const m = $("#crf-tidy-msg"); if (m) m.textContent = r.err; return; }
+async function crfTidyGo(b){
+  const v = vidOf(state.crf); if (!v || b?.disabled) return; if (b) b.disabled = true; ajSay("Gemini range le plan, une minute ou deux. Garde cette page ouverte.");
+  let r; try { r = crfTidyApply(v, await iaUne(crfTidyPrompt(v))); } catch (e) { r = {err:e.message || "Gemini ne répond pas pour l'instant."}; }
+  if (r.err) { if (b?.isConnected) { b.disabled = false; ajSay(r.err, true); } return; }
   const old = JSON.parse(JSON.stringify(v)), C = r.C;
   courseSave(r.nv, old); closeSheet(); render();
   toast(`Plan remis au propre : ${pl(C.pos, "position")}, ${pl(C.rx, "réaction")} réécrite${C.rx > 1 ? "s" : ""}, ${pl(C.nx, "suite")}${C.base ? `, ${pl(C.base, "fiche")} de base` : ""}.`, "Annuler", () => { courseSave(old, r.nv); render(); }, 10000);
@@ -1527,7 +1520,7 @@ function crfAct(a, k, v, b){
     <div class="list" style="margin-top:12px">${L.map(x => `<button class="li noic" data-act="crf-from-go" data-k="${esc(x.id)}"><span><b>${esc(x.n)}</b><span>${pl(x.ch.length, "fiche")}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`); return true; }
   if (a === "crf-from-go") { const cv = vidOf(k); if (cv) crfSheet(cv); return true; }
   if (a === "crf-tidy") { closeSheet(); setTimeout(crfTidySheet, 60); return true; }
-  if (a === "crf-tidy-go") { crfTidyGo(); return true; }
+  if (a === "crf-tidy-go") { crfTidyGo(b); return true; }
   if (a === "crf-jeu-go") {
     const chap = document.getElementById("crf-chap")?.value || "";
     const rx = document.getElementById("crf-rx")?.checked !== false, redo = document.getElementById("crf-redo")?.checked === true;

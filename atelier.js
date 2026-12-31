@@ -171,7 +171,7 @@ async function gPublish(){
   if (side) { id = J.reid + "-r" + Date.now().toString(36).slice(-5); (P().valias ||= {})[id] = J.reid; persist(); }
   const n = k => J.draft.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
   const par = J.byMain ? "main" : J.byIa ? "ia" : "claude";
-  const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:par, ...(J.byIa ? {ia:J.byIa} : {}), ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
+  const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:par, ...(J.byIa ? {ia:J.byIa} : {}), ...(J.prof ? {prof:J.prof.n} : {}), ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
   const c = {...J.draft, id, by:par, jid:J.req.cl.jid, raw:true, rel, src:J.lien ? "youtube" : "file", ...(J.draft.vids ? {} : J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper" + (J.byMain ? ", fiches faites à la main" : J.byIa ? `, fiches de ${J.byIa}` : ""),
     ...(side ? {n:`${J.draft.n || old.n} (nouvelle analyse)`.slice(0, 120), side:J.reid} : old ? {was:[...(old.was || []), old.jid].filter(Boolean)} : {})};
   await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:Array.isArray(J.vu) ? J.vu : []}, at:today()}, "raw").catch(() => {});
@@ -223,7 +223,7 @@ async function gAmiStep(){
 }
 function gNoCl(J, why){
   /* 4.12 : son Claude est au bout de son quota, et Gemini est branché sur cet appareil : il prend le relais, sans rien demander */
-  if (/quota/i.test(why || "") && !gJob()?.ami && iaMode() === "gemini") { iaRelais(); return toast("Ton Claude est au bout de son quota : Gemini prend le relais.", null, null, 6000); }
+  if (/quota/i.test(why || "") && !gJob()?.ami && iaOn()) { iaRelais(); return toast("Ton Claude est au bout de son quota : Gemini prend le relais.", null, null, 6000); }
   J = {...gJob()}; J.clStop = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
 const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);
 async function gClaudeStep(){
@@ -231,6 +231,7 @@ async function gClaudeStep(){
   let t = null; try { t = await ghApi(`contents/resultats/${q.jid}.json`, {raw:true, ok404:true}); } catch (e) { if (e.code === "ghkey") throw e; return; }
   if (t != null) { const o = gJson(t), c = o && !o.erreur && gFrom3(o);
     if (!c) return gNoCl(J, o?.erreur || "réponse de Claude illisible");
+    if (iaProfClaude(o)) return;
     J = gJob(); if (!J) return; J.fa = {0:c}; J.fb = {}; J.eN = 1; J.byCl = 1; J.req.cl = {...J.req.cl, st:"done", at:Date.now()}; gSave(J); return; }
   /* Pas encore là : quelle étape tourne, y a-t-il un échec ? (une fois par minute) */
   if (Date.now() - (q.runChk || q.at) > (q.runChk ? 4 : 1.5) * wait) {
@@ -292,7 +293,6 @@ function gLien(){
   const L = ajAvant($("#g-url")?.value || ""); if (!L) return; /* 4.10 : une invitation, des fiches, un cours qui existe déjà, ou pas de clé : réglé dans ajout.js */
   const {yt, pl} = L, vu = AJ.vu[yt || "pl:" + pl]?.n || "";
   if (pl && !(yt && $("#g-pl")?.dataset.m === "une")) {
-    if (clCfg().ami && iaMode() !== "gemini") return say("Une liste entière ferait trop de messages à copier dans ChatGPT : ajoute ses vidéos une par une, ou branche Gemini dans ton Profil.", true);
     const nb = i => { const x = ($("#g-pl-" + i)?.value || "").trim(); return !x ? null : /^[1-9]\d{0,2}$/.test(x) ? +x : NaN; }, de = nb("de") ?? 1, a = nb("a");
     if (Number.isNaN(de) || Number.isNaN(a) || a != null && a < de) return say("Écris deux numéros de vidéo, du plus petit au plus grand (par exemple de 2 à 11), ou laisse vide pour toute la liste.", true);
     const liste = {id:pl, ...(de > 1 ? {de} : {}), ...(a ? {a} : {})}, e = gAdd({lien:1, liste, fid:"yl-" + pl.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24) + (de > 1 || a ? `-${de}-${a || "fin"}` : ""), name:(!yt && vu || "Liste YouTube") + (de > 1 || a ? `, ${a ? `vidéos ${de} à ${a}` : `à partir de la vidéo ${de}`}` : ""), at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true); return;
@@ -322,9 +322,10 @@ async function gGh(){
     if (J.clStop) throw new GemErr(`${J.ami ? "Les fiches n'ont pas pu se faire" : "Claude n'a pas pu faire les fiches"} (${J.clErr || "raison inconnue"}).`, "clfail");
     if (!J.up?.done) { await (J.lien ? gGhLien() : gGhSend()); continue; }
     if (J.req.cl?.st === "send") { await gGhAgain(); continue; }
-    if (J.ami && !J.byCl && !J.draft) { /* 4.12 : l'écoute est faite. Avec Gemini, tout s'enchaîne ici ; avec ChatGPT, c'est à l'ami (iaGptHtml) */
-      if (J.req.cl?.st === "ami") { if (iaMode() !== "gemini") return; await iaAvance(); continue; } await gAmiStep(); J = gJob(); if (!J || gState.halt) return; if (J.req.cl?.st === "ami" || J.clStop) continue; gSay(""); await gPause(); continue; }
-    if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop) continue; gSay(""); await gPause(); continue; }
+    if (J.ami && !J.byCl && !J.draft) { /* 4.12 : l'écoute est faite, Gemini écrit (ia.js) */
+      if (J.req.cl?.st === "ami") { if (!iaOn()) return; await iaAvance(); continue; } await gAmiStep(); J = gJob(); if (!J || gState.halt) return; if (J.req.cl?.st === "ami" || J.clStop) continue; gSay(""); await gPause(); continue; }
+    if (!J.byCl && J.req.cl?.st === "prof") { await iaAvance(); continue; } /* 4.13 : Gemini note et corrige les fiches de Claude */
+    if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop || J.req.cl?.st === "prof") continue; gSay(""); await gPause(); continue; }
     if (!J.tr) { /* les phrases entendues par Whisper, écrites dans la demande sur GitHub */
       const D = gJson(await ghApi(`contents/demandes/${J.req.cl.jid}.json`, {raw:true, to:120000}) || "");
       if (!gJob() || gState.halt) return;
@@ -487,7 +488,7 @@ function renderClaudeCfg(){
       <div class="field" style="margin-top:10px"><label for="cl-tok">Clé GitHub, limitée à ce dépôt</label><input class="input" id="cl-tok" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       ${c.token ? `<div class="field" style="margin-top:12px"><label>Qui écrit les fiches ?</label><div class="seg cl-who" role="group">
         <button data-act="cl-who" data-v="repo" aria-pressed="${!c.ami}">Le Claude du dépôt</button><button data-act="cl-who" data-v="ami" aria-pressed="${!!c.ami}">Mon IA</button></div>
-        <p class="small" style="margin:6px 0 0">${c.ami ? "Whisper écoute sur GitHub, puis Gemini ou ChatGPT écrit les fiches avec les consignes de Tako, qui contrôle chaque ligne. L'abonnement Claude du dépôt n'est pas utilisé." : "Whisper écoute, puis le Claude du dépôt (l'abonnement de son propriétaire) écrit les fiches sur GitHub."}</p>${iaLigne(!c.ami)}</div>
+        <p class="small" style="margin:6px 0 0">${c.ami ? "Whisper écoute sur GitHub, puis Gemini écrit les fiches avec les consignes de Tako, qui contrôle chaque ligne. L'abonnement Claude du dépôt n'est pas utilisé." : "Whisper écoute, puis le Claude du dépôt (l'abonnement de son propriétaire) écrit les fiches sur GitHub."}</p>${iaLigne(!c.ami)}</div>
         ${c.ami ? "" : `<div class="field" style="margin-top:12px"><label>Claude regarde aussi les images ?</label><div class="seg cl-vue" role="group">
         <button data-act="cl-vue" data-v="1" aria-pressed="${P().vue !== false}">Oui</button><button data-act="cl-vue" data-v="0" aria-pressed="${P().vue === false}">Non</button></div>
         <p class="small" style="margin:6px 0 0">Quand l'instructeur montre sans dire (« je fais comme ça »), Claude regarde ce moment et précise l'étape. Les fiches arrivent un peu plus tard et chaque cours prend un peu plus de ton abonnement.</p></div>`}` : ""}
@@ -501,140 +502,6 @@ function renderClaudeCfg(){
       ${Array.isArray(clState.list) ? clState.list.length ? `<div class="list">${clState.list.map(x => `<div class="li"><span><b>${esc(x.t || "Cours sans titre")}</b><span>${[x.nf ? pl(x.nf, "fiche") : "", x.in ? "déjà dans l'app" : ""].filter(Boolean).join(" · ") || "fiches de Claude"}</span></span><button class="btn sm${x.in ? " sec" : ""}" data-act="cl-imp" data-v="${esc(x.id)}"${clState.imp ? " disabled" : ""}>${clState.imp === x.id ? "…" : x.in ? "Mettre à jour" : "Ajouter"}</button></div>`).join("")}</div>` : `<p class="small">Aucune fiche sur le dépôt.</p>` : clState.list ? `<p class="small">${esc(clState.list)}</p>` : ""}
       <button class="btn block sec" style="margin-top:8px" data-act="cl-list">${Array.isArray(clState.list) ? "Chercher à nouveau" : "Chercher sur GitHub"}</button></section>` : ""}`;
 }
-/* ============================== LES RÈGLES POUR L'APP GEMINI (lien YouTube sans clé, ytPrompt) ==============================
-   4.12 : une vidéo écoutée par Whisper passe par ia.js (Gemini avec sa clé, ou ChatGPT), avec le guide kit-ami/ du dépôt. */
-const GMAIN_REGLE = `Tu es un excellent professeur de grappling (JJB gi et no-gi, lutte) et tu écris les fiches de révision de l'app Tako.
-Tu écris toutes les fiches en français (tutoiement, phrases courtes et claires), sauf les noms de techniques et de positions, qui restent en anglais.
-Tu réponds UNIQUEMENT par un objet JSON valide : aucun commentaire, aucune balise Markdown, aucun texte avant ou après.
-
-=== LA RÈGLE D'OR : LA PAROLE FAIT FOI ===
-Chaque ligne de fiche reprend une ou plusieurs phrases du cours et cite leurs identifiants dans "ids" (exemple : "L12 L13").
-Reformule clairement, à l'impératif pour un geste, en gardant les mots des phrases citées. N'ajoute RIEN : aucun détail,
-aucune connaissance de JJB qui ne soit pas dans les phrases citées. Si une phrase est douteuse, ne l'utilise pas.
-Chaque ligne porte aussi "cite" : les mots EXACTS de l'instructeur, recopiés depuis "dit", dans sa langue (au moins 3 mots,
-sans rien changer), qui disent ce que dit ta ligne. C'est la preuve : Tako vérifie que "cite" est dans les phrases citées.
-
-=== LES RÔLES ===
-On écrit du point de vue de celui qui fait la technique. « je », « tu », « you », « on » = celui qui fait.
-« il », « he », « him », « my partner », « the opponent » = le partenaire. Dessus/dessous, passeur/joueur de garde :
-ne jamais inverser les rôles. Si on ne sait pas qui fait quoi, on n'écrit pas la ligne.
-
-=== LES CÔTÉS ===
-Gauche et droite exactement comme il les dit. Near/far = le côté du partenaire le plus proche ou le plus éloigné.
-Inside/outside = entre ses bras ou ses jambes, ou à l'extérieur. Garde le possessif exact (« sa jambe droite » n'est pas
-« ma jambe droite »). Ne corrige jamais un côté et ne le déduis pas de l'image.
-
-=== CE QUI EST UN ENSEIGNEMENT ===
-À garder : les gestes (mains, pieds, genoux, hanches, tête), leur ordre, leur direction, le timing, la pression ; les principes ;
-les raisons (« parce que », « so that », « because ») ; les erreurs (« ne fais pas », « don't », « a common mistake ») ; les
-réactions du partenaire (« s'il… », « if he… ») ; les suites (« de là », « then I can »).
-À jeter : l'introduction, la publicité, les remerciements, les anecdotes, les hésitations et reprises, une démonstration ratée,
-ce que fait le partenaire pour aider, les généralités (« c'est une super technique »).
-Un « don't » n'est pas une étape : il va en "err" (ou "ctrl"), jamais en "etape" inversée.
-Une question n'est pas une affirmation : seule la réponse est l'enseignement.
-
-=== CHOISIR LA RUBRIQUE (r) ===
-"etape" = un geste, dans l'ordre (au moins une par fiche). "idee" = le but, en une phrase (une seule par fiche).
-"pos" = la position de départ, prise dans cette liste fermée : « Garde assise adverse », « Demi-garde », « Sa garde fermée », « Nord-sud », « Headquarters », « Toreando », « Jambes en l'air », « Stack », « Adversaire inversé », « Chevilles contrôlées », « Contrôle des tibias », « Back step », « Leg drag », « Adversaire sur le dos », « Debout », « Collar tie », « Russian tie », « Underhook debout », « Overhook debout », « Body lock debout », « Sa jambe en main », « Il tient ta jambe », « Ta garde fermée », « Ta demi-garde », « Ta garde ouverte », « Garde ouverte adverse », « Mount », « Sous le mount », « Side control », « Sous le side control », « Knee on belly », « Son dos », « Il a ton dos », « Tortue adverse », « Ta tortue », « Sit out », « Front headlock », « Jambes emmêlées » (« Demi-garde », « Sa garde fermée », « Garde ouverte adverse » : tu es au-dessus, tu passes ; « Ta … » : tu es dessous) (une seule par fiche ; un détail court après une virgule est permis : « Adversaire sur le dos, la jambe tendue »).
-"grip" = prises et contrôles (collar tie, underhook…).
-"appui" = pieds, appuis, déplacements. "ctrl" = ce sur quoi il insiste (« le plus important », « always »).
-"err" = une erreur à éviter. "react" = « S'il <ce qu'il fait> : <ce que tu fais> ». "next" = une vraie suite de cette fiche.
-"instr" = un autre conseil. "pourquoi" = la raison qu'il donne, en entier (l'effet et sa cause).
-"voir" = un geste montré sans être décrit : « Regarde comment… » (trois au plus par fiche, avec "ids" et "cite" de la phrase dite à ce moment). "test" = un point à tenter au sparring (une seule par fiche).
-Une phrase qui contient un geste et sa raison peut donner deux lignes, chacune citant la même phrase.
-
-=== LE PLAN : DES SITUATIONS ET DES OPTIONS, PAS L'ORDRE DE LA VIDÉO ===
-Tako dessine un plan de cours à partir de tes fiches. Une fiche est une option qui part de sa situation de départ (« pos »).
-- Écris « pos » avec un nom EXACT de la liste fermée ci-dessus (plus, si besoin, un détail court après une virgule).
-Toutes les fiches qui commencent au même endroit ont exactement le même début de « pos ». Ne mets pas les détails du
-déroulement dans « pos » : ils vont dans les lignes de la fiche.
-- Plusieurs fiches avec le même « pos » sont des options parallèles (par exemple cinq sorties différentes du début du combat).
-Elles ne s'enchaînent pas : ne mets pas l'une dans le « next » de l'autre, même si elles se suivent dans la vidéo.
-- « next » sert seulement pour une vraie suite : ce que TU fais après cette fiche, ou une autre fiche qui continue la même séquence.
-Si c'est une autre fiche, recopie son titre exact dans « next ». Si la technique suivante dans la vidéo est une autre option depuis
-la même situation, elle a le même « pos », et pas de « next » entre elles.
-- Chaque réaction différente de l'adversaire est une ligne « react » séparée. Si ta réponse est une autre fiche, recopie son titre
-exact dans cette ligne « react ». N'utilise pas « next » pour une réaction de l'adversaire.
-- Ne relie jamais deux fiches seulement parce qu'elles viennent l'une après l'autre dans la vidéo.
-- 2.117 : chaque fiche d'action a une ligne {"r":"vers","texte":"<position>"} : la position où tu te retrouves à la fin de l'action, recopiée exactement de la liste fermée (exemple : "Adversaire sur le dos"), ou « Fin : <résultat> » (« Fin : soumission », « Fin : tu es sorti, face à lui », « Fin : passage, side control tenu »). Pas d'ids ni de cite : elle découle des étapes de la fiche. C'est elle qui dessine la flèche du plan. Une fiche "type":"base" n'en a pas, et « vers » n'est jamais la position de départ.
-- Une fiche est une action ou une technique concrète que tu peux choisir. N'en fais pas une fiche ni une option pour une explication (« Pourquoi… », « Objectif… », « Principe… », « À retenir ») : mets cette explication dans « idee », « pourquoi » ou « instr » de l'action concernée.
-- 2.99 : une ligne « react » cite la phrase où l'instructeur dit cette réaction ; si personne ne la dit, tu ne l'écris pas.
-- 2.117 : écris pour quelqu'un qui ne voit pas la vidéo : jamais « ici », « comme ça », « ce truc », « et voilà », « finis là ». Nomme ce que l'instructeur montre (« la main sur sa hanche », « ton genou entre vous deux »). « Tu » est celui qui fait la technique, « il » l'adversaire. Une variante (« ça marche aussi de l'autre côté ») est une « etape » ou une « instr », jamais une « react ».
-- 2.99 : une fiche qui enseigne les bases d'une position plutôt qu'une action (posture, distance, prises de base) reçoit "type":"base" : Tako la montre dans « Les bases de cette étape », pas comme une option.
-- 2.99 : une même technique enseignée deux fois fait une seule fiche ; la variante (« s'il libère un pied ») va dans une ligne « etape » ou « react » de cette fiche.
-- 2.99 : le titre d'une fiche dit l'action en quelques mots (« Knee cut sur la jambe du dessous »), jamais une phrase de situation (« Tu tiens sa tête… », « Quand il… », « S'il… », « Si… ») : la situation va dans « pos ». C'est le nom d'une case du plan : jamais une explication (« Pourquoi… », « Comment… », « Objectif… », « Trois raisons… ») ; écris ce que l'on fait (« Mettre l'adversaire sur le dos », pas « Pourquoi le mettre sur le dos »), même pour une fiche de base.
-- 2.102 : Tako dessine le plan en flowchart : chaque position, ses options en dessous, et une flèche de chaque option vers la position de son « vers ». Chaque position doit donc être reliée : le « vers » d'une fiche d'une autre position y mène, ou l'instructeur la présente comme un nouveau point de départ, et la première fiche de cette position porte « Départ : <position> » dans « next ». Deux fiches qui commencent au même endroit ont exactement le même « pos ».
-- 2.102 : une ligne « react » commence toujours par « S'il … ». Ce qui suit les deux-points est seulement ce que TU fais ; si l'adversaire fait deux choses (« il arrache ton bras puis attaque en kimura »), tout reste avant les deux-points. Une remarque (« ça marche aussi de l'autre côté ») va dans « ctrl » ou « instr », pas dans « react ».
-- 2.118 : rien de hors sujet : pas d'anecdote, de publicité, d'abonnement, de compétition racontée ni de présentation de l'instructeur. Une fiche d'action a au moins deux lignes d'enseignement ; une même ligne n'est jamais recopiée dans deux fiches. Deux fiches ne se contredisent jamais (côté, prise, ordre) ; si l'instructeur montre deux versions, écris « variante : … ». Les étapes suivent l'ordre où on les fait, et la dernière mène au « vers ». Avant de répondre, suis ton plan comme un élève : depuis la première position, chaque « vers » mène à une position qui a ses options, et aucune position ne reste seule.
-
-=== 2.131 : UNE FICHE QUI SERT VRAIMENT ===
-- Une « etape » est un geste que TU fais : elle commence par un verbe à l'impératif, ou par sa condition (« S'il bloque, tourne… »). Un constat, un but ou une règle va dans "idee", "ctrl", "pourquoi" ou "instr".
-- Chaque geste dit quoi (quelle main, quel pied, quel genou), où, et dans quelle direction, dès que l'instructeur le dit. S'il montre sans le dire, n'invente pas : écris une ligne "voir".
-- Un geste de la séquence est une "etape", même si c'est une prise ou un pas. "grip" et "appui" : seulement ce qui reste vrai pendant toute l'action.
-- L'instructeur refait souvent la technique deux ou trois fois : une seule suite d'étapes, dans l'ordre du geste. Un détail donné à la deuxième démonstration complète l'étape concernée et cite les deux phrases. Jamais deux lignes pour le même geste.
-- « idee » dit ce que tu obtiens (« Dégager sa jambe pour passer en double under »), en 15 mots environ, jamais « c'est très important » ni le titre répété.
-- « ctrl » : trois lignes au plus, les détails qui décident si ça marche. Tako les montre en haut de la fiche, sous « L'essentiel ». Le reste va dans "instr".
-- « err » dit quoi faire à la place, quand l'instructeur le dit. « react » donne ta réponse dès qu'elle est dite, même plus loin dans le cours.
-- « termes » : chaque terme a une définition courte et utile, jamais le même mot répété (« scoop grip » = « prise en cuillère sous la jambe »).
-- 2.133 : une ligne "pourquoi" ou "err" qui parle d'un geste précis porte "sur" : le numéro de cette "etape" dans la fiche (1 = la première), par exemple {"r":"pourquoi","sur":2,"texte":"…","ids":"L14","cite":"…"}. Tako l'écrit juste sous cette étape. Pas de "sur" quand la raison vaut pour toute la technique.
-- 2.133 : une fiche se lit en une minute (200 mots) et compte sept étapes au plus. Au-delà, retire ce qui est dit deux fois, ou coupe à la position stable où l'on peut s'arrêter : deux fiches reliées par "vers".
-- 2.133 : ta réponse dans "react" apporte quelque chose de nouveau ; si elle répète une étape, écris l'étape avec sa condition (« S'il garde le genou serré, tords… ») et retire la réaction.
-
-=== CE QUI EST VU À L'IMAGE (notes visuelles) ===
-Quand des notes visuelles sont fournies plus bas, tu peux ajouter une ligne "vu" pour un détail utile montré à l'image : reprends
-une de ces notes sans rien inventer, avec "ids":"" et "s" égal à sa seconde. N'écris aucune ligne "vu" si aucune note visuelle n'est fournie.
-
-=== LES NOMS DE TECHNIQUES (gi et no-gi) ===
-Les noms de techniques et de positions ne se traduisent pas : « headquarters », jamais « quartier général » ; « weave »,
-jamais « tissage » ; « leg drag », « knee cut », « toreando », « smash pass », « body lock ». Ils s'écrivent comme dans le
-vocabulaire du cours donné plus bas (colonne « écrire »). Un terme absent qui sonne comme un nom de technique reste en anglais.
-Pour une action traduite, garde l'anglais entre parenthèses : « enjamber (step over) ».
-Le gi permet les prises au col, aux manches et au revers ; le no-gi utilise underhooks, collar ties, poignets et le corps.
-Garde cette différence quand l'instructeur la dit, sans jamais l'ajouter de toi-même.
-
-=== UNE BONNE FICHE ===
-Une fiche = une technique, une situation ou une idée enseignée d'un bloc. "t" = la seconde de début de la fiche.
-Noms courts, tous différents. "chap" regroupe les fiches d'un même chapitre (pas une flèche du plan).
-Le plan du cours ne suit pas l'ordre de la vidéo : il suit les situations de départ et les vraies suites.
-Une fiche doit permettre de refaire la technique sans revoir la vidéo : reprends tous les détails dits, un par ligne, dans
-l'ordre d'exécution. Ne résume pas, ne fusionne pas deux consignes.
-Fais TOUT le cours, du début à la fin (en général 20 à 40 fiches pour une heure). Chaque passage de 5 minutes où l'instructeur
-enseigne doit avoir au moins une fiche qui cite ses phrases.
-
-=== LE FORMAT EXACT ===
-{"n":"titre du cours","a":"instructeur","lang":"langue parlée","disc":"no-gi","d":"ce que le cours apprend, en une ou deux phrases",
- "termes":[{"terme":"knee cut","fr":"passage en coupe du genou"}],
- "ch":[{"t":125,"n":"nom de la fiche","chap":"chapitre","type":"base (seulement pour les bases d'une position ; sinon, pas de type)","l":[
-   {"r":"idee","texte":"objectif, en une phrase","ids":"L12","cite":"mots exacts de L12"},
-   {"r":"pos","texte":"position de départ","ids":"L12","cite":"mots exacts de L12"},
-   {"r":"etape","texte":"une étape","ids":"L13 L14","cite":"mots exacts de L13 ou L14"},
-   {"r":"grip","texte":"…","ids":"L15","cite":"mots exacts de L15"},
-   {"r":"err","texte":"…","ids":"L20","cite":"mots exacts de L20"},
-   {"r":"vers","texte":"Side control"},
-   {"r":"vu","texte":"détail montré sans être dit","ids":"","s":131}]}]}
-"l" ne contient que des lignes de fiche ; chaque ligne a "r", "texte", "ids" et "cite".
-Exceptions : une ligne "vers" n'a ni "ids" ni "cite". Une ligne "vu" a "ids":"" et "s" (sa seconde), sans "cite" ; elle n'apparaît que si des notes visuelles sont fournies.
-"termes" : seulement les termes que l'instructeur emploie vraiment dans ce cours.
-
-=== EXEMPLE DE FORME (ne recopie pas ces phrases) ===
-Phrase L12 [1:20] : "Grab the pants low, near the ankle."
-Lignes possibles :
-{"r":"idee","texte":"Tenir le pantalon bas, près de la cheville","ids":"L12","cite":"Grab the pants low"}
-{"r":"etape","texte":"Saisis le pantalon en bas, près de la cheville","ids":"L12","cite":"near the ankle"}
-Ici "idee" donne le but et "etape" le geste : deux lignes qui citent la même phrase, chacune avec un morceau exact de la phrase.
-
-=== SI LE COURS EST LONG (RÉPONSE EN PLUSIEURS MORCEAUX) ===
-Réponds par un seul objet JSON si tout le cours tient dans ta réponse. S'il est long (plus de 300 phrases) ou si tu risques d'être coupé,
-fais-le en 2 à 4 morceaux : chaque morceau est un objet JSON valide, dans un message séparé (ou l'un après l'autre).
-- Morceau 1 : {"partie":1,"total":N,"n":"titre du cours","a":"instructeur","lang":"langue","disc":"no-gi","d":"ce que le cours apprend","termes":[...],"ch":[...]}
-- Morceaux suivants : {"partie":2,"total":N,"ch":[...]} (répète "termes" s'il y en a d'autres).
-Chaque fiche n'apparaît qu'une fois, dans l'ordre du cours. Ne coupe jamais un objet JSON au milieu. Fais des lignes courtes et concises.
-Si on te dit « suite », envoie le morceau suivant.
-
-=== AVANT DE RÉPONDRE ===
-Relis chaque ligne contre ses phrases citées : le sens, le côté, le rôle, la négation. Corrige ou retire.
-Puis réponds par le JSON seul, en français.`;
-
 const gLangFr = c => { const l = String(c || "").toLowerCase().slice(0, 2), M = {fr:"français", en:"anglais", es:"espagnol", pt:"portugais", it:"italien", de:"allemand", ja:"japonais", ko:"coréen", zh:"chinois", ru:"russe", ar:"arabe", nl:"néerlandais", pl:"polonais", tr:"turc"}; return M[l] || ""; };
 /* Toutes les réponses JSON collées, séparées ou non par du texte ou des balises Markdown (une ou plusieurs parties). */
 const gJsonAll = t => {
@@ -687,130 +554,9 @@ function gVerifie(src, D, R, ver){
     w.postMessage({src, D, R, ver});
   });
 }
-/* Les IA oublient parfois "ids" mais recopient "cite" : on retrouve la phrase exacte. */
-function gMainIds(o, tr){
-  const T = tr.map(x => ({id:x.id, d:gPlat(x.dit + " " + (x.fr || ""))}));
-  const fill = it => {
-    if (!it || typeof it !== "object") return;
-    const ids = String(Array.isArray(it.ids) ? it.ids.join(" ") : it.ids || "").match(/L\d+/g);
-    if (ids && ids.length) return;
-    const c = gPlat(it.cite || ""); if (c.length < 8) return;
-    const L = T.filter(x => x.d.includes(c)); if (L.length) it.ids = L.slice(0, 2).map(x => x.id).join(" ");
-  };
-  (Array.isArray(o?.ch) ? o.ch : []).forEach(f => {
-    (Array.isArray(f?.l) ? f.l : []).forEach(fill); (Array.isArray(f?.det) ? f.det : []).forEach(fill);
-    GLS.forEach(r => gArr(f?.[r]).forEach(fill)); GL1.forEach(r => { if (f?.[r]) fill(f[r]); });
-  });
-}
-function gmCopy(id = "gm-prompt"){
-  const t = $("#" + id)?.value || "", bon = () => toast("Texte copié : colle-le dans l'IA de ton téléphone.");
-  try { navigator.clipboard.writeText(t).then(bon, () => gmCopyMain(id)); } catch { gmCopyMain(id); }
-}
-function gmCopyMain(id = "gm-prompt"){
-  const a = $("#" + id); if (!a) return;
-  a.focus(); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {}
-  toast(ok ? "Texte copié : colle-le dans l'IA de ton téléphone." : "Sélectionne tout le texte, puis copie-le à la main.");
-}
-/* ============================== 2.100 : DES FICHES DEPUIS UN LIEN YOUTUBE, SANS GITHUB ==============================
-   Pour les amis qui n'ont ni GitHub ni la vidéo en fichier : l'app Gemini (gratuite) sait regarder une vidéo YouTube.
-   Tako lui donne le lien et les règles des fiches ; Gemini répond avec les phrases de l'instructeur (« lignes », mot pour mot,
-   avec leur seconde) et les fiches qui les citent. Tako vérifie chaque ligne contre ces phrases (gMainIds → gFrom3 → gAssemble),
-   comme pour Whisper, puis publie un cours lié à la vidéo YouTube (lecteur YouTube, rien n'est téléchargé).
-   Limite dite à l'utilisateur : les phrases viennent de Gemini, pas d'une écoute Whisper. */
 const ytIdOf = s => { const m = String(s || "").match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : null; };
-let gYt = null;
-/* 2.100 : un cours de la même vidéo fait avec Whisper (fichier envoyé sur GitHub, ou importé) : Gemini ne le remplace jamais */
+/* un cours de la même vidéo déjà fait par l'écoute Whisper */
 const ytWhisper = yt => VIDEOS.find(v => v.yt === yt && !v.vids && v.by !== "lien" && v.ch?.length);
-function ytPrompt(url, titre){
-  return `# Fiches d'un cours de grappling, depuis une vidéo YouTube\n\nLa vidéo : ${url}\n` +
-    `Regarde cette vidéo YouTube en entier (tu peux t'aider de sa transcription).\n\n` +
-    `=== D'ABORD : LES PHRASES DE L'INSTRUCTEUR (« lignes ») ===\n` +
-    `Dans "lignes", recopie MOT POUR MOT, dans la langue où il parle, chaque phrase où l'instructeur enseigne (gestes, détails, raisons,\n` +
-    `erreurs, réactions de l'adversaire, suites), dans l'ordre de la vidéo, avec la seconde où elle commence :\n` +
-    `"lignes":[{"id":"L1","s":95,"dit":"Grab the pants low, near the ankle."},{"id":"L2","s":99,"dit":"..."}]\n` +
-    `Les identifiants se suivent (L1, L2, L3…) sur tout le cours, même en plusieurs morceaux ; "s" est en secondes entières.\n` +
-    `N'invente aucune phrase et ne la reformule pas. Si tu ne peux pas accéder à ce que dit la vidéo, réponds seulement\n` +
-    `{"erreur":"je ne peux pas lire cette vidéo"}.\n` +
-    `Les fiches citent ensuite ces lignes ("ids" et "cite") : dans les règles ci-dessous, « les phrases du cours » et « dit » sont tes lignes.\n\n` +
-    `${GMAIN_REGLE}\n\n` +
-    `=== INFORMATIONS SUR LE COURS ===\nTitre : ${titre || "reprends le titre de la vidéo, traduit en français s'il est dans une autre langue"}\n` +
-    `Instructeur : écris son nom dans "a" s'il est dit dans la vidéo ou son titre, sinon "Instructeur non nommé".\n` +
-    `Discipline : écris "no-gi" ou "gi" dans "disc" seulement si c'est clair ; sinon ne mets pas "disc".\n` +
-    `Aucune note visuelle n'est fournie : n'écris pas de ligne "vu".\n\n` +
-    `=== RÉPONDS MAINTENANT ===\nUn seul objet JSON {"n":…,"a":…,"lang":…,"d":…,"termes":[…],"lignes":[…],"ch":[…]}, tout le cours, en français.\n` +
-    `S'il est long, des morceaux {"partie":1,"total":N,…,"lignes":[…],"ch":[…]} : chaque morceau porte ses propres lignes et les fiches qui les citent.`;
-}
-function ytSheet(){
-  gYt = null;
-  openSheet(`<h2>Des fiches depuis un lien YouTube</h2>
-    <p class="small">Sans GitHub ni fichier : c'est <b>Gemini</b> (l'app gratuite de Google) qui regarde la vidéo, car c'est l'IA qui sait ouvrir un lien YouTube. Tako vérifie ensuite chaque ligne de fiche, et le cours se regarde avec le lecteur YouTube.</p>
-    <div class="field" style="margin-top:10px"><label for="yt-url">1. Le lien de la vidéo</label><input class="input" id="yt-url" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" style="font-size:16px"></div>
-    <div class="field"><label for="yt-titre">Titre (facultatif)</label><input class="input" id="yt-titre" type="text" autocomplete="off" placeholder="Gemini reprend celui de la vidéo" style="font-size:16px"></div>
-    <p class="small" id="yt-ok" style="margin:4px 0 0"></p>
-    <p class="small" style="margin-top:14px"><b>2.</b> Copie ce texte, ouvre Gemini et colle-le dans une nouvelle conversation.</p>
-    <textarea id="gm-prompt" readonly spellcheck="false" placeholder="Colle d'abord le lien" style="height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
-    <div class="grid2" style="margin-top:8px"><button class="btn" data-act="gm-copy" id="yt-copy" disabled>Copier le texte</button><a class="btn sec" href="https://gemini.google.com/app" target="_blank" rel="noopener">Ouvrir Gemini</a></div>
-    <p class="small" style="margin-top:16px"><b>3.</b> Colle ici sa réponse (elle commence par « { »). En plusieurs morceaux ? Colle-les ici, ensemble ou l'un après l'autre.</p>
-    <textarea id="yt-rep" placeholder="Colle la réponse de Gemini" spellcheck="false" style="height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
-    <button class="btn block" style="margin-top:8px" data-act="yt-use">Vérifier ces fiches</button>
-    <p class="small" id="yt-msg"></p>`);
-  const upd = () => { const u = $("#yt-url")?.value || "", id = ytIdOf(u), ok = $("#yt-ok"), t = $("#gm-prompt"), b = $("#yt-copy");
-    if (id) gYt = {...(gYt?.yt === id ? gYt : {parts:{}, total:0}), yt:id, url:`https://www.youtube.com/watch?v=${id}`};
-    const wh = id && ytWhisper(id);
-    if (ok) ok.textContent = wh ? `Ce cours existe déjà, fait avec l'écoute Whisper (« ${wh.n} ») : il est plus fiable, Gemini ne le remplacera pas.` : id ? (vidOf("yt-" + id) ? "Lien reconnu. Ce cours est déjà dans ton Dojo (fait par Gemini) : ses fiches seront remplacées." : "Lien reconnu.") : u.trim() ? "Ce n'est pas un lien de vidéo YouTube." : "";
-    if (wh) { if (t) t.value = ""; if (b) b.disabled = true; gYt = null; return; }
-    if (t) t.value = id ? ytPrompt(gYt.url, ($("#yt-titre")?.value || "").trim()) : "";
-    if (b) b.disabled = !id; };
-  $("#yt-url")?.addEventListener("input", upd); $("#yt-titre")?.addEventListener("input", upd);
-}
-function ytUse(){
-  const msg = t => { const el = $("#yt-msg"); if (el) el.textContent = t; toast(t); };
-  if (!gYt?.yt) return msg("Colle d'abord le lien de la vidéo YouTube (étape 1).");
-  const objs = gJsonAll($("#yt-rep")?.value || "");
-  if (objs.some(o => o && o._err)) return msg("La réponse est coupée ou illisible. Copie toute la réponse de Gemini, ou demande-lui de la refaire en plusieurs morceaux.");
-  const e = objs.find(o => o && o.erreur && !Array.isArray(o.ch)); if (e) return msg("Gemini dit : « " + e.erreur + " ». Vérifie que la vidéo est publique, ou réessaie dans une nouvelle conversation.");
-  const got = objs.filter(o => o && (Array.isArray(o.ch) || Array.isArray(o.lignes)));
-  if (!got.length) return msg("Je ne trouve ni phrases (« lignes ») ni fiches (« ch ») dans cette réponse. Copie toute la réponse de Gemini.");
-  const num = o => Math.max(0, Math.round(+((o.partie ?? o.morceau) || 0)));
-  let list = got;
-  if (got.some(o => num(o) > 0)) {
-    got.forEach(o => { gYt.parts[num(o) || 1] = o; }); gYt.total = Math.max(gYt.total, ...got.map(o => +(o.total || 0) || 0));
-    const have = Object.keys(gYt.parts).map(Number).sort((a, b) => a - b), N = gYt.total || Math.max(...have);
-    if (N > 1 && have.length < N) { const miss = []; for (let k = 1; k <= N; k++) if (!gYt.parts[k]) miss.push(k);
-      $("#yt-rep").value = ""; return msg(`Morceau${have.length > 1 ? "x" : ""} ${have.join(", ")} reçu${have.length > 1 ? "s" : ""} sur ${N}. Dis « suite » à Gemini, colle le morceau ${miss[0]} ici, puis touche de nouveau « Vérifier ces fiches ».`); }
-    list = have.map(k => gYt.parts[k]);
-  }
-  const o = gMainFuse(list), seen = new Set();
-  const tr = list.flatMap(x => Array.isArray(x.lignes) ? x.lignes : []).filter(x => x && /^L\d+$/.test(String(x.id || "").trim()) && Number.isFinite(+x.s) && String(x.dit || "").trim())
-    .map(x => ({id:String(x.id).trim(), s:Math.max(0, Math.round(+x.s)), dit:String(x.dit).trim(), fr:"", ens:true, st:"ok"})).filter(x => !seen.has(x.id) && seen.add(x.id)).sort((a, b) => a.s - b.s);
-  if (tr.length < 5) return msg("Gemini n'a pas recopié les phrases de l'instructeur (« lignes »). Sans elles, Tako ne peut rien vérifier : redemande-lui en recollant le texte de l'étape 2.");
-  gMainIds(o, tr);
-  const c0 = gFrom3(o); if (!c0) return msg("Cette réponse n'a pas de fiches (le champ « ch »).");
-  const a = gAssemble({tr, dur:null, vu:[], fa:{0:c0}, eN:1});
-  if (!a || a.err) return msg("Aucune fiche n'a passé les contrôles : chaque ligne doit citer les phrases (« ids ») et recopier leurs mots (« cite »). Redemande à Gemini en recollant le texte de l'étape 2.");
-  const lines = a.course.ch.reduce((s, f) => s + (f.det?.length || 0) + GLS.reduce((m, k) => m + (f[k]?.length || 0), 0) + GL1.reduce((m, k) => m + (f[k] ? 1 : 0), 0), 0);
-  const ret = a.course.ch.reduce((s, f) => s + (f.retire?.length || 0), 0);
-  gYt.course = a.course; gYt.tr = tr; gYt.holes = a.holes;
-  closeSheet();
-  openSheet(`<h2>Publier ces fiches ?</h2>
-    <p class="small">${pl(a.course.ch.length, "fiche")}, ${lines} ligne${lines > 1 ? "s" : ""} vérifiée${lines > 1 ? "s" : ""}${ret ? `, ${ret} retirée${ret > 1 ? "s" : ""} (elle${ret > 1 ? "s ne citaient" : " ne citait"} aucune phrase)` : ""}, à partir de ${pl(tr.length, "phrase")} de l'instructeur relevée${tr.length > 1 ? "s" : ""} par Gemini.</p>
-    <p class="small">Tako a vérifié que chaque ligne reprend ces phrases. Il ne peut pas vérifier que Gemini les a bien entendues : en cas de doute, regarde le passage (chaque étape ouvre la vidéo au bon moment), et garde le doigt sur une ligne fausse pour la retirer.</p>
-    <button class="btn block" style="margin-top:10px" data-act="yt-pub">Publier</button>`);
-}
-async function ytPub(){
-  const Y = gYt; if (!Y?.course) return;
-  if (ytWhisper(Y.yt)) { closeSheet(); return toast("Ce cours existe déjà, fait avec l'écoute Whisper : il est gardé, Gemini ne le remplace pas."); }
-  const id = "yt-" + Y.yt, old = vidOf(id) || VIDEOS.find(v => v.yt === Y.yt && v.by === "lien"), n = k => Y.course.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
-  const last = Math.max(0, ...Y.tr.map(x => x.s), ...Y.course.ch.map(f => +f.t || 0));
-  const rel = {tr:[Y.tr.length, Y.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:"lien", ecoute:"gemini", ...(Y.holes?.length ? {holes:Y.holes} : {})};
-  const c = {...Y.course, id:old?.id || id, by:"lien", raw:true, rel, src:"youtube", yt:Y.yt, url:Y.url, dur:Y.course.dur || last + 60, lang:(Y.course.lang || "vidéo") + ", phrases et fiches par Gemini (lien YouTube)"};
-  await VDB.put(c.id, {rap:{lignes:Y.tr.map(({id, ens, st, ...x}) => x), vu:[]}, at:today()}, "raw").catch(() => {});
-  gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
-  courseSave(c, old || undefined); gYt = null; closeSheet();
-  if (typeof bibSweep === "function") try { bibSweep(); } catch {}
-  go("ecole", "video:" + c.id);
-  toast(`${c.ch.length} fiches prêtes : tu peux réviser.`, "Voir", () => go("ecole", "video:" + c.id), 7000);
-}
 /* ---------- File d'attente ----------
    Plusieurs vidéos à analyser : elles passent l'une après l'autre, toutes seules. Une vidéo choisie est gardée tout de suite
    sur le téléphone (lecture hors ligne) ; elle part sur GitHub à son tour. */

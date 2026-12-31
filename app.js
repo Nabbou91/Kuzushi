@@ -626,8 +626,6 @@ function onClick(e){
     case "fk-sloop": fkStepLoop(+v); break;
     case "fx-go": fxGo(k); break;
     case "c-add": courseAddSheet(); break;
-    case "c-paste": coursePasteSheet(); break;
-    case "c-paste-go": coursePasteGo(); break;
     case "prog-see": progSheet(); break;
     case "prog-apply": progApply(); break;
     case "prog-undo": progUndo(); break;
@@ -656,14 +654,10 @@ function onClick(e){
     case "g-retry": gState.err = null; gState.wait = null; gState.rn = 0; gRun(); render(); break;
     case "g-abort": gAbort(); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
     case "gm-prep": iaPrend(); break; /* 4.12 : la même voie que les amis (ia.js) */
-    case "gm-copy": gmCopy(); break;
     case "cl-vue": P().vue = v === "1"; persist(); render(); break;
     case "cl-who": { const c = clCfg(); if (c.token) { if (v === "ami") c.ami = true; else delete c.ami; clSet(c); render(); } break; }
-    case "yt-add": closeSheet(); setTimeout(ytSheet, 60); break;
     case "g-lien": gLien(); break;
     case "g-pl-m": gPlMode(v); break;
-    case "yt-use": ytUse(); break;
-    case "yt-pub": ytPub(); break;
     case "cl-cfg-save": clCfgSave(); break;
     case "cl-link-use": clLinkUse(); break;
     case "cl-link-copy": try { navigator.clipboard.writeText(k).then(() => toast("Lien copié : colle-le dans l'app."), () => toast("Copie impossible.")); } catch {} break;
