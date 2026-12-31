@@ -76,12 +76,11 @@ function ambPeint({W, H, y1, j, q, haut, lum, dessine}){
 }
 /* Une image, en petit, une fois pour toutes : c'est la seule étape qui coûte (elle se décode en entier). aniAvance la fait d'avance, quand l'app est tranquille */
 function ambPetit(f){ const n = ANI.m.files[f]?.[0], i = ANI.k[f]; if (AMB.p.has(n)) return AMB.p.get(n); if (!i?.naturalWidth) return null; const w = Math.min(200, i.naturalWidth), c = document.createElement("canvas"); c.width = w; c.height = Math.max(1, Math.round(w * i.naturalHeight / i.naturalWidth)); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, w, c.height); AMB.p.set(n, c); return c; }
-/* La scène k, dessinée comme anime.js l'a posée : ses couleurs, son image, ses lueurs, celui qui passe devant */
-function ambScene(k, {x0, y0, u, t, W, y1}){ const C = ANI.m.scenes[k]; return x => {
-  if (C.c.length) { const [a, b] = [C.c[0][1], C.c[C.c.length - 1][1]].map(v => y0 + v * u), g = x.createLinearGradient(0, a, 0, Math.max(a + 1, b)); C.c.forEach(([z, y]) => g.addColorStop(clamp((y0 + y * u - a) / Math.max(1, b - a), 0, 1), z)); x.fillStyle = g; x.fillRect(0, 0, W, y1); }
-  const im = C.f && ambPetit(C.f), [ix, iy, iw] = t || C.i || [0, 0, 390]; if (im) { x.globalAlpha = .8; x.drawImage(im, 0, 0, W, y1); x.globalAlpha = 1; x.drawImage(im, x0 + ix * u, y0 + iy * u, iw * u, iw * u * im.height / im.width); } /* d'abord étirée partout : là où l'image s'arrête, sa couleur continue */
-  C.h.forEach(([hx, hy, rx, ry, z, o]) => { x.save(); x.globalAlpha = o; x.translate(x0 + hx * u, y0 + hy * u); x.scale(rx * u, ry * u); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, z); g.addColorStop(1, z + "00"); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); });
-  const f = C.g && ambPetit(C.g.f); if (f) { const [fx, fy, fw] = C.g.i; x.drawImage(f, x0 + fx * u, y0 + fy * u, fw * u, fw * u * f.height / f.width); } }; }
+/* L'affiche k, dessinée là où plans.js l'a posée : son fond (ou sa lumière, si elle n'a pas de décor), puis le personnage */
+function ambScene(k, {x0, y0, w, h, W, y1}){ const C = ANI.m.plans[k]; return x => {
+  const a = C.f.a && ambPetit(C.f.a), b = C.f.b && ambPetit(C.f.b); if (a) { x.globalAlpha = .8; x.drawImage(a, 0, 0, W, y1); x.globalAlpha = 1; x.drawImage(a, x0, y0, w, h); if (C.nu) { x.globalCompositeOperation = "multiply"; x.fillStyle = `rgb(${C.nu.map(v => Math.round(Math.min(1, v) * 255)).join(",")})`; x.fillRect(0, 0, W, y1); x.globalCompositeOperation = "source-over"; } }
+  else { const g = x.createRadialGradient(W * .52, y1 * .34, 0, W * .52, y1 * .34, Math.max(W, y1) * .7); g.addColorStop(0, C.o); g.addColorStop(1, C.pn[1]); x.fillStyle = g; x.fillRect(0, 0, W, y1); }
+  if (b) x.drawImage(b, x0, y0, w, h); }; }
 /* Le héros d'un cours, sur ses couleurs : la page du cours et ses fiches */
 const ambHero = (k, W, y1) => x => { const h = ANI.m.heros[k], im = ambPetit(h.f), [a, b, c] = h.c, g = x.createRadialGradient(W * .64, y1 * .4, 0, W * .64, y1 * .4, y1 * .95); g.addColorStop(0, c); g.addColorStop(.5, b); g.addColorStop(1, a); x.fillStyle = g; x.fillRect(0, 0, W, y1);
   if (im) { const w = Math.min(W, 460) * .66; x.drawImage(im, W - w * 1.02, y1 * .06, w, w * im.height / im.width); } };
@@ -91,14 +90,14 @@ const ambCalme = () => ANI.x.s ? 0 : /^(fiche:|cartes|devine|quiz|edit:|carte:)/
 /* Rien ici ne doit pouvoir gêner la page : au moindre ennui (une toile refusée par le navigateur), elle garde son dégradé */
 function ambPose(G){ try { ambMet(G); } catch (e) { ambOte(); } }
 function ambMet(G){
-  const hote = document.getElementById("aura"), X = ANI.x, p = hote && X?.p, m = p && /^(s|h)-(\w+?)(?:-([nj]))?$/.exec(p), S = m?.[1] === "s" && ANI.m?.scenes[m[2]], he = m?.[1] === "h" && ANI.m?.heros[m[2]];
-  if (!S && !he) return ambOte(); if (S && X.s && !G) return; /* aniCadre va le dire */
-  const F = (S ? [S.f, S.g?.f] : he ? [he.f] : []).filter(Boolean), W = hote.clientWidth, H = hote.clientHeight, q = ambCalme(), j = S ? S.j : m[3] === "j", u0 = Math.max(1, W >= 700 ? 1.42 : W / 390), g = G || {x0:W >= 700 ? W - 390 * u0 : (W - 390 * u0) / 2, y0:0, u:u0, W, y1:S ? Math.min(H * .56, S.m[3] * u0) : Math.min(H * .5, 420)};
+  const hote = document.getElementById("aura"), X = ANI.x, p = hote && X?.p, m = p && /^(p|h)-(\w+)-([nj])$/.exec(p), S = m?.[1] === "p" && ANI.m?.plans[m[2]], he = m?.[1] === "h" && ANI.m?.heros[m[2]];
+  if (!S && !he) return ambOte(); if (S && X.s && !G) return; /* plCadre va le dire */
+  const F = (S ? [S.f.a, S.f.b] : he ? [he.f] : []).filter(Boolean), W = hote.clientWidth, H = hote.clientHeight, q = ambCalme(), j = m[3] === "j", w0 = S && Math.max(W >= 700 ? W * .66 : W + 24, H * .6 / S.r), g = G ? {...G} : {x0:W >= 700 ? W - w0 : (W - w0) / 2, y0:-8, w:w0, h:S && w0 * S.r, W, y1:S ? H * .5 : Math.min(H * .5, 420)};
   if (!W || !H) return; g.y1 = clamp(g.y1, 120, H * .9);
-  const cle = [p, ...F.map(f => ANI.m.files[f]?.[0]), W, H, q, ...[g.x0, g.y0, g.u * 100, g.y1].map(Math.round)].join("|"); if (AMB.cle === cle) return; AMB.cle = cle;
+  const cle = [p, ...F.map(f => ANI.m.files[f]?.[0]), W, H, q, ...[g.x0, g.y0, g.w || 0, g.y1].map(Math.round)].join("|"); if (AMB.cle === cle) return; AMB.cle = cle;
   /* pas encore décodée : la page garde l'ambiance d'avant, elle vient dès que l'image est là */
   const manque = F.filter(f => !ambPetit(f)); if (manque.length) { Promise.all(manque.map(ambIm)).then(ok => { if (AMB.cle !== cle) return; AMB.cle = null; if (ok.every(Boolean)) ambPose(G); }); return; }
-  let el = AMB.cache.get(cle); if (!el) { const P = S ? S.p : he[j ? "q" : "p"]; el = ambPeint({W, H, y1:g.y1, j, q, haut:amCo(P[1]), lum:amCo(P[0]), dessine:S ? ambScene(m[2], g) : ambHero(m[2], W, g.y1)}); AMB.cache.set(cle, el); if (AMB.cache.size > 14) AMB.cache.delete(AMB.cache.keys().next().value); }
+  let el = AMB.cache.get(cle); if (!el) { const P = S ? S[j ? "pj" : "pn"] : he[j ? "q" : "p"]; el = ambPeint({W, H, y1:g.y1, j, q, haut:amCo(P[1]), lum:amCo(P[0]), dessine:S ? ambScene(m[2], g) : ambHero(m[2], W, g.y1)}); AMB.cache.set(cle, el); if (AMB.cache.size > 14) AMB.cache.delete(AMB.cache.keys().next().value); }
   const la = AMB.el; AMB.el = el; el.cle = cle; el.className = la && la !== el && !calm() ? "am-c vient" : "am-c"; hote.append(el); if (la && la !== el) { if (calm()) la.remove(); else setTimeout(() => { if (AMB.el !== la) la.remove(); }, 420); }
   const B = document.body.style; for (const [n, c] of Object.entries(el.amb)) B.setProperty("--" + n, c); document.documentElement.classList.add("amb-on");
 }
@@ -106,10 +105,10 @@ const ambIm = f => { aniUrl(f); return Promise.resolve(ANI.q[f]).then(() => { if
 function ambOte(){ if (!AMB.el && !AMB.cle) return; AMB.el?.remove(); AMB.el = AMB.cle = null; document.documentElement.classList.remove("amb-on"); ["va", "vm", "vl", "vp", "vb"].forEach(n => document.body.style.removeProperty("--" + n)); }
 /* La page qui s'en va garde la sienne, et les couleurs de ses voiles, jusqu'au bout ; la recherche, qui couvre toute la page, prend celle de dessous */
 function ambCopie(el, p){ const a = AMB.el; if (!a) return; try { const c = document.createElement("canvas"); c.width = a.width; c.height = a.height; c.className = "am-c"; c.setAttribute("aria-hidden", "true"); c.getContext("2d").drawImage(a, 0, 0); el.prepend(c); if (p) for (const n of ["va", "vm", "vl"]) p.style.setProperty("--" + n, a.amb[n]); } catch {} }
-/* Une carte posée devant la scène : du verre dépoli, on devine l'image derrière sans qu'elle gêne la lecture */
-const AMB_P = ".card,.list,.today,.st,.finish,.goal,.fc-d,.cmore,.hint-card,.tips,.jw,.jw-c,.smw,.sm-t,.sm-l,.sm-b,.daynote,.pn-g,.mj-me,.mj-l,.cr-l,.su-k,.su-l,.su-cal,.cp-d,.st-l,.dn-l,.rg-l,.ai-l,.pf-th,.dr-jour";
+/* 5.0 : les listes n'ont plus de boîte ; ce qui en garde une (une fenêtre ouverte sur l'image) est en verre. Une carte posée devant la scène : du verre dépoli, on devine l'image derrière sans qu'elle gêne la lecture */
+const AMB_P = ".card:not(.rv-mini,.ec-last),.finish,.goal,.hint-card,.tips,.jw";
 function ambVerre(bas){ view().querySelectorAll(AMB_P).forEach(e => e.classList.toggle("vr", oePlace(e).y < bas - 20 && !e.parentElement.closest(".vr"))); }
-/* La fin d'une séance (aniFin) : la sienne, dans son écran à elle */
-function ambFin(el, k, g){ const C = ANI.m.scenes[k], h = el.querySelector(".fin-oe"), W = el.clientWidth, H = el.clientHeight, F = [C.f, C.g?.f].filter(f => f && !ANI.k[f]?.naturalWidth); if (!h || !W || !H) return; if (F.length) { Promise.all(F.map(ambIm)).then(ok => { if (el.isConnected && ok.every(Boolean)) ambFin(el, k, g); }); return; }
-  try { const c = ambPeint({W, H, y1:g.y1, j:C.j, q:.2, haut:amCo(C.p[1]), lum:amCo(C.p[0]), dessine:ambScene(k, {...g, W})}); h.querySelector(".am-c")?.remove(); h.prepend(c); el.style.setProperty("--bg", c.amb.va); } catch {} }
+/* Un écran posé par-dessus la page (la fin d'une séance, la première ouverture) : son ambiance à lui, toujours de nuit */
+function ambFin(host, k, g){ const C = ANI.m.plans[k], H = host.clientHeight, F = [C.f.a, C.f.b].filter(Boolean), cle = [k, g.W, H, Math.round(g.y1)].join("|"); if (!H || host.dataset.amb === cle) return; host.dataset.amb = cle;
+  Promise.all(F.map(ambIm)).then(ok => { if (!host.isConnected || host.dataset.amb !== cle || !ok.every(Boolean)) return; F.forEach(ambPetit); const c = ambPeint({W:g.W, H, y1:clamp(g.y1, 120, H * .9), j:false, q:.2, haut:amCo(C.pn[1]), lum:amCo(C.pn[0]), dessine:ambScene(k, g)}); host.querySelector(".am-c")?.remove(); host.prepend(c); host.parentNode.style.setProperty("--bg", c.amb.vb); }).catch(() => {}); }
 aniStyle();

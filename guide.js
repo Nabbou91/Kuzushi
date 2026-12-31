@@ -241,7 +241,7 @@ function renderCardio(x){
   const line = [P_.n === x.name ? "" : P_.n, x.machine, ph.length ? [tot ? `${km ? "≈ " : ""}${tot} min` : "", kmT].filter(Boolean).join(" + ") : `${x.dur || 40} min`].filter(Boolean).join(" · ");
   const hist = allLogs().filter(l => l.kind === x.id && l.done && l.date !== wday()).length;
   view().innerHTML = `${sessBack()}${pastBanner()}
-  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${esc(line)}</p></div>${decBtn(x)}</header>
+  <header class="top"><div>${motSeance(x)}<p class="sub">${motReste(x)}${esc(line)}</p></div><div class="sl-b">${decBtn(x)}</div></header>
   ${done ? doneLine(x, d) : ""}
   ${ph.length && !pastDay() ? `<button class="btn block ${done ? "sec" : "cta"} sl-go" data-act="run" data-k="${x.id}">${I.play}${done ? "Refaire" : "Commencer"}</button>` : ""}
   ${(yd => yd ? `<div class="note yg-note-in"><b>Récupération :</b> ${esc(yd.t.split(" : ").slice(1).join(" : "))}. ${esc(yd.why)} <button class="linkbtn" data-act="yg-off" data-v="${yd.id}">Annuler</button></div>` : "")(ygCardio(x.id))}
@@ -264,7 +264,7 @@ function renderMob(x){
   if (x.id === HX_ID) return renderHanche(x);
   const stop = (x.items || []).filter(id => hxPause(x, id)).map(stretchOf).filter(Boolean), items = (x.items || []).map(stretchOf).filter(it => it && !stop.includes(it)), ph = mobPhases(x), d = getLog(wday(), x.id), done = !!d?.done;
   view().innerHTML = `${sessBack()}${pastBanner()}
-  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${items.length} étirement${items.length > 1 ? "s" : ""} · ${phasesDur(ph)} min</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></div></header>
+  <header class="top"><div>${motSeance(x)}<p class="sub">${motReste(x)}${items.length} étirement${items.length > 1 ? "s" : ""} · ${phasesDur(ph)} min</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="mob-edit" aria-label="Modifier">${I.pencil}</button></div></header>
   ${done ? doneLine(x, d) : ""}
   ${ph.length && !pastDay() ? `<button class="btn block ${done ? "sec" : "cta"} sl-go" data-act="run" data-k="${x.id}">${I.play}${done ? "Refaire" : "Commencer"}</button>` : ""}
   ${stop.length ? `<div class="note yg-note-in"><b>${esc(hxEt(stop.map(z => z.n)))} en pause.</b> Tes hanches se calment d'abord. <button class="linkbtn" data-act="hx-np">Remettre</button></div>` : ""}

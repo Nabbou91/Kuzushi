@@ -84,7 +84,7 @@ function renderHanche(x){
   const h = hx(), E = HX[h.e], items = x.items.map(stretchOf).filter(Boolean), ph = mobPhases(x), d = getLog(wday(), x.id), done = !!d?.done, z = hxDern(), L = z && hxLit(z), stop = hxStop(), J = dowsOf(x.id), vieux = z && !pastDay() && dayDiff(today(), z.at) >= 21;
   const go = (cl, t) => `<button class="btn block ${cl} sl-go" data-act="run" data-k="${x.id}">${I.play}${t}</button>`, test = (cl, t) => `<button class="btn block ${cl} sl-go" data-act="hx-test">${t}</button>`;
   view().innerHTML = `${sessBack()}${pastBanner()}
-  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${esc(x.name)}</h1><p class="sub">${esc(E.n)} · ${phasesDur(ph)} min${J.length ? ` · ${J.length > 1 ? `${J.length} fois` : "une fois"} par semaine` : ""}</p></div><div class="sl-b">${decBtn(x)}</div></header>
+  <header class="top"><div>${motSeance(x)}<p class="sub">${motReste(x)}${esc(E.n)} · ${phasesDur(ph)} min${J.length ? ` · ${J.length > 1 ? `${J.length} fois` : "une fois"} par semaine` : ""}</p></div><div class="sl-b">${decBtn(x)}</div></header>
   ${done ? doneLine(x, d) : ""}
   ${pastDay() ? "" : !z ? test("cta", "Faire le test, 3 minutes") + go("sec", "Commencer sans le test") : stop ? "" : go(done ? "sec" : "cta", done ? "Refaire" : "Commencer")}
   ${hxVoir() ? `<div class="alert"><b>Un mois, et ça gêne toujours.</b> Montre ta hanche à un kiné du sport ou à un médecin.</div>` : ""}

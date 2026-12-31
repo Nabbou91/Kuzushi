@@ -257,7 +257,7 @@ function renderProgres(){
   const {L, old} = suAll(), G = k => L.filter(t => k.includes(t.st)), up = G(["up"]).sort((a, b) => b.d / b.cur - a.d / a.cur), ko = G(["stuck", "down"]), flat = G(["flat", "back"]), rest = [...G(["new", "rest"]).filter(t => t.n), ...old], seen = up.length + ko.length + flat.length;
   const grp = (h, T, max = 99) => { const more = T.length > max + 1 && !state.suPlus; return T.length ? `<section class="sec su-g"><h2>${h}</h2><div class="su-l">${(more ? T.slice(0, max) : T).map(suRow).join("")}${more ? `<button class="su-pl" data-act="su-plus">Voir les ${T.length - max} autres${I.chev}</button>` : ""}</div></section>` : ""; }, mois = new Date().toLocaleDateString("fr-FR", {month:"long"});
   view().innerHTML = `${backTo("seances", "Séances")}
-  <header class="top sl-h"><div><h1>Progrès</h1>${seen ? `<p class="su-hd">${up.length ? `${up.length} mouvement${suPl(up.length)} sur ${seen} monte${up.length > 1 ? "nt" : ""}.` : ko.length ? "Rien ne monte en ce moment." : "Tes mouvements tiennent."}</p>` : ""}</div></header>
+  <header class="top"><div><h1 class="mot">Progrès</h1>${seen ? `<p class="su-hd">${up.length ? `${up.length} mouvement${suPl(up.length)} sur ${seen} monte${up.length > 1 ? "nt" : ""}.` : ko.length ? "Rien ne monte en ce moment." : "Tes mouvements tiennent."}</p>` : ""}</div></header>
   <div class="su-p"><div>
     ${seen ? "" : `<p class="su-none">${rest.length ? "Encore une ou deux séances de salle, et Tako te dira ce qui monte et ce qui bloque." : "Note ta première séance de salle : chaque mouvement aura sa courbe ici."}</p>`}
     ${grp("Ça bloque", ko)}${grp("Ça monte", up, PC() ? 12 : 6)}${grp("Ça tient", flat)}
@@ -319,11 +319,13 @@ function renderNutrition(){
   const p = P(), dow = new Date().getDay(), m = macros(dow), k = kcalParts(dow), st = weightStats(), manual = num(p.kcalManual), did = p.weights?.[today()] != null, val = f1(num(p.weights?.[today()]) ?? st.last ?? num(p.startW) ?? 70), chart = suPoids(st);
   const kg = curW(), low = Math.min(...ORDER.map(d => kcalFor(d, kg))), more = m.k - low, N = sessOn(today()).filter(s => s.type !== "mobilite").map(s => s.name), rate = p.goal === "masse" || p.goal === "seche" ? `, ${f1(num(p.rate) || .5).replace(",0", "")} kg par semaine` : "", edit = !did || state.suW, manque = manual ? [] : [num(p.age) ? "" : "ton âge", num(p.height) ? "" : "ta taille", st.last != null || num(p.startW) ? "" : "ton poids"].filter(Boolean);
   setAccent("var(--cardio)");
-  view().innerHTML = `<header class="top"><div><h1>Forme</h1></div></header>
+  const moy = st.last != null ? f1(st.a1 ?? st.last) : null; /* 5.0 : le poids est le mot de la page */
+  view().innerHTML = `<header class="top"><div><h1 class="vh">Forme</h1>${motHtml(moy ?? "Forme", "div", moy ? "" : ` aria-hidden="true"`)}</div></header>
+  ${moy ? `<p class="fo-l"><b>kg</b> <span>${st.a1 != null && weights().length > 1 ? "ta moyenne sur 7 jours" : `le ${fmtDate(weights()[weights().length - 1][0], {day:"numeric", month:"long"})}`}</span></p>` : ""}
   <section class="sec su-f"><h2 class="vh">Poids</h2><div class="su-k">
     ${edit ? `<div class="su-in"><span>Ce matin</span><div><button data-act="w-step" data-d="-0.1" aria-label="Moins 100 g">${I.minus}</button><label class="wval"><input id="wIn" inputmode="decimal" value="${esc(val)}" style="--len:${lenOf(val)}" aria-label="Poids ce matin en kg"><span class="u">kg</span></label><button data-act="w-step" data-d="0.1" aria-label="Plus 100 g">${I.add}</button></div><button class="btn cta" data-act="w-save">${did ? "Corriger" : "Noter"}</button></div>`
       : `<div class="su-ok"><span class="okmark">${I.check}</span><p><b>${esc(val)} kg ce matin</b></p><button class="tbtn" data-act="su-w">Corriger</button></div>`}
-    ${chart || (st.last != null ? suUn(f1(st.a1 ?? st.last), "kg", st.a1 != null && weights().length > 1 ? "ta moyenne sur 7 jours" : `le ${fmtDate(weights()[weights().length - 1][0], {day:"numeric", month:"long"})}`) : "") + `<p class="su-none">${st.last != null ? "Encore quelques matins, et ta courbe commence." : "Pèse-toi le matin, à jeun : ta courbe commence en quelques jours."}</p>`}
+    ${chart || `<p class="su-none">${st.last != null ? "Encore quelques matins, et ta courbe commence." : "Pèse-toi le matin, à jeun : ta courbe commence en quelques jours."}</p>`}
     ${chart && st.a0 != null ? `<p class="small su-ms${st.tone ? " w" : ""}">${esc(st.msg)}</p>` : ""}
     ${st.adj && DB.meta.adjWeek !== mondayOf(today()) && !manual ? `<button class="btn sm sec" data-act="kcal-adj" data-v="${st.adj}">${st.adj > 0 ? "Ajouter" : "Enlever"} ${Math.abs(st.adj)} kcal par jour</button>` : ""}</div></section>
   <section class="sec su-eat"><h2>À manger aujourd'hui</h2><div class="jw-c"><p class="su-1"><b>${n0(m.k)}<small> kcal</small></b><span>dont ${m.pr} g de protéines</span></p>

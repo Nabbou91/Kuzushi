@@ -128,7 +128,7 @@ function renderJeu(){
       ${due ? `<div class="mj-b"><button class="btn block cta mj-rev" data-act="jx-rev">Réviser ton jeu · ${pl(Math.min(12, due), "question")}</button></div>` : ""}</section>`
     : `<section class="mj-me"><div class="mj-v"><h2>Écris ton jeu</h2><p>Tes positions, ce que tu y fais, ce qu'il peut répondre. ${plans.length ? "Pars du plan d'un cours et garde ce qui te va." : ""}</p></div>
       <div class="mj-b">${plans.length ? `<button class="btn block cta" data-act="crf-from">Partir d'un cours</button><button class="btn block sec" data-act="jx-edit">Écrire le mien</button>` : `<button class="btn block cta" data-act="jx-edit">Écrire mon jeu</button>`}</div></section>`;
-  view().innerHTML = H("Mon jeu") + mine
+  view().innerHTML = `<header class="top"><div><h1 class="mot">Mon jeu</h1></div></header>` + mine
     + (others.length ? `<section class="sec"><h2>Tes autres jeux</h2><div class="mj-l">${others.map(([id, g]) => { const M = pnJeu(id); return `<button class="mj-c jeu" data-act="jx-open" data-k="${esc(id)}"><span><b>${esc(mjNom(g.n))}</b><small class="de">Depuis : ${esc(mjDe(M))}</small><small>${mjSum(M)}</small></span>${I.chev}</button>`; }).join("")}</div></section>` : "")
     + `<section class="sec"><h2>Plans de cours</h2>${plans.length ? `<div class="mj-l">${plans.map(x => { const M = pnCoursLu(x); return `<button class="mj-c" data-act="crf-open" data-k="${esc(x.id)}"><span class="cv-i">${cvImg(x)}</span><span><b>${esc(x.n)}</b><small class="de">Depuis : ${esc(mjDe(M))}</small><small>${mjSum(M)}</small></span></button>`; }).join("")}</div>` : `<p class="small">Chaque cours du Dojo apparaît ici avec son plan.</p>`}</section>`;
 }

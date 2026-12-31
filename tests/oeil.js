@@ -16,6 +16,8 @@ const LIRE = () => {
   const teintes = (z, b, r) => { const f = b.height ? (r.top + r.height / 2 - b.top) / b.height : .5, T = coupe(z.backgroundSize), L = []; coupe(z.backgroundImage).forEach((g, i) => { if (!/gradient/.test(g)) return; const m = (T[i] || '').match(/^([\d.]+)px(?: ([\d.]+)px)?/); if (m && (+m[1] < r.width * .7 || m[2] && +m[2] < r.height * .7)) return; const c = degrade(g, Math.max(0, Math.min(1, f))); if (c) L.push(c); }); const c = nb(z.backgroundColor); if (c) L.push(c);
     const V = []; for (const x of L) { if (x[3] > .9) return [x, V]; if (x[3] > .02) V.push(x); } return [null, V]; };
   const oui = typeof state !== 'undefined' ? [state.tab, state.sub && String(state.sub).split(':')[0], state.mode].filter(Boolean).join('/') : '';
+  /* 5.0 : sur l'affiche d'une page (.pl), on ne sait pas non plus : plans.test.js mesure ces textes-là sur les vrais pixels */
+  const PLB = [...document.querySelectorAll('.pl')].map(B), dessus = r => PLB.some(b => r.top < b.bottom && r.bottom > b.top && r.left < b.right && r.right > b.left);
   for (const e of document.querySelectorAll('body *')) {
     if (e.closest('svg') && e.tagName !== 'svg' || /^(SCRIPT|STYLE|CANVAS|VIDEO|IFRAME)$/.test(e.tagName) || e.closest('.scrim-out,#aura,[hidden],.vh')) continue;
     const r = B(e); if (r.width < 3 || r.height < 3 || r.bottom < 0 || r.top > innerHeight) continue; const s = S(e); if (s.visibility === 'hidden') continue;
@@ -29,7 +31,7 @@ const LIRE = () => {
     for (let q = e; q; q = q.parentElement) { const z = S(q); op *= +z.opacity; if (fond || image) continue; if (/url\(/.test(z.backgroundImage) || q.matches('.vs-media,.cm-p,.dg-v,.cvz,.cv-hero,.cv-post,.ob0')) { image = true; continue; } /* sur une image, on ne sait pas */
       for (const k of ['::before', '::after']) { const p = S(q, k); if (p.content === 'none' || p.position !== 'absolute' || parseFloat(p.width) < r.width * .8 || parseFloat(p.height) < r.height * .8) continue; const [o] = teintes(p, r, r); if (o) { fond = o; break; } } if (fond) continue;
       const [o, v] = teintes(z, B(q), r); voiles.push(...v); if (o) fond = o; }
-    if (image) continue; const f = voiles.reduceRight((a, v) => sur(v, a), fond || nb(S(document.documentElement).backgroundColor) || [255, 255, 255, 1]), a = c[3] * op; if (a < .06) continue; /* caché exprès */ const k = ecart(sur([c[0], c[1], c[2], a], f), f), gros = parseFloat(s.fontSize) >= 24;
+    if (image || dessus(r) && !e.closest('.sheet,#toast,.tabbar,.btn')) continue; const f = voiles.reduceRight((a, v) => sur(v, a), fond || nb(S(document.documentElement).backgroundColor) || [255, 255, 255, 1]), a = c[3] * op; if (a < .06) continue; /* caché exprès */ const k = ecart(sur([c[0], c[1], c[2], a], f), f), gros = parseFloat(s.fontSize) >= 24;
     if (k < (gros ? 2.95 : 4.4)) R.push(`trop pâle (${k.toFixed(1)}) : ${dit(e)} « ${t.slice(0, 40)} »`);
   }
   return [...new Set(R)].map(x => x + (oui ? `, page ${oui}` : ''));

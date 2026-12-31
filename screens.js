@@ -54,7 +54,7 @@ function render(){
   document.body.classList.toggle("bas-on", !!view().querySelector(":scope>.fk-flip,:scope>.cd-bas")); /* le bas de l'écran est pris : la barre s'efface */
   tbTrait(); if (pk && pk !== nk) navFx(pk, nk);
   if (typeof crvAll === "function") crvAll();
-  anAfter(); luneTout(view());
+  anAfter();
   frTypo(view()); mvCars(); rgAfter();
   if (typeof ygAfter === "function") ygAfter();
   if (typeof wakeSync === "function") wakeSync();
@@ -66,7 +66,7 @@ function render(){
   navBackSync();
   /* la barre de la fiche se recolle et se resynchronise sur le nouvel écran */
   if (typeof fkSpy === "function") fkSpy();
-  oeSync(); /* 4.1 : en dernier : l'œuvre s'accroche à la page une fois que celle-ci a sa forme (cvSync, vStudySync… la changent) */
+  aniSync(); /* en dernier : l'affiche se pose une fois que la page a sa forme (cvSync, vStudySync… la changent) */
 }
 /* 4.0 : la barre du bas dit cinq mots ; une pastille glisse sous celui qui est ouvert */
 function tbTrait(){
@@ -245,28 +245,23 @@ function heureDe(s, L = sessOn(wday())){
 const quandDe = (s, L) => heureDe(s, L) || (s.type === "mobilite" ? /soir/i.test(s.name) ? "Ce soir" : "Souple" : TYPES[s.type].n);
 /* 4.8 : la durée d'une séance de salle suit ses séries du jour et ton rythme (force.js) */
 const durDe = (s, d = wday()) => s.type === "salle" ? foDuree(s, {kind:s.id, date:d, sets:{}, forme:"normal"}) : s.dur;
-/* Le nom d'une séance, en grand : une, deux ou trois lignes, à gauche de l'œuvre */
-function rondNom(n){ /* n : un nom, ou ses lignes déjà choisies */
-  const D_ = Array.isArray(n) ? [] : n.split(" · "), L = Array.isArray(n) ? n : D_.length === 2 && D_.every(x => x.length <= 11) ? D_.map((x, i) => i ? x.charAt(0).toUpperCase() + x.slice(1) : x) : cvLignes(n.replace(/ · /g, " "), 52, 246 / EM), m = Math.max(...L.map(x => x.length));
-  return `<b class="rd-n" style="--f:${Math.min(L.length > 2 ? 42 : 52, 246 / EM / m).toFixed(1)}">${L.map(esc).join("<br>")}</b>`;
-}
-/* 4.1 : la semaine est une lune (oeuvres.js). Elle se remplit à chaque séance ; autour, un segment par séance, l'aiguille rouge sur la
-   prochaine. Le jour, c'est un soleil qui se lève. Pleine, tout est en or. La toucher ouvre la semaine. */
-function rondSem(){
-  const W = semWeek(), plein = W.plan > 0 && W.ok >= W.plan, n = W.plan || 12, p = W.plan ? W.ok / W.plan : 0;
-  return `<button class="rond${plein ? " or" : ""}" style="--pp:${p.toFixed(3)}" data-act="tab" data-tab="seances" aria-label="${W.plan ? `Ta semaine : ${W.ok} séance${W.ok > 1 ? "s" : ""} faite${W.ok > 1 ? "s" : ""} sur ${W.plan}` : "Ta semaine"}">${aniVu() ? "" : `<span class="rd-d">${luneHtml(p)}</span>`}${anneau("sem", p, {n, now:W.plan > 0, vif:1, w:aniVu() ? 2.6 : 0})}</button>`; /* 4.3 : le cercle seul, autour du poing du héros */
-}
-const heroNom = (haut, nom, at = "") => `<${at ? "button" : "div"} class="hs-head"${at}><span class="hs-k">${esc(haut)}</span>${rondNom(nom)}</${at ? "button" : "div"}>`;
-/* 2.136, refait en 4.0 : la séance du jour dans le cadran, les exercices qui attendent, un bouton */
+/* 5.0 : la séance du jour. Un mot, géant, au bas de l'affiche (plans.js) ; dessous, le reste de son nom et ce qui attend, un bouton, puis la
+   journée d'un coup d'œil. Le mot ouvre la séance. */
+const heroMot = (m, x = "", at = "") => `<${at ? "button" : "div"} class="hs-head"${at}>${motHtml(m)}</${at ? "button" : "div"}>${x ? `<p class="hs-x">${x}</p>` : ""}`;
 function heroSess(s, verb){
   const yd = s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null, past = pastDay();
-  const kick = sessStarted(s) ? "En cours" : s.type === "mobilite" && isRestOn(wday()) ? `Repos · ${s.dur || 10} min` : s.type === "combat" ? `${heureDe(s)} · ${s.dur || 60} min` : `${TYPES[s.type].n}${durDe(s) ? ` · ${durDe(s)} min` : ""}`;
-  const chg = s.type === "salle" && !past && !sessStarted(s) ? foResume(s, {kind:s.id, date:today(), sets:{}, forme:ygGym(s.id) === "fatigue" ? "fatigue" : "normal"}) : "";
-  const go = `<button class="btn block cta hs-go" data-act="${verb === "C'est fait" ? "mat-ok" : s.type === "salle" && !past ? "di-open" : s.type !== "combat" && verb === "Commencer" ? "run" : "open"}" data-k="${s.id}">${verb}</button>`, dec = decBtn(s, "ibtn hs-dec");
-  return `<div class="hero-s">${past ? `<button class="hs-head" data-act="open" data-k="${s.id}"><span class="hs-k">${esc(kick)}</span><span class="hs-n" style="${bigT(s.name, 58)}">${nomT(s.name)}</span></button>` : rondSem() + heroNom(kick, s.name, ` data-act="open" data-k="${s.id}" aria-label="${esc(`${s.name}, ouvrir la séance`)}"`)}
-    ${s.type === "salle" ? `<p class="hs-x">${esc(exNames(s))}${chg ? `. <b>${esc(chg)}.</b>` : ""}</p>` : ""}
+  const [m, reste] = motDe(s.name), min = durDe(s), deb = sessStarted(s), chg = s.type === "salle" && !past && !deb ? foResume(s, {kind:s.id, date:today(), sets:{}, forme:ygGym(s.id) === "fatigue" ? "fatigue" : "normal"}) : "";
+  const quoi = s.type === "salle" ? exNames(s, 2) : s.type === "combat" ? `${heureDe(s)}, ${s.dur || 60} min` : isRestOn(wday()) && s.type === "mobilite" ? "Jour de repos" : "";
+  const x = [deb ? "<b>En cours</b>" : "", reste ? `<b>${esc(reste)}</b>` : "", quoi ? `<span>${esc(quoi)}</span>` : "", chg ? `<b>${esc(chg)}</b>` : ""].filter(Boolean).join(" ");
+  const go = `<button class="btn block cta hs-go" data-act="${verb === "C'est fait" ? "mat-ok" : s.type === "salle" && !past ? "di-open" : s.type !== "combat" && verb === "Commencer" ? "run" : "open"}" data-k="${s.id}">${verb}${verb === "Commencer" && min ? `<small>${min} min</small>` : ""}</button>`, dec = decBtn(s, "ibtn hs-dec");
+  return `<div class="hero-s">${heroMot(m, x, ` data-act="open" data-k="${s.id}" aria-label="${esc(`${s.name}, ouvrir la séance`)}"`)}
     ${yd ? `<button class="hs-yg" data-act="go" data-tab="jour" data-sub="yagura"><b>${esc(ygNet(yd)[1] || yd.t)}.</b> <u>Pourquoi ?</u></button>` : ""}
     ${dec ? `<div class="hs-a">${go}${dec}</div>` : go}</div>`;
+}
+/* La journée sur un fil : l'heure, le nom, une coche sur ce qui est fait. La prochaine est allumée */
+function jrFil(L, main){
+  return `<section class="jr-next"><h2 class="vh">${L.some(s => !sessDone(s) && s !== main) ? "Ensuite" : "Fait"}</h2><div class="jr-f" data-car="jour" style="--n:${L.length}">${L.map(s => { const ok = sessDone(s), enCours = !ok && sessStarted(s), yd = ok ? null : s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : null;
+    return `<button class="jr-row${ok ? " jr-ok" : ""}${s === main ? " ici" : ""}" data-act="open" data-k="${s.id}"${kSt(s)}><i aria-hidden="true">${ok ? I.check : ""}</i><small>${ok ? "Fait" : enCours ? "En cours" : esc(quandDe(s))}</small><b>${esc(s === main && s.type === "salle" ? motDe(s.name)[0] : s.name.replace(/ · /g, " "))}</b>${yd ? `<span class="yg-sub">${esc(ygNet(yd)[1] || yd.t)}</span>` : ""}</button>`; }).join("")}</div></section>`;
 }
 /* 4.0 : derrière la date, deux semaines : la dernière et celle-ci. Un jour passé se touche pour le
    compléter, un jour à venir pour voir ce qui est prévu. */
@@ -294,9 +289,11 @@ function doneSub(s){
   const d = getLog(wday(), s.id) || {}, n = Object.values(d.sets || {}).reduce((a, x) => a + (x || []).filter(z => z && z.done).length, 0);
   return ["Fait", s.type === "salle" && n ? `${n} série${n > 1 ? "s" : ""}` : null, d.minutes ? `${d.minutes} min` : null, d.rpe ? `intensité ${d.rpe}/10` : null, d.km ? `${String(d.km).replace(".", ",")} km` : null].filter(Boolean).join(" · ");
 }
-function jrRow(s){
-  const done = sessDone(s), started = !done && sessStarted(s), yd = !done ? (s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : null) : null;
-  return `<button class="li noic jr-row${done ? " jr-ok" : ""}" data-act="open" data-k="${s.id}"${kSt(s)}><span class="jr-h">${esc(quandDe(s))}</span><span><b>${esc(s.name)}</b><span>${esc(done ? doneSub(s) : s.type === "combat" ? subOf(s).replace(/ · \d+ min$/, "") : subOf(s))}${yd ? ` · <span class="yg-sub">Tako : ${esc(yd.t.split(" : ").slice(1).join(" : "))}</span>` : ""}</span></span>${done ? tamp() : started ? `<span class="chev"><span class="small">en cours</span></span>` : ""}</button>`;
+/* Un jour sans séance : deux chiffres qui servent, et de quoi réviser */
+function jrRepos(){
+  const st = ygState(), J = etJours(st), m = etMesure(st, J), due = revQueue().length, L = [];
+  if (J.length || m.n === 10) L.push(["yagura", `${m.v} sur ${m.n}`, "fraîcheur"]); if (due) L.push(["rev", `${Math.min(REV_MAX, due)} fiche${due > 1 ? "s" : ""}`, "à revoir, 5 min"]);
+  return `${L.length ? `<div class="jr-2">${L.map(([k, v, t]) => `<button ${k === "rev" ? `data-act="rev-day"` : `data-act="go" data-tab="jour" data-sub="yagura"`}><b>${v}</b><small>${t}</small></button>`).join("")}</div>` : ""}${due ? `<button class="btn block cta hs-go" data-act="rev-day">Réviser</button>` : ""}`;
 }
 function renderJour(){
   if (state.sub === "yagura") return renderYagura();
@@ -306,7 +303,7 @@ function renderJour(){
   setAccent("var(--nuit2)");
   const jourJ = !past && compOn(today()), main = jourJ ? null : list.find(s => !sessDone(s));
   const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? (matSoon(s) ? "Préparer" : "C'est fait") : pastDay() || !(s.type === "cardio" ? cardioPhases(s) : mobPhases(s)).length ? "Ouvrir" : "Commencer";
-  const rest_ = list.filter(s => s !== main), next = jourJ ? [] : rest_.filter(s => !sessDone(s)), did = rest_.filter(s => sessDone(s)), big = (k, t) => past ? `<div class="hero-s"><span class="hs-k">${k}</span><span class="hs-n" style="${bigT(t, 58)}">${t}</span></div>` : `<div class="hero-s">${rondSem()}${heroNom(k, t)}</div>`;
+  const next = jourJ ? [] : list.filter(s => s !== main && !sessDone(s)), big = (m, x) => `<div class="hero-s">${heroMot(m, x)}${past ? "" : jrRepos()}</div>`;
   const vide = !past && !Object.values(DB.week).flat().length; /* 2.148 : il est venu pour les cours, ou il a tout enlevé */
   const tm = addDays(today(), 1), see = !past && state.jwD > today() && state.jwD <= addDays(mondayOf(today()), 6) ? state.jwD : null;
   /* 2.139 : dans l'ordre des questions du matin : ce que je fais, ce qui suit, ce qui m'attend demain. Les rappels passent après.
@@ -318,10 +315,10 @@ function renderJour(){
   ${past ? "" : installCard() + (jh("checkin") ? "" : checkinCard())}
   <section class="sec jr-prog"><h2 class="vh">Au programme</h2>
     ${jourJ ? compHero() : state.reorder ? rangeJour()
-      : vide ? `<div class="hero-s">${rondSem()}${heroNom("Aucune séance", "Ta semaine")}<p class="hs-x">Dis tes jours de tapis et de salle : Tako prépare les séances.</p><button class="btn block cta hs-go" data-act="onb-restart">Préparer ma semaine</button></div>`
-      : !list.length ? big(`Rien de prévu ${past ? "ce jour-là" : "aujourd'hui"}`, "Repos") : main ? heroSess(main, verb(main)) : big(past ? "Ce jour-là" : "Aujourd'hui", past ? "Tout est fait" : "C'est fait")}
+      : vide ? `<div class="hero-s">${heroMot("Ta semaine", "Dis tes jours de tapis et de salle : Tako prépare les séances.")}<button class="btn block cta hs-go" data-act="onb-restart">Préparer ma semaine</button></div>`
+      : !list.length ? big("Repos", past ? "Rien de prévu ce jour-là" : "") : main ? heroSess(main, verb(main)) : big(past ? "Tout est fait" : "C'est fait", past ? "" : list.length > 1 ? `Tes ${list.length} séances du jour` : esc(list[0].name))}
+    ${state.reorder || jourJ || list.length < 2 && main ? "" : list.length ? jrFil(list, main) : ""}
   </section>
-  ${state.reorder || !(next.length + did.length) ? "" : `<section class="sec jr-next"><div class="h2row"><h2>${next.length ? "Ensuite" : "Fait"}</h2>${next.length && !past ? `<button class="tbtn" data-act="day-ord">Changer l'ordre</button>` : ""}</div><div class="list">${next.concat(did).map(s => jrRow(s)).join("")}</div></section>`}
   ${past || state.reorder ? "" : painsCard() + matHier()}
   </div><div class="jo-b">
   ${past || jh("bilan") ? "" : bilanCard()}
@@ -330,13 +327,13 @@ function renderJour(){
   ${jh("kcal") ? "" : `<button class="today" data-act="tab" data-tab="nutrition">
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>`}
-  ${(r => r ? `<section class="sec">${r}</section>` : "")(!past && !jh("revision") ? revCard() : "")}
+  ${(r => r ? `<section class="sec">${r}</section>` : "")(!past && !jh("revision") && (jourJ || main || vide) ? revCard() : "") /* un jour libre, elle est déjà en haut */}
   ${!past && typeof allFiches === "function" ? (() => { const A = allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : vk(a.k).seen > vk(b.k).seen ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0]; return A ? `<section class="sec"><h2>Reprendre</h2><button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${cvImg(A.v)}</span><span><b>${esc(A.c.n)}</b><small>${vAuthor(A.v) ? esc(vAuthor(A.v)) : esc(A.v.n)} · fiche ${A.i + 1} sur ${A.v.ch.length}</small></span></button></section>` : ""; })() : ""}
   ${!past && typeof jRevCard === "function" ? jRevCard("jour") : ""}
   ${jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`}
   ${past || vide || see === tm ? "" : aheadCard(tm)}
   ${(r => r ? `<div class="rappels">${r}</div>` : "")(past ? "" : compLine() + blockNote() + backupCard())}
-  ${past ? "" : `<p class="jr-cfg"><button class="tbtn" data-act="jour-cards">Choisir ce que cette page affiche</button></p>`}
+  ${past ? "" : `<p class="jr-cfg">${next.length && !state.reorder ? `<button class="tbtn" data-act="day-ord">Changer l'ordre du jour</button>` : ""}<button class="tbtn" data-act="jour-cards">Choisir ce que cette page affiche</button></p>`}
   </div></div>`;
 }
 
@@ -360,8 +357,8 @@ function semHtml(){
      4.0 : l'heure des cours à droite, une coche sur ce qui est fait */
   const row = (s, d, done, fixe, L) => { const enCours = d === t && !done && sessStarted(s), h = L && d >= t && heureDe(s, L);
     return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}"${kSt(s)}><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? tamp() : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${h || (durDe(s, d) ? durDe(s, d) + " min" : "")}</span>`}</button>`; };
-  return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)}<span> faite${pl(W.ok)}</span> sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)}<span> cette semaine</span>`) : "Rien de prévu<span> cette semaine</span>"}${debute() ? "" : `<small>Semaine ${Math.max(1, blockWeek())}<span> sur 12</span> du bloc</small>`}</p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
-    <div class="rg-z" data-rg="cette" data-rg-long><div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}${R.length || compOn(d) ? "" : " rep"}" data-rgs><h3><b>${d === t ? "auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3>${compOn(d) ? compRow() : ""}<div data-rgl="${d}">${R.map(x => row(x.s, d, x.done, false, R.map(y => y.s))).join("")}${compOn(d) ? "" : `<p class="rg-v">Repos</p>`}</div></div>`).join("")}</div></div>
+  return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)}<span> faite${pl(W.ok)}</span> sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)}<span> cette semaine</span>`) : "Rien de prévu<span> cette semaine</span>"}${debute() ? "" : `<small>semaine ${Math.max(1, blockWeek())}<span> sur 12</span></small>`}</p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
+    <div class="rg-z" data-rg="cette" data-rg-long><div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}${d < t && R.length && R.every(x => x.done) ? " fini" : ""}${R.length || compOn(d) ? "" : " rep"}" data-rgs><h3><b>${d === t ? "auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3>${compOn(d) ? compRow() : ""}<div data-rgl="${d}">${R.map(x => row(x.s, d, x.done, false, R.map(y => y.s))).join("")}${compOn(d) ? "" : `<p class="rg-v">Repos</p>`}</div></div>`).join("")}</div></div>
     ${W.plan > W.ok && hintOnce("rgs") ? `<p class="small rg-n">${PC() ? "Glisse une séance" : "Garde le doigt sur une séance pour la glisser"} vers un autre jour, cette semaine seulement.</p>` : ""}
     ${W.chaque.length ? `<div class="sm-t"><h3>Chaque jour</h3>${W.chaque.map(s => row(s, t, sessDone(s, t), true)).join("")}</div>` : ""}</section>`;
 }
@@ -383,7 +380,7 @@ function renderSeances(){
   const days = id => daily(id) ? "chaque jour" : dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
   const all = DB.order.map(S).filter(Boolean), loose = all.filter(x => !dowsOf(x.id).length), pl = n => n > 1 ? "s" : "";
   const rl = Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !(rk === "hanche" && S(HX_ID)) && !sessions("mobilite").some(x => (x.items || []).join() === R.items.join()));
-  view().innerHTML = `<header class="top"><div><h1>Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></div></header>
+  view().innerHTML = `<header class="top"><div><h1 class="mot">Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></div></header>
   ${pastBanner()}
   ${all.length ? semHtml() : `<div class="card empty-st"><b>Aucune séance</b><p>Touche + pour créer la première.</p></div>`}
   ${etTuiles()}
@@ -492,7 +489,7 @@ function renderSalle(x){
   const line = [dn || past ? "" : quand ? decCap(decJour(quand)) : "Hors de ta semaine", dn ? `${dn} série${dn > 1 ? "s" : ""} sur ${tot}` : `${L.length} exercice${L.length > 1 ? "s" : ""}`, dn || !foDuree(x, c) ? "" : `${c.express ? 30 : foDuree(x, c)} min`].filter(Boolean).join(" · ");
   const vals = [c.express ? "30 minutes" : "Séance complète", ({fatigue:"fatigué", normal:"forme normale", forme:"en forme"})[fo], q ? "notée après coup" : ""].filter(Boolean).join(" · ");
   view().innerHTML = `${sessBack()}${pastBanner()}
-  <header class="top sl-h"><div><h1 style="${bigT(x.name, 44)}">${nomT(x.name)}</h1><p class="sub">${esc(line)}</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="edit-mode" aria-label="Modifier la séance">${I.pencil}</button></div></header>
+  <header class="top"><div>${motSeance(x)}<p class="sub">${motReste(x)}${esc(line)}</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="edit-mode" aria-label="Modifier la séance">${I.pencil}</button></div></header>
   ${dn ? `<div class="progress" aria-hidden="true">${all.map(e => `<span><i style="width:${(Math.min(e.d, e.n) / e.n * 100).toFixed(0)}%"></i></span>`).join("")}</div>` : ""}
   ${finished || q || past ? "" : `<button class="btn block cta sl-go" data-act="di-open" data-k="${x.id}">${I.play}${dn ? "Reprendre" : "Commencer"}</button>`}
   <details class="cmore sec sl-set" data-k="slset"${state.cmore?.slset ? " open" : ""}><summary><b>Réglages du jour</b><small>${vals}</small></summary><div class="sl-o">
@@ -563,7 +560,7 @@ const MENU = [
   ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }],
   ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }],
   ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : P().launch === "ecole" ? "le Dojo" : "Le jour"} · sons ${P().sound === false ? "coupés" : "activés"}`],
-  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : b.id === "aucun" ? "Uni" : BGS[b.id]?.n || (aniOn() ? "Les héros" : "Les œuvres"); }],
+  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : b.id === "aucun" ? "Uni" : BGS[b.id]?.n || "Les affiches"; }],
   ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours" : avEtat() === "on" ? "Quand un cours est prêt" : avEtat() ? "Éteints" : "Avec l'app Raccourcis de l'iPhone"],
   ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0, M.lastGh || 0); return bkaOn() ? "Chaque jour, sur GitHub" : t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
   ["guide","Aide",I.rules,() => "Installer, s'entraîner, apprendre, sauvegarder"],
@@ -606,7 +603,7 @@ function renderProfilPage(){
   const s = state.sub, p = P();
   if (!s) {
     const pb = ["jour", "seances", "jeu", "ecole", "nutrition"].includes(state.profBack) ? state.profBack : "jour";
-    view().innerHTML = backTo(pb, {jour:"Le jour", seances:"Séances", jeu:"Mon jeu", ecole:"Dojo", nutrition:"Forme"}[pb]) + `<header class="top" style="padding-top:2px"><div><h1>${esc(p.name || "Profil")}</h1></div></header>${pfMenu()}`;
+    view().innerHTML = backTo(pb, {jour:"Le jour", seances:"Séances", jeu:"Mon jeu", ecole:"Dojo", nutrition:"Forme"}[pb]) + `<header class="top"><div><h1 class="mot">${esc(p.name || "Profil")}</h1></div></header>${pfMenu()}`;
     return;
   }
   const B = backTo("profil", "Profil");
@@ -727,7 +724,7 @@ function renderProfilPage(){
   else if (s === "guide") renderGuide();
   else if (s === "installer") renderApropos();
   else if (s === "neuf") renderNeuf();
-  else if (s === "oeuvres") renderOeuvres();
+  else if (s === "oeuvres") aniRender();
 }
 
 /* ============================== PARTAGÉ ============================== */

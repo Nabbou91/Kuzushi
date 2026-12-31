@@ -22,7 +22,7 @@ function mvTake(pk, nk){
   const el = document.createElement("div"), p = document.createElement("div");
   el.className = "mv-old"; el.inert = true; el.setAttribute("aria-hidden", "true"); { const a = document.documentElement.dataset.ani; if (a) el.dataset.ani = a; } /* 4.3 : elle part avec les couleurs de son héros */ ambCopie(el, p);
   p.className = v.className.replace(/\b(nav-\w+|enter)\b/g, ""); p.style.cssText = `position:absolute;margin:0;max-width:none;box-sizing:border-box;padding:${getComputedStyle(v).padding};left:${V.left - S.left}px;top:${V.top - S.top}px;width:${V.width}px;min-height:${V.height}px`;
-  p.append(...v.childNodes); p.querySelectorAll("[id],[data-act]").forEach(mvMort);
+  p.append(...v.childNodes); plFige(p); /* une photo de l'affiche : la toile, elle, sert à la page suivante */ p.querySelectorAll("[id],[data-act]").forEach(mvMort);
   el.append(p); MV.old = {el, pk};
 }
 /* L'ancienne page s'en va dans le sens du geste ; celle d'où l'on part est gardée pour le geste « retour » */
@@ -82,18 +82,16 @@ function mvSheetOut(s, drag){
 /* Un message s'en va en fondu */
 function mvToastOut(t){ if (!t?.isConnected) return; if (calm()) return t.remove(); t.removeAttribute("id"); t.inert = true; t.classList.add("out"); setTimeout(() => t.remove(), 200); }
 
-/* ---------- Fin de séance (4.0, 4.1) : un segment de plus s'allume, et la lune de la semaine grandit d'autant ----------
-   Derrière, la laque entière. Semaine complète : la pleine lune, et la poudre d'or se pose. */
+/* ---------- Fin de séance (4.0, 5.0) : une affiche, « C'est fait », et un segment de plus s'allume sur le fil de la semaine ---------- */
 function finShow(x, F, undo, lbl = "Annuler la dernière série"){
   finHide(true); const W = semWeek(), plan = Math.max(W.plan, W.ok, 1), plein = W.ok >= plan, el = document.createElement("div"); el.id = "fin"; el.className = "fin" + (plein ? " plein" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", `${x.name}, séance terminée`);
   const N = F.filter(z => z[0] != null && z[0] !== ""), pl = n => n > 1 ? "s" : "";
-  el.innerHTML = `<div class="fin-oe" aria-hidden="true"><div class="oe-s"></div></div><div class="fin-c"><div class="rond${plein ? " or" : ""}">${aniVu() ? "" : `<span class="rd-d">${luneHtml(W.ok / plan, {de:Math.max(0, W.ok - 1) / plan})}</span>`}${anneau("sem", W.ok / plan, {n:plan, vif:1, w:aniVu() ? 2.6 : 0}).replace("<i ", `<i data-de="${Math.max(0, W.ok - 1)}" `)}</div>
-    <h2><b>${/ · /.test(x.name) ? nomT(x.name + ",") : `<span>${esc(x.name)},</span>`}</b> <span>c'est fait</span></h2>
-    <p>${plein ? `Semaine complète : ${plan} séance${pl(plan)} sur ${plan}` : W.ok < 2 ? "Première séance de la semaine" : `${W.ok} séances sur ${plan} cette semaine`}</p>
+  el.innerHTML = `<div class="fin-oe" aria-hidden="true"></div><div class="fin-c"><h2>${motHtml("C'est fait", "span")}</h2>
+    <p class="fin-s"><b>${esc(x.name.replace(/ · /g, ", "))}</b> <span>${plein ? `Semaine complète : ${plan} séance${pl(plan)} sur ${plan}` : W.ok < 2 ? "Première séance de la semaine" : `${W.ok} séances sur ${plan} cette semaine`}</span></p>${anneau("sem", W.ok / plan, {n:plan, vif:1, barre:1}).replace("<i ", `<i data-de="${Math.max(0, W.ok - 1)}" `)}
     ${N.length ? `<div class="fin-n">${N.map(([v, u]) => `<div><b data-to="${v}">${calm() ? String(v).replace(".", ",") : 0}</b><span>${esc(u)}</span></div>`).join("")}</div>` : ""}${finShow.dit ? `<p class="fin-p">${esc(finShow.dit)}</p>` : ""}${hxQ(x)}
     <button class="btn block cta" data-act="fin-ok">Continuer</button>${undo ? `<button class="linkbtn" data-act="fin-undo">${lbl}</button>` : ""}</div>`;
-  document.body.append(el); frTypo(el); finShow.undo = undo || null; void el.offsetWidth; el.classList.add("on"); anAfter(el); luneTout(el); if (aniVu()) aniFin(el, x, plein); else oeGrande(el.querySelector(".oe-s")); setTimeout(() => hap("coche"), calm() ? 0 : 640);
+  document.body.append(el); frTypo(el); finShow.undo = undo || null; void el.offsetWidth; el.classList.add("on"); anAfter(el); if (aniVu()) aniFin(el); else motSeul(el.querySelector(".mot")); setTimeout(() => hap("coche"), calm() ? 0 : 640);
   if (!calm()) setTimeout(() => el.querySelectorAll("[data-to]").forEach(e => { const to = +e.dataset.to, dec = String(to).includes("."), q = performance.now(); (function f(){ const k = Math.min(1, (performance.now() - q) / 700), z = to * (1 - (1 - k) ** 3); e.textContent = dec ? z.toFixed(1).replace(".", ",") : Math.round(z); if (k < 1) requestAnimationFrame(f); })(); }), 1100);
   return true;
 }
-function finHide(now){ const el = $("#fin"); if (!el) return; el.removeAttribute("id"); if (el.dataset.k) { aniTeinte(); themeColor(); } el.inert = true; if (now || calm()) return el.remove(); el.classList.add("out"); setTimeout(() => el.remove(), 260); }
+function finHide(now){ const el = $("#fin"); if (!el) return; el.removeAttribute("id"); if (el.dataset.k) { if (PLN.v && !PLN.v.sc) plOte(); aniSync(); themeColor(); } el.inert = true; if (now || calm()) return el.remove(); el.classList.add("out"); setTimeout(() => el.remove(), 260); }

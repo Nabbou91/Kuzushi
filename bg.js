@@ -87,7 +87,7 @@ function bgMount(){
   /* 2.88 : un seul écouteur de redimensionnement, même après plusieurs changements de fond. */
   if (!bgMount.on) { bgMount.on = 1; addEventListener("resize", bgResize); }
   BGX.run = true; BGX.last = performance.now(); BGX.raf = requestAnimationFrame(bgLoop);
-  if (typeof oeSync === "function" && typeof state !== "undefined" && document.getElementById("oe")) oeSync(); /* un fond qui arrive après la page (un fond privé) prend la place de l'œuvre */
+  if (typeof state !== "undefined" && render.k) aniSync(); /* un fond qui arrive après la page (un fond privé) prend la place de l'affiche */
 }
 /* 2.111 : la vidéo d'un fond animé, posée juste après son image (bgSrc lit toujours l'image). Muette, en boucle, dans la page ;
    elle n'apparaît qu'une fois lancée : si l'iPhone refuse de la lire (économie d'énergie), l'image reste. */
@@ -176,14 +176,14 @@ function renderFond(){
   const tile = (id, n, x) => `<button class="bgt" data-act="bg-set" data-v="${id}" aria-pressed="${bp.id === id}">${x}<b>${esc(n)}</b></button>`;
   const rg = (l, a, v, L) => `<div class="field"><label>${l}</label>${seg(a, v, L)}</div>`;
   view().innerHTML = backTo("profil", "Profil") + H("Fond d'écran") + `
-    <div class="bgg">${aniOn() ? tile("oeuvres", "Les héros", aniIm(ANI.m.scenes[aniTour("dur")].f)) : tile("oeuvres", "Les œuvres", `<canvas class="bgt-oe" data-oe="baie"></canvas>`)}${tile("aucun", "Uni", `<span class="bgt-none"></span>`)}${Object.entries(BGS).map(([k, v]) => tile(k, v.n, `<canvas data-thumb="${k}" width="360" height="640"></canvas>`)).join("")}${bp.img ? tile("image", "Ton image", `<img src="${bp.img}" alt="">`) : ""}</div>
+    <div class="bgg">${tile("oeuvres", "Les affiches", aniOn() ? (c => `<span class="ps-i" style="background:${c.o}">${c.f.a ? aniIm(c.f.a) : ""}${c.f.b ? aniIm(c.f.b) : ""}</span>`)(ANI.m.plans[aniPg("tapis")]) : `<span class="bgt-none"></span>`)}${tile("aucun", "Uni", `<span class="bgt-none"></span>`)}${Object.entries(BGS).map(([k, v]) => tile(k, v.n, `<canvas data-thumb="${k}" width="360" height="640"></canvas>`)).join("")}${bp.img ? tile("image", "Ton image", `<img src="${bp.img}" alt="">`) : ""}</div>
     <input type="file" id="bgIn" accept="image/*" hidden>
     <div class="bg-b">${on ? `<button class="btn block cta" data-act="peek">Voir le fond en entier</button>` : ""}<button class="btn block sec" data-act="bg-img">${bp.img ? "Changer d'image" : "Prendre une de tes images"}</button></div>
     ${on ? `<section class="sec"><h2>Réglages</h2><div class="card pf-card">${rg("Les cartes posées dessus", "bg-veil", bp.veil || "moyen", [["leger","Transparentes"],["moyen","Entre deux"],["fort","Opaques"]])}${rg("La place qu'il garde en haut des onglets", "bg-vit", bp.vit || "grande", [["grande","Grande"],["moyenne","Moyenne"],["aucune","Aucune"]])}${im ? rg("Son mouvement", "bg-motion", bp.motion || "lent", [["lent","Lent"],["parallaxe","Il suit le téléphone"],["fixe","Fixe"]]) : ""}</div></section>` : ""}
     <details class="fk-plus" style="margin-top:22px"${state.fkPlus === "fond" ? " open" : ""}><summary>Plus</summary><div class="fk-pl">
       ${priv ? "" : `<div class="field"><label for="bg-code">Un lien ou un code pour d'autres fonds</label><input class="input" id="bg-code" placeholder="https://…#fonds=…" autocomplete="off" autocapitalize="off" spellcheck="false"></div><button class="btn block sec" data-act="bg-priv">Débloquer</button>`}
       <p class="small">Illustrations de Pixabay. Le moine bouge : une vidéo muette, en boucle, qui reste immobile en économie d'énergie. Un fond choisi marche ensuite sans réseau, et ton image ne quitte pas ${ICI()}.</p></div></details>`;
-  requestAnimationFrame(() => { bgThumbs(view()); oeVignettes(); });
+  requestAnimationFrame(() => { bgThumbs(view()); });
 }
 async function bgPickImage(file){
   const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });

@@ -62,8 +62,8 @@ function etAfter(){
 }
 
 /* ---------- La page ---------- */
-const etRond = m => { const p = m.v / m.n; return `<span class="rond et-r" role="img" aria-label="${m.t}" style="--pp:${p.toFixed(3)}">${aniVu() ? "" : `<span class="rd-d">${luneHtml(p)}</span>`}${anneau("etat", p, {n:m.n, vif:1, or:false, w:aniVu() ? 2.6 : 0})}</span>`; };
-const etHaut = (r, k, t, l, x = "") => `<section class="sec jr-prog et-p"><div class="hero-s">${r}<div class="hs-head"><span class="hs-k">${esc(k)}</span><h1 class="et-t">${rondNom(t).replace(/<br>/g, " <br>")}</h1></div>${l ? `<p class="hs-x">${esc(l)}</p>` : ""}${x}</div></section>`;
+/* 5.0 : le mot dit l'état, une barre dit combien (k : son nom, p : sa part, n : ses segments) */
+const etHaut = (k, p, n, t, l) => `<section class="sec jr-prog et-p"><div class="hero-s"><h1 class="mot">${esc(t)}</h1><p class="et-n"><span>${esc(k)}</span>${anneau("etat", p, {n, vif:1, or:false, barre:1})}</p>${l ? `<p class="hs-x">${esc(l)}</p>` : ""}</div></section>`;
 const etRetour = (tab, sub, t) => `<header class="top et-h"><button class="back" data-act="go" data-tab="${tab}"${sub ? ` data-sub="${sub}"` : ""}>${I.back}<span>${t}</span></button></header>`;
 /* Ce que Tako a réglé aujourd'hui, et de quoi l'annuler */
 const etReglages = (D, C) => `${D.length ? `<section class="sec"><h2>Ce que ça change</h2><div class="yg-ds">${D.map(d => { const [a, b] = ygNet(d); return `<div class="yg-dec${d.on ? "" : " off"}"><div><b>${esc(a)}</b>${b ? `<p>${esc(b)}</p>` : ""}<small>${esc(d.why)}</small></div>${d.locked ? `<span class="yg-tag">Coupé</span>` : `<button class="yg-btn" data-act="yg-off" data-v="${d.id}" aria-label="${d.off ? "Rétablir" : "Annuler"} : ${esc(a)}">${d.off ? "Rétablir" : "Annuler"}</button>`}</div>`; }).join("")}</div></section>` : ""}
@@ -77,7 +77,7 @@ function renderYagura(){
   setAccent("var(--nuit2)");
   const st = ygState(), J = etJours(st), m = etMesure(st, J), D = ygDecisions(), C = ygConflicts(), c = checkin(), ck = ckDone(c), sea = state.ygVia === "seances";
   view().innerHTML = `${etRetour(sea ? "seances" : "jour", "", sea ? "Séances" : "Le jour")}
-  ${etHaut(etRond(m), m.t, ygTitre(st), ygLead(st))}
+  ${etHaut(m.t, m.v / m.n, m.n, ygTitre(st), ygLead(st))}
   <div class="yg-page"><div>
     ${etReglages(D, C)}${etBande(J, st)}${etRegarde(st)}
     <details class="cmore sec yg-ck" data-k="ygck"${state.cmore?.ygck ? " open" : ""}><summary><b>${ck ? "Ta nuit et ta forme" : "Ajouter ta nuit et ta forme"}</b><small>${ck ? `${sleepOf(c) != null ? hh(sleepOf(c)) + " de sommeil, " : ""}${esc(ckText(c))}` : "Deux touches, et c'est plus juste"}</small></summary>${checkinCard()}</details>
@@ -120,11 +120,10 @@ function renderBilan(){
   /* la semaine entière, même ce qui reste à faire : le cercle a un segment par séance */
   const jours = Array.from({length:7}, (_, i) => addDays(B.mon, i)), plan = jours.reduce((a, d) => a + sessOn(d).filter(s => s.type !== "mobilite").length, 0), ok = Object.values(B.plan).reduce((a, z) => a + z[0], 0), plein = plan > 0 && ok >= plan, p = plan ? ok / plan : 0;
   const M = Object.values(B.miss).flat(), lead = plein ? "Toutes tes séances sont faites. Bravo." : M.length ? `Manqué : ${M.slice(0, 3).map(x => x.replace(/ · /g, " ")).join(" ; ")}${M.length > 3 ? `, et ${M.length - 3} autre${suPl(M.length - 3)}` : ""}.` : B.fin ? "" : ok ? "Rien de manqué pour l'instant." : "La semaine commence.";
-  const rond = `<span class="rond${plein ? " or" : ""}" role="img" aria-label="${ok} séance${suPl(ok)} sur ${plan}" style="--pp:${p.toFixed(3)}">${aniVu() ? "" : `<span class="rd-d">${luneHtml(p)}</span>`}${anneau("bilan", p, {n:plan || 12, vif:1, w:aniVu() ? 2.6 : 0})}</span>`;
   const ko = [...B.drop.slice(0, 3).map(n => ({n, v:"En recul", s:"deux séances de suite"})), ...(low.length && B.plan.salle[0] ? [{n:"Pas assez de séries", v:suCap(ygEt(low.map(m => m.n.toLowerCase())))}] : []), ...B.pains.map(([n, l]) => ({n:"Douleur", v:`${n}, ${l}`}))], kg = B.ws.d;
   const cor = [...(B.sleep != null ? [[hh(Math.round(B.sleep * 4) / 4), "de sommeil"]] : []), ...(B.ready != null ? [[`${f1(B.ready)}<small> / 5</small>`, "forme du matin"]] : []), ...(kg != null ? [[Math.abs(kg) < .05 ? "Stable" : `${kg > 0 ? "+" : "−"}${f1(Math.abs(kg))}<small> kg</small>`, "ton poids"]] : [])];
   view().innerHTML = `${etRetour("jour", yg ? "yagura" : "", yg ? "Récupération" : "Le jour")}
-  ${etHaut(rond, per, !plan && !B.tot ? "Ta semaine" : plein ? "Semaine complète" : plan ? [`${ok} séance${suPl(ok)}`, `sur ${plan}`] : suH(B.tot), plan ? lead : B.tot ? "d'entraînement, sans rien de prévu." : `Rien de noté ${B.fin ? "cette semaine" : "pour l'instant"}.`)}
+  ${etHaut(per, p, plan || 12, !plan && !B.tot ? "Ta semaine" : plein ? "Semaine complète" : plan ? `${ok} séance${suPl(ok)} sur ${plan}` : suH(B.tot), plan ? lead : B.tot ? "d'entraînement, sans rien de prévu." : `Rien de noté ${B.fin ? "cette semaine" : "pour l'instant"}.`)}
   <div class="yg-page yg-pb"><div>
     ${smJours(B)}
     ${B.rec.length ? `<section class="sec"><h2>Tes records</h2>${ygRows(B.rec.slice(0, 5))}${B.rec.length > 5 ? `<p class="small">Et ${B.rec.length - 5} autre${suPl(B.rec.length - 5)}, dans Progrès.</p>` : ""}</section>` : ""}

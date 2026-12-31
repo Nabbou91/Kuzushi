@@ -574,7 +574,7 @@ function onClick(e){
   if (a === "pain-zone") { Object.assign(sheetState.pain, {zone:v, side:"deux"}); coChoisi(); return; }
   if (a === "swap-perm") { sheetState.swap.perm = v === "1"; setPressed(b); return; }
   if (a === "bg-priv") { const t = ($("#bg-code")?.value || "").trim(), c = bgPrivCode(t) || (/^[\w-]{6,64}$/.test(t) ? t : null); if (!c) { toast("Colle le lien (il contient « #fonds= ») ou le code."); return; } bgPrivUnlock(c); return; }
-  if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "oeuvres" ? (aniOn() ? "Les héros sont de retour." : "Les œuvres sont de retour.") : v === "aucun" ? (aniOn() ? "Page unie, sans héros." : "Page unie, sans œuvre.") : "Fond appliqué sur Le jour."); return; }
+  if (a === "bg-set") { bgSave({...bgPrefs(), id:v}); bgMount(); render(); toast(v === "oeuvres" ? "Les affiches sont de retour." : v === "aucun" ? (aniOn() ? "Page unie, sans héros." : "Page unie, sans œuvre.") : "Fond appliqué sur Le jour."); return; }
   if (a === "bg-img") { $("#bgIn")?.click(); return; }
   if (a === "bg-motion") { const p = bgPrefs(); bgSave({...p, motion:v}); setPressed(b); if (v === "parallaxe") bgTilt().then(ok => { if (!ok) toast("Parallaxe indisponible : autorise les mouvements du téléphone."); }); return; }
   if (a === "bg-veil") { bgSave({...bgPrefs(), veil:v}); setPressed(b); applyTone(); return; }
@@ -584,7 +584,7 @@ function onClick(e){
   if (/^(onb|ob)-/.test(a)) return obClick(b); /* la première ouverture (debut.js) */
   /* 2.115 : séances sur mesure, catalogue perso, duplication, création guidée (perso.js) */
   if (a === "theme") return themeSet(v);
-  if (typeof oeClick === "function" && oeClick(a, b)) return;
+  if (aniClick(a, b)) return;
   if (typeof persoClick === "function" && persoClick(a, b, v, k)) return;
   /* 2.123 : drills du club (drill.js) */
   if (typeof drClick === "function" && drClick(a, v, k)) return;

@@ -19,7 +19,7 @@ const CAD_MIN = Array.from({length:60}, (_, i) => `M${cadPt(i * Math.PI / 30, 43
    o.cl : une classe. */
 function anneau(id, p, o = {}){
   p = clamp(p || 0, 0, 1); const n = clamp(Math.round(o.n || 60), 1, 60), k = p > 0 ? Math.max(1, p >= 1 ? n : Math.min(n - 1, Math.round(p * n))) : 0, w = o.w || 2.1, S = o.barre ? Array.from({length:n}, (_, i) => `M${(i + .5) / n * 240} 0V10`) : cadSegs(n, 50 - w / 2 - .4), now = o.now && k < n;
-  return `<i class="an${o.vif ? " vif" : ""}${p >= 1 && o.or !== false ? " or" : ""}${o.cl ? " " + o.cl : ""}" data-an="${esc(id)}" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 ${o.barre ? "240 10" : "100 100"}" fill="none" ${o.barre ? `preserveAspectRatio="none" stroke-width="2.6"` : `stroke-width="${w}"`}>${o.vif ? (o.barre ? "" : `<path class="mn" d="${CAD_MIN}"/>`) + S.map((d, i) => `<path class="${i < k ? "lu" : i === k && now ? "ai" : "et"}" d="${d}"/>`).join("")
+  return `<i class="an${o.vif ? " vif" : ""}${p >= 1 && o.or !== false ? " or" : ""}${o.cl ? " " + o.cl : ""}" data-an="${esc(id)}" data-k="${k}" aria-hidden="true"><svg viewBox="0 0 ${o.barre ? "240 10" : "100 100"}" fill="none" ${o.barre ? `preserveAspectRatio="none" stroke-width="${(172 / n).toFixed(2)}"` : `stroke-width="${w}"`}>${o.vif ? (o.barre ? "" : `<path class="mn" d="${CAD_MIN}"/>`) + S.map((d, i) => `<path class="${i < k ? "lu" : i === k && now ? "ai" : "et"}" d="${d}"/>`).join("")
     : `<path class="et" d="${S.slice(k).join("") || "M0 0"}"/>${k ? `<path class="lu" d="${S.slice(0, k).join("")}"/>` : ""}`}</svg></i>`;
 }
 /* ---------- La gravure ----------
@@ -51,8 +51,12 @@ function anAfter(root = view(), neuf = true){ if (!root) return;
   const suite = () => { const t = performance.now(); let e; while ((e = CAD.file.shift())) { if (e.isConnected && !e.firstChild) { gvPose(e); if (!calm()) e.animate([{opacity:0}, {opacity:1}], 260); } if (performance.now() - t > 6) break; } if (CAD.file.length) CAD.raf = requestAnimationFrame(suite); };
   cancelAnimationFrame(CAD.raf); clearTimeout(CAD.t); CAD.raf = requestAnimationFrame(() => { CAD.t = setTimeout(suite, 0); });
 }
+/* Ce que la page montre vraiment, clair ou sombre : un fond d'écran choisi peut l'imposer */
+const oeSombre = () => /dark/.test(getComputedStyle(document.body).colorScheme) || !getComputedStyle(document.body).colorScheme && themeNuit();
+/* Où est un bloc dans la page. Pas getBoundingClientRect : la page glisse encore quand elle vient d'arriver, et la mesure serait fausse */
+const oePlace = e => { let x = 0, y = 0; for (; e && e.id !== "scroller"; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return {x, y}; };
 /* Clair ou sombre, ou une fenêtre qui change de taille : les gravures se retracent */
-function themeVu(){ aniTeinte(); document.querySelectorAll(".gv").forEach(e => e.replaceChildren()); anAfter(document.body, false); crvAll(); oeSync(); luneTout(); themeColor(); if (typeof nStatus === "function") nStatus(); }
+function themeVu(){ aniTeinte(); document.querySelectorAll(".gv").forEach(e => e.replaceChildren()); anAfter(document.body, false); crvAll(); aniSync(); themeColor(); if (typeof nStatus === "function") nStatus(); }
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => setTimeout(themeVu, 70));
 /* 4.2 : « Comment je remets le mode sombre ? » Profil › Thème. Gardé sur cet appareil, hors des sauvegardes (index.html le pose au lancement) */
 function themeSet(t){ try { t ? localStorage.setItem("kuzushi.theme", t) : localStorage.removeItem("kuzushi.theme"); } catch {} themePose(); render(); themeVu(); }
