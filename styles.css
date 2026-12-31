@@ -3303,7 +3303,10 @@ svg.co-g{display:block;width:100%;height:auto;max-height:320px;margin:0 auto;ove
 .pl img,.pl-f img{position:absolute;display:block;max-width:none}.pl-i>i{position:absolute;inset:0;mix-blend-mode:multiply}.pl-i>i.pl-o{mix-blend-mode:normal;background:radial-gradient(78% 62% at 50% 34%,transparent 50%,rgba(8,6,13,.34))}
 .pl.large>.pl-i>img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%)}
 /* les voiles : sous la date et les boutons, puis derrière le mot */
-.pl-v{position:absolute;inset:0;background:linear-gradient(rgba(6,6,12,.66),rgba(6,6,12,.56) 62px,transparent 140px),linear-gradient(transparent calc(var(--b) - 190px),rgba(6,6,12,.34) calc(var(--b) - 66px),rgba(6,6,12,.5) var(--b),transparent)}
+.pl-v{--v:color-mix(in srgb,var(--vd,#07060c) 78%,#000);position:absolute;inset:0;background:radial-gradient(330px 128px at 24% 26px,color-mix(in srgb,var(--v) 74%,transparent),color-mix(in srgb,var(--v) 52%,transparent) 46%,transparent),linear-gradient(color-mix(in srgb,var(--v) 40%,transparent),transparent 84px),linear-gradient(transparent calc(var(--b) - 200px),color-mix(in srgb,var(--v) 26%,transparent) calc(var(--b) - 70px),color-mix(in srgb,var(--v) 50%,transparent) var(--b),transparent)}
+/* l'image de repli et la tête qui passe devant se dissolvent en haut, elles aussi, dès qu'on défile */
+.pl-i,.pl-f{-webkit-mask-image:linear-gradient(#000 var(--m0),transparent),linear-gradient(transparent calc(var(--pls,0px) - 3px),#000 calc(var(--pls,0px) + var(--plh,0px) - 1px));-webkit-mask-composite:source-in;mask-image:linear-gradient(#000 var(--m0),transparent),linear-gradient(transparent calc(var(--pls,0px) - 3px),#000 calc(var(--pls,0px) + var(--plh,0px) - 1px));mask-composite:intersect}
+.pl,.pl-f{transform-origin:50% 0}
 .pl{animation:pl-vient .34s ease backwards}.mv-old .pl{animation:none}@keyframes pl-vient{from{opacity:0}}
 /* le mot */
 .mot{position:relative;display:block;margin:0;font:600 72px/.98 var(--h);letter-spacing:-.052em;color:var(--ink);text-align:left;white-space:nowrap}.mot>span{display:block;margin-left:-3px}
@@ -3384,4 +3387,6 @@ body[data-tab=nutrition] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top))
 /* une petite ligne juste sous le mot est encore sur l'image */
 html:not([data-ani$="-j"]) .sc :is(.hs-x,.fo-l,.sm-n p,.su-hd,.sub,.dj-p>small,.et-n>span){color:color-mix(in srgb,var(--ink) 88%,transparent);text-shadow:0 0 10px rgba(6,6,12,.6)}
 /* la tête qui passe devant le mot passe aussi devant le voile du haut : il se remet sur elle, sous la date */
-.pl-f::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,6,12,.6),rgba(6,6,12,.5) 58px,transparent 96px)}.sc :is(.jr-top,.back){position:relative;z-index:3}
+.pl-f::after{content:"";position:absolute;inset:0;background:radial-gradient(330px 96px at 24% 26px,color-mix(in srgb,var(--vd,#07060c) 66%,transparent),transparent)}.sc :is(.jr-top,.back){position:relative;z-index:3}
+/* le mot et la date passent sous l'heure dans un fondu long, sans ligne */
+body.sbar.scr:has(.pl)::after{height:84px;background:linear-gradient(var(--topc,var(--bg)) 4%,color-mix(in srgb,var(--topc,var(--bg)) 82%,transparent) 26%,color-mix(in srgb,var(--topc,var(--bg)) 40%,transparent) 58%,transparent)}
