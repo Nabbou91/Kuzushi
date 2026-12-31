@@ -46,9 +46,10 @@ jobs:
         run: |
           npm install -g @anthropic-ai/claude-code --silent
           claude --version
+          set -o pipefail
           claude -p "Fais les fiches de ces demandes en suivant CLAUDE.md à la lettre, une par une : ${{ steps.todo.outputs.ids }}" \
             --model claude-opus-5-6 --max-turns 300 \
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node verifie.js:*),Bash(node plan.js:*),Bash(node phrases.js:*)"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node verifie.js:*),Bash(node plan.js:*),Bash(node phrases.js:*)" 2>&1 | tee "$RUNNER_TEMP/claude.txt"
       # 2.99 : un relecteur (Claude Opus depuis 2.118, pour laisser passer le moins d'erreurs possible) repasse derrière l'auteur avec relecture.md : sens, côtés, liens dits,
       # réactions bien écrites, bases d'une position, doublons, titres. Si sa relecture casse le contrôle, l'ancienne version revient.
       - name: Claude relit les fiches
@@ -117,7 +118,7 @@ jobs:
         run: |
           for id in ${{ steps.todo.outputs.ids }}; do
             if [ ! -s "resultats/$id.json" ]; then
-              echo "{\"erreur\":\"Claude n'a pas produit de fiches : son quota est peut-être épuisé. Le journal de l'action Fiches, sur GitHub, dit pourquoi.\"}" > "resultats/$id.json"
+              node raison.js "$RUNNER_TEMP/claude.txt" > "resultats/$id.json"
             else
               node verifie.js "$id" || echo "Des lignes seront retirées par l'app."
             fi

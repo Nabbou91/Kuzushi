@@ -1,19 +1,10 @@
 // 2.103 : un ami sans abonnement Claude. Son lien d'invitation le marque : ses demandes portent "fiches":"ami" (le workflow Fiches
-// les saute), Whisper écoute sur GitHub, puis Tako lui prépare le texte complet pour son IA, avec les fichiers du dépôt (ceux que lit
-// le Claude de GitHub), lance le vrai verifie.js sur la réponse, renvoie les problèmes à corriger, et publie.
+// les saute), Whisper écoute sur GitHub, puis Tako lui fait choisir son IA (la suite, l'écriture des fiches, est dans ia.test.js).
 const { chromium, devices } = require('./pw');
-const fs = require('fs');
 const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-AMI';
 const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23", weights:{}}, meta:{onboarded:true, hideInstall:true}};
 const GH = 'github_pat_' + 'A1b2'.repeat(10), REPO = 'Nabbou91/kuzushi-fiches';
 const LIGNES = [[5, "Welcome to the course."], [20, "Grab the pants low, near the ankle."], [130, "Drag the leg across to the left."], [310, "Hip to hip, chest heavy."]].map(([s, dit], i) => ({id:'L' + i, s, dit}));
-const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch:[
-  {t:15, n:"Contrôle du pantalon", l:[{r:"idee", texte:"Tenir le pantalon près de la cheville", ids:"L1"}, {r:"etape", texte:"Saisis le pantalon en bas, près de la cheville", ids:"L1"}]},
-  {t:125, n:"Le drag", l:[{r:"etape", texte:"Tire sa jambe en travers, vers la gauche", ids:"L2"}, {r:"etape", texte:"Ligne qui ne cite rien", ids:"L99"}]},
-  {t:305, n:"Stabiliser", l:[{r:"etape", texte:"Hanche contre hanche, poitrine lourde", ids:"L3"}]}]};
-const GOOD = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch:[
-  {t:15, n:"Contrôle du pantalon", l:[{r:"pos", texte:"Garde ouverte adverse", ids:"L1", cite:"Grab the pants low"}, {r:"etape", texte:"Grab the pants low, près de la cheville (near the ankle)", ids:"L1", cite:"near the ankle"}, {r:"ctrl", texte:"Une prise basse sur le pantalon (grab the pants low)", ids:"L1", cite:"Grab the pants low"}, {r:"vers", texte:"Leg drag"}]},
-  {t:125, n:"Le drag", l:[{r:"pos", texte:"Garde ouverte adverse", ids:"L2", cite:"Drag the leg"}, {r:"etape", texte:"Drag the leg across, vers la gauche (to the left)", ids:"L2", cite:"Drag the leg across to the left"}, {r:"etape", texte:"Hanche contre hanche, poitrine lourde (hip to hip, chest heavy)", ids:"L3", cite:"Hip to hip, chest heavy"}, {r:"vers", texte:"Fin : passage"}]}]};
 (async () => {
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ctx = await b.newContext({ ...devices['iPhone 13'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme:CS, serviceWorkers:'block', timezoneId:'Europe/Paris' });
@@ -38,8 +29,6 @@ const GOOD = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch
       return /raw/.test(r.headers()['accept'] || '') ? route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:JSON.stringify(d.body)}) : json({name:m[1] + '.json'}); }
     m = path.match(/^\/contents\/resultats\/([\w-]+)\.json$/);
     if (m) return M.res[m[1]] ? route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:JSON.stringify(M.res[m[1]])}) : json({message:'Not Found'}, 404);
-    m = path.match(/^\/contents\/(CLAUDE\.md|comprendre\.md|carte\.md|relecture\.md|verifie\.js)$/);
-    if (m) { M.kit = (M.kit || 0) + 1; return route.fulfill({status:200, headers:{...cors, 'content-type':'application/vnd.github.raw+json'}, body:fs.readFileSync(__dirname + '/../outils/depot-fiches-claude/' + m[1], 'utf8')}); }
     if (path === '/contents/resultats') return json(Object.keys(M.res).map(id => ({name:id + '.json'})));
     if (path.startsWith('/commits')) return json(Object.entries(M.demandes).map(([id, d]) => ({commit:{message:d.message, committer:{date:new Date().toISOString()}}})));
     if (path.startsWith('/actions/runs')) return json({workflow_runs:M.runs});
@@ -76,30 +65,9 @@ const GOOD = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", ch
   await p.waitForFunction(() => gJob()?.req?.cl?.st === 'ami', null, {timeout:20000}).catch(() => fail('fin de l\'écoute pas vue : ' + gState.err));
   await p.waitForTimeout(400);
   const ST = await p.evaluate(() => document.querySelector('#view').innerText);
-  if (!/Tako a écouté le cours/.test(ST) || !/Ton IA écrit les fiches/.test(ST) || !/À toi : les fiches avec ton IA/.test(ST) || /Claude fait les fiches/.test(ST)) fail('écran après l\'écoute : ' + ST.slice(0, 500));
+  if (!/Tako a écouté le cours/.test(ST) || !/Ton IA écrit les fiches/.test(ST) || !/Choisis ton IA/.test(ST) || /Claude fait les fiches/.test(ST)) fail('écran après l\'écoute : ' + ST.slice(0, 500));
   await p.screenshot({path:OUT + '1-a-toi.png'}).catch(() => {});
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');
-  // 4. Le texte pour l'IA : les fichiers du dépôt, en entier, et la demande
-  await p.click('.gm-main [data-act="gm-prep"]');
-  await p.waitForFunction(() => ($('#gm-prompt')?.value || '').length > 1000, null, {timeout:15000}).catch(() => fail('texte pour l\'IA pas prêt'));
-  const PR = await p.evaluate(() => $('#gm-prompt').value);
-  const kit = n => fs.readFileSync(__dirname + '/../outils/depot-fiches-claude/' + n, 'utf8').replace(/\r/g, '').trim();
-  for (const f of ['CLAUDE.md', 'comprendre.md', 'carte.md', 'relecture.md', 'verifie.js']) if (!PR.includes('==== ' + f) || !PR.includes(kit(f).slice(-300))) fail('le texte contient ' + f + ' en entier');
-  if (!PR.includes('{"id":"L1","s":20,"dit":"Grab the pants low, near the ankle."}') || !PR.includes('"terme":"leg drag"') || !/lignes \(4 phrases\)/.test(PR) || !PR.includes('resultats/' + M.jid + '.json')) fail('la demande dans le texte');
-  if (!await p.locator('[data-act="gm-file"]').count()) fail('envoyer en fichier');
-  // 5. Une réponse qui ne passe pas verifie.js : la liste des problèmes et le message de correction
-  await p.fill('#gm-rep', 'Voici :\n```json\n' + JSON.stringify(RESULT) + '\n```'); await p.click('[data-act="gm-use"]');
-  await p.waitForSelector('.gm-pb', {timeout:15000}).catch(() => fail('problèmes de verifie.js pas affichés'));
-  const PB = await p.evaluate(() => ({t:document.querySelector('.gm-pb')?.innerText || '', fix:$('#gm-fix')?.value || '', rep:$('#gm-rep').value}));
-  if (!/problème/.test(PB.t) || !/aucune ligne "pos"/.test(PB.t + PB.fix) || !/^Tako a lancé verifie\.js/.test(PB.fix) || PB.rep) fail('correction : ' + JSON.stringify(PB).slice(0, 500));
-  await p.screenshot({path:OUT + '2-correction.png'}).catch(() => {});
-  // 6. La réponse corrigée passe : publiée comme fiches faites sur le téléphone, avec l'écoute Whisper
-  await p.fill('#gm-rep', JSON.stringify(GOOD)); await p.click('[data-act="gm-use"]');
-  await p.waitForSelector('[data-act="gm-pub"]', {timeout:15000}).catch(async () => fail('réponse juste refusée : ' + await p.evaluate(() => (document.querySelector('.sheet')?.innerText || '').slice(0, 400))));
-  await p.click('[data-act="gm-pub"]');
-  await p.waitForFunction(() => !gJob(), null, {timeout:20000}).catch(() => fail('publication : ' + gState.err));
-  const C = await p.evaluate(() => VIDEOS.filter(v => v.yt === 'AbCdEfGhIjK').map(v => ({by:v.by, n:v.ch.length, ecoute:v.rel?.ecoute, src:v.src})));
-  if (C.length !== 1 || C[0].by !== 'main' || C[0].n !== 2 || C[0].ecoute !== 'whisper' || C[0].src !== 'youtube') fail('cours publié : ' + JSON.stringify(C));
   if (M.res[M.jid]) fail('aucun résultat de Claude attendu');
   console.log(errs.length ? errs.join('\n') : 'ami OK');
   process.exitCode = errs.length ? 1 : 0; await b.close();

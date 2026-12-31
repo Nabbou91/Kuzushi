@@ -89,7 +89,7 @@ const RESULT = {n:"Leg drag", a:"Coach Test", lang:"anglais", d:"Le leg drag.", 
   await p.waitForFunction(() => gState.code === 'clfail', null, {timeout:30000}).catch(() => fail('échec de Claude non signalé'));
   await p.waitForTimeout(300);
   const ko = await p.evaluate(() => document.querySelector('.ga')?.innerText || '');
-  if (/Gemini/.test(ko) || !/Redemander à Claude/.test(ko) || /Réessayer/.test(ko)) fail('écran d\'échec du circuit GitHub : ' + ko.slice(0, 300));
+  /* 4.12 : l'écoute est faite, une autre IA peut finir (ia.js) */ if (!/Finir avec Gemini ou ChatGPT/.test(ko) || !/Redemander à Claude/.test(ko) || /Réessayer/.test(ko)) fail('écran d\'échec du circuit GitHub : ' + ko.slice(0, 300));
   await shot({path:OUT + '3-echec.png'});
   const up2 = M.blobs.length;
   await p.click('[data-act="g-clretry"]');

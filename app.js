@@ -549,6 +549,7 @@ function onClick(e){
   if ((a.startsWith("co-") || a === "mus-prio") && coClick(a, b, e)) return;
   if (a.startsWith("et-") && etClick(a, b)) return;
   if (a.startsWith("aj-") && ajClick(a, b)) return;
+  if (a.startsWith("ia-") && iaClick(a, b)) return;
   if (a.startsWith("bib-") && typeof bibAct === "function" && bibAct(a, k)) return;
   if (a.startsWith("pg-") && typeof pgAct === "function" && pgAct(a, k, v, b)) return;
   if (a.startsWith("pn-") && typeof pnClick === "function" && pnClick(a, k, v, b)) return;
@@ -654,15 +655,10 @@ function onClick(e){
     case "ed-del-go": closeSheet(); editDelete(k, +v); break;
     case "g-retry": gState.err = null; gState.wait = null; gState.rn = 0; gRun(); render(); break;
     case "g-abort": gAbort(); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); break;
-    case "gm-prep": gMainPrep(); break;
+    case "gm-prep": iaPrend(); break; /* 4.12 : la même voie que les amis (ia.js) */
     case "gm-copy": gmCopy(); break;
-    case "gm-use": gmUse(); break;
-    case "gm-force": gmUse(true); break;
-    case "gm-file": gmFile(); break;
-    case "gm-fixcopy": gmCopy("gm-fix"); break;
     case "cl-vue": P().vue = v === "1"; persist(); render(); break;
     case "cl-who": { const c = clCfg(); if (c.token) { if (v === "ami") c.ami = true; else delete c.ami; clSet(c); render(); } break; }
-    case "gm-pub": gmPub(); break;
     case "yt-add": closeSheet(); setTimeout(ytSheet, 60); break;
     case "g-lien": gLien(); break;
     case "g-pl-m": gPlMode(v); break;
@@ -679,7 +675,7 @@ function onClick(e){
     case "racc-copy": try { navigator.clipboard.writeText(RACC_INSTALL[+v || 0]).then(() => toast("Commande copiée : colle-la dans a-Shell.")).catch(() => toast("Copie impossible : recopie la commande.")); } catch { toast("Copie impossible : recopie la commande."); } break;
     case "cl-cfg-del": if (ajInv()) ajNonMerci(clCfg().token); clSet(null); clState.msg = ""; render(); toast("C'est retiré : Tako ne peut plus faire de nouveaux cours ici."); break;
     case "g-q-del": { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); break; }
-    case "g-clretry": { const J = gJob(); if (J) { ["clStop", "clErr", "noCl", "byCl", "fa", "fb", "tr", "dur", "trN", "draft", "holes"].forEach(x => delete J[x]); J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.rn = 0; gState.err = null; gRun(); render(); break; }
+    case "g-clretry": { const J = gJob(); if (J) { ["clStop", "clErr", "noCl", "byCl", "fa", "fb", "tr", "dur", "trN", "draft", "holes"].forEach(x => delete J[x]); if (!clCfg().ami) delete J.ami; J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.rn = 0; gState.err = null; gRun(); render(); break; }
     case "ci-keep": { const i = +v; state.cimp.keep[i] = !state.cimp.keep[i]; render(); break; }
     case "c-pub": coursePublish(courseFromImport()); break;
     case "c-cancel": state.cimp = null; go("ecole", null); break;

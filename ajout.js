@@ -163,6 +163,7 @@ async function ajArrive(){
    Celui qui a la clé l'envoie en un message ; l'ami colle ce message au même endroit que ses liens, et c'est branché.
    Elle porte la clé : l'écran le dit à celui qui l'envoie. « a » : c'est l'IA de l'ami qui écrira ses fiches (2.103), sinon le Claude du dépôt. */
 /* 4.11 : un seul message, pour celui qui a déjà Tako comme pour celui qui ne l'a pas : la page ouverte le guide */
+const iaInv = () => P().invQui !== "claude";
 const ajMsg = ia => `Voici ton invitation Tako : tu lui donnes une vidéo de grappling, il en fait un cours. Tout est déjà branché.\n\nOuvre ce lien sur ton téléphone, il te guide. Garde-le pour toi.\n\n${clLink(ia)}`;
 function ajInvite(){
   /* 4.10.1 : sans sa clé sur cet appareil, le même bouton copiait en silence le lien de l'app, et il croyait envoyer l'invitation */
@@ -171,10 +172,11 @@ function ajInvite(){
     <h3 class="aj-t3">Pour que ses vidéos deviennent des cours</h3>
     <p class="small">Il lui faut aussi l'invitation de celui qui fait les cours${ajQui() ? ` (${esc(ajQui())})` : ""}. C'est toi ? ${PC() ? "Elle part de ton téléphone, là où tu ajoutes tes cours : ouvre Tako dessus, Profil, Inviter un ami." : "Elle part de l'appareil où tu ajoutes tes cours, pas de ce téléphone."}</p>
     <button class="btn block sec" data-act="aj-moi">C'est moi : brancher ${ICI()}</button></div>`);
-  const ia = P().invIa === true;
-  openSheet(`<h2>Inviter un ami</h2><p class="aj-p">Il ouvre ton message, et son Tako est prêt : ses vidéos deviennent des cours, il n'a rien à régler.</p><div class="aj">
-    <div class="field"><label>Qui écrit ses fiches ?</label>${seg("aj-qui", ia ? "ia" : "", [["", "Ton Claude"], ["ia", "Son IA"]])}</div>
-    <p class="small">${ia ? "Il devra copier un texte dans l'IA de son téléphone, puis recoller sa réponse. Ton abonnement Claude ne sert pas." : "Il n'a rien d'autre à faire. Chaque cours prend un peu de ton abonnement Claude."}</p>
+  /* 4.12 : « mes amis vont soit utiliser GPT version free, soit Gemini via clé API dans l'app » : leur IA, sauf s'il choisit de prêter la sienne */
+  const ia = iaInv();
+  openSheet(`<h2>Inviter un ami</h2><p class="aj-p">Il ouvre ton message, et son Tako est prêt : ses vidéos deviennent des cours.</p><div class="aj">
+    <div class="field"><label>Qui écrit ses fiches ?</label>${seg("aj-qui", ia ? "ia" : "", [["ia", "Son IA"], ["", "Ton Claude"]])}</div>
+    <p class="small">${ia ? "Il choisit Gemini, qui fait tout seul avec une clé gratuite, ou ChatGPT, en copiant des messages. Ton abonnement Claude ne sert pas." : "Il n'a rien d'autre à faire. Chaque cours prend un peu de ton abonnement Claude."}</p>
     <button class="btn block cta" data-act="aj-inviter">${I.share}Envoyer l'invitation</button>
     <p class="small">Elle contient ta clé GitHub : avec elle, on peut lire et modifier ce dépôt, tes sauvegardes comprises. Envoie-la en privé, à quelqu'un de confiance.</p></div>`);
 }
@@ -204,7 +206,8 @@ async function ajAccepte(c){
   if (z?.yt) { closeSheet(true); return ajLance(z); }
   if (z?.pl) return courseAddSheet(plUrl(z.pl));
   if (state.onb) { closeSheet(true); return toast("Invitation acceptée : tes vidéos deviendront des cours."); }
-  openSheet(`<h2>C'est branché</h2><p class="aj-p">${c.ami ? "Donne une vidéo à Tako : il l'écoute, puis te prépare un texte pour l'IA de ton téléphone, qui écrit les fiches." : "Donne une vidéo à Tako, il en fait un cours. Une demi-heure en général, même l'app fermée."}</p><div class="aj"><button class="btn block cta" data-act="c-add">Ajouter un cours</button></div>`);
+  if (c.ami && !iaMode()) return iaChoix("C'est branché");
+  openSheet(`<h2>C'est branché</h2><p class="aj-p">${c.ami ? `Donne une vidéo à Tako : il l'écoute, puis ${iaNom()} écrit les fiches.` : "Donne une vidéo à Tako, il en fait un cours. Une demi-heure en général, même l'app fermée."}</p><div class="aj"><button class="btn block cta" data-act="c-add">Ajouter un cours</button></div>`);
 }
 /* Une vidéo mise de côté faute de clé : elle part maintenant */
 async function ajLance(z){
@@ -249,8 +252,8 @@ function ajClick(a, b){
   else if (a === "aj-lance") { const z = (P().attend || []).find(q => q.yt === k); if (z) ajLance(z); }
   else if (a === "aj-invite") ajInvite();
   else if (a === "aj-moi") ajMoi();
-  else if (a === "aj-qui") { P().invIa = b.dataset.v === "ia"; persist(); ajInvite(); }
-  else if (a === "aj-inviter") ajPartage(ajMsg(P().invIa === true), "Invitation copiée : envoie-la à ton ami, en privé.").then(ok => { if (ok && !document.querySelector(".aj-t")) closeSheet(); });
+  else if (a === "aj-qui") { P().invQui = b.dataset.v === "ia" ? "ia" : "claude"; persist(); ajInvite(); }
+  else if (a === "aj-inviter") ajPartage(ajMsg(iaInv()), "Invitation copiée : envoie-la à ton ami, en privé.").then(ok => { if (ok && !document.querySelector(".aj-t")) closeSheet(); });
   else if (a === "aj-demande-inv") ajPartage("Tu peux m'envoyer une invitation Tako, pour que mes vidéos deviennent des cours ? C'est dans ton Tako : Profil, Inviter un ami.", `Message copié : envoie-le ${ajA()}.`);
   else if (a === "aj-pc") ajPartage("Tu peux allumer ton PC quelques minutes ? Tako attend qu'il récupère la vidéo de mon cours.", `Message copié : envoie-le ${ajA()}.`);
   else if (a === "aj-pose") ajPose();

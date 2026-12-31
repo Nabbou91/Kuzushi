@@ -61,7 +61,7 @@ function gResume(){
 }
 const gWaitMs = ms => new Promise(ok => setTimeout(ok, ms));
 /* L'attente entre deux coups d'œil chez GitHub (15 s) : le retour dans l'app l'écourte. 2.144 : elle durait 3 s, donc cinq fois trop d'appels */
-const gPause = () => new Promise(ok => { gState.wake = ok; setTimeout(ok, window.GHPOLL || 15000); });
+const gPause = ms => new Promise(ok => { gState.wake = ok; setTimeout(ok, ms || window.GHPOLL || 15000); });
 function gSay(m){ gState.msg = m; gTick(); }
 const gCitable = J => (J.tr || []).filter(x => x.st !== "no" && x.ens !== false);
 /* ---------- Les fiches : extraites de ce qui est dit, contrôlées par le code ---------- */
@@ -157,6 +157,7 @@ async function gRun(){
   try { const J = gJob(); J.req ||= {}; J.t0 ||= Date.now(); gSave(J); await gGh(); }
   catch (e) {
     if (GTRANS.has(e.code) && gState.rn < 8) { gState.rn++; const ms = gDelay(gState.rn); gState.wait = {msg:e.message, at:Date.now() + ms, off:navigator.onLine === false}; gState.code = e.code; gState.rt = setTimeout(gResume, ms); }
+    else if (e.code === "iaquota") { gState.wait = {msg:e.message, at:Date.now() + e.ms}; gState.code = e.code; gState.rt = setTimeout(gResume, Math.min(e.ms, 2e9)); } /* 4.12 : le Gemini gratuit du jour est fini, ou Google est débordé */
     else { gState.err = e.message || "Erreur inattendue."; gState.code = e.code; gState.wait = null; } }
   finally { gState.busy = false; gTick(); }
 }
@@ -169,9 +170,9 @@ async function gPublish(){
   let id = J.reid || J.fid || J.draft.id;
   if (side) { id = J.reid + "-r" + Date.now().toString(36).slice(-5); (P().valias ||= {})[id] = J.reid; persist(); }
   const n = k => J.draft.ch.reduce((s, f) => s + (f[k]?.length || 0), 0);
-  const par = J.byMain ? "main" : "claude";
-  const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:par, ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
-  const c = {...J.draft, id, by:par, jid:J.req.cl.jid, raw:true, rel, src:J.lien ? "youtube" : "file", ...(J.draft.vids ? {} : J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper" + (J.byMain ? ", fiches faites à la main" : ""),
+  const par = J.byMain ? "main" : J.byIa ? "ia" : "claude";
+  const rel = {tr:[J.tr.length, J.tr.length], x2:false, vu:[0, 0], det:n("det"), ret:n("retire"), open:0, by:par, ...(J.byIa ? {ia:J.byIa} : {}), ecoute:"whisper", ...(J.holes?.length ? {holes:J.holes} : {})};
+  const c = {...J.draft, id, by:par, jid:J.req.cl.jid, raw:true, rel, src:J.lien ? "youtube" : "file", ...(J.draft.vids ? {} : J.yt ? {yt:J.yt, url:`https://www.youtube.com/watch?v=${J.yt}`} : J.bv ? {bv:J.bv, url:`https://www.bilibili.com/video/${J.bv}/`} : {}), lang:(J.draft.lang || "vidéo") + ", écoute Whisper" + (J.byMain ? ", fiches faites à la main" : J.byIa ? `, fiches de ${J.byIa}` : ""),
     ...(side ? {n:`${J.draft.n || old.n} (nouvelle analyse)`.slice(0, 120), side:J.reid} : old ? {was:[...(old.was || []), old.jid].filter(Boolean)} : {})};
   await VDB.put(c.id, {rap:{lignes:J.tr.map(({id, ens, st, ...x}) => x), vu:Array.isArray(J.vu) ? J.vu : []}, at:today()}, "raw").catch(() => {});
   gErrsAdd(c.ch.flatMap(f => (f.retire || []).map(r => ({t:String(r[0]).slice(0, 160), r:r[2]}))));
@@ -220,7 +221,10 @@ async function gAmiStep(){
   }
   if (Date.now() - q.at > (J.lien ? 26 * 60 : 360) * 60e3) return gNoCl(gJob(), J.lien ? "pas d'écoute en 26 h : le PC qui récupère les vidéos YouTube est-il allumé ?" : "pas d'écoute en 6 h");
 }
-function gNoCl(J, why){ J = {...gJob()}; J.clStop = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
+function gNoCl(J, why){
+  /* 4.12 : son Claude est au bout de son quota, et Gemini est branché sur cet appareil : il prend le relais, sans rien demander */
+  if (/quota/i.test(why || "") && !gJob()?.ami && iaMode() === "gemini") { iaRelais(); return toast("Ton Claude est au bout de son quota : Gemini prend le relais.", null, null, 6000); }
+  J = {...gJob()}; J.clStop = 1; J.clErr = why; if (J.req.cl) J.req.cl = {...J.req.cl, st:"err", msg:why}; gSave(J); }
 const gClTitle = J => (J.meta?.title || J.name || "cours").slice(0, 80);
 async function gClaudeStep(){
   let J = gJob(); const q = J.req.cl, wait = window.GHPOLL || 15000;
@@ -288,7 +292,7 @@ function gLien(){
   const L = ajAvant($("#g-url")?.value || ""); if (!L) return; /* 4.10 : une invitation, des fiches, un cours qui existe déjà, ou pas de clé : réglé dans ajout.js */
   const {yt, pl} = L, vu = AJ.vu[yt || "pl:" + pl]?.n || "";
   if (pl && !(yt && $("#g-pl")?.dataset.m === "une")) {
-    if (clCfg().ami) return say("Une liste entière est trop longue pour l'IA de ton téléphone : ajoute ses vidéos une par une.", true);
+    if (clCfg().ami && iaMode() !== "gemini") return say("Une liste entière ferait trop de messages à copier dans ChatGPT : ajoute ses vidéos une par une, ou branche Gemini dans ton Profil.", true);
     const nb = i => { const x = ($("#g-pl-" + i)?.value || "").trim(); return !x ? null : /^[1-9]\d{0,2}$/.test(x) ? +x : NaN; }, de = nb("de") ?? 1, a = nb("a");
     if (Number.isNaN(de) || Number.isNaN(a) || a != null && a < de) return say("Écris deux numéros de vidéo, du plus petit au plus grand (par exemple de 2 à 11), ou laisse vide pour toute la liste.", true);
     const liste = {id:pl, ...(de > 1 ? {de} : {}), ...(a ? {a} : {})}, e = gAdd({lien:1, liste, fid:"yl-" + pl.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24) + (de > 1 || a ? `-${de}-${a || "fin"}` : ""), name:(!yt && vu || "Liste YouTube") + (de > 1 || a ? `, ${a ? `vidéos ${de} à ${a}` : `à partir de la vidéo ${de}`}` : ""), at:Date.now(), lang:gLang(), gh:1}); if (e) say(e, true); return;
@@ -315,10 +319,11 @@ async function gGh(){
   for (;;) {
     let J = gJob(); if (!J || gState.halt) return;
     if (!clOn()) throw new GemErr("Il manque ton invitation, ou ta clé GitHub, par exemple après une réinstallation. Rien n'est perdu.", "clnone");
-    if (J.clStop) throw new GemErr(`Claude n'a pas pu faire les fiches (${J.clErr || "raison inconnue"}).`, "clfail");
+    if (J.clStop) throw new GemErr(`${J.ami ? "Les fiches n'ont pas pu se faire" : "Claude n'a pas pu faire les fiches"} (${J.clErr || "raison inconnue"}).`, "clfail");
     if (!J.up?.done) { await (J.lien ? gGhLien() : gGhSend()); continue; }
     if (J.req.cl?.st === "send") { await gGhAgain(); continue; }
-    if (J.ami && !J.byCl && !J.draft) { if (J.req.cl?.st === "ami") return; await gAmiStep(); J = gJob(); if (!J || gState.halt) return; if (J.req.cl?.st === "ami" || J.clStop) continue; gSay(""); await gPause(); continue; }
+    if (J.ami && !J.byCl && !J.draft) { /* 4.12 : l'écoute est faite. Avec Gemini, tout s'enchaîne ici ; avec ChatGPT, c'est à l'ami (iaGptHtml) */
+      if (J.req.cl?.st === "ami") { if (iaMode() !== "gemini") return; await iaAvance(); continue; } await gAmiStep(); J = gJob(); if (!J || gState.halt) return; if (J.req.cl?.st === "ami" || J.clStop) continue; gSay(""); await gPause(); continue; }
     if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop) continue; gSay(""); await gPause(); continue; }
     if (!J.tr) { /* les phrases entendues par Whisper, écrites dans la demande sur GitHub */
       const D = gJson(await ghApi(`contents/demandes/${J.req.cl.jid}.json`, {raw:true, to:120000}) || "");
@@ -470,8 +475,9 @@ async function clCfgSave(){
 function renderClaudeCfg(){
   const c = clCfg();
   /* 4.10 : la clé d'un ami ne s'affiche pas, et il n'y a rien à régler */
-  if (c.inv && c.token) { view().innerHTML = backTo("profil", "Profil") + H("Ton invitation", `Tes vidéos deviennent des cours avec le compte ${esc(c.de ? ajD(c.de) : "de ton ami")}.`) + `<div class="card"><p class="small" style="margin:0">${c.ami ? "Tako écoute la vidéo, puis te prépare un texte pour l'IA de ton téléphone, qui écrit les fiches." : "Tu n'as rien à régler : ajoute un cours dans le Dojo, tout se fait seul."}</p>
+  if (c.inv && c.token) { view().innerHTML = backTo("profil", "Profil") + H("Ton invitation", `Tes vidéos deviennent des cours avec le compte ${esc(c.de ? ajD(c.de) : "de ton ami")}.`) + `<div class="card"><p class="small" style="margin:0">${c.ami ? "Tako écoute la vidéo, ton IA écrit les fiches, et Tako contrôle chaque ligne." : "Tu n'as rien à régler : ajoute un cours dans le Dojo, tout se fait seul."}</p>
       <button class="btn block" style="margin-top:12px" data-act="c-add">Ajouter un cours</button><button class="btn block line" style="margin-top:8px" data-act="cl-cfg-del">Rendre l'invitation</button></div>
+    <section class="sec">${iaLigne()}</section>
     <p class="small">Tes cours restent dans ton Tako si tu la rends.</p>`; return; }
   view().innerHTML = backTo("profil", "Profil") + H("Claude pour les fiches", "Ton abonnement Claude écrit les fiches, sans API payante, grâce à un dépôt GitHub privé.") + `
     ${c.token ? "" : `<div class="card cl-inv"><b>Un ami t'a envoyé un lien ?</b><p class="small" style="margin:4px 0 8px">Colle-le ici, une seule fois : tes vidéos deviendront des cours toutes seules.</p>
@@ -481,7 +487,7 @@ function renderClaudeCfg(){
       <div class="field" style="margin-top:10px"><label for="cl-tok">Clé GitHub, limitée à ce dépôt</label><input class="input" id="cl-tok" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       ${c.token ? `<div class="field" style="margin-top:12px"><label>Qui écrit les fiches ?</label><div class="seg cl-who" role="group">
         <button data-act="cl-who" data-v="repo" aria-pressed="${!c.ami}">Le Claude du dépôt</button><button data-act="cl-who" data-v="ami" aria-pressed="${!!c.ami}">Mon IA</button></div>
-        <p class="small" style="margin:6px 0 0">${c.ami ? "Whisper écoute sur GitHub, puis Tako te prépare tout le texte pour l'IA de ton téléphone (Claude gratuit, ChatGPT…) et contrôle sa réponse. L'abonnement Claude du dépôt n'est pas utilisé." : "Whisper écoute, puis le Claude du dépôt (l'abonnement de son propriétaire) écrit les fiches sur GitHub."}</p></div>
+        <p class="small" style="margin:6px 0 0">${c.ami ? "Whisper écoute sur GitHub, puis Gemini ou ChatGPT écrit les fiches avec les consignes de Tako, qui contrôle chaque ligne. L'abonnement Claude du dépôt n'est pas utilisé." : "Whisper écoute, puis le Claude du dépôt (l'abonnement de son propriétaire) écrit les fiches sur GitHub."}</p>${iaLigne(!c.ami)}</div>
         ${c.ami ? "" : `<div class="field" style="margin-top:12px"><label>Claude regarde aussi les images ?</label><div class="seg cl-vue" role="group">
         <button data-act="cl-vue" data-v="1" aria-pressed="${P().vue !== false}">Oui</button><button data-act="cl-vue" data-v="0" aria-pressed="${P().vue === false}">Non</button></div>
         <p class="small" style="margin:6px 0 0">Quand l'instructeur montre sans dire (« je fais comme ça »), Claude regarde ce moment et précise l'étape. Les fiches arrivent un peu plus tard et chaque cours prend un peu plus de ton abonnement.</p></div>`}` : ""}
@@ -495,10 +501,8 @@ function renderClaudeCfg(){
       ${Array.isArray(clState.list) ? clState.list.length ? `<div class="list">${clState.list.map(x => `<div class="li"><span><b>${esc(x.t || "Cours sans titre")}</b><span>${[x.nf ? pl(x.nf, "fiche") : "", x.in ? "déjà dans l'app" : ""].filter(Boolean).join(" · ") || "fiches de Claude"}</span></span><button class="btn sm${x.in ? " sec" : ""}" data-act="cl-imp" data-v="${esc(x.id)}"${clState.imp ? " disabled" : ""}>${clState.imp === x.id ? "…" : x.in ? "Mettre à jour" : "Ajouter"}</button></div>`).join("")}</div>` : `<p class="small">Aucune fiche sur le dépôt.</p>` : clState.list ? `<p class="small">${esc(clState.list)}</p>` : ""}
       <button class="btn block sec" style="margin-top:8px" data-act="cl-list">${Array.isArray(clState.list) ? "Chercher à nouveau" : "Chercher sur GitHub"}</button></section>` : ""}`;
 }
-/* ============================== LES FICHES Faites SUR LE TÉLÉPHONE ==============================
-   Quand Claude n'a plus de quota (ou qu'on préfère une autre IA), Tako prépare ici tout le texte du cours : les règles,
-   le vocabulaire du lexique entendu dans le cours (gi et no-gi) et les phrases de Whisper. On le colle dans l'IA de son
-   téléphone (Claude, ChatGPT…), puis on colle sa réponse : l'app recontrôle chaque ligne (« la parole fait foi ») et publie. */
+/* ============================== LES RÈGLES POUR L'APP GEMINI (lien YouTube sans clé, ytPrompt) ==============================
+   4.12 : une vidéo écoutée par Whisper passe par ia.js (Gemini avec sa clé, ou ChatGPT), avec le guide kit-ami/ du dépôt. */
 const GMAIN_REGLE = `Tu es un excellent professeur de grappling (JJB gi et no-gi, lutte) et tu écris les fiches de révision de l'app Tako.
 Tu écris toutes les fiches en français (tutoiement, phrases courtes et claires), sauf les noms de techniques et de positions, qui restent en anglais.
 Tu réponds UNIQUEMENT par un objet JSON valide : aucun commentaire, aucune balise Markdown, aucun texte avant ou après.
@@ -631,7 +635,6 @@ Si on te dit « suite », envoie le morceau suivant.
 Relis chaque ligne contre ses phrases citées : le sens, le côté, le rôle, la négation. Corrige ou retire.
 Puis réponds par le JSON seul, en français.`;
 
-let gMan = null;
 const gLangFr = c => { const l = String(c || "").toLowerCase().slice(0, 2), M = {fr:"français", en:"anglais", es:"espagnol", pt:"portugais", it:"italien", de:"allemand", ja:"japonais", ko:"coréen", zh:"chinois", ru:"russe", ar:"arabe", nl:"néerlandais", pl:"polonais", tr:"turc"}; return M[l] || ""; };
 /* Toutes les réponses JSON collées, séparées ou non par du texte ou des balises Markdown (une ou plusieurs parties). */
 const gJsonAll = t => {
@@ -666,85 +669,22 @@ function gMainFuse(list){
   o.ch = L.flatMap(x => Array.isArray(x.ch) ? x.ch : []);
   return o;
 }
-function gMainPrompt(D, tr){
-  const mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-  const lex = (Array.isArray(D?.lexique) ? D.lexique : []).filter(x => x && x.terme).map(x =>
-    `- ${x.terme}${x.ecrire && x.ecrire !== x.terme ? ` → écrire « ${x.ecrire} »` : ""}${x.sens ? ` : ${x.sens}` : ""}${x.rubrique ? ` (${x.rubrique})` : ""}${x.aussi ? ` [aussi : ${x.aussi}]` : ""}`);
-  const lignes = tr.map(x => `${x.id} [${mm(x.s)}] ${x.dit}${x.fr ? `\n   (traduction) ${x.fr}` : ""}`).join("\n");
-  const carnet = (Array.isArray(D?.carnet) ? D.carnet : []).map(x => `- ${x}`).join("\n");
-  const dur = Number.isFinite(+D?.duree) && +D.duree > 0 ? Math.round(+D.duree) : null;
-  const lf = gLangFr(D?.langue);
-  const vu = (Array.isArray(D?.vu) ? D.vu : []).filter(x => x && Number.isFinite(+x.s) && String(x.texte || "").trim()).map(x =>
-    `- [${mm(+x.s)} = ${Math.round(+x.s)} s] ${x.texte}`);
-  return `# Fiches du cours « ${D?.titre || "cours"} »\n\n${GMAIN_REGLE}\n\n` +
-    `=== INFORMATIONS SUR LE COURS ===\nTitre : ${D?.titre || "non précisé"}\nSource : ${D?.source || "fichier vidéo"}\n` +
-    `Langue parlée : ${D?.langue ? (lf ? `${lf} (${D.langue})` : D.langue) : "non précisée"} → écris la langue en français dans "lang".\n` +
-    `Durée de la vidéo : ${dur ? `${mm(dur)} (${dur} s)` : "non précisée"} → "t" et "s" sont des secondes entières${dur ? `, entre 0 et ${dur}` : ""} ; les temps des phrases et des notes sont en minutes:secondes.\n` +
-    `Instructeur : non fourni ; n'invente aucun nom, écris "Instructeur non nommé" dans "a" s'il n'est pas nommé dans le cours.\n` +
-    `Discipline : écris "no-gi" ou "gi" dans "disc" seulement si le cours le dit clairement ; sinon ne mets pas "disc".\n\n` +
-    `=== LE VOCABULAIRE DE CE COURS (lexique du dépôt, gi et no-gi) ===\n${lex.length ? lex.join("\n") : "(aucun terme particulier relevé : garde les noms de techniques en anglais)"}\n\n` +
-    (vu.length ? `=== NOTES VISUELLES (ce que montre l'image, à ne pas confondre avec ce qui est dit) ===\n${vu.join("\n")}\n\n` : "") +
-    (carnet ? `=== ERREURS DÉJÀ SIGNALÉES (ne pas les refaire) ===\n${carnet}\n\n` : "") +
-    `=== LE COURS, PHRASE PAR PHRASE (transcription Whisper) ===\n${lignes}\n\n` +
-    `=== RÉPONDS MAINTENANT ===\nUn seul objet JSON (ou des morceaux numérotés si le cours est long), tout le cours, du début à la fin, en français.`;
-}
-/* ---------- 2.103 : l'IA du téléphone reçoit exactement ce que lit le Claude de GitHub ----------
-   Les fichiers du dépôt (consignes, guide de lecture, carte des positions, relecture, contrôle) sont lus au moment de préparer
-   le texte : ils restent toujours ceux du dépôt. La réponse passe ensuite le vrai verifie.js du dépôt, lancé dans un Worker
-   (isolé de l'app : il ne voit que la demande et la réponse), puis les contrôles de l'app comme d'habitude. */
-const GKIT = ["CLAUDE.md", "comprendre.md", "carte.md", "relecture.md", "verifie.js"];
-let gKit = null;
-async function gKitLoad(){
-  if (gKit && Date.now() - gKit.at < 3600e3) return gKit;
-  const L = await Promise.all(GKIT.map(f => ghApi(`contents/${f}`, {raw:true, ok404:true, to:60000}).catch(() => null)));
-  const k = {at:Date.now()}; GKIT.forEach((f, i) => { k[f] = typeof L[i] === "string" ? L[i] : ""; });
-  return gKit = k["CLAUDE.md"] ? k : null;
-}
-function gKitPrompt(D, tr, K){
-  const id = D?.id || "cours", J1 = o => JSON.stringify(o);
-  const info = {id, titre:D?.titre || "", source:D?.source || "", langue:D?.langue || "", duree:D?.duree ?? null, transcription:D?.transcription || "whisper"};
-  const part = (f, t) => t ? `\n\n==================== ${f} ====================\n${t.trim()}` : "";
-  return `# Fiches du cours « ${D?.titre || "cours"} »\n\n` +
-`Tu vas faire exactement le travail du Claude qui écrit les fiches de l'app Tako sur GitHub, avec les mêmes fichiers. La seule différence : tu n'as ni dépôt ni outils. Donc :
-- CLAUDE.md (tes consignes), comprendre.md, carte.md et relecture.md sont recopiés en entier plus bas. Lis-les tous, puis toute la demande, avant d'écrire.
-- lexique.md complet est trop long à recopier : comme pour le Claude de GitHub, la demande contient les termes du lexique entendus dans ce cours (« lexique »). Suis leur colonne « ecrire ».
-- La demande demandes/${id}.json est recopiée tout en bas : ses informations, son lexique, puis chaque phrase dite (« lignes »), une par ligne.
-- Là où CLAUDE.md dit d'écrire resultats/${id}.json : écris ce JSON dans ta réponse, et rien d'autre (pas de texte autour).
-- Là où il dit de lancer node verifie.js : Tako le lance lui-même sur ta réponse. Son code est recopié plus bas pour que tu saches exactement ce qu'il contrôle ; s'il trouve un problème, on te le renverra à corriger.
-- Là où il parle de node phrases.js ou de parties/ : toutes les phrases du cours sont déjà recopiées en bas, lis-les toutes ; un long cours s'écrit en plusieurs morceaux, comme expliqué plus bas.
-- Tu es aussi le relecteur : avant de répondre, fais toi-même sur ton JSON toute la relecture de relecture.md (sans outil : corrige dans ta réponse).
-- Écris en français, sauf "cite" (les mots exacts de l'instructeur, dans sa langue) et les noms de techniques (voir le lexique).
-
-SI LE COURS EST LONG (réponse en plusieurs morceaux) : réponds par un seul objet JSON si tout tient dans ta réponse. Sinon, en 2 à 4 morceaux, chacun un objet JSON valide :
-- morceau 1 : {"partie":1,"total":N,"n":"…","a":"…","lang":"…","disc":"…","d":"…","termes":[…],"ch":[…]}
-- morceaux suivants : {"partie":2,"total":N,"ch":[…]}
-Chaque fiche n'apparaît qu'une fois, dans l'ordre du cours ; ne coupe jamais un objet JSON au milieu. Si on te dit « suite », envoie le morceau suivant.` +
-    part("CLAUDE.md", K["CLAUDE.md"]) + part("comprendre.md", K["comprendre.md"]) + part("carte.md", K["carte.md"]) + part("relecture.md", K["relecture.md"]) +
-    part("verifie.js (le contrôle que Tako lance sur ta réponse)", K["verifie.js"]) +
-    `\n\n==================== LA DEMANDE demandes/${id}.json ====================\n` +
-    `Informations : ${J1(info)}\n` +
-    (Array.isArray(D?.carnet) && D.carnet.length ? `carnet (erreurs déjà relevées, ne les refais pas) :\n${D.carnet.map(x => "- " + (typeof x === "string" ? x : J1(x))).join("\n")}\n` : "") +
-    `lexique (termes entendus dans ce cours) :\n${(Array.isArray(D?.lexique) ? D.lexique : []).map(J1).join("\n") || "(aucun)"}\n` +
-    (Array.isArray(D?.vu) && D.vu.length ? `vu :\n${D.vu.map(J1).join("\n")}\n` : "") +
-    `lignes (${tr.length} phrases) :\n${(Array.isArray(D?.lignes) ? D.lignes : []).map(x => J1(x)).join("\n")}\n\n` +
-    `==================== RÉPONDS MAINTENANT ====================\nLe JSON de resultats/${id}.json (ou ses morceaux numérotés), tout le cours du début à la fin, après ta relecture.`;
-}
 /* Le vrai verifie.js du dépôt, dans un Worker : « require("fs") » lit la demande et la réponse, « process.exit » arrête le script. */
-function gVerifie(src, D, R){
+function gVerifie(src, D, R, ver){
   return new Promise(res => {
     if (!src || typeof Worker === "undefined") return res(null);
-    const code = `onmessage = e => { const {src, D, R} = e.data, out = []; let c = 0; class Stop { constructor(k){ this.k = k; } }
-      const fs = {readFileSync: f => JSON.stringify(/demandes\\//.test(f) ? D : R)};
+    const code = `onmessage = e => { const {src, D, R, ver} = e.data, out = []; let c = 0; class Stop { constructor(k){ this.k = k; } }
+      const fs = {readFileSync: f => /verifie/.test(f) ? ver : JSON.stringify(/demandes\\//.test(f) ? D : R)}; /* 4.12 : plan.js lit la liste des positions dans verifie.js */
       const proc = {argv:["node", "verifie.js", "x"], exit:k => { throw new Stop(k); }};
       const con = {log:(...a) => out.push(a.join(" ")), error:(...a) => out.push(a.join(" ")), warn:() => {}};
-      try { new Function("require", "process", "console", src)(m => m === "fs" ? fs : {}, proc, con); }
+      try { new Function("require", "process", "console", "__dirname", src)(m => m === "fs" ? fs : {}, proc, con, "."); }
       catch (x) { if (x instanceof Stop) c = x.k; else { postMessage({err:String(x && x.message || x)}); return; } }
       postMessage({code:c, out:out.join("\\n")}); };`;
     let w; try { w = new Worker(URL.createObjectURL(new Blob([code], {type:"text/javascript"}))); } catch { return res(null); }
     const t = setTimeout(() => { w.terminate(); res(null); }, 20000);
     w.onmessage = e => { clearTimeout(t); w.terminate(); res(e.data && !e.data.err ? e.data : null); };
     w.onerror = () => { clearTimeout(t); w.terminate(); res(null); };
-    w.postMessage({src, D, R});
+    w.postMessage({src, D, R, ver});
   });
 }
 /* Les IA oublient parfois "ids" mais recopient "cite" : on retrouve la phrase exacte. */
@@ -762,118 +702,14 @@ function gMainIds(o, tr){
     GLS.forEach(r => gArr(f?.[r]).forEach(fill)); GL1.forEach(r => { if (f?.[r]) fill(f[r]); });
   });
 }
-async function gMainPrep(){
-  const J = gJob(), q = J?.req?.cl;
-  if (!J || !q?.jid) return toast("La vidéo n'est pas encore partie sur GitHub.");
-  if (!J.up?.done) return toast("Attends la fin de l'envoi de la vidéo.");
-  if (!clOn()) return toast("Branche d'abord GitHub (Profil › Claude pour les fiches) : Tako y lit les phrases de Whisper.");
-  let D = null;
-  try { D = gJson(await ghApi(`contents/demandes/${q.jid}.json`, {raw:true, ok404:true, to:120000}) || ""); }
-  catch (e) { return toast(e.message); }
-  const tr = (D?.lignes || []).filter(x => x?.id && Number.isFinite(+x.s) && String(x.dit || "").trim())
-    .map(x => ({id:x.id, s:+x.s, dit:String(x.dit), fr:String(x.fr || ""), ens:true, st:"ok"}));
-  if (!tr.length) return toast("L'écoute Whisper n'a pas encore écrit les phrases du cours. Reviens dans quelques minutes.");
-  const K = await gKitLoad().catch(() => null);
-  gMan = {jid:q.jid, D, tr, kit:K};
-  openSheet(`<h2>Faire les fiches avec ton IA</h2>
-    <p class="small"><b>1.</b> Envoie ce texte à l'IA de ton téléphone (Claude, ChatGPT…). ${K ? "Il contient exactement ce que lit le Claude de Tako sur GitHub : ses consignes, le guide pour comprendre un cours, la carte des positions, la relecture, le contrôle, le vocabulaire du cours et chaque phrase entendue par Whisper." : "Il contient les règles, le vocabulaire du cours, les informations du cours, les notes visuelles s'il y en a et chaque phrase de l'instructeur."}</p>
-    <p class="small">Le texte est long : Claude (même gratuit) le prend d'un coup. Si ChatGPT dit qu'il est trop long, envoie-le en fichier.</p>
-    <textarea id="gm-prompt" readonly spellcheck="false" style="height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
-    <button class="btn block" style="margin-top:8px" data-act="gm-copy">Copier le texte</button>
-    <button class="btn block sec" style="margin-top:8px" data-act="gm-file">${I.share}Envoyer en fichier</button>
-    <p class="small" style="margin-top:16px"><b>2.</b> Colle ici la réponse de l'IA (elle commence par « { »). Si elle est en plusieurs morceaux, colle-les ici (ou l'un après l'autre : Tako garde les morceaux reçus). Tako vérifie que chaque ligne cite le cours, puis publie.</p>
-    <textarea id="gm-rep" placeholder="Colle la réponse de l'IA (ou son premier morceau)" spellcheck="false" style="height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px"></textarea>
-    <button class="btn block" style="margin-top:8px" data-act="gm-use">Vérifier ces fiches</button>
-    <p class="small" id="gm-msg"></p><div id="gm-ver"></div>`);
-  const t = $("#gm-prompt"); if (t) t.value = K ? gKitPrompt(D, tr, K) : gMainPrompt(D, tr);
-}
 function gmCopy(id = "gm-prompt"){
   const t = $("#" + id)?.value || "", bon = () => toast("Texte copié : colle-le dans l'IA de ton téléphone.");
   try { navigator.clipboard.writeText(t).then(bon, () => gmCopyMain(id)); } catch { gmCopyMain(id); }
-}
-/* 2.103 : le texte en fichier (.txt), pour une IA qui refuse un message trop long */
-async function gmFile(){
-  const t = $("#gm-prompt")?.value || ""; if (!t) return;
-  const name = "fiches-tako-" + (gMan?.jid || "cours") + ".txt", f = new File([t], name, {type:"text/plain"});
-  try { if (navigator.canShare?.({files:[f]})) { await navigator.share({files:[f], title:"Fiches Tako"}); return; } } catch (e) { if (e?.name === "AbortError") return; }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  toast("Fichier enregistré : joins-le à ton IA, avec le message « Fais ce que dit ce fichier ».");
 }
 function gmCopyMain(id = "gm-prompt"){
   const a = $("#" + id); if (!a) return;
   a.focus(); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {}
   toast(ok ? "Texte copié : colle-le dans l'IA de ton téléphone." : "Sélectionne tout le texte, puis copie-le à la main.");
-}
-async function gmUse(force){
-  const msg = t => { const el = $("#gm-msg"); if (el) el.textContent = t; toast(t); };
-  if (!gMan) return msg("Ferme cette feuille et touche de nouveau « Préparer le texte pour l'IA ».");
-  const objs = gJsonAll($("#gm-rep")?.value || "");
-  if (objs.some(o => o && o._err)) return msg("La réponse est coupée ou illisible (JSON incomplet). Copie toute la réponse de l'IA, ou demande-lui de la refaire en plusieurs morceaux comme indiqué dans le texte.");
-  const withCh = objs.filter(o => o && Array.isArray(o.ch));
-  if (!withCh.length) {
-    const e = objs.find(o => o && o.erreur);
-    return msg(e ? "L'IA a répondu par une erreur : " + e.erreur : "Je ne trouve pas de fiches (le champ « ch ») dans cette réponse. Copie toute la réponse de l'IA.");
-  }
-  const num = o => Math.max(0, Math.round(+((o.partie ?? o.morceau) || 0)));
-  const parts = withCh.filter(o => num(o) > 0);
-  let o;
-  if (parts.length) {
-    gMan.parts ||= {}; gMan.total ||= 0;
-    const total = Math.max(gMan.total, ...withCh.map(p => +(p.total || 0) || 0));
-    if (total) gMan.total = total;
-    parts.forEach(p => { gMan.parts[num(p)] = p; });
-    const got = Object.keys(gMan.parts).map(Number).sort((a, b) => a - b);
-    const N = gMan.total || Math.max(...got);
-    if (N > 1 && got.length < N) {
-      const miss = []; for (let k = 1; k <= N; k++) if (!gMan.parts[k]) miss.push(k);
-      return msg(`Morceau${got.length > 1 ? "x" : ""} ${got.join(", ")} reçu${got.length > 1 ? "s" : ""} sur ${N}. Copie-colle le morceau ${miss[0]} dans la case, puis touche de nouveau « Vérifier ces fiches ».`);
-    }
-    o = gMainFuse(got.map(k => gMan.parts[k]));
-  } else {
-    gMan.parts = {}; gMan.total = 0;
-    o = gMainFuse(withCh);
-  }
-  if (o.erreur) return msg("L'IA a répondu par une erreur : " + o.erreur);
-  gMainIds(o, gMan.tr);
-  /* 2.103 : le même contrôle que sur GitHub ; s'il reste des problèmes, un message de correction à renvoyer à l'IA */
-  const ver = $("#gm-ver"); if (ver) ver.innerHTML = "";
-  if (gMan.kit?.["verifie.js"] && !force) {
-    const el = $("#gm-msg"); if (el) el.textContent = "Tako lance le contrôle du dépôt (verifie.js) sur ces fiches…";
-    const V = await gVerifie(gMan.kit["verifie.js"], gMan.D, JSON.parse(JSON.stringify(o)));
-    if (V && V.code) {
-      gMan.parts = {}; gMan.total = 0;
-      const pb = String(V.out || "").split("\n").filter(x => /^- /.test(x)).map(x => x.slice(2)), n = pb.length || 1;
-      const fix = `Tako a lancé verifie.js sur ta réponse. Il reste ${n > 1 ? n + " problèmes" : "un problème"} :\n${V.out}\n\nCorrige chacun d'eux en suivant CLAUDE.md, sans rien ajouter que l'instructeur ne dise, refais la relecture, puis renvoie le JSON complet du cours (tout le cours, pas seulement les fiches corrigées), en morceaux numérotés comme avant si besoin.`;
-      if (el) el.textContent = "";
-      if (ver) { ver.innerHTML = `<div class="card gm-pb"><b>${n > 1 ? n + " problèmes" : "Un problème"} à faire corriger par l'IA</b>
-        <ul class="small">${(pb.length ? pb : [V.out]).slice(0, 12).map(x => `<li>${esc(x)}</li>`).join("")}${pb.length > 12 ? `<li>… et ${pb.length - 12} autres (dans le message)</li>` : ""}</ul>
-        <textarea id="gm-fix" readonly hidden></textarea>
-        <button class="btn block" data-act="gm-fixcopy">Copier le message de correction</button>
-        <p class="small">Envoie-le dans la même conversation, puis remplace la réponse ci-dessus par la nouvelle et touche de nouveau « Vérifier ces fiches ».</p>
-        <button class="linkbtn" data-act="gm-force">Publier quand même (Tako retirera les lignes qui ne citent pas le cours)</button></div>`;
-        $("#gm-fix").value = fix; ver.scrollIntoView({block:"nearest"}); }
-      const r = $("#gm-rep"); if (r) r.value = "";
-      return;
-    }
-  }
-  const c0 = gFrom3(o); if (!c0) return msg("Cette réponse n'a pas de fiches (le champ « ch »).");
-  const a = gAssemble({tr:gMan.tr, ...gVids(gMan.D), dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], fa:{0:c0}, eN:1});
-  if (!a || a.err) return msg("Aucune fiche n'a passé les contrôles : chaque ligne doit citer des phrases du cours dans « ids » et recopier ses mots exacts dans « cite ». Redemande à l'IA en suivant le format du texte copié.");
-  const lines = a.course.ch.reduce((s, f) => s + (f.det?.length || 0) + GLS.reduce((m, k) => m + (f[k]?.length || 0), 0) + GL1.reduce((m, k) => m + (f[k] ? 1 : 0), 0), 0);
-  const ret = a.course.ch.reduce((s, f) => s + (f.retire?.length || 0), 0);
-  gMan.course = a.course; gMan.holes = a.holes;
-  closeSheet();
-  openSheet(`<h2>Publier ces fiches ?</h2>
-    <p class="small">${a.course.ch.length} fiche${a.course.ch.length > 1 ? "s" : ""}, ${lines} ligne${lines > 1 ? "s" : ""} vérifiée${lines > 1 ? "s" : ""}${ret ? `, ${ret} ligne${ret > 1 ? "s" : ""} retirée${ret > 1 ? "s" : ""} (elle${ret > 1 ? "s ne citaient" : " ne citait"} pas le cours)` : ""}.</p>
-    <button class="btn block" style="margin-top:10px" data-act="gm-pub">Publier</button>`);
-}
-async function gmPub(){
-  if (!gMan?.course) return;
-  const J0 = gJob(); if (!J0) { closeSheet(); return toast("L'analyse a été abandonnée : ces fiches ne peuvent plus être publiées ici."); }
-  gState.halt = true;
-  const J = {...J0, tr:gMan.tr, ...gVids(gMan.D), dur:gMan.D?.duree || null, vu:Array.isArray(gMan.D?.vu) ? gMan.D.vu : [], draft:gMan.course, holes:gMan.holes, byMain:1};
-  delete J.clStop; delete J.clErr;
-  gSave(J); closeSheet(); await gPublish();
 }
 /* ============================== 2.100 : DES FICHES DEPUIS UN LIEN YOUTUBE, SANS GITHUB ==============================
    Pour les amis qui n'ont ni GitHub ni la vidéo en fichier : l'app Gemini (gratuite) sait regarder une vidéo YouTube.

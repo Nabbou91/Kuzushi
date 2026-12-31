@@ -37,7 +37,7 @@ function message(id) {
   const D = lire(`demandes/${id}.json`) || {}, R = lire(`resultats/${id}.json`), n = court(R?.n || D.titre, 70), T = n ? `« ${n} »` : "Ton cours", ko = String(R?.erreur || D.erreur || "").replace(/\s*Le journal de l'action.*$/, "");
   if (ko) return {id, titre:"L'analyse s'est arrêtée", texte:`${T} : ${court(ko, 140)}`};
   if (R?.ch?.length) return {id, titre:"Tes fiches sont prêtes", texte:`${T} : ${R.ch.length > 1 ? R.ch.length + " fiches" : "une fiche"}.`};
-  if (D.fiches === "ami" && D.lignes?.length) return {id, titre:"Ton cours est écouté", texte:`${T} : il reste à faire écrire les fiches par ton IA.`};
+  if (D.fiches === "ami" && D.lignes?.length) return {id, titre:"Ton cours est écouté", texte:`${T} : ouvre Tako, ton IA écrit les fiches.`};
   return null;
 }
 const ESSAI = {id:"essai", titre:"C'est branché", texte:"Tako te préviendra ici quand un cours sera prêt."};
