@@ -87,19 +87,19 @@ function crvShow(el, i){
 }
 function crvOff(){ clearTimeout(CRVT.t); const el = CRVT.el; CRVT.el = null; CRVT.down = false; if (el?.isConnected) crvShow(el, null); }
 function crvAt(g, x){ const s = CRV[g.parentElement.dataset.c]; if (!s?.X) return; const px = x - g.getBoundingClientRect().left; let k = 0; s.X.forEach((v, i) => { if (Math.abs(v - px) < Math.abs(s.X[k] - px)) k = i; }); crvShow(g.parentElement, k); }
-document.addEventListener("pointerdown", e => { const g = e.target.closest?.("#view .crv-g"); if (!g) { if (CRVT.el) crvOff(); return; } CRVT.down = true; crvAt(g, e.clientX); }, {passive:true});
-document.addEventListener("pointermove", e => {
+ecoute(document, "pointerdown", e => { const g = e.target.closest?.("#view .crv-g"); if (!g) { if (CRVT.el) crvOff(); return; } CRVT.down = true; crvAt(g, e.clientX); }, {passive:true});
+ecoute(document, "pointermove", e => {
   if (CRVT.down && CRVT.el) return crvAt(CRVT.el.querySelector(".crv-g"), e.clientX);
   if (e.pointerType !== "mouse") return; const g = e.target.closest?.("#view .crv-g"); if (g) crvAt(g, e.clientX); else if (CRVT.el && !CRVT.kb) crvOff();
 }, {passive:true});
-document.addEventListener("pointerup", e => { if (!CRVT.down) return; CRVT.down = false; if (e.pointerType !== "mouse") { clearTimeout(CRVT.t); CRVT.t = setTimeout(crvOff, 1800); } }, {passive:true});
-document.addEventListener("pointercancel", () => { if (CRVT.down) crvOff(); }, {passive:true});
-document.addEventListener("keydown", e => {
+ecoute(document, "pointerup", e => { if (!CRVT.down) return; CRVT.down = false; if (e.pointerType !== "mouse") { clearTimeout(CRVT.t); CRVT.t = setTimeout(crvOff, 1800); } }, {passive:true});
+ecoute(document, "pointercancel", () => { if (CRVT.down) crvOff(); }, {passive:true});
+ecoute(document, "keydown", e => {
   const g = e.target.closest?.(".crv-g"); if (!g || !["ArrowLeft", "ArrowRight", "Home", "End", "Escape"].includes(e.key)) return; e.preventDefault(); e.stopPropagation();
   const s = CRV[g.parentElement.dataset.c], n = crvN(s), i = s.i ?? n - 1; CRVT.kb = e.key !== "Escape";
   crvShow(g.parentElement, e.key === "Escape" ? null : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : clamp(i + (e.key === "ArrowLeft" ? -1 : 1), 0, n - 1));
 }, true);
-document.addEventListener("focusout", e => { if (e.target.matches?.(".crv-g") && CRVT.kb) { CRVT.kb = false; crvOff(); } });
+ecoute(document, "focusout", e => { if (e.target.matches?.(".crv-g") && CRVT.kb) { CRVT.kb = false; crvOff(); } });
 function suSpark(H){
   const v = H.slice(-10).map(h => h.y); if (v.length < 3) return `<span></span>`; const W = 54, h = 26, mn = Math.min(...v), mx = Math.max(...v), r = Math.max(mx - mn, mx * .05), X = i => 3 + i / (v.length - 1) * (W - 8), Y = y => h - 5 - (y - mn) / r * (h - 10);
   return `<svg class="su-sp" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" aria-hidden="true"><path d="${v.map((y, i) => (i ? "L" : "M") + crvPx(X(i)) + " " + crvPx(Y(y))).join("")}"/><circle cx="${crvPx(X(v.length - 1))}" cy="${crvPx(Y(v[v.length - 1]))}" r="3"/></svg>`;

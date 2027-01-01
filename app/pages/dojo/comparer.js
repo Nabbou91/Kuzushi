@@ -180,7 +180,7 @@ function cmKey(ev){
   else if ((k === "ArrowUp" || k === "ArrowDown") && CM.S.length > 1) cmStep(k === "ArrowUp" ? -1 : 1); else if (/^[lmv]$/i.test(k)) cmClick({l:"cm-lock", m:"cm-mir", v:"cm-rate"}[k.toLowerCase()]); else if (k === "Tab" || k === "Enter") return true;
   ev.preventDefault(); return true;
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden && CM.on && CM.play) cmPlay(false); });
+ecoute(document, "visibilitychange", () => { if (document.hidden && CM.on && CM.play) cmPlay(false); });
 famille("cm-", (a, b, {k, v}) => cmClick(a, k, v));
 touche(11, ev => CM.on && !$("#scrim") && cmKey(ev));
 couche({ouverte:() => !!CM.on, ferme:() => cmClose(), devant:true});

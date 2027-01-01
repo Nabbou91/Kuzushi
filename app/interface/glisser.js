@@ -96,15 +96,15 @@ function rgKey(h, key){
 function rgAfter(){ document.querySelectorAll("#view [data-rg]").forEach(z => { if (z.rgOn) return; z.rgOn = true; z.addEventListener("touchmove", e => {
   const t = e.touches[0]; if (RG.el) { RG.x = t.clientX; RG.y = t.clientY; RG.dirty = true; } else if (RG.w) { const h = RG.w.h; rgWaitMove(t.clientX, t.clientY); if (!h && !RG.el) return; } else return;
   if (e.cancelable) e.preventDefault(); e.stopPropagation(); }, {passive:false}); }); }
-document.addEventListener("touchstart", e => { if (e.touches.length > 1) { rgAbort(); return; } const t = e.touches[0]; rgWait(e.target, t.clientX, t.clientY, true); }, {passive:true});
-document.addEventListener("touchend", e => { if (RG.el) { if (e.cancelable) e.preventDefault(); rgDrop(); } else rgWaitOff(); }, {passive:false});
-document.addEventListener("touchcancel", rgAbort, {passive:true});
-document.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && !e.button) rgWait(e.target, e.clientX, e.clientY, false); });
-document.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; if (RG.el) { RG.x = e.clientX; RG.y = e.clientY; RG.dirty = true; } else if (RG.w) rgWaitMove(e.clientX, e.clientY); });
-document.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") return; if (RG.el) rgDrop(); else rgWaitOff(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) rgAbort(); });
-document.addEventListener("contextmenu", e => { if (RG.el || RG.w?.touch) e.preventDefault(); }); /* Android : l'appui long n'ouvre pas de menu */
-document.addEventListener("keydown", e => {
+ecoute(document, "touchstart", e => { if (e.touches.length > 1) { rgAbort(); return; } const t = e.touches[0]; rgWait(e.target, t.clientX, t.clientY, true); }, {passive:true});
+ecoute(document, "touchend", e => { if (RG.el) { if (e.cancelable) e.preventDefault(); rgDrop(); } else rgWaitOff(); }, {passive:false});
+ecoute(document, "touchcancel", rgAbort, {passive:true});
+ecoute(document, "pointerdown", e => { if (e.pointerType === "mouse" && !e.button) rgWait(e.target, e.clientX, e.clientY, false); });
+ecoute(document, "pointermove", e => { if (e.pointerType !== "mouse") return; if (RG.el) { RG.x = e.clientX; RG.y = e.clientY; RG.dirty = true; } else if (RG.w) rgWaitMove(e.clientX, e.clientY); });
+ecoute(document, "pointerup", e => { if (e.pointerType !== "mouse") return; if (RG.el) rgDrop(); else rgWaitOff(); });
+ecoute(document, "visibilitychange", () => { if (document.hidden) rgAbort(); });
+ecoute(document, "contextmenu", e => { if (RG.el || RG.w?.touch) e.preventDefault(); }); /* Android : l'appui long n'ouvre pas de menu */
+ecoute(document, "keydown", e => {
   if (RG.el && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return rgAbort(); }
   const h = /^Arrow/.test(e.key) && e.target.closest?.(".rg-h"); if (h) { e.preventDefault(); e.stopPropagation(); rgKey(h, e.key); }
 }, true);

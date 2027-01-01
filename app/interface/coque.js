@@ -15,9 +15,9 @@ function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh
   /* iOS (bug WebKit 301994) laisse une bande de 59 points sous la page dans l'app de l'écran d'accueil. Seul le fond de la
      page (html) s'y dessine : fond.js y prolonge la scène, la barre d'onglets reste flottante au-dessus. */
   document.body?.classList.toggle("band", gap > 0); document.body?.classList.toggle("sbar", sa && !NATIVE); bgBand(); }
-setTimeout(fitGap, 1200); /* les marges de l'iPhone arrivent parfois après la page */ addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
+ecoute(window, "resize", fitGap); ecoute(window, "orientationchange", () => setTimeout(fitGap, 300));
 function shell(){
-  fitGap();
+  fitGap(); setTimeout(fitGap, 1200); /* les marges de l'iPhone arrivent parfois après la page */
   document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><span class="veil"></span></div><div id="cvbg" aria-hidden="true"></div><div id="scroller"><main id="view" class="screen"></main></div><i class="tb-fade" aria-hidden="true"></i>
   <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l]) => `<button data-act="tab" data-tab="${k}" data-tenir="onglet:${k}"><span>${l}</span></button>`).join("")}<a class="tb-srch" data-act="ec-search" role="button" tabindex="0"><span>Chercher</span><kbd>/</kbd></a><a class="tb-prof" data-act="go" data-tab="profil" role="button" tabindex="0" aria-label="Profil"><span>Profil</span></a></nav>
   <button class="tb-rond" data-act="ec-search" aria-label="Chercher ou faire">${I.search}</button>

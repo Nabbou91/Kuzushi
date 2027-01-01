@@ -61,7 +61,7 @@ async function flBoot(){
   if (z.maj > MAJ0 + 2000 && !coucheOuverte() && !$("#scrim")) openSheet(`<h2>Une copie plus récente est là</h2><p>La mémoire du navigateur est revenue en arrière. La copie faite ${esc(flQuand(z).replace(/^[A-Z]/, x => x.toLowerCase()))} compte ${flPl(z.n, "séance")} notée${z.n > 1 ? "s" : ""}, contre ${Object.keys(DB.logs).length} ici.</p>
     <button class="btn block" style="margin-top:14px" data-act="fl-go" data-v="${esc(z.k)}">Reprendre la copie</button><button class="btn block line" style="margin-top:8px" data-act="close-sheet">Garder ce qui est là</button>`, false);
 }
-addEventListener("load", () => { flBoot(); setTimeout(() => { if (!document.hidden) flGarde(); }, window.FLMS || 9000); });
+ecoute(window, "load", () => { flBoot(); setTimeout(() => { if (!document.hidden) flGarde(); }, window.FLMS || 9000); });
 const flDit = k => { const d = /^\d/.test(k) ? k : ds(new Date(+k.slice(6))); return d === today() ? "aujourd'hui" : d === addDays(today(), -1) ? "hier" : fmtDate(d, {weekday:"long", day:"numeric", month:"long"}); };
 const flQuand = z => { const t = new Date(z.at), d = ds(t), h = hmTxt(t.getHours() + ":" + t.getMinutes()); return `${d === today() ? "Aujourd'hui" : d === addDays(today(), -1) ? "Hier" : decCap(fmtDate(d, {weekday:"long", day:"numeric", month:"long"}))} à ${h}`; };
 quand("cache", () => { flGarde(); }, 20);

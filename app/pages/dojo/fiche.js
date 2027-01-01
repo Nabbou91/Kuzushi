@@ -238,14 +238,14 @@ function fxGo(fx){
 }
 /* l'appui long : 550 ms sans bouger ; un défilement l'annule. Le clic qui suit (sur une étape, qui avance la vidéo) est avalé. */
 let fxEat = 0;
-document.addEventListener("touchstart", e => {
+ecoute(document, "touchstart", e => {
   const el = e.target.closest?.("#view [data-fx]"); clearTimeout(fxT); if (!el) return;
   const y = e.touches[0].clientY; fxT = setTimeout(() => { fxT = null; fxEat = Date.now(); fxAsk(el.dataset.fx); }, 550);
   const mv = ev => { if (Math.abs(ev.touches[0].clientY - y) > 8) { clearTimeout(fxT); off(); } }, off = () => { document.removeEventListener("touchmove", mv); document.removeEventListener("touchend", off); clearTimeout(fxT); };
   document.addEventListener("touchmove", mv, {passive:true}); document.addEventListener("touchend", off, {once:true});
 }, {passive:true});
-document.addEventListener("contextmenu", e => { const el = e.target.closest?.("#view [data-fx]"); if (!el) return; e.preventDefault(); fxAsk(el.dataset.fx); });
-document.addEventListener("click", e => { if (Date.now() - fxEat < 700) { e.preventDefault(); e.stopPropagation(); fxEat = 0; } }, true);
+ecoute(document, "contextmenu", e => { const el = e.target.closest?.("#view [data-fx]"); if (!el) return; e.preventDefault(); fxAsk(el.dataset.fx); });
+ecoute(document, "click", e => { if (Date.now() - fxEat < 700) { e.preventDefault(); e.stopPropagation(); fxEat = 0; } }, true);
 
 /* Les étapes d'une fiche */
 const drSteps = c => c ? (c.steps || c.det || []) : [];

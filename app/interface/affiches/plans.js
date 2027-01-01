@@ -147,7 +147,7 @@ function plCadre(){
 
 /* ---------- Le doigt ---------- */
 for (const e of ["pointermove", "touchmove"]) addEventListener(e, z => { const V = PLN.v; if (!V || calm()) return; const p = z.touches?.[0] || z, i = PLN.inc; i.tx = clamp((p.clientX / innerWidth - .5) * -2, -1, 1); i.ty = clamp((p.clientY / innerHeight - .5) * -2, -1, 1); i.m = 1.5; PLG.tient = false; PLN.dx = p.clientX - (V.g?.pcx || 0); PLN.dy = p.clientY; plReveil(); }, {passive:true});
-addEventListener("pointerdown", () => { if (PLN.v && !calm()) plReveil(); }, {passive:true});
+ecoute(window, "pointerdown", () => { if (PLN.v && !calm()) plReveil(); }, {passive:true});
 /* Le téléphone qu'on penche : en option (Profil › Fond d'écran), parce que l'iPhone redemande sa permission à chaque ouverture. Le repos suit la main,
    lentement : tenir le téléphone autrement ne décale pas la scène pour toujours ; et un tremblement ne réveille rien. */
 const PLG = {on:false, b:0, g:0, n:0, x:0, y:0};
@@ -158,7 +158,7 @@ function plPenche(e){
   const x = clamp((PLG.g - g) / 15, -1, 1), y = clamp((PLG.b - b) / 15, -1, 1), i = PLN.inc; if (i.m > .25 && !PLG.tient) return; /* le doigt d'abord */
   PLG.tient = true; i.tx = x; i.ty = y; if (Math.hypot(x - PLG.x, y - PLG.y) < .05) { if (PLN.raf) i.m = Math.max(i.m, .55); return; } PLG.x = x; PLG.y = y; i.m = .55; PLN.dx = undefined; plReveil(4000); }
 async function plGyro(){ if (PLG.on || !plPeutPencher()) return PLG.on; const D = DeviceOrientationEvent; try { if (typeof D.requestPermission === "function" && await D.requestPermission() !== "granted") return false; } catch { return false; } PLG.on = true; addEventListener("deviceorientation", plPenche); return true; }
-addEventListener("load", () => { if (!P().gyro || !plPeutPencher()) return; if (typeof DeviceOrientationEvent.requestPermission !== "function") plGyro(); else document.addEventListener("click", () => plGyro(), {once:true, capture:true}); /* l'iPhone n'accepte la question que pendant un toucher */ });
-addEventListener("DOMContentLoaded", () => $("#scroller")?.addEventListener("scroll", () => { const V = PLN.v; if (!V?.sc || !V.g) return; const b = V.sc.scrollTop, y = clamp(b, 0, V.g.S); if (b < 0 || V.tire) { V.tire = b < 0; for (const e of [V.el, V.fg]) if (e) e.style.transform = b < 0 ? `translateY(${b}px) scale(${(1 - b / V.g.S).toFixed(4)})` : ""; } if (y === PLN.s) return; PLN.s = y; for (const e of [V.el, V.fg]) if (e) { e.style.setProperty("--pls", y + "px"); e.style.setProperty("--plh", (y ? Math.min(V.g.fh, 30 + y * 1.6) : 0) + "px"); } if (V.el.classList.contains("gl")) plDessine(); plReveil(2500); }, {passive:true}));
-document.addEventListener("visibilitychange", () => { if (!document.hidden && PLN.v) plReveil(5000); });
-addEventListener("resize", () => { clearTimeout(PLN.rz); PLN.rz = setTimeout(plCadre, 120); }); document.fonts?.ready.then(() => { plCadre(); });
+ecoute(window, "load", () => { if (!P().gyro || !plPeutPencher()) return; if (typeof DeviceOrientationEvent.requestPermission !== "function") plGyro(); else document.addEventListener("click", () => plGyro(), {once:true, capture:true}); /* l'iPhone n'accepte la question que pendant un toucher */ });
+ecoute(window, "DOMContentLoaded", () => $("#scroller")?.addEventListener("scroll", () => { const V = PLN.v; if (!V?.sc || !V.g) return; const b = V.sc.scrollTop, y = clamp(b, 0, V.g.S); if (b < 0 || V.tire) { V.tire = b < 0; for (const e of [V.el, V.fg]) if (e) e.style.transform = b < 0 ? `translateY(${b}px) scale(${(1 - b / V.g.S).toFixed(4)})` : ""; } if (y === PLN.s) return; PLN.s = y; for (const e of [V.el, V.fg]) if (e) { e.style.setProperty("--pls", y + "px"); e.style.setProperty("--plh", (y ? Math.min(V.g.fh, 30 + y * 1.6) : 0) + "px"); } if (V.el.classList.contains("gl")) plDessine(); plReveil(2500); }, {passive:true}));
+ecoute(document, "visibilitychange", () => { if (!document.hidden && PLN.v) plReveil(5000); });
+ecoute(window, "resize", () => { clearTimeout(PLN.rz); PLN.rz = setTimeout(plCadre, 120); }); quand("pret", () => document.fonts?.ready.then(() => { plCadre(); }));

@@ -45,7 +45,7 @@ function gTick(){
   const W = el.querySelector(".ga-wait b"), h = $("#ga-sub"), d = gDit(J); if (W && gState.wait) W.textContent = gWaitTxt(); if (h && h.dataset.t !== d) { h.dataset.t = d; h.textContent = d; }
   const b = el.querySelector(".ga-bar i"); if (b) b.style.transform = `scaleX(${gPct(J)})`;
 }
-setInterval(gTick, 1000);
+quand("pret", () => setInterval(gTick, 1000));
 /* La ligne de l'accueil du Dojo */
 const gMini = J => gState.err || J.clStop ? "Arrêtée : touche pour voir" : gState.wait ? "En pause, elle reprend toute seule" : [gSteps(J).find(x => x.s === "run")?.n || "Publication des fiches", gPret(J)].filter(Boolean).join(", ") + (gQueue().length ? ` · ${gQueue().length} en attente` : "");
 const gMiniCard = () => { const J = gJob(); return !J ? "" : `<button class="card ga-mini" data-act="go" data-tab="ecole" data-sub="analyse"><b>${esc(J.draft?.n || J.name || "Nouveau cours")}</b><small>${esc(gMini(J))}</small><span class="cv-p"><i style="--p:${gPct(J)}"></i></span></button>`; };

@@ -92,7 +92,7 @@ function runHtml(A, n, neuf){
         ${T ? `<button class="${run.hold ? "on" : ""}" data-act="run-pause">${run.hold ? I.play + "Reprendre" : I.pause + "Pause"}</button><button data-act="run-next" aria-label="Étape suivante">${GDI.next}</button>`
       : `<button class="on" data-act="run-next">${I.check}Fait</button><button data-act="run-pause" aria-label="${run.hold ? "Reprendre" : "Pause"}">${run.hold ? I.play : I.pause}</button>`}</div></section></div>`;
 }
-addEventListener("resize", () => { if (run) runFit(); });
+ecoute(window, "resize", () => { if (run) runFit(); });
 /* Tout tient sans défiler : le temps d'abord, puis les consignes ; ce qui dépasse se resserre */
 function runFit(){ const el = $("#runner .di"), h = $("#runner")?.clientHeight; if (el) el.classList.remove("t1", "t2", "t3"); if (el) for (const k of ["t1", "t2", "t3"]) { if (el.offsetHeight <= h + 1) return; el.classList.add(k); } }
 
@@ -129,7 +129,7 @@ function runHold(){
 
 /* ---------- Si iOS ferme l'app ---------- */
 function runKeep(){ if (!run) return; try { const {id, x, kind, k, hold, left, hAt, t0, end, sp, dn, p} = run; localStorage.setItem(RUN_K, JSON.stringify({id, x, kind, k, hold, left, hAt, t0, end, sp, dn, n:p.length, d:today(), at:Date.now()})); } catch {} }
-document.addEventListener("visibilitychange", () => { if (!run) return; if (document.hidden) runKeep(); else { keepAwake(); drawRunner(); } });
+ecoute(document, "visibilitychange", () => { if (!run) return; if (document.hidden) runKeep(); else { keepAwake(); drawRunner(); } });
 /* Au démarrage : la séance tournait encore il y a peu, on la retrouve où elle en est. Si elle a eu le temps de finir, on demande. */
 function runBoot(){
   let o = null; try { o = JSON.parse(localStorage.getItem(RUN_K) || "null"); localStorage.removeItem(RUN_K); } catch {}

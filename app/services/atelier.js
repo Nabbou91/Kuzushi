@@ -411,10 +411,10 @@ function gMigrate(){
   if (yt) setTimeout(() => toast(`${yt > 1 ? `${yt} analyses de liens YouTube arrêtées` : "L'analyse d'un lien YouTube est arrêtée"} : Gemini n'est plus utilisé et YouTube bloque GitHub. Télécharge la vidéo, puis ajoute-la comme fichier.`, null, null, 12000), 1200);
 }
 /* À la réouverture de l'app : une analyse coupée reprend toute seule. */
-addEventListener("load", () => setTimeout(() => { try { gMigrate(); } catch {} if (gJob()) gRun(); else gQueueNext(); }, 1500));
+ecoute(window, "load", () => setTimeout(() => { try { gMigrate(); } catch {} if (gJob()) gRun(); else gQueueNext(); }, 1500));
 /* Le réseau revient, ou tu reviens dans l'app : une analyse coupée repart sans attendre */
-addEventListener("online", () => setTimeout(gResume, 800));
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(gResume, 800); });
+ecoute(window, "online", () => setTimeout(gResume, 800));
+ecoute(document, "visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(gResume, 800); });
 /* ============================== PENDANT UNE ANALYSE (2.144) ==============================
    1. Où ça en est vraiment : GitHub sait quelle étape tourne (le son, les morceaux écoutés par Whisper, Claude qui écrit, se relit,
       regarde les images). L'app le lit dans les travaux de ses actions, et en tire le temps qui reste, d'après les analyses déjà faites.

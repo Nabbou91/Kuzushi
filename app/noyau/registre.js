@@ -13,6 +13,7 @@
      bloc("jour", revCard, 50)                une carte posée sur la page d'un autre
      offre("faire", lit, 20)                  une phrase que la recherche sait faire ; aussi « trouver », « maintenant »
      tenir("cours:", id => [{t, a}])          les raccourcis d'un élément quand on garde le doigt dessus
+     ecoute(window, "resize", f)              un évènement du téléphone (jamais addEventListener à la racine d'un fichier)
      couche({ouverte, ferme})                 un plein écran par-dessus les pages (séance guidée, comparaison)
 
    Ajouter une fonction à Tako = un fichier qui se branche. La retirer = enlever ce fichier. */
@@ -68,6 +69,13 @@ const offres = (quoi, ...x) => (OFFRES.get(quoi) || []).flatMap(({f}) => { try {
 
 /* --- Les raccourcis du doigt gardé (interface/tenir.js). Dans la page : data-tenir="cours:<id>" ; ici : tenir("cours:", id => [{t, a}]) --- */
 const TENIR = [], tenir = (debut, f) => { TENIR.push([debut, f]); };
+
+/* --- Les évènements du téléphone. Comme addEventListener, mais rien ne répond avant que l'app soit toute là : l'écran peut tourner ou la page se cacher
+   pendant que les fichiers se lisent encore, et une fonction serait appelée avant d'exister (6.0) --- */
+let ATTENTE = [];
+function ecoute(cible, type, f, o){ if (ATTENTE) ATTENTE.push([cible, type, f, o]); else cible.addEventListener(type, f, o); }
+/* depart.js, avant tout le reste */
+function toutEstLa(){ const L = ATTENTE || []; ATTENTE = null; for (const [c, t, f, o] of L) c.addEventListener?.(t, f, o); }
 
 /* --- Les touches du clavier --- */
 const TOUCHES = [];

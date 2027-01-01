@@ -80,7 +80,7 @@ function vsMiniSync(){
 }
 function vsMiniBind(){ const sc = document.getElementById("scroller"); if (!sc || vsMiniBind.done) return; vsMiniBind.done = 1;
   sc.addEventListener("scroll", () => { if (vsMiniBind.f) return; vsMiniBind.f = requestAnimationFrame(() => { vsMiniBind.f = 0; vsMiniSync(); }); }, {passive:true}); }
-addEventListener("resize", vsPad);
+ecoute(window, "resize", vsPad);
 function vsSeek(t, play){
   const vd = VS.vd; if (!vd) return;
   const go_ = () => { vd._pend = null; try { vd.currentTime = Math.max(0, t); } catch {} if (play) vd.play().catch(() => {}); vsUi(); };
@@ -277,7 +277,7 @@ function vsFrBind(el){
 /* Grand format : téléphone tenu en paysage, ou paysage dessiné par l'app */
 function vsWide(){ const b = document.body, w = b.classList.contains("studying") && (b.classList.contains("vs-fake") || matchMedia("(orientation:landscape) and (max-height:560px)").matches);
   if (!w && VS.side) { VS.side = false; b.classList.add("vs-solo"); } b.classList.toggle("vs-wide", w); return w; }
-addEventListener("resize", () => { vsWide(); vsUi(); });
+ecoute(window, "resize", () => { vsWide(); vsUi(); });
 /* Pencher le téléphone : le capteur de mouvement passe en paysage (même rotation verrouillée), et revient en portrait.
    iOS demande l'autorisation une fois, au premier toucher sur le lecteur. Sans autorisation, le bouton plein écran suffit. */
 const VSM = {on:false, sign:0, st:"p", since:0};
@@ -343,7 +343,7 @@ function vsAct(a, v){
   else return false;
   vsUi(); return true;
 }
-document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement || !VS.fsPc) return; VS.fsPc = false; if (VS.land) { VS.land = false; nOrient(); vsUi(); } });
+ecoute(document, "fullscreenchange", () => { if (document.fullscreenElement || !VS.fsPc) return; VS.fsPc = false; if (VS.land) { VS.land = false; nOrient(); vsUi(); } });
 /* 2.126 : les étapes de la fiche marquées sur la barre de lecture */
 function vsTicks(){
   const el = document.getElementById("vstudy"), tr = el?.querySelector(".vs-track"), r = vsRoute(); if (!tr) return;

@@ -176,15 +176,15 @@ function diClick(a, b){
   return true;
 }
 /* Glisser de côté passe à l'exercice voisin : la machine est prise, on fait l'autre d'abord */
-document.addEventListener("touchstart", e => { DI.sw = null; if (!diOn() || e.touches.length > 1 || $("#scrim") || e.target.closest?.("input")) return; const t = e.touches[0]; if (t.clientX > 34) DI.sw = {x:t.clientX, y:t.clientY, on:false, dx:0}; }, {passive:true});
-document.addEventListener("touchmove", e => { const w = DI.sw; if (!w) return; const t = e.touches[0], dx = t.clientX - w.x, dy = t.clientY - w.y, el = view().querySelector(".di");
+ecoute(document, "touchstart", e => { DI.sw = null; if (!diOn() || e.touches.length > 1 || $("#scrim") || e.target.closest?.("input")) return; const t = e.touches[0]; if (t.clientX > 34) DI.sw = {x:t.clientX, y:t.clientY, on:false, dx:0}; }, {passive:true});
+ecoute(document, "touchmove", e => { const w = DI.sw; if (!w) return; const t = e.touches[0], dx = t.clientX - w.x, dy = t.clientY - w.y, el = view().querySelector(".di");
   if (!w.on) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) { w.on = true; diHoldOff(); } else { if (Math.abs(dy) > 12) DI.sw = null; return; } }
   w.dx = dx; if (el) { el.style.transition = "none"; el.style.setProperty("--sx", Math.round(dx * .6) + "px"); el.style.setProperty("--so", String(1 - Math.min(.7, Math.abs(dx) / 320))); } }, {passive:true});
-document.addEventListener("touchend", () => { const w = DI.sw; DI.sw = null; if (!w?.on) return; swp.block = Date.now(); const el = view().querySelector(".di"); if (Math.abs(w.dx) > 60 && diSide(w.dx < 0 ? 1 : -1)) return; if (el) { el.style.transition = ""; el.style.removeProperty("--sx"); el.style.removeProperty("--so"); } }, {passive:true});
+ecoute(document, "touchend", () => { const w = DI.sw; DI.sw = null; if (!w?.on) return; swp.block = Date.now(); const el = view().querySelector(".di"); if (Math.abs(w.dx) > 60 && diSide(w.dx < 0 ? 1 : -1)) return; if (el) { el.style.transition = ""; el.style.removeProperty("--sx"); el.style.removeProperty("--so"); } }, {passive:true});
 /* Garder le doigt sur − ou + : la valeur défile */
 function diHoldOff(){ clearTimeout(DI.hold); clearInterval(DI.hold); DI.hold = null; }
-document.addEventListener("pointerdown", e => { DI.held = false; const b = e.target.closest?.('[data-act="di-step"]'); if (!b || e.button > 0) return; diHoldOff(); DI.hold = setTimeout(() => { DI.held = true; DI.hold = setInterval(() => diStep(b.dataset.f, +b.dataset.d), 95); }, 420); }, {passive:true});
-["pointerup", "pointercancel", "pointerleave"].forEach(t => document.addEventListener(t, diHoldOff, {passive:true}));
+ecoute(document, "pointerdown", e => { DI.held = false; const b = e.target.closest?.('[data-act="di-step"]'); if (!b || e.button > 0) return; diHoldOff(); DI.hold = setTimeout(() => { DI.held = true; DI.hold = setInterval(() => diStep(b.dataset.f, +b.dataset.d), 95); }, 420); }, {passive:true});
+["pointerup", "pointercancel", "pointerleave"].forEach(t => ecoute(document, t, diHoldOff, {passive:true}));
 /* Au clavier : 0 à 4 notent la série, Espace passe le repos ou lance le chrono, ← → changent d'exercice */
 function diKey(ev){
   const k = ev.key, q = s => view().querySelector(s), hit = b => { if (!b) return false; ev.preventDefault(); b.click(); return true; };

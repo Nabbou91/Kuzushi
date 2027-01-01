@@ -92,9 +92,9 @@ function bibAct(a, k){
   else return false;
   return true;
 }
-addEventListener("load", () => { bibHash(); setTimeout(bibSweep, 4000); });
-addEventListener("online", () => bibSweep());
-document.addEventListener("visibilitychange", () => { if (!document.hidden && bibState.wait && Date.now() - bibState.wait > 60000) bibSweep(); });
+ecoute(window, "load", () => { bibHash(); setTimeout(bibSweep, 4000); });
+ecoute(window, "online", () => bibSweep());
+ecoute(document, "visibilitychange", () => { if (!document.hidden && bibState.wait && Date.now() - bibState.wait > 60000) bibSweep(); });
 famille("bib-", (a, b, {k}) => bibAct(a, k));
 page("ecole/biblio", renderBiblio);
 quand("bibliotheque", () => { if (state.tab === "ecole" && state.sub === "biblio") renderLibre(); }, 10);

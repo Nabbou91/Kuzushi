@@ -58,7 +58,7 @@ async function courseShare(id){
 }
 
 /* Demander à iOS de garder le stockage de l'app (vidéos, images) au lieu de pouvoir l'effacer quand la place manque. */
-addEventListener("load", () => { try { navigator.storage?.persist?.().catch(() => {}); } catch {} });
+ecoute(window, "load", () => { try { navigator.storage?.persist?.().catch(() => {}); } catch {} });
 
 /* ce que font ses boutons */
 agir({

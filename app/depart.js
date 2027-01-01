@@ -1,6 +1,7 @@
 /* Tako · depart.js
    Tout est chargé : Tako démarre. */
 "use strict";
+toutEstLa();
 shell();
 bgMount();
 /* Rouverte peu après, l'app revient où tu étais et son ouverture ne dure qu'un éclair (fil.js) ; un lien ou un partage, lui, décide de la page */
@@ -36,6 +37,7 @@ else {
   if (incoming) importShareSheet(incoming);
   setTimeout(neufDit, 2500);
 }
+annonce("pret");
 registerSW();
 /* 2.122.3 : un bloqueur de pub peut empêcher un fichier de l'app de se charger (EasyPrivacy bloquait « analyse.js ») :
    on le dit clairement au lieu de laisser des pages planter avec « Recharger l'app ». */

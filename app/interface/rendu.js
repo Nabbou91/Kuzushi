@@ -49,8 +49,8 @@ function dessine(){
 /* 2.140 : un champ perd la main quand on touche un bouton. Redessiner à cet instant remplaçait le bouton avant la fin du toucher :
    il ne se passait rien, il fallait toucher deux fois. On redessine après le toucher, et jamais pendant qu'on écrit dans un autre champ. */
 let tapOn = false;
-document.addEventListener("pointerdown", () => { tapOn = true; }, {capture:true, passive:true});
-["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, () => { tapOn = false; }, {capture:true, passive:true}));
+ecoute(document, "pointerdown", () => { tapOn = true; }, {capture:true, passive:true});
+["pointerup", "pointercancel"].forEach(t => ecoute(document, t, () => { tapOn = false; }, {capture:true, passive:true}));
 function apresToucher(){ clearTimeout(apresToucher.t); apresToucher.t = setTimeout(() => { if (tapOn) return apresToucher(); if (document.activeElement?.matches?.("#view input,#view textarea")) return; dessine(); }, 80); }
 /* 4.14 : ce qui arrive tout seul (la Bibliothèque lue, un cours envoyé, les minutes comptées) ne redessine jamais pendant un toucher ni pendant
    qu'on écrit : la page repartait de zéro et le texte tapé disparaissait. On attend que la main soit libre. */

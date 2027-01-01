@@ -59,5 +59,5 @@ function avHash(){
   let g = null; try { if (m) sessionStorage.setItem("kz-pret", m[1] + " " + Date.now()); g = (sessionStorage.getItem("kz-pret") || "").split(" "); setTimeout(() => sessionStorage.removeItem("kz-pret"), 20000); } catch {}
   const jid = m?.[1] || (g?.[1] > Date.now() - 120000 ? g[0] : null); if (jid && DB.meta.onboarded) setTimeout(() => avOuvre(jid), 350);
 }
-addEventListener("load", () => { avHash(); setTimeout(avVerifie, 4000); }); addEventListener("hashchange", () => { if (AV_RE.test(location.hash)) avHash(); });
-if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener?.("message", e => { const m = AV_RE.exec(String(e.data?.avis || "")); if (m) avOuvre(m[1]); });
+ecoute(window, "load", () => { avHash(); setTimeout(avVerifie, 4000); }); ecoute(window, "hashchange", () => { if (AV_RE.test(location.hash)) avHash(); });
+if ("serviceWorker" in navigator) ecoute(navigator.serviceWorker, "message", e => { const m = AV_RE.exec(String(e.data?.avis || "")); if (m) avOuvre(m[1]); });

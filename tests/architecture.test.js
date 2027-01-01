@@ -21,6 +21,11 @@ G.F.forEach(f => { const s = G.I[f].src, t = /^\/\* Tako · ([\w./-]+)\n([\s\S]*
 if (!require('../outils/archi/carte').ajour()) fail('ARCHITECTURE.md : la carte n\'est plus à jour, relance « node outils/archi/carte.js »');
 /* 6. les couches du bas ne touchent pas à l'écran : elles tournent aussi sans navigateur (outils/force/monde.js) */
 const ECRAN = /\bdocument\.(?!hidden|visibilityState)|\bview\(\)|\.innerHTML\b/; G.F.filter(f => G_.couche(f) === 1 || G_.couche(f) === 2).forEach(f => G.I[f].src.split('\n').forEach((l, i) => { const x = l.replace(/\/\*.*?\*\//g, ''); if (ECRAN.test(x)) fail(`${f}:${i + 1} touche à l'écran : ${x.trim().slice(0, 90)}`); }));
+/* 6 bis. rien ne répond pendant qu'un fichier se charge : un évènement ou une minuterie tomberait avant que les fichiers suivants existent */
+const HATIF = new Set(['addEventListener', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'then']), acorn = require('acorn');
+const hatif = (n, f) => { if (!n || typeof n.type !== 'string') return; if (n.type === 'CallExpression') { const c = n.callee, nom = c.type === 'Identifier' ? c.name : c.type === 'MemberExpression' ? c.property.name : ''; if (HATIF.has(nom)) fail(`${f}:${n.loc.start.line} répond pendant que l'app se charge (${nom}) : passe par ecoute(…) ou quand("pret", …)`); if (nom === 'forEach' && n.arguments[0]?.body) hatif(n.arguments[0].body, f); }
+  if (/Function/.test(n.type)) return; for (const k in n) if (k !== 'loc') [].concat(n[k]).forEach(x => x && typeof x.type === 'string' && hatif(x, f)); };
+G.F.filter(f => !/depart\.js$|noyau\/(erreurs|registre)\.js$|donnees\/ouvrir\.js$/.test(f)).forEach(f => acorn.parse(G.I[f].src, {ecmaVersion:2024, sourceType:'script', locations:true}).body.filter(x => /^(ExpressionStatement|IfStatement|VariableDeclaration)$/.test(x.type)).forEach(x => hatif(x, f)));
 /* 7. les homonymes de style : un nom qui couvre l'écran (position:fixed) n'est écrit que par un fichier. En 6.0, le menu du doigt gardé s'appelait
    « tn », comme le chiffre du repos : ce chiffre couvrait tout l'écran et prenait tous les touchers. Ceux-ci se partagent exprès : */
 const PARTAGE = {runner:'les plein écran', 'cd-bas':'la réponse sous le pouce'}, couvre = new Set(), ecrit = {}, met = (c, f) => { if (/^[a-z][\w-]*$/i.test(c)) (ecrit[c] ||= new Set()).add(f); };

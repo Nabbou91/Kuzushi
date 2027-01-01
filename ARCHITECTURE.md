@@ -34,6 +34,7 @@ bloc("jour", exempleCarte, 50);                                 // une carte sur
 quand("dessine", exempleApres);                                 // après chaque dessin ; aussi : retour, cache, enregistre, seconde, minute, route…
 offre("faire", ({brut}) => /^exemple/.test(brut) && {t:"Faire l'exemple", fait:() => { … }});   // une phrase que la recherche sait faire
 tenir("onglet:jour", () => [{t:"L'exemple", a:`data-act="ex-ok"`}]);                            // un raccourci quand on garde le doigt
+ecoute(window, "resize", exempleTaille);                        // un évènement du téléphone : rien ne répond avant que l'app soit toute là
 ```
 
 Ajouter une fonction : un fichier dans le bon dossier, sa balise dans `index.html`, et c'est tout. La retirer : enlever le fichier. Deux boutons ou

@@ -44,6 +44,17 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
 
 ## Notes de version
 
+- **6.0.0 — Tout à un ou deux touchers, et rien ne se perd.** L'app est refaite de l'intérieur, d'après ce qui se fait de mieux, pour que chaque chose soit plus près du pouce. Rien n'est retiré.
+  - **Un seul bouton pour tout.** La loupe ronde, en bas à droite, cherche partout et **fait ce que tu écris** : « 72,4 » note ton poids, « genou droit 4 » une douleur, « 5 x 6 min » lance les rounds, « 3 min » un minuteur, « demain jambes » décale la séance, « annuler » défait la dernière chose.
+  - **« Retour » te ramène d'où tu viens**, à la même hauteur, sur tous les écrans. Et quand le téléphone ferme Tako, il **rouvre la page où tu étais**, tout de suite.
+  - **Garde le doigt appuyé** sur un onglet, un cours ou une fiche : ses raccourcis s'ouvrent à côté. Reprendre ta dernière fiche, c'est un geste.
+  - **Annuler, partout et longtemps.** Presque plus de « Tu es sûr ? » : c'est fait, et « Annuler » remet exactement ce qui a bougé. Plus tard, **Profil › Sauvegardes › Ce qui a changé** garde un mois de changements, et chacun se défait sans toucher aux autres.
+  - **Ta séance te suit.** Tu la quittes pour revoir une fiche ? Une pastille t'y ramène d'un toucher.
+  - **Sept nouvelles affiches, celles que tu as choisies** : Ippo et Thorfinn pour la salle, Itadori et Megumi pour le repos, le ring de Levius sur Séances, Joe Yabuki derrière ses gants entre deux séries, Rock Lee sur Progrès, et l'équipe de Jujutsu Kaisen après l'entraînement.
+  - **Le jour** met la révision avant le reste, **Forme** dit le chemin parcouru, et sur un ordinateur chaque page commence au même endroit.
+  - **Pour tout le monde.** Chaque page passe le contrôle d'accessibilité, VoiceOver commence à son titre, et un menu se parcourt au clavier.
+  - **Une panne reste sur sa page**, se répare en rechargeant, et se note sur l'appareil : Profil › À propos › « Ce qui a coincé » en fait un texte à copier. Rien n'est envoyé.
+  - **Sous le capot**, quarante gros fichiers qui dépendaient tous les uns des autres sont devenus cent quarante petits, rangés par étages, qui se branchent ([ARCHITECTURE.md](ARCHITECTURE.md)). Toucher un bouton ne redessine que ce qui change. Cinq essais de plus surveillent les étages, l'accessibilité, le hors ligne, l'historique et le nombre de touchers.
 - **5.1.3 — Plus légère.** Les affiches demandent un quart de travail en moins au téléphone, pour la même image : ce que le personnage cache ne se calcule plus.
 - **5.1.2 — Deux finitions.** La teinte sous la date est plus douce, et la main tendue de Pain ne déforme plus ce qu'on voit entre ses doigts.
 - **5.1.1 — Plus de relief, et des contours nets.** La scène tourne un peu plus sous le doigt : une main tendue sort vraiment de l'image. Les bords de ce qui dépasse sont lissés, et un angle fort ne laisse jamais voir la limite de l'image. Quand « C'est fait » arrive, la page dessous garde son image au lieu de sauter.

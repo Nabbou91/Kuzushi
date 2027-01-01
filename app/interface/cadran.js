@@ -58,10 +58,10 @@ const oeSombre = () => /dark/.test(getComputedStyle(document.body).colorScheme) 
 const oePlace = e => { let x = 0, y = 0; for (; e && e.id !== "scroller"; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return {x, y}; };
 /* Clair ou sombre, ou une fenêtre qui change de taille : les gravures se retracent */
 function themeVu(){ aniTeinte(); document.querySelectorAll(".gv").forEach(e => e.replaceChildren()); anAfter(document.body, false); crvAll(); aniSync(); themeColor(); nStatus(); }
-matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => setTimeout(themeVu, 70));
+ecoute(matchMedia("(prefers-color-scheme: dark)"), "change", () => setTimeout(themeVu, 70));
 /* 4.2 : « Comment je remets le mode sombre ? » Profil › Thème. Gardé sur cet appareil, hors des sauvegardes (index.html le pose au lancement) */
 function themeSet(t){ try { t ? localStorage.setItem("kuzushi.theme", t) : localStorage.removeItem("kuzushi.theme"); } catch {} themePose(); render(); themeVu(); }
-addEventListener("resize", () => { clearTimeout(CAD.rz); CAD.rz = setTimeout(() => { document.querySelectorAll(".gv").forEach(e => { const c = e.firstChild; if (c && Math.abs(c.width / c.height - e.offsetWidth / e.offsetHeight) > .02) e.replaceChildren(); }); anAfter(document.body, false); }, 180); });
+ecoute(window, "resize", () => { clearTimeout(CAD.rz); CAD.rz = setTimeout(() => { document.querySelectorAll(".gv").forEach(e => { const c = e.firstChild; if (c && Math.abs(c.width / c.height - e.offsetWidth / e.offsetHeight) > .02) e.replaceChildren(); }); anAfter(document.body, false); }, 180); });
 /* Un compte à rebours : les segments s'éteignent un à un, le temps au milieu. left et tot en secondes ; el : l'écran qui le montre.
    Le rouge vient dans les dernières secondes. */
 function cdTour(el, left, tot, fin = 10){

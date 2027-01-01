@@ -61,7 +61,7 @@ async function bkAuto(){
   if (state.tab === "profil" && state.sub === "pc") render();
 }
 const bkAutoSoon = () => setTimeout(() => (window.requestIdleCallback || (f => f()))(() => bkAuto()), window.BKAMS || 6000);
-addEventListener("load", bkAutoSoon); document.addEventListener("visibilitychange", () => { if (!document.hidden) bkAutoSoon(); });
+ecoute(window, "load", bkAutoSoon); ecoute(document, "visibilitychange", () => { if (!document.hidden) bkAutoSoon(); });
 function bkaToggle(){
   const A = bkaGet(), on = !A.on; bkaSet({...A, on:on || undefined, ko:undefined}); delete DB.meta.bakLater; persist(); render();
   if (on) bkSave(); else toast("Plus de sauvegarde automatique. Celles déjà faites restent sur GitHub.");

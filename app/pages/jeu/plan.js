@@ -130,8 +130,8 @@ function pnHtml(M){
 function pnAfter(){ PN.hov = null; /* la page vient d'être réécrite : la flèche survolée se rallume (4.9) */ requestAnimationFrame(() => { pnSpy(); const to = state.pnTo; state.pnTo = null; if (to) pnLand(to.st, to.o, true); }); pnRet(); }
 /* Les noms sont mesurés : la carte se refait si la police arrive après, ou si la fenêtre change de largeur */
 const pnRefait = () => { const m = $("#pn .pn-map"), M = PN.m; if (!m || !M) return; if (pnPc() !== PN.pc || Math.abs(innerWidth - PN.w) > 1) return render(); m.outerHTML = pnMap(M, m.offsetWidth, M.st[0].id); PN.cur = null; pnSpy(); };
-document.fonts?.load?.("600 15px Geist").then(pnRefait).catch(() => {});
-addEventListener("resize", () => { if ($("#pn")) { clearTimeout(PN.rz); PN.rz = setTimeout(() => { if ($("#pn") && Math.abs(innerWidth - PN.w) > 1) pnRefait(); }, 140); } });
+quand("pret", () => document.fonts?.load?.("600 15px Geist").then(pnRefait).catch(() => {}));
+ecoute(window, "resize", () => { if ($("#pn")) { clearTimeout(PN.rz); PN.rz = setTimeout(() => { if ($("#pn") && Math.abs(innerWidth - PN.w) > 1) pnRefait(); }, 140); } });
 
 /* ---------- Se repérer : le nom de la position reste en haut ; sur PC, elle s'allume dans la carte ---------- */
 const pnTop = () => { const h = $("#pn-l .pn-h"); return h ? parseFloat(getComputedStyle(h).top) || 0 : 0; };
@@ -143,7 +143,7 @@ function pnSpy(){
   M?.querySelectorAll(".pn-nd").forEach(b => { const me = b.dataset.k === cur; b.classList.toggle("ici", me); if (me) { b.setAttribute("aria-current", "true"); const s = b.closest(".pn-side"); if (b.offsetTop < s.scrollTop || b.offsetTop + b.offsetHeight > s.scrollTop + s.clientHeight - 80) s.scrollTo({top:b.offsetTop - s.clientHeight / 2, behavior:calm() ? "auto" : "smooth"}); } else b.removeAttribute("aria-current"); });
   M?.querySelectorAll(".pn-wi").forEach(g => g.classList.toggle("cur", g.dataset.a === cur));
 }
-document.addEventListener("scroll", e => { if (e.target?.id !== "scroller" || !$("#pn") || pnSpy.r) return; pnSpy.r = requestAnimationFrame(() => { pnSpy.r = 0; pnSpy(); }); }, {capture:true, passive:true});
+ecoute(document, "scroll", e => { if (e.target?.id !== "scroller" || !$("#pn") || pnSpy.r) return; pnSpy.r = requestAnimationFrame(() => { pnSpy.r = 0; pnSpy(); }); }, {capture:true, passive:true});
 const pnEl = id => [...($("#pn-l")?.querySelectorAll("[data-id]") || [])].find(e => e.dataset.id === id) || null;
 /* Après un saut : de quoi revenir à l'option d'où l'on vient */
 function pnRet(){ const b = $("#pn-ret"), z = PN.back, s = z && PN.m?.by.get(z.st); if (!b) return; b.hidden = !s; if (s) { b.innerHTML = `${I.back}<span>${esc(s.n)}</span>`; b.setAttribute("aria-label", `Revenir à : ${s.n}`); } }
@@ -187,7 +187,7 @@ function pnClick(a, k, v, b){
 /* La première ligne visible : montrer les réactions ne doit pas faire sauter la lecture */
 const pnSeen = () => { const t = scroller().getBoundingClientRect().top + pnTop() + 60, e = [...($("#pn-l")?.querySelectorAll(".pn-r[data-id]:not(.in)") || [])].find(e => e.getBoundingClientRect().bottom > t); return e ? {id:e.dataset.id, y:e.getBoundingClientRect().top} : null; };
 /* Sur PC, survoler une option allume sa flèche dans la carte */
-document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse" || !PN.pc || !PN.m) return; const l = $("#pn-l"); if (!l) return; const s = e.target.closest?.(".pn-s")?.dataset.id, r = e.target.closest?.(".pn-r[data-id]"), g = e.target.closest?.(".pn-g"), id = r && l.contains(r) ? PN.m.rows.get(r.dataset.id)?.top.id : g ? g.querySelector(".pn-gh[data-k]")?.dataset.k : ""; if (PN.hov === id) return; PN.hov = id;
+ecoute(document, "pointerover", e => { if (e.pointerType !== "mouse" || !PN.pc || !PN.m) return; const l = $("#pn-l"); if (!l) return; const s = e.target.closest?.(".pn-s")?.dataset.id, r = e.target.closest?.(".pn-r[data-id]"), g = e.target.closest?.(".pn-g"), id = r && l.contains(r) ? PN.m.rows.get(r.dataset.id)?.top.id : g ? g.querySelector(".pn-gh[data-k]")?.dataset.k : ""; if (PN.hov === id) return; PN.hov = id;
   const to = new Set(PN.m.links.filter(x => x.a === s && (x.r === id || x.b === id)).map(x => x.b)), M = $("#pn .pn-side .pn-map"); if (!M) return; M.classList.toggle("hov", !!to.size); M.querySelectorAll(".pn-wi").forEach(w => w.classList.toggle("on", w.dataset.a === s && to.has(w.dataset.b))); M.querySelectorAll(".pn-nd").forEach(n => n.classList.toggle("on", to.has(n.dataset.k))); }, {passive:true});
 famille("pn-", (a, b, {k, v}) => pnClick(a, k, v, b));
 quand("plan-ouvert", () => PN.m ? {M:PN.m, vu:PN.m.src === "t" ? null : pnSeen(), cur:PN.cur} : undefined);

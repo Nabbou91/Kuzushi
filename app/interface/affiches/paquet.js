@@ -82,4 +82,4 @@ function aniDit(n){ if (state.onb || n > 30) return; if (document.getElementById
 for (const e of ["touchstart", "touchmove", "touchend", "pointerdown"]) document.addEventListener(e, () => { ANI.doigt = performance.now(); }, {passive:true, capture:true});
 function aniGarde(){ try { localStorage.setItem(ANK, JSON.stringify({at:ANI.at, av:VERSION, iv:ANI.iv, m:ANI.m, ...(ANI.trou ? {reste:1} : {})})); } catch {} }
 const aniDans = ms => setTimeout(aniSuite, window.ANIMS ?? ms); /* ANIMS : le délai qu'imposent les essais */
-addEventListener("load", () => { aniDans(ANI.m ? 2500 : 400); setTimeout(aniAvance, 1500); }); document.addEventListener("visibilitychange", () => { if (!document.hidden) aniDans(1500); }); addEventListener("online", () => aniDans(1500));
+ecoute(window, "load", () => { aniDans(ANI.m ? 2500 : 400); setTimeout(aniAvance, 1500); }); ecoute(document, "visibilitychange", () => { if (!document.hidden) aniDans(1500); }); ecoute(window, "online", () => aniDans(1500));

@@ -19,9 +19,9 @@ function clHash(){
   ote(); if (/iP(hone|ad|od)/.test(navigator.userAgent) && standalone()) return ajIcone(c);
   setTimeout(() => ajAccepte(c), 500);
 }
-addEventListener("load", clHash);
+ecoute(window, "load", clHash);
 /* L'invitation touchée alors que Tako est déjà ouvert dans un onglet : la page repart, pour que l'icône la prenne aussi */
-addEventListener("hashchange", () => { if (CL_RE.test(location.hash)) location.reload(); });
+ecoute(window, "hashchange", () => { if (CL_RE.test(location.hash)) location.reload(); });
 /* « J'ai une invitation » : le même champ, pour elle seule. Le bouton « Coller » suffit : une invitation reconnue est acceptée aussitôt */
 function ajInvSheet(){
   openSheet(`<h2>Colle l'invitation</h2><p class="aj-p">Copie le message ${esc(ajDe())} en entier, puis touche Coller. C'est à faire une seule fois.</p><div class="aj">

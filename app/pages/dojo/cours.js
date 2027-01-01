@@ -75,9 +75,9 @@ function courseOpen(txt){
 }
 
 /* 2.124 (PC) : glisser le fichier d'une vidéo sur la page d'un cours ou d'une fiche l'enregistre pour ce cours */
-document.addEventListener("dragover", ev => { if (CM.on) return ev.preventDefault(); if (state.tab === "ecole" && /^(video|fiche):/.test(state.sub || "") && [...(ev.dataTransfer?.items || [])].some(x => x.kind === "file")) { ev.preventDefault(); document.body.classList.add("dropping"); } });
-document.addEventListener("dragleave", ev => { if (!ev.relatedTarget) document.body.classList.remove("dropping"); });
-document.addEventListener("drop", ev => { document.body.classList.remove("dropping");
+ecoute(document, "dragover", ev => { if (CM.on) return ev.preventDefault(); if (state.tab === "ecole" && /^(video|fiche):/.test(state.sub || "") && [...(ev.dataTransfer?.items || [])].some(x => x.kind === "file")) { ev.preventDefault(); document.body.classList.add("dropping"); } });
+ecoute(document, "dragleave", ev => { if (!ev.relatedTarget) document.body.classList.remove("dropping"); });
+ecoute(document, "drop", ev => { document.body.classList.remove("dropping");
   const m = /^(?:video|fiche):([^:]+)/.exec(state.tab === "ecole" ? state.sub || "" : ""), f = ev.dataTransfer?.files?.[0]; if (CM.on) { ev.preventDefault(); return cmFile(f); } if (!m || !f) return; ev.preventDefault();
   if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm|mkv|flv|avi|3gp|mpg)$/i.test(f.name)) { toast("Ce fichier n'est pas une vidéo."); return; }
   vSave(m[1], f); });

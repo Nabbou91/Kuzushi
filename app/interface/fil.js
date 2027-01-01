@@ -70,7 +70,7 @@ function filReprend(){
 }
 /* La dernière page de ce fil redevient celle qu'on va dessiner */
 function filPose(p){ const z = p[p.length - 1]; FIL.p = p.slice(0, -1); for (const c of FIL_ETAT) state[c] = z[c] ?? null; }
-document.addEventListener("visibilitychange", () => { if (document.hidden) filGarde(); }); addEventListener("pagehide", filGarde);
+ecoute(document, "visibilitychange", () => { if (document.hidden) filGarde(); }); ecoute(window, "pagehide", filGarde);
 
 /* ce que font ses boutons */
 agir({

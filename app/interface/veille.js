@@ -8,7 +8,7 @@ function keepAwake(){ try { if (!wake && !keepAwake.on && navigator.wakeLock && 
 function wakeWanted(){ const x = state.tab === "seances" && state.sub && S(state.sub), t = $("#timer"); return !!coucheOuverte() || (t && !t.hidden) || !!(x && ["salle", "cardio", "mobilite"].includes(x.type))
   || state.tab === "ecole" && /^(?:fiche:|devine$)/.test(state.sub || "") && Date.now() - (wakeSync.act || 0) < 6e5; }
 /* 2.127 : sur une fiche, chaque toucher garde l'écran allumé dix minutes de plus */
-document.addEventListener("pointerdown", () => { wakeSync.act = Date.now(); if (state.tab === "ecole" && /^(?:fiche:|devine$)/.test(state.sub || "")) wakeSync(); }, {passive:true, capture:true});
+ecoute(document, "pointerdown", () => { wakeSync.act = Date.now(); if (state.tab === "ecole" && /^(?:fiche:|devine$)/.test(state.sub || "")) wakeSync(); }, {passive:true, capture:true});
 quand("minute", () => { if (wake && !wakeWanted()) wakeSync(); });
 function wakeSync(){ if (document.hidden) return; const w = wakeWanted();
   if (NATIVE) { const K = CP("KeepAwake"); if (K && w !== wakeSync.on) { wakeSync.on = w; (w ? K.keepAwake() : K.allowSleep()).catch(() => {}); } return; }

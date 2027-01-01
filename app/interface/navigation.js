@@ -10,7 +10,7 @@ function tbTrait(){
   tb.classList.toggle("tb-none", !b); if (!b || !b.offsetWidth) return; /* cachée pendant qu'on lit : tbRo la reprend quand elle revient */
   const col = matchMedia("(min-width:1000px)").matches /* la même limite que la feuille de style : un iPad couché a le menu à gauche lui aussi */, k = col ? `translateY(${b.offsetTop}px)` : `translateX(${b.offsetLeft}px)`, neuf = !p.style.transform; if (neuf) p.style.transition = "none"; p.style.width = col ? "" : b.offsetWidth + "px"; p.style.transform = k; if (neuf) { void p.offsetWidth; p.style.transition = ""; }
 }
-addEventListener("resize", () => requestAnimationFrame(tbTrait)); document.fonts?.ready.then(tbTrait);
+ecoute(window, "resize", () => requestAnimationFrame(tbTrait)); quand("pret", () => document.fonts?.ready.then(tbTrait));
 const tbRo = () => { const tb = document.querySelector(".tabbar"); if (tb && window.ResizeObserver) new ResizeObserver(() => tbTrait()).observe(tb); };
 /* 2.56.1 : le bouton retour reste à portée de pouce. Dès que le lien « ‹ … » du haut de l'écran sort de la vue (on a défilé),
    un bouton flottant le remplace en haut à gauche (sous la vidéo quand une fiche joue son extrait). */
@@ -30,7 +30,7 @@ function navBackSync(){
   navBackSync.io = new IntersectionObserver(([en]) => nb.classList.toggle("on", en.intersectionRatio < .98 && en.boundingClientRect.top < innerHeight / 2), {threshold:[0, .98, 1], root:$("#scroller") || null, rootMargin:`-${Math.round(top() + (document.body.classList.contains("studying") ? document.getElementById("vstudy")?.offsetHeight || 0 : 0))}px 0px 0px 0px`});
   navBackSync.io.observe(b);
 }
-addEventListener("resize", () => { navBackSync.st = null; });
+ecoute(window, "resize", () => { navBackSync.st = null; });
 /* 2.137 : dans Mon jeu, le plan d'un cours et ton jeu ouvert sont des pages à part entière : elles glissent, et chacune garde sa place */
 const navSub = () => state.sub && state.mode === "direct" ? state.sub + "~direct" : state.sub || (state.tab === "jeu" ? state.crf ? "plan:" + state.crf : state.jxEdit ? "mien" : "" : "");
 const navKeep = () => { if (render.k) state.scroll[render.k] = scrTop(); };
@@ -61,11 +61,11 @@ function navFx(dir){
   clearTimeout(navFx.t); navFx.t = setTimeout(() => v.classList.remove("nav-push", "nav-pop", "nav-tab", "nav-next", "nav-prev"), 460);
 }
 /* 2.127 : un volet ouvert au doigt déplie son contenu en douceur */
-document.addEventListener("click", e => { const d = e.target.closest?.("summary")?.parentElement; if (d?.tagName !== "DETAILS" || d.open || calm()) return;
+ecoute(document, "click", e => { const d = e.target.closest?.("summary")?.parentElement; if (d?.tagName !== "DETAILS" || d.open || calm()) return;
   d.classList.add("d-anim"); clearTimeout(d._da); d._da = setTimeout(() => d.classList.remove("d-anim"), 450); }, true);
 /* Les volets repliables gardent leur état quand l'écran se redessine */
-document.addEventListener("toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.k-calc")) state.kCalc = d.open; else if (d?.matches?.("details.vc-plus")) state.vcPlus = d.open ? (state.sub || "").split(":")[1] : null; else if (d?.matches?.("details.ga-plus")) state.gaPlus = d.open; else if (d?.matches?.("details.fk-plus")) state.fkPlus = d.open ? (state.sub || "") : null; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
-addEventListener("popstate", () => {
+ecoute(document, "toggle", e => { const d = e.target; if (d?.matches?.("details.cmore[data-k]")) (state.cmore ||= {})[d.dataset.k] = d.open; else if (d?.matches?.("details.k-calc")) state.kCalc = d.open; else if (d?.matches?.("details.vc-plus")) state.vcPlus = d.open ? (state.sub || "").split(":")[1] : null; else if (d?.matches?.("details.ga-plus")) state.gaPlus = d.open; else if (d?.matches?.("details.fk-plus")) state.fkPlus = d.open ? (state.sub || "") : null; else if (d?.matches?.("details.fk-more")) state.fkMore = d.open; else if (d?.matches?.("details.v-about")) state.vAbout = d.open; }, true);
+ecoute(window, "popstate", () => {
   if (NAV.skip) { NAV.skip = false; return; }
   const c = coucheOuverte(); if (c && (c.devant || !$("#scrim"))) return c.ferme(); /* un plein écran se ferme ; la feuille ouverte devant lui, d'abord */
   if ($("#scrim")) { closeSheet(); return; }

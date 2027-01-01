@@ -22,7 +22,7 @@ const NEUF = () => [
   ["Récupération, à la place de Yagura", "Ta fraîcheur sur 10, le jour où tu seras le plus frais, et ce qui change dans tes séances. Tout vient de ce que tu fais, rien à remplir.", 'data-act="go" data-tab="jour" data-sub="yagura"'],
   ["Ton corps, à toucher", "Touche un muscle pour savoir s'il est reposé, ou l'endroit qui te fait mal pour le noter. Et chaque exercice montre ce qu'il travaille.", 'data-act="go" data-tab="profil" data-sub="corps"'],
   ["Tes charges, vraiment calculées", "Tako estime ta force d'après toutes tes séries. Chaque charge dit pourquoi elle monte, tient ou baisse, et la fin d'une séance annonce la prochaine.", 'data-act="tab" data-tab="seances"'],
-  ["Une affiche par page", "Elle annonce ta séance, change d'un jour à l'autre, et la page prend sa lumière. Fais glisser ton doigt dessus : elle a de la profondeur.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
+  ["Sept nouvelles affiches", "Ippo et Thorfinn à la salle, Joe Yabuki entre deux séries, Rock Lee sur Progrès. Elles se relaient d'un jour à l'autre, et ta page prend leur lumière.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
   ["Clair ou sombre, au choix", "En haut du Profil : Clair, Sombre, ou Auto pour suivre ton téléphone.", 'data-act="tab" data-tab="profil"'],
   ["Chaque cours a son héros", "Il sort de la carte, et donne ses couleurs au cours. Touche-le sur la page du cours pour en changer.", 'data-act="tab" data-tab="ecole"']
 ];

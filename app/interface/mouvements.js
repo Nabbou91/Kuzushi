@@ -62,7 +62,7 @@ function mvCover(){
 function mvLand(){ const F = MV.fly; if (!F) return; MV.fly = null; F.to.classList.remove("mv-hid"); F.el.remove(); if (F.open) F.to.getAnimations?.({subtree:true}).forEach(a => { a.currentTime = 0; }); }
 
 /* Revenir : la page d'avant rouvre là où on l'avait laissée, rangées qui défilent de côté comprises */
-document.addEventListener("scroll", e => { const c = e.target; if (c?.dataset?.car) (state.carX ||= {})[c.dataset.car] = c.scrollLeft; }, {capture:true, passive:true});
+ecoute(document, "scroll", e => { const c = e.target; if (c?.dataset?.car) (state.carX ||= {})[c.dataset.car] = c.scrollLeft; }, {capture:true, passive:true});
 const mvCars = () => view()?.querySelectorAll("[data-car]").forEach(c => { const x = state.carX?.[c.dataset.car]; if (x) c.scrollLeft = x; });
 
 /* Le geste depuis le bord gauche (app installée) : la page d'avant est dessous, un peu décalée, et rejoint sa place avec le doigt */

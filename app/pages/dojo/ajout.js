@@ -173,8 +173,8 @@ function ajClick(a, b){
 }
 /* Un cours attendu : l'app regarde s'il est arrivé en s'ouvrant, puis en revenant au premier plan (toutes les dix minutes au plus) */
 const ajGuette = () => { if ((P().attend || []).length && bibOn() && navigator.onLine !== false && Date.now() - (ajGuette.t || 0) > 6e5) { ajGuette.t = Date.now(); bibLoad(true); } };
-addEventListener("load", () => setTimeout(ajGuette, window.AJMS || 4000));
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ajGuette(); });
+ecoute(window, "load", () => setTimeout(ajGuette, window.AJMS || 4000));
+ecoute(document, "visibilitychange", () => { if (document.visibilityState === "visible") ajGuette(); });
 
 /* ce que font ses boutons */
 agir({

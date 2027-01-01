@@ -19,15 +19,15 @@ function tnOuvre(el){
 function tnFerme(vite){ const m = TN.on; if (!m) return; TN.on = null; TN.de?.classList.remove("mdoigt-de"); TN.de = null; m.inert = true; if (vite === true || calm()) return m.remove(); m.classList.remove("on"); setTimeout(() => m.remove(), 180); }
 /* le bouton du menu qui est sous le doigt */
 const tnSous = t => { const b = document.elementFromPoint(t.clientX, t.clientY)?.closest?.(".mdoigt-m button") || null; TN.on.querySelectorAll(".mdoigt-m button").forEach(z => z.classList.toggle("sous", z === b)); return b; };
-document.addEventListener("touchstart", e => {
+ecoute(document, "touchstart", e => {
   clearTimeout(TN.t); TN.el = null; if (TN.on || e.touches.length > 1) return; const el = e.target.closest?.("[data-tenir]"), t = e.touches[0]; if (!el || $("#scrim")) return;
   Object.assign(TN, {el, x:t.clientX, y:t.clientY, doigt:true}); TN.t = setTimeout(() => { if (TN.el !== el || RG.el || !el.isConnected) return; prsOff(); if (tnOuvre(el)) { TN.glisse = true; swp.el = null; } else TN.el = null; }, 380);
 }, {passive:true});
-document.addEventListener("touchmove", e => { const t = e.touches[0]; if (TN.on && TN.glisse) { if (e.cancelable) e.preventDefault(); tnSous(t); return; } if (TN.el && Math.hypot(t.clientX - TN.x, t.clientY - TN.y) > 9) { clearTimeout(TN.t); TN.el = null; } }, {passive:false});
-document.addEventListener("touchend", e => { clearTimeout(TN.t); TN.el = null; if (!TN.on || !TN.glisse) return; TN.glisse = false; TN.lache = Date.now(); if (e.cancelable) e.preventDefault(); const b = tnSous(e.changedTouches[0]); if (b) { b.classList.remove("sous"); TN.lache = 0; b.click(); } }, {passive:false});
-document.addEventListener("touchcancel", () => { clearTimeout(TN.t); TN.el = null; TN.glisse = false; }, {passive:true});
-document.addEventListener("click", e => { if (TN.lache && Date.now() - TN.lache < 500) { TN.lache = 0; e.stopPropagation(); e.preventDefault(); } }, true);
-document.addEventListener("contextmenu", e => { const el = e.target.closest?.("[data-tenir]"); if (!el) return; e.preventDefault(); if (TN.on || TN.el) return; TN.doigt = false; tnOuvre(el); });
+ecoute(document, "touchmove", e => { const t = e.touches[0]; if (TN.on && TN.glisse) { if (e.cancelable) e.preventDefault(); tnSous(t); return; } if (TN.el && Math.hypot(t.clientX - TN.x, t.clientY - TN.y) > 9) { clearTimeout(TN.t); TN.el = null; } }, {passive:false});
+ecoute(document, "touchend", e => { clearTimeout(TN.t); TN.el = null; if (!TN.on || !TN.glisse) return; TN.glisse = false; TN.lache = Date.now(); if (e.cancelable) e.preventDefault(); const b = tnSous(e.changedTouches[0]); if (b) { b.classList.remove("sous"); TN.lache = 0; b.click(); } }, {passive:false});
+ecoute(document, "touchcancel", () => { clearTimeout(TN.t); TN.el = null; TN.glisse = false; }, {passive:true});
+ecoute(document, "click", e => { if (TN.lache && Date.now() - TN.lache < 500) { TN.lache = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+ecoute(document, "contextmenu", e => { const el = e.target.closest?.("[data-tenir]"); if (!el) return; e.preventDefault(); if (TN.on || TN.el) return; TN.doigt = false; tnOuvre(el); });
 couche({ouverte:() => !!TN.on, ferme:tnFerme, devant:true});
 
 /* ce que font ses boutons */

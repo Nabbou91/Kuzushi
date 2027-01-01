@@ -153,7 +153,7 @@ function srClick(a, k, v){
   if (a === "sr-jeu") { if (!jGames()[k]) return true; P().jeuId = k; const M = pnJeu(k), z = M.rows.get("e:" + v); state.pnTo = z ? {st:z.s.id, o:z.top.id} : null; go("jeu", "mien"); return true; }
   return false;
 }
-document.addEventListener("keydown", ev => {
+ecoute(document, "keydown", ev => {
   const champ = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target?.tagName) || ev.target?.isContentEditable, k = (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && /^k$/i.test(ev.key), s = ev.key === "/" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !champ;
   if (!k && !s || $("#scrim") || $("#fin") || run || state.onb) return; ev.preventDefault(); srOpen();
 });

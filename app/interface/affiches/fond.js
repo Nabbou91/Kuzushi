@@ -51,7 +51,7 @@ async function bgPrivUnlock(code){
   return n;
 }
 function bgPrivHash(){ const c = bgPrivCode(location.hash); if (!c) return; history.replaceState(null, "", location.pathname + location.search); setTimeout(() => bgPrivUnlock(c), 400); }
-addEventListener("load", () => { bgPrivHash(); bgPrivLoad(); }); addEventListener("hashchange", bgPrivHash);
+ecoute(window, "load", () => { bgPrivHash(); bgPrivLoad(); }); ecoute(window, "hashchange", bgPrivHash);
 /* ---------- Le moteur ---------- */
 const BGK = "kuzushi.fond";
 /* Un fond qui n'existe plus (une estampe d'avant 2.93, par exemple) revient à la page unie */

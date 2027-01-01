@@ -21,7 +21,7 @@ const onChange = e => { saisie("fini", e.target, contexte(e.target, e)); };
 const fichier = t => { const f = t.files?.[0]; t.value = ""; return f; };
 
 /* Au clavier (sur un ordinateur) : chaque écran a ses touches (touche, registre.js). Ici, celles de partout */
-document.addEventListener("keydown", ev => {
+ecoute(document, "keydown", ev => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target?.tagName) || ev.target?.isContentEditable) return;
   for (const {f} of TOUCHES) if (f(ev, ev.key)) return;
 });
