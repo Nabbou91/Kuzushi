@@ -1,7 +1,11 @@
 /* Tako · styles/forme.css
    Forme, Progrès, Récupération, les réglages. */
+/* ============================== 4.0 : FORME, PROGRÈS, YAGURA, RÉGLAGES ==============================
+   Les panneaux de ces pages, tous pareils. */
+:is(.su-k,.su-l,.su-cal,.su-m .jw-c,.su-eat .jw-c,.yg-fs,.yg-ds,.yg-gs,.gd-p,.st-l,.dn-l,.cp-d,.ob-r,.ai-l,.rg-l,.dr-jour.dr-jour,.card.yg-card){border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}
 :is(.su-r+.su-r,.su-s+.su-s,.yg-fs>div+div,.yg-dec+.yg-dec,.rg-l>.rg-r+.rg-r)::before{left:16px;right:16px;height:0;background:none;border-top:.5px solid var(--fil)}
 .su-k>.yg-fs{border-radius:0;background:none;box-shadow:none}.su-k>.yg-fs>div:first-child::before{right:16px;height:0;background:none;border-top:.5px solid var(--fil)}
+:is(.st-l .st+.st,.ai-l details+details,.gd-p div+div,.yg-g+.yg-g,.yg-log li+li,.su-pl){border-top:.5px solid var(--fil)}
 
 /* --- les grands nombres et les courbes --- */
 .crv-r{min-height:84px}.crv-r b,.su-1 b{font:500 54px/1 var(--h);letter-spacing:-.055em;font-variant-numeric:tabular-nums}.crv-r b small,.su-1 b small{margin-left:3px;font:400 17px var(--t);letter-spacing:0;color:var(--ink2)}.crv-r span{margin-top:6px}

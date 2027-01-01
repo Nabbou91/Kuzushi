@@ -20,7 +20,7 @@ const MENU = [
   ["pc","Sauvegardes GitHub",I.upload,() => bkaOn() ? "Chaque jour, toute seule" : "Tes données sur tous tes appareils"],
   ["installer","",I.phone,() => "Tako " + VERSION]
 ];
-const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, ic, d]) => pfRow(ic, (k === "fiches-claude" && ajInv() ? "Ton invitation" : t) || (standalone() ? "À propos et mises à jour" : "Installer l'app"), d(), `data-act="go" data-tab="profil" data-sub="${k}"`, state.sub === k)).join("");
+const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, ic, d]) => pfRow(ic, (k === "fiches-claude" && ajInv() ? "Ton invitation" : t) || (standalone() ? "À propos et mises à jour" : "Installer l'app"), d(), `data-act="go" data-tab="profil" data-sub="${k}"`, (state.sub || (pnPc() ? "moi" : "")) === k)).join("");
 function pfMenu(){
   const n = t => ORDER.reduce((a, d) => a + daySess(d).filter(s => s.type === t).length, 0), w = [["salle","salle"],["combat","tapis"],["cardio","cardio"]].map(([k, l]) => n(k) ? `${n(k)} ${l}` : "").filter(Boolean).join(" · ");
   return `<div class="list pf-l">${PM("moi")}</div>

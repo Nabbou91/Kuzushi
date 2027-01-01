@@ -1711,9 +1711,11 @@ body[data-tab] .screen>header.top.top-tab.top-tab:first-child{display:flex;align
 .daybtn{display:flex;margin:10px auto 0;font:500 13px var(--t);color:var(--fg2)}
 .jr-prog{margin-top:clamp(26px,6vh,56px)}body.bg-on .jr-prog{margin-top:clamp(28px,10vh,92px)}
 .hs-head{display:block;width:100%;border:0;background:none;padding:0;text-align:left;cursor:pointer}
+body.bg-on.bg-dark :is(.hs-n,.hs-k,.hs-yg,.daybtn,.jw b){text-shadow:0 1px 14px rgba(0,0,0,.5)}
 .hs-go{margin-top:20px}
 .jr-next{margin-top:28px}
 .sec>h2+.ec-last{margin-top:0}
+:is(.cv-pi,.cv-i,.cv-hero) img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cv-p{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.26);overflow:hidden}.cv-p i{display:block;height:100%;width:calc(var(--p) * 100%);border-radius:4px;background:#fff}
 
 .cd-entries{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;margin-top:10px}
