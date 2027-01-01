@@ -94,4 +94,4 @@ function finShow(x, F, undo, lbl = "Annuler la dernière série"){
   if (!calm()) setTimeout(() => el.querySelectorAll("[data-to]").forEach(e => { const to = +e.dataset.to, dec = String(to).includes("."), q = performance.now(); (function f(){ const k = Math.min(1, (performance.now() - q) / 700), z = to * (1 - (1 - k) ** 3); e.textContent = dec ? z.toFixed(1).replace(".", ",") : Math.round(z); if (k < 1) requestAnimationFrame(f); })(); }), 1100);
   return true;
 }
-function finHide(now){ const el = $("#fin"); if (!el) return; el.removeAttribute("id"); if (el.dataset.k) { if (PLN.v && !PLN.v.sc) plOte(); aniSync(); themeColor(); } el.inert = true; if (now || calm()) return el.remove(); el.classList.add("out"); setTimeout(() => el.remove(), 260); }
+function finHide(now){ const el = $("#fin"); if (!el) return; el.removeAttribute("id"); if (el.dataset.k) { if (PLN.v && !PLN.v.sc) plOte(true); aniSync(); themeColor(); } el.inert = true; if (now || calm()) return el.remove(); el.classList.add("out"); setTimeout(() => el.remove(), 260); }

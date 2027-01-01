@@ -105,7 +105,8 @@ function plMonte(host, k, o){
   if (V0 && V0.k === k && V0.C === C /* un paquet neuf vient d'arriver : on la repose */ && V0.host === host && (host.contains(V0.el) || !V0.el.isConnected)) {
     if (!host.contains(V0.el)) { V0.el.classList.add("suit"); host.append(V0.el); if (V0.fg) host.append(V0.fg); } if (V0.mot !== o.mot) V0.mot?.classList.remove("mot-gl"); Object.assign(V0, o);
     if (V0.el.classList.contains("gl")) { if (!V0.av) plPasse(V0); else if (plHaut(V0)) V0.mot.classList.add("mot-gl"); } plCadre(); return plReveil(1500); }
-  plOte(); const el = document.createElement("div"); el.className = "pl"; el.dataset.k = k; el.setAttribute("aria-hidden", "true");
+  plOte(!!V0 && V0.host !== host && V0.host.contains(V0.el)); const reste = [...host.children].filter(e => e.matches(".pl,.pl-f")); reste.forEach(e => e.remove()); o.mot?.classList.remove("mot-gl"); /* la photo laissée sous une fin de séance */
+  const el = document.createElement("div"); el.className = reste.length ? "pl suit" : "pl"; el.dataset.k = k; el.setAttribute("aria-hidden", "true");
   el.innerHTML = `<div class="pl-i"${C.f.a ? "" : ` style="background:radial-gradient(70% 46% at 52% 34%,${C.o},${C.pn[1]})"`}>${C.f.a ? aniIm(C.f.a, "pl-a") : ""}${C.nu ? `<i style="background:rgb(${C.nu.map(v => Math.round(v * 255)).join(",")})"></i>` : ""}${C.f.b && !C.h ? aniIm(C.f.b, "pl-b") : ""}<i class="pl-o"></i></div><i class="pl-v"></i>`;
   let fg = null; if (C.h && C.f.b) { fg = document.createElement("div"); fg.className = "pl-f"; fg.setAttribute("aria-hidden", "true"); fg.innerHTML = aniIm(C.f.b, "pl-b"); }
   host.append(el); if (fg) host.append(fg); const V = PLN.v = {el, fg, k, C, host, a:el.querySelector(".pl-a"), b:el.querySelector(".pl-b"), T:null, av:null, ...o}, doux = calm() || o.doux; PLN.arr = doux ? 9 : 0; PLN.elan = doux ? 0 : 1; PLN.s = 0;
@@ -115,7 +116,8 @@ function plMonte(host, k, o){
   plReveil(13000); plToile(); }
 /* La toile est à l'image : les images de repli se cachent, le mot passe dans la scène s'il est derrière une tête */
 function plPasse(V){ V.host.classList.remove("passe"); V.fg?.classList.add("gl"); V.mot?.classList.toggle("mot-gl", !!plHaut(V)); }
-function plOte(){ const V = PLN.v; PLN.v = null; cancelAnimationFrame(PLN.raf); PLN.raf = 0; if (!V) return; V.host.classList.remove("passe"); if (V.host.contains(V.el)) V.el.remove(); if (V.fg && V.host.contains(V.fg)) V.fg.remove(); if (V.mot && V.host.contains(V.mot)) { /* un mot parti avec sa page garde sa place : elle sauterait vers le haut en s'effaçant */ V.mot.classList.remove("mot-gl"); V.mot.style.transform = V.mot.style.marginTop = V.mot.style.marginBottom = ""; } }
+/* garde : la page reste un instant à l'écran (une fin de séance la recouvre, ou s'efface) : elle garde une photo de son affiche, et son mot ne bouge pas */
+function plOte(garde){ const V = PLN.v; if (garde && V) { plFige(V.host); PLN.av = null; } PLN.v = null; cancelAnimationFrame(PLN.raf); PLN.raf = 0; if (!V) return; V.host.classList.remove("passe"); if (garde) return; if (V.host.contains(V.el)) V.el.remove(); if (V.fg && V.host.contains(V.fg)) V.fg.remove(); if (V.mot && V.host.contains(V.mot)) { /* un mot parti avec sa page garde sa place : elle sauterait vers le haut en s'effaçant */ V.mot.classList.remove("mot-gl"); V.mot.style.transform = V.mot.style.marginTop = V.mot.style.marginBottom = ""; } }
 /* La toile prend le relais des images une fois la page arrivée : charger une affiche dans la carte graphique prend quelques centièmes de seconde */
 async function plToile(){
   const V = PLN.v, F = V?.C.f; if (!V || PLN.ko || !F.d) return; const L = ["a", "b", "d"].filter(z => F[z]); try { if (!(await Promise.all(L.map(z => ambIm(F[z])))).every(Boolean)) return; } catch { return; }

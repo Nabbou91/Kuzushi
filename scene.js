@@ -16,7 +16,7 @@
 "use strict";
 const SC = {cv:null, gl:null, ko:false, T:new Map(), P:{}, R:null, p3:false, hdr:false, q:3};
 /* Les réglages du dessin, à part : tout ce qui se dose est ici */
-const SC_R = {amp:27, avance:.17, relief:.55, creux:.55, liser:.85, ombre:.42, sculpt:.16, halo:.85, rayons:.55, brume:.5, flou:1.5, vent:1, souffle:1, gamut:.4, grain:.011};
+const SC_R = {amp:31, avance:.17, relief:.55, creux:.55, liser:.85, ombre:.42, sculpt:.16, halo:.85, rayons:.55, brume:.5, flou:1.5, vent:1, souffle:1, gamut:.4, grain:.011};
 
 const SC_PLEIN = `#version 300 es
 in vec2 a;out vec2 v;void main(){v=a;gl_Position=vec4(a*2.-1.,0,1);}`;
@@ -39,9 +39,10 @@ float ht(vec2 v){return fract(sin(dot(v,vec2(127.1,311.7)))*43758.5453);}
 vec2 dep(vec2 p){return (cam.xy+(p-foc)*cam.z)/q.zw;}
 /* Ce qu'on voit au point p : on descend depuis le plus proche jusqu'à toucher le relief */
 vec3 relief(vec2 p,bool pers){
-  vec2 u0=(p-q.xy)/q.zw,d=dep(p);if(dot(abs(d)*q.zw,vec2(1))<.12){vec4 m=texture(m1,u0);return vec3(u0,pers?m.r:m.g);}
-  float n=pers?float(PAS):float(PAS)*.6,pz=1.,pe=0.,z=1.;vec4 m=texture(m1,u0-d*(1.-zf));pe=1.-(pers?m.r:m.g);
-  for(float i=1.;i<=n;i++){z=1.-i/n;m=texture(m1,u0-d*(z-zf));float e=z-(pers?m.r:m.g);if(e<=0.){z=mix(pz,z,pe/max(pe-e,1e-4));break;}pz=z;pe=e;}
+  vec2 u0=(p-q.xy)/q.zw,d=dep(p);float lo=dot(abs(d)*q.zw,vec2(1));if(lo<.12){vec4 m=texture(m1,u0);return vec3(u0,pers?m.r:m.g);}
+  /* un pas par point de déplacement, à peu près : presque rien au repos, de la précision quand l'angle est fort */
+  float n=floor(clamp(lo*(pers?1.3:.6)+4.,5.,float(PAS)*(pers?2.5:1.)))  ,pz=1.,pe=0.,z=1.;vec4 m=texture(m1,u0-d*(1.-zf));pe=1.-(pers?m.r:m.g);
+  for(float i=1.;i<=n;i++){z=1.-i/n;m=texture(m1,u0-d*(z-zf));float e=z-(pers?m.r:m.g);if(e<=0.){for(int j=0;j<3;j++){float c=(z+pz)*.5;m=texture(m1,u0-d*(c-zf));if(c-(pers?m.r:m.g)<=0.)z=c;else pz=c;}z=(z+pz)*.5;break;}pz=z;pe=e;}
   return vec3(u0-d*(z-zf),z);}
 /* le vent : rien à la racine, tout à la pointe ; l'onde court le long de la mèche, et le retard (lag) tire la pointe */
 vec2 souple(vec2 u,float w){if(w<.01)return vec2(0);float f=u.y*4.+u.x*2.5;vec2 b=texture(no,u*vec2(.55,.42)+vec2(-tm*.021,tm*.009)).rg-.5;
@@ -59,7 +60,12 @@ Vu scene(vec2 p,float fl){
   vec4 f=vec4(0);vec3 rc=vec3(0);vec4 mc=vec4(0),n2=vec4(0);
   #ifdef PERSO
   {vec2 pc=p;float u_y=clamp((p.y-q.y)/q.w,0.,1.);pc.y+=soufl*(1.-u_y)*(1.-u_y*.3);rc=relief(pc,true);vec4 m=texture(m1,rc.xy);rc.xy-=souple(rc.xy,m.b);
-   if(rc.x>0.&&rc.x<1.&&rc.y>0.&&rc.y<1.){float dc=abs(rc.z-zf);f=flou(tb,rc.xy,max(0.,dc-.30)*flo*1.1+fl,ph);f*=smoothstep(0.,.006,rc.x)*smoothstep(0.,.006,1.-rc.x);}
+   {float dc=abs(rc.z-zf);f=flou(tb,rc.xy,max(0.,dc-.30)*flo*1.1+fl,ph);
+    #if PAS>8
+    /* au bord de ce qui dépasse, quatre rayons au lieu d'un : un contour sans marches d'escalier */
+    {vec2 k=normalize(dep(pc)*q.zw+1e-4)/q.zw*1.4;float gz=abs(texture(m1,rc.xy+k).r-texture(m1,rc.xy-k).r);if(gz>.035&&fl<.01){vec3 r1=relief(pc+vec2(.36,.14)/dpr,true),r2=relief(pc+vec2(-.14,.36)/dpr,true),r3=relief(pc+vec2(-.36,-.14)/dpr,true);vec2 so=souple(rc.xy,m.b);f=(f+textureLod(tb,r1.xy-so,0.)+textureLod(tb,r2.xy-so,0.)+textureLod(tb,r3.xy-so,0.))*.25;}}
+    #endif
+    } /* au-delà du bord, la dernière colonne continue (CLAMP_TO_EDGE) : un angle fort ne découvre jamais la limite de l'image */
    mc=texture(m1,rc.xy);n2=texture(m2,rc.xy);}
   #endif
   f*=aF;
