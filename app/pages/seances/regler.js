@@ -15,10 +15,9 @@ function renderSemaine(){
   ${W.length ? `<section class="sec rg-av"><h2>À savoir</h2>${W.map(w => `<p>${esc(w)}</p>`).join("")}</section>` : ""}` : `<div class="card empty-st"><b>Aucune séance</b><p>Crée la première dans Séances, avec +.</p></div>`}`);
 }
 RGZ.type = {ok:(id, to) => to === "hors" || !dayIds(+to).includes(id), drop(id, from, to, i, ids){
-  const was = JSON.stringify(DB.week), n = S(id).name; if (from === "hors" && to === "hors") return render();
-  if (from !== "hors" && from !== to) DB.week[from] = dayIds(+from).filter(x => x !== id);
-  if (to !== "hors") DB.week[to] = rgPut(dayIds(+to), id, ids);
-  persist(); render(); if (to === "hors") toast(`${n} : retirée du ${DAYN[from].toLowerCase()}.`, "Annuler", () => { DB.week = JSON.parse(was); persist(); render(); });
+  if (from === "hors" && to === "hors") return render();
+  const pose = () => { if (from !== "hors" && from !== to) DB.week[from] = dayIds(+from).filter(x => x !== id); if (to !== "hors") DB.week[to] = rgPut(dayIds(+to), id, ids); };
+  if (to === "hors") return geste(`${S(id).name} : retirée du ${DAYN[from].toLowerCase()}.`, pose); pose(); persist(); render();
 }};
 function typeSheet(id){ const s = S(id); if (!s) return; openSheet(`<h2>${esc(s.name)}</h2><p class="small">${esc(subOf(s))}</p><div class="field" style="margin-top:14px"><label>Ses jours, chaque semaine</label>${rgDots(id)}</div>
   <div class="list" style="margin-top:14px"><button class="li noic" data-act="open" data-k="${id}"><span><b>Ouvrir la séance</b></span><span class="chev">${I.chev}</span></button></div>`); }
@@ -95,7 +94,7 @@ function exSheet(x, i, plus){
 function xSee(){ document.querySelectorAll("#scrim .xl-c").forEach(c => { const b = c.querySelector('[aria-pressed="true"]'); if (b) c.scrollLeft = b.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; }); }
 /* Chaque réglage s'applique tout de suite ; la page derrière suit */
 function xeEx(){ const z = sheetState.xe, s = z && S(z.sid), i = s ? s.ex.findIndex(e => e.k === z.k) : -1; return i < 0 ? null : {s, i, e:s.ex[i]}; }
-function xeDone(X){ const {e} = X; if (e.load !== "kg") e.bar = false; if (e.src === "libre" && typeof myExKeep === "function") myExKeep(e); state.draft = {}; persist(); render(); }
+function xeDone(X){ const {e} = X; if (e.load !== "kg") e.bar = false; if (e.src === "libre") myExKeep(e); state.draft = {}; persist(); render(); }
 function xeSet(f, v, b){
   const X = xeEx(); if (!X) return; const {e} = X;
   if (f === "s" || f === "rest") e[f] = +v; else { const [a, c] = v.split("-").map(Number); e[f] = [a, c ?? a]; }
@@ -157,7 +156,7 @@ function rgClick(a, b){
 agir({
   "edit-done": () => { state.mode = null; state.edJ = null; state.open = null; state.draft = {}; render(); toTop(); },
   "ex-edit": b => exSheet(cs(), +b.dataset.i),
-  "ex-del": b => { const s = cs(), was = [...s.ex], ss = was.map(e => e.ss), gone = s.ex.splice(+b.dataset.i, 1)[0]; fixSS(s); state.draft = {}; persist(); closeSheet(); render(); toast(`${gone.n} : retiré.`, "Annuler", () => { s.ex = was; was.forEach((e, i) => { e.ss = ss[i]; }); persist(); render(); }); },
+  "ex-del": b => { const s = cs(), i = +b.dataset.i; if (!s.ex[i]) return; closeSheet(); geste(`${s.ex[i].n} : retiré.`, () => { s.ex.splice(i, 1); fixSS(s); state.draft = {}; }); },
   "pick-free": () => {
       const p = state.pick, n = String(p?.q || "").trim().slice(0, 60), s = cs(); if (!n || !s) return;
       const e = {k:slugify(n) || uid("ex"), n:decCap(n), t:"hyp", load:"kg", bar:false, s:3, r:[8,12], rir:[1,2], rest:90, step:2.5, u:"", cue:"", src:"libre"}; if (s.ex.some(z => z.k === e.k)) e.k += "-" + s.ex.length;

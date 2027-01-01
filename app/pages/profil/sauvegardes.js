@@ -43,7 +43,7 @@ agir({
   "bk-load": () => { BK.list = null; render(); bkLoad(); },
   "bk-get": (b, {v}) => bkGet(v),
   "bk-link": () => bkLinkCopy(),
-  "import-go": () => { if (pendingImport) { const m = pendingImport.meta || {}, full = pendingFull; flGarde("avant:" + Date.now()); DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now(), vu:today()}; flush(); pendingImport = null; pendingFull = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; if (typeof vSync === "function") vSync(); render(); if (full) { toast("Restauration des fichiers…", null, null, 60000); restoreFiles(full); } else toast("Sauvegarde restaurée."); } }
+  "import-go": () => { if (pendingImport) { const m = pendingImport.meta || {}, full = pendingFull; flGarde("avant:" + Date.now()); DB = upgrade(normalize(pendingImport)); DB.meta = {...DB.meta, ...m, onboarded:true, lastBackup:Date.now(), vu:today()}; flush(); pendingImport = null; pendingFull = null; state.onb = null; closeSheet(); state.draft = {}; state.tab = "jour"; state.sub = null; vSync(); render(); if (full) { toast("Restauration des fichiers…", null, null, 60000); restoreFiles(full); } else toast("Sauvegarde restaurée."); } }
 });
 page("profil/pc", renderPc);
 quand("sauvegardes", () => { if (state.sub === "pc" && state.tab === "profil") render(); const b = $("#bk-sheet"); if (b) b.innerHTML = bkRows(); });

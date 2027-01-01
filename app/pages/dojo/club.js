@@ -12,16 +12,16 @@ const DR_K = "kuzushi.drills";
 const CLUBDR = {list:null, err:"", loading:false, at:0, edit:null, busy:false};
 try { CLUBDR.list = JSON.parse(localStorage.getItem(DR_K) || "null"); } catch {}
 const drBid = v => v?.bib?.id || (P().bibOut || {})[v?.id]?.id || null;
-const drCourse = b => { if (typeof vSync === "function") vSync(); return VIDEOS.find(v => drBid(v) === b) || null; };
+const drCourse = b => { vSync(); return VIDEOS.find(v => drBid(v) === b) || null; };
 const drIdx = (v, it) => { if (!v) return -1; const j = v.ch.findIndex(c => c.n === it.t); return j >= 0 ? j : v.ch[it.i] ? it.i : -1; };
 const drDay = d => fmtDate(d, {weekday:"long", day:"numeric", month:"long"});
 const drWhen = d => { const n = Math.round((Date.parse(d.date + "T12:00:00") - Date.parse(today() + "T12:00:00")) / 864e5);
   return (n === 0 ? "aujourd'hui" : n === 1 ? "demain" : drDay(d.date)) + (d.h ? " à " + d.h.replace(":", " h ").replace(/ h 00$/, " h") : ""); };
 const drSoon = () => (CLUBDR.list || []).filter(d => d.date >= today()).sort((a, b) => (a.date + a.h).localeCompare(b.date + b.h));
-const drCanWrite = () => typeof clCfg === "function" && !!clCfg().token && bibOn();
+const drCanWrite = () => !!clCfg().token && bibOn();
 /* Où en est l'ami sur ce drill : fiches présentes et déjà travaillées */
 function drState(d){ return d.items.map(it => { const v = drCourse(it.b), j = drIdx(v, it), k = j >= 0 ? fkey(v, j) : null;
-  return {it, v, j, k, ok:!!k && typeof vkStatus === "function" && vkStatus(k) !== "apprendre"}; }); }
+  return {it, v, j, k, ok:!!k && vkStatus(k) !== "apprendre"}; }); }
 
 async function drLoad(force){
   if (!bibOn() || CLUBDR.loading || navigator.onLine === false) return; if (!force && CLUBDR.at && Date.now() - CLUBDR.at < 5 * 60e3) return;

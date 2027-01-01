@@ -11,7 +11,7 @@
    arrive la première ; tant qu'elle n'est pas là, la page est la même, sans image.
 
    Tout ce qui décrit une image (ses plans, ses couleurs, qui c'est) est dans anime/pack.json, pas ici : changer une affiche ne demande pas de
-   nouvelle version de l'app. Ce fichier sait laquelle va sur quelle page ; plans.js la pose ; cvImg (videos.js) met les héros sur les cours.
+   nouvelle version de l'app. Ce fichier sait laquelle va sur quelle page ; plans.js la pose ; cvImg (interface/cours.js) met les héros sur les cours.
    Rien n'est posé derrière un texte qu'on étudie : une fiche ou un plan ne prend que la couleur. */
 "use strict";
 /* ---------- Les couleurs ----------
@@ -64,7 +64,7 @@ function aniOnb(){ const k = aniPg("seances"); return {s:null, k, p:`p-${k}-${st
    nom, sans rien écrire. */
 const aniHK = () => Object.keys(ANI.m.heros);
 function aniHOf(id){ const M = P().hro ||= {}, K = aniHK(); if (ANI.m.heros[M[id]]) return M[id]; const n = K.map(k => Object.entries(M).filter(([c, x]) => x === k && c !== id && vidOf(c)).length); M[id] = K[n.indexOf(Math.min(...n))]; persist(); return M[id]; }
-function aniHero(id){ const v = vidOf(id) || (typeof bibMine === "function" && bibMine(id)) || VIDEOS.find(x => P().bibOut?.[x.id]?.id === id), K = aniHK(); return v ? aniHOf(v.id) : K[([...String(id)].reduce((s, c) => s * 33 + c.charCodeAt(0) | 0, 7) >>> 0) % K.length]; }
+function aniHero(id){ const v = vidOf(id) || (bibMine(id)) || VIDEOS.find(x => P().bibOut?.[x.id]?.id === id), K = aniHK(); return v ? aniHOf(v.id) : K[([...String(id)].reduce((s, c) => s * 33 + c.charCodeAt(0) | 0, 7) >>> 0) % K.length]; }
 /* sa couleur de fond, et sa lueur ; ou : k, la carte ; d, « Reprendre » ; h, le haut de la page du cours */
 const aniHSt = k => { const [a, b, c] = ANI.m.heros[k].c; return `--cv:${a};--cv2:${b};--cv3:${c};--cve:#fbf6ec`; };
 /* b : la marge que son ombre prend dans l'image, à gauche et à droite, puis en haut (l'ombre calculée par le navigateur se peignait mal dans Safari) */

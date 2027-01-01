@@ -19,3 +19,4 @@ function flClick(a, b){
 }
 famille("fl-", flClick);
 bloc("accueil", flPerdu);
+bloc("sauvegardes/retrouver", () => `<div class="list" style="margin-bottom:10px"><button class="li noic" data-act="fl-open"><span><b>Revenir à un autre jour</b><span>Tako garde seul une copie des derniers jours, ici, contre une fausse manœuvre.</span></span><span class="chev">${I.chev}</span></button></div>`, 20);

@@ -3,7 +3,7 @@
 "use strict";
 /* ---------- Ce que tes séances ont laissé dans chaque muscle ----------
    Une estimation, dite comme telle : une série près de l'échec compte plus qu'une série facile, un muscle qui aide compte pour moitié
-   (exMus, yagura.js), la fatigue s'efface de moitié en un jour environ. Dix séries dures demandent donc trois jours, quatre ou cinq en demandent
+   (exMus, donnees/muscles.js), la fatigue s'efface de moitié en un jour environ. Dix séries dures demandent donc trois jours, quatre ou cinq en demandent
    deux. Repères : après 8 séries de 10, la force n'est pas toute revenue à 72 h (Bartolomei 2017) ; trois séries jusqu'à l'échec retardent la
    récupération de 24 à 48 h (Morán-Navarro 2017). Ce qu'une heure de tapis laisse dans chaque muscle (CO_TAPIS) n'a pas d'étude : c'est à l'œil. */
 const CO_TAU = 1.5, CO_SEUIL = [1.8, 4.2], CO_VU = 8;

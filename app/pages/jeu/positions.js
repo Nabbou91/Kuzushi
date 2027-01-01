@@ -16,13 +16,13 @@ function atListe(M, ici){
   return AT_FAM.map(([t], f) => { const L = M.st.filter(s => Math.floor(atRang(s.n) / 100) === f); return !L.length ? "" : `<section class="sec at-f"><h2>${t}</h2><div class="mj-me">${L.map(s => `<button class="mj-r${s.id === ici ? " ici" : ""}" data-act="go" data-tab="ecole" data-sub="${esc(atSub(s.id))}"${s.id === ici ? ` aria-current="true"` : ""}><b>${esc(s.n)}</b><small>${atCompte(s)}</small></button>`).join("")}</div></section>`; }).join("");
 }
 function renderPositions(){
-  if (typeof vSync === "function") vSync(); setAccent("var(--tapis)"); const M = pnTous(); if (!M.st.length) return go("ecole");
+  vSync(); setAccent("var(--tapis)"); const M = pnTous(); if (!M.st.length) return go("ecole");
   if (pnPc()) return renderPosition(crSitKey((M.by.get(state.atP) || M.st[0]).k), true);
   state.atH = []; state.crfHide = false; PN.key = null;
   ecris(`${backTo("ecole", "Dojo")}<header class="top pn-top"><div><h1>Positions</h1><p class="sub">${pl(M.nO, "option")} dans tes ${M.nC} cours</p></div></header>${atListe(M)}`);
 }
 function renderPosition(key, seul){
-  if (typeof vSync === "function") vSync(); setAccent("var(--tapis)"); const M = pnTous(), s = M.st.find(z => crSitKey(z.k) === key), pc = pnPc(); if (!s) { state.sub = "positions"; return M.st.length && !seul ? renderPositions() : go("ecole"); }
+  vSync(); setAccent("var(--tapis)"); const M = pnTous(), s = M.st.find(z => crSitKey(z.k) === key), pc = pnPc(); if (!s) { state.sub = "positions"; return M.st.length && !seul ? renderPositions() : go("ecole"); }
   const H0 = state.atH ||= [], av = H0.length ? M.st.find(z => crSitKey(z.k) === H0.at(-1)) : null, rx = s.rows.some(r => r.w !== "lui" && r.kids.length), n = s.rows.filter(r => r.w === "moi").length;
   state.atP = s.id; PN.m = M; PN.cur = s.id; PN.key = "t"; PN.pc = pc; PN.w = innerWidth; PN.back = null;
   const page = `<header class="top pn-top"><div><h1 style="${bigT(s.n, 38)}">${esc(s.n)}</h1><p class="sub">${[n ? pl(n, "option") : "", s.qui ? esc(s.qui) : ""].filter(Boolean).join(" · ")}</p></div></header>
@@ -37,7 +37,7 @@ function renderPosition(key, seul){
 function atGo(st, o){
   const z = pnTous().by.get(st), cur = /^pos:(.+)$/.exec(state.atFrom || state.sub || "")?.[1]; if (!z) return; const key = crSitKey(z.k);
   if (cur && cur !== key) { const H0 = state.atH ||= []; if (H0.at(-1) === key) { H0.pop(); NAV.hint = "pop"; } else { H0.push(cur); if (H0.length > 30) H0.shift(); } }
-  if (typeof hap === "function") hap("tap"); if (o) state.pnTo = {st, o}; go("ecole", atSub(st));
+  hap("tap"); if (o) state.pnTo = {st, o}; go("ecole", atSub(st));
 }
 function atClick(a, k, v){
   if (a === "at-go") atGo(k, v || null);

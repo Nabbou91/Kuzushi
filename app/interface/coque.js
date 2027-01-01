@@ -13,10 +13,11 @@ function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh
   if (fitGap.sig === sig) return; fitGap.sig = sig;
   document.documentElement.style.setProperty("--vgap", gap + "px");
   /* iOS (bug WebKit 301994) laisse une bande de 59 points sous la page dans l'app de l'écran d'accueil. Seul le fond de la
-     page (html) s'y dessine : bg.js y prolonge la scène, la barre d'onglets reste flottante au-dessus. */
-  document.body?.classList.toggle("band", gap > 0); document.body?.classList.toggle("sbar", sa && !NATIVE); if (typeof bgBand === "function") bgBand(); }
-fitGap(); setTimeout(fitGap, 1200); /* les marges de l'iPhone arrivent parfois après la page */ addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
+     page (html) s'y dessine : fond.js y prolonge la scène, la barre d'onglets reste flottante au-dessus. */
+  document.body?.classList.toggle("band", gap > 0); document.body?.classList.toggle("sbar", sa && !NATIVE); bgBand(); }
+setTimeout(fitGap, 1200); /* les marges de l'iPhone arrivent parfois après la page */ addEventListener("resize", fitGap); addEventListener("orientationchange", () => setTimeout(fitGap, 300));
 function shell(){
+  fitGap();
   document.body.insertAdjacentHTML("afterbegin", `<div id="aura" aria-hidden="true"><span class="veil"></span></div><div id="cvbg" aria-hidden="true"></div><div id="scroller"><main id="view" class="screen"></main></div><i class="tb-fade" aria-hidden="true"></i>
   <nav class="tabbar" aria-label="Navigation"><i class="tb-pill" aria-hidden="true"></i>${TABS.map(([k, l]) => `<button data-act="tab" data-tab="${k}"><span>${l}</span></button>`).join("")}<a class="tb-srch" data-act="ec-search" role="button" tabindex="0"><span>Rechercher</span><kbd>/</kbd></a><a class="tb-prof" data-act="go" data-tab="profil" role="button" tabindex="0" aria-label="Profil"><span>Profil</span></a></nav>
   <div class="timer" id="timer" hidden role="timer"><div class="tr" data-act="rest-back"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="none" stroke="var(--s3)" stroke-width="4"/><circle class="arc" cx="25" cy="25" r="21" fill="none" stroke="var(--tc,var(--c))" stroke-width="4" stroke-linecap="round"/></svg></div><span class="tn num" data-act="rest-back">0:00</span><span class="tl"></span><button class="tundo" data-act="rest-undo">Annuler</button><button class="ibtn" data-act="rest-add" aria-label="Ajouter 30 secondes"><b style="font:700 14px var(--d)">+30</b></button><button class="ibtn" data-act="rest-stop" aria-label="Arrêter le repos">${I.close}</button></div>`);

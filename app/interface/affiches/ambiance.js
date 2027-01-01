@@ -13,7 +13,7 @@
 
      ambPeint    la toile d'une page : les couleurs de l'image, leur reflet, et trois couleurs pour les voiles ;
      ambPose     la met dans #aura, derrière la page, et fond l'ancienne dans la nouvelle ;
-     ambCopie    la page qui s'en va (mouv.js) emporte la sienne. */
+     ambCopie    la page qui s'en va (mouvements.js) emporte la sienne. */
 "use strict";
 /* La lumière que la page ne dépasse pas la nuit, ou sous laquelle elle ne descend pas le jour : une page d'onglet, une page où l'on étudie */
 const AMB_L = [[.0255, .0125], [.76, .85]];
@@ -87,7 +87,7 @@ const ambHero = (k, W, y1) => x => { const h = ANI.m.heros[k], im = ambPetit(h.f
   if (im) { const w = Math.min(W, 460) * .66; x.drawImage(im, W - w * 1.02, y1 * .06, w, w * im.height / im.width); } };
 /* Le calme : une page où l'on lit et où l'on révise reste sombre ; la page d'un cours et les réglages sont entre les deux */
 const ambCalme = () => ANI.x.s ? 0 : /^(fiche:|cartes|devine|quiz|edit:|carte:)/.test(state.sub || "") ? 1 : .5;
-/* G : où anime.js vient de poser la scène ; sans elle, la même image, à sa place habituelle, sans qu'on la voie */
+/* G : où heros.js vient de poser la scène ; sans elle, la même image, à sa place habituelle, sans qu'on la voie */
 /* Rien ici ne doit pouvoir gêner la page : au moindre ennui (une toile refusée par le navigateur), elle garde son dégradé */
 function ambPose(G){ try { ambMet(G); } catch (e) { ambOte(); } }
 function ambMet(G){

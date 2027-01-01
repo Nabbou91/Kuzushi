@@ -16,7 +16,7 @@ function revCard(){
 async function revBegin(){
   const W = revScopeWanted(), Q = revPlan(W.scope, W.id), V = await qzVids(W.scope, W.id), TY = ["suite", "sit", "ordre"], items = [];
   Q.forEach(z => { const qs = qzQuestions(z, v => V.has(v.id)); if (!qs.length) return; const q = qs.find(x => x.type === TY[items.length % 3]) || qs[0]; items.push({...q, k:z.k, vid:z.v.id, i:z.i, n:z.c.n}); });
-  state.qz = {items, at:0, pick:null, res:[], ord:[], rev:true, day:today(), scope:W.scope, id:W.id}; if (typeof QZV === "object") QZV.el = null;
+  state.qz = {items, at:0, pick:null, res:[], ord:[], rev:true, day:today(), scope:W.scope, id:W.id}; QZV.el = null;
   if (state.tab === "ecole" && state.sub === "revision") render();
 }
 function renderRevision(){

@@ -125,7 +125,7 @@ agir({
   "look-ok": () => { closeSheet(); render(); },
   "cb-add": (b, {v, x}) => { if (!x) return; (x.blocks ||= []).push({...CBLK[v], id:cbId()}); x.dur = phasesDur(persoPhases(x)); persist(); render(); cbSheet(x, x.blocks.length - 1); },
   "cb-edit": (b, {x}) => cbSheet(x, +b.dataset.i),
-  "cb-del": (b, {x}) => { const i = +b.dataset.i, gone = x.blocks.splice(i, 1)[0]; x.dur = phasesDur(persoPhases(x)); persist(); closeSheet(); render(); toast(`${gone.l} : retiré.`, "Annuler", () => { x.blocks.splice(i, 0, gone); x.dur = phasesDur(persoPhases(x)); persist(); render(); }); },
+  "cb-del": (b, {x}) => { const i = +b.dataset.i; closeSheet(); geste(`${x.blocks[i].l} : retiré.`, () => { x.blocks.splice(i, 1); x.dur = phasesDur(persoPhases(x)); }); },
   "cbk-m": (b, {v}) => { const old = sheetState.cbk.m; sheetState.cbk.m = v; setPressed(b); if (old !== v) $("#cbk-vbox").innerHTML = cbValField(v, v === "d" ? 400 : 180); },
   "cbk-i": (b, {v}) => { sheetState.cbk.i = v; setPressed(b); },
   "cbk-save": (b, {x}) => { const bl = x.blocks[+b.dataset.i], st = sheetState.cbk, raw = $("#cbk-v")?.value;
@@ -135,7 +135,7 @@ agir({
   "mach-save": (b, {x}) => { const n = String($("#mach-n")?.value || "").trim().slice(0, 24); if (!n) return; x.machine = n; persist(); closeSheet(); render(); },
   /* catalogue perso */
   "go-perso": () => go("seances", "perso"),
-  "myex-del": (b, {k}) => { const L = myEx(), i = L.findIndex(e => e.k === k); if (i < 0) return; const gone = L.splice(i, 1)[0]; persist(); render(); toast(`« ${gone.n} » retiré de tes exercices.`, "Annuler", () => { L.splice(i, 0, gone); persist(); render(); }); },
+  "myex-del": (b, {k}) => { const L = myEx(), i = L.findIndex(e => e.k === k); if (i >= 0) geste(`« ${L[i].n} » retiré de tes exercices.`, () => { L.splice(i, 1); }); },
   "st-new": () => stSheet(null),
   "st-edit": (b, {k}) => stSheet(k),
   "st-two": (b, {v}) => { sheetState.st.two = v === "1"; setPressed(b); },
@@ -146,6 +146,6 @@ agir({
       const m = sheetState.mob; if (m && old < 0) { m.items.push(z.id); persist(); const s = S(m.id); if (s) { s.items = [...m.items]; s.dur = phasesDur(mobPhases(s)); } closeSheet(); mobSheet(S(m.id)); sheetState.mob.items = [...m.items]; persist(); toast("Étirement créé et ajouté à la routine."); return; }
       DB.sessions && Object.values(DB.sessions).forEach(s => { if (s.type === "mobilite" && (s.items || []).includes(z.id)) s.dur = phasesDur(mobPhases(s)); });
       persist(); closeSheet(); render(); toast("Étirement enregistré."); },
-  "st-del": (b, {k}) => { const L = mySt(), i = L.findIndex(t => t.id === k); if (i < 0) return; L.splice(i, 1); Object.values(DB.sessions).forEach(s => { if (s.type === "mobilite" && s.items) s.items = s.items.filter(id => id !== k); }); persist(); closeSheet(); render(); toast("Étirement supprimé."); }
+  "st-del": (b, {k}) => { const L = mySt(), i = L.findIndex(t => t.id === k); if (i < 0) return; closeSheet(); geste("Étirement supprimé.", () => { L.splice(i, 1); Object.values(DB.sessions).forEach(s => { if (s.type === "mobilite" && s.items) s.items = s.items.filter(id => id !== k); }); }); }
 });
 page("seances/perso", renderPerso);

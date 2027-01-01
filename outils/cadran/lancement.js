@@ -6,7 +6,7 @@
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), R = path.join(__dirname, "../..");
 /* largeur, hauteur, pixels par point, et la barre d'état : la page de l'app installée commence dessous, sa couleur est celle du haut du fond */
 const T = [[375, 667, 2, 20], [414, 736, 3, 20], [375, 812, 3, 47], [414, 896, 2, 48], [414, 896, 3, 44], [390, 844, 3, 47], [428, 926, 3, 47], [393, 852, 3, 59], [430, 932, 3, 59], [402, 874, 3, 62], [420, 912, 3, 68], [440, 956, 3, 62]];
-const css = fs.readFileSync(path.join(R, "styles.css"), "utf8"), lit = re => { const m = re.exec(css); if (!m) throw new Error("couleurs de #intro introuvables dans styles.css"); return [m[1], m[2]].map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))); };
+const css = fs.readFileSync(path.join(R, "styles/ouverture.css"), "utf8"), lit = re => { const m = re.exec(css); if (!m) throw new Error("couleurs de #intro introuvables dans styles.css"); return [m[1], m[2]].map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))); };
 const C = {light:lit(/\n#intro\{--haut:(#[0-9a-f]{6});--bg:(#[0-9a-f]{6});/), dark:lit(/\n\.tel-n #intro\{--haut:(#[0-9a-f]{6});--bg:(#[0-9a-f]{6});/)};
 const crc = b => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; };
 const bloc = (t, d) => { const l = Buffer.alloc(4), c = Buffer.alloc(4), x = Buffer.concat([Buffer.from(t), d]); l.writeUInt32BE(d.length); c.writeUInt32BE(crc(x)); return Buffer.concat([l, x, c]); };

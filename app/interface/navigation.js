@@ -91,7 +91,7 @@ function enterFx(tabChange, boot){
   if (calm()) return; const v = view(); if (!v) return;
   v.querySelectorAll("[data-count]").forEach(countUp);
   if (["push", "pop", "next", "prev"].includes(NAV.last)) return;
-  v.classList.toggle("boot", !!boot); if (boot && typeof ANI !== "undefined" && ANI.el) { ANI.el.classList.remove("neuf"); void ANI.el.offsetWidth; ANI.el.classList.add("neuf"); } /* 4.3 : le héros s'avance quand le voile s'ouvre */
+  v.classList.toggle("boot", !!boot); if (boot && ANI.el) { ANI.el.classList.remove("neuf"); void ANI.el.offsetWidth; ANI.el.classList.add("neuf"); } /* 4.3 : le héros s'avance quand le voile s'ouvre */
   v.classList.remove("enter"); void v.offsetWidth; [...v.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 9)));
   v.classList.add("enter"); clearTimeout(enterFx.t); enterFx.t = setTimeout(() => v.classList.remove("enter", "boot"), 1300);
   if (tabChange) { const b = document.querySelector('.tabbar button[aria-current="page"]'); if (b) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } }

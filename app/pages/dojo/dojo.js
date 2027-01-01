@@ -26,7 +26,7 @@ function cvAmis(){
 /* La liste arrive d'Internet : elle se pose à sa place sans redessiner la page */
 function cvAmisFill(){ const el = document.getElementById("ec-amis"); if (el && state.tab === "ecole" && !state.sub) { el.innerHTML = cvAmis(); frTypo(el); anAfter(el); } }
 function renderVideos(){
-  if (typeof vSync === "function") vSync();
+  vSync();
   setAccent("var(--tapis)");
   const last = VIDEOS.flatMap(v => v.ch.map((c, i) => ({v, i, s:vk(fkey(v, i)).seen || ""}))).filter(z => z.s).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0];
   /* l'affiche : le cours en cours, sinon la première fiche à apprendre */
@@ -38,12 +38,12 @@ function renderVideos(){
     ${/* 4.10 : aucun cours encore : la première chose à faire est en haut, devant l'image */ VIDEOS.length || gJob() || (P().attend || []).length ? "" : `<section class="card cv-1"><h2>Fais ton premier cours</h2><p>Un lien YouTube, ou une vidéo de ${ICI().replace("ce ", "ton ")} : Tako l'écoute et en fait un cours.</p><button class="btn block cta" data-act="c-add">Ajouter un cours</button></section>`}
     ${nx ? `<button class="dj-p" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}" aria-label="${esc(`${nx.w} : ${pv.ch[nx.i].n}, ${cvNom(pv)}, fiche ${nx.i + 1} sur ${g.n}`)}">${motHtml(djNom(pv))}<span class="dj-t">${esc(pv.ch[nx.i].n)}</span><small>Fiche ${nx.i + 1} sur ${g.n}</small><i class="dj-a" style="--p:${(g.seen / g.n * 100).toFixed(1)}%"></i><span class="btn block cta">${nx.w}</span></button>` : ""}
     ${three.length ? `<div class="cd-entries" style="--n:${three.length}">${three.join("")}</div>` : ""}
-    ${typeof drHomeCard === "function" ? drHomeCard() : ""}
+    ${drHomeCard()}
     ${VIDEOS.length ? `<section class="sec"><div class="h2row cv-h2"><h2>Mes cours</h2></div>
     ${(L => `<div class="cv-row" data-car="cours:${esc(L[0].v.id)}">${L.map(z => cvCard(z.v)).join("")}</div>`)(VIDEOS.map(v => ({v, s:v.ch.reduce((a, c, i) => { const s = vk(fkey(v, i)).seen || ""; return s > a ? s : a; }, "")})).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : 0))}${blocs("dojo")}</section>` : ""}
     ${(P().vhide || []).length ? `<p class="small" style="margin-top:8px">${P().vhide.length} cours retiré${P().vhide.length > 1 ? "s" : ""} · <button class="linkbtn" data-act="c-unhide">Rétablir</button></p>` : ""}
     <section class="sec" id="ec-amis">${cvAmis()}</section>
-    ${typeof vkQuick === "function" ? vkQuick() : ""}`);
+    ${vkQuick()}`);
   VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); if (!(v.id in vInfo)) vLocalCheck(v.id); });
   if (bibOn() && !bibState.list && !bibState.err && navigator.onLine !== false) setTimeout(() => bibLoad(), 0);
 }

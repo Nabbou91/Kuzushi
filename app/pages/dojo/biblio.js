@@ -9,7 +9,7 @@ function bibHash(){
   if (!(c.repo === m[1] && c.code === m[2])) bibSet({repo:m[1], code:m[2]});
   /* Sur iPhone, un lien s'ouvre dans Safari, jamais dans l'app de l'écran d'accueil (qui a ses propres données) :
      on explique, et le lien est copié pour être collé dans l'app */
-  const app = typeof standalone === "function" && standalone();
+  const app = standalone();
   setTimeout(() => { go("ecole", "biblio"); bibLoad(true);
     if (app) return toast("Bienvenue dans la bibliothèque : prends les cours que tu veux.");
     openSheet(`<h2>Bienvenue dans la bibliothèque</h2><p class="small">Tu peux prendre des cours ici, dans Safari. Pour les avoir dans l'app Tako :</p>
@@ -32,7 +32,7 @@ function bibToggle(id){
 
 /* ---------- Écran ---------- */
 function renderBiblio(){
-  const c = bibCfg(), can = typeof clOn === "function" && clOn(), B = bibState.busy;
+  const c = bibCfg(), can = clOn(), B = bibState.busy;
   const head = backTo("ecole", "Dojo") + H("Bibliothèque", "Les cours de tous ceux qui utilisent Tako. Prends ceux que tu veux : tes notes et tes révisions restent à toi.");
   if (!bibOn()) {
     ecris(head + `<div class="card"><p class="small" style="margin:0 0 8px">Tu as quitté la bibliothèque sur ce téléphone.</p>

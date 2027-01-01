@@ -1,0 +1,31 @@
+/* Tako · styles/cours.css
+   Les cours sur leur affiche, et le thème au choix. */
+/* ============================== LES COURS, L'AFFICHE, LA FIN (4.1, 5.0) ============================== */
+body{--mi:color-mix(in srgb,var(--haut) 54%,var(--bg))}
+
+/* --mi : la couleur du fond à mi-hauteur de la scène, pour les voiles qui dégagent un texte ou la lune */
+.sm-n small{display:block;margin-top:2px;font:400 13px/1.35 var(--t);color:var(--ink3)}
+/* 4.2 : l'affiche d'un cours, une peinture à l'encre noire (3 sur 4) sur sa couleur */
+.cv-im{position:absolute;z-index:0;display:block;height:auto;max-width:none;aspect-ratio:3/4;pointer-events:none;-webkit-user-select:none;user-select:none}
+.cvz, .cv-hero {--pl:radial-gradient(120% 110% at 64% 16%,color-mix(in srgb,var(--cv) 56%,#ffdcb8),color-mix(in srgb,var(--cv) 88%,#ffdcb8) 82%)}
+.cvz>.cv-im{left:50%;top:0;width:max(100cqw,75cqh);translate:-50% 0}.cv-av{position:absolute;z-index:2;left:10cqw;right:10cqw;bottom:5.5cqw;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--cve) var(--p),rgba(255,246,228,.26) 0)}.cv-av.or{background:var(--or)}.cvz:has(>.cv-av)>b{bottom:14cqw!important}
+.cvz::before{content:"";position:absolute;z-index:1;inset:44% 0 0;background:linear-gradient(transparent,color-mix(in srgb,var(--cv) 40%,#000) 68%);opacity:.92}
+@container (min-aspect-ratio:13/10){.cvz>.cv-im{left:auto;right:0;width:62cqw;translate:none}.cvz::before{inset:0 20% 0 0;background:linear-gradient(90deg,color-mix(in srgb,var(--cv) 60%,#000),transparent)}}
+@container (max-width:84px){.cv-av,.cvz>b,.cv-c .cvz>b,.ec-last .cvz>b,.mj-c .cvz>b,.cvz::before{display:none}}
+.fin-n{max-width:none;margin-top:22px;text-align:center}.fin-c .btn.cta{max-width:none;margin-top:16px}.fin-c .linkbtn{align-self:center;margin-top:4px}
+
+.af-l{display:grid;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin-top:16px}.af-c{display:block;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}.af-c>.cvz{position:relative;inset:auto;width:100%;aspect-ratio:3/4;border-radius:14px;box-shadow:var(--e2);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.af-c:active>.cvz{transform:scale(.97)}
+.af-c>b{display:block;margin-top:8px;font:550 13px/1.3 var(--t);text-wrap:balance}.af-c>small{display:block;margin-top:1px;font:400 13px/1.3 var(--t);color:var(--ink3)}.af-c[aria-pressed=true]>.cvz{outline:2.5px solid var(--ink);outline-offset:3px}
+.af-v.cvz{position:relative;inset:auto;width:min(270px,64vw);aspect-ratio:3/4;margin:2px auto 18px;border-radius:20px;box-shadow:var(--e3)}.af-c>.cvz::before,.af-v::before{display:none}
+.af-n{margin-bottom:16px}.sheet a.btn{text-decoration:none;margin-top:10px}
+.ap-g{display:block;width:92px;height:92px;margin:12px auto 0;border-radius:21px;box-shadow:var(--e3)}
+.cv-hero{background:linear-gradient(180deg,var(--cv),transparent 84px),var(--pl)}.cv-ho{z-index:0;left:auto;right:0;top:0;width:66%;height:100%;margin:0;border:0;background:none;padding:0;overflow:hidden;cursor:pointer}.cv-ho>.cv-im{left:0;top:0;width:100%;-webkit-mask-image:linear-gradient(transparent,#000 84px);mask-image:linear-gradient(transparent,#000 84px)}
+.cv-hero::before{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(transparent 46%,color-mix(in srgb,var(--cv) 50%,#000)),linear-gradient(90deg,color-mix(in srgb,var(--cv) 90%,#000) 34%,transparent 74%)}.cv-hero>.cv-t{pointer-events:none}.cv-t>.an{margin-top:13px;color:var(--cve)}.cv-t>.an svg{height:5px}
+/* Un jour passé : tout est à gauche, comme le reste */
+.hs-x{max-width:none;margin:10px 0 0;text-align:left;text-wrap:pretty}
+@media (min-width:1000px){.cv-ho{left:auto;top:0;width:62%;height:100%;margin:0}.cv-ho>.cv-im,.cv-hero{-webkit-mask-image:none;mask-image:none}.cv-hero{background:var(--pl)}}
+/* 4.2 : Clair, Sombre ou Auto, dans Profil */
+.pf-th{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,232px);align-items:center;gap:0 14px;margin:12px 0 0;padding:10px 10px 10px 18px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.pf-th>b{font:550 17px/1.3 var(--t)}.pf-th>small{grid-column:1/-1;margin:8px 8px 4px 0;font:400 13px/1.4 var(--t);color:var(--ink2)}
+@media (max-width:350px){.cd-entries .btn{padding-left:4px;padding-right:4px;font-size:14px}.cd-entries .btn em{margin-left:5px}}
+
+@media (min-width:1000px){.af-l{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}

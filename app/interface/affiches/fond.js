@@ -1,6 +1,6 @@
 /* Tako · interface/affiches/fond.js
    Tako · les fonds d'écran : des illustrations fixes (images d'origine) ou l'image de l'utilisateur.
-   La tour Yagura, peinte ici de la 2.59 à la 4.8, est partie en 4.9 avec sa page (recup.js). */
+   La tour Yagura, peinte ici de la 2.59 à la 4.8, est partie en 4.9 avec sa page (pages/jour/recuperation.js). */
 "use strict";
 /* ============================== FONDS (2.112) ==============================
    Deux illustrations de Pixabay (licence Pixabay : usage libre dans une app, sans les revendre ni les redistribuer
@@ -41,7 +41,7 @@ async function bgPrivLoad(code){
   }
   try { localStorage.setItem(BGPK, code); } catch {}
   if (BGS[JSON.parse(localStorage.getItem(BGK) || "{}").id]?.priv && !BGX.el) bgMount();
-  if (typeof state !== "undefined" && state.sub === "fond") render();
+  if (state.sub === "fond") render();
   return n;
 }
 const bgPrivCode = txt => (/#fonds=([\w-]{6,64})/.exec(String(txt || "")) || [])[1] || null;
@@ -88,7 +88,7 @@ function bgMount(){
   /* 2.88 : un seul écouteur de redimensionnement, même après plusieurs changements de fond. */
   if (!bgMount.on) { bgMount.on = 1; addEventListener("resize", bgResize); }
   BGX.run = true; BGX.last = performance.now(); BGX.raf = requestAnimationFrame(bgLoop);
-  if (typeof state !== "undefined" && render.k) aniSync(); /* un fond qui arrive après la page (un fond privé) prend la place de l'affiche */
+  if (render.k) aniSync(); /* un fond qui arrive après la page (un fond privé) prend la place de l'affiche */
 }
 /* 2.111 : la vidéo d'un fond animé, posée juste après son image (bgSrc lit toujours l'image). Muette, en boucle, dans la page ;
    elle n'apparaît qu'une fois lancée : si l'iPhone refuse de la lire (économie d'énergie), l'image reste. */
@@ -109,7 +109,7 @@ function imgTone(im){ try { const c = document.createElement("canvas"); c.width 
 function applyTone(){
   const p = bgPrefs(), sc = BGS[BGX.id], tone = sc?.tone || BGX.tone || "dark", top = sc?.top || (tone === "light" ? "#e9e5df" : "#14161c");
   document.body.classList.toggle("bg-dark", tone === "dark"); document.body.classList.toggle("bg-light", tone !== "dark");
-  (typeof setTop === "function" ? setTop(top) : document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute("content", top))); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top;
+  (setTop(top)); document.body.style.setProperty("--scene-top", top); document.documentElement.style.backgroundColor = top;
   document.body.style.setProperty("--glass", ({leger:.42, moyen:.6, fort:.78})[p.veil || "moyen"]); document.body.style.setProperty("--veil", ({leger:.45, moyen:.62, fort:.8})[p.veil || "moyen"]);
   const vit = ({grande:[46, 30], moyenne:[32, 18], aucune:[0, 0]})[p.vit || "grande"] || [46, 30]; document.body.style.setProperty("--vit-j", vit[0] + "vh"); document.body.style.setProperty("--vit-o", vit[1] + "vh");
 }
@@ -139,7 +139,7 @@ function bgBand(){
 /* 4.0 : l'illustration se voit nette sur Le jour, derrière le cadran (et sur sa page de réglage). Partout ailleurs, il n'en reste que
    la lueur : ses couleurs, très floues et assombries. On lit, et rien ne bouge derrière. L'image floue est calculée une fois, toute
    petite, puis agrandie : elle ne coûte rien à l'affichage. */
-const bgNet = () => typeof state !== "undefined" && !state.onb && (state.tab === "jour" && !state.sub || state.tab === "profil" && state.sub === "fond");
+const bgNet = () => !state.onb && (state.tab === "jour" && !state.sub || state.tab === "profil" && state.sub === "fond");
 function bgFlou(){
   const host = document.getElementById("aura"), b = bgSrc(); if (!host || !b) return; host.querySelector(".bgf")?.remove(); const W = innerWidth, H = host.clientHeight || innerHeight, T = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; return [c, x]; };
   try { const [p, x] = T(14, Math.round(14 * H / W)), k = Math.max(p.width / b.w, p.height / b.h); x.drawImage(b.el, (p.width - b.w * k) / 2, (p.height - b.h * k) / 2, b.w * k, b.h * k); const [m, y] = T(56, Math.round(56 * H / W)); y.drawImage(p, 0, 0, m.width, m.height); const [g, z] = T(180, Math.round(180 * H / W)); z.drawImage(m, 0, 0, g.width, g.height);
@@ -149,7 +149,7 @@ function bgFlou(){
 /* À chaque page : nette ou en lueur ; la barre d'état et le bas suivent, la vidéo ne tourne que si on la voit */
 function bgPage(){ const on = document.body.classList.contains("bg-on"), net = on && bgNet(); if (bgPage.k === net + "|" + on + BGX.id) return; bgPage.k = net + "|" + on + BGX.id; document.body.classList.toggle("bg-net", net); if (!on) return; bgTop(); bgFoot(); bgVidPlay(); }
 /* La couleur réelle du haut de la scène, pour la barre d'état ; celle du bas, pour le fond de la page */
-function bgTop(){ if (document.documentElement.matches(".rd-papier,.rd-noir")) return; /* un fond de lecture a la main sur la barre d'état */ if (!document.body.classList.contains("bg-net") && BGX.haut) return setTop(BGX.haut); try { const a = bgAvg(bgPix(0, .015) || []); if (a && typeof setTop === "function") setTop("#" + a.map(v => v.toString(16).padStart(2, "0")).join("")); } catch {} }
+function bgTop(){ if (document.documentElement.matches(".rd-papier,.rd-noir")) return; /* un fond de lecture a la main sur la barre d'état */ if (!document.body.classList.contains("bg-net") && BGX.haut) return setTop(BGX.haut); try { const a = bgAvg(bgPix(0, .015) || []); if (a) setTop("#" + a.map(v => v.toString(16).padStart(2, "0")).join("")); } catch {} }
 function bgFoot(){ if (!document.body.classList.contains("bg-net") && BGX.bas) { document.documentElement.style.backgroundColor = BGX.bas; return; } try { const a = bgAvg(bgPix(.98, .02) || []); if (a) document.documentElement.style.backgroundColor = `rgb(${a.join(",")})`; } catch {} }
 function bgLoop(now){
   if (!BGX.run) return; BGX.raf = requestAnimationFrame(bgLoop);

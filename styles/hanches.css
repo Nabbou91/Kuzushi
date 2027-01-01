@@ -1,0 +1,15 @@
+/* Tako · styles/hanches.css
+   Ouvrir les hanches. */
+/* ---------- 4.14 : ouvrir les hanches (hanche.js) ---------- */
+.hx-l h3{margin:0 0 6px;font:600 20px/1.25 var(--t);letter-spacing:-.02em;color:var(--fg)}.hx-l p{margin:0 0 10px;font-size:17px;line-height:1.45;color:var(--fg)}.hx-l p.small{font-size:15px;color:var(--fg2)}.hx-l .btn{margin:4px 0 12px}
+.hx-m{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 8px;padding:16px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.hx-m div{display:grid;gap:2px}
+.hx-m b{font:500 44px/1 var(--d);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.hx-m span{font:400 15px/1.3 var(--t);color:var(--ink2)}.hx-m em{font:500 15px/1.3 var(--t);color:var(--ink2)}.hx-m em.ok{color:var(--green-t)}
+.hx-e{list-style:none;margin:0;padding:4px 16px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.hx-e li{position:relative;display:grid;gap:2px;padding:14px 0 14px 28px}.hx-e li+li{border-top:.5px solid var(--fil)}
+.hx-e li::before{content:"";position:absolute;left:2px;top:20px;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink2)}.hx-e li.ok::before{background:var(--ink2)}.hx-e li.ici::before{background:var(--sceau);box-shadow:0 0 0 4px color-mix(in srgb,var(--sceau) 22%,transparent)}
+.hx-e b{font:600 17px/1.3 var(--t)}.hx-e span{font:400 15px/1.4 var(--t);color:var(--ink2)}.hx-e em{font:500 15px/1.4 var(--t);color:var(--ink)}
+.screen .hx-u,.screen .hx-o{margin:10px 0 4px;padding-left:20px;font-size:17px;line-height:1.45;color:var(--fg)}.hx-u li+li,.hx-o li+li{margin-top:8px}.hx-u a{color:inherit;text-underline-offset:3px;white-space:nowrap}
+.hx-v{margin:12px 0 2px}.hx-yt{margin:12px 0 2px;border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:16/9}.hx-yt iframe{display:block;width:100%;height:100%;border:0}
+.hx-t{max-width:560px;margin-top:18px}.hx-t h1{margin:0 0 14px;font:600 28px/1.15 var(--t);letter-spacing:-.03em;color:var(--fg);text-wrap:balance}.hx-t>p{margin:0;font-size:17px;line-height:1.45;color:var(--fg)}.hx-t>.btn{margin-top:12px}.hx-t [hidden]+.btn{margin-top:24px}
+.hx-c{display:grid;gap:10px;margin-top:22px}.hx-c .btn{justify-content:flex-start;height:auto;min-height:54px;padding:12px 16px;text-align:left;white-space:normal;line-height:1.3}
+.hx-a:not([hidden]){display:grid;justify-items:center;gap:4px;margin:26px 0 22px}.hx-a b{font:500 88px/1 var(--d);letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--fg)}.hx-a span{font:400 15px/1.3 var(--t);color:var(--fg2)}
+.hx-q{margin-top:18px}.hx-q p{margin:0 0 10px;font:500 17px/1.4 var(--t);color:var(--fg);text-wrap:balance}.hx-q div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hx-q div button{border:0;min-height:48px;padding:6px 8px;border-radius:var(--r);background:var(--touche);box-shadow:var(--e1);font:500 15px/1.2 var(--t);color:var(--ink)}

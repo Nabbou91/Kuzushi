@@ -1,7 +1,7 @@
 /* Tako · pages/profil/competition.js
    Ta préparation : dans combien de jours, ce qu'on fait maintenant, la suite. */
 "use strict";
-const COMP_BORNES = {loin:[999, 57], prepa:[56, 22], affutage:[21, 8], semaine:[7, 1]}; /* de … à … jours avant (compPlan, core.js) */
+const COMP_BORNES = {loin:[999, 57], prepa:[56, 22], affutage:[21, 8], semaine:[7, 1]}; /* de … à … jours avant (compPlan) */
 const cpD = (d, o = {day:"numeric", month:"long"}) => esc(fmtDate(d, o));
 const cpDu = (a, b) => a === b ? `le ${cpD(a)}` : `du ${a.slice(0, 7) === b.slice(0, 7) ? cpD(a, {day:"numeric"}).replace(/^1$/, "1er") : cpD(a)} au ${cpD(b)}`;
 const cpRows = L => `<dl class="cp-d">${L.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join("")}</dl>`;

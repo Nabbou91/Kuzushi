@@ -69,7 +69,7 @@ function upgrade(db){
     Object.values(db.sessions || {}).forEach(x => (x.ex || []).forEach(e => { if (OLD[e.k] != null && e.rest === OLD[e.k]) { const c = catEx(e.k); if (c) e.rest = c.rest; } })); db.meta.repos2612 = true; }
   /* 2.47.3 : explosifs à 2 min, petits muscles à 1 min 30, cou à 1 min (même principe : seuls les repos jamais réglés à la main bougent) */
   /* 2.49 : noms de techniques mal traduits dans les cours déjà analysés (« quartier général » → headquarters…) ; termes expliqués par le lexique */
-  if (!db.meta.lex2612 && typeof lexFix === "function") { const deep = o => Array.isArray(o) ? o.map(deep) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^(id|ids|yt|url|src|jid|s|t|added|edited)$/.test(k) ? v : deep(v)])) : lexFix(o);
+  if (!db.meta.lex2612) { const deep = o => Array.isArray(o) ? o.map(deep) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^(id|ids|yt|url|src|jid|s|t|added|edited)$/.test(k) ? v : deep(v)])) : lexFix(o);
     if (Array.isArray(db.prof?.courses)) db.prof.courses = db.prof.courses.map(c => { const x = deep(c); if (Array.isArray(x.termes)) x.termes = x.termes.map(m => { const L = lexOf(m.terme); return L ? {...m, fr:L[3]} : m; }); return x; });
     db.meta.lex2612 = true; }
   if (!db.meta.repos2612b) { const OLD = {"hang-power-clean":[150, 180], "power-clean-du-sol":[150, 180], "hang-power-snatch":[150, 180], "push-press":[150, 180], "face-pull":[60], "elevations-laterales":[60], "oiseau":[60], "rotation-externe-poulie":[60], "cou-a-l-elastique":[45]};
@@ -97,6 +97,7 @@ function flush(){ clearTimeout(saveT);
      on écrit le reste tout de suite, et on ne parle de stockage plein que si l'un des deux échoue vraiment. */
   try { localStorage.setItem(KEY, inIdb ? sans() : JSON.stringify(DB)); saveFail = false; } catch { let ok = false; if (js !== null && !inIdb) try { localStorage.setItem(KEY, sans()); ok = true; } catch {} if (!ok) { if (!saveFail) toast("Enregistrement impossible : le stockage du téléphone est plein."); saveFail = true; } }
   if (js !== null && !inIdb && !CS.busy) { CS.busy = true; CDB.put(JSON.parse(js)).then(() => { CS.saved = js; CS.busy = false; flush(); }).catch(() => { CS.busy = false; CS.off = true; flush(); }); }
+  annonce("enregistre");
 }
 const P = () => DB.prof;
 

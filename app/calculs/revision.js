@@ -26,7 +26,7 @@ function revGrade(k, g){
   const log = [...(x.rl || []), [today(), g]].slice(-40);
   const meme = g > 0 && !first && sr.last === today();
   vkSet(k, {sr:meme ? {...sr, n:sr.n + 1} : {due:addDays(today(), iv), iv, n:(sr.n || 0) + 1, last:today(), g}, rl:log});
-  if (typeof crfAutoMark === "function") { if (g === 0) crfAutoMark(k, "rev"); else if (g === 2) crfAutoMark(k, "done"); }
+  { if (g === 0) crfAutoMark(k, "rev"); else if (g === 2) crfAutoMark(k, "done"); }
   const days = (P().revDays ||= {}); days[today()] = (days[today()] || 0) + 1; persist();
 }
 /* Ce que la fiche dit de la mémorisation : fragile, en place, solide */
@@ -39,7 +39,7 @@ function revAsks(z){
   if (c.det?.length) A.push({st:1, q:c.det.length > 1 ? `Retrouve les ${c.det.length} étapes de « ${c.n} », dans l'ordre.` : `Comment fais-tu « ${c.n} » ?`, a:c.det.length > 1 ? `<ol class="cd-ol">${c.det.map(([t]) => `<li>${esc(t)}</li>`).join("")}</ol>` : `<p class="fs-p">${esc(c.det[0][0])}</p>`});
   if (c.err?.length) A.push({q:`Quelles erreurs faut-il éviter dans « ${c.n} » ?`, a:`<div class="vc-e">${c.err.map(e => `<p>${esc(e)}</p>`).join("")}</div>`});
   /* 2.132 : ce qu'il faut savoir répondre en roulant : sa réaction, ta réponse ; et où l'action te mène */
-  (c.react || []).forEach(t => { const r = typeof crSplit === "function" ? crSplit(typeof crTx === "function" ? crTx(t) : t) : {}; if (r.lui && r.moi) A.push({q:`« ${c.n} » : s'il ${r.lui}, que fais-tu ?`, a:`<p class="fs-p">${esc(maj(r.moi))}</p>`}); });
+  (c.react || []).forEach(t => { const r = crSplit(crTx(t)); if (r.lui && r.moi) A.push({q:`« ${c.n} » : s'il ${r.lui}, que fais-tu ?`, a:`<p class="fs-p">${esc(maj(r.moi))}</p>`}); });
   if (c.vers) A.push({q:`Où te mène « ${c.n} » ?`, a:`<p class="fs-p">${esc(maj(String(c.vers).replace(/^\s*fin\s*:\s*/i, "")))}</p>`});
   else if (!A.length && v.ch[i + 1]) A.push({q:`Après « ${c.n} », quelle est la suite dans le cours ?`, a:`<p class="fs-p">${esc(v.ch[i + 1].n)}</p><p class="small">${esc(v.ch[i + 1].idee || "")}</p>`});
   if (c.idee) A.push({q:`Explique en une phrase à quoi sert « ${c.n} » ${c.pos ? `(${c.pos.toLowerCase()})` : ""}.`, a:`<p class="fs-p">${esc(c.idee)}</p>`});

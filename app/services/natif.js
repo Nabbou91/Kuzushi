@@ -73,7 +73,7 @@ async function nPlan(){
     const d = addDays(today(), i), dow = pd(d).getDay(), mat = sessOn(d).filter(s => s.type === "combat");
     if (mat.length && nOpt("nCol")) add({id:NIDS.col + i, title:"Collation, 2 h avant le cours", body:"Une banane, 4 dattes et un yaourt, ou du pain et du miel.", extra:{go:"nutrition"}}, atOf(d, colAt()));
     if (mat.length && nOpt("nMat") && !mat.every(s => getLog(d, s.id))) add({id:NIDS.mat + i, title:`${mat.map(s => s.name).join(" + ")} : cours fait ?`, body:"« Comme d'hab » note le cours sans ouvrir l'app. Appuie longuement pour les choix.", actionTypeId:"kz-mat", extra:{kind:"mat", date:d, sids:mat.map(s => s.id), go:"seances", sub:mat[0].id}}, atOf(d, nOpt("nClassEnd"), 15));
-    if (nOpt("nRev") && typeof revQueue === "function") { const n = Math.min(REV_MAX, revQueue(d).length);
+    if (nOpt("nRev")) { const n = Math.min(REV_MAX, revQueue(d).length);
       if (n) add({id:NIDS.rev + i, title:"Révision du jour", body:`${n} fiche${n > 1 ? "s" : ""} à revoir, environ ${Math.max(2, Math.round(n * .8))} min.`, extra:{go:"ecole", sub:"revision"}}, atOf(d, nOpt("nRev"))); }
     if (dow === 0 && nOpt("nBil") && !YG().bilans?.[mondayOf(d)]?.seen) add({id:NIDS.bil, title:"Le bilan de ta semaine est prêt", body:"Ce qui a marché, ce qui coince, et les réglages proposés pour la semaine prochaine.", extra:{go:"jour", sub:"bilan"}}, atOf(d, "17:00"));
   }
@@ -121,3 +121,4 @@ const nShellOld = () => NATIVE && !CP("ScreenOrientation");
 function nAfter(){ if (NATIVE) nStatus(); }
 function nWake(){ if (!NATIVE) return; nBackup(); nRemind(); hkSync(); }
 quand("dessine", nAfter, 50);
+quand("pesee", hkSaveWeight);

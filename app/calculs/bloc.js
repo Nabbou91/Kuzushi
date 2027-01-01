@@ -20,9 +20,9 @@ function cur(){ const s = state.sel; return getLog(wday(), s) || {kind:s, date:w
 /* 4.8 : la semaine de décharge du bloc, la 7e sauf si Tako l'a avancée ou reculée (force.js, foDecharge) */
 const dechSem = (d = wday()) => P().dech?.[blockStart(d)] ?? 7;
 const decharge = (d = wday()) => blockWeek(d) === dechSem(d);
-/* Mode fatigué : une série de moins, charges gardées (on baisse le volume avant l'intensité). Une récupération (yagura.js) = décharge. */
+/* Mode fatigué : une série de moins, charges gardées (on baisse le volume avant l'intensité). Une récupération (recuperation.js) = décharge. */
 function modifiers(c){ const yg = !!c && c.date === today() ? ygGym(c.kind) : null, recup = yg === "recup", taper = yg === "taper", deload = decharge(c?.date || wday()) || recup, tired = c?.forme === "fatigue"; return {deload, recup, taper, tired, f:deload ? .9 : 1}; }
-function setsToday(ex, c){ const m = modifiers(c); return m.deload || m.taper ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : (foTrou(ex, c?.date || wday()) >= 21 ? Math.max(2, ex.s - 1) : ex.s) + (c && c.date === today() && typeof ygPlus === "function" && ygPlus(c.kind) === ex.k ? 1 : 0); }
+function setsToday(ex, c){ const m = modifiers(c); return m.deload || m.taper ? Math.ceil(ex.s/2) : m.tired ? Math.max(2, ex.s - 1) : (foTrou(ex, c?.date || wday()) >= 21 ? Math.max(2, ex.s - 1) : ex.s) + (c && c.date === today() && ygPlus(c.kind) === ex.k ? 1 : 0); }
 /* Exercices du jour : remplacements « juste aujourd'hui » et mode express appliqués. */
 function exsToday(x, c){ let L = x.ex.map(e => c?.swap?.[e.k] ? {...c.swap[e.k], ss:e.ss, from:e.k} : e); if (c?.express) L = L.slice(0, 3).map(e => ({...e, s:Math.min(e.s, 3), rest:Math.min(e.rest, 120), ss:null})); return L; }
 /* 4.8 : la charge, les reps et la raison viennent de force.js, qui lit toutes tes séries et pas seulement les dernières */

@@ -120,7 +120,7 @@ const ST = [
  {n:"Extensions des doigts à l'élastique",d:"25",how:["Un élastique autour des doigts tendus.","Ouvre la main le plus possible contre l'élastique, referme lentement."],feel:"le dessus de l'avant-bras. L'équilibre des grips du JJB.",err:"aller trop vite.",ph:[["Extensions des doigts",45]]},
  {n:"Poignets fléchis et tendus",d:"15 de chaque",how:["À genoux, mains au sol, doigts vers toi puis vers l'avant.","Bascule doucement le poids vers l'arrière puis l'avant.","Termine dos des mains au sol."],feel:"l'avant-bras et le poignet qui s'étirent.",err:"forcer sur une douleur au poignet.",ph:[["Poignets · paumes au sol",30],["Poignets · dos des mains",30]]},
  {n:"Étirement du cou",d:"30 s par côté",how:["Assis, une main sous la cuisse du même côté pour garder l'épaule basse.","Penche doucement l'oreille opposée vers l'épaule, sans forcer avec l'autre main."],feel:"le côté du cou et le haut du trapèze.",err:"tirer sur la tête avec la main.",ph:[["Cou · côté gauche",30],["Cou · côté droit",30]]},
- /* 4.14 : la routine des hanches (hanche.js). yt : le geste montré par un kiné ou un préparateur, à toucher pour le voir. */
+ /* 4.14 : la routine des hanches (hanches.js). yt : le geste montré par un kiné ou un préparateur, à toucher pour le voir. */
  {n:"Essuie-glaces",d:"10 bascules, lentement",yt:"MJhduenoSI8",how:["Assis, mains au sol derrière toi, pieds plus écartés que le bassin.","Laisse tomber les deux genoux d'un côté, puis de l'autre, sans décoller les pieds.","Va seulement jusqu'où ça glisse, sans forcer."],feel:"les hanches qui tournent, sans pincement.",err:"rapprocher les pieds : ça bute plus vite.",ph:[["Essuie-glaces",45]]},
  {n:"Bascule des adducteurs",d:"8 à 10 par côté",yt:"yF8o6I6aSZg",how:["À quatre pattes, une jambe tendue sur le côté, pied à plat.","Dos plat, fesses sorties, recule lentement le bassin.","Dès que ça tire, reviens. 8 à 10 fois."],feel:"l'intérieur de la cuisse tendue.",err:"arrondir le bas du dos pour reculer plus loin.",ph:[["Bascule · jambe gauche",45],["Bascule · jambe droite",45]]},
  {n:"Papillon allongé",d:"5 fois : pousse, relâche",how:["Sur le dos, plantes des pieds ensemble, un coussin sous chaque genou.","Mains entre les genoux : essaie de les refermer contre tes mains, 5 s.","Relâche 15 s en soufflant. Les genoux descendent seuls."],feel:"l'intérieur des cuisses qui travaille, puis qui lâche.",err:"enlever les coussins trop tôt : la hanche se retient au lieu de lâcher.",ph:[["Papillon allongé",100]]},
@@ -203,7 +203,7 @@ const TEMPLATES = {
  1:[{name:"Full body", slots:["explo","squat","vpull","hinge","hpush","carry","neck"]}],
  2:[{name:"Force", slots:["explo","squat","vpull","hpush","hinge2","neck"]},
     {name:"Athlète", slots:["explo","hinge","hpull","vpush","adduct","carry","neck"]}],
- /* (2.45) Trois séances autour de quatre entraînements de tapis : séries par muscle dans les cibles (yagura.js), 5 ou 6 exercices.
+ /* (2.45) Trois séances autour de quatre entraînements de tapis : séries par muscle dans les cibles (muscles.js), 5 ou 6 exercices.
     Dans l'ordre de la semaine : volume en machines, puis haut du corps léger (souvent un jour de tapis), puis la séance lourde avant le repos.
     « emplacement:n » fixe le nombre de séries, « emplacement:n:a-b » aussi les répétitions.
     (2.47) Audit complet, séries effectives (explosifs non comptés) : chaque muscle dans sa cible, presse profonde plutôt qu'un

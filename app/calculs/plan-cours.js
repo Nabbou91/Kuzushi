@@ -55,14 +55,14 @@ function crRef(v, i, tx, exactOnly){
 const crTx = z => Array.isArray(z) ? z[0] : z;
 /* 2.99 : la place d'une fiche dans le combat, pour son fil d'Ariane : l'étape d'où elle part, et où elle t'amène (liens écrits seulement) */
 function crfWhere(v, i){
-  if (!v?.ch?.[i] || typeof crfFlow !== "function") return null;
+  if (!v?.ch?.[i]) return null;
   const fl = crfFlow(v), st = (fl.steps || []).find(x => x.g.items.includes(i) || (x.g.notes || []).includes(i));
   if (!st) return null;
   return {from:st.g.base, note:!st.g.items.includes(i), to:(fl.dests?.[i] || []).filter(b => b !== st.g.base)};
 }
 function crGroups(v){
   const G = new Map();
-  v.ch.forEach((c, i) => { const k = (typeof nodeFiche === "function" && nodeFiche(c)) || "?"; if (!G.has(k)) G.set(k, []); G.get(k).push(i); });
+  v.ch.forEach((c, i) => { const k = (nodeFiche(c)) || "?"; if (!G.has(k)) G.set(k, []); G.get(k).push(i); });
   return [...G.entries()].map(([k, L]) => ({k, n:k === "?" ? "Autres situations" : nodeN(k), L}));
 }
 /* ============================== LE PLAN D'UN COURS DANS MON JEU (2.77, revu 2.81) ==============================
@@ -341,7 +341,7 @@ function crfValidSave(id, ok){
 }
 /* 2.90 : les marques du plan suivent la révision : ratée au quiz ou en révision → « À revoir », maîtrisée → « Faite ». */
 function crfAutoMark(k, st){
-  if (!st || typeof fkey !== "function" || typeof VIDEOS === "undefined") return;
+  if (!st) return;
   for (const v of VIDEOS) { const ch = v.ch || []; for (let i = 0; i < ch.length; i++) if (fkey(v, i) === k) {
     const m = crfMarksRead(v.id); if (m[i] === st) return; m[i] = st; crfMarksSave(v.id, m); annonce("plan-coche"); return;
   } }

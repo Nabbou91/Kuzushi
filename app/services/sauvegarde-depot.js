@@ -9,7 +9,7 @@
    2.144 : la même chose toute seule, une fois par jour, seulement si on l'allume (interrupteur de la page). */
 const BK_DIR = "sauvegardes", BK_MAX = 20;
 const bkDev = () => /iPad/.test(navigator.userAgent) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "PC";
-const bkOk = () => typeof clCfg === "function" && !!clCfg().token && !ajInv();
+const bkOk = () => !!clCfg().token && !ajInv();
 const BK = {list:null, busy:false, err:""};
 async function bkGz(txt){ if (typeof CompressionStream !== "function") return new Blob([txt]);
   return new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream("gzip"))).blob(); }

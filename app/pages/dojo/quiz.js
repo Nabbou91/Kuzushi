@@ -86,10 +86,10 @@ function qzMark(ok, j){
   const Z = state.qz, q = Z.items[Z.at]; Z.pick = j; Z.res[Z.at] = ok;
   /* Chaque réponse est notée sur la fiche, tout de suite : un entraînement interrompu compte quand même */
   const x = vk(q.k); vkSet(q.k, {qz:[...(x.qz || []), [today(), ok ? 1 : 0]].slice(-30)});
-  if (!ok && typeof crfAutoMark === "function") crfAutoMark(q.k, "rev");
+  if (!ok) crfAutoMark(q.k, "rev");
   /* Révision du jour : la réponse fait la note de la répétition espacée (réussi : l'intervalle s'allonge ; raté : demain) */
-  if (Z.rev && typeof revGrade === "function") revGrade(q.k, ok ? 2 : 0);
-  if (ok && typeof SFX === "object") try { SFX.chime ? SFX.chime() : SFX.set?.(); } catch {}
+  if (Z.rev) revGrade(q.k, ok ? 2 : 0);
+  if (ok) try { SFX.chime ? SFX.chime() : SFX.set?.(); } catch {}
   render();
 }
 function qzNext(){
@@ -97,7 +97,7 @@ function qzNext(){
   if (Z.at >= Z.items.length && !Z.rev) {
     const by = {}; Z.items.forEach((q, j) => { (by[q.k] ||= []).push(Z.res[j]); });
     Object.entries(by).forEach(([k, R]) => { const x = vk(k);
-      if (R.every(Boolean)) { if ((x.know || 0) < 2) vkSet(k, {know:2}); if (typeof crfAutoMark === "function") crfAutoMark(k, "done"); }
+      if (R.every(Boolean)) { if ((x.know || 0) < 2) vkSet(k, {know:2}); crfAutoMark(k, "done"); }
       else if (x.sr) vkSet(k, {sr:{...x.sr, due:addDays(today(), 1)}});
       else vkSet(k, {sr:{due:addDays(today(), 1), iv:1, n:0, last:today(), g:0}}); });
   }

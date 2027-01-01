@@ -3,7 +3,7 @@
    Sur le tapis, le téléphone posé à côté : une technique à la fois, toi puis ton partenaire, sans toucher l'écran. En haut, l'extrait
    du cours tourne en boucle, sans le son ; dessous, en gros, l'étape que montre l'image et l'erreur à éviter à ce moment-là. Tako dit
    quand changer de rôle et quelle technique vient ; la voix, si on la veut, lit chaque étape une fois au début de chaque tour.
-   Le déroulé (étapes, pause, retour après une fermeture par iOS) est celui des séances guidées : guide.js, kind "drill", run.x = {T, m, duo}.
+   Le déroulé (étapes, pause, retour après une fermeture par iOS) est celui des séances guidées : seance-guidee.js, sorte "drill", run.x = {T, m, duo}.
    T : les techniques {v, i : la fiche, ou rien pour une technique de ton jeu sans cours, n : son nom, d : la position d'où elle part} ;
    m : les minutes par personne, 0 = sans limite, « Fait » passe à la suite ; duo : 1 chacun son tour, 0 toi seul.
    Rien à remplir : une fiche drillée note sa date (vk(clé).dr) et passe d'« À apprendre » à « En cours ». */

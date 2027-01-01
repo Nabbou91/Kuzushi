@@ -71,11 +71,11 @@ function nodeFiches(node, max = 4){
 }
 
 /* ---------- Séance positionnelle d'une situation (rien à noter après) ---------- */
-const drillRnd = () => { const e = typeof ygState === "function" ? ygState()?.etat : null; return e === "recup" ? {n:3, w:120, r:60} : e === "allege" ? {n:4, w:120, r:60} : {n:5, w:180, r:60}; };
+const drillRnd = () => { const e = ygState()?.etat; return e === "recup" ? {n:3, w:120, r:60} : e === "allege" ? {n:4, w:120, r:60} : {n:5, w:180, r:60}; };
 function drillVol(){ const R = drillRnd(); return `${R.n} rounds de ${R.w / 60} min${R.n === 3 ? ", sans forcer" : ""}`; }
 function drillOf(id){
   const kind = id.slice(0, id.indexOf(":")), key = id.slice(id.indexOf(":") + 1);
-  if (kind === "j") return typeof jDrill === "function" ? jDrill(key) : null;
+  if (kind === "j") return jDrill(key);
   if (kind === "n") { const N = NODE[key]; return N ? {id, t:N.n, why:"Depuis cette position", node:key, ...N.d} : null; }
   return null;
 }
@@ -90,16 +90,16 @@ function ficheTechObj(vid, i){
 /* Une séance positionnelle tirée d'une situation de ton jeu */
 function jDrill(id){
   const s = jS(id); if (!s) return null; const mine = jOut(id).filter(e => e.w === "moi"), his = jOut(id).filter(e => e.w === "lui");
-  const N = typeof NODE !== "undefined" ? NODE[nodeGuess(s.n)] : null;
+  const N = NODE[nodeGuess(s.n)];
   return {id:"j:" + id, t:jLbl(s), why:"Depuis ton jeu", node:N?.k || null, dep:s.x ? `Juste après : ${s.n}` : s.n,
     toi:mine.length ? `placer ${mine.map(e => `« ${e.n} »`).join(" ou ")}` : N ? N.d.toi : "trouver une option et la noter dans ton jeu",
     lui:his.length ? `essayer ${his.map(e => `« ${e.n} »`).join(" ou ")}` : N ? N.d.lui : "t'en empêcher",
-    test:"", fiches:N && typeof nodeFiches === "function" ? nodeFiches(N.k, 3) : []};
+    test:"", fiches:N ? nodeFiches(N.k, 3) : []};
 }
 const techOfFiche = (v, i) => techs().find(t => t.src && (t.src.v === v.id || (P().valias || {})[v.id] === t.src.v) && (t.src.n === v.ch[i]?.n || (!v.ch.some(c => c.n === t.src.n) && t.src.c === i)));
 /* Dessus, dessous, debout : deviné depuis le nom de la situation */
 function jTag(s){
   if (!s || s.x) return ""; if (s.id === JROOT) return "debout"; if (jEnd(s)) return "fin";
-  const N = typeof NODE !== "undefined" ? NODE[nodeGuess(s.n)] : null; if (!N) return "";
+  const N = NODE[nodeGuess(s.n)]; if (!N) return "";
   return N.s === "dom" || N.s === "top" ? "dessus" : N.s === "bot" || N.s === "inf" ? "dessous" : N.k === "debout" ? "debout" : "au sol";
 }

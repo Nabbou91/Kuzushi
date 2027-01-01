@@ -149,11 +149,11 @@ agir({
   "jour-cards": () => jourCardsSheet(),
   "jour-card": (b, {v}) => { const H = new Set(P().jourHide || JH_OFF); H.has(v) ? H.delete(v) : H.add(v); P().jourHide = [...H]; persist(); b.setAttribute("aria-pressed", !H.has(v)); b.querySelector(".tgl")?.classList.toggle("on", !H.has(v)); render(); },
   "w-step": b => { const inp = $("#wIn"); inp.value = f1(Math.round(((num(inp.value) || 70) + +b.dataset.d) * 10) / 10); inp.style.setProperty("--len", lenOf(inp.value)); },
-  "w-save": b => { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); return; } SFX.chime(); state.suW = false; const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); P().weights = {...(P().weights || {}), [wd]: Math.round(w * 10) / 10}; if (wd === today() && typeof hkSaveWeight === "function") hkSaveWeight(Math.round(w * 10) / 10); if (!P().startW) { P().startW = w; P().startD = today(); } persist(); render(); toast(`Pesée notée : ${f1(w)} kg.`); },
+  "w-save": b => { const w = num($("#wIn").value); if (!w || w < 30 || w > 250) { toast("Poids invalide."); return; } SFX.chime(); state.suW = false; const wd = b.dataset.d && b.dataset.d <= today() ? b.dataset.d : today(); pesee(w, wd); },
   "day-pick": () => { state.dayPick = !state.dayPick; render(); },
   "day-set": (b, {v}) => { state.dayVia = false; state.jwD = null; state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.quick = undefined; state.qd = null; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); },
   "hide-install": () => { DB.meta.hideInstall = true; persist(); render(); },
-  ck: (b, {v}) => { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (b.dataset.f === "sleepH") { delete c.sleepSrc; delete c.sleepReal; } if (ckDone(c)) { state.ckEdit = false; if (!was) { SFX.chime(); if (typeof nRemind === "function") nRemind(); } } persist(); render(); },
+  ck: (b, {v}) => { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (b.dataset.f === "sleepH") { delete c.sleepSrc; delete c.sleepReal; } if (ckDone(c)) { state.ckEdit = false; if (!was) { SFX.chime(); nRemind(); } } persist(); render(); },
   "ck-edit": () => { state.ckEdit = true; render(); }
 });
 page("jour", renderJour, {affiche: s => aniR(aniJour(), "jour", !s && !state.reorder && !pastDay())});

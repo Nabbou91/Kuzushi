@@ -1,0 +1,131 @@
+/* Tako · styles/seances.css
+   Le jour et les séances. */
+/* ============================== 4.0 : LE JOUR, LES SÉANCES ============================== */
+/* --- la date, et derrière elle deux semaines --- */
+body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;align-items:center}
+.daybtn{display:block;margin:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.daybtn b{display:flex;align-items:center;gap:6px;font:600 17px/1.3 var(--t);letter-spacing:-.018em}.daybtn b::first-letter{text-transform:uppercase}.daybtn small{display:block;font:400 15px/1.3 var(--t);color:var(--ink2)}
+.daybtn svg{width:15px;height:15px;color:var(--ink2);transform:rotate(90deg);transition:transform .2s}.daybtn[aria-expanded=true] svg{transform:rotate(-90deg)}
+.jr-top h1:not(.vh){margin-bottom:4px;font-size:34px}
+.jw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 0;margin:10px 0 6px;padding:10px 6px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}
+.jw>span{font:500 13px/22px var(--t);text-align:center;color:var(--ink2)}
+.jw button{position:relative;display:grid;place-items:center;height:44px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}.jw b{font:500 17px/1 var(--h);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.jw .tamp{position:absolute;left:50%;bottom:-1px;width:14px;height:14px;margin-left:-7px}.jw .f b{transform:translateY(-6px)}
+.jw .v b{color:var(--ink2)}.jw .z b{color:var(--ink3)}.jw .n::before{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;background:var(--plein);box-shadow:var(--e1)}.jw .n b{position:relative;font-weight:600;color:var(--on)}.jw .n.f b{transform:none}
+.jw .s::after,.jw button[aria-expanded=true]::after{content:"";position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--ink)}
+
+/* --- le cadran de la semaine, et la séance dedans --- */
+.jr-prog,body.bg-on .jr-prog,.jo-a>:first-child:is(.jr-prog){margin-top:8px}
+.rond{--t:min(292px,calc(100vw - 84px),37vh);position:relative;display:block;width:var(--t);height:var(--t);margin:0 auto;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}div.rond{cursor:default}
+.rond>.an{position:absolute;inset:0}
+/* le disque, gravé */
+.rd-d{position:absolute;inset:8.4%;border-radius:50%;overflow:hidden;background:var(--disque);--gv:var(--gv1);--gvo:var(--gv2);box-shadow:var(--disque-o)}.gv{position:absolute;inset:0;display:block;pointer-events:none}.gv>canvas{display:block;width:100%;height:100%}
+/* Koro-sensei, le logo depuis la 4.5 : sa tête, au milieu de l'ouverture */
+.rd-tk{position:absolute;left:12%;top:11%;width:76%;height:76%;object-fit:contain}
+.rond.or .rd-d{background:radial-gradient(circle at 34% 20%,#f7e9c4,#d6b574 46%,#9c7734 90%);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -20px 44px rgba(80,50,0,.35),0 26px 60px -22px rgba(0,0,0,.8)}
+
+.rd-m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.rd-m small{font:400 15px/1.3 var(--t);color:var(--ink2)}.rd-n{display:block;margin:6px 0 8px;font:600 calc(var(--t)*var(--f)/292)/1.02 var(--h);letter-spacing:-.038em}
+.hs-x{max-width:350px;margin:14px auto 0;text-align:center;font:400 15px/1.4 var(--t);color:var(--ink2);text-wrap:balance;text-shadow:none}
+.hs-go{margin-top:16px}.hs-a{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:10px;align-items:center;margin-top:16px}.hs-a .hs-go.hs-go{margin:0}.ibtn.hs-dec{width:56px;height:56px;margin:0;border-radius:17px}.ibtn.hs-dec svg{width:22px;height:22px}
+.hs-yg{display:block;margin:12px auto 0;text-align:center;font-size:15px}
+.jr-next{margin-top:24px}
+
+/* --- une ligne de la journée : l'heure, le nom, la coche --- */
+.li.jr-row,.li.noic.jr-row{grid-template-columns:72px minmax(0,1fr) auto;align-items:baseline;gap:0 4px;min-height:58px;padding:10px 0}.jr-row>.tamp{align-self:center}.li.jr-ok b{color:var(--ink)}
+.jr-row[data-kc] b::before,.sm-r[data-kc]>b::before,.rg-r[data-kc] b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--k);vertical-align:.08em}
+.jw-c,.daybtn+.jw-c{margin-top:16px;padding:14px 16px 8px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.jw-c .h2row{margin-bottom:4px}.jw-c b{font:550 17px/1.3 var(--t)}.jw-c li::before{display:none}
+.jw-c .sm-r{border-top:.5px solid var(--fil)}.jw-c .sm-r:first-of-type{border-top:0}
+
+.sm-s{margin-top:0}.sm-n{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.sm-n p{margin:0;font:400 17px/1.4 var(--t);color:var(--ink2)}.sm-n .tbtn{flex:none;min-height:44px;font:500 15px var(--t);color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
+/* --- la semaine : un seul panneau ; aujourd'hui s'en détache, l'aiguille rouge devant --- */
+.smw{border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2);overflow:visible;padding:4px 16px}
+.sm-d{grid-template-columns:56px minmax(0,1fr);padding:11px 0 10px}.sm-d+.sm-d::before{left:0;height:0;background:none;border-top:.5px solid var(--fil)}
+.smw h3{display:flex;flex-direction:column-reverse;justify-content:flex-end;padding:3px 0 0}.smw h3 span{font:500 26px/1 var(--h);letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:var(--ink)}.smw h3 b{margin-top:4px;font:400 13px/1.2 var(--t);color:var(--ink2);text-transform:lowercase}
+.sm-r{min-height:44px;padding:4px 0}.sm-r>i:not(.tamp){display:none}.sm-r .tamp{margin:-2px 0}.sm-r b{font:550 17px/1.25 var(--t);letter-spacing:-.012em}.sm-r>span{font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}.sm-d p{padding:9px 0;font-size:17px;line-height:24px;color:var(--ink2)}
+.sm-d.av .sm-r:not(.ok) b{font-weight:450;color:var(--ink2)}.sm-d.rep h3 span{color:var(--ink3)}
+.sm-d.now{z-index:1;margin:3px -8px;padding:13px 8px 11px;border-radius:16px;background:var(--touche);box-shadow:var(--e1),var(--e3)}.sm-d.now::before,.sm-d.now+.sm-d::before{display:none!important}.sm-d.now h3{position:relative;padding-left:12px}.sm-d.now h3::before{content:"";position:absolute;left:0;top:5px;width:3px;height:22px;border-radius:2px;background:var(--sceau)}.sm-d.now{grid-template-columns:64px minmax(0,1fr)}
+.sm-t{margin-top:14px;padding:14px 16px 6px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.sm-t h3{font:600 17px/1.2 var(--h);letter-spacing:-.018em}
+.sm-l{min-height:60px;padding:11px 16px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.sm-b{gap:0;margin-top:14px;padding:0 16px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.sm-b .sm-l,.sm-b>details>summary,.screen details.cmore.pgrp-adv>summary,.screen details.cmore.sec>summary{min-height:60px;padding:10px 28px 10px 0;border-radius:0;background:none;box-shadow:none;border-top:.5px solid var(--fil)}.sm-b .sm-l{padding-right:0}.sm-b>.cmore{border-radius:0;background:none;box-shadow:none}.sm-b>:first-child,.sm-b>details:first-child>summary{border-top:0!important}
+:is(.sm-l,.sm-b summary,details.cmore>summary) b{font:550 17px/1.3 var(--t);letter-spacing:-.012em}:is(.sm-l,.sm-b summary,details.cmore>summary) small{font:400 15px/1.4 var(--t);color:var(--ink2)}.sm-b .rt-more>summary::after{right:4px}
+
+/* --- la salle en direct : une série se lit de loin, le repos est un cadran qui s'éteint --- */
+.di{color:var(--ink)}.di-top p{font:600 15px/1.3 var(--t)}.di-top p span{color:var(--ink2)}.di-m{font:500 17px var(--t)}
+.di-bar{gap:4px}.di-bar i{height:3px;border-radius:2px;background:var(--et)}.di-bar b{border-radius:2px;background:var(--ink)}.di-bar .c{background:var(--ink3)}
+.di-k{font:400 17px/1.3 var(--t);color:var(--ink2)}.di h1{font-weight:600;letter-spacing:-.036em}
+.di-f input{font-weight:500;font-size:min(80px,calc(150px / (var(--len) * .56)));letter-spacing:-.055em;font-variant-numeric:tabular-nums;border-radius:var(--r)}.di-v>i{color:var(--ink3)}
+:is(.di-f button,.di-rir button,.di-adj button,.di-wu button,.gd-c button){border-radius:var(--r);background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
+.di-rir button{font-weight:550;letter-spacing:-.02em}.di-rir .tgt{background:var(--plein);color:var(--on);box-shadow:var(--e1)}.di-wu button[aria-pressed=true]{color:var(--ink3);background:var(--fant);box-shadow:var(--creux)}
+:is(.di-f button,.di-rir button,.di-wu button,.gd-c button):active{transform:scale(.96)}
+.di .di-note{padding-left:0;border-left:0}.di .di-pain{color:var(--ocre)}body[data-tab] .btn.di-ch{background:var(--touche);color:var(--ink);box-shadow:var(--e1)}
+.cdr{--t:min(320px,calc(100vw - 72px),40vh);position:relative;width:var(--t);height:var(--t);margin:0 auto;color:var(--ink)}.cdr>.an{position:absolute;inset:0;color:var(--ink)}.cdr .an path{transition:stroke .35s}.cdr.bientot .an .lu{stroke:var(--sceau)}
+.cdr .di-cd{margin:2px 0 0;font:500 calc(var(--t)*.27)/1 var(--h);letter-spacing:-.06em;font-variant-numeric:tabular-nums}.cdr .di-k{font-size:15px}.cdr.bientot .di-cd{color:var(--ink)}
+.di-r .di-c{padding-top:clamp(10px,2vh,20px);text-align:center}.di-adj{justify-content:center;margin-top:10px}.di-adj button{background:none;box-shadow:none;color:var(--ink2);font:500 17px var(--t)}.di .di-did{justify-content:center;margin-top:6px}
+.di-n{padding-top:18px}.di-r .di-n{text-align:center}.di-r .di-n .di-k{font-size:15px}.di .di-q{font:500 24px/1.1 var(--h);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.t1 .cdr{--t:min(300px,calc(100vw - 90px),34vh)}.t2 .cdr{--t:min(260px,29vh)}.t3 .cdr{--t:min(230px,25vh)}.t1 .cdr .di-cd,.t2 .cdr .di-cd,.t3 .cdr .di-cd{font-size:calc(var(--t)*.27)}
+@media (orientation:landscape) and (max-height:500px){.cdr{--t:min(260px,62vh)}}
+/* les séances guidées, sur le même modèle */
+.gd .cdr{cursor:pointer;margin-top:12px;--t:min(280px,calc(100vw - 110px),33vh)}.gd.t1 .cdr{--t:min(240px,28vh)}.gd.t2 .cdr{--t:min(200px,24vh)}.gd.t3 .cdr{--t:min(170px,21vh)}
+.gd .cdr .di-cd,.gd.t2 .cdr .di-cd{margin:0;font-size:calc(var(--t)*.27)}.gd-c .on{background:var(--plein);color:var(--on);box-shadow:var(--e1)}.gd.hold .cdr>.an{opacity:.45}
+.gd-rounds .cdr,.gd-rounds:is(.t1,.t2,.t3) .cdr{width:100%;height:auto;margin-top:4px;display:flex;flex-direction:column}.gd-rounds .rd-m{position:static}.gd-rounds .cdr>.an{position:static;order:2;width:100%;margin-top:18px}.gd-rounds .an svg{max-width:560px;height:clamp(12px,2.4vh,22px);margin:0 auto}.gd-rounds .an path{vector-effect:non-scaling-stroke}.gd-rounds .cdr .di-cd,.gd-rounds:is(.t1,.t2,.t3) .cdr .di-cd{font-size:var(--rd,min(46vw,300px));line-height:.98}
+.gd-drill .cdr{--t:92px;flex:none;margin:0}.gd-drill .cdr .di-cd,.gd-drill.t2 .cdr .di-cd{font-size:23px;letter-spacing:-.045em}
+@media (orientation:landscape) and (max-height:500px){.gd .cdr{--t:min(230px,50vh)}.gd-rounds{--rd:min(28vw,44vh)}.gd-rounds .cdr>.an{margin-top:8px!important}.gd-rounds .an svg{height:10px}}
+@media (min-width:1000px){.cdr{--t:min(420px,46vh)}.gd-rounds{--rd:min(36vw,48vh,460px)}.gd-drill .cdr{--t:120px}.gd-drill .cdr .di-cd{font-size:30px}}
+
+/* --- la fin d'une séance : un segment de plus s'allume, la coche se trace --- */
+.fin{background:linear-gradient(180deg,var(--haut),var(--bg) 60%);color:var(--ink)}
+.fin-c{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:calc(var(--safe-t) + 16px) 20px calc(var(--safe-b) + 20px + var(--vgap,0px));overflow:auto;background:none;text-align:center}.fin-c>*{margin-left:auto;margin-right:auto}
+.fin .rond{--t:min(300px,calc(100vw - 80px),40vh);flex:none}.fin-ok{position:absolute;inset:0;width:100%;height:100%}.fin-ok path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;filter:var(--lueur)}
+.fin-c h2{margin:26px 0 0;font:600 30px/1.1 var(--h);letter-spacing:-.034em;color:var(--ink);text-wrap:balance}.fin-c h2 span{display:inline-block}.fin-c p{margin-top:8px;font:400 17px/1.4 var(--t);color:var(--ink2)}
+.fin-n{width:100%;max-width:400px;margin:24px 0 0;padding:16px 8px 14px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2);grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}.fin-n b{font:500 32px/1 var(--h);letter-spacing:-.05em;font-variant-numeric:tabular-nums}.fin-n span{display:block;margin-top:5px;font:400 15px var(--t);color:var(--ink2)}
+.fin-c .btn.cta{width:100%;max-width:460px;margin-top:28px}.fin-c .linkbtn{min-height:44px;margin-top:6px;font-size:15px;color:var(--ink2)}
+.fin.on .fin-c>*{animation:finin .5s cubic-bezier(.2,.8,.2,1) both}.fin.on .fin-c>:nth-child(1){animation-duration:.6s}.fin.on .fin-c>:nth-child(2){animation-delay:.5s}.fin.on .fin-c>:nth-child(3){animation-delay:.56s}.fin.on .fin-c>:nth-child(n+4){animation-delay:.64s}
+.fin.on .fin-ok path{animation:coche .5s .42s cubic-bezier(.4,.1,.2,1) backwards}@keyframes coche{from{stroke-dashoffset:1}}
+@media (max-height:700px){.fin .rond{--t:min(240px,36vh)}.fin-c h2{margin-top:18px;font-size:26px}.fin-n{margin-top:14px;padding:12px 8px 10px}.fin-n b{font-size:26px}.fin-c .btn.cta{margin-top:16px}}
+@media (prefers-reduced-motion:reduce){.fin.on .fin-ok path,.fin.on .fin-c>*,.rond .rd-d::after,.tb-pill{animation:none!important;transition:none}}
+/* le drill : l'étape du moment se lit du bord du tapis ; petit téléphone ou longue phrase, la vidéo cède un peu de place */
+.di .dg-w p{font-weight:600;line-height:1.08;letter-spacing:-.034em}.di .dg-w h1{font:500 17px/1.3 var(--t);letter-spacing:-.012em}.dg-t p{font-weight:600;letter-spacing:-.026em}.dg-h button{background:var(--touche);box-shadow:var(--e1);border-radius:12px;color:var(--ink)}.dg-h .dg-lo[aria-pressed=true]{background:var(--plein);color:var(--on)}
+.di.gd-drill.t2 .dg-t p{font-size:20px}.di.gd-drill.t2 .dg-w p{font-size:24px}.di.gd-drill.t3 .dg-t p{font-size:17px;line-height:1.32}.di.gd-drill.t3 .dg-w p{font-size:20px}.gd-drill.t3 .cdr{--t:72px}.gd-drill.t3 .cdr .di-cd{font-size:19px}.gd-drill.t3 .dg-v{aspect-ratio:2.4/1}.gd-drill.t3 .di-n{padding-top:6px}.gd-drill.t3 .gd-c button{height:50px}.gd-drill.t3 :is(.dg-w,.dg-s){padding-top:8px}
+/* la carte de fin, dans la page d'une séance */
+.finish.fc{margin-top:26px;padding:20px 18px 12px}.fc h2{font:600 28px/1.1 var(--h);letter-spacing:-.034em;color:var(--ink)}.fc>p{margin-top:8px;color:var(--ink2)}.fc .recs{margin-top:14px;padding:0;border-radius:0;border-top:.5px solid var(--fil);background:none;box-shadow:none}.fc .recs div{font:500 17px/1.3 var(--t);letter-spacing:-.012em}.fc .recs div+div{border-top:.5px solid var(--fil)}.fc .recs b{color:var(--or)}
+.fc-d{margin-top:4px;border-radius:0;background:none;box-shadow:none}.fc-d summary{color:var(--ink2)}
+/* « Tu remplis hier » : tu n'es pas à aujourd'hui, le trait rouge le dit */
+.daynote{position:relative;gap:12px;margin:14px 0 22px;padding:16px 16px 16px 26px;border:0;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2);color:var(--ink)}.daynote::before{content:"";position:absolute;left:12px;top:18px;width:3px;height:20px;border-radius:2px;background:var(--sceau)}
+/* saisie après coup : l'unité tient dans sa case, même « kg / haltère » */
+.qv label{flex:1.4 1 0;gap:6px;min-height:48px;padding:0 12px;overflow:hidden;background:var(--fant);box-shadow:var(--creux)}.qv label+i+label,.qv label:only-child{flex:1 1 0}.qv input{flex:1 1 0;width:0;min-width:0}
+/* ---------- La saisie d'une série, dans la page d'une séance ----------
+   Le panneau de l'exercice suffit : plus de bloc beige dans le bloc. Ce qui est visé est plein, comme en salle. */
+.editor{margin-top:14px;padding:14px 0 0;border-radius:0;border-top:.5px solid var(--fil);background:none}.editor .lab{font:400 15px/1.3 var(--t);color:var(--ink2)}.editor .lab b{font:600 17px var(--h);color:var(--ink)}
+.editor .stepper{background:var(--fant)}.editor .stepper button{background:var(--touche)}.rir-hint.rir-hint{color:var(--ink2)}
+.rirs button,.editor .rirs button{height:58px;border-radius:14px;background:var(--touche);box-shadow:var(--e1);color:var(--ink);font:500 24px/1 var(--h);letter-spacing:-.03em}.rirs button small{font:400 13px var(--t);letter-spacing:0;color:inherit}.rirs button.tgt,.editor .rirs button.tgt{background:var(--plein);color:var(--on);box-shadow:var(--e1)}.rirs button.tgt small{color:inherit;opacity:.86}.rirs button:active{background:var(--plein);color:var(--on)}.rirs.text button{font:550 15px/1.15 var(--t);letter-spacing:-.012em}
+.ds,.exb .last{border-radius:12px;background:var(--fant)}.ds .sn{background:none;color:var(--ink2)}.live{border-radius:12px;background:var(--fant)}
+.wu .k{font:400 15px var(--t);color:var(--ink2)}.wu-s{border-radius:12px;background:var(--touche);box-shadow:var(--e1)}.wu-s b{font-weight:550}.wu-s[aria-pressed=true]{background:none;box-shadow:inset 0 0 0 .5px var(--fil)}
+.ex-a,.ex-acts .tech>summary{min-height:44px;border:0;border-radius:12px;background:var(--touche);box-shadow:var(--e1);color:var(--ink);font:550 15px var(--t);letter-spacing:-.012em}.ex-acts .tech[open]>summary{background:var(--plein);color:var(--on)}.ex-bar>summary{min-height:44px;font:550 15px var(--t);color:var(--ink)}.why{font-size:15px}
+/* la carte de fin : un record, et son point d'or */
+.fc .recs b{color:var(--ink)}.fc .recs b::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 2px 0;border-radius:50%;background:var(--or)}
+/* un temps sans cadran (une distance à faire) a la même finesse que les autres */
+.di-cd{font-weight:600;letter-spacing:-.06em}
+.qh button,.qn button{border-radius:12px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
+
+/* ---------- 4.8 : ce que Tako change, et pourquoi (force.js) ---------- */
+/* en direct : la dernière fois, puis la raison, l'une sous l'autre ; la montée en charge tient sur une ligne */
+.di .di-why{color:var(--ink)}.di .di-last+.di-why{margin-top:4px}.di-why b,.di-say b,.why b{font-weight:600}.jw-c p:not(.su-nx) b{font:inherit;font-weight:600;color:var(--ink)}.di .di-say{text-wrap:balance}.hs-x b{font-weight:600;color:var(--ink)}.di .di-say b{color:var(--ink)}
+.di-r .di-wu>div{justify-content:center}.di-wu>div:has(>:nth-child(3)){flex-wrap:nowrap}.di-wu>div:has(>:nth-child(3)) button{flex:1 1 auto;padding:0 4px;font-size:15px;white-space:nowrap}
+.ecart{margin-left:7px;font-style:normal;font-weight:600;color:var(--monte)}.ecart.m{color:var(--ocre)}
+.t3 .di-last.di-why{display:block}
+/* le dernier cran : l'objectif s'efface (le grand chiffre et les touches claires le disent déjà), la raison tient en deux lignes */
+.t4 .di-aim{display:none}.di.t4 .di-last.di-why{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.t4 .di-rir button{height:52px}.t4 .di-wu{margin-top:8px}
+/* et si ça ne suffit pas (un long nom, une douleur, une note, sur le tout premier iPhone SE) : l'exercice suivant attend, un glissement y mène */
+.t5 .di-nx{display:none}
+@media (max-width:359px){.di-f input{font-size:min(66px,calc(118px / (var(--len) * .56)))}.di-wu>div:has(>:nth-child(3)){gap:4px}.di-wu>div:has(>:nth-child(3)) button{padding:0 2px;font-size:13px}}
+.t4 .cdr{--t:min(180px,19vh)}.t4 .cdr .di-cd{font-size:calc(var(--t)*.27)}.di.t4 .di-say{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.t2 .di .di-last{font-size:15px}
+/* la liste d'une séance : l'écart à la place des points, tant que rien n'est fait */
+.exd{display:block;margin-top:3px;font:600 13px/1 var(--t);text-align:right;color:var(--monte)}.exd.m{color:var(--ocre)}
+.exb .why{margin-top:10px;font-size:15px;line-height:1.45;color:var(--ink2)}.exb .why b{color:var(--ink)}.exb :is(.why,.fo-aj)+.wu{margin-top:16px}
+.fo-aj{margin-top:10px;font-size:15px;line-height:1.45;color:var(--ink2)}.fo-aj b{color:var(--ink);font-weight:600}.btn.fo-dur{margin-top:10px}
+/* la fin d'une séance */
+.fc-p{margin-top:18px;padding-top:16px;border-top:.5px solid var(--fil)}.fc-p h3{font:600 17px/1.3 var(--t);color:var(--ink)}.fc-p>p{margin-top:8px;color:var(--ink2)}
+.fc-p h3+.fc-n{margin-top:2px}.fc-n>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;font:400 17px/1.3 var(--t)}.fc-n>div+div{border-top:.5px solid var(--fil)}.fc-n span{min-width:0}.fc-n b{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.fin-c .fin-p{margin-top:14px;font-size:15px;line-height:1.45;color:var(--ink2);text-wrap:pretty}
+/* la page d'un mouvement : ta force, en quatre chiffres */
+.fo-t>div:nth-child(2){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px}.fo-t p{margin:0}.fo-t.fo-t div>p b{display:block;font:600 22px/1.15 var(--h);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}.fo-t.fo-t div>p b small{font:400 13px var(--t);letter-spacing:0;color:var(--ink2)}.fo-t div>p span{font-size:15px;color:var(--ink2)}.fo-t .small{padding-bottom:8px}
+.fo-b{display:flex;flex-wrap:wrap;gap:8px}

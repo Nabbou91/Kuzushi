@@ -8,7 +8,7 @@ const scrTop = () => scroller().scrollTop;
 brancher({toTop(){ scroller().scrollTop = 0; }});
 const chartW = () => Math.min(588, Math.max(260, document.documentElement.clientWidth - 64));
 /* 4.0 : une page n'a plus de teinte à elle. La barre d'état de l'iPhone prend la couleur de la feuille, ou celle qu'on lui donne
-   (la plaque d'un cours) ; sur le fond d'écran, c'est bg.js qui la lit dans l'image. */
+   (la plaque d'un cours) ; sur le fond d'écran, c'est fond.js qui la lit dans l'image. */
 const setAccent = () => themeColor();
 function themeColor(c){ if (document.body.classList.contains("bg-on")) return; const v = c || getComputedStyle(document.body).getPropertyValue("--haut").trim(); if (v) setTop(v); }
 /* Barre d'état opaque (app de l'écran d'accueil) : iOS la peint avec la couleur theme-color. Le haut de la page reçoit un

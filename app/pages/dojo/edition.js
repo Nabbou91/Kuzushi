@@ -67,16 +67,10 @@ function editSave(id, i){
 }
 /* Même fiche, nouveau nom : ses données suivent sans attendre la règle du « même moment de la vidéo » */
 function renameKey(v, a, b){ if (a.n === b.n) return; const ko = v.id + "/" + slug(a.n), kn = v.id + "/" + slug(b.n), K = P().vk || {}; if (K[ko] && !K[kn]) { K[kn] = K[ko]; delete K[ko]; persist(); } }
-function editDelete(id, at){
-  const v = vidOf(id); if (!v || v.ch.length < 2) return toast("Un cours garde au moins une fiche.");
-  const {local, over, ...base} = v; courseSave({...base, ch:v.ch.filter((c, j) => j !== at)}, null);
-  go("ecole", "video:" + id); toast("Fiche supprimée. Ses notes restent gardées si elle revient.");
-}
 
 /* ce que font ses boutons */
 agir({
   "ed-save": (b, {k, v}) => { const err = editSave(k, v); if (err) { const e = $("#ed-err"); if (e) e.textContent = err; } },
-  "ed-del": (b, {k, v}) => openSheet(`<h2>Supprimer cette fiche ?</h2><p class="small">Ses notes et révisions restent gardées : elles reviennent si la fiche revient.</p><button class="btn block dng" style="margin-top:12px" data-act="ed-del-go" data-k="${esc(k)}" data-v="${esc(v)}">Supprimer</button>`),
-  "ed-del-go": (b, {k, v}) => { closeSheet(); editDelete(k, +v); }
+  "ed-del": (b, {k, v}) => { const c = vidOf(k); c && c.ch.length < 2 ? toast("Un cours garde au moins une fiche.") : ficheRemove(k, +v); }
 });
 page("ecole/edit:", r => renderEdit(...r.split(":")));

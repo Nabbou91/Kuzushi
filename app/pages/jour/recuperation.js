@@ -1,8 +1,7 @@
 /* Tako · pages/jour/recuperation.js
-   Tako · recup.js (4.9) : Récupération et Ta semaine.
-   « Améliore surtout ce qui date genre yagura ou autre » : jusque-là, Yagura était une tour dessinée au-dessus d'un tableau de sept lignes,
-   et Ta semaine un autre tableau. Le calcul reste dans yagura.js ; ici, ce qu'on voit.
-     le héros   dit l'état avant les mots : le feu, l'eau calme, la pause, la lune (aniEtat, anime.js) ;
+   Récupération (4.9). « Améliore surtout ce qui date genre yagura ou autre » : jusque-là, c'était une tour dessinée au-dessus d'un tableau de
+   sept lignes. Le calcul est dans calculs/recuperation.js ; ici, ce qu'on voit.
+     le héros   dit l'état avant les mots : le feu, l'eau calme, la pause, la lune (aniEtat, heros.js) ;
      le cercle  ta fraîcheur, sur 10 : un segment par point, jamais plus que ce que l'état permet ;
      les jours  deux semaines derrière, six jours devant : quand tu seras le plus frais, d'après ce qui est prévu ;
      le corps   ce qui est encore fatigué (corps.js) ;

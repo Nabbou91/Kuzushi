@@ -41,8 +41,7 @@ function doneLine(x, d){
 }
 function logOff(id){
   const x = S(id), k = logId(wday(), id), had = DB.logs[k], D = wday(); if (!x || !had) return;
-  delete DB.logs[k]; if (x.type === "combat") matSkipSet(D, id, true); persist(); render();
-  toast(`${x.name} n'est plus compté${x.type === "mobilite" ? "e" : ""}.`, "Annuler", () => { DB.logs[k] = had; if (x.type === "combat") matSkipSet(D, id, false); persist(); render(); });
+  geste(`${x.name} n'est plus compté${x.type === "mobilite" ? "e" : ""}.`, () => { delete DB.logs[k]; if (x.type === "combat") matSkipSet(D, id, true); });
 }
 /* Revenir d'une séance ouverte depuis Progrès ramène à Progrès (ou au mouvement) */
 const sessBack = () => state.sfrom ? backTo("progres", state.sfrom === "p" ? "Progrès" : "Mouvement", state.sfrom === "p" ? "" : state.sfrom) : backTo("seances", "Séances");

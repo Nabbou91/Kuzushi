@@ -45,7 +45,7 @@ function renderJeu(){
 }
 /* Ton jeu, ouvert : le même plan que pour un cours, avec de quoi l'écrire */
 function jMineView(){
-  if (typeof vSync === "function") vSync();
+  vSync();
   const M = pnJeu(), G = Object.keys(jGames()).length, n = jGames()[P().jeuId].n, vide = !M.nO && !M.nR;
   ecris(`<button class="back" data-act="jx-home" data-pk="jeu/">${I.back}Mon jeu</button><header class="top pn-top"><div><h1 style="${bigT(mjNom(n), 34)}">${esc(mjNom(n))}</h1><p class="sub">${vide ? "Ton combat depuis le check : tes options, ses réactions, tes réponses." : mjSum(M) + (M.nR ? ` · ${pl(M.nR, "réaction")}` : "")}</p></div></header>
     ${G > 1 ? jGameBar() : ""}${pnHtml(M)}
@@ -77,7 +77,7 @@ function jEdgeSheet(a, w, eid, tech, fiche){
     ${e ? `<button class="btn block line" style="margin-top:8px;color:var(--rouge)" data-act="jx-del" data-k="${e.id}">${I.trash}Supprimer cette branche</button>` : ""}`);
 }
 function jSitSheet(id){
-  const s = jS(id); if (!s) return; const out = jOut(id), inn = jIn(id), node = typeof nodeGuess === "function" ? nodeGuess(s.n) : null, F = node && typeof nodeFiches === "function" ? nodeFiches(node, 4) : [];
+  const s = jS(id); if (!s) return; const out = jOut(id), inn = jIn(id), node = nodeGuess(s.n), F = node ? nodeFiches(node, 4) : [];
   openSheet(`<h2>${esc(s.n)}</h2>
     ${inn.length ? `<p class="small">On y arrive par : ${inn.map(e => `${e.w === "moi" ? "" : "s'il "}${esc(e.n)}`).join(" · ")}</p>` : ""}
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
@@ -125,9 +125,9 @@ function jAct(a, k, v, b){
     e.n = n; e.b = dest.id;
     if (z.w === "moi") { let t = z.t ? techOf(z.t) : jTechOf(e);
       if (t && t.n !== jCap(n) && !z.t) t.n = jCap(n);
-      if (!t && z.f && typeof ficheTechObj === "function") { t = ficheTechObj(z.f[0], z.f[1]); if (t) { t.n = jCap(n); DB.techs.push(t); } }
-      if (!t) { const fr = typeof nodeGuess === "function" ? nodeGuess(jS(z.a)?.n) || nodeGuess(n) || "debout" : null, to = typeof nodeGuess === "function" ? (JEND.test(bn) ? "sub" : nodeGuess(bn) || toGuess(n)) : null;
-        t = {id:uid("tech"), created:today(), updated:today(), n:jCap(n), from:fr, to, pos:typeof NODE2POS !== "undefined" ? NODE2POS[fr] || "Debout" : "Debout", disc:"both", status:"decouverte", review:false, video:null, note:"", jeu:1}; DB.techs.push(t); }
+      if (!t && z.f) { t = ficheTechObj(z.f[0], z.f[1]); if (t) { t.n = jCap(n); DB.techs.push(t); } }
+      if (!t) { const fr = nodeGuess(jS(z.a)?.n) || nodeGuess(n) || "debout", to = (JEND.test(bn) ? "sub" : nodeGuess(bn) || toGuess(n));
+        t = {id:uid("tech"), created:today(), updated:today(), n:jCap(n), from:fr, to, pos:NODE2POS[fr] || "Debout", disc:"both", status:"decouverte", review:false, video:null, note:"", jeu:1}; DB.techs.push(t); }
       e.t = t.id; }
     jPrune(); jGc(); persist(); closeSheet(); render();
     if (v === "again") { jEdgeSheet(z.a, z.w); setTimeout(() => $("#jq-n")?.focus(), 50); toast(`« ${n} » ajouté. ${z.w === "lui" ? "Une autre réaction ?" : "Une autre option ?"}`, "Annuler", () => { closeSheet(); jUndo(snap)(); }, 4000); return true; }

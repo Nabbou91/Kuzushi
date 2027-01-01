@@ -48,7 +48,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   if (await p.evaluate(() => vidOf('c-mine').ch.length) !== 6) fail('Annuler rend la fiche');
   // 4. depuis la page de la fiche
   await p.evaluate(() => go('ecole', 'fiche:c-mine:5')); await p.waitForTimeout(400);
-  await p.click('details.fk-plus > summary'); await p.click('[data-act="fk-rm-ask"]'); await p.click('[data-act="fk-rm"]'); await p.waitForTimeout(400);
+  await p.click('details.fk-plus > summary'); await p.click('[data-act="fk-rm"]'); await p.waitForTimeout(400);
   if (await p.evaluate(() => vidOf('c-mine').ch.length) !== 5 || await p.evaluate(() => state.sub) !== 'video:c-mine') fail('fiche supprimée depuis sa page');
   // 5. supprimer un cours : dans « Plus », en bas de sa page (2.136 : le Dojo montre des affiches, on ne les glisse plus)
   await p.evaluate(() => go('ecole', 'video:c-mine')); await p.waitForTimeout(400);

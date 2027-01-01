@@ -56,7 +56,7 @@ const oeSombre = () => /dark/.test(getComputedStyle(document.body).colorScheme) 
 /* Où est un bloc dans la page. Pas getBoundingClientRect : la page glisse encore quand elle vient d'arriver, et la mesure serait fausse */
 const oePlace = e => { let x = 0, y = 0; for (; e && e.id !== "scroller"; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return {x, y}; };
 /* Clair ou sombre, ou une fenêtre qui change de taille : les gravures se retracent */
-function themeVu(){ aniTeinte(); document.querySelectorAll(".gv").forEach(e => e.replaceChildren()); anAfter(document.body, false); crvAll(); aniSync(); themeColor(); if (typeof nStatus === "function") nStatus(); }
+function themeVu(){ aniTeinte(); document.querySelectorAll(".gv").forEach(e => e.replaceChildren()); anAfter(document.body, false); crvAll(); aniSync(); themeColor(); nStatus(); }
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => setTimeout(themeVu, 70));
 /* 4.2 : « Comment je remets le mode sombre ? » Profil › Thème. Gardé sur cet appareil, hors des sauvegardes (index.html le pose au lancement) */
 function themeSet(t){ try { t ? localStorage.setItem("kuzushi.theme", t) : localStorage.removeItem("kuzushi.theme"); } catch {} themePose(); render(); themeVu(); }
@@ -75,8 +75,8 @@ const pigOf = id => { const M = P().pig ||= {}; if (M[id] == null) { const n = P
 /* Un cours qu'on n'a pas encore (chez les amis) a lui aussi sa teinte, tirée de son nom, sans rien écrire ; le même cours dans la
    Bibliothèque et au Dojo a la même */
 const pigHash = id => PIG[([...String(id)].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 5) >>> 0) % PIG.length];
-const pigDe = id => { if (aniOn()) return ANI.m.heros[aniHero(id)].c[0]; const v = vidOf(id) || (typeof bibMine === "function" && bibMine(id)) || VIDEOS.find(x => P().bibOut?.[x.id]?.id === id); return v ? pigOf(v.id) : pigHash(id); };
-const pigSt = id => aniOn() ? aniHSt(aniHero(id)) : `--cv:${pigDe(id)};--cve:#f5f1e8`; /* 4.3 : la couleur vient du héros (anime.js) */
+const pigDe = id => { if (aniOn()) return ANI.m.heros[aniHero(id)].c[0]; const v = vidOf(id) || (bibMine(id)) || VIDEOS.find(x => P().bibOut?.[x.id]?.id === id); return v ? pigOf(v.id) : pigHash(id); };
+const pigSt = id => aniOn() ? aniHSt(aniHero(id)) : `--cv:${pigDe(id)};--cve:#f5f1e8`; /* 4.3 : la couleur vient du héros (heros.js) */
 /* Le nom qui fait la plaque : l'instructeur, sinon le début du titre */
 const cvNom = v => { const a = vAuthor(v) || v.a || ""; return (a && !/non nomm/i.test(a) ? a : String(v.n || "").split(/[:(,]/)[0]).trim(); };
 /* ---------- Des mots à la bonne taille ----------

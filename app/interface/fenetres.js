@@ -1,7 +1,6 @@
 /* Tako · interface/fenetres.js
    Les feuilles qui montent du bas et les messages. */
 "use strict";
-/* Modifier une séance, la fiche d'un exercice, le catalogue, la semaine type : ranger.js (2.146) */
 const sheetState = {};
 
 /* Une fenêtre redescend par où elle est montée. Elle ne répond plus et n'a plus de nom : le reste de l'app la croit déjà partie. */

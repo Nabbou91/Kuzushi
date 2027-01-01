@@ -5,7 +5,7 @@
    En combat, on réagit à ce qu'on voit, pas à une question écrite. Ici la vidéo du cours joue quelques secondes, se coupe juste
    avant un geste, et on répond de tête ; puis elle reprend et montre la réponse, avec l'étape de la fiche dessous.
    Rien à remplir : pas de note, pas de suivi. « Revoir à la fin » remet le moment en bout de série, si on veut.
-   Le lecteur est celui des fiches (etude.js) : vsRoute() lui donne le moment en cours, dvCut() est appelé à la coupe.
+   Le lecteur est celui des fiches (lecteur.js) : vsRoute() lui donne le moment en cours, dvCut() est appelé à la coupe.
    state.dv = {scope, id, items:[{vid, i, n, s, c, e}], at, ph} ; ph : "q" (la vidéo joue), "cut" (elle attend), "a" (la réponse). */
 const DV_N = 10;        // moments par série
 const DV_COUPE = 1;     // secondes avant la phrase de l'étape : mesuré sur de vrais cours, le geste part avec la phrase
@@ -51,7 +51,7 @@ const dvKey = () => `dv:${state.dv.at}:${state.dv.ph === "a" ? "a" : "q"}`;
 /* Appelé par le lecteur quand l'extrait arrive à la coupe */
 function dvCut(){
   const D = state.dv, vd = VS.vd; if (!dvNow() || D.ph !== "q" || VS.key !== dvKey()) return; /* le lecteur n'a pas encore reçu ce moment : ce serait la coupe du précédent */ D.ph = "cut"; vd.pause();
-  if (typeof hap === "function") hap("chime");
+  hap("chime");
   render(); dvPeint();
 }
 /* La réponse : la vidéo reprend où elle s'est arrêtée, puis tourne en boucle le temps de lire l'étape */

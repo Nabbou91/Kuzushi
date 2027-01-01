@@ -45,7 +45,7 @@ function renderNutrition(){
 
 /* ce que font ses boutons */
 agir({
-  "kcal-adj": (b, {v}) => { P().kcalAdj = (num(P().kcalAdj) || 0) + +v; DB.meta.adjWeek = mondayOf(today()); persist(); render(); toast(`Objectif ajusté de ${+v > 0 ? "+" : "−"}${Math.abs(+v)} kcal par jour.`); },
-  "kcal-reset": () => { P().kcalAdj = 0; persist(); render(); }
+  "kcal-adj": (b, {v}) => { DB.meta.adjWeek = mondayOf(today()); geste(`Objectif ajusté de ${+v > 0 ? "+" : "−"}${Math.abs(+v)} kcal par jour.`, () => { P().kcalAdj = (num(P().kcalAdj) || 0) + +v; }); },
+  "kcal-reset": () => geste("Ajustement remis à zéro.", () => { P().kcalAdj = 0; })
 });
 page("nutrition", renderNutrition, {affiche: s => aniG("nutrition", !s)});

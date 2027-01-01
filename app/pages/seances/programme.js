@@ -3,7 +3,7 @@
 "use strict";
 function routineSession(key){
   const R = CATALOG.ROUTINES[key]; if (!R) return null;
-  if (key === "hanche") return hxCreer(); /* hanche.js : une seule, elle avance d'étape en étape */
+  if (key === "hanche") return hxCreer(); /* calculs/hanches.js : une seule, elle avance d'étape en étape */
   const id = "r-" + key; if (S(id)) return S(id);
   const same = sessions("mobilite").find(s => (s.items || []).join() === R.items.join()); if (same) return same;
   return addSession({id, type:"mobilite", name:R.name, items:[...R.items], dur:R.dur});

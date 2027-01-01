@@ -224,7 +224,7 @@ function quickSave(){
   toast(`Séance enregistrée${sk ? ` · ${sk} sauté${sk > 1 ? "s" : ""}` : ""}${part ? ` · ${part} incomplet${part > 1 ? "s" : ""}` : ""}.`);
 }
 function logSet(i, v){
-  const x = cs(), ex = exByIndex(i), c = cur(), key = state.sel + ":" + ex.k, d = state.draft[key] || {}, dir = typeof diOn === "function" && diOn();
+  const x = cs(), ex = exByIndex(i), c = cur(), key = state.sel + ":" + ex.k, d = state.draft[key] || {}, dir = diOn();
   const kg = noLoad(ex) ? null : num(d.kg), r = num(d.r);
   if ((!noLoad(ex) && kg == null) || r == null) { toast(noLoad(ex) ? `Indique les ${repsLabel(ex)}.` : "Indique la charge et les reps."); return; }
   c.sets = c.sets || {}; const arr = c.sets[ex.k] = c.sets[ex.k] || [];
@@ -272,9 +272,8 @@ agir({
   "q-save": () => quickSave(),
   "edit-set": b => { const ex = exByIndex(b.dataset.i); state.edit = {k:ex.k, i:+b.dataset.j}; delete state.draft[state.sel + ":" + ex.k]; render(); },
   "edit-cancel": () => { const ex = exsToday(cs(), cur()).find(z => z.k === state.edit?.k); state.edit = null; if (ex) delete state.draft[state.sel + ":" + ex.k]; render(); },
-  "del-set": b => { const ex = exByIndex(b.dataset.i), c = cur(); (c.sets[ex.k] || []).splice(state.edit.i, 1); state.edit = null; delete state.draft[state.sel + ":" + ex.k]; putLog(c); render(); toast("Série supprimée."); },
-  "clear-sess": () => openSheet(`<h2>Effacer la séance du jour ?</h2><p class="small">Toutes les séries de ${esc(cs().name)} notées aujourd'hui seront supprimées.</p><button class="btn block dng" style="margin-top:12px" data-act="clear-go">Effacer</button>`),
-  "clear-go": () => { delete DB.logs[logId(wday(), state.sel)]; persist(); state.draft = {}; state.open = null; closeSheet(); stopRest(); render(); toast("Séance effacée."); },
+  "del-set": b => { const ex = exByIndex(b.dataset.i), c = cur(); geste("Série supprimée.", () => { (c.sets[ex.k] || []).splice(state.edit.i, 1); state.edit = null; delete state.draft[state.sel + ":" + ex.k]; putLog(c); }); },
+  "clear-sess": () => geste("Séance effacée.", () => { delete DB.logs[logId(wday(), state.sel)]; state.draft = {}; state.open = null; stopRest(); }, {ms:10000}),
   "ex-note": (b, {k}) => exNoteSheet(k),
   "ex-note-save ex-note-del": (b, {k, a}) => { const t = a === "ex-note-del" ? "" : ($("#exnote-t")?.value || "").trim().slice(0, 200); DB.exNotes ||= {}; if (t) DB.exNotes[k] = t; else delete DB.exNotes[k]; persist(); closeSheet(); render(); toast(t ? "Note enregistrée." : "Note effacée."); },
   "skip-ex unskip-ex": (b, {a}) => { const ex = exByIndex(b.dataset.i), c = cur(); if (!ex) return; c.skip = c.skip || {}; c.sets = c.sets || {};
@@ -283,10 +282,9 @@ agir({
       render(); if (a === "skip-ex") { toast(allDone ? "Exercice sauté. Séance terminée !" : `${ex.n} : sauté.`, "Annuler", () => { delete c.skip[ex.k]; putLog(c); state.open = +b.dataset.i; render(); }); if (allDone) { SFX.finish(); stopRest(); setTimeout(() => { const f = document.querySelector(".finish"); if (f) { f.scrollIntoView({behavior:"smooth", block:"center"}); popFx(f); } }, 80); } else if (state.open != null) setTimeout(() => document.getElementById("ex" + state.open)?.scrollIntoView({behavior:"smooth", block:"start"}), 60); } },
   swap: b => swapSheet(+b.dataset.i),
   "swap-go": (b, {k}) => { const s = cs(), i = sheetState.swap.i, plan = s.ex[i], e = exFromCat(k); if (!e || !plan) return;
-      if (sheetState.swap.perm) { s.ex[i] = {...e, ss:plan.ss}; const c = getLog(wday(), s.id); if (c?.swap) { delete c.swap[plan.k]; putLog(c); } toast(`« ${plan.n} » remplacé par « ${e.n} » dans la séance.`); }
-      else { const c = cur(); c.swap = {...(c.swap || {}), [plan.k]:e}; putLog(c); toast(`Aujourd'hui : ${e.n} à la place de ${plan.n}.`); }
-      state.draft = {}; persist(); closeSheet(); render(); },
-  "swap-undo": () => { const c = cur(), plan = cs().ex[sheetState.swap.i]; if (c.swap) delete c.swap[plan.k]; putLog(c); state.draft = {}; closeSheet(); render(); toast(`Retour à ${plan.n}.`); },
+      const pour = !!sheetState.swap.perm; closeSheet(); geste(pour ? `« ${plan.n} » remplacé par « ${e.n} » dans la séance.` : `Aujourd'hui : ${e.n} à la place de ${plan.n}.`, () => {
+        const c = pour ? getLog(wday(), s.id) : cur(); if (pour) { s.ex[i] = {...e, ss:plan.ss}; if (c?.swap) { delete c.swap[plan.k]; putLog(c); } } else { c.swap = {...(c.swap || {}), [plan.k]:e}; putLog(c); } state.draft = {}; }); },
+  "swap-undo": () => { const c = cur(), plan = cs().ex[sheetState.swap.i]; closeSheet(); geste(`Retour à ${plan.n}.`, () => { if (c.swap) delete c.swap[plan.k]; putLog(c); state.draft = {}; }); },
   "swap-all": () => { const i = sheetState.swap.i; closeSheet(); pickSheet("swap", i); },
   express: (b, {v}) => { const c = cur(); c.express = v === "1"; putLog(c); state.open = null; state.draft = {}; render(); }
 });

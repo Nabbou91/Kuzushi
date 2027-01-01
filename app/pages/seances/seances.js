@@ -3,7 +3,7 @@
 "use strict";
 function semHtml(){
   const W = semWeek(), t = today(), pl = n => n > 1 ? "s" : "";
-  /* 2.146 : ce qui n'est pas fait se glisse vers un autre jour (appui maintenu, ranger.js) : ça ne change que cette semaine.
+  /* 2.146 : ce qui n'est pas fait se glisse vers un autre jour (appui maintenu, glisser.js) : ça ne change que cette semaine.
      4.0 : l'heure des cours à droite, une coche sur ce qui est fait */
   const row = (s, d, done, fixe, L) => { const enCours = d === t && !done && sessStarted(s), h = L && d >= t && heureDe(s, L);
     return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}"${kSt(s)}><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? tamp() : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${h || (durDe(s, d) ? durDe(s, d) + " min" : "")}</span>`}</button>`; };
@@ -24,7 +24,7 @@ function renderSeances(){
   ${all.length ? semHtml() : `<div class="card empty-st"><b>Aucune séance</b><p>Touche + pour créer la première.</p></div>`}
   ${blocs("seances")}
   <div class="sm-b">
-  ${typeof progCard === "function" ? progCard() : ""}
+  ${progCard()}
   <button class="sm-l" data-act="rnd-open"><span><b>Chrono de rounds</b><small>${esc(rndTxt(rndSet()))}</small></span>${I.chev}</button>
   ${all.length ? `<details class="cmore sm-all" data-k="sess"${state.cmore?.sess ? " open" : ""}><summary><b>Toutes tes séances</b><small>${all.length} séance${pl(all.length)}${loose.length ? `, dont ${loose.length} hors de ta semaine` : ""}</small></summary>
     ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · hors semaine"), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
@@ -34,9 +34,8 @@ function renderSeances(){
   </div>`);
 }
 function decTo(id, from, to, ids){
-  const s = S(id), undo = decMove(id, from || null, to || null, ids); if (!s) return;
-  if (from && state.day === from) { state.day = null; state.dayVia = false; } state.forD = to && to > today() ? to : null;
-  render(); toast(to ? `${s.name} : ${decJour(to)}, cette fois seulement.` : `${s.name} : pas cette fois.`, "Annuler", () => { undo(); render(); });
+  const s = S(id); if (!s) return;
+  geste(to ? `${s.name} : ${decJour(to)}, cette fois seulement.` : `${s.name} : pas cette fois.`, () => { decMove(id, from || null, to || null, ids); if (from && state.day === from) { state.day = null; state.dayVia = false; } state.forD = to && to > today() ? to : null; });
 }
 /* L'ordre d'une journée : pour ce jour-là, et d'un toucher pour tous les mêmes jours de la semaine */
 function decOrdre(id, d, ids){
@@ -64,15 +63,14 @@ function decHier(){
   return {s, b:`<div class="mt-b"><button class="btn sm sec" data-act="${ici ? "dec-to" : "dec-open"}" data-k="${s.id}" data-from="${h}" data-d="${ici ? t : h}">${ici ? "La faire aujourd'hui" : "La faire un autre jour"}</button></div>`};
 }
 
-/* ============================== SUPPRESSIONS (sans confirmation, avec Annuler) ============================== */
+/* ============================== SUPPRIMER : sans demander, avec « Annuler » (geste) ============================== */
 function delItem(type, id){
   closeSheet(); sheetState.cb = sheetState.mob = null;
-  if (type === "sess") { const s = S(id); if (!s) return; const snap = removeSession(id); if (state.sub === id) { state.sub = null; state.mode = null; state.tab = "seances"; }
-    render(); toast(`« ${s.name} » supprimée.`, "Annuler", () => { restoreSession(snap); render(); }); }
-  else if (type === "tech") { const i = DB.techs.findIndex(t => t.id === id); if (i < 0) return; const t = DB.techs.splice(i, 1)[0]; persist(); render(); toast(`« ${t.n} » supprimée.`, "Annuler", () => { DB.techs.splice(i, 0, t); persist(); render(); }); }
+  if (type === "sess") { const s = S(id); if (s) geste(`« ${s.name} » supprimée.`, () => { removeSession(id); if (state.sub === id) { state.sub = null; state.mode = null; state.tab = "seances"; } }); }
+  else if (type === "tech") { const t = DB.techs.find(t => t.id === id); if (t) geste(`« ${t.n} » supprimée.`, () => { DB.techs = DB.techs.filter(x => x !== t); }); }
   else if (type === "course") courseRemove(id);
   else if (type === "fiche") { const j = id.lastIndexOf(":"); ficheRemove(id.slice(0, j), +id.slice(j + 1)); }
-  else if (type === "pain") { const i = DB.pains.findIndex(p => p.id === id); if (i < 0) return; const p = DB.pains.splice(i, 1)[0]; state.draft = {}; persist(); render(); toast("Douleur supprimée.", "Annuler", () => { DB.pains.splice(i, 0, p); persist(); render(); }); }
+  else if (type === "pain") { geste("Douleur supprimée.", () => { DB.pains = DB.pains.filter(p => p.id !== id); state.draft = {}; }); }
 }
 
 /* ============================== ACTIONS ============================== */

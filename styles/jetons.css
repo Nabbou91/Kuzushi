@@ -1,0 +1,72 @@
+/* Tako · styles/jetons.css
+   Les jetons : couleurs (jour, nuit, lecture Papier et Noir), tailles, ombres, et les réglages de toute la page. */
+/* Tako · 4.0
+   Un instrument de précision : la nuit, l'ivoire, une seule aiguille rouge. Clair le jour, sombre le soir : le thème suit l'iPhone.
+   Quatre signes : le cadran dit où tu en es (un segment par chose à faire), l'ivoire ce qui est fait ou choisi, le rouge où tu en es
+   maintenant (et les alertes), l'or ce qui est complet. L'ocre, c'est « attention » ou « lui ». Les teintes profondes sont réservées
+   aux plaques des cours. Une seule lettre, Geist, et une seule échelle : 13, 15, 17, 20, 24, 28, 34, 44, puis les grands nombres.
+   La lumière vient toujours d'en haut : ce qui est posé (panneaux, touches, plaques) a une arête claire et une ombre douce, ce qui
+   est creusé (champs, choix) a son ombre en haut. Rien d'autre ne fait du relief.
+   Comment ce fichier marche : tout ce qui date d'avant la 4.0 est dans « @layer avant ». Une règle écrite hors de ce calque
+   gagne toujours, quelle que soit sa précision : on écrit donc simple, en bas du fichier. */
+
+@font-face{font-family:"Geist";src:url("../fonts/geist-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+
+:root{
+  /* ce qui ne change pas avec le thème */
+  --d:"Geist",-apple-system,system-ui,sans-serif; --t:var(--d); --h:var(--d);
+  --r:14px; --rs:20px; --r-card:var(--r); --r-ctl:var(--r); --r-in:8px;
+  --g:16px; --tab-h:58px; --nw:600;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --ease:cubic-bezier(.2,.8,.2,1); --ressort:cubic-bezier(.3,1.3,.45,1);
+  --coche:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7.2 12.4l3.2 3.2 6.4-7' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+/* L'ivoire (le jour, et le fond de lecture « Papier ») */
+:root,html.rd-papier.rd-papier,html.rd-papier.rd-papier body,body.bg-on.bg-light{
+  color-scheme:light;
+  --bg:#f3f1ec; --haut:#fdfcfa; --s1:#ffffff; --s2:#eae7df; --s3:#dbd7cb; --ink:#10142a; --on:#f5f1e8; --ink2:#585b6c; --ink3:#696c7c;
+  --line:rgba(16,20,42,.12); --line2:rgba(16,20,42,.28); --fil:rgba(16,20,42,.13); --soft:rgba(16,20,42,.06); --fant:rgba(16,20,42,.055); --et:rgba(16,20,42,.13);
+  --sceau:#d23a22; --rouge:#b23420; --ocre:#7a5000; --ocre-f:#fbefd6; --monte:#17663f; --or:#a67c35; --or-t:#7d5b1f;
+  --p-bleu:#3f4688; --p-mousse:#4f6b34; --p-teal:#1f5f60; --p-cuivre:#8a4414; --p-prune:#7a2f45; --p-azur:#2a5f95;
+  --gt:#1c2140; --gs:#2c7f7e; --gc:#b87a10; --scrim:rgba(16,20,42,.36);
+  --hi:rgba(255,255,255,1); --surf:linear-gradient(180deg,#fff,#fcfbf8); --touche:linear-gradient(180deg,#fff,#f5f3ee); --plein:linear-gradient(180deg,#282e52,#10142a); --verre:rgba(255,255,255,.76); --lueur:none; --sol:rgba(16,20,42,.032); --disque:radial-gradient(circle at 50% 22%,#fff,#ece8df 90%); --disque-o:inset 0 1px 0 #fff,inset 0 -14px 34px rgba(90,70,30,.07),0 26px 50px -26px rgba(16,20,42,.5); --gv1:rgba(16,20,42,.1); --gv2:rgba(255,255,255,.75);
+  --e1:0 0 0 .5px rgba(16,20,42,.1),0 1px 2px rgba(16,20,42,.07),0 6px 14px -8px rgba(16,20,42,.22); --e2:0 0 0 .5px rgba(16,20,42,.07),0 1px 2px rgba(16,20,42,.04),0 22px 40px -26px rgba(16,20,42,.3); --e3:0 1px 2px rgba(16,20,42,.24),0 18px 30px -16px rgba(16,20,42,.46);
+  --creux:inset 0 1px 2px rgba(16,20,42,.1),inset 0 0 0 .5px rgba(16,20,42,.07); --cta-o:inset 0 1px 0 rgba(255,255,255,.22),0 14px 28px -14px rgba(16,20,42,.55); --ombre:0 24px 50px -20px rgba(16,20,42,.4); --pile:#fff; --pilb:rgba(16,20,42,.13);
+}
+html.rd-papier.rd-papier,html.rd-papier.rd-papier body{--ink2:#54555f;--ink3:#62636b;--bg:#f1eadb;--haut:#f7f2e6;--s1:#fbf7ee;--surf:linear-gradient(180deg,#fdfaf3,#f8f3e7);--touche:linear-gradient(180deg,#fdfaf3,#f3ecdd)}
+/* La nuit */
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --bg:#0a0d1a; --haut:#151a35; --s1:#171b30; --s2:#20253f; --s3:#2d3354; --ink:#f3efe6; --on:#0c1022; --ink2:#a9abba; --ink3:#989bb0;
+  --line:rgba(243,239,230,.12); --line2:rgba(243,239,230,.28); --fil:rgba(243,239,230,.115); --soft:rgba(243,239,230,.085); --fant:rgba(0,0,0,.28); --et:rgba(243,239,230,.15);
+  --sceau:#e8492f; --rouge:#ff8d75; --ocre:#e3b567; --ocre-f:#2b2735; --monte:#9fe0b8; --or:#dcc08c; --or-t:#dcc08c;
+  --p-bleu:#a3adf0; --p-mousse:#a9c283; --p-teal:#6dbab6; --p-cuivre:#e19a6a; --p-prune:#dc97b0; --p-azur:#85b4e4;
+  --gt:#f0ead8; --gs:#4f9b98; --gc:#d8a13a; --scrim:rgba(3,4,12,.66);
+  --hi:rgba(255,255,255,.18); --surf:linear-gradient(180deg,#1b2038,#14182c); --touche:linear-gradient(180deg,#282d4c,#1d2139); --plein:linear-gradient(180deg,#fcf9f2,#e3dccd); --verre:rgba(33,38,66,.72); --lueur:drop-shadow(0 0 2.2px rgba(243,232,205,.42)); --sol:rgba(255,255,255,.05); --disque:radial-gradient(circle at 50% 22%,#1e2449,#0d1125 78%); --disque-o:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -20px 44px rgba(0,0,0,.4),0 26px 60px -22px #000; --gv1:rgba(243,239,230,.085); --gv2:rgba(0,0,0,.3);
+  --e1:inset 0 .5px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 8px 16px -8px rgba(0,0,0,.6); --e2:inset 0 .5px 0 rgba(255,255,255,.17),inset 0 0 0 .5px rgba(255,255,255,.055),0 22px 40px -24px rgba(0,0,0,.9); --e3:0 1px 2px rgba(0,0,0,.5),0 20px 34px -16px rgba(0,0,0,.8);
+  --creux:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 .5px rgba(255,255,255,.055); --cta-o:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.14),0 16px 34px -16px rgba(243,232,205,.34); --ombre:0 24px 60px -18px rgba(0,0,0,.85); --pile:#161a2f; --pilb:rgba(243,239,230,.16);
+}}
+/* La nuit encore : le fond de lecture « Noir », et Le jour quand un fond d'écran sombre est choisi */
+html.rd-noir.rd-noir,html.rd-noir.rd-noir body,body.bg-on.bg-dark{
+  color-scheme:dark;
+  --bg:#0a0d1a; --haut:#151a35; --s1:#171b30; --s2:#20253f; --s3:#2d3354; --ink:#f3efe6; --on:#0c1022; --ink2:#a9abba; --ink3:#989bb0;
+  --line:rgba(243,239,230,.12); --line2:rgba(243,239,230,.28); --fil:rgba(243,239,230,.115); --soft:rgba(243,239,230,.085); --fant:rgba(0,0,0,.28); --et:rgba(243,239,230,.15);
+  --sceau:#e8492f; --rouge:#ff8d75; --ocre:#e3b567; --ocre-f:#2b2735; --monte:#9fe0b8; --or:#dcc08c; --or-t:#dcc08c;
+  --p-bleu:#a3adf0; --p-mousse:#a9c283; --p-teal:#6dbab6; --p-cuivre:#e19a6a; --p-prune:#dc97b0; --p-azur:#85b4e4;
+  --gt:#f0ead8; --gs:#4f9b98; --gc:#d8a13a; --scrim:rgba(3,4,12,.66);
+  --hi:rgba(255,255,255,.18); --surf:linear-gradient(180deg,#1b2038,#14182c); --touche:linear-gradient(180deg,#282d4c,#1d2139); --plein:linear-gradient(180deg,#fcf9f2,#e3dccd); --verre:rgba(33,38,66,.72); --lueur:drop-shadow(0 0 2.2px rgba(243,232,205,.42)); --sol:rgba(255,255,255,.05); --disque:radial-gradient(circle at 50% 22%,#1e2449,#0d1125 78%); --disque-o:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -20px 44px rgba(0,0,0,.4),0 26px 60px -22px #000; --gv1:rgba(243,239,230,.085); --gv2:rgba(0,0,0,.3);
+  --e1:inset 0 .5px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.35),0 8px 16px -8px rgba(0,0,0,.6); --e2:inset 0 .5px 0 rgba(255,255,255,.17),inset 0 0 0 .5px rgba(255,255,255,.055),0 22px 40px -24px rgba(0,0,0,.9); --e3:0 1px 2px rgba(0,0,0,.5),0 20px 34px -16px rgba(0,0,0,.8);
+  --creux:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 .5px rgba(255,255,255,.055); --cta-o:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.14),0 16px 34px -16px rgba(243,232,205,.34); --ombre:0 24px 60px -18px rgba(0,0,0,.85); --pile:#161a2f; --pilb:rgba(243,239,230,.16);
+}
+html.rd-noir.rd-noir,html.rd-noir.rd-noir body{--bg:#000;--haut:#000;--s1:#101322;--surf:linear-gradient(180deg,#14172a,#0d0f1d);--touche:linear-gradient(180deg,#1f2338,#15182a)}
+/* Les anciens noms, gardés parce que tout le calque s'en sert */
+:root,body{
+  --solid:var(--bg); --fg:var(--ink); --fg2:var(--ink2); --fgi:var(--on); --fade:var(--bg);
+  --acc:var(--ink); --acc-t:var(--ink); --acc-soft:var(--soft); --act:var(--ink); --act-t:var(--ink); --c:var(--ink); --c-t:var(--ink);
+  --salle:var(--ink); --salle-t:var(--ink); --tapis:var(--ink); --tapis-t:var(--ink); --jjb:var(--ink); --jjb-t:var(--ink); --cardio:var(--ink); --cardio-t:var(--ink); --souple:var(--ink); --souple-t:var(--ink);
+  --nuit:var(--bg); --nuit2:var(--bg); --or2:var(--or); --verm:var(--sceau); --verm-t:var(--rouge);
+  --red:var(--sceau); --red-t:var(--rouge); --yellow:var(--ocre); --yellow-t:var(--ocre); --green:var(--p-teal); --green-t:var(--p-teal); --blue:var(--p-azur); --blue-t:var(--p-azur); --white:var(--ink); --chrome:var(--ink3);
+  --warn:var(--ocre); --warn-bg:var(--ocre-f); --warn-ink:var(--ink);
+  --bar:var(--bg); --pop:var(--s1); --pop-shadow:var(--ombre); --seg-on:var(--ink); --seg-shadow:none; --lift:none; --sh:none;
+  --pbg:var(--bg); --pcd:var(--s1); --pnd:var(--soft); --pfl:var(--ink3); --pac:var(--ink); --pok:var(--ink); --plui:var(--ocre); --phr:var(--line);
+}

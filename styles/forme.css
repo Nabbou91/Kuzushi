@@ -1,0 +1,42 @@
+/* Tako · styles/forme.css
+   Forme, Progrès, Récupération, les réglages. */
+:is(.su-r+.su-r,.su-s+.su-s,.yg-fs>div+div,.yg-dec+.yg-dec,.rg-l>.rg-r+.rg-r)::before{left:16px;right:16px;height:0;background:none;border-top:.5px solid var(--fil)}
+.su-k>.yg-fs{border-radius:0;background:none;box-shadow:none}.su-k>.yg-fs>div:first-child::before{right:16px;height:0;background:none;border-top:.5px solid var(--fil)}
+
+/* --- les grands nombres et les courbes --- */
+.crv-r{min-height:84px}.crv-r b,.su-1 b{font:500 54px/1 var(--h);letter-spacing:-.055em;font-variant-numeric:tabular-nums}.crv-r b small,.su-1 b small{margin-left:3px;font:400 17px var(--t);letter-spacing:0;color:var(--ink2)}.crv-r span{margin-top:6px}
+.crv .chart text{font:400 13px var(--t);fill:var(--ink2);font-variant-numeric:tabular-nums}.crv .chart .crv-t{font-weight:550;fill:var(--ink);stroke:var(--s1)}
+.crv-h{stroke:var(--fil);stroke-width:.7}.crv-ref{stroke:var(--ink2);stroke-width:1;stroke-dasharray:2 5;stroke-linecap:round}
+.crv-l{stroke:var(--ink);stroke-width:2}.crv-to{stroke:var(--ink);stroke-width:1.6;stroke-dasharray:.1 5}.crv-a{fill:url(#crvg);stroke:none}.crv-g0{stop-color:var(--ink);stop-opacity:.15}.crv-g1{stop-color:var(--ink);stop-opacity:0}.crv-in .crv-a{animation:crvw .6s ease-out .5s both}
+.crv-e{fill:var(--sceau);stroke:var(--s1);stroke-width:2.5}.crv-d{fill:var(--ink)}.crv-w{opacity:.32}.crv-c line{stroke-width:1;opacity:.6}
+.crv-k{gap:6px 16px}.crv-k i{width:8px;height:8px;border-radius:50%}
+.su-say{font-weight:500;letter-spacing:-.012em}.su-n b{font-weight:550;letter-spacing:-.012em}.su-r strong{font:550 17px/1.2 var(--h);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.su-r strong small{letter-spacing:0}.su-sp path{stroke-width:1.6;opacity:.6}.su-s b{font-weight:550}
+.su-pl{font-weight:550;color:var(--ink)}.su-calh :is(h2,h3){font:600 17px/1.3 var(--h);letter-spacing:-.018em}.sheet .su-calh h2{font:600 24px/1.15 var(--h);letter-spacing:-.03em}
+.su-in button[data-act=w-step]{border-radius:14px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.su-in .wval input,.wcard .wval input{width:calc(var(--len,3.4)*.55em + .05em);font:500 min(44px,calc(112px/(var(--len,3.4)*.55)))/1.1 var(--h);letter-spacing:-.055em;font-variant-numeric:tabular-nums}.su-in,.su-ok{border-color:var(--fil)}
+.su-ok .okmark{border-radius:50%;background:var(--plein);color:var(--on)}
+
+/* --- Yagura : sa peinture, puis ce qu'elle voit --- */
+.yg-btn{border-radius:12px;background:var(--touche);box-shadow:var(--e1);font-weight:550}.yg-two .btn:not(.sec){background:var(--plein);color:var(--on)}
+.yg-fs b,.yg-dec b{font-weight:550;letter-spacing:-.012em}.yg-fs .ko::after{left:0;top:14px;bottom:auto;width:3px;height:20px;border-radius:0 2px 2px 0;background:var(--ocre)}
+.card.yg-card{gap:16px;padding:14px 16px}
+
+/* --- les pages d'une séance --- */
+.sl-go,.screen>.btn.sec.sl-go{margin-top:12px}.sl-h h1{font-weight:600;line-height:1.08;letter-spacing:-.034em}.sl-h .ibtn{background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
+.screen details.cmore>summary.summary,.screen details.cmore.sec>summary,.screen details.cmore.pgrp-adv>summary{padding:11px 44px 11px 16px;border-top:0}.screen details.cmore[open]>summary{border-bottom:.5px solid var(--fil)}.cmore>.card{padding:14px 16px;background:none;box-shadow:none}
+.exs{gap:8px}.ex{border-radius:18px}.ex .badge{background:var(--fant);box-shadow:var(--creux);color:var(--ink2);font:550 15px var(--h);font-variant-numeric:tabular-nums}.ex.on .badge{background:var(--plein);box-shadow:var(--e1);color:var(--on)}.ex.done .badge{background:var(--plein);box-shadow:var(--e1);color:var(--on)}.ex.ss{box-shadow:var(--e2),inset 2px 0 0 var(--ink2)}
+.ex-a,.ex-acts .tech>summary{border:0;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.ex-acts .tech[open]>summary{background:var(--plein);color:var(--on)}
+.st-l{padding:0 16px}.st-l .st.st{border-radius:0;background:none;box-shadow:none}.st summary h3{font-weight:550;letter-spacing:-.012em}
+/* la semaine type et l'éditeur : on range en glissant */
+.rg-w .sm-d{grid-template-columns:74px minmax(0,1fr);padding:4px 0}.smw .rg-j{min-height:48px;padding:12px 0 6px}.smw h3 .rg-j b{margin:0;font:550 15px/20px var(--t);color:var(--ink)}.smw h3 .rg-j span{font:400 13px/18px var(--t);letter-spacing:0;color:var(--ink2)}.rg-j svg{color:var(--ink3)}
+.rg-m b{font-weight:550;letter-spacing:-.012em}.sm-d .rg-m{padding-left:0}.rg-h{color:var(--ink3)}.rg-dj button{border-radius:12px;background:var(--touche);box-shadow:var(--e1);font-weight:550}.rg-dj button[aria-pressed=true],.sheet .rg-dj button[aria-pressed=true],.fk-plus .rg-dj button[aria-pressed=true]{background:var(--plein);color:var(--on)}
+.rg-r.ss::after{width:2px;background:var(--ink2)}
+
+/* --- le profil et les réglages --- */
+.pf-l .li .ic{background:none}.pf-nav .li[aria-current]{background:var(--soft)}
+.ai-l summary{font-weight:550}
+
+/* l'en-tête d'une séance : le nom laisse la place aux touches, la ligne dessous prend toute la largeur */
+.sl-h.sl-h{position:relative;display:block}.sl-h>.sl-b,.sl-h>.ibtn{position:absolute;right:0;top:0}.sl-h:has(>.ibtn) h1{padding-right:58px}.sl-h:has(>.sl-b) h1{padding-right:110px}.sl-h:has(>.sl-b>:only-child) h1{padding-right:58px}
+/* les réglages du jour, dépliés : dans les marges du volet */
+.sl-set .sl-o{padding:4px 16px 18px}
+.cal button.on b{color:var(--ink)}

@@ -34,7 +34,7 @@ function renderDouleurs(){ const B = backTo("profil", "Profil");
     ${A.filter(needsDoctor).map(p => `<div class="alert"><b>${esc(painN(p))} :</b> ${painLevel(p) >= 7 ? "douleur forte" : "ça dure"}. Montre-la à un médecin ou à un kiné avant de forcer dessus.</div>`).join("")}
     ${all.length ? `<section class="sec"><h2>${A.length ? "En cours et avant" : "Avant"}</h2><div class="list">${all.map(p => swipe(`<button class="li noic" data-act="pain-edit" data-k="${p.id}"><span><b>${esc(painN(p))}</b><span>${esc(dit(p))}</span></span><span class="chev">${I.chev}</span></button>`, "pain", p.id)).join("")}</div></section>` : ""}`);
 }
-/* Les touchers de ce fichier (app.js) */
+/* ce qu'on touche sur le corps */
 function coClick(a, b, e){
   if (a === "co-m") { const m = coSous(e); state.coM = m && m !== state.coM ? m : null; if (m) hap("tap"); coPose(); return true; }
   if (a === "co-v") { state.coV = b.dataset.v; state.coM = null; render(); return true; }
@@ -49,10 +49,8 @@ agir({
   "pain-new": () => painSheet(null),
   "pain-edit": (b, {k}) => painSheet((DB.pains || []).find(p => p.id === k)),
   "pain-save": () => { const z = sheetState.pain; if (!z.zone) { toast("Touche l'endroit qui fait mal."); return; } if (!z.lv) { toast("Indique l'intensité."); return; }
-      let p = z.id ? DB.pains.find(x => x.id === z.id) : null;
-      if (!p) { p = {id:uid("pain"), zone:z.zone, side:z.side, start:today(), end:null, lv:{}}; DB.pains.push(p); }
-      p.lv[today()] = z.lv; p.end = null; state.draft = {}; persist(); closeSheet(); render(); toast(z.lv >= 6 ? "Noté. Les exercices qui chargent cette zone sont à remplacer aujourd'hui." : "Noté. Tako allège les exercices concernés."); },
-  "pain-heal": () => { const p = DB.pains.find(x => x.id === sheetState.pain?.id); if (p) { p.end = today(); state.draft = {}; persist(); } closeSheet(); render(); toast("Guérie. Reprends progressivement."); }
+      closeSheet(); douleur(z); },
+  "pain-heal": () => { const p = DB.pains.find(x => x.id === sheetState.pain?.id); closeSheet(); if (p) geste("Guérie. Reprends progressivement.", () => { p.end = today(); state.draft = {}; }); }
 });
 famille("co-", (a, b, {e}) => coClick(a, b, e));
 page("profil/corps", renderDouleurs);

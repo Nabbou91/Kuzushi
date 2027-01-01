@@ -3,7 +3,7 @@
    La séance de salle en plein écran, un exercice à la fois. Le téléphone est posé sur le banc : la charge et les reps se
    lisent de loin. Une série finie = un seul toucher (« Combien de reps te restait-il ? ») : elle est notée, le repos prend
    tout l'écran et annonce la suite, puis la série suivante arrive toute seule.
-   Rien de nouveau dans les données : une série passe toujours par logSet (app.js), les charges par suggest et live (core.js).
+   Rien de nouveau dans les données : une série passe toujours par logSet (salle.js), les charges par suggest et live (core.js).
    L'écran, c'est seances/<séance> avec state.mode = "direct" ; state.open est l'exercice montré ; le repos est celui de #timer. */
 "use strict";
 const DI = {from:null, did:null, ch:null, ph:"", sw:null, hold:null, boot:null};
@@ -103,7 +103,7 @@ const diField = (f, i, val, unit, label, ec = 0) => `<div class="di-f"><label><i
 /* 5.0 : le chrono est le mot de l'affiche, et un trait dessous se vide avec lui */
 const diTour = () => { const left = Math.max(0, (timer.end - Date.now()) / 1000), l = view().querySelector(".di-l"); if (l) { l.style.setProperty("--p", clamp(left / Math.max(timer.total, left, 1), 0, 1).toFixed(4)); l.classList.toggle("bientot", left <= 10); } };
 
-/* Appelé quatre fois par seconde pendant le repos (tickTimer, app.js) */
+/* Appelé quatre fois par seconde pendant le repos (tickTimer, minuterie.js) */
 function diTick(left){
   if (!diOn()) return;
   if (left <= 0) { if (!timer.done || $("#timer").hidden) return; clearInterval(timer.iv); timer.say = null; $("#timer").hidden = true; diKeep(); render(); diDire(); return; }

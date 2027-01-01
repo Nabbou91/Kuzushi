@@ -43,3 +43,5 @@ function weightStats(){
   }
   return {a1, a0, last, d, msg, tone, adj};
 }
+/* Noter un poids, d'où qu'il vienne : la page Forme, Le jour, la recherche */
+function pesee(w, d = today()){ const v = Math.round(w * 10) / 10; return geste(`Pesée notée : ${f1(v)} kg.`, () => { P().weights = {...(P().weights || {}), [d]:v}; if (!P().startW) { P().startW = v; P().startD = today(); } if (d === today()) annonce("pesee", v); }); }

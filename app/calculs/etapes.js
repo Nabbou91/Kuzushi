@@ -49,7 +49,7 @@ const durTxt = s => { const m = Math.floor(s / 60), r = Math.round(s % 60); retu
 
 /* ---------- Les étapes ---------- */
 function cardioPhases(x){
-  if (x.proto === "perso" && typeof persoPhases === "function") return persoPhases(x);
+  if (x.proto === "perso") return persoPhases(x);
   const hm = hrmax(), z = (a, b) => `${Math.round(hm * a)} à ${Math.round(hm * b)} bpm`, mach = (x.machine || "Vélo").toLowerCase(), Mach = mach.charAt(0).toUpperCase() + mach.slice(1), p = [];
   if (x.proto === "4x4") { p.push({l:"Échauffement", s:600, i:`${Mach}, facile. Monte doucement le rythme sur les deux dernières minutes.`, k:"var(--cardio)"});
     for (let b = 1; b <= 4; b++) { p.push({l:`Bloc fort ${b} sur 4`, s:240, z:z(.85,.95), i:"Tu peux dire 2-3 mots, pas une phrase. Même allure qu'au bloc 1.", k:"var(--red)"}); if (b < 4) p.push({l:"Récupération active", s:180, i:"Continue à bouger, facile. Ne t'arrête pas.", k:"var(--green)"}); }

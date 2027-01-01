@@ -3,7 +3,7 @@
      node outils/force/annee.js [scénario] [semaines] [graine] [détail]
    Scénarios : normal (il progresse un peu partout), bloque (quatre mouvements n'avancent plus tant que rien ne change), fatigue (tout recule à partir de la
    semaine 4, une décharge remet d'aplomb), pause (cinq semaines sans salle au milieu), debutant, presse (il ne laisse pas les repos finir). */
-const M = require('./monde'), rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const M = require('../monde'), rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), J0 = '2026-01-05';
 function annee(sc = 'normal', SEM = 26, graine = 1, dit = () => {}){
   const T = M({jour:J0}), g = s => T.run(s), R = rng(graine * 7919), n = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.283185 * R());

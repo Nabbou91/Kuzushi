@@ -93,7 +93,7 @@ function crfFontLoad(){
       new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer().then(buf => { crfFontParse(new Uint8Array(buf)); resolve(CRF_F.ready); }).catch(() => resolve(false));
     } catch { resolve(false); } };
     if (typeof CRF_PDF_FONT !== "undefined") { decode(); return; }
-    const s = document.createElement("script"); s.src = "app/pages/jeu/pdf-police.js" + (typeof VERSION !== "undefined" ? "?v=" + VERSION : ""); s.async = true;
+    const s = document.createElement("script"); s.src = "app/pages/jeu/pdf-police.js" + ("?v=" + VERSION); s.async = true;
     s.onload = decode; s.onerror = () => resolve(false); document.head.appendChild(s);
   });
   return CRF_F.loading;

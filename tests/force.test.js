@@ -1,6 +1,6 @@
 /* force.test.js (4.8) : le moteur de force (force.js), sans navigateur. Des séances écrites à la main dont on connaît la bonne décision, puis des
    athlètes simulés (outils/force) : l'ancien moteur contre le nouveau, et des mois d'entraînement dans la vraie app. */
-const M = require('../outils/force/monde'), {tout} = require('../outils/force/banc'), {annee} = require('../outils/force/annee'), errs = [];
+const M = require('../outils/monde'), {tout} = require('../outils/force/banc'), {annee} = require('../outils/force/annee'), errs = [];
 if ((process.env.CS || 'light') !== 'light') { console.log('rien à voir en sombre'); process.exit(0); }
 const T = M({jour:'2026-03-02', scripts:['composants', 'seance'].map(f => `app/interface/${f}.js`).concat('app/pages/jour/jour.js', 'app/pages/seances/salle.js')}), g = s => T.run(s); T.c.toast = () => {}; g('render = () => {}');
 const ok = (n, c, d = '') => { if (!c) errs.push(n + (d !== '' ? ' : ' + (typeof d === 'string' ? d : JSON.stringify(d)) : '')); };

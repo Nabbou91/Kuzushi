@@ -1,0 +1,48 @@
+/* Tako · styles/ordinateur.css
+   Un grand écran avec une souris ; et le fond d'écran choisi. */
+/* ============================== 4.0 : LE PC ==============================
+   Le menu est une lame de verre à gauche ; la semaine tient en sept colonnes ; un cours garde sa plaque sous les yeux. */
+@media (min-width:1000px){
+  .screen:not(:has(>.di)){padding-top:26px}
+  .tabbar,body.bg-on .tabbar{left:14px;right:auto;top:14px;bottom:14px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;width:calc(var(--side) - 28px);max-width:none;height:auto;margin:0;padding:78px 8px 10px;border-radius:26px}
+  .tabbar::before{top:24px;left:24px;font:600 26px/1.2 var(--h);letter-spacing:-.036em;color:var(--ink)}
+  .tabbar button,.tabbar button[aria-current=page]{flex:0 0 auto;justify-content:flex-start;height:44px;padding:0 16px;font-size:17px}.tabbar button span{font-size:17px}
+  .tb-pill{left:8px;top:0;width:calc(100% - 16px);height:44px;border-radius:22px}
+  .tb-srch,.tb-prof{height:44px;padding:0 16px;border-radius:22px;color:var(--ink2);font:500 17px var(--t);letter-spacing:-.014em}.tb-srch svg,.tb-prof svg{display:none}.tb-srch kbd{background:var(--soft);color:var(--ink2);font:500 13px/20px var(--t)}
+  :is(.tb-srch,.tb-prof,.tabbar button:not([aria-current=page])):hover{background:var(--soft);color:var(--ink)}body:is([data-tab=profil],[data-tab=profil-sub]) .tb-prof{background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
+  .sheet{border-radius:28px;box-shadow:var(--e1),0 50px 120px -30px rgba(0,0,0,.8)}
+  .fk-flip{bottom:22px}#view:has(.fk-flip)::after{height:120px}
+  /* Séances */
+  .smw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:8px}
+  .sm-d,.sm-d.now{display:block;min-height:232px;margin:0;padding:14px 12px;background:none;border-radius:16px;box-shadow:none}.sm-d+.sm-d::before{display:block!important;left:0;top:16px;bottom:16px;right:auto;height:auto;border:0;border-left:.5px solid var(--fil)}
+  .sm-d.now{margin:-14px 0;padding:28px 12px;background:var(--touche);box-shadow:var(--e1),var(--e3)}.sm-d.now::before,.sm-d.now+.sm-d::before{display:none!important}
+  .smw h3,.sm-d.now h3{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:0;padding:0 0 10px}.smw h3 span{font-size:30px}.sm-d.now h3{padding-left:12px}.sm-d p{padding:8px 0}
+  .sm-d .sm-r{display:block;min-height:0;padding:9px 0}.sm-d .sm-r b{display:block;font-size:15px;line-height:1.3}.sm-d .sm-r>span{display:block;margin-top:2px;font-size:13px}.sm-d .sm-r .tamp{width:20px;height:20px;margin:6px 0 0}
+  .sm-t{max-width:none}.sm-b{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;padding:0 20px}.sm-b>:nth-child(2){border-top:0!important}
+  .rg-w .sm-d{min-height:200px;padding:8px 6px 12px 12px}.smw .rg-j{flex-direction:column;align-items:flex-start;gap:0;min-height:0;padding:6px 0 4px}.sm-d .rg-m{padding:7px 0;gap:6px}.sm-d .rg-m b{font-size:15px}.sm-d>div>.rg-v{padding:8px 0}
+  /* le Dojo */
+  .cv-row{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:28px 18px;align-items:start;padding-top:0;margin-top:0}
+  .cd-entries{display:flex}.cd-entries .btn.sec{min-width:150px;padding:0 22px}
+  /* un cours */
+  .screen.cv-v{padding-top:26px}.cv-a{top:26px;margin:0 -20px;padding:0 20px 30px}.cv-hero{width:auto;min-height:330px;margin:0;padding:70px 26px 24px;border-radius:28px;box-shadow:var(--e3)}.cv-hero::after{inset:0;height:auto;border-radius:inherit;background:none;box-shadow:inset 0 .5px 0 rgba(255,255,255,.42),inset 0 0 0 .5px rgba(255,255,255,.1)}.cv-ho{left:72%;top:38%;width:190px;height:190px;margin:-95px 0 0 -95px}
+  .screen.cv-v .cv-t{padding-top:0}.cv-a .cd-entries{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}.cv-a .cd-entries .btn.sec{min-width:0;padding:0 4px}
+  .screen>.back.cv-back{left:auto;top:36px;margin-left:14px}
+  .jr-prog .rond,.jo-a .rond{--t:min(330px,40vh)}
+  .cd-bas{margin-top:34px}
+}
+
+/* ============================== 4.0 : LE FOND D'ÉCRAN ==============================
+   Net sur Le jour, le cadran posé dessus comme un hublot ; ailleurs, seulement la lueur de ses couleurs (bg.js). */
+#aura .bgf{position:absolute;inset:0;width:100%;height:100%}body.bg-net #aura .bgf,body:not(.bg-net) #aura .bgc{visibility:hidden}
+body.bg-net #aura::after{content:"";display:block;position:absolute;inset:0;width:auto;height:auto;border-radius:0;background:linear-gradient(180deg,rgba(6,8,18,.46),rgba(6,8,18,.1) 24%,rgba(6,8,18,.16) 42%,rgba(8,10,22,.78) 74%,rgba(10,13,26,.94));opacity:1;filter:none;mix-blend-mode:normal}
+body.bg-net.bg-light #aura::after{background:linear-gradient(180deg,rgba(253,252,250,.5),rgba(253,252,250,.12) 24%,rgba(253,252,250,.2) 42%,rgba(243,241,236,.8) 74%,rgba(243,241,236,.95))}
+body.bg-net .rd-d{background:radial-gradient(circle at 50% 22%,rgba(40,48,96,.6),rgba(9,12,26,.74) 78%);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}body.bg-net.bg-light .rd-d{background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.86),rgba(240,237,230,.8) 88%)}body.bg-net .rond.or .rd-d{background:radial-gradient(circle at 34% 20%,#f7e9c4,#d6b574 46%,#9c7734 90%)}
+body.bg-net :is(.daybtn small,.hs-x,.jr-next .tbtn){color:var(--ink);opacity:.86}
+.bgt-none{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--haut),var(--bg) 60%)}
+.bgt :is(canvas,img),.bgt-none{border-radius:18px}.bgt[aria-pressed=true]{box-shadow:none}.bgt[aria-pressed=true] :is(canvas,img,.bgt-none){box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.pf-nav .li[aria-current]{margin:0 -10px;width:calc(100% + 20px);padding-left:10px;padding-right:10px;border-radius:12px}
+@media (min-width:1000px){
+  /* « Par position » : la position ouverte se détache de la liste, comme dans les réglages */
+  .at-side{margin:0 -14px;padding:0 14px 20px}.at-side .mj-r.ici{width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border-radius:12px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.at-side .mj-r.ici small{color:var(--ink2);opacity:1}.at-side .mj-me>.mj-r:first-child::before{display:none}
+}
+.bgt{font:500 15px/1.3 var(--t);letter-spacing:-.012em;color:var(--ink)}.bgt b{font-weight:500}

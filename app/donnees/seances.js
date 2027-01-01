@@ -92,8 +92,6 @@ const myEx = () => (P().myEx ||= []);
 const mySt = () => (P().mySt ||= []);
 function myExKeep(e){ const L = myEx(), i = L.findIndex(z => z.k === e.k), keep = {k:e.k, n:e.n, t:e.t, load:e.load, s:e.s, r:[...e.r], rir:[...e.rir], rest:e.rest, step:e.step, u:e.u || "", cue:e.cue || ""}; if (i >= 0) L[i] = keep; else L.push(keep); }
 
-/* Cardio et mobilité : guide.js (2.141) */
 
-/* Progrès, le calendrier, le bilan du mois et Forme : suivi.js (2.142) */
 
 function allExercises(){ const m = new Map(); sessions("salle").forEach(s => s.ex.forEach(e => { if (!m.has(e.k)) m.set(e.k, {...e, sn:s.name}); })); return [...m.values()]; }

@@ -102,14 +102,14 @@ function runEnd(){
   if (GUIDES[r.kind]) { const f = GUIDES[r.kind].fin(r); toast(f.t, f.undo && "Annuler", f.undo, 7000); return; }
   if (!x) { toast(`${n > 1 ? "Rounds terminés" : "Round terminé"}. Bien joué.`); return; }
   const undo = runLog(x, r), d = getLog(wday(), x.id); render();
-  const F = r.kind === "rounds" && typeof matFin === "function" ? matFin(x, d) : x.type === "cardio" ? [[d.minutes, "min"], d.km ? [d.km, "km"] : [null]] : [[Math.max(1, Math.round(r.sp / 6e4)), "min"], [(x.items || []).length, x.id === HX_ID ? "exercices" : "étirements"]];
+  const F = r.kind === "rounds" ? matFin(x, d) : x.type === "cardio" ? [[d.minutes, "min"], d.km ? [d.km, "km"] : [null]] : [[Math.max(1, Math.round(r.sp / 6e4)), "min"], [(x.items || []).length, x.id === HX_ID ? "exercices" : "étirements"]];
   if (wday() !== today() || !finShow(x, F, undo, "Ne pas compter cette séance")) toast("Séance terminée. Bien joué.");
 }
 /* Ce qui est noté : fait, et pour le cardio le temps et la distance vraiment faits. Rien à remplir. */
 function runLog(x, r){
   const k = logId(wday(), x.id), had = DB.logs[k] ? JSON.parse(JSON.stringify(DB.logs[k])) : null, d = DB.logs[k] || {kind:x.id, date:wday()}, min = Math.max(1, Math.round(r.sp / 6e4));
   d.done = true; delete d.auto; if (x.type === "cardio") { d.minutes = min; const km = Object.keys(r.dn).reduce((a, k) => a + (r.p[k]?.dist || 0), 0); if (km) d.km = Math.round(km / 10) / 100; }
-  if (r.kind === "rounds") { d.rounds = r.p.filter(z => /^Round/.test(z.l || "")).length; d.minutes ??= typeof matUsual === "function" ? matUsual(x) : x.dur || 90; }
+  if (r.kind === "rounds") { d.rounds = r.p.filter(z => /^Round/.test(z.l || "")).length; d.minutes ??= matUsual(x); }
   putLog(d); return () => { if (had) DB.logs[k] = had; else delete DB.logs[k]; persist(); render(); };
 }
 /* Fermer : une séance à peine commencée se ferme et peut se reprendre ; bien entamée, on demande si elle compte */

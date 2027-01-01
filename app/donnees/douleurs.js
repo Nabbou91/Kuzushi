@@ -24,3 +24,9 @@ const painSur = (k, t) => k.includes(t) && !(t === "curl" && /leg-curl|nordic|is
 function painFor(ex){ let best = null; activePains().forEach(x => { const z = ZONES[x.zone]; if (z && z.p.some(t => painSur(ex.k, t))) { const l = painLevel(x); if (l >= 3 && (!best || l > best.level)) best = {level:l, zone:z.n, pain:x}; } }); return best; }
 /* ============================== ROUTINES, PARTAGE, BILAN DU MOIS ============================== */
 const ZONE_ROUTINE = {cou:"prev_cou", epaule:"prev_epaule", coude:"prev_epaule", main:"prev_main", genou:"prev_genou", cheville:"prev_genou", hanche:"hanche", dos:"recup", cotes:"recup"};
+/* Noter une douleur : z = {id, si elle existe déjà ; zone, side, lv de 1 à 10} */
+function douleur(z){
+  return geste(z.lv >= 6 ? "Noté. Les exercices qui chargent cette zone sont à remplacer aujourd'hui." : "Noté. Tako allège les exercices concernés.", () => {
+    let p = DB.pains.find(x => z.id ? x.id === z.id : !x.end && x.zone === z.zone && x.side === z.side); if (!p) { p = {id:uid("pain"), zone:z.zone, side:z.side, start:today(), end:null, lv:{}}; DB.pains.push(p); }
+    p.lv[today()] = z.lv; p.end = null; state.draft = {}; });
+}

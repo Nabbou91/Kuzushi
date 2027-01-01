@@ -2,7 +2,7 @@
    Sur quoi Tako tourne : Safari, app installée, app native, ordinateur, animations réduites. */
 "use strict";
 try { navigator.storage?.persist?.(); } catch {}
-const pnPc = () => matchMedia("(min-width:1000px)").matches; /* la même limite que dans styles.css */
+const pnPc = () => matchMedia("(min-width:1000px)").matches; /* la même limite que dans styles/ */
 /* ============================== ANIMATIONS ==============================
    Discrètes : entrée des écrans, chiffres qui montent, courbes qui se tracent. Rien ne bouge si l'iPhone demande de réduire les animations. */
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

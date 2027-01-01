@@ -51,7 +51,7 @@ async function courseShare(id){
   if (c.rel) { const {diag, ...r} = c.rel; c.rel = r; }
   const txt = JSON.stringify({kuzushi:"cours", v:1, valide:true, ...c}, null, 1), blob = new Blob([txt], {type:"application/json"});
   /* App iPhone : feuille de partage d'iOS (Messages, WhatsApp, AirDrop…) */
-  const F = typeof NATIVE !== "undefined" && NATIVE && CP("Filesystem"), Sh = F && CP("Share");
+  const F = NATIVE && CP("Filesystem"), Sh = F && CP("Share");
   if (Sh) { try { const r = await F.writeFile({path:name, data:txt, directory:"CACHE", encoding:"utf8"}); await Sh.share({title:v.n, files:[r.uri]}); return; } catch {} }
   try { const file = new File([blob], name, {type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file], title:v.n}).catch(() => {}); return; } } catch {}
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

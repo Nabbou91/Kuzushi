@@ -400,7 +400,7 @@ function foDecharge(){
   else if (w === k && w < 9 && c >= 10) { v = Math.min(10, w + 3); y = `Tu viens de couper ${c} jours : la décharge attend la semaine ${v}.`; }
   else if (w === k && w === 7 && z.n >= 4 && z.up >= z.n * .6 && z.down <= 1 && !activePains().length) { v = 9; y = `${z.up} mouvements sur ${z.n} montent : la décharge attend la semaine 9.`; }
   if (v === k) return false; p.dechVu = lun; p.dech = {...D, [b]:v}; /* dechVu : une fois décidé (par Tako ou par toi), on n'y revient pas de la semaine */
-  p.dechY = {b, w:v, t:y, at:t, tot}; if (typeof ygLog === "function") ygLog(y); return true;
+  p.dechY = {b, w:v, t:y, at:t, tot}; ygLog(y); return true;
 }
 /* Ce que Tako dit de la décharge, sur Aujourd'hui et sur la séance (null : rien à dire) */
 function foDechDit(d = today()){ const y = P().dechY; return y && y.b === blockStart(d) ? y : null; }
@@ -412,7 +412,7 @@ function foReps4(ex){
   return a >= 10 ? [6, 8] : a >= 6 ? [a - 2, a] : [8, 10];
 }
 /* Le muscle visé a-t-il encore de la place pour une série de plus cette semaine ? */
-function foPlace(ex){ if (ex.s >= 5 || typeof musWeek !== "function") return false; const m = Object.entries(exMus(ex)).filter(([, v]) => v >= 1).map(([k]) => k), W = musWeek().filter(x => m.includes(x.k)); return W.length > 0 && W.every(x => x.plan + 1 <= x.hi); }
+function foPlace(ex){ if (ex.s >= 5) return false; const m = Object.entries(exMus(ex)).filter(([, v]) => v >= 1).map(([k]) => k), W = musWeek().filter(x => m.includes(x.k)); return W.length > 0 && W.every(x => x.plan + 1 <= x.hi); }
 /* Le prochain changement pour un mouvement bloqué : ce qui n'a pas encore été essayé ces six derniers mois */
 function foSuivant(ex, s){
   const h = (P().foH?.[ex.k] || []).filter(x => dayDiff(today(), x[1]) < 180).map(x => x[0]); if (!h.includes("reps")) return {t:"reps", r:foReps4(ex)}; if (!h.includes("serie") && foPlace(ex)) return {t:"serie"};
@@ -427,7 +427,7 @@ function foPose4(ex, s, q, why){
   else if (q.t === "serie") { foChaque(k, e => { e.s = Math.min(6, e.s + 1); }); a.c = `${Math.min(6, was.s + 1)} séries au lieu de ${was.s}`; a.y = `${foCap(why || "Bloqué")} : une série de plus pendant quatre semaines.`; }
   else { const n = exFromCat(q.k); if (!n) return null; a.par = q.k; a.i = {}; foChaque(k, (e, z, i) => { if (z.ex.some(x => x.k === q.k)) return; a.i[z.id] = JSON.parse(JSON.stringify(e)); z.ex[i] = {...n, s:e.s, rest:Math.max(n.rest, 60), ss:e.ss}; }); a.c = `${n.n} à la place`; a.y = `À la place de ${ex.n.toLowerCase()} jusqu'au ${fmtDate(f, {day:"numeric", month:"long"})}.`; }
   if (q.t !== "variante") foChaque(k, (e, z) => note(a.ap, e, z));
-  (p.fo ||= {})[k] = a; const h = (p.foH ||= {})[k] ||= []; h.push([q.t, d]); p.foH[k] = h.slice(-4); p.foAt = d; state.draft = {}; if (typeof ygLog === "function") ygLog(`${ex.n} : ${a.c}. ${foCap(why || "")}${why ? "." : ""}`); return a;
+  (p.fo ||= {})[k] = a; const h = (p.foH ||= {})[k] ||= []; h.push([q.t, d]); p.foH[k] = h.slice(-4); p.foAt = d; state.draft = {}; ygLog(`${ex.n} : ${a.c}. ${foCap(why || "")}${why ? "." : ""}`); return a;
 }
 /* Revenir à ce qu'il y avait avant. Une valeur changée à la main entre-temps reste. annule : le changement n'a servi à rien, on l'oublie */
 function foRetour(k, annule){
@@ -435,12 +435,12 @@ function foRetour(k, annule){
   if (a.t !== "variante") foChaque(k, (e, z) => { const x = a.av?.[z.id], y = a.ap?.[z.id]; if (x && y && e.r.join() === y.r.join() && e.s === y.s) { e.r = [...x.r]; e.s = x.s; } });
   else sessions("salle").forEach(s => { const o = a.i?.[s.id], i = s.ex.findIndex(e => e.k === a.par); if (o && i >= 0 && !s.ex.some(e => e.k === k)) s.ex[i] = o; });
   state.draft = {}; const av = `${a.was.r[0]}-${a.was.r[1]}`; if (annule) { delete p.fo[k]; p.foH[k] = (p.foH[k] || []).slice(0, -1).concat([["non", today()]]); return a; }
-  p.fo[k] = {n:a.n, t:a.t, d:a.d, fini:today(), y:a.t === "reps" ? `Fin des quatre semaines : retour à ${av} reps.` : a.t === "serie" ? `Fin des quatre semaines : retour à ${a.was.s} séries.` : "Fin des cinq semaines : tu retrouves ton exercice."}; if (typeof ygLog === "function") ygLog(`${a.n} : ${p.fo[k].y.replace(/^F/, "f")}`); return a;
+  p.fo[k] = {n:a.n, t:a.t, d:a.d, fini:today(), y:a.t === "reps" ? `Fin des quatre semaines : retour à ${av} reps.` : a.t === "serie" ? `Fin des quatre semaines : retour à ${a.was.s} séries.` : "Fin des cinq semaines : tu retrouves ton exercice."}; ygLog(`${a.n} : ${p.fo[k].y.replace(/^F/, "f")}`); return a;
 }
 /* Une fois par jour, et à la fin d'une séance : la décharge, les changements arrivés au bout, puis au plus un nouveau changement par semaine */
 function foTick(force){ try { return foTick1(force); } catch (e) { console.warn("foTick", e); return null; } } /* une décision ratée n'empêche jamais l'app de s'ouvrir */
 function foTick1(force){
-  const p = P(), t = today(); if (!DB.meta.onboarded || !force && foTick.vu === t || typeof suAll !== "function") return null; foTick.vu = t; let out = null, chg = false; /* rien n'est écrit un jour où rien ne change : la copie de sécurité et la sauvegarde n'auraient plus de sens */
+  const p = P(), t = today(); if (!DB.meta.onboarded || !force && foTick.vu === t) return null; foTick.vu = t; let out = null, chg = false; /* rien n'est écrit un jour où rien ne change : la copie de sécurité et la sauvegarde n'auraient plus de sens */
   for (const [k, a] of Object.entries(p.fo || {})) if (a.fini) { if (dayDiff(t, a.fini) > 21) { delete p.fo[k]; chg = true; } } else if (t > a.f) { foRetour(k); chg = true; }
   const dc = foDecharge(); if (!reprise() && !decharge(t) && !(p.foAt && dayDiff(t, p.foAt) < 14) && foAjs().length < 2) {
     const L = suAll().L.filter(x => x.st === "stuck" && x.W.length >= 7 && x.q && (x.since >= 6 && x.q.v < .04 || x.since >= 7 && x.q.d6 < .15) && x.ex.t !== "explo" && x.ex.t !== "carry" && !noLoad(x.ex) && !foAjs().some(([k, a]) => k === x.ex.k || a.par === x.ex.k) && !(p.foH?.[x.ex.k] || []).some(h => dayDiff(t, h[1]) < 56)).sort((a, b) => b.since - a.since);

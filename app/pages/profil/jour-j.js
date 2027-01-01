@@ -37,7 +37,7 @@ function jjTick(){
   clearInterval(jjTick.t); jjTick.t = setInterval(() => {
     const s = jjState(), c = document.getElementById("jjClock"), z = document.getElementById("jjNow"); if (!c || !s?.last) { clearInterval(jjTick.t); return; }
     const el = Math.floor((Date.now() - s.last) / 1000), i = jjAt(el); c.textContent = jjFmt(el);
-    if (z && +z.dataset.i !== i) { z.dataset.i = i; z.innerHTML = jjNow(el); frTypo(z); if (typeof hap === "function") hap("done"); } else { const t = z?.querySelector("small"), nx = JJ_STEPS[i + 1]; if (t && nx) { const m = `Dans ${Math.ceil(nx[0] - el / 60)} min`; if (!t.textContent.replace(/\u00a0/g, " ").startsWith(m)) { z.innerHTML = jjNow(el); frTypo(z); } } }
+    if (z && +z.dataset.i !== i) { z.dataset.i = i; z.innerHTML = jjNow(el); frTypo(z); hap("done"); } else { const t = z?.querySelector("small"), nx = JJ_STEPS[i + 1]; if (t && nx) { const m = `Dans ${Math.ceil(nx[0] - el / 60)} min`; if (!t.textContent.replace(/\u00a0/g, " ").startsWith(m)) { z.innerHTML = jjNow(el); frTypo(z); } } }
   }, 1000);
 }
 /* Le bilan : trois questions, une seule fois, si on veut */
@@ -61,7 +61,7 @@ function compBilanGarde(){
 
 /* ce que font ses boutons */
 agir({
-  "jj-fight": () => { const s = jjState() || {date:today(), n:0, f:[]}; s.n++; s.last = Date.now(); P().jj = s; persist(); render(); if (typeof hap === "function") hap("set"); },
+  "jj-fight": () => { const s = jjState() || {date:today(), n:0, f:[]}; s.n++; s.last = Date.now(); P().jj = s; persist(); render(); hap("set"); },
   "jj-res": (b, {v}) => { const s = jjState(); if (!s) return; s.f[s.n - 1] = {...(s.f[s.n - 1] || {}), r:v}; persist(); setPressed(b); },
   "jj-end": () => compBilanSheet(),
   "cb-res": (b, {v}) => { sheetState.cb.res = v; setPressed(b); },

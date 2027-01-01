@@ -1,0 +1,107 @@
+/* Tako · styles/affiches.css
+   Les affiches en relief (5.0), et les pages posées dessus. Le dernier mot sur ce qu'elles touchent. */
+/* ============================== 5.0 : L'AUTRE DIMENSION ==============================
+   plans.js pose l'affiche, ici ce qui se voit autour. La recette Équilibre : l'image sur la moitié haute, le mot au bas de l'image, les infos dessous,
+   sur la lumière de la scène, sans boîte. --b : le bas du mot ; --m0 : là où l'image commence à se retirer. Tout ce qui est sur l'image est clair,
+   dans les deux thèmes (--iv) ; ce qui est dessous suit le thème. */
+:root{--iv:#f7f2e9;--iv2:rgba(247,242,233,.8)}
+.pl,.pl-f{position:absolute;top:0;left:0;overflow:hidden;pointer-events:none;-webkit-user-select:none;user-select:none}.pl{z-index:-2}.pl-f{z-index:2}
+.pl-i,.pl-c{position:absolute;inset:0;width:100%;height:100%}.pl-c{display:block;opacity:0}.pl.gl>.pl-c{opacity:1}.pl.gl>.pl-i{visibility:hidden}
+.pl-i,.pl-f{overflow:hidden;-webkit-mask-image:linear-gradient(#000 var(--m0),transparent);mask-image:linear-gradient(#000 var(--m0),transparent)}
+.pl img,.pl-f img{position:absolute;display:block;max-width:none}.pl-i>i{position:absolute;inset:0;mix-blend-mode:multiply}.pl-i>i.pl-o{mix-blend-mode:normal;background:radial-gradient(78% 62% at 50% 34%,transparent 50%,rgba(8,6,13,.34))}
+.pl.large>.pl-i>img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%)}
+/* les voiles : sous la date et les boutons, puis derrière le mot */
+.pl-v{--v:color-mix(in srgb,var(--vd,#07060c) 78%,#000);position:absolute;inset:0;background:radial-gradient(330px 128px at 24% 26px,color-mix(in srgb,var(--v) 74%,transparent),color-mix(in srgb,var(--v) 52%,transparent) 46%,transparent),linear-gradient(color-mix(in srgb,var(--v) 40%,transparent),transparent 84px),linear-gradient(transparent calc(var(--b) - 200px),color-mix(in srgb,var(--v) 26%,transparent) calc(var(--b) - 70px),color-mix(in srgb,var(--v) 50%,transparent) var(--b),transparent)}
+/* l'image de repli et la tête qui passe devant se dissolvent en haut, elles aussi, dès qu'on défile */
+.pl-i,.pl-f{-webkit-mask-image:linear-gradient(#000 var(--m0),transparent),linear-gradient(transparent calc(var(--pls,0px) - 3px),#000 calc(var(--pls,0px) + var(--plh,0px) - 1px));-webkit-mask-composite:source-in;mask-image:linear-gradient(#000 var(--m0),transparent),linear-gradient(transparent calc(var(--pls,0px) - 3px),#000 calc(var(--pls,0px) + var(--plh,0px) - 1px));mask-composite:intersect}
+.pl,.pl-f{transform-origin:50% 0}
+.pl{animation:pl-vient .34s ease backwards}.mv-old .pl{animation:none}@keyframes pl-vient{from{opacity:0}}
+/* le mot */
+.mot{position:relative;display:block;margin:0;font:600 72px/.98 var(--h);letter-spacing:-.052em;color:var(--ink);text-align:left;white-space:nowrap}.mot>span{display:block;margin-left:-3px}
+body .mot.mot{white-space:nowrap;letter-spacing:-.052em;line-height:.98;font-weight:600;max-width:none}.sc .mot{color:var(--iv);text-shadow:0 2px 26px rgba(4,4,10,.46);will-change:transform}
+.hs-head{position:relative}
+/* ce qui est posé sur l'image */
+.sc :is(.daybtn,.daybtn svg,.back,.top-tab .ibtn,.top .ibtn){color:var(--iv)}.sc .daybtn small{color:var(--iv2)}.sc :is(.daybtn,.back){text-shadow:0 1px 12px rgba(4,4,10,.6)}
+.sc :is(.top .ibtn,.top .avatar){background:rgba(16,16,26,.36);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+/* l'en-tête d'un onglet : le mot prend sa ligne, les boutons restent en haut à droite */
+body[data-tab] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top)){position:static;display:block;min-height:0;margin:0;padding:0}.screen header.top:is(:has(.mot),.top-tab:not(.jr-top))>div:first-child{position:static}
+.screen header.top:is(:has(.mot),.top-tab:not(.jr-top))>:is(.ibtn,.avatar,div:not(:first-child)){position:absolute;z-index:3;top:calc(var(--safe-t) + 10px)}
+.screen header.top:is(:has(.mot),.top-tab:not(.jr-top))>.avatar{right:16px}.screen header.top:is(:has(.mot),.top-tab:not(.jr-top))>[data-act=ec-search]{right:68px}.screen header.top:is(:has(.mot),.top-tab:not(.jr-top))>:is([data-act=c-add],div:not(:first-child)){right:120px}
+.screen:not(.sc) header.top:is(:has(.mot),.top-tab:not(.jr-top)){padding-top:54px}.screen:not(.sc)>.back+header.top:has(.mot){padding-top:0}
+body[data-tab=nutrition] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top))>.avatar{right:16px}
+/* Le jour */
+.hero-s{display:block}.sc .hs-x,.hs-x{min-height:20px;margin:14px 0 0;font:400 15px/1.4 var(--t);color:var(--ink2);text-align:left}.hs-x b{font-weight:600;color:var(--ink)}
+.hs-go{margin-top:16px}.hs-go small,.dj-p .btn small{margin-left:9px;font:500 17px var(--t);opacity:.8}
+.jr-next{margin-top:18px}.jr-f{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(82px,1fr));gap:0;margin:0 -16px;padding:0 16px;overflow-x:auto;scrollbar-width:none}.jr-f::-webkit-scrollbar{display:none}
+.jr-row{position:relative;display:block;min-width:0;min-height:74px;padding:22px 10px 4px 0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.jr-row::before{content:"";position:absolute;left:0;right:0;top:9px;height:1px;background:var(--fil)}.jr-row:last-child::before{right:40%}
+.jr-row>i{position:absolute;left:0;top:4px;width:11px;height:11px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--ink2)}.jr-row.ici>i{background:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--lum,var(--sceau)) 44%,transparent)}
+.jr-row.jr-ok>i{top:1px;width:17px;height:17px;display:grid;place-items:center;background:var(--ink);color:var(--bg);box-shadow:none}.jr-row>i svg{width:11px;height:11px;stroke-width:3.4}
+.jr-row small{display:block;font:400 13px/1.35 var(--t);color:var(--ink2);white-space:nowrap}.jr-row b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:600 15px/1.25 var(--t);letter-spacing:-.018em;text-wrap:balance}.jr-row .yg-sub{display:block;margin-top:2px;font:400 13px/1.3 var(--t);color:var(--ocre-t,var(--ink2))}.jr-row[data-kc]>i{box-shadow:inset 0 0 0 2px var(--k)}
+.jr-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.jr-2 button{min-height:56px;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}.jr-2 b{display:block;font:600 28px/1.1 var(--h);letter-spacing:-.045em}.jr-2 small{display:block;margin-top:2px;font:400 15px/1.3 var(--t);color:var(--ink2)}
+.jr-cfg{display:flex;flex-direction:column;align-items:flex-start}
+.sc .jw{position:relative;z-index:3;background:color-mix(in srgb,var(--va,var(--bg)) 72%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3)}
+/* sans boîte : les panneaux des onglets deviennent des lignes, au bord de la page */
+.screen:not(.vs,.cv-v,.pn-v) :is(.smw,.sm-t,.mj-me,.mj-l,.su-l,.sm-b,.sm-l,.jw-c,.card.rv-mini,.card.ec-last,.today,.pf-l,.pf-th,.su-k,.et-q){background:none;box-shadow:none;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
+.screen :is(.smw,.sm-t,.mj-me,.mj-l,.sm-b,.jw-c,.su-k,.today,.su-l,.pf-l){padding-left:0;padding-right:0}.screen .sm-l,.screen .card:is(.rv-mini,.ec-last){padding-left:0;padding-right:0}
+.screen :is(.jw-c,.sm-t,.sm-b,.card.rv-mini,.today){border-top:.5px solid var(--fil)}
+/* Séances : une ligne par jour fini, la suite se touche et se glisse */
+.sm-n{margin:12px 0 4px}.sm-n p{font-size:15px;color:var(--ink2)}@media (max-width:699px){.sm-n p span{display:none}}.sm-n small{display:inline;margin:0;font-size:15px;color:inherit}.sm-n small::before{content:", "}.sm-n .tbtn{min-height:40px}
+.smw .sm-d,.smw .sm-d.now{grid-template-columns:58px minmax(0,1fr);margin:0;padding:5px 0;border-radius:0;background:none;box-shadow:none}.smw .sm-d.now h3{padding-left:0}.smw .sm-d.now h3::before{display:none}.smw .sm-d+.sm-d::before,.smw .sm-d.now::before,.smw .sm-d.now+.sm-d::before{display:block!important;content:"";position:absolute;left:0;right:0;top:0;height:0;border-top:.5px solid var(--fil)}
+.smw h3{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:5px;padding:11px 0 0}.smw h3 b{margin:0;font:500 15px/1.4 var(--t);color:var(--ink2)}.smw h3 b::first-letter{text-transform:uppercase}.smw h3 span{font:400 15px/1.4 var(--t);letter-spacing:0;color:var(--ink3)}.sm-d.now h3 b{font-weight:600;color:var(--ink)}
+.smw .sm-r{min-height:44px}.smw .sm-r b{font-weight:500}.sm-d.now .sm-r b{font-weight:600}.smw .sm-d p{padding:9px 0;font-size:15px;line-height:22px}
+.sm-d.fini [data-rgl]{display:flex;flex-wrap:wrap;align-items:center;column-gap:7px;padding-right:26px;position:relative}.sm-d.fini .sm-r{display:block;width:auto;padding:0;min-height:44px}.sm-d.fini .sm-r b{font-weight:400;color:var(--ink2)}.sm-d.fini .sm-r:not(:nth-last-child(2)) b::after{content:","}.sm-d.fini .tamp{display:none}.sm-d.fini .sm-r:first-child .tamp{display:grid;position:absolute;right:0;top:8px;margin:0}
+/* Dojo : le maître, la fiche où tu en es */
+.dj-p{display:block;width:100%;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}.dj-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:14px;font:600 24px/1.12 var(--h);letter-spacing:-.035em;text-wrap:balance}.dj-p>small{display:block;margin-top:3px;font:400 17px/1.35 var(--t);color:var(--ink2)}
+.dj-a{display:block;height:3px;margin:12px 0 14px;border-radius:2px;background:linear-gradient(90deg,var(--ink) var(--p),var(--et) 0)}.dj-p .btn{display:flex;margin:0}
+.dj-p>:not(.mot){position:relative;z-index:3}
+/* Mon jeu, Progrès, Forme, Profil */
+.mj-me{margin-top:8px}.mj-v{padding-top:10px}.su-hd{margin:12px 0 0;font:400 17px/1.4 var(--t);color:var(--ink2)}
+.fo-l{margin:10px 0 0;font:400 17px/1.4 var(--t);color:var(--ink2)}.fo-l b{font-weight:600;color:var(--ink)}.su-f .crv-r{min-height:0}.su-f .crv-r b{display:inline;font:600 17px/1.4 var(--t);letter-spacing:-.012em}.su-f .crv-r b small{font:inherit;color:inherit}.su-f .crv-r span{display:inline;margin:0 0 0 6px}
+.screen :is(.pf-l>.li,.su-l>*,.su-l .su-r){padding-left:0;padding-right:0}.pf-th{margin:4px 0;padding:10px 0;border-top:.5px solid var(--fil);border-bottom:.5px solid var(--fil)}
+/* La salle, entre deux séries : le chrono est le mot */
+.di-r{position:relative}.di-r .di-c{position:static;margin:0;text-align:left}.di-r .di-cd.mot{font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.06em}.sc .di-r .di-cd.bientot{color:#ffb7a3}.sc :is(.di-top,.di-top p,.di-top p span,.di-x,.di-m){color:var(--iv)}.sc .di-top{text-shadow:0 1px 12px rgba(4,4,10,.6)}.sc .di-bar i{background:rgba(255,255,255,.26)}.sc .di-bar b{background:var(--iv)}
+.di-l{display:block;height:3px;margin:8px 0 0;border-radius:2px;background:var(--et);overflow:hidden}.di-l::after{content:"";display:block;height:100%;border-radius:2px;background:var(--ink);transform-origin:0 50%;transform:scaleX(var(--p,1));transition:transform .26s linear}.di-l.bientot::after{background:#ff6a4a}
+.di-r .di-adj{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:10px 0 0}.di-r .di-adj button[data-act=di-add],.di-r .di-adj button[data-was=di-add]{height:44px;padding:0 14px;font:500 15px var(--t)}.di-r .di-did{display:block;margin:0;padding:0;text-align:center;font:400 13px/1.35 var(--t);color:var(--ink2)}.di-r .di-did button{display:inline;min-height:0;margin:0 0 0 6px;padding:8px 0;text-decoration:underline;text-underline-offset:3px}.di-r .di-adj small{text-align:center;font:400 15px/1.3 var(--t);color:var(--ink2)}
+.di-r .di-n{margin-top:auto;padding-top:14px;text-align:left}.di-su{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}.di-su .di-k{font-size:15px}.di-su h1{margin:0;font:600 20px/1.2 var(--h);letter-spacing:-.03em;text-align:left}.di-su .di-q{margin:0;font:500 26px/1.1 var(--h);letter-spacing:-.045em;white-space:nowrap;color:var(--ink)}
+.di-r .di-n>.btn.cta{margin-top:14px}
+/* La fin d'une séance */
+.fin{background:var(--bg)}.fin-oe>.am-c{z-index:0}.fin-oe>.pl{z-index:1}.ob0-i .fin-oe{inset:0}.fin-oe{position:absolute;inset:0;overflow:hidden;isolation:isolate}.fin-c{isolation:isolate;align-items:stretch;justify-content:flex-start;text-align:left;overflow:hidden auto;padding-top:calc(var(--safe-t) + 16px)}.fin-c>*{margin-left:0;margin-right:0}
+.fin-c h2{margin:0;font:inherit}.fin-c h2 .mot,.fin-c h2 .mot>span{display:block}.fin.on .fin-c>h2{animation:none}.fin-s{margin-top:14px!important;text-align:left}.fin-s b{display:block;font:600 20px/1.25 var(--h);letter-spacing:-.03em;color:var(--ink)}
+.fin-c>.an{display:block;height:5px;margin:14px 0 0;color:var(--ink)}.fin-c>.an svg{display:block;width:100%;height:5px}.fin .fin-n{margin-top:18px;padding:0;background:none;box-shadow:none;text-align:left}.fin-c .btn.cta{margin-top:auto}.fin-c>:nth-last-child(2):not(.btn){margin-bottom:18px}
+.fin:not(.sc) .fin-c{justify-content:flex-end}
+.screen header.top:has(.mot) .sub{max-width:none;margin:12px 0 0;font:400 15px/1.4 var(--t);color:var(--ink2)}.screen header.top:has(.mot) .sub b{font-weight:600;color:var(--ink)}.screen header.top.top:has(.mot)>.sl-b.sl-b.sl-b{right:16px}
+.screen :is(.yg-fs,.yg-ds,.at-row,.gd-p,.st-l,.dn-l,.cp-d){background:none;box-shadow:none;border-radius:0;padding-left:0;padding-right:0}.screen details.cmore:not(.pgrp-adv)>summary,.screen details.cmore.sec>summary,.screen .pgrp-adv>summary{background:none;box-shadow:none;border-radius:0;padding-left:0;border-top:.5px solid var(--fil)}.screen .yg-fs>*,.screen .yg-ds>*{padding-left:0;padding-right:0}.yg-dec:not(.col)>:is(.yg-btn,.yg-tag){right:0}
+.rappels>:is(.note,.alert){background:none;box-shadow:none;padding-left:14px}.rappels>:is(.note,.alert)::before{left:0}
+/* Récupération, Ta semaine, la page d'une séance */
+.et-n{display:grid;gap:9px;margin:14px 0 0;font:400 15px/1.35 var(--t);color:var(--ink2)}.et-n .an{display:block;height:5px}.et-n .an svg{display:block;width:100%;height:5px}
+.screen.sc>.back,.sc .et-h .back{position:relative;z-index:3}
+/* La première ouverture */
+.ob0{background:#07060c}.ob0-i::after{background:none}.ob0-c{isolation:isolate}.ob0-c::before{content:"";position:absolute;z-index:-1;inset:-120px 0 0;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 78%,transparent) 130px,var(--bg) 250px);pointer-events:none}
+/* Les personnages */
+.ps-l{display:flex;gap:12px;margin:12px -16px 0;padding:0 16px 4px;overflow-x:auto;scrollbar-width:none}.ps-l::-webkit-scrollbar{display:none}.ps-l figure{flex:0 0 min(46vw,190px);margin:0}.ps-i{position:relative;display:block;aspect-ratio:3/4;border-radius:var(--rs);overflow:hidden}.ps-i img{position:absolute;left:0;top:0;width:100%;height:auto;max-width:none}.ps-l figcaption{margin-top:9px}.ps-l figcaption b{display:block;font:600 15px/1.3 var(--t);letter-spacing:-.012em}.ps-l figcaption small{display:block;font:400 13px/1.35 var(--t);color:var(--ink2)}
+.bgt .ps-i{width:100%;aspect-ratio:9/16;border-radius:inherit}.bgt .ps-i img{width:auto;height:100%;left:50%;translate:-50% 0}
+@media (prefers-reduced-motion:reduce){.pl{animation:none}.di-l::after{transition:none}}
+.fin-c>*{flex:none}
+@media (max-width:359px){.sm-n small{display:none!important}.su-in .btn.cta.cta{padding:0 13px}.su-in>div{gap:2px}.su-in button[data-act=w-step]{width:40px}}
+/* Un écran large : l'affiche à droite, le texte à gauche, rien n'est écrit dessus */
+.pl-f.large{z-index:-1}
+@media (min-width:1000px){.sc .jo-b{padding-top:calc(var(--sc-b) - 34px)}.dj-p>.btn{max-width:380px}.screen .fo-l{grid-column:1/-1}
+.smw .sm-d,.smw .sm-d.now{display:block;padding:12px 0}.smw .sm-d+.sm-d::before,.smw .sm-d.now::before,.smw .sm-d.now+.sm-d::before{display:none!important}.smw .sm-d h3,.smw .sm-d.now h3{flex-direction:row;align-items:baseline;padding:0 0 6px}.sm-d.fini [data-rgl]{display:block;padding:0}.sm-d.fini .sm-r b::after{content:""!important}.sm-d.fini .sm-r:first-child .tamp{top:-31px;right:auto;left:62px}}
+/* le jour, sur un écran large : la nuit de l'affiche va jusqu'au bord gauche, sous la date et le mot */
+.pl.large{background:linear-gradient(90deg,var(--fd,transparent) 40%,transparent 78%);-webkit-mask-image:linear-gradient(#000 var(--m0),transparent);mask-image:linear-gradient(#000 var(--m0),transparent)}
+.fin-c>.an,.fin-c .fin-n,.fin-c .btn.cta{max-width:560px}
+.screen :is(.cmore,.rt-more){background:none;box-shadow:none;border-radius:0}
+/* une petite ligne juste sous le mot est encore sur l'image */
+html:not([data-ani$="-j"]) .sc :is(.hs-x,.fo-l,.sm-n p,.su-hd,.sub,.dj-p>small,.et-n>span){color:color-mix(in srgb,var(--ink) 88%,transparent);text-shadow:0 0 10px rgba(6,6,12,.6)}
+/* la tête qui passe devant le mot passe aussi devant le voile du haut : il se remet sur elle, sous la date */
+.pl-f::after{content:"";position:absolute;inset:0;background:radial-gradient(330px 96px at 24% 26px,color-mix(in srgb,var(--vd,#07060c) 66%,transparent),transparent)}.sc :is(.jr-top,.back){position:relative;z-index:3}
+/* le mot et la date passent sous l'heure dans un fondu long, sans ligne */
+body.sbar.scr:has(.pl)::after{height:84px;background:linear-gradient(var(--topc,var(--bg)) 4%,color-mix(in srgb,var(--topc,var(--bg)) 82%,transparent) 26%,color-mix(in srgb,var(--topc,var(--bg)) 40%,transparent) 58%,transparent)}
+/* 5.1 : la scène en relief. Quand la toile est là, elle dessine aussi la tête qui passe devant le mot, et le mot derrière elle (le vrai reste, transparent, pour VoiceOver) */
+.pl-f.gl{display:none}body .mot.mot-gl,.sc .mot.mot-gl{color:transparent;text-shadow:none}
+/* d'un onglet à l'autre : l'affiche d'avant reste et se dissout dans la nouvelle ; seuls les mots changent */
+/* « suit » reste sur l'affiche : retirer une classe qui coupe une animation la relancerait, et l'image s'éteindrait un instant */
+.pl.suit{animation:none}#view.passe{animation:none}#view.passe>:not(.pl,.pl-f){animation:navfade .2s linear}
+/* la scène baisse elle-même ses clairs sous la date et derrière le mot : le voile n'a presque plus rien à faire */
+.pl.gl>.pl-v{background:linear-gradient(color-mix(in srgb,var(--v) 46%,transparent),color-mix(in srgb,var(--v) 20%,transparent) 46px,transparent 96px),linear-gradient(transparent calc(var(--b) - 190px),color-mix(in srgb,var(--v) 14%,transparent) calc(var(--b) - 60px),color-mix(in srgb,var(--v) 34%,transparent) var(--b),transparent)}

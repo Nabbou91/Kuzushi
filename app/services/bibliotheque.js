@@ -116,7 +116,7 @@ async function bibCanWrite(){
 }
 /* Envoie les cours de ce téléphone qui ne sont pas (ou plus) à jour dans la bibliothèque, un par un */
 async function bibSweep(){
-  if (bibState.sweep || bibState.busy || !bibOn() || typeof clOn !== "function" || !clOn() || navigator.onLine === false) return;
+  if (bibState.sweep || bibState.busy || !bibOn() || !clOn() || navigator.onLine === false) return;
   const todoL = bibOwn().filter(v => !bibNo(v.id) && (P().bibOut || {})[v.id]?.sig !== bibSig(v));
   if (!todoL.length) return; bibState.sweep = 1; let nw = 0;
   try { const can = await bibCanWrite();

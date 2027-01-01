@@ -1,9 +1,9 @@
 /* Tako · pages/dojo/invitation.js
    Inviter un ami, et recevoir une invitation : un seul lien. */
 "use strict";
-const clUse = c => ajAccepte(c); /* 4.10 : la suite est dans ajout.js */
+const clUse = c => ajAccepte(c);
 function clLinkUse(){
-  const txt = $("#cl-link")?.value || "", fc = typeof bgPrivCode === "function" && bgPrivCode(txt); if (fc) return void bgPrivUnlock(fc);
+  const txt = $("#cl-link")?.value || "", fc = bgPrivCode(txt); if (fc) return void bgPrivUnlock(fc);
   const c = clParse(txt); if (!c) return toast("Ce n'est pas un lien d'invitation pour les fiches (il contient « #cle= »).");
   if (c.sync) return void bkUse(c);
   clUse(c);

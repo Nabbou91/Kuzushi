@@ -11,7 +11,7 @@ const vsRoute = () => { if (state.sub === "devine") { const z = dvNow(); return 
   const m = state.tab === "ecole" && /^fiche:([^:]+):(\d+)$/.exec(state.sub || ""); return m ? {v:vidOf(m[1]), i:+m[2]} : null; };
 function vsClose(){ vsNextHide(); vsMetaOff(); const el = document.getElementById("vstudy"); if (el) { el.querySelector("video")?.pause(); el.remove(); try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {} /* 4.14 : sinon, le prochain petit son de l'app coupait la musique */ } VS.vd = null; VS.key = null; VS.dv = false; VS.land = false; VS.forceP = false; document.body.classList.remove("studying", "vs-solo", "vs-wide", "vs-mini"); VS.big = false;
   /* la hauteur du lecteur ne doit pas rester écrite : la barre de la fiche et le retour flottant s'y appuieraient pour rien */
-  document.documentElement.style.removeProperty("--vs-h"); if (typeof nOrient === "function") nOrient(); }
+  document.documentElement.style.removeProperty("--vs-h"); nOrient(); }
 async function vStudySync(){
   const r = vsRoute(); if (!r || !r.v) return vsClose();
   /* 2.136 : la place de la vidéo est réservée tout de suite (sa hauteur de la dernière fois) : le texte ne saute plus quand le lecteur arrive */
@@ -51,13 +51,13 @@ async function vStudySync(){
     /* Le son sort même iPhone en mode silencieux (lecture vidéo) : réglage du navigateur quand il existe ; l'app iPhone le fait en natif */
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
     /* App iPhone trop ancienne : pas de son en mode silencieux ni de paysage, on le dit une fois */
-    if (typeof nShellOld === "function" && nShellOld() && !vStudySync.warned) { vStudySync.warned = true; setTimeout(() => toast("Son en mode silencieux : il faut la nouvelle version de l'app iPhone. Le bouton « Paysage » marche déjà.", "Comment", () => annonce("app-a-jour"), 9000), 600); }
+    if (nShellOld() && !vStudySync.warned) { vStudySync.warned = true; setTimeout(() => toast("Son en mode silencieux : il faut la nouvelle version de l'app iPhone. Le bouton « Paysage » marche déjà.", "Comment", () => annonce("app-a-jour"), 9000), 600); }
     if (!vsPipOk(VS.vd)) el.querySelector(".vs-pip")?.remove();
     el.classList.toggle("mir", VS.mir);
     requestAnimationFrame(vsTick);
   }
   document.body.classList.add("studying"); document.body.classList.toggle("vs-solo", vsSolo());
-  if (typeof nOrient === "function") nOrient();
+  nOrient();
   const dv = r.dv && dvNow(), k = dv ? dvKey() : fkey(r.v, r.i);
   /* rien ne doit donner la réponse avant l'heure : ni le nom de l'étape, ni ses repères */
   VS.dv = !!dv; if (dv) { VS.full = false; el.querySelectorAll(".vs-capt,.vs-ch").forEach(x => { x.textContent = ""; }); } dvPeint();
@@ -182,7 +182,7 @@ function vsScrubBind(sc){
   const seek = fin => { if (VS.kind === "file") return vsSeekTo(VS.dragT); const now = performance.now(); if (fin || now - last > 90) { last = now; try { VS.vd.currentTime = VS.dragT; } catch {} } };
   sc.addEventListener("pointerdown", ev => { if (!VS.vd) return; ev.preventDefault(); try { sc.setPointerCapture(ev.pointerId); } catch {}
     const r = vsRoute(), [a, b] = vsRange(); tks = (r?.v && !r.dv ? drSteps(r.v.ch[r.i]) : []).map(([, t], n) => [n, +t]).filter(([, t]) => Number.isFinite(t) && t > a + .3 && t < b);
-    Object.assign(VS, {drag:true, fine:1, snap:-1, dragAt:performance.now(), trW:sc.querySelector(".vs-track")?.offsetWidth || sc.offsetWidth, tipHint:typeof hintOnce === "function" && hintOnce("vsfin")});
+    Object.assign(VS, {drag:true, fine:1, snap:-1, dragAt:performance.now(), trW:sc.querySelector(".vs-track")?.offsetWidth || sc.offsetWidth, tipHint:hintOnce("vsfin")});
     vsNextHide(); sc.classList.add("on"); was = !VS.vd.paused; VS.vd.pause(); y0 = ev.clientY; ax = ev.clientX; VS.dragT = a0 = snap(pos(ev)); last = 0; seek(true); vsDraw(); });
   sc.addEventListener("pointermove", ev => { if (!VS.drag) return; VS.dragT = at(ev); seek(); vsDraw(); });
   const up = () => { if (!VS.drag) return; seek(true); VS.drag = false; VS.fine = 1; VS.snap = -1; sc.classList.remove("on"); sc.querySelectorAll(".vs-tk.on").forEach(x => x.classList.remove("on"));
@@ -299,8 +299,8 @@ function vsMotion(e){
   if (want !== VSM.st) { VSM.st = want; VSM.since = now; return; }
   if (now - VSM.since < 450 || VSM.done === want) return; VSM.done = want;
   const portraitNow = innerWidth < innerHeight && !document.body.classList.contains("vs-fake");
-  if (want !== "p") { if (!VS.land && portraitNow || VS.land && VS.landDir !== (want === "l1" ? 1 : -1)) { VS.land = true; VS.landBy = "tilt"; VS.landDir = want === "l1" ? 1 : -1; if (typeof nOrient === "function") nOrient(); vsUi(); } VSM.sawLand = true; }
-  else { if (VS.land && (VS.landBy === "tilt" || VSM.sawLand)) { VS.land = false; VSM.sawLand = false; if (typeof nOrient === "function") nOrient(); vsUi(); } if (VS.forceP) { VS.forceP = false; if (typeof nOrient === "function") nOrient(); } }
+  if (want !== "p") { if (!VS.land && portraitNow || VS.land && VS.landDir !== (want === "l1" ? 1 : -1)) { VS.land = true; VS.landBy = "tilt"; VS.landDir = want === "l1" ? 1 : -1; nOrient(); vsUi(); } VSM.sawLand = true; }
+  else { if (VS.land && (VS.landBy === "tilt" || VSM.sawLand)) { VS.land = false; VSM.sawLand = false; nOrient(); vsUi(); } if (VS.forceP) { VS.forceP = false; nOrient(); } }
 }
 function vsUi(){
   const el = document.getElementById("vstudy"), vd = VS.vd; if (!el || !vd) return;
@@ -337,13 +337,13 @@ function vsAct(a, v){
     if (VS.land || wide) { VS.land = false; VS.forceP = wide && !B_.classList.contains("vs-fake") && B_.classList.contains("can-rotate"); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); VS.fsPc = false; }
     else { VS.land = true; VS.landBy = "btn"; VS.landDir ||= 1; VS.forceP = false;
       /* 2.129 : sur PC, le plein écran prend tout l'écran (comme la touche F de YouTube), pas seulement la fenêtre */
-      if (typeof PC === "function" && PC() && document.fullscreenEnabled && !document.fullscreenElement) { VS.fsPc = true; document.documentElement.requestFullscreen?.().catch(() => { VS.fsPc = false; }); } }
-    if (typeof nOrient === "function") nOrient(); }
+      if (PC() && document.fullscreenEnabled && !document.fullscreenElement) { VS.fsPc = true; document.documentElement.requestFullscreen?.().catch(() => { VS.fsPc = false; }); } }
+    nOrient(); }
   else if (a === "vs-side") { VS.side = !VS.side; document.body.classList.toggle("vs-solo", vsSolo()); }
   else return false;
   vsUi(); return true;
 }
-document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement || !VS.fsPc) return; VS.fsPc = false; if (VS.land) { VS.land = false; if (typeof nOrient === "function") nOrient(); vsUi(); } });
+document.addEventListener("fullscreenchange", () => { if (document.fullscreenElement || !VS.fsPc) return; VS.fsPc = false; if (VS.land) { VS.land = false; nOrient(); vsUi(); } });
 /* 2.126 : les étapes de la fiche marquées sur la barre de lecture */
 function vsTicks(){
   const el = document.getElementById("vstudy"), tr = el?.querySelector(".vs-track"), r = vsRoute(); if (!tr) return;
@@ -372,10 +372,10 @@ function nOrient(){
   const O = NATIVE && CP("ScreenOrientation"), b = document.body; b.classList.toggle("can-rotate", !!O);
   /* Sans le plugin (app iPhone plus ancienne, ou Safari) : paysage dessiné par l'app. L'écran d'étude pivote d'un quart de tour,
      on tourne le téléphone vers la gauche. Rien ne change si l'iPhone est déjà tenu en paysage. */
-  if (!O) { const st = b.classList.contains("studying"); b.classList.add("can-fake"); b.classList.toggle("vs-fake", st && typeof VS === "object" && !!VS.land); b.classList.toggle("rot-l", b.classList.contains("vs-fake") && VS.landDir < 0); b.classList.toggle("vs-land", b.classList.contains("vs-fake")); if (typeof vsWide === "function") vsWide(); return; }
-  const st = b.classList.contains("studying"), want = st && typeof VS === "object" && VS.land ? "landscape" : st && VS.forceP ? "portrait" : st ? "any" : "portrait";
+  if (!O) { const st = b.classList.contains("studying"); b.classList.add("can-fake"); b.classList.toggle("vs-fake", st && !!VS.land); b.classList.toggle("rot-l", b.classList.contains("vs-fake") && VS.landDir < 0); b.classList.toggle("vs-land", b.classList.contains("vs-fake")); vsWide(); return; }
+  const st = b.classList.contains("studying"), want = st && VS.land ? "landscape" : st && VS.forceP ? "portrait" : st ? "any" : "portrait";
   b.classList.toggle("vs-land", want === "landscape");
-  if (typeof vsWide === "function") setTimeout(vsWide, 350);
+  setTimeout(vsWide, 350);
   if (nOrient.cur === want) return; nOrient.cur = want;
   (want === "any" ? O.unlock() : O.lock({orientation:want})).catch(() => { nOrient.cur = null; });
 }

@@ -82,7 +82,7 @@ function pnRow(M, r, d = 0, tete = ""){
 }
 /* Ce qu'une option déplie : l'idée, ses réactions et ta réponse, la fiche */
 function pnX(M, r, d, open){
-  const J = M.src === "j", v = r.fi && vidOf(r.fi[0]), c = v?.ch[r.fi[1]], idee = r.idee || (J && c?.idee ? String(crTx(c.idee)) : ""), t = !J && c && typeof techOfFiche === "function" ? techOfFiche(v, r.fi[1]) : null, inJ = t && jPlaced(t.id), kids = r.w === "lui" ? "" : r.kids.map(k => pnRow(M, k, d + 1)).join("");
+  const J = M.src === "j", v = r.fi && vidOf(r.fi[0]), c = v?.ch[r.fi[1]], idee = r.idee || (J && c?.idee ? String(crTx(c.idee)) : ""), t = !J && c ? techOfFiche(v, r.fi[1]) : null, inJ = t && jPlaced(t.id), kids = r.w === "lui" ? "" : r.kids.map(k => pnRow(M, k, d + 1)).join("");
   const acts = !open ? "" : [c && r.fis?.length > 1 ? r.fis.map(([id, i], n) => `<button class="btn sm${n ? " sec" : ""} pn-f" data-act="pn-f" data-k="${esc(id)}" data-v="${i}">${I.play}${esc(atQui(vidOf(id)))}</button>`).join("") : c ? `<button class="btn sm pn-f" data-act="pn-f" data-k="${esc(v.id)}" data-v="${r.fi[1]}">${I.play}La fiche</button>` : "",
     J && r.node ? `<button class="btn sm sec" data-act="jx-add" data-k="${r.node}" data-v="${r.w === "lui" ? "moi" : "lui"}">${I.add}${r.w === "lui" ? "Une réponse" : "S'il réagit"}</button>` : "",
     J && r.node && r.w === "moi" ? `<button class="btn sm sec" data-act="jx-add" data-k="${r.node}" data-v="moi">${I.add}La suite</button>` : "",
@@ -176,7 +176,7 @@ function pnClick(a, k, v, b){
   if (a === "pn-go" && M.src === "t") return atGo(k, v), true;
   if (a === "pn-go") { const from = b.closest(".pn-s"), row = b.closest(".pn-r"), top = row && M.rows.get(row.dataset.id)?.top.id, map = !!b.closest("#pn-mapbox"), deja = map ? $("#pn-mapbox .ici")?.dataset.k : null;
     if (map) closeSheet(); const src = from?.dataset.id || deja; PN.back = src && src !== k ? {st:src, o:top || b.closest(".pn-g")?.querySelector(".pn-r[data-id]")?.dataset.id || null} : null;
-    if (typeof hap === "function") hap("tap"); pnLand(k, v || null); pnRet(); return true; }
+    hap("tap"); pnLand(k, v || null); pnRet(); return true; }
   if (a === "pn-back") { const z = PN.back; PN.back = null; if (z) pnLand(z.st, z.o); pnRet(); return true; }
   if (a === "pn-miss") { const z = [...M.rows.values()].filter(x => x.r.q), S0 = M.st.filter(s => s.q), n = z.length + S0.length; if (!n) return true; const i = (PN.miss = ((PN.miss ?? -1) + 1) % n);
     if (i < z.length) { const {r, s, top} = z[i]; if (r !== top && !pnOpen().has(top.id)) { pnOpen().add(top.id); pnRedo(s.id); } pnLand(s.id, r.id); } else pnLand(S0[i - z.length].id); return true; }

@@ -1,0 +1,91 @@
+/* Tako · styles/commun.css
+   Les pièces de toutes les pages : titres, boutons, listes, choix, coches, cadran. */
+/* ============================== 4.0 : LE COMMUN ============================== */
+html,body{background:var(--bg)}body{color:var(--ink);font-size:17px;letter-spacing:-.006em}
+/* la page : une lumière qui tombe d'en haut, et rien d'autre */
+#aura{background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh))}#aura::before,#aura::after,#aura i{display:none}
+#cvbg{display:none}
+.num{font-family:var(--h);font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+
+/* --- les titres --- */
+.top{padding:4px 0 12px}.top h1{margin-left:-1px;font:600 34px/1.08 var(--h);letter-spacing:-.034em;text-wrap:balance;text-shadow:none}
+body[data-tab] .screen>header.top.top-tab.top-tab:first-child{align-items:center;min-height:56px;padding:2px 0 0!important}
+.top-tab h1{margin:0 0 0 -2px;font-size:38px;line-height:1.05}.top .sub,.top-tab .sub{margin:6px 0 0;font-size:17px;line-height:1.4;color:var(--ink2)}
+:is(.sec>h2,.h2,.h2row h2),.pgrp.pgrp{font:600 20px/1.2 var(--h);letter-spacing:-.022em;color:var(--ink);text-shadow:none}
+.sec:not(.btn){margin-top:28px}.sec>h2,.h2{margin-bottom:12px}
+.h2row{align-items:baseline;margin-bottom:12px}.h2row .tbtn{min-height:44px;margin:-12px -6px -12px 0;padding:0 6px;font:500 15px var(--t);color:var(--ink2)}
+.eyebrow{font:500 15px/1.3 var(--t);letter-spacing:0;text-transform:none;color:var(--ink2)}
+.small,.muted{font-size:15px;line-height:1.45;color:var(--ink2)}
+.back{height:44px;gap:4px;margin-left:-4px;color:var(--ink2);font:400 17px var(--t)}.back svg{width:20px;height:20px}
+#navback{border-radius:50%;background:var(--verre);color:var(--ink);box-shadow:var(--e1);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}#navback svg{color:inherit}
+
+/* --- l'avatar : la tête de Koro-sensei, le logo depuis la 4.5 --- */
+.oct{display:block;width:100%;height:100%;background:url("../icons/avatar.webp") 50% 44%/80% no-repeat}
+.avatar,.top-tab .avatar{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--touche);color:var(--ink);box-shadow:var(--e1);overflow:hidden}
+.ibtn,.top-tab .ibtn{border:0;border-radius:50%;background:var(--touche);color:var(--ink);box-shadow:var(--e1)}.top-tab .ibtn{width:44px;height:44px}
+
+/* --- les boutons : un seul en plein par écran, les autres sont des touches --- */
+.btn,.btn:not(.sec):not(.line),.btn.block{height:52px;border:0;border-radius:var(--r);background:var(--plein);color:var(--on);font:600 17px/1.1 var(--t);letter-spacing:-.014em;box-shadow:var(--e1);text-shadow:none}
+.btn.sec,.btn.line,body[data-tab] .btn.sec{background:var(--touche);color:var(--ink);box-shadow:var(--e1);font-weight:550}
+.btn.sm,.btn.sm:not(.sec):not(.line):not(.cta){height:44px;padding:0 15px;background:var(--touche);color:var(--ink);box-shadow:var(--e1);font:550 15px/1.1 var(--t)}
+.btn.dng.dng{background:linear-gradient(180deg,#d4412b,#b9331e);color:#fff;box-shadow:var(--e1)}
+:is(.btn,.chip,.pbtn,.ibtn):active{filter:none}:is(.btn,.ibtn,.chip,.pbtn):active{transform:scale(.975)}
+.btn.cta.cta,body[data-tab] .btn.cta.cta{height:56px;border-radius:17px;background:var(--plein);color:var(--on);box-shadow:var(--cta-o);font:600 17px/1.1 var(--t);letter-spacing:-.014em}
+.btn.cta.cta svg{display:none}.btn.cta[disabled]{opacity:.4}
+.linkbtn,.tbtn{color:var(--ink);font-family:var(--t)}
+
+/* --- les listes et les blocs : un panneau satiné --- */
+:is(.card,.list,.today,.ex,.st,.finish,.goal,.fc-d,.cmore,.hint-card,.tips){border:0;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}
+.card{padding:16px}.card+.card,.list+.list,.list+.card,.card+.list{margin-top:12px}.card :is(.card,.list){padding:0;border-radius:0;background:none;box-shadow:none}
+.list{overflow:visible;padding:0 16px}
+.li{min-height:58px;padding:10px 0;color:var(--ink);border:0;border-top:.5px solid var(--fil)}.list>.li:first-child,.list>.sw:first-child>.li{border-top:0}.li b{font:550 17px/1.3 var(--t);letter-spacing:-.012em;color:var(--ink)}.li span{font-size:15px;line-height:1.35;color:var(--ink2)}
+.li .chev,.chev{color:var(--ink3)}
+.list:has(>.sw){padding:0;overflow:hidden;background:var(--s1)}.list>.sw>.li{padding-left:16px;padding-right:16px}.sw>.li{background:var(--s1)}
+:is(.li,.row) .ic,.okmark{background:none;color:var(--ink);border-radius:0}.li .ic svg{width:23px;height:23px}.li{grid-template-columns:32px minmax(0,1fr) 20px}.li.noic{grid-template-columns:minmax(0,1fr) auto}
+.note{padding:14px 16px;border-radius:var(--r);background:var(--fant);box-shadow:var(--creux);font-size:17px}
+.alert{padding:14px 16px;border-radius:var(--r);background:var(--ocre-f);box-shadow:var(--e1);color:var(--ink)}.alert b{color:var(--ocre)}
+
+/* --- les choix : des touches ; celle qui est prise est en plein --- */
+.chip,.pbtn{border:0;border-radius:12px;background:var(--touche);color:var(--ink);box-shadow:var(--e1);font-size:15px;font-weight:550}
+.screen>.chips .chip:not([aria-pressed=true]),.sheet>.chips .chip:not([aria-pressed=true]){background:var(--touche)}
+:is(.chip,.pbtn)[aria-pressed=true],.chips .chip[style*="--k"][aria-pressed=true]{background:var(--plein);color:var(--on);box-shadow:var(--e1)}
+.seg{padding:3px;gap:2px;border-radius:14px;background:var(--fant);box-shadow:var(--creux);overflow:visible}
+.seg button{height:40px;border-radius:11px;background:none;color:var(--ink2);font:550 15px var(--t);box-shadow:none}.seg button[aria-pressed=true]{background:var(--touche);color:var(--ink);box-shadow:var(--e1)}
+.input,textarea,select.input{height:52px;border:0;border-radius:var(--r);background:var(--fant);box-shadow:var(--creux);color:var(--ink);font-size:17px}textarea,textarea.input{height:auto;padding:12px 14px;line-height:1.45}
+.input:focus,textarea:focus{outline:1.5px solid var(--ink);outline-offset:-1px}::placeholder{color:var(--ink3)}
+.field label{font:500 15px var(--t);color:var(--ink2)}
+.stepper{padding:4px;border-radius:17px;background:var(--fant);box-shadow:var(--creux)}.stepper button{margin:0;height:46px;border-radius:13px;background:var(--touche);box-shadow:var(--e1)}.stepper input{font:500 28px/1.1 var(--h);letter-spacing:-.035em;color:var(--ink)}.stepper .u{color:var(--ink2);font-weight:400}
+.tgl{background:var(--fant);box-shadow:var(--creux)}.tgl:is(.on,[aria-checked=true],[aria-pressed=true]){background:var(--ink)}.tgl:is(.on,[aria-checked=true],[aria-pressed=true])::after{background:var(--on)}
+
+/* --- fait : une coche, nette, dans un disque ivoire --- */
+.tamp{position:relative;display:block;flex:none;width:24px;height:24px;border-radius:50%;background:var(--plein);box-shadow:var(--e1)}.tamp::after{content:"";position:absolute;inset:0;background:var(--on);-webkit-mask:var(--coche) center/100% no-repeat;mask:var(--coche) center/100% no-repeat}
+
+/* --- le cadran --- */
+.an{position:relative;display:block}.an svg{display:block;width:100%;height:100%;overflow:visible}.an .et{stroke:var(--et)}.an .lu{stroke:currentColor}.an .ai{stroke:var(--sceau)}.an .mn{stroke:var(--et);stroke-width:.3}.an.vif svg{filter:var(--lueur)}.an.or .lu{stroke:var(--or)}
+
+/* --- la barre du bas : cinq mots sur une lame de verre --- */
+.tabbar,body.bg-on .tabbar{left:14px;right:14px;bottom:max(10px,calc(var(--safe-b) - 8px - var(--vgap,0px)));align-items:stretch;width:auto;max-width:460px;height:56px;margin:0 auto;padding:4px;border:0;border-radius:28px;background:var(--verre);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 .5px 0 var(--hi),inset 0 0 0 .5px var(--soft),0 18px 40px -16px rgba(0,0,0,.6)}
+.tabbar button,.tabbar button[aria-current=page]{position:relative;z-index:1;flex:1 1 auto;display:flex;align-items:center;justify-content:center;width:auto;height:48px;padding:0 6px;border-radius:24px;background:none;box-shadow:none;color:var(--ink2);font:500 15px/1 var(--t);letter-spacing:-.014em;white-space:nowrap;transition:color .25s}
+.tabbar button[aria-current=page]{color:var(--ink);font-weight:600}.tabbar button span{font:inherit;opacity:1;color:inherit;letter-spacing:inherit}.tabbar button.bump{animation:none}
+.tb-pill{top:4px;left:0;height:48px;margin:0;border-radius:24px;background:var(--touche);box-shadow:var(--e1);transition:transform .42s var(--ressort),width .42s var(--ressort)}.tb-pill::after{display:none}
+.tb-fade{height:calc(max(10px,var(--safe-b)) + 78px + var(--vgap,0px));background:linear-gradient(0deg,var(--bg) 34%,color-mix(in srgb,var(--bg) 62%,transparent) 66%,transparent)}
+@media (max-width:374px){.tabbar{left:8px;right:8px}.tabbar button,.tabbar button[aria-current=page]{padding:0 3px;font-size:13px}}
+
+/* --- les fenêtres --- */
+.scrim{background:var(--scrim)}
+.sheet,body.bg-on .sheet{padding-top:10px;border-radius:28px 28px 0 0;background:var(--surf);box-shadow:inset 0 .5px 0 var(--hi),0 -30px 80px -20px rgba(0,0,0,.6),0 48px 0 0 var(--s1);-webkit-backdrop-filter:none;backdrop-filter:none}
+.sheet h2{font:600 28px/1.1 var(--h);letter-spacing:-.032em}.sheet .sw>.li{background:var(--s1)}.grab{background:var(--line2)}.sheet>:is(.list,.card){background:none;box-shadow:none;padding-left:0;padding-right:0;border-radius:0}
+.toast{border-radius:18px;background:linear-gradient(var(--verre),var(--verre)),color-mix(in srgb,var(--bg) 78%,transparent)/* presque opaque : on le lit même là où le flou ne joue pas */;color:var(--ink);box-shadow:var(--e1),var(--ombre);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);font:500 15px/1.35 var(--t)}.toast button{color:var(--ink);font-weight:600}
+
+/* --- le chrono de repos, quand on se promène dans l'app --- */
+.timer{border:0;border-radius:22px;background:var(--verre);color:var(--ink);box-shadow:var(--e1),var(--ombre);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7)}.timer.mini{border-radius:22px}
+.timer .tn{font:500 28px/1 var(--h);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:inherit}.timer .tl{color:var(--ink2);opacity:1}.timer .ibtn{background:var(--touche);color:inherit;box-shadow:var(--e1)}.timer .tr circle:first-child{stroke:var(--et)}.timer .tr .arc{stroke:var(--ink)}.timer .tundo{background:var(--touche);color:inherit;border-radius:12px;box-shadow:var(--e1)}
+:focus-visible{outline-color:var(--ink)}
+/* un nom en deux parties : le point entre les deux sort par la gauche quand la seconde passe à la ligne (nomT) */
+:has(>.nt){display:flex;flex-wrap:wrap;column-gap:.72em;clip-path:inset(-.3em -1em -.4em 0)}.nt{position:relative;min-width:0}.nt>i{position:absolute;left:-.845em;width:.72em;font-style:normal;text-align:center;white-space:nowrap}
+/* un volet qui n'a pas de panneau : une ligne, son chevron à droite, jamais le triangle du navigateur */
+:is(.fk-mots,.fk-ret,.cf-adv,.jx-more)>summary,.pn-v .cf-adv>summary{position:relative;display:block;min-height:48px;padding:13px 26px 13px 0;list-style:none;font:550 17px/1.3 var(--t);letter-spacing:-.012em;color:var(--ink);cursor:pointer}:is(.fk-mots,.fk-ret,.cf-adv,.jx-more)>summary::-webkit-details-marker{display:none}:is(.fk-mots,.fk-ret,.cf-adv,.jx-more)>summary small{font:400 15px var(--t);color:var(--ink2)}
+:is(.fk-mots,.fk-ret,.cf-adv,.jx-more)>summary::after{content:"";position:absolute;right:5px;top:50%;width:8px;height:8px;border-right:1.5px solid var(--ink2);border-bottom:1.5px solid var(--ink2);transform:translateY(-70%) rotate(45deg);transition:transform .25s}:is(.fk-mots,.fk-ret,.cf-adv,.jx-more)[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+/* les rappels du jour : un trait ocre dans la marge, le texte à côté */
+.rappels>:is(.note,.alert){padding:14px 16px 14px 28px}.rappels>:is(.note,.alert)::before{left:14px;top:17px;bottom:17px;background:var(--ocre)}
+.sw-del{background:linear-gradient(180deg,#d4412b,#b9331e);color:#fff}

@@ -6,7 +6,7 @@
    sont dans la Bibliothèque et chacun prend ceux qu'il veut. Chaque fiche ouvre la vidéo à la seconde
    où le geste est montré. t = seconde de début dans la vidéo. */
 const VIDEOS = [];
-const vidOf = id => { if (typeof vSync === "function") vSync(); return VIDEOS.find(v => v.id === id); };
+const vidOf = id => { vSync(); return VIDEOS.find(v => v.id === id); };
 /* 3.1 : un cours fait de plusieurs vidéos YouTube (une liste). Ses secondes courent sur toutes, bout à bout, sans repartir à zéro :
    v.vids = [[vidéo YouTube, seconde de début, durée, titre]…]. Partout ailleurs, une seconde reste une seconde du cours ; ce qui se
    lit à l'écran est le temps dans la vidéo où elle tombe. vPart : cette vidéo (k son rang, d à e ses secondes) ; vIn : le temps dedans. */
@@ -36,7 +36,8 @@ function vkStatus(k){ const x = vk(k); if (VST[x.st]) return x.st; if (x.know ==
 function vkSetStatus(k, st){ const x = vk(k), h = [...(x.h || []), [today(), st]].slice(-30); vkSet(k, {st, h, ...(x.stAt ? {} : {stAt:today()})}); annonce("fiche-statut", k, st); }
 /* la fin d'une étape : le début de la première étape qui commence après elle dans la vidéo, sinon la fin de l'extrait */
 const stepEnd = (S, n, fe) => { const t = +S[n][1], A = S.map(z => +z[1]).filter(x => Number.isFinite(x) && x > t); return A.length ? Math.min(...A) : fe; };
-const allFiches = () => (typeof vSync === "function" && vSync(), VIDEOS).flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));/* ============================== AJOUTER UN COURS ==============================
+const allFiches = () => (vSync(), VIDEOS).flatMap(v => v.ch.map((c, i) => ({v, c, i, k:fkey(v, i)})));
+/* ============================== UN COURS, UN FICHIER ==============================
    Gratuit, sans serveur : la vidéo reste sur le téléphone, les fiches arrivent en fichier JSON.
    1. Sur l'ordinateur, le kit outils/analyse-cours prépare la transcription et des planches d'images horodatées.
    2. Dans une conversation Claude, avec la consigne du kit, ces fichiers deviennent un fichier de fiches.
@@ -62,7 +63,7 @@ function vSync(){
 /* Cours livrés avec l'app : quand une mise à jour en change les fiches (meilleures fiches pour tout le monde), la progression
    de chacun suit le moment de la vidéo, comme quand on refait un cours. Une photo des fiches est gardée pour comparer. */
 function vSnap(){
-  const p = typeof P === "function" && P(); if (!p) return; const S = p.vsnap ||= {}; let ch = false;
+  const p = P(); if (!p) return; const S = p.vsnap ||= {}; let ch = false;
   VIDEOS.forEach(v => { if (v.local) return; const now = v.ch.map(c => [c.n, c.t]), old = S[v.id];
     if (old && JSON.stringify(old) !== JSON.stringify(now)) ficheMigrate({id:v.id, ch:old.map(([n, t]) => ({n, t}))}, v);
     if (!old || JSON.stringify(old) !== JSON.stringify(now)) { S[v.id] = now; ch = true; } });
@@ -149,7 +150,7 @@ function courseRemove(id, video){ const v = vidOf(id); if (!v) return;
 function ficheRemove(id, i){ const v = vidOf(id); if (!v || !v.ch[i]) return; if (v.ch.length < 2) return courseRemove(id);
   const before = JSON.stringify(myCourses()), n = v.ch[i].n, {local, over, ...base} = v;
   courseSave({...base, ch:v.ch.filter((c, j) => j !== i)}, null);
-  if (String(state.sub || "").startsWith(`fiche:${id}:`)) go("ecole", "video:" + id); else render();
+  if (/^(fiche|edit):/.test(state.sub || "")) go("ecole", "video:" + id); else render();
   toast(`Fiche « ${n} » supprimée.`, "Annuler", () => { P().courses = JSON.parse(before); persist(); vSync(); render(); }, 7000); }
 function courseUnhide(){ P().vhide = []; persist(); vSync(); render(); toast("Cours rétablis."); }
 function courseDelete(id){ const over = vidOf(id)?.over; P().courses = myCourses().filter(c => c.id !== id); persist(); vSync();

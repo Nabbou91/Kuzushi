@@ -18,10 +18,10 @@ const gSave = j => { const t = j ? JSON.stringify(j) : null; gMem = null; try { 
    le même format que celui que Claude écrit sur GitHub. */
 const GRUB = ["etape", "vu", "idee", "pos", "ctrl", "grip", "appui", "err", "react", "next", "instr", "pourquoi", "test", "vers", "voir"];
 /* 2.117 : l'arrivée d'une fiche (où mène l'action) : une position de la liste fermée, ou « Fin : … ». Pas de citation : c'est la structure du plan. */
-const gVers = t => { t = String(t || "").trim().slice(0, 80); if (!t) return null; if (/^fin\s*:/i.test(t)) return "Fin : " + t.replace(/^fin\s*:\s*/i, "").trim(); const h = t.split(/[,;(:]/)[0]; return (typeof CRF_POS !== "undefined" && typeof jNorm === "function" && CRF_POS.find(b => jNorm(b) === jNorm(h))) || null; };
+const gVers = t => { t = String(t || "").trim().slice(0, 80); if (!t) return null; if (/^fin\s*:/i.test(t)) return "Fin : " + t.replace(/^fin\s*:\s*/i, "").trim(); const h = t.split(/[,;(:]/)[0]; return (CRF_POS.find(b => jNorm(b) === jNorm(h))) || null; };
 /* Lignes plates → fiches à rubriques (étapes et détails « det », listes, objectif…) */
 /* Les noms de techniques mal traduits sont remis (headquarters, weave…), partout dans un cours */
-const lexDeep = o => typeof lexFix !== "function" ? o : Array.isArray(o) ? o.map(lexDeep) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^(id|ids|yt|url|src|jid|s|t)$/.test(k) ? v : lexDeep(v)])) : lexFix(o);
+const lexDeep = o => Array.isArray(o) ? o.map(lexDeep) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^(id|ids|yt|url|src|jid|s|t)$/.test(k) ? v : lexDeep(v)])) : lexFix(o);
 function gFrom3(o){ if (!o || !Array.isArray(o.ch)) return null; o = lexDeep(o); const ids = x => String(Array.isArray(x) ? x.join(" ") : x || "").match(/L\d+/g) || [];
   const roles = typeof o.roles === "string" ? o.roles : o.roles && typeof o.roles === "object" ? [o.roles.attaquant && "attaquant : " + o.roles.attaquant, o.roles.partenaire && "partenaire : " + o.roles.partenaire].filter(Boolean).join(", ") : "";
   /* Tolère aussi des fiches à rubriques (det, grip…) */
@@ -82,7 +82,7 @@ function gCite(it, T){
     if (it.cite && !gPlat(dits).includes(gPlat(it.cite))) return null;
     if (gCote(it.texte, dits)) return null;
     return {s:Math.min(...L.map(x => x.s)), na:false, ids:L.map(x => x.id)}; }
-  const W = gWords(it.texte), S = new Set(L.flatMap(x => [...gWords(typeof lexFix === "function" ? lexFix(x.fr) : x.fr), ...gWords(x.dit)]));
+  const W = gWords(it.texte), S = new Set(L.flatMap(x => [...gWords(lexFix(x.fr)), ...gWords(x.dit)]));
   if (W.length && W.filter(w => S.has(w)).length / W.length < .5) return null;
   return {s:Math.min(...L.map(x => x.s)), na:L.some(x => x.st === "na"), ids:L.map(x => x.id)};
 }
@@ -102,7 +102,7 @@ function gAssemble(J){
   const SRC = Object.fromEntries(KK.map(k => { const A = J.fa?.[k], B = J.fb?.[k], sa = A ? score(A) : -1, sb = B ? score(B) : -1; return [k, sb > sa * 1.15 ? B : A || B]; }).filter(([, o]) => o));
   const K = Object.keys(SRC).map(Number).sort((a, b) => a - b); if (!K.length) return {err:"vide"};
   const fa = J.fa?.[Object.keys(J.fa || {}).map(Number).sort((a, b) => a - b)[0]] || SRC[K[0]], dur = J.dur || Math.max(0, ...(J.tr || []).map(x => x.s)) + 30; /* 2.56.4 : jamais la durée « estimée » par Gemini */
-  const termes = [...new Map(KK.flatMap(k => [...gArr(J.fa?.[k]?.termes), ...gArr(J.fb?.[k]?.termes)]).filter(x => x?.terme).map(x => [String(x.terme).toLowerCase(), x])).values()].map(x => { return typeof lexSens === "function" ? {...x, fr:lexSens(x.terme, x.fr) || x.fr} : x; });
+  const termes = [...new Map(KK.flatMap(k => [...gArr(J.fa?.[k]?.termes), ...gArr(J.fb?.[k]?.termes)]).filter(x => x?.terme).map(x => [String(x.terme).toLowerCase(), x])).values()].map(x => { return {...x, fr:lexSens(x.terme, x.fr) || x.fr}; });
   let dropped = 0;
   const TT = [...new Set(K.flatMap(k => gArr(SRC[k].ch).map(f => Math.round(+f.t))).filter(Number.isFinite))].sort((a, b) => a - b);
   const ch = K.flatMap(k => gArr(SRC[k].ch).map(f => ({...f, _k:k}))).map((f, fi) => {
@@ -282,7 +282,7 @@ async function gGh(){
     if (J.clStop) throw new GemErr(`${J.ami ? "Les fiches n'ont pas pu se faire" : "Claude n'a pas pu faire les fiches"} (${J.clErr || "raison inconnue"}).`, "clfail");
     if (!J.up?.done) { await (J.lien ? gGhLien() : gGhSend()); continue; }
     if (J.req.cl?.st === "send") { await gGhAgain(); continue; }
-    if (J.ami && !J.byCl && !J.draft) { /* 4.12 : l'écoute est faite, Gemini écrit (ia.js) */
+    if (J.ami && !J.byCl && !J.draft) { /* 4.12 : l'écoute est faite, Gemini écrit (gemini.js) */
       if (J.req.cl?.st === "ami") { if (!iaOn()) return; await iaAvance(); continue; } await gAmiStep(); J = gJob(); if (!J || gState.halt) return; if (J.req.cl?.st === "ami" || J.clStop) continue; gSay(""); await gPause(); continue; }
     if (!J.byCl && J.req.cl?.st === "prof") { await iaAvance(); continue; } /* 4.13 : Gemini note et corrige les fiches de Claude */
     if (!J.byCl) { await gClaudeStep(); J = gJob(); if (!J || gState.halt) return; if (J.byCl || J.clStop || J.req.cl?.st === "prof") continue; gSay(""); await gPause(); continue; }

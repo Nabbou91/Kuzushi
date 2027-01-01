@@ -44,7 +44,7 @@ async function flLit(k){
    pu l'être (téléphone plein), rien ne change tant qu'on ne le demande pas une deuxième fois. */
 function dbRemet(o){
   DB = upgrade(normalize(o)); DB.meta = {...DB.meta, onboarded:true, vu:today()}; FL.sig = ""; FL.perdu = null; flush();
-  Object.assign(state, {onb:null, draft:{}, tab:"jour", sub:null, mode:null, day:null, open:null, edit:null}); closeSheet(); if (typeof vSync === "function") vSync(); if (typeof ygState === "function") ygState.memo = null; render(); toTop(); flGarde();
+  Object.assign(state, {onb:null, draft:{}, tab:"jour", sub:null, mode:null, day:null, open:null, edit:null}); closeSheet(); vSync(); ygState.memo = null; render(); toTop(); flGarde();
 }
 async function flRemet(k, mot, force){
   try { const o = await flLit(k), av = DB.meta.onboarded ? "avant:" + Date.now() : null, garde = !!av && await flGarde(av);
@@ -52,7 +52,7 @@ async function flRemet(k, mot, force){
     dbRemet(o); toast(mot || `Tu es revenu à ${flDit(k)}.`, garde && !mot ? "Annuler" : null, garde && !mot ? () => flRemet(av, "Tout est comme avant.") : null, 9000); }
   catch (e) { toast(e.message || "Cette copie n'a pas pu être lue."); }
 }
-/* Au lancement. MAJ0 (core.js) = l'heure du dernier enregistrement trouvé dans la mémoire du navigateur. */
+/* Au lancement. MAJ0 (ouvrir.js) = l'heure du dernier enregistrement trouvé dans la mémoire du navigateur. */
 async function flBoot(){
   let L; try { L = await FL.liste(); } catch { return; }
   const z = L.find(x => /^\d/.test(x.k)); if (!z) return; FL.sig = z.sig; /* jamais un état qu'on a choisi de quitter (« avant: ») */

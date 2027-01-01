@@ -6,7 +6,7 @@ bgMount();
 intro();
 const incoming = readShare(); quand("configure", () => { if (incoming) importShareSheet(incoming); }); if (incoming) history.replaceState(null, "", location.pathname);
 if (DB.meta.migratedFrom === 1 && !DB.meta.migratedSaved) { DB.meta.migratedSaved = true; flush(); }
-if (typeof sessRename === "function" && sessRename()) persist();
+if (sessRename()) persist();
 if (!DB.meta.onboarded) startOnb();
 else {
   const started = sessOn(today()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s));
@@ -14,14 +14,14 @@ else {
   const L_ = sessOn(today()).filter(s => !sessDone(s)), next = started || (P().launch === "seance" || /^#seance$/.test(location.hash) ? L_.find(s => s.type !== "mobilite") || L_[0] : null);
   if (/^#seance$/.test(location.hash)) history.replaceState(null, "", location.pathname);
   /* 2.140 : iOS a fermé l'app entre deux séries : on revient sur la série en cours, avec le repos qui reste */
-  const direct = typeof diBoot === "function" && !incoming && diBoot();
+  const direct = !incoming && diBoot();
   matTick(); foTick();
   if (next && !direct) { if (next.type === "salle") state.sel = next.id; state.tab = "seances"; state.sub = next.id; if (next.type === "salle") keepAwake(); }
   else if (P().launch === "ecole" && !direct) state.tab = "ecole"; /* 2.148 : ceux qui viennent pour les cours */
   /* 2.123.2 : rechargé par une mise à jour en changeant d'écran : on arrive sur l'écran demandé */
   { const af = updAfter(); if (af?.tab) { state.tab = af.tab; state.sub = af.sub || null; } }
   /* 2.87 : un lien partagé « #plan=cours:étape » ouvre le plan sur cette étape. */
-  const planLink = typeof crfHash === "function" ? crfHash() : null;
+  const planLink = crfHash();
   let openedLink = false;
   if (planLink) { history.replaceState(null, "", location.pathname); openedLink = crfOpen(planLink.id, {step: planLink.step}); if (!openedLink) toast("Ce lien pointe vers un cours que tu n'as pas."); }
   if (!openedLink) render();

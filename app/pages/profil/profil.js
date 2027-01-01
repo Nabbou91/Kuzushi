@@ -29,7 +29,7 @@ function pfMenu(){
     <div class="list pf-l">${pfRow(I.week, "Ta semaine type", w || "Aucune séance prévue", `data-act="go" data-tab="seances" data-sub="semaine"`)}${PM("entrainement")}${pfRow(I.nutrition, "Objectif et calories", `${GOALS[P().goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui`, `data-act="tab" data-tab="nutrition"`)}${PM("comp", "corps")}</div>
     <h2 class="pgrp">L'app</h2>
     <div class="list pf-l">${PM("donnees", "app", "fond", "rappels")}${blocs("reglages")}${PM("guide", "installer")}</div>
-    ${typeof nProfileCard === "function" ? nProfileCard() : ""}
+    ${nProfileCard()}
     <details class="cmore pgrp-adv" data-k="pfadv"${state.cmore?.pfadv ? " open" : ""}><summary><b>Avancé</b><small>Claude, Apple Watch, GitHub</small></summary>
       <div class="list pf-l">${PM("fiches-claude", "montre", "pc")}</div>
       <button class="btn block line" style="margin-top:10px" data-act="onb-restart">Refaire la configuration</button>
@@ -94,7 +94,7 @@ function pfApp(){
       ${pfTgl("sound", "Sons", "Mélangés à ta musique, muets en mode silencieux.", p.sound !== false)}
       ${p.sound === false || NATIVE ? "" : pfTgl("lockBell", "Sonner écran verrouillé", "La fin du repos sonne même en veille, mais iOS coupe alors ta musique à chaque repos.", !!p.lockBell)}
       ${voixCan() ? pfTgl("voix", "Voix", "Annonce chaque étape d'une séance guidée, chaque round, et la série qui suit un repos.", !!p.voix) : ""}
-      ${typeof hapCan === "function" && hapCan() ? pfTgl("vib", "Petit coup sous le doigt", `Quand tu notes une série, quand le repos se termine.${/iPhone|iPad/.test(navigator.userAgent) ? " Il faut iOS 18 ou plus récent." : ""}`, p.vib !== false) : ""}
+      ${hapCan() ? pfTgl("vib", "Petit coup sous le doigt", `Quand tu notes une série, quand le repos se termine.${/iPhone|iPad/.test(navigator.userAgent) ? " Il faut iOS 18 ou plus récent." : ""}`, p.vib !== false) : ""}
     </div>
     ${p.sound === false ? "" : `<details class="fk-plus"${state.fkPlus === "app" ? " open" : ""}><summary>Écouter les sons</summary><div class="chips">${[["set","Série"],["done","Exercice fini"],["bell","Fin du repos"],["finish","Séance finie"],["soft","Étape"],["chime","Check-in"]].map(([k, l]) => `<button class="chip" data-act="sfx-try" data-v="${k}">${I.play || ""}${l}</button>`).join("")}</div></details>`}${blocs("reglages/app")}`;
 }
@@ -138,7 +138,7 @@ function pfDonnees(){
       <button class="btn block sec" style="margin-top:12px" data-act="export-full">${I.share}Sauvegarde complète</button>
       <p class="small">Avant de changer de téléphone : tout, y compris les vidéos de tes cours. Vidéos gardées ici : <span id="fullsz">…</span>.<span id="vseules"></span></p></div></section>
     <section class="sec"><h2>Retrouver tes données</h2>
-      <div class="list" style="margin-bottom:10px"><button class="li noic" data-act="fl-open"><span><b>Revenir à un autre jour</b><span>Tako garde seul une copie des derniers jours, ici, contre une fausse manœuvre.</span></span><span class="chev">${I.chev}</span></button></div>
+      ${blocs("sauvegardes/retrouver")}
       <button class="btn block sec" data-act="import">${I.upload}Restaurer un fichier</button><input type="file" id="importIn" hidden>
       <p class="small">Les deux sortes de fichier marchent.${bkOk() ? " Pour une copie faite sur GitHub, ouvre « Chaque jour, toute seule »." : ""}</p></section>
     <p class="small" style="margin-top:16px">${n} séance${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""} · ${size} Ko · stockage protégé : <span id="persist">…</span></p>`);
@@ -177,9 +177,9 @@ agir({
   "p-step": b => { const f = b.dataset.f, nv = (num(P()[f]) || (f === "hrmax" ? hrmax() : 0)) + +b.dataset.d; P()[f] = nv; persist(); const inp = document.querySelector(`input[data-x="p-step"][data-f="${f}"]`); if (inp) inp.value = nv; },
   import: () => $("#importIn")?.click(),
   "upd-check": () => checkUpdate(),
-  "restart-block": () => { P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; persist(); render(); toast("Bloc relancé : semaine 1, reprise à 70 %."); },
-  "reprise-off": () => { P().reprise = false; state.draft = {}; persist(); render(); toast("Mode reprise arrêté."); },
-  "new-block": () => { P().blockStart = mondayOf(today()); P().reprise = false; state.draft = {}; persist(); render(); toast("Nouveau bloc : semaine 1."); },
+  "restart-block": () => geste("Bloc relancé : semaine 1, reprise à 70 %.", () => { P().blockStart = mondayOf(today()); P().reprise = true; state.draft = {}; }),
+  "reprise-off": () => geste("Mode reprise arrêté.", () => { P().reprise = false; state.draft = {}; }),
+  "new-block": () => geste("Nouveau bloc : semaine 1.", () => { P().blockStart = mondayOf(today()); P().reprise = false; state.draft = {}; }),
   "sfx-try": (b, {v}) => { const f = SFX[v]; if (f) f(); },
   "hk-connect": () => hkConnect(),
   "hk-sync": () => { toast("Lecture de Santé…"); hkSync(true).then(() => toast("Santé à jour.")); },

@@ -4,7 +4,7 @@
 function renderCarte(id){
   const v = vidOf(id); if (!v) return go("ecole");
   if (state.crOpen?.v !== v.id) state.crOpen = {v:v.id, s:new Set()};
-  const O = state.crOpen.s, G = crGroups(v), tf = i => typeof techOfFiche === "function" ? techOfFiche(v, i) : null, placed = i => tf(i) && jPlaced(tf(i).id);
+  const O = state.crOpen.s, G = crGroups(v), tf = i => techOfFiche(v, i), placed = i => tf(i) && jPlaced(tf(i).id);
   const ref = (i, tx) => { const j = crRef(v, i, tx); return j >= 0 ? `<button class="cr-ref" data-act="cr-go" data-k="${j}">${I.chev}Fiche « ${esc(v.ch[j].n)} »</button>` : ""; };
   const fiche = i => { const c = v.ch[i], R = (c.react || []).map((tx, r) => ({tx, r})).filter(x => crSplit(crTx(x.tx)).lui), N = (c.next || []).map(crTx).filter(Boolean), open = O.has(i);
     const cnt = [R.length ? pl(R.length, "réaction") : "", N.length ? pl(N.length, "suite") : ""].filter(Boolean).join(" · ");

@@ -88,7 +88,7 @@ const jLow = n => String(n).replace(/^(\p{Lu})(?=\p{Ll})/u, c => c.toLowerCase()
 /* Depuis la 2.73, une option se lit avec sa fiche de l'École : où tu en es (à apprendre, en cours, maîtrisé) et ▶ pour revoir le passage */
 function jFiche(t){
   if (!t) return null;
-  if (t.src && typeof techSrc === "function") return techSrc(t);
+  if (t.src) return techSrc(t);
   if (t.srcR) { const v = vidAny(t.srcR.v); return v && v.ch[t.srcR.c] ? {v, i:t.srcR.c} : null; }
   return null;
 }

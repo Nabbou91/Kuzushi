@@ -18,7 +18,7 @@ function backupNeed(){
 
 /* ============================== SAUVEGARDE ============================== */
 function exportData(){
-  if (NATIVE && typeof nExport === "function") { nExport(); return; }
+  if (NATIVE) { nExport(); return; }
   const name = `kuzushi-sauvegarde-${today()}.json`, blob = new Blob([JSON.stringify({app:"kuzushi", at:new Date().toISOString(), ...DB}, null, 1)], {type:"application/json"});
   const done = () => { DB.meta.lastBackup = Date.now(); persist(); render(); };
   try { const file = new File([blob], name, {type:"application/json"}); if (navigator.canShare && navigator.canShare({files:[file]})) { navigator.share({files:[file], title:"Sauvegarde Tako"}).then(done).catch(() => {}); return; } } catch {}
@@ -39,7 +39,7 @@ async function exportFull(){
   try { const {files, parts} = await fullParts(), hb = new Blob([JSON.stringify({app:"tako", full:1, at:new Date().toISOString(), db:DB, files})]);
     const blob = new Blob([FULL_MAGIC + "\n" + hb.size + "\n", hb, ...parts], {type:"application/octet-stream"}), name = `tako-complet-${today()}.tako`;
     const done = () => { DB.meta.lastBackup = Date.now(); DB.meta.lastFull = Date.now(); persist(); render(); toast("Sauvegarde complète prête."); };
-    if (NATIVE && typeof nExportBlob === "function" && await nExportBlob(blob, name)) { done(); return; }
+    if (NATIVE && await nExportBlob(blob, name)) { done(); return; }
     try { const file = new File([blob], name, {type:"application/octet-stream"}); if (navigator.canShare && navigator.canShare({files:[file]})) { toast("Choisis « Enregistrer dans Fichiers »."); await navigator.share({files:[file], title:"Sauvegarde complète Tako"}); done(); return; } } catch (e) { if (e?.name === "AbortError") { toast("Sauvegarde annulée."); return; } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); done();
   } catch { toast("La sauvegarde complète n'a pas pu être préparée."); } }

@@ -12,9 +12,9 @@
    sombre de la scène (ambiance.js), sans boîte ; un mouvement retenu ; et l'image se dissout en haut comme en bas, jamais un bord net.
 
      le mot     un vrai titre de la page (.mot) : net, lu par VoiceOver, posé au bas de l'image par plCadre ; derrière une tête, la scène le dessine ;
-     la toile   une seule pour toute l'app. Elle passe d'une page à l'autre ; celle qui s'en va emporte une photo (plFige, mouv.js) ;
+     la toile   une seule pour toute l'app. Elle passe d'une page à l'autre ; celle qui s'en va emporte une photo (plFige, mouvements.js) ;
      le repli   les deux plans, en images, posés au même endroit : visibles tout de suite, avant la toile, ou à sa place si le téléphone la refuse.
-   Le dessin lui-même : scene.js. Quelle affiche, sur quelle page : anime.js. Les images et leurs cartes : le paquet (kuzushi-fiches, anime/). */
+   Le dessin lui-même : scene.js. Quelle affiche, sur quelle page : heros.js. Les images et leurs cartes : le paquet (kuzushi-fiches, anime/). */
 "use strict";
 /* la part de l'écran que prend l'image, page par page */
 const PL_AR = {jour:.585, repos:.60, seances:.475, chrono:.655, jeu:.53, ecole:.53, nutrition:.50, progres:.50, profil:.50, fin:.57, seance:.44, etat:.56, debut:.62};
@@ -160,4 +160,4 @@ async function plGyro(){ if (PLG.on || !plPeutPencher()) return PLG.on; const D 
 addEventListener("load", () => { if (!P().gyro || !plPeutPencher()) return; if (typeof DeviceOrientationEvent.requestPermission !== "function") plGyro(); else document.addEventListener("click", () => plGyro(), {once:true, capture:true}); /* l'iPhone n'accepte la question que pendant un toucher */ });
 addEventListener("DOMContentLoaded", () => $("#scroller")?.addEventListener("scroll", () => { const V = PLN.v; if (!V?.sc || !V.g) return; const b = V.sc.scrollTop, y = clamp(b, 0, V.g.S); if (b < 0 || V.tire) { V.tire = b < 0; for (const e of [V.el, V.fg]) if (e) e.style.transform = b < 0 ? `translateY(${b}px) scale(${(1 - b / V.g.S).toFixed(4)})` : ""; } if (y === PLN.s) return; PLN.s = y; for (const e of [V.el, V.fg]) if (e) { e.style.setProperty("--pls", y + "px"); e.style.setProperty("--plh", (y ? Math.min(V.g.fh, 30 + y * 1.6) : 0) + "px"); } if (V.el.classList.contains("gl")) plDessine(); plReveil(2500); }, {passive:true}));
 document.addEventListener("visibilitychange", () => { if (!document.hidden && PLN.v) plReveil(5000); });
-addEventListener("resize", () => { clearTimeout(PLN.rz); PLN.rz = setTimeout(plCadre, 120); }); document.fonts?.ready.then(() => { if (typeof state !== "undefined") plCadre(); });
+addEventListener("resize", () => { clearTimeout(PLN.rz); PLN.rz = setTimeout(plCadre, 120); }); document.fonts?.ready.then(() => { plCadre(); });

@@ -19,7 +19,7 @@
 
    P().hx = {e:étape 1 à 3, du:son premier jour, f:{date:0 rien, 1 un peu, 2 ça a pincé}, t:[tests], np:1 si les étirements en pause sont remis} */
 "use strict";
-/* La question de fin de séance, dans la page « c'est fait » (mouv.js) */
+/* La question de fin de séance, dans la page « c'est fait » (mouvements.js) */
 const hxQ = x => x.id === HX_ID ? `<div class="hx-q" role="group" aria-label="Ta hanche pendant la séance"><p>Et ta hanche, pendant la séance ?</p><div>${[["Rien senti", 0], ["Un peu", 1], ["Ça a pincé", 2]].map(([l, v]) => `<button data-act="hx-f" data-v="${v}">${l}</button>`).join("")}</div></div>` : "";
 const HX_YT = v => `<div class="hx-yt"><iframe src="https://www.youtube-nocookie.com/embed/${v}?playsinline=1&rel=0&autoplay=1&mute=1&loop=1&playlist=${v}" title="Le geste en vidéo" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
 const hxGeste = x => x.yt ? `<button class="btn sm hx-v" data-act="hx-yt" data-v="${x.yt}">${I.play}Voir le geste</button>` : "";
@@ -110,7 +110,7 @@ async function hxMesure(c, b){
 }
 function hxTrente(b){ let n = 30; audio(); clearInterval(HXM.j); b.hidden = true; keepAwake(); HXM.j = setInterval(() => { const e = $("#hx-j b"); if (!e) return hxLache(); e.textContent = --n; if (n <= 0) { clearInterval(HXM.j); SFX.done(); hap("coche"); } }, 1000); }
 
-/* ---------- Les touchers (app.js) ---------- */
+/* ---------- Les touchers ---------- */
 function hxClick(a, b){
   const v = b.dataset.v, T = state.hxt, r = T?.r;
   if (a === "hx-test") hxOpen();

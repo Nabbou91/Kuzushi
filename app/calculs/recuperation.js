@@ -1,14 +1,12 @@
 /* Tako · calculs/recuperation.js
-   Récupération (longtemps appelée Yagura, d'où les noms en yg) : les signes de fatigue lus dans tes séances, et ce que la séance du jour devient. */
-"use strict";
-/* Tako · yagura.js : ta récupération, le calcul (櫓, la tour de guet : son nom jusqu'à la 4.9, et encore celui de l'adresse et des données).
+   Ta récupération, le calcul (Yagura, 櫓, la tour de guet : son nom jusqu'à la 4.9, d'où les yg, et encore celui de l'adresse et des données).
    Il regarde tes séances (charge des derniers jours, réserves notées, charges en recul, jours sans repos), tes douleurs et, si tu le
-   remplis, ton bilan du matin ; il compare à TA normale des 4 dernières semaines, dit où tu en es et règle la journée. La page est dans recup.js.
+   remplis, ton bilan du matin ; il compare à TA normale des 4 dernières semaines, dit où tu en es et règle la journée. La page est dans pages/jour/recuperation.js.
    Depuis la 2.145, le bilan du matin n'est plus obligatoire : deux semaines de séances notées suffisent. Tu peux annuler chaque
    réglage, ou couper un sujet pour que Tako n'y touche plus.
    Repères : le ressenti réagit plus vite que les capteurs (Saw 2016) ; deux signaux concordants avant d'alléger ;
    une nuit courte abîme surtout la technique (Craven 2022) ; en récupération, on baisse le volume avant l'intensité (Bell 2023). */
-
+"use strict";
 const YG = () => (DB.yagura ||= {off:{}, lock:{}, log:[], seen:{}, recup:null});
 const SLEEP_DEF = 7.5;
 const sleepOf = c => c?.sleepH ?? (c?.sleep ? [null, 4.5, 5.5, 6.5, 7.5, 8.5][c.sleep] : null);
@@ -67,7 +65,7 @@ function ygSignals(){
   const r7 = ygReady7(); if (r7 != null && !N.calib && r7 <= N.ready - .5) A.push({k:"fond", c:"forme en baisse depuis une semaine", t:`Forme moyenne sur 7 jours : ${f1(r7)}, ta normale est ${f1(N.ready)}.`});
   const pd = ygPerfDrop(); if (pd.length >= 2) A.push({k:"perf", c:"charges en recul", t:`Charges en recul deux séances de suite : ${pd.slice(0, 3).join(", ")}.`});
   /* Montre (app iPhone avec Santé) : VFC en baisse ET pouls au repos en hausse sur 7 jours */
-  const hk = typeof hkTrend === "function" ? hkTrend() : null;
+  const hk = hkTrend();
   if (hk && hk.hrv7 < hk.hrvN * .92 && hk.rhr7 > hk.rhrN + 2) A.push({k:"montre", c:"montre qui le confirme", t:`Ta montre aussi : VFC ${Math.round(hk.hrv7)} ms (normale ${Math.round(hk.hrvN)}), pouls au repos ${Math.round(hk.rhr7)} (normale ${Math.round(hk.rhrN)}).`});
   return {S, A, N, r, r7, sh, L, R, suite, pd, pn, c};
 }
@@ -119,7 +117,7 @@ function ygDecisionsBase(){
 }
 /* Compétition : affûtage automatique sur les 14 derniers jours. Volume coupé, intensité gardée, fréquence gardée
    (Bosquet 2007 : −40 à −60 % de volume sur 8 à 14 jours). Ces réglages passent avant ceux de la forme du jour. */
-function ygComp(){ const c = typeof compPlan === "function" ? compPlan() : null; return c && c.days <= 14 ? c : null; }
+function ygComp(){ const c = compPlan(); return c && c.days <= 14 ? c : null; }
 const compMode = J => J <= 7 ? "taper" : "fatigue";
 function ygCompDecisions(){
   const c = ygComp(); if (!c) return [];

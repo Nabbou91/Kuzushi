@@ -7,7 +7,7 @@
    Données : un journal ordinaire {kind, date, done, minutes, auto:true} ; P().matAuto === false coupe tout ;
    P().matSkip[date] = true ou {id:1} : pas venu ; DB.meta.vu : dernier jour où l'app a été ouverte. */
 "use strict";
-/* ---------- Tapis : la page d'un cours est dans tapis.js, sa fiche de réglage ici ---------- */
+/* ---------- Régler un cours : discipline, intensité, durée ---------- */
 function combatSheet(x){
   openSheet(`<h2>${x ? "Modifier la séance" : "Nouvelle séance de tapis"}</h2>
   <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
@@ -42,7 +42,7 @@ function matHier(){
   const M = DB.meta, A = M.matAsk, Z = M.matLast;
   if (A && dayDiff(today(), A.d) < 3) { const L = A.L.filter(([, id]) => S(id)); if (L.length) return `<section class="jw-c mt-ask"><div class="h2row"><h2>Tes derniers cours</h2></div><p>Tu n'as pas ouvert Tako depuis le ${esc(fmtDate(A.v, {weekday:"long", day:"numeric", month:"long"}))}. ${L.length > 1 ? `${L.length} cours étaient prévus` : "Un cours était prévu"} : ${esc(matNames(L))}. Tu y étais ?</p>
     <div class="mt-b"><button class="btn sm" data-act="mat-all">${L.length > 1 ? "Oui, à tous" : "Oui"}</button><button class="btn sm sec" data-act="mat-none">Non</button>${L.length > 1 ? `<button class="tbtn" data-act="mat-fix" data-v="ask">Choisir</button>` : ""}</div></section>`; }
-  /* 2.146 : la séance de salle d'hier qui n'a pas été faite tient dans la même section (decHier, ranger.js) */
+  /* 2.146 : la séance de salle d'hier qui n'a pas été faite tient dans la même section (decHier, seances.js) */
   const L = Z?.d === today() ? Z.L.filter(([, id]) => S(id)) : [], h = addDays(today(), -1), R = decHier(); if (!L.length && !R) return "";
   const days = [...new Set([...L.map(z => z[0]), ...(R ? [h] : [])])], t = days.length > 1 ? "Tes derniers jours" : days[0] === h ? "Hier" : DAYN[pd(days[0]).getDay()], quand = d => days.length > 1 ? `${d === h ? "hier" : DAYN[pd(d).getDay()].toLowerCase()}, ` : "";
   return `<section class="jw-c mt-h"><div class="h2row"><h2>${t}</h2>${L.length ? `<button class="tbtn" data-act="mat-fix">Corriger</button>` : ""}</div>
@@ -72,7 +72,7 @@ function matRows(x){
 }
 function renderCombat(x){
   const l = getLog(wday(), x.id), d = l || {kind:x.id, date:wday()}, done = sessDone(x), soon = !done && matSoon(x), off = !done && matOff(wday(), x.id), tags = d.tags || [], disc = discOf(x), mode = CATALOG.MODES[x.mode] || CATALOG.MODES.normal;
-  const allTags = [...new Set([...(disc.tags || []), ...(x.tags || [])])], last = lastNotes(x, 1)[0], sits = typeof jeu === "function" ? jeu().s.filter(z => !z.x && z.id !== JROOT).map(z => z.n).slice(0, 16) : [];
+  const allTags = [...new Set([...(disc.tags || []), ...(x.tags || [])])], last = lastNotes(x, 1)[0], sits = jeu().s.filter(z => !z.x && z.id !== JROOT).map(z => z.n).slice(0, 16);
   const J = allLogs().filter(j => { const s = S(j.kind); return s && s.type === "combat" && s.disc === x.disc && j !== l && (j.notes || j.tags?.length || j.sit?.length || j.techs?.length); }).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 20);
   const a = wday().slice(0, 7) + "-01", mn = matLogs(a, wday()).length, mh = Math.round(matMin(a, wday()) / 60), mois = pd(a).toLocaleDateString("fr-FR", {month:"long"});
   const ok = cls => `<button class="btn block ${cls} sl-go" data-act="mat-ok" data-k="${x.id}">${I.check}C'est fait</button>`;

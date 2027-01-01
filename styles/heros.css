@@ -1,0 +1,20 @@
+/* Tako · styles/heros.css
+   Les héros des cours, et leurs couleurs dans la page. */
+/* ============================== L'ANIMÉ (4.3) ==============================
+/* la page qui s'en va garde ses couleurs et son fond, et se fond dans la suivante */
+.mv-old[data-ani]{background:linear-gradient(180deg,var(--haut),var(--bg) min(440px,54vh))}
+
+/* --- la lumière du héros, partout où l'œil se pose --- */
+html[data-ani] .tb-pill{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lum) 55%,transparent),0 0 26px -4px color-mix(in srgb,var(--lum) 60%,transparent)}
+
+
+
+/* --- le héros d'un cours : il sort de sa carte par le haut --- */.he.cvz, .he.cv-hero {--pl:radial-gradient(86% 74% at 60% 38%,var(--cv3),var(--cv2) 46%,var(--cv) 96%)}
+.cv-h{position:absolute;z-index:0;inset:0;pointer-events:none;border-radius:inherit}.cv-h>.cv-im{position:absolute;left:auto;aspect-ratio:auto;translate:var(--bx,0) var(--by,0);filter:none}
+/* le trait de lumière du bord reste sur la carte, sous le héros */.he.cvz {isolation:isolate}.he.cvz::after {z-index:-1}
+.he.cvz{overflow:hidden}.he.cvz>.cv-h>.cv-im{width:calc(1cqw*var(--w));right:calc(1cqw*var(--x));top:calc(1cqw*var(--y))}
+.cv-c .he.cvz,.af-c>.he.cvz,.af-v.he{overflow:visible}.cv-c .he.cvz>.cv-h,.af-c>.he.cvz>.cv-h,.af-v.he>.cv-h{clip-path:inset(-60px 0 0 0 round 0 0 15px 15px)}
+.he.cvz::before{border-radius:0 0 15px 15px;opacity:.96}.af-v.he{margin-top:34px}.af-v.he>.cv-h{clip-path:inset(-60px 0 0 0 round 0 0 20px 20px)}.af-he{gap:30px 12px;padding-top:10px}.he.cv-hero::before{background:linear-gradient(transparent 50%,color-mix(in srgb,var(--cv) 48%,#000) 96%),linear-gradient(90deg,color-mix(in srgb,var(--cv) 92%,#000) 30%,transparent 66%)}:is(.screen.cv-v,.mv-w) .he>.cv-t :is(h1,.cv-m){--os:color-mix(in srgb,var(--cv) 44%,#000);text-shadow:0 0 2px var(--os),0 0 6px var(--os),0 0 12px var(--os),0 0 20px var(--os)}.he>.cv-t .cv-nom{--os:color-mix(in srgb,var(--cv) 52%,#000);text-shadow:0 0 3px var(--os),0 0 12px var(--os),0 0 26px var(--os),0 0 26px var(--os)}:is(.screen.cv-v,.mv-w) .he>.cv-t h1{max-width:64%;-webkit-line-clamp:3}/* .mv-w : la carte qui s'ouvre (mouv.js), sa copie est déjà comme la page */
+/* la place des têtes au-dessus des cartes : une classe, pas « :has() », que Safari oublie parfois de recalculer quand la page est redessinée */
+html.he-on .cv-c{position:relative}html.he-on .cv-row{padding-top:34px;margin-top:-30px}html.he-on .cv-h2{position:relative;z-index:3;margin-bottom:18px}html.he-on .bib-l{row-gap:50px;padding-top:38px}
+.he.cv-hero>.cv-ho{overflow:visible}.he.cv-hero .cv-h>.cv-im{width:calc(1%*var(--w));right:calc(1%*var(--x));top:calc(1%*var(--y));-webkit-mask-image:none;mask-image:none}

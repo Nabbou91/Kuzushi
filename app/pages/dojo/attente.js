@@ -78,7 +78,7 @@ function renderAnalyse(){
 agir({
   "g-retry": () => { gState.err = null; gState.wait = null; gState.rn = 0; gRun(); render(); },
   "g-abort": () => { gAbort(); gState.err = null; gState.busy = false; go("ecole", null); toast("Analyse abandonnée."); },
-  /* 4.12 : la même voie que les amis (ia.js) */
+  /* 4.12 : la même voie que les amis (gemini.js) */
   "gm-prep": () => iaPrend(),
   "g-q-del": (b, {v}) => { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); },
   "g-clretry": () => { const J = gJob(); if (J) { ["clStop", "clErr", "noCl", "byCl", "fa", "fb", "tr", "dur", "trN", "draft", "holes"].forEach(x => delete J[x]); if (!clCfg().ami) delete J.ami; J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.rn = 0; gState.err = null; gRun(); render(); }

@@ -2,7 +2,7 @@
    La fraîcheur sur dix : les matins passés, aujourd'hui, les jours qui viennent. */
 "use strict";
 /* ---------- La fraîcheur, sur 10 ----------
-   Chaque séance pèse ses minutes fois son effort (logLoad, core.js) et s'efface en quelques jours. On compare ce qu'il en reste le matin à
+   Chaque séance pèse ses minutes fois son effort (logLoad, carnet.js) et s'efface en quelques jours. On compare ce qu'il en reste le matin à
    tes quatre dernières semaines : 7 un matin ordinaire, 9 après du repos, 4 après trois jours très durs. Ce que Tako sait d'aujourd'hui
    (une nuit courte, des séries plus dures, une douleur) enlève des points, de moins en moins les jours suivants. C'est une estimation. */
 const ET_TAU = 2.2, ET_PASSE = 13, ET_SUITE = 6, etReste = n => Math.exp(-Math.max(0, n - .4) / ET_TAU), etNote = z => 10 / (1 + (z / 1.35) ** 2.2);

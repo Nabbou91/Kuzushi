@@ -3,7 +3,7 @@
    Chaque athlète a sa force, ses progrès, sa forme du jour, son coût d'une rep et d'une série, et une réserve ressentie qui se trompe (biais et
    hasard). Il fait ce que Tako lui dit, une fois par semaine. On compte les séries justes : dans la fourchette, à une rep près de la réserve
    voulue (la vraie, pas la ressentie). Un 4e mot (« parfait ») ajoute un moteur qui connaîtrait la vraie force : le plafond. Scénarios : normal, pause, novice, plateau, jour (une seule mauvaise journée), vague (il note mal). */
-const T = require('./monde')(), g = s => T.run(s), N = +process.argv[2] || 120, seed0 = +process.argv[3] || 1, SC = process.argv[4] || 'normal';
+const T = require('../monde')(), g = s => T.run(s), N = +process.argv[2] || 120, seed0 = +process.argv[3] || 1, SC = process.argv[4] || 'normal';
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const [foMouv, foMesure, foFiltre, foPlan, foSuite, foPas, foCout, exFromCat, FO] = ['foMouv', 'foMesure', 'foFiltre', 'foPlan', 'foSuite', 'foPas', 'foCout', 'exFromCat', 'FO'].map(g);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rnd = (x, st) => Math.max(0, Math.round(x / st) * st);

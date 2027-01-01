@@ -100,9 +100,9 @@ function crfToJeu(v, o = {}){
     const s = {id:uid("js"), n:nm, note:"", cr:v.id}; j.s.push(s); made.add(s.id); C.sit++; return s; };
   const hidden = (n, note = "") => { const s = {id:uid("js"), n, note, x:1, cr:v.id}; j.s.push(s); return s; };
   const has = (a, n, w) => j.e.some(e => e.a === a && e.w === w && jNorm(e.n) === jNorm(n));
-  const techFor = i => { let t = typeof techOfFiche === "function" ? techOfFiche(v, i) : null; if (!t && typeof ficheTechObj === "function") { t = ficheTechObj(v.id, i); if (t) DB.techs.push(t); } return t; };
+  const techFor = i => { let t = techOfFiche(v, i); if (!t) { t = ficheTechObj(v.id, i); if (t) DB.techs.push(t); } return t; };
   const arrival = i => { const d = (fl.dests[i] || [])[0]; return d && d !== stepOf[i].g.base ? sit(d) : null; };
-  const placed = i => { const t = typeof techOfFiche === "function" ? techOfFiche(v, i) : null; return t && j.e.some(e => e.t === t.id); };
+  const placed = i => { const t = techOfFiche(v, i); return t && j.e.some(e => e.t === t.id); };
   S.forEach(i => {
     const c = v.ch[i], from = sit(stepOf[i].g.base), nm = String(c.n).slice(0, 60);
     if (!has(from.id, nm, "moi") && !placed(i)) {
@@ -159,7 +159,7 @@ Le cours : « ${v.n} »${v.a ? ` (${v.a})` : ""}, ${v.ch.length} fiches.
 ${F}`;
 }
 function crfTidyApply(v, text){
-  const objs = typeof gJsonAll === "function" ? gJsonAll(text) : (() => { try { return [JSON.parse(text)]; } catch { return []; } })();
+  const objs = gJsonAll(text);
   const R = objs.find(o => Array.isArray(o?.fiches)); if (!R) return {err:"Je ne trouve pas de réponse au bon format (elle commence par « { » et contient \"fiches\")."};
   const nv = JSON.parse(JSON.stringify(v)), titles = new Set(v.ch.map(c => jNorm(c.n))), C = {pos:0, n:0, rx:0, nx:0, base:0, out:0};
   R.fiches.forEach(f => {
