@@ -44,3 +44,9 @@
 /* les réglages du jour, dépliés : dans les marges du volet */
 .sl-set .sl-o{padding:4px 16px 18px}
 .cal button.on b{color:var(--ink)}
+/* À propos : ce qui a coincé */
+.ap-kl{margin:12px 0;padding:0;list-style:none}.ap-kl li{padding:10px 0;border-top:.5px solid var(--fil)}.ap-kl b{display:block;font:550 15px/1.3 var(--t)}.ap-kl small{display:block;margin-top:2px;font:400 13px/1.4 var(--t);color:var(--ink2);overflow-wrap:anywhere}
+/* Ce qui a changé : l'heure, ce qui s'est passé, et de quoi le défaire */
+.ch-l{margin:0;padding:0;list-style:none}.ch-l li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:0 12px;align-items:center;min-height:60px;padding:8px 0;border-top:.5px solid var(--fil)}.ch-l li:first-child{border-top:0}
+.ch-l time{font:400 13px/1.3 var(--t);font-variant-numeric:tabular-nums;color:var(--ink2)}.ch-l p{margin:0}.ch-l b{display:block;font:550 15px/1.35 var(--t);text-wrap:balance}.ch-l small{display:block;margin-top:2px;font:400 13px/1.4 var(--t);color:var(--ink2)}
+.ch-l .tbtn{min-height:44px;font:500 15px var(--t);color:var(--ink2);text-decoration:underline;text-decoration-color:var(--fil);text-underline-offset:4px}.ch-l li:has(>.small) p{opacity:.66}

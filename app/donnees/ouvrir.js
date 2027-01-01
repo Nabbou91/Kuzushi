@@ -13,4 +13,5 @@ const MAJ0 = DB.meta.maj || 0; /* l'heure du dernier enregistrement retrouvé au
     done(); }).catch(() => { CS.off = true; done(); }); } catch { CS.off = true; done(); }
 })();
 quand("cache", flush, 10); /* iOS peut fermer l'app à tout moment : rien n'attend */
+jeu(); /* le jeu ouvert existe toujours : le lire ne change plus rien aux données */
 hiEcart(); /* d'où l'on part : ce qui changera ensuite se verra (historique.js) */

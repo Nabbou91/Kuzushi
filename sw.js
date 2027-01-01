@@ -1,27 +1,43 @@
 /* Kuzushi — service worker : l'app entière est mise en cache pour marcher hors ligne.
    Changer VERSION à chaque mise en ligne : l'app propose alors de recharger. */
-const VERSION = "5.1.3";
+const VERSION = "6.0.0";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
-/* 6.0 : les scripts et les styles ne sont plus répétés ici : ils sont lus dans index.html (liste), qui reste la seule liste à tenir. */
+/* Ce que la page demande en plus d'elle-même. Les scripts et les styles sont lus dans index.html (liste), la seule liste à tenir. */
 const ASSETS = [
-  "./", "index.html", "app/pages/jeu/pdf-police.js",
+  "app/pages/jeu/pdf-police.js",
   "fonts/geist-latin-wght-normal.woff2",
   "icons/avatar.webp", "icons/koro.webp",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/favicon-32.png"
 ];
 const liste = html => [...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))\?v=/g)].map(m => m[1]);
+/* 6.0 : lire cent cinquante petits fichiers un à un, même déjà sur le téléphone, retardait chaque ouverture (mesuré dans WebKit, démarrage à froid).
+   À l'installation, les scripts d'un même dossier sont donc mis bout à bout (app/tout/noyau.js, app/tout/pages-dojo.js…), et les styles en une
+   feuille, dans l'ordre d'index.html. Rien à fabriquer avant de mettre en ligne, le code reste rangé en petits fichiers. Un script par dossier et non
+   un seul : si un domaine casse, les autres tournent. TAKO_LIGNES dit où commence chaque fichier, pour lire une panne (noyau/erreurs.js). La toute
+   première visite, sans service worker, lit les vrais fichiers ; une réserve vidée par le téléphone aussi. */
+function assemble(html, textes){
+  const T = {}, lignes = {};
+  const page = html.replace(/<script src="([\w./-]+\.js)\?v=[^>]*><\/script>\n?|<link rel="stylesheet" href="([\w./-]+\.css)\?v=[^>]*>\n?/g, (m, js, css) => {
+    const u = js || css, k = css ? "styles/tout.css" : "app/tout/" + (js.split("/").slice(1, -1).join("-") || "depart") + ".js", neuf = !(k in T);
+    if (neuf) T[k] = ""; (lignes[k] ||= []).push([T[k].split("\n").length, u]); T[k] += textes[u].replace(/\s*$/, "\n"); return neuf ? m.replace(u, k) : "";
+  });
+  return {...T, "index.html": page.replace("</head>", `<script>window.TAKO_LIGNES=${JSON.stringify(lignes)}</script>\n</head>`)};
+}
+const TYPE = {js: "text/javascript", css: "text/css", html: "text/html"};
 /* 2.67.3 : chaque fichier est demandé avec ?v=VERSION, comme dans index.html. Sans ça, juste après une mise en ligne, le
    serveur de GitHub (et le cache du navigateur, dans l'app native qui n'a pas de service worker) pouvait encore donner
    d'anciens fichiers à côté des nouveaux : un mélange de versions qui faisait disparaître des parties de l'app. */
 const vurl = u => /\.(js|css)$/.test(u) ? u + "?v=" + VERSION : u;
+/* un téléphone en mouvement perd une demande sur cent cinquante : elle est refaite, sinon toute la mise à jour serait à recommencer */
+const prends = async u => { for (let k = 0; ; k++) try { const r = await fetch(new Request(vurl(u), {cache: "reload"})); if (!r.ok) throw new Error(u + " : " + r.status); return r; } catch (e) { if (k > 1) throw e; await new Promise(f => setTimeout(f, 400 * (k + 1))); } };
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(async c => {
-    const prends = async u => { const r = await fetch(new Request(vurl(u), {cache: "reload"})); if (!r.ok) throw new Error(u + " : " + r.status); return r; };
-    const range = async u => c.put(u, await prends(u)), page = await prends("index.html"), L = liste(await page.clone().text());
-    await c.put("index.html", page); await Promise.all([...ASSETS.filter(u => u !== "index.html"), ...L].map(range));
+    const html = await (await prends("index.html")).text(), textes = {};
+    await Promise.all([...liste(html).map(async u => { textes[u] = await (await prends(u)).text(); }), ...ASSETS.map(async u => c.put(u, await prends(u)))]);
+    await Promise.all(Object.entries(assemble(html, textes)).map(([u, t]) => c.put(u, new Response(t, {headers: {"Content-Type": TYPE[u.split(".").pop()] + "; charset=utf-8"}}))));
   }));
 });
 self.addEventListener("activate", e => {

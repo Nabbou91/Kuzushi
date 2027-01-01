@@ -16,7 +16,7 @@ function burst(host){
   host.appendChild(b); setTimeout(() => b.remove(), 1400);
 }
 /* « Retour » : la page d'où l'on vient (fil.js) ; quand il n'y en a pas, le parent que la page donne ici. plus : une classe, d'autres attributs */
-const backTo = (tab, label, sub = "", cl = "", plus = "") => { const z = filAvant(), t = z ? esc(z.nom) : label; FIL.par = tab + "/" + sub;
+const backTo = (tab, label, sub = "", cl = "", plus = "") => { const z = filAvant(), t = z?.nom ? esc(z.nom) : label; FIL.par = tab + "/" + sub;
   return `<button class="back${cl && " " + cl}" ${z ? `data-act="retour" data-pk="${esc(z.k)}"` : `data-act="go" data-tab="${tab}"${sub ? ` data-sub="${sub}"` : ""}`}${plus && " " + plus} aria-label="Retour : ${t}">${I.back}<span>${t}</span></button>`; };
 /* une ligne qui mène quelque part : son titre, et ce qu'on y trouve */
 const ligne = (at, t, s) => `<button class="sm-l" ${at}><span><b>${t}</b><small>${s}</small></span>${I.chev}</button>`;

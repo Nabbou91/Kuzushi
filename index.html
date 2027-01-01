@@ -43,21 +43,21 @@ if (/iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone && /#cle
 <link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash/splash-dark-1260x2736.png?2">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash/splash-dark-1320x2868.png?2">
 <link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles/jetons.css?v=5.1.3">
-<link rel="stylesheet" href="styles/avant.css?v=5.1.3">
-<link rel="stylesheet" href="styles/commun.css?v=5.1.3">
-<link rel="stylesheet" href="styles/seances.css?v=5.1.3">
-<link rel="stylesheet" href="styles/dojo.css?v=5.1.3">
-<link rel="stylesheet" href="styles/forme.css?v=5.1.3">
-<link rel="stylesheet" href="styles/ouverture.css?v=5.1.3">
-<link rel="stylesheet" href="styles/ordinateur.css?v=5.1.3">
-<link rel="stylesheet" href="styles/cours.css?v=5.1.3">
-<link rel="stylesheet" href="styles/heros.css?v=5.1.3">
-<link rel="stylesheet" href="styles/ambiance.css?v=5.1.3">
-<link rel="stylesheet" href="styles/corps.css?v=5.1.3">
-<link rel="stylesheet" href="styles/ajout.css?v=5.1.3">
-<link rel="stylesheet" href="styles/hanches.css?v=5.1.3">
-<link rel="stylesheet" href="styles/affiches.css?v=5.1.3">
+<link rel="stylesheet" href="styles/jetons.css?v=6.0.0">
+<link rel="stylesheet" href="styles/avant.css?v=6.0.0">
+<link rel="stylesheet" href="styles/commun.css?v=6.0.0">
+<link rel="stylesheet" href="styles/seances.css?v=6.0.0">
+<link rel="stylesheet" href="styles/dojo.css?v=6.0.0">
+<link rel="stylesheet" href="styles/forme.css?v=6.0.0">
+<link rel="stylesheet" href="styles/ouverture.css?v=6.0.0">
+<link rel="stylesheet" href="styles/ordinateur.css?v=6.0.0">
+<link rel="stylesheet" href="styles/cours.css?v=6.0.0">
+<link rel="stylesheet" href="styles/heros.css?v=6.0.0">
+<link rel="stylesheet" href="styles/ambiance.css?v=6.0.0">
+<link rel="stylesheet" href="styles/corps.css?v=6.0.0">
+<link rel="stylesheet" href="styles/ajout.css?v=6.0.0">
+<link rel="stylesheet" href="styles/hanches.css?v=6.0.0">
+<link rel="stylesheet" href="styles/affiches.css?v=6.0.0">
 <link rel="preload" as="image" href="icons/koro.webp">
 <script>
 /* 4.2 : le thème choisi dans Profil (« clair », « sombre », rien : celui du téléphone), posé avant la première image. La feuille de style
@@ -90,152 +90,154 @@ if (/iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone && /#cle
    l'app installée, elle se centre sur l'écran entier, barre d'état comprise : elle se pose sur l'image de lancement sans qu'on le voie. Une fois par
    ouverture : une page rechargée s'en passe. Et si l'app ne démarre pas, on peut la relancer. */
 (function(){
-  var e = document.getElementById("intro"); window.INTRO = performance.now();
-  try { if (sessionStorage.getItem("kz-intro")) { e.remove(); return; } sessionStorage.setItem("kz-intro", "1"); } catch (_) {}
-  if (navigator.standalone && innerHeight > innerWidth) { e.style.setProperty("--eh", screen.height + "px"); e.classList.add("plein"); }
-  setTimeout(function(){ if (!e.isConnected || document.getElementById("view")) return; e.querySelector("b").textContent = "Touche pour recharger";
-    e.onclick = function(){ try { sessionStorage.removeItem("kz-intro"); } catch (_) {} location.reload(); }; }, 15000);
+  var e = document.getElementById("intro"), deja = false; window.INTRO = performance.now();
+  try { deja = !!sessionStorage.getItem("kz-intro"); sessionStorage.setItem("kz-intro", "1"); } catch (_) {}
+  if (deja) e.remove(); else if (navigator.standalone && innerHeight > innerWidth) { e.style.setProperty("--eh", screen.height + "px"); e.classList.add("plein"); }
+  /* 6.0 : quinze secondes sans app. Un toucher la reprend entière sur le réseau : ses fichiers gardés sont peut-être abîmés (tes données sont ailleurs) */
+  setTimeout(function(){ if (document.getElementById("view")) return; if (!e.isConnected) document.body.appendChild(e); e.querySelector("b").textContent = "Touche pour recharger";
+    e.onclick = function(){ var f = function(){ location.reload(); }; try { sessionStorage.removeItem("kz-intro"); } catch (_) {} if (!navigator.onLine || !window.caches) return f();
+      caches.keys().then(function(L){ return Promise.all(L.filter(function(k){ return !k.indexOf("kuzushi-"); }).map(function(k){ return caches.delete(k); })); }).then(f, f); }; }, 15000);
 })();
 </script>
 <noscript><style>#intro{display:none}</style><p style="padding:24px;font-family:system-ui">Tako a besoin de JavaScript pour fonctionner.</p></noscript>
-<script src="app/noyau/outils.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/noyau/icones.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/noyau/bases.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/noyau/appareil.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/noyau/registre.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/noyau/erreurs.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/noyau/prises.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/noyau/peindre.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/catalogue.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/lexique.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/muscles.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/modele.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/seances.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/semaine.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/carnet.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/douleurs.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/cours.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/videos.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/jeux.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/historique.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/donnees/ouvrir.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/energie.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/bloc.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/semaine.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/charge.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/competition.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/force.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/recuperation.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/fraicheur.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/fatigue.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/bilan.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/regularite.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/hanches.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/programme.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/positions.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/plan-cours.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/plan.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/revision.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/quiz.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/progression.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/calculs/etapes.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/depot.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/bibliotheque.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/atelier.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/gemini.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/filet.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/sauvegarde.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/sauvegarde-depot.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/miseajour.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/prevenir.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/partage.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/services/natif.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/ecran.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/composants.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/seance.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/cours.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/fenetres.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/sons.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/veille.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/cadran.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/mouvements.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/navigation.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/fil.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/rendu.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/gestes.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/glisser.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/tenir.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/minuterie.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/seance-guidee.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/coque.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/evenements.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/courbes.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/corps-traces.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/corps.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/lecteur-video.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/affiches/scene.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/affiches/paquet.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/affiches/heros.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/affiches/plans.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/affiches/ambiance.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/interface/affiches/fond.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jour/jour.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jour/recuperation.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jour/semaine-bilan.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/seances.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/salle.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/regler.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/direct.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/guide.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/hanches.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/tapis.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/perso.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/montre.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/programme.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/echange.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/seances/progres.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/dojo.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/cours.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/fiche.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/lecteur.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/edition.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/revision.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/quiz.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/devine.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/driller.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/comparer.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/ajout.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/invitation.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/fiches-claude.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/gemini.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/import.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/attente.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/biblio.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/dojo/club.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jeu/plan.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jeu/jeu.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jeu/carte.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jeu/plan-cours.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jeu/revision.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jeu/technique.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jeu/pdf.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/jeu/positions.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/forme/forme.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/forme/douleurs.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/profil.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/fond.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/personnages.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/sauvegardes.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/filet.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/historique.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/rappels.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/aide.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/apropos.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/competition.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/profil/jour-j.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/ouverture/debut.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/ouverture/intro.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/pages/chercher.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
-<script src="app/depart.js?v=5.1.3" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/noyau/outils.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/noyau/icones.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/noyau/bases.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/noyau/appareil.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/noyau/registre.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/noyau/erreurs.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/noyau/prises.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/noyau/peindre.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/catalogue.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/lexique.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/muscles.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/modele.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/seances.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/semaine.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/carnet.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/douleurs.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/cours.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/videos.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/jeux.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/historique.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/donnees/ouvrir.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/energie.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/bloc.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/semaine.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/charge.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/competition.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/force.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/recuperation.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/fraicheur.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/fatigue.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/bilan.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/regularite.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/hanches.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/programme.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/positions.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/plan-cours.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/plan.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/revision.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/quiz.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/progression.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/calculs/etapes.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/depot.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/bibliotheque.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/atelier.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/gemini.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/filet.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/sauvegarde.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/sauvegarde-depot.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/miseajour.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/prevenir.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/partage.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/services/natif.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/ecran.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/composants.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/seance.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/cours.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/fenetres.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/sons.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/veille.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/cadran.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/mouvements.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/navigation.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/fil.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/rendu.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/gestes.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/glisser.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/tenir.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/minuterie.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/seance-guidee.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/coque.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/evenements.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/courbes.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/corps-traces.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/corps.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/lecteur-video.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/affiches/scene.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/affiches/paquet.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/affiches/heros.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/affiches/plans.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/affiches/ambiance.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/interface/affiches/fond.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jour/jour.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jour/recuperation.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jour/semaine-bilan.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/seances.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/salle.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/regler.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/direct.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/guide.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/hanches.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/tapis.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/perso.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/montre.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/programme.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/echange.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/seances/progres.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/dojo.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/cours.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/fiche.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/lecteur.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/edition.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/revision.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/quiz.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/devine.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/driller.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/comparer.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/ajout.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/invitation.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/fiches-claude.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/gemini.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/import.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/attente.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/biblio.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/dojo/club.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jeu/plan.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jeu/jeu.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jeu/carte.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jeu/plan-cours.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jeu/revision.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jeu/technique.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jeu/pdf.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/jeu/positions.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/forme/forme.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/forme/douleurs.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/profil.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/fond.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/personnages.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/sauvegardes.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/filet.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/historique.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/rappels.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/aide.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/apropos.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/competition.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/profil/jour-j.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/ouverture/debut.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/ouverture/intro.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/pages/chercher.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
+<script src="app/depart.js?v=6.0.0" defer onerror="(window.TAKO_KO||=[]).push(this.src)"></script>
 </body>
 </html>

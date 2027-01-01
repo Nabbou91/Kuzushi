@@ -12,7 +12,11 @@ function dessinePage(){
   const debut = !!state.onb; document.body.classList.toggle("onb-on", debut);
   if (debut) { aniTeinte(); PAGE = PAGES.get("onb"); render.k = "onb/" + (state.onb.step || 0); PAGE.dessine(); frTypo(view()); if (state.onb?.step) ambPose(); return; }
   annonce("route"); /* une adresse d'avant, une séance supprimée : chaque page sait corriger les siennes */
-  PAGE = pageDe(state.tab, state.sub); if (!PAGE) { if (!PAGES.has(state.tab)) state.tab = "jour"; state.sub = null; PAGE = PAGES.get(state.tab); }
+  PAGE = pageDe(state.tab, state.sub);
+  if (!PAGE) { /* une adresse inconnue mène au Jour ; un onglet dont le fichier ne s'est pas lu se dit, au lieu de mener ailleurs en silence */
+    if (!PAGES.has(state.tab)) { if (state.tab === "profil" || TABS.some(z => z[0] === TAB_OF(state.tab))) throw new Error(`« ${state.tab} » ne s'est pas chargé`); state.tab = "jour"; }
+    state.sub = null; PAGE = PAGES.get(state.tab);
+  }
   /* 2.136 : l'écran qui part est mis de côté avant que le nouveau s'écrive (mouvements.js) */
   const t = state.tab, nk = t + "/" + navSub(), pk = render.k, sens = pk === nk ? null : filPas(nk); if (pk && sens) mvTake(pk, nk);
   aniTeinte(); themeColor(); /* 4.3 : les couleurs du héros de cette page, avant de l'écrire (l'ancienne vient de partir avec les siennes), et le tout haut de l'écran avec */

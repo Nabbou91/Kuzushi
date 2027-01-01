@@ -7,15 +7,19 @@ const html = R('index.html'), refs = [...html.matchAll(/(?:src|href)="([\w./-]+\
 if (vs !== vc) fail(`sw.js ${vs} ≠ app/noyau/outils.js ${vc}`);
 refs.forEach(m => { if (m[3] !== vs) fail(`index.html : ${m[1]} en ?v=${m[3] || '(rien)'} au lieu de ${vs}`); });
 if (refs.filter(m => m[1].endsWith('.js')).length < 15) fail('scripts de index.html introuvables');
-/* 6.0 : la liste des fichiers n'est plus qu'à un endroit, index.html : le service worker la lit en s'installant. On l'installe pour de faux :
-   tout ce que la page charge doit finir dans sa réserve, avec la bonne version, et chaque fichier demandé doit exister. */
+/* 6.0 : la liste des fichiers n'est plus qu'à un endroit, index.html : le service worker la lit en s'installant, puis met bout à bout les fichiers
+   d'un même dossier. On l'installe pour de faux : chaque fichier de la page doit se retrouver entier dans un paquet, à la ligne annoncée, demandé
+   avec la bonne version. Le vrai service worker, dans un vrai navigateur : horsligne.test.js. */
 const installe = async () => { const E = {}, gardes = new Map(), lus = [], dossier = path.join(__dirname, '..');
   const rep = f => ({ok:fs.existsSync(path.join(dossier, f)), status:404, clone(){ return this; }, text:async () => fs.readFileSync(path.join(dossier, f), 'utf8')});
-  require('vm').runInNewContext(R('sw.js'), {self:{addEventListener:(k, f) => { E[k] = f; }, location:{origin:'https://exemple.test'}}, URL, Request:class { constructor(u){ this.url = u; } }, Response:class {}, console,
-    fetch:async r => { lus.push(r.url); return rep(r.url.replace(/\?.*/, '').replace(/^\.\/$/, 'index.html')); }, caches:{open:async () => ({put:async (u, r) => { gardes.set(String(u.url || u), r); }})}});
+  require('vm').runInNewContext(R('sw.js'), {self:{addEventListener:(k, f) => { E[k] = f; }, location:{origin:'https://exemple.test'}}, URL, setTimeout:f => f(), Request:class { constructor(u){ this.url = u; } }, Response:class { constructor(t, o){ this.t = t; this.o = o; } }, console,
+    fetch:async r => { lus.push(r.url); return rep(r.url.replace(/\?.*/, '')); }, caches:{open:async () => ({put:async (u, r) => { gardes.set(String(u.url || u), r); }})}});
   await new Promise((fini, ko) => E.install({waitUntil:p => p.then(fini, ko)}));
-  refs.forEach(m => { if (!gardes.has(m[1])) fail(`${m[1]} n'est pas gardé hors ligne`); }); lus.filter(u => /\.(js|css)/.test(u) && !u.endsWith('?v=' + vs)).forEach(u => fail('demandé sans version : ' + u));
-  if (!gardes.has('index.html') || !gardes.has('app/pages/jeu/pdf-police.js')) fail('index.html ou la police du PDF manque hors ligne'); };
+  const page = gardes.get('index.html')?.t || '', L = JSON.parse(/TAKO_LIGNES=(\{.*?\})<\/script>/.exec(page)?.[1] || '{}'), ou = {}; Object.entries(L).forEach(([k, z]) => z.forEach(([n, u]) => { ou[u] = [k, n]; }));
+  refs.forEach(m => { const [k, n] = ou[m[1]] || [], t = R(m[1]).replace(/\s*$/, '\n'), P = gardes.get(k)?.t; if (!P) return fail(`${m[1]} n'est dans aucun paquet`); if (!P.split('\n').slice(n - 1).join('\n').startsWith(t)) fail(`${m[1]} : pas à la ligne ${n} de ${k}`); if (!page.includes(`${k}?v=${vs}"`)) fail(`la page gardée ne demande pas ${k}`); });
+  const ordre = refs.map(m => ou[m[1]]?.[0]).filter((k, i, A) => k !== A[i - 1]); if (new Set(ordre).size !== ordre.length) fail('un dossier est coupé en deux dans index.html, l\'ordre de chargement changerait : ' + ordre.join(' '));
+  lus.filter(u => /\.(js|css)/.test(u) && !u.endsWith('?v=' + vs)).forEach(u => fail('demandé sans version : ' + u));
+  if (!gardes.has('app/pages/jeu/pdf-police.js') || !gardes.has('fonts/geist-latin-wght-normal.woff2')) fail('la police manque hors ligne'); };
 /* 2.141 : tous les scripts partagent les mêmes noms. Deux fonctions du même nom ne font aucune erreur : la dernière chargée remplace
    l'autre en silence, et un écran change ailleurs. */
 const noms = {}; refs.filter(m => m[1].endsWith('.js')).forEach(m => { for (const z of R(m[1]).matchAll(/^(?:async )?function\*? ([\w$]+)|^(?:const|let|var) ([\w$]+)/gm)) (noms[z[1] || z[2]] ||= []).push(m[1]); });

@@ -33,7 +33,7 @@ function hiPose(adr, txt){
 }
 /* ce qui a bougé depuis la dernière fois : [[adresse, avant, après]…] */
 function hiEcart(){ const M = hiMorceaux(), V = HI.vu, C = []; HI.vu = M; if (!V) return C;
-  for (const [a, t] of M) { const o = V.get(a); if (o !== t) C.push([a, o ?? null, t]); } for (const [a, t] of V) if (!M.has(a)) C.push([a, t, null]); return C; }
+  for (const [a, t] of M) { const o = V.get(a); if (o !== t && (o !== undefined || !/^(\[\]|\{\}|null)$/.test(t))) C.push([a, o ?? null, t]); } /* une boîte vide toute neuve n'est pas un changement */ for (const [a, t] of V) if (!M.has(a)) C.push([a, t, null]); return C; }
 /* noter ce qui vient de changer. n : ce que la personne a fait, si on le sait. Les petits changements d'une même chose (les séries d'une séance)
    se fondent en un seul, tant qu'ils se suivent de près */
 function hiNote(n){

@@ -10,6 +10,8 @@
      touche(30, ev => …)                      une touche du clavier (vrai = c'est fait, on s'arrête)
      quand("dessine", crvAll, 10)             à un moment de la vie de l'app, dans l'ordre des rangs
      bloc("jour", revCard, 50)                une carte posée sur la page d'un autre
+     offre("faire", lit, 20)                  une phrase que la recherche sait faire ; aussi « trouver », « maintenant »
+     tenir("cours:", id => [{t, a}])          les raccourcis d'un élément quand on garde le doigt dessus
      couche({ouverte, ferme})                 un plein écran par-dessus les pages (séance guidée, comparaison)
 
    Ajouter une fonction à Tako = un fichier qui se branche. La retirer = enlever ce fichier. */
@@ -62,6 +64,9 @@ const blocs = (place, ...x) => (BLOCS.get(place) || []).map(({f}) => { try { ret
 const OFFRES = new Map();
 function offre(quoi, f, rang = 50){ const L = OFFRES.get(quoi) || []; L.push({f, rang}); L.sort((a, b) => a.rang - b.rang); OFFRES.set(quoi, L); }
 const offres = (quoi, ...x) => (OFFRES.get(quoi) || []).flatMap(({f}) => { try { return [f(...x)].flat().filter(Boolean); } catch (e) { erreur(e, "offre " + quoi); return []; } });
+
+/* --- Les raccourcis du doigt gardé (interface/tenir.js). Dans la page : data-tenir="cours:<id>" ; ici : tenir("cours:", id => [{t, a}]) --- */
+const TENIR = [], tenir = (debut, f) => { TENIR.push([debut, f]); };
 
 /* --- Les touches du clavier --- */
 const TOUCHES = [];
