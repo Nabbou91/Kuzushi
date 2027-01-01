@@ -44,6 +44,7 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
 
 ## Notes de version
 
+- **6.1.1 — Que du combat.** Trente affiches sans rapport avec la bagarre ou le dépassement s'en vont, et neuf portraits sur les cours ; six combattants les remplacent, tirés des nouvelles affiches. Les images pèsent 21 Mo au lieu de 31.
 - **6.1.0 — La main des auteurs.** Vingt-neuf affiches de plus, choisies une par une : Musashi à l'encre et à l'aquarelle (Vagabond), les peintures de Slam Dunk, Ryu et Sagat au corps à corps, le double-leg d'Eyeshield 21, Mash et ses haltères, Naruto et Sasuke endormis dans les feuilles. Les nouvelles passent d'abord, une par jour et par page.
 - **6.0.1 — Ta séance, même un autre jour.** Une séance de salle commencée un autre jour que prévu passe en premier sur Le jour, et la pastille la suit partout comme les autres.
 - **6.0.0 — Tout à un ou deux touchers, et rien ne se perd.** L'app est refaite de l'intérieur, d'après ce qui se fait de mieux, pour que chaque chose soit plus près du pouce. Rien n'est retiré.
