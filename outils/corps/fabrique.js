@@ -1,9 +1,9 @@
 /* fabrique.js : la silhouette de Tako (corps.js), à partir des tracés de react-native-body-highlighter (licence MIT, © 2022 ELABBASSI Hicham).
      npm pack react-native-body-highlighter@3.2.0 && tar xzf react-native-body-highlighter-3.2.0.tgz      (dans un dossier vide, ailleurs)
-     node outils/corps/fabrique.js <ce dossier>/package      réécrit le bloc « SILHOUETTE » de corps.js
+     node outils/corps/fabrique.js <ce dossier>/package      réécrit le bloc « SILHOUETTE » de app/interface/corps-traces.js
    Chaque muscle de Tako réunit un ou plusieurs tracés (GR) ; les points se rangent sur des nombres entiers (un point vaut un cinquième de pixel à l'écran).
    z : où sont les articulations, lues sur le dessin (le milieu du genou, de la cheville…), pour noter une douleur du doigt. */
-const fs = require('fs'), vm = require('vm'), path = require('path'), D = path.resolve(process.argv[2] || '.') + '/dist/assets/', OUT = path.resolve(__dirname, '../../corps.js');
+const fs = require('fs'), vm = require('vm'), path = require('path'), D = path.resolve(process.argv[2] || '.') + '/dist/assets/', OUT = path.resolve(__dirname, '../../app/interface/corps-traces.js');
 const lit = f => { const c = {exports:{}}; vm.runInNewContext(fs.readFileSync(D + f + '.js', 'utf8'), {exports:c.exports, module:c, Object}, {timeout:3000}); return Object.values(c.exports).find(Array.isArray); }; /* on n'en prend que des tableaux de tracés */
 const GR = {chest:'pecs', biceps:'biceps', forearm:'biceps', triceps:'triceps', neck:'cou', trapezius:'cou', deltoids:'epaules', adductors:'adduct', quadriceps:'cuisses', 'upper-back':'dos', 'lower-back':'dos', gluteal:'fessiers', hamstring:'ischios', abs:'tronc', obliques:'tronc', calves:'mollets', tibialis:'mollets'}; /* tronc et mollets ne servent qu'aux vignettes des exercices */
 /* un tracé, en absolu */

@@ -6,7 +6,7 @@
 const M = require('./monde'), rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), J0 = '2026-01-05';
 function annee(sc = 'normal', SEM = 26, graine = 1, dit = () => {}){
-  const T = M({scripts:M.TOUT, jour:J0}), g = s => T.run(s), R = rng(graine * 7919), n = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.283185 * R());
+  const T = M({jour:J0}), g = s => T.run(s), R = rng(graine * 7919), n = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.283185 * R());
   g(`DB = upgrade(normalize({v:2, prof:{name:"Essai", sex:"h", age:24, startW:72, weights:{"${J0}":72}, blockStart:"${J0}", level:"${sc === 'debutant' ? 'debutant' : 'inter'}", equip:"complete"}, sessions:{}, order:[], week:{}, logs:{}, meta:{onboarded:true, created:"${J0}", tapisWarm:true, dayOrder:true}}));
      genSalle(3, "complete", P().level, []).forEach((s, i) => { const id = "s" + i; addSession({id, type:"salle", name:s.name, dur:60, ex:s.ex}); DB.week[[1, 3, 5][i]] = [id]; });`);
   const add = g('addDays'), foMouv = g('foMouv'), foCout = g('foCout'), FO_R = g('FO_R'), EX = {}, bloques = new Set(), o = {n:0, juste:0, facile:0, dur:0, sous:0, dech:[], chg:[], retours:[], dec:{}, mal:[], textes:{}, L:{}}; let fat = 0;

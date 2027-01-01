@@ -1,17 +1,8 @@
 // 2.147 — le singe : chaque bouton de chaque page est touché une fois, en repartant à chaque fois du même état. Aucun ne doit planter, vider
-// l'écran ni le faire déborder. Avant ça, deux contrôles sur le texte du code : une action écrite dans un bouton est bien reliée à quelque chose,
-// et aucune n'a deux « case » (le deuxième ne sert jamais : c'est ce qui avait cassé « Créer la séance » de tapis de la 2.107 à la 2.146).
+// l'écran ni le faire déborder. (Qu'un bouton soit relié à quelque chose, et à une seule chose, se lit dans le code : architecture.test.js.)
 const {chromium, devices} = require('./pw'), fs = require('fs'), path = require('path');
 const CS = process.env.CS || 'light', R = path.join(__dirname, '..'), errs = [], fail = m => { errs.push(m); console.log('FAIL', m); };
 const DORIAN = require('./fixtures/dorian-course.json'), ONLY = (process.env.P || '').split(',').filter(Boolean);
-
-/* ---------- le texte du code ---------- */
-const src = fs.readFileSync(R + '/index.html', 'utf8').match(/src="([\w-]+\.js)\?/g).map(x => x.slice(5, -1)).filter(f => f !== 'pdffont.js').map(f => [f, fs.readFileSync(path.join(R, f), 'utf8')]);
-const tout = src.map(x => x[1]).join('\n'), noms = [...new Set([...tout.matchAll(/data-act="([a-z][\w-]*)"/g)].map(m => m[1]))], reste = tout.replace(/data-act="[^"]*"/g, '');
-const seuls = noms.filter(n => !n.startsWith('pf-') && !reste.includes(`"${n}"`)); if (noms.length < 300 || seuls.length) fail('bouton relié à rien : ' + seuls.join(', ') + ' (' + noms.length + ' actions)');
-src.forEach(([f, t]) => { /* les « case » d'un même switch ont la même indentation */
-  t.split(/\bswitch\s*\(/).slice(1).forEach(b => { const ind = (b.match(/\n( +)case "/) || [])[1]; if (!ind) return; const L = []; for (const l of b.split('\n').slice(1)) { if (l.startsWith(ind + 'case "')) L.push(...[...l.matchAll(/case "([^"]+)":/g)].map(m => m[1])); else if (l.trim() && l.search(/\S/) < ind.length) break; }
-    const D = L.filter((x, i) => L.indexOf(x) !== i); if (D.length) fail(f + ' : deux « case » pour ' + D.join(', ')); }); });
 
 /* ---------- toucher ---------- */
 const PAGES = [['jour'], ['jour', 'yagura'], ['jour', 'bilan'], ['seances'], ['seances', 'semaine'], ['seances', 'perso'], ['seances', 'SALLE'], ['seances', 'SALLE', `state.mode = 'edit'; render()`], ['seances', 'SALLE', `diOpen('SALLE')`], ['seances', 'TAPIS'], ['seances', 'CARDIO'], ['seances', 'mob'],

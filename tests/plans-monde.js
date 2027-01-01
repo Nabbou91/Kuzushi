@@ -21,7 +21,7 @@ const v1 = {v:1, logs:{}, prof:{name:'Léa', age:24, height:173, startW:71.4, bl
 const cours = (id, n, a, nf) => ({id, n, a, yt:'yt_' + id.replace(/\W/g, ''), dur:nf * 60, disc:'no-gi', lang:'fr', ch:Array.from({length:nf}, (_, i) => ({n:`Geste ${i + 1}`, t:i * 60, e:i * 60 + 50, pos:'Stack', idee:'Passer', det:[['Prends la cheville', i * 60 + 5], ['Avance la hanche', i * 60 + 20]]}))});
 const C3 = [cours('c-a', 'Le passage', 'Dorian Olivarez', 6), cours('c-b', 'La lutte debout, des prises aux amenées au sol', 'Sergueï Beloglazov', 8), cours('c-c', 'La garde', 'Lachlan Giles', 9)];
 /* chiffré comme outils/heros/chiffre.js : l'iv vient du contenu */
-const CODE = /BIB_DEF = \{repo:"[^"]+", code:"([^"]+)"/.exec(fs.readFileSync(path.join(__dirname, '../biblio.js'), 'utf8'))[1], SEL = Buffer.alloc(16, 7), CLE = crypto.pbkdf2Sync(CODE, SEL, 200000, 32, 'sha256');
+const CODE = /BIB_DEF = \{repo:"[^"]+", code:"([^"]+)"/.exec(fs.readFileSync(path.join(__dirname, '../app/services/bibliotheque.js'), 'utf8'))[1], SEL = Buffer.alloc(16, 7), CLE = crypto.pbkdf2Sync(CODE, SEL, 200000, 32, 'sha256');
 const ferme = b => { const iv = crypto.createHmac('sha256', CLE).update(b).digest().subarray(0, 12), c = crypto.createCipheriv('aes-256-gcm', CLE, iv); return Buffer.concat([iv, c.update(b), c.final(), c.getAuthTag()]); };
 /* ouvrir() rend le navigateur, la liste des erreurs et tout ce qui sert aux deux essais */
 exports.ouvrir = async () => {

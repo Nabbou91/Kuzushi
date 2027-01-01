@@ -4,20 +4,25 @@ const VERSION = "5.1.3";
 const CACHE = "kuzushi-" + VERSION;
 /* Le cache des fonds est renommé à chaque changement des fichiers, pour remplacer ceux déjà gardés. */
 const FCACHE = "tako-fonds-6";
+/* 6.0 : les scripts et les styles ne sont plus répétés ici : ils sont lus dans index.html (liste), qui reste la seule liste à tenir. */
 const ASSETS = [
-  "./", "index.html", "styles.css", "catalog.js", "lexique.js", "core.js", "force.js", "cadran.js", "scene.js", "anime.js", "plans.js", "ambiance.js", "bg.js", "yagura.js", "corps.js", "recup.js", "motiv.js", "comp.js", "videos.js", "etude.js", "revision.js", "devine.js", "cours.js", "atelier.js", "biblio.js", "ajout.js", "ia.js", "drill.js", "edition.js", "quiz.js", "progres.js", "plan.js", "jeu.js", "atlas.js", "chercher.js", "pdffont.js", "perso.js", "screens.js", "mouv.js", "direct.js", "guide.js", "hanche.js", "driller.js", "comparer.js", "tapis.js", "suivi.js", "attente.js", "ranger.js", "filet.js", "debut.js", "app.js", "native.js", "manifest.webmanifest",
+  "./", "index.html", "app/pages/jeu/pdf-police.js",
   "fonts/geist-latin-wght-normal.woff2",
   "icons/avatar.webp", "icons/koro.webp",
   "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
   "icons/icon-maskable-512.png", "icons/favicon-32.png"
 ];
+const liste = html => [...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))\?v=/g)].map(m => m[1]);
 /* 2.67.3 : chaque fichier est demandé avec ?v=VERSION, comme dans index.html. Sans ça, juste après une mise en ligne, le
    serveur de GitHub (et le cache du navigateur, dans l'app native qui n'a pas de service worker) pouvait encore donner
    d'anciens fichiers à côté des nouveaux : un mélange de versions qui faisait disparaître des parties de l'app. */
 const vurl = u => /\.(js|css)$/.test(u) ? u + "?v=" + VERSION : u;
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => fetch(new Request(vurl(u), {cache: "reload"})).then(r => {
-    if (!r.ok) throw new Error(u + " : " + r.status); return c.put(u, r); })))));
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    const prends = async u => { const r = await fetch(new Request(vurl(u), {cache: "reload"})); if (!r.ok) throw new Error(u + " : " + r.status); return r; };
+    const range = async u => c.put(u, await prends(u)), page = await prends("index.html"), L = liste(await page.clone().text());
+    await c.put("index.html", page); await Promise.all([...ASSETS.filter(u => u !== "index.html"), ...L].map(range));
+  }));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith("kuzushi-") && k !== CACHE) || (k.startsWith("tako-fonds") && k !== FCACHE) || k.startsWith("tako-oeuvres") /* le musée d'avant la 5.0 */).map(k => caches.delete(k)))).then(() => self.clients.claim()));

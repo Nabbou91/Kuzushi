@@ -6,7 +6,7 @@ const ok = (c, m) => { if (!c) { errs.push(m); console.log('FAIL', m); } };
 const COURS = require('./fixtures/dorian-course.json');
 
 /* deux scripts qui se partagent un nom : le dernier chargé écrase l'autre, sans un mot (renderFond, trouvé pendant cette relecture) */
-{ const vu = {}, F = fs.readFileSync(R + '/index.html', 'utf8').match(/src="([\w-]+\.js)\?/g).map(x => x.slice(5, -1)).filter(f => f !== 'pdffont.js');
+{ const vu = {}, F = fs.readFileSync(R + '/index.html', 'utf8').match(/src="([\w\/-]+\.js)\?/g).map(x => x.slice(5, -1)).filter(f => f !== 'pdffont.js');
   F.forEach(f => { for (const m of fs.readFileSync(path.join(R, f), 'utf8').matchAll(/^(?:async )?function ([\w$]+)|^(?:const|let|var) ([\w$]+)/gm)) { const n = m[1] || m[2]; if (vu[n]) ok(false, `« ${n} » est dans ${vu[n]} et dans ${f}`); vu[n] = f; } }); ok(Object.keys(vu).length > 1500, 'les noms sont bien lus'); }
 
 (async () => {
@@ -54,7 +54,7 @@ const COURS = require('./fixtures/dorian-course.json');
     /* une base coupée par iOS se rouvre */
     r = await J(async () => { (await VDB.open()).close(); (await CDB.open()).close(); const a = await VDB.keys('v').then(k => k.length, e => e.name), b = await CDB.get().then(v => v.length, e => e.name); return [a, b]; }); ok(r[0] === 1 && r[1] === 1, 'une base fermée se rouvre : ' + r);
     /* un autre fichier choisi : l'ancien ne se rejoue pas */
-    r = await J(async () => { const id = VIDEOS[0].id; (vPlayer.urls ||= {})[id] = 'blob:ancien'; await vSave(id, new File([new Uint8Array(9e5)], 'b.mp4', {type:'video/mp4'})); return (vPlayer.urls || {})[id] || ''; }); ok(r !== 'blob:ancien', 'le lecteur garde l\'ancien fichier');
+    r = await J(async () => { const id = VIDEOS[0].id; vUrls[id] = 'blob:ancien'; await vSave(id, new File([new Uint8Array(9e5)], 'b.mp4', {type:'video/mp4'})); return vUrls[id] || ''; }); ok(r !== 'blob:ancien', 'le lecteur garde l\'ancien fichier');
     /* stockage plein : le travail en cours continue en mémoire, sans redemander la même chose sans fin */
     r = await J(() => { const S0 = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if (/gemjob|iaw/.test(k)) throw new DOMException('plein', 'QuotaExceededError'); return S0.call(this, k, v); }; gSave({fid:'x', req:{n:3}}); iaEcris(IAW, {jid:'x', k:2}); const o = [gJob()?.req?.n, iaLis(IAW)?.k]; Storage.prototype.setItem = S0; gSave(null); iaEcris(IAW, null); return [...o, gJob(), iaLis(IAW)]; }); ok(r[0] === 3 && r[1] === 2 && r[2] === null && r[3] === null, 'stockage plein : ' + JSON.stringify(r));
     /* beaucoup de cours : ils vont dans leur base, sans fausse alerte */
@@ -65,7 +65,7 @@ const COURS = require('./fixtures/dorian-course.json');
     /* GitHub demande de patienter : ce n'est pas la clé */
     r = await J(async () => { clSet({repo:'a/b', token:'github_pat_' + 'x'.repeat(30)}); const F = window.fetch, t = async (st, h, c) => { window.fetch = async () => new Response(JSON.stringify({message:c}), {status:st, headers:h}); try { await ghApi('x'); return 'rien'; } catch (e) { return e.code; } }, o = [await t(403, {'x-ratelimit-remaining':'0'}, 'API rate limit exceeded'), await t(403, {}, 'You have exceeded a secondary rate limit'), await t(403, {}, 'Resource not accessible')]; window.fetch = F; return o; }); ok(r.join() === 'ghnet,ghnet,ghkey', 'GitHub fait patienter : ' + r);
     /* ce qu'on tape n'est pas effacé par ce qui arrive tout seul */
-    r = await J(async () => { CLUBDR.edit = {id:'d', date:addDays(today(), 1), h:'', note:'', items:[], open:null}; go('ecole', 'drill-new'); const i = $('#dr-note'); i.focus(); i.value = 'on enchaîne'; renderLibre(); await new Promise(o => setTimeout(o, 400)); const a = $('#dr-note') === i && i.value; i.blur(); await new Promise(o => setTimeout(o, 400)); return [a, $('#dr-note') !== i]; }); ok(r[0] === 'on enchaîne' && r[1], 'on tape pendant qu\'une page se redessine : ' + r);
+    r = await J(async () => { CLUBDR.edit = {id:'d', date:addDays(today(), 1), h:'', note:'', items:[], open:null}; go('ecole', 'drill-new'); const i = $('#dr-note'); i.focus(); i.value = 'on enchaîne'; renderLibre(); await new Promise(o => setTimeout(o, 400)); const a = $('#dr-note') === i && i.value; i.blur(); await new Promise(o => setTimeout(o, 400)); return [a, $('#dr-note').value === 'on enchaîne']; }); ok(r[0] === 'on enchaîne' && r[1], 'on tape pendant qu\'une page se redessine : ' + r);
     /* un drill abîmé ne bloque pas le Dojo */
     r = await J(async () => { const G = window.bibGet, K = window.bibKeyGet, k = await bibDerive('essai', new Uint8Array(16)); bibKeyGet = async () => k; bibGet = async () => bibSeal(k, {d:[{id:'a', date:'2026-12-24'}, null, {id:'b', date:addDays(today(), 1), items:[{b:'z', c:'Cours', t:'Fiche', i:0, s:0}]}]}); await drLoad(true); go('ecole'); go('jour'); bibGet = G; bibKeyGet = K; return CLUBDR.list.map(d => d.id).join(); }); ok(r === 'b', 'un drill abîmé : ' + r);
     /* le même lien YouTube fait par un ami : son cours reste, le mien se range à côté ; le mien se met à jour à sa place */

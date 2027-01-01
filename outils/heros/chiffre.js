@@ -7,7 +7,7 @@
    Un fichier qui n'a pas changé garde les mêmes octets (l'iv vient du contenu) : git ne voit que ce qui bouge. Pousser suffit, sans nouvelle
    version : chaque app regarde heros/pack.bin toutes les douze heures. */
 const fs = require("fs"), path = require("path"), C = require("crypto"), R = path.join(__dirname, "../.."), S = path.join(R, "heros"), P = path.resolve(process.argv[2] || path.join(R, "../kuzushi-fiches/anime"));
-const code = /BIB_DEF = \{repo:"[^"]+", code:"([^"]+)"/.exec(fs.readFileSync(path.join(R, "biblio.js"), "utf8"))[1], lit = f => fs.existsSync(f) ? fs.readFileSync(f) : null, vieux = lit(path.join(S, "pack.bin"));
+const code = /BIB_DEF = \{repo:"[^"]+", code:"([^"]+)"/.exec(fs.readFileSync(path.join(R, "app/services/bibliotheque.js"), "utf8"))[1], lit = f => fs.existsSync(f) ? fs.readFileSync(f) : null, vieux = lit(path.join(S, "pack.bin"));
 const sel = vieux ? vieux.subarray(0, 16) : C.randomBytes(16), cle = C.pbkdf2Sync(code, sel, 200000, 32, "sha256"); /* comme bibDerive */
 const ferme = b => { const iv = C.createHmac("sha256", cle).update(b).digest().subarray(0, 12), c = C.createCipheriv("aes-256-gcm", cle, iv); return Buffer.concat([iv, c.update(b), c.final(), c.getAuthTag()]); };
 const ouvre = b => { const d = C.createDecipheriv("aes-256-gcm", cle, b.subarray(0, 12)); d.setAuthTag(b.subarray(-16)); return Buffer.concat([d.update(b.subarray(12, -16)), d.final()]); };

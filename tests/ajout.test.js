@@ -8,7 +8,7 @@ const TOK = 'github_pat_' + 'Zz9'.repeat(12), REPO = 'quelquun/kuzushi-fiches';
 const INV = (o = {}) => 'https://exemple.test/#cle=' + Buffer.from(JSON.stringify({r:REPO, t:TOK, n:'Yanis', ...o})).toString('base64url');
 const v1 = {v:1, logs:{}, prof:{blockStart:'2026-12-28', weights:{}}, meta:{onboarded:true, hideInstall:true}};
 /* une Bibliothèque inventée, qu'on peut faire grandir : un cours récent qui dit sa vidéo, le même en double, un ancien qui ne la dit pas dans la liste */
-const CODE = /BIB_DEF = \{repo:"[^"]+", code:"([^"]+)"/.exec(fs.readFileSync(__dirname + '/../biblio.js', 'utf8'))[1], SEL = crypto.randomBytes(16), CLE = crypto.pbkdf2Sync(CODE, SEL, 200000, 32, 'sha256');
+const CODE = /BIB_DEF = \{repo:"[^"]+", code:"([^"]+)"/.exec(fs.readFileSync(__dirname + '/../app/services/bibliotheque.js', 'utf8'))[1], SEL = crypto.randomBytes(16), CLE = crypto.pbkdf2Sync(CODE, SEL, 200000, 32, 'sha256');
 const ferme = o => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', CLE, iv); return Buffer.concat([iv, c.update(typeof o === 'string' ? o : JSON.stringify(o), 'utf8'), c.final(), c.getAuthTag()]); };
 const fiches = n => Array.from({length:n}, (_, i) => ({t:i * 60 + 5, n:`Fiche inventée ${i + 1}`, det:[['Saisis la cheville', i * 60 + 6]]}));
 const cours = (id, n, yt, dur, ver, nu) => ({e:{id, n, a:'Coach Inventé', dur, nf:4, ni:0, d:'Un cours inventé.', by:'Yanis', at:'2026-12-20', ver, vid:'YouTube', ...(nu ? {} : {yt})}, c:{kuzushi:'cours', v:1, valide:true, id, n, a:'Coach Inventé', dur, src:'youtube', yt, url:'https://www.youtube.com/watch?v=' + yt, ch:fiches(4), by:'Yanis', ver, img:[]}});

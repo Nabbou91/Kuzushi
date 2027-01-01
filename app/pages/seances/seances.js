@@ -1,0 +1,100 @@
+/* Tako · pages/seances/seances.js
+   Séances : la semaine, jour par jour, et déplacer une séance. */
+"use strict";
+function semHtml(){
+  const W = semWeek(), t = today(), pl = n => n > 1 ? "s" : "";
+  /* 2.146 : ce qui n'est pas fait se glisse vers un autre jour (appui maintenu, ranger.js) : ça ne change que cette semaine.
+     4.0 : l'heure des cours à droite, une coche sur ce qui est fait */
+  const row = (s, d, done, fixe, L) => { const enCours = d === t && !done && sessStarted(s), h = L && d >= t && heureDe(s, L);
+    return `<button class="sm-r${done ? " ok" : ""}"${fixe || done || enCours ? "" : ` data-rgi="${s.id}"`} data-act="open" data-k="${s.id}" data-d="${d}"${kSt(s)}><i aria-hidden="true"></i><b>${esc(s.name)}</b>${done ? tamp() : enCours ? `<span>en cours</span>` : d < t && s.type === "combat" && matOff(d, s.id) ? `<span>pas venu</span>` : `<span>${h || (durDe(s, d) ? durDe(s, d) + " min" : "")}</span>`}</button>`; };
+  return `<section class="sec sm-s"><div class="sm-n"><p>${W.plan ? (W.ok ? `${W.ok} séance${pl(W.ok)}<span> faite${pl(W.ok)}</span> sur ${W.plan}` : `${W.plan} séance${pl(W.plan)} prévue${pl(W.plan)}<span> cette semaine</span>`) : "Rien de prévu<span> cette semaine</span>"}${debute() ? "" : `<small>semaine ${Math.max(1, blockWeek())}<span> sur 12</span></small>`}</p><button class="tbtn" data-act="go" data-tab="seances" data-sub="semaine">Semaine type</button></div>
+    <div class="rg-z" data-rg="cette" data-rg-long><div class="smw">${W.days.map(({d, dw, R}) => `<div class="sm-d${d === t ? " now" : d < t ? " av" : ""}${d < t && R.length && R.every(x => x.done) ? " fini" : ""}${R.length || compOn(d) ? "" : " rep"}" data-rgs><h3><b>${d === t ? "auj." : DAYN[dw].slice(0, 3)}</b><span>${pd(d).getDate()}</span></h3>${compOn(d) ? compRow() : ""}<div data-rgl="${d}">${R.map(x => row(x.s, d, x.done, false, R.map(y => y.s))).join("")}${compOn(d) ? "" : `<p class="rg-v">Repos</p>`}</div></div>`).join("")}</div></div>
+    ${W.plan > W.ok && hintOnce("rgs") ? `<p class="small rg-n">${PC() ? "Glisse une séance" : "Garde le doigt sur une séance pour la glisser"} vers un autre jour, cette semaine seulement.</p>` : ""}
+    ${W.chaque.length ? `<div class="sm-t"><h3>Chaque jour</h3>${W.chaque.map(s => row(s, t, sessDone(s, t), true)).join("")}</div>` : ""}</section>`;
+}
+function renderSeances(){
+  if (sessRename()) persist();
+  /* un jour ouvert depuis la semaine se referme en revenant : on ne reste pas à « hier » sans le vouloir */
+  if (state.dayVia) { state.day = null; state.dayVia = false; } decAuto();
+  const days = id => daily(id) ? "chaque jour" : dowsOf(id).map(d => DAYN[d].slice(0, 3).toLowerCase()).join(", ");
+  const all = DB.order.map(S).filter(Boolean), loose = all.filter(x => !dowsOf(x.id).length), pl = n => n > 1 ? "s" : "";
+  const rl = Object.entries(CATALOG.ROUTINES).filter(([rk, R]) => !(rk === "hanche" && S(HX_ID)) && !sessions("mobilite").some(x => (x.items || []).join() === R.items.join()));
+  ecris(`<header class="top"><div><h1 class="mot">Séances</h1></div><div style="display:flex;gap:8px"><button class="ibtn" data-act="new-sess" aria-label="Nouvelle séance">${I.add}</button></div></header>
+  ${pastBanner()}
+  ${all.length ? semHtml() : `<div class="card empty-st"><b>Aucune séance</b><p>Touche + pour créer la première.</p></div>`}
+  ${blocs("seances")}
+  <div class="sm-b">
+  ${typeof progCard === "function" ? progCard() : ""}
+  <button class="sm-l" data-act="rnd-open"><span><b>Chrono de rounds</b><small>${esc(rndTxt(rndSet()))}</small></span>${I.chev}</button>
+  ${all.length ? `<details class="cmore sm-all" data-k="sess"${state.cmore?.sess ? " open" : ""}><summary><b>Toutes tes séances</b><small>${all.length} séance${pl(all.length)}${loose.length ? `, dont ${loose.length} hors de ta semaine` : ""}</small></summary>
+    ${Object.entries(TYPES).map(([k, T]) => { const L = sessions(k); return L.length ? `<section class="sec"><h2>${T.n}</h2><div class="list">${L.map(x => swipe(sessRow(x, dowsOf(x.id).length ? " · " + days(x.id) : " · hors semaine"), "sess", x.id)).join("")}</div></section>` : ""; }).join("")}
+    <p class="small">Glisse une séance vers la gauche pour la supprimer.</p></details>` : ""}
+  ${rl.length && !debute() ? `<details class="rt-more"><summary><b>Ajouter une routine toute prête</b><small>${rl.length} routines de mobilité et de prévention</small></summary><div class="list rt-list">${rl.map(([rk, R]) => `<button class="li" data-act="routine-add" data-k="${rk}"><span class="ic" style="--k:var(--souple)">${I.add}</span><span><b>${esc(R.name)}</b><span>${R.dur} min · ${R.items.length} étirements</span></span></button>`).join("")}</div></details>` : ""}
+  ${debute() && !(P().myEx || []).length && !(P().mySt || []).length ? "" : `<button class="sm-l" data-act="go-perso"><span><b>Mes exercices</b><small>Ceux que tu as créés toi-même</small></span>${I.chev}</button>`}
+  </div>`);
+}
+function decTo(id, from, to, ids){
+  const s = S(id), undo = decMove(id, from || null, to || null, ids); if (!s) return;
+  if (from && state.day === from) { state.day = null; state.dayVia = false; } state.forD = to && to > today() ? to : null;
+  render(); toast(to ? `${s.name} : ${decJour(to)}, cette fois seulement.` : `${s.name} : pas cette fois.`, "Annuler", () => { undo(); render(); });
+}
+/* L'ordre d'une journée : pour ce jour-là, et d'un toucher pour tous les mêmes jours de la semaine */
+function decOrdre(id, d, ids){
+  const L = rgPut(idsOn(d), id, ids), dow = pd(d).getDay(); decSet(d, L); persist(); render();
+  toast(`Ordre changé pour ${decJour(d)}.`, `Tous les ${DAYN[dow].toLowerCase()}s`, () => { const W = dayIds(dow); DB.week[dow] = [...L.filter(x => W.includes(x)), ...W.filter(x => !L.includes(x))]; decSet(d, L); persist(); render(); toast(`Ce sera l'ordre de tous les ${DAYN[dow].toLowerCase()}s.`); });
+}
+const decDrop = (id, from, to, i, ids) => from === to ? from < today() ? render() : decOrdre(id, from, ids) : decTo(id, from, to, ids);
+RGZ.jour = {ok:(id, to) => !idsOn(to).includes(id), drop:decDrop};
+RGZ.cette = {ok:(id, to) => to >= today() && !compOn(to) && !idsOn(to).includes(id), drop:decDrop};
+function decSheet(id, from){
+  const s = S(id), t = today(); if (!s) return;
+  const row = d => { const on = idsOn(d).includes(id) || compOn(d), ici = d === from, L = sessOn(d).filter(z => z.id !== id && !daily(z.id));
+    return `<button class="li noic dc-r" ${on ? `disabled${ici ? ' aria-current="true"' : ""}` : `data-act="dec-to" data-k="${id}" data-from="${from || ""}" data-d="${d}"`}><span><b>${decCap(decJour(d))}</b><span>${esc(compOn(d) ? "Compétition" : on && !ici ? "Déjà prévue ce jour-là" : L.map(z => z.name).join(", ") || "Repos")}</span></span>${ici ? `<span class="chev"><span class="okmark">${I.check}</span></span>` : ""}</button>`; };
+  openSheet(`<h2>${esc(s.name)}, quand ?</h2><div class="list" style="margin-top:12px">${Array.from({length:7}, (_, i) => row(addDays(t, i))).join("")}</div>
+    ${from ? `<button class="btn block sec" style="margin-top:10px" data-act="dec-to" data-k="${id}" data-from="${from}" data-d="">Pas cette fois</button>` : ""}
+    <p class="small" style="margin-top:12px">Ça ne change que cette fois. <button class="linkbtn" data-act="go" data-tab="seances" data-sub="semaine">Changer toutes les semaines</button></p>`);
+}
+/* Une séance qu'on vient de créer : le message mène tout droit à ses jours */
+const joursToast = (m, id) => dowsOf(id).length ? toast(m) : toast(m, "Choisir ses jours", () => typeSheet(id), 8000);
+/* La séance de salle prévue hier et pas faite : une ligne sous la journée, et un bouton pour la caser. Rien à répondre, elle s'efface demain. */
+function decHier(){
+  const t = today(), h = addDays(t, -1); if (!allLogs().some(l => l.date >= addDays(t, -28) && SL(l)?.type === "salle")) return null;
+  const s = sessOn(h).find(s => s.type === "salle" && !decFait(s, h) && !getLog(t, s.id) && !idsOn(t).includes(s.id)); if (!s) return null;
+  const ici = !sessOn(t).some(z => z.type === "salle");
+  return {s, b:`<div class="mt-b"><button class="btn sm sec" data-act="${ici ? "dec-to" : "dec-open"}" data-k="${s.id}" data-from="${h}" data-d="${ici ? t : h}">${ici ? "La faire aujourd'hui" : "La faire un autre jour"}</button></div>`};
+}
+
+/* ============================== SUPPRESSIONS (sans confirmation, avec Annuler) ============================== */
+function delItem(type, id){
+  closeSheet(); sheetState.cb = sheetState.mob = null;
+  if (type === "sess") { const s = S(id); if (!s) return; const snap = removeSession(id); if (state.sub === id) { state.sub = null; state.mode = null; state.tab = "seances"; }
+    render(); toast(`« ${s.name} » supprimée.`, "Annuler", () => { restoreSession(snap); render(); }); }
+  else if (type === "tech") { const i = DB.techs.findIndex(t => t.id === id); if (i < 0) return; const t = DB.techs.splice(i, 1)[0]; persist(); render(); toast(`« ${t.n} » supprimée.`, "Annuler", () => { DB.techs.splice(i, 0, t); persist(); render(); }); }
+  else if (type === "course") courseRemove(id);
+  else if (type === "fiche") { const j = id.lastIndexOf(":"); ficheRemove(id.slice(0, j), +id.slice(j + 1)); }
+  else if (type === "pain") { const i = DB.pains.findIndex(p => p.id === id); if (i < 0) return; const p = DB.pains.splice(i, 1)[0]; state.draft = {}; persist(); render(); toast("Douleur supprimée.", "Annuler", () => { DB.pains.splice(i, 0, p); persist(); render(); }); }
+}
+
+/* ============================== ACTIONS ============================== */
+function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle") { state.sel = id; state.open = null; state.edit = null; state.quick = undefined; state.qd = null; } navKeep(); state.tab = "seances"; state.sub = id; state.mode = null; closeSheet(); render(); toTop(); enterFx(false); if (x.type === "salle") keepAwake(); }
+
+/* ce que font ses boutons */
+agir({
+  open: (b, {k}) => { const d = b.dataset.d; state.forD = d > today() ? d : null; state.sfrom = b.dataset.from || null; if (d) { const n = d < today() ? d : null; if (n !== (state.day || null)) { state.day = n; state.dayAt = Date.now(); state.draft = {}; } state.dayVia = !!n; state.dayPick = false; } openSession(k); },
+  "new-sess": (b, {v}) => {
+      if (!v) return newSessSheet();
+      closeSheet();
+      if (v === "salle") { const s = addSession({id:uid("salle"), type:"salle", name:"Nouvelle séance", dur:60, ex:[]}); openSession(s.id); state.mode = "edit"; render(); }
+      else if (v === "combat") combatSheet(null);
+      else if (v === "cardio") { const s = addSession({id:uid("cardio"), type:"cardio", name:"Cardio", proto:"4x4", machine:"Vélo", dur:38}); openSession(s.id); }
+      else { const s = addSession({id:uid("mob"), type:"mobilite", name:"Ma routine", items:[], dur:0}); openSession(s.id); mobSheet(s); } },
+  "wk-tog": (b, {k}) => { const d = b.dataset.d, arr = DB.week[d] = dayIds(+d), i = arr.indexOf(k); if (i >= 0) arr.splice(i, 1); else dayInsert(arr, k); persist(); hap("tap"); render(); b.setAttribute("aria-pressed", String(i < 0)); },
+  "day-ord": () => { state.reorder = !state.reorder; render(); },
+  del: (b, {k, v}) => delItem(v, k)
+});
+page("seances", renderSeances, {affiche: s => aniG("seances", !s)});
+/* une séance : sa page dépend de sa sorte, et chaque sorte se branche (sorte, interface/seance.js) */
+page("seances/", id => { const x = S(id); return (SORTES["#" + id] || SORTES[x.type])(x); },
+  {affiche: id => state.mode === "direct" ? aniR(aniPg("chrono"), "chrono", diRest()) : S(id) ? aniR(aniPg(aniGenre(S(id))), "seance", !state.mode && !pastDay()) : aniG("seances", false)});
+/* une séance supprimée ou un vieux lien : la page de l'onglet, entière */
+quand("route", () => { if (state.tab === "seances" && state.sub && !S(state.sub) && !PAGES.has("seances/" + state.sub)) state.sub = null; }, 20);

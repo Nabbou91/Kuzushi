@@ -10,7 +10,7 @@ const v1 = {v:1, logs:{}, prof:{name:'Léa', age:24, height:173, startW:71.4, bl
   const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m);
   const ouvre = async (o = {}) => { const [W, H, barre] = o.tel || [390, 844, 47], ctx = await b.newContext({...devices['iPhone 13'], viewport:{width:W, height:H - barre}, screen:{width:W, height:H}, deviceScaleFactor:3, colorScheme:o.cs || CS, reducedMotion:o.calme ? 'reduce' : 'no-preference', serviceWorkers:'block', timezoneId:'Europe/Paris'});
     await ctx.addInitScript(`${o.tel ? "Object.defineProperty(navigator, 'standalone', {get:() => true});" : ''} window.OEMS = 9e9; ${o.theme ? `localStorage.setItem('kuzushi.theme', '${o.theme}');` : ''} if (!localStorage.getItem('kuzushi.v1')) localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(v1))});`);
-    await ctx.route(/youtube|ytimg|api\.github|githubusercontent/, r => r.abort()); if (o.app) await ctx.route(/\/app\.js/, o.app);
+    await ctx.route(/youtube|ytimg|api\.github|githubusercontent/, r => r.abort()); if (o.app) await ctx.route(/\/depart\.js/, o.app);
     const p = await ctx.newPage(); if (!o.muet) p.on('pageerror', e => errs.push(e.message)); return {ctx, p, J:(f, a) => p.evaluate(f, a)}; };
 
   // 1. Les images de lancement : une par iPhone et par thème, à sa taille exacte, et rien que le fond (une seule couleur par ligne)

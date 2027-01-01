@@ -7,6 +7,7 @@
     "test": "node tests/run-tests.js"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
     "playwright": "1.63.0"
   }
 }
