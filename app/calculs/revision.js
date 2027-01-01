@@ -68,3 +68,5 @@ function revPlan(scope, id){
 }
 const revScopeWanted = () => state.revScope?.scope === "cours" && state.revScope.id ? {scope:"cours", id:state.revScope.id} : {scope:"tout", id:null};
 function revNextNew(){ return allFiches().find(z => vkStatus(z.k) === "apprendre") || null; }
+/* la dernière fiche ouverte : {v, c, i, k} */
+const derniereFiche = () => allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : vk(a.k).seen > vk(b.k).seen ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0];

@@ -82,10 +82,9 @@ function jrRepos(){
   return `${L.length ? `<div class="jr-2">${L.map(([k, v, t]) => `<button ${k === "rev" ? `data-act="rev-day"` : `data-act="go" data-tab="jour" data-sub="yagura"`}><b>${v}</b><small>${t}</small></button>`).join("")}</div>` : ""}${due ? `<button class="btn block cta hs-go" data-act="rev-day">Réviser</button>` : ""}`;
 }
 /* la dernière fiche ouverte, pour la reprendre où tu en étais */
-const jrFiche = () => allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : vk(a.k).seen > vk(b.k).seen ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0];
 function reprendreCard(){
-  const A = jrFiche(); if (!A) return "";
-  return `<section class="sec"><h2>Reprendre</h2><button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${cvImg(A.v)}</span><span><b>${esc(A.c.n)}</b><small>${vAuthor(A.v) ? esc(vAuthor(A.v)) : esc(A.v.n)} · fiche ${A.i + 1} sur ${A.v.ch.length}</small></span></button></section>`;
+  const A = derniereFiche(); if (!A) return "";
+  return `<button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${cvImg(A.v)}</span><span><b>${esc(A.c.n)}</b><small>Reprendre, fiche ${A.i + 1} sur ${A.v.ch.length}</small></span></button>`;
 }
 function renderJour(){
   if (state.dayVia) { state.day = null; state.dayVia = false; } decAuto();
@@ -170,11 +169,14 @@ bloc("jour", z => z.past || jh("yagura") ? "" : ygCard(), 30);
 bloc("jour", ({m, dow}) => jh("kcal") ? "" : `<button class="today" data-act="tab" data-tab="nutrition">
     <div class="kpis" style="margin-top:0"><div class="kpi"><span>À manger</span><b data-count="${m.k}">${n0(m.k)}<small> kcal</small></b></div><div class="kpi"><span>Protéines</span><b data-count="${m.pr}">${m.pr}<small> g</small></b></div></div>
     <p class="small">Glucides ${m.carb} g · lipides ${m.fat} g${dayEx(dow) > weekAvgEx() + 150 ? " · grosse journée, tu manges plus" : ""}</p></button>`, 40);
-bloc("jour", z => z.past ? "" : reprendreCard(), 60);
+/* 6.0 : réviser passe tout de suite après la séance : les fiches à revoir, puis celle où tu en étais */
+bloc("jour", z => { const h = z.past ? "" : blocs("jour/reviser", z); return h && `<section class="sec jr-rv"><h2>Réviser</h2>${h}</section>`; }, 50);
+bloc("jour/reviser", reprendreCard, 20);
 bloc("jour", () => jh("pesee") ? "" : `<section class="sec">${weighCard()}</section>`, 80);
 bloc("jour", z => z.past || z.vide || z.see === z.tm ? "" : aheadCard(z.tm), 90);
 /* dans Profil › Ouverture et sons */
 bloc("reglages/app", () => `<div class="list pf-l" style="margin-top:14px"><button class="li noic" data-act="jour-cards"><span><b>Ce que Le jour affiche</b><span>${JOUR_CARDS.filter(([k]) => !jh(k)).map(z => z[1]).join(" · ") || "Seulement la séance du jour"}</span></span><span class="chev">${I.chev}</span></button></div>`);
 /* En haut de la recherche : la séance du moment, la dernière fiche */
 offre("maintenant", () => { const s = !pastDay() && !compOn(today()) && sessOn(today()).find(s => !sessDone(s)); if (!s || s.type === "salle" && sessStarted(s)) return; const v = jrVerbe(s), n = motDe(s.name)[0]; return {t:v === "C'est fait" ? `${n} : c'est fait` : `${v} ${n}`, s:s.type === "combat" ? `${heureDe(s)}, ${s.dur || 60} min` : durDe(s) ? `${durDe(s)} min` : TYPES[s.type].n, a:jrAct(s, v)}; }, 20);
-offre("maintenant", () => { const A = jrFiche(); return A && {t:A.c.n, s:`Reprendre la fiche ${A.i + 1} sur ${A.v.ch.length}, ${vAuthor(A.v) || A.v.n}`, a:`data-act="go" data-tab="ecole" data-sub="fiche:${esc(A.v.id)}:${A.i}"`}; }, 40);
+offre("maintenant", () => { const A = derniereFiche(); return A && {t:A.c.n, s:`Reprendre la fiche ${A.i + 1} sur ${A.v.ch.length}, ${vAuthor(A.v) || A.v.n}`, a:`data-act="go" data-tab="ecole" data-sub="fiche:${esc(A.v.id)}:${A.i}"`}; }, 40);
+tenir("onglet:jour", () => [...offres("maintenant").filter(z => z.a).slice(0, 3), {t:"Récupération", a:`data-act="go" data-tab="jour" data-sub="yagura"`}, {t:"Ta semaine", a:`data-act="go" data-tab="jour" data-sub="bilan"`}]);

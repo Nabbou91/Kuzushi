@@ -24,7 +24,7 @@ function tickTimer(){
 }
 /* Loin de la séance (Profil, École…), la minuterie se fait petite pastille à droite : elle ne cache plus les listes. La toucher ramène à la séance. */
 function timerMini(){ const el = $("#timer"); if (el) el.classList.toggle("mini", !!timer.from && !(state.tab === timer.from.tab && state.sub === timer.from.sub)); }
-function stopRest(){ clearInterval(timer.iv); timer.say = null; $("#timer").hidden = true; lbStop(); wakeSync(); }
+function stopRest(){ clearInterval(timer.iv); timer.say = null; $("#timer").hidden = true; lbStop(); wakeSync(); annonce("repos-fini"); }
 
 /* ce que font ses boutons */
 agir({

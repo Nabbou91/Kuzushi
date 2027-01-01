@@ -110,3 +110,4 @@ offre("faire", ({brut}) => {
     : {t:`${z.s.name} : ${decJour(to)}`, s:z.d ? `Au lieu ${/^[aeiouh]/.test(decJour(z.d)) ? "d'" : "de "}${decJour(z.d)}, cette fois seulement` : "En plus, cette fois seulement", fort:1, fait:() => decTo(z.s.id, z.d, to)};
 }, 50);
 offre("exemple", () => { const s = sessOn(today()).find(s => !daily(s.id) && !decFait(s, today())) || Object.values(DB.sessions).find(s => !daily(s.id) && decFrom(s.id)); return s && `demain ${motDe(s.name)[0].toLowerCase()}`; }, 40);
+tenir("onglet:seances", () => [{t:"Ta semaine type", a:`data-act="go" data-tab="seances" data-sub="semaine"`}, {t:"Progrès", a:`data-act="go" data-tab="progres"`}, {t:"Chrono de rounds", a:`data-act="rnd-open"`}, {t:"Nouvelle séance", a:`data-act="new-sess"`}]);

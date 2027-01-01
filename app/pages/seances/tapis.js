@@ -134,6 +134,9 @@ sorte("combat", renderCombat);
 /* un cours prévu hier se compte au lancement, au retour et quand la journée change */
 quand("minute", () => { if (!document.hidden && matTick() && state.tab === "jour" && !$("#scrim") && !coucheOuverte()) render(); });
 quand("retour", () => { matTick(); }, 40);
-bloc("jour/suite", z => z.past || state.reorder ? "" : matHier(), 20);
+/* une question se pose tout de suite ; ce qui s'est compté tout seul attend plus bas */
+const matDemande = () => { const A = DB.meta.matAsk; return !!A && dayDiff(today(), A.d) < 3 && A.L.some(([, id]) => S(id)); };
+bloc("jour/suite", z => z.past || state.reorder || !matDemande() ? "" : matHier(), 20);
+bloc("jour", z => z.past || state.reorder || matDemande() ? "" : matHier(), 65);
 /* Dans la recherche : « grappling fait », « cours fait » */
 offre("faire", ({brut}) => { if (pastDay() || !/\b(fait|faite)\b/.test(brut)) return; const W = norm(brut).split(" ").filter(w => !/^(j|ai|c|est|fait|faite|le|la|mon|ma|un|une)$/.test(w)), s = sessOn(today()).find(s => s.type === "combat" && !sessDone(s) && (!W.length || W.every(w => (" " + norm(s.name)).includes(" " + w)) || /^(tapis|cours)$/.test(W[0]))); return s && {t:`${s.name} : c'est fait`, s:"Compté pour aujourd'hui", fort:1, fait:() => matOk(s.id)}; }, 52);

@@ -129,3 +129,5 @@ body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;alig
 /* la page d'un mouvement : ta force, en quatre chiffres */
 .fo-t>div:nth-child(2){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px}.fo-t p{margin:0}.fo-t.fo-t div>p b{display:block;font:600 22px/1.15 var(--h);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}.fo-t.fo-t div>p b small{font:400 13px var(--t);letter-spacing:0;color:var(--ink2)}.fo-t div>p span{font-size:15px;color:var(--ink2)}.fo-t .small{padding-bottom:8px}
 .fo-b{display:flex;flex-wrap:wrap;gap:8px}
+/* réviser, sur Le jour : deux lignes, sous un seul titre */
+.jr-rv .eyebrow{display:none}.jr-rv .rv-mini b{margin:0}.jr-rv>.card+.card{margin-top:0;border-top:.5px solid var(--fil)!important}

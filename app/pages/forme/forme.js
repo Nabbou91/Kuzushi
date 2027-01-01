@@ -8,7 +8,7 @@ function suPoids(st){
   const pts = keep.map(([d, v]) => { const a = avgAt(d); return {x:dayDiff(d, d0), y:a, big:[f1(a), "kg"], sub:`${fmtDate(d, {weekday:"long", day:"numeric", month:"long"})}, moyenne sur 7 jours${step === 1 ? ` · pesée ${f1(v)}` : ""}`}; });
   const now = st.a1 ?? pts[pts.length - 1].y, q = suQuand(now), Y = (step === 1 ? L.map(z => z[1]) : pts.map(z => z.y)), lo = Math.min(...Y), hi = Math.max(...Y), near = g && (hi - lo) / Math.max(.1, Math.max(hi, g) - Math.min(lo, g)) >= .28, w = q?.j ? Math.min(q.j, Math.max(21, Math.round(days * .6))) : 0;
   const dit = g ? q?.ok ? `Tu es à ton objectif, ${fk(g)} kg.` : q?.t ? `${fk(g)} kg ${q.t}, à ce rythme.` : q?.no ? `Objectif ${fk(g)} kg : le rythme actuel n'y mène pas.` : `Objectif ${fk(g)} kg.` : "";
-  return `<div class="su-po">${crv("poids", {h:210, label:"Poids, moyenne sur 7 jours", big:[f1(now), "kg"], sub:"ta moyenne sur 7 jours", pad:.2, d0, pts,
+  return `<div class="su-po">${crv("poids", {h:210, label:"Poids, moyenne sur 7 jours", big:[`${now > pts[0].y + .05 ? "+" : now < pts[0].y - .05 ? "−" : ""}${f1(Math.abs(now - pts[0].y))}`, "kg"], sub:`depuis le ${fmtDate(keep[0][0], {day:"numeric", month:"long"})}`, pad:.2, d0, pts,
       raw:step === 1 ? L.map(([d, v]) => ({x:dayDiff(d, d0), y:v})) : null, goal:near ? {y:g, t:"objectif"} : null, to:near && w ? {x:days + w, y:now + (g - now) * w / q.j} : null})}
     ${span > 60 ? `<div class="seg su-per" role="group" aria-label="Période">${[[42,"6 semaines"],[182,"6 mois"],[365,"1 an"]].filter(z => z[0] === 42 || span > z[0] * .4).map(([v, l]) => `<button data-act="su-per" data-v="${v}" aria-pressed="${per === v}">${l}</button>`).join("")}</div>` : ""}
     ${dit ? `<p class="su-say">${esc(dit)}</p>` : ""}</div>`;
@@ -57,3 +57,4 @@ offre("faire", ({brut}) => {
 offre("exemple", () => `${f1(curW())} kg`, 10);
 offre("maintenant", () => { const W = P().weights || {}; if (W[today()] || new Date().getHours() > 11 || Object.keys(W).filter(d => dayDiff(today(), d) < 15).length < 3) return; return {t:"Noter ton poids", s:"Ou écris-le juste au-dessus", fait:() => { go("nutrition"); const e = $("#wIn"); e?.focus({preventScroll:true}); e?.select(); }}; }, 50);
 offre("trouver", () => ({t:"Ton poids et tes calories", mots:"peser pesee balance calorie kcal proteine manger objectif seche masse forme", a:`data-act="tab" data-tab="nutrition"`, s:() => `${f1(curW())} kg`}));
+tenir("onglet:nutrition", () => [{t:"Noter ton poids", fait:() => { go("nutrition"); const e = $("#wIn"); e?.focus({preventScroll:true}); e?.select(); }}, {t:"Une douleur ?", a:`data-act="pain-new"`}, {t:"Récupération", a:`data-act="go" data-tab="jour" data-sub="yagura"`}]);

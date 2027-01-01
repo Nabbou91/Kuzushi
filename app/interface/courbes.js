@@ -12,7 +12,7 @@ const crvN = s => (s.pts || s.cols).length;
 function crv(id, s){
   CRV[id] = s; s.i = null;
   return `<div class="crv" data-c="${id}"><p class="crv-r"><b>${crvB(s.big)}</b><span>${esc(s.sub)}</span></p>
-    <div class="crv-g" style="height:${s.h}px" role="slider" tabindex="0" aria-label="${esc(s.label)}" aria-valuemin="1" aria-valuemax="${crvN(s)}" aria-valuenow="${crvN(s)}" aria-valuetext="${esc(s.big.join(" ") + ", " + s.sub)}"></div>
+    <div class="crv-g" style="height:${s.h}px" role="slider" tabindex="0" aria-label="${esc(s.label)}" aria-valuemin="1" aria-valuemax="${crvN(s)}" aria-valuenow="${crvN(s)}" aria-valuetext="${esc((p => p.big.join(" ") + ", " + p.sub)((s.pts || s.cols)[crvN(s) - 1]))}"></div>
     ${s.keys ? `<p class="crv-k">${s.keys.map(([n, c]) => `<span><i style="--k:${c}"></i>${esc(n)}</span>`).join("")}</p>` : ""}</div>`;
 }
 /* Des graduations rondes : 0, 5, 10 */

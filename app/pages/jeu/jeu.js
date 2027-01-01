@@ -163,3 +163,4 @@ quand("route", () => { if ((state.tab === "seances" || state.tab === "ecole") &&
 quand("va", (tab, sub) => { if (tab !== "jeu") return; const m = /^plan:(.+)$/.exec(sub || ""); state.crf = m ? m[1] : null; state.jxEdit = sub === "mien"; return null; });
 /* de retour d'une fiche au plan : son option s'allume */
 quand("arrive", (de, ou) => { const m = /^ecole\/fiche:(.+):(\d+)$/.exec(de || ""); if (m && ou === "jeu/plan:" + m[1]) requestAnimationFrame(() => pnWas("o:" + m[2])); });
+tenir("onglet:jeu", () => [{t:jGames()[P().jeuId]?.e?.length ? "Ouvrir ton jeu" : "Écrire ton jeu", a:`data-act="jx-edit"`}, atOn() && {t:"Par position", a:`data-act="go" data-tab="ecole" data-sub="positions"`}, VIDEOS.some(x => (x.ch || []).length > 1) && {t:"Ajouter le plan d'un cours", a:`data-act="crf-from"`}]);

@@ -23,7 +23,7 @@ function dessinePage(){
   /* le haut des onglets : les cinq titres au même endroit, et toi ; la loupe seulement quand l'écran est trop étroit pour le bouton rond */
   const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child"), nu = !state.sub && !state.mode, hs = t === "profil" ? view().querySelector(":scope>header.top") : hd;
   if (hd && nu && TABS.some(z => z[0] === t)) hd.classList.add("top-tab");
-  if (hs && nu && innerWidth < 360 && !navSub() && !hs.querySelector("[data-act=ec-search]")) hs.insertAdjacentHTML("beforeend", `<button class="ibtn" data-act="ec-search" aria-label="Rechercher">${I.search}</button>`);
+  if (hs && nu && innerWidth < 360 && !navSub() && !hs.querySelector("[data-act=ec-search]")) { hs.classList.add("loupe"); hs.insertAdjacentHTML("beforeend", `<button class="ibtn" data-act="ec-search" aria-label="Chercher ou faire">${I.search}</button>`); }
   if (hd && nu && TABS.some(z => z[0] === t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages"><i class="oct" aria-hidden="true"></i></button>`);
   document.body.classList.toggle("bas-on", !!view().querySelector(":scope>.fk-flip,:scope>.cd-bas")); /* le bas de l'écran est pris : la barre s'efface */
   tbTrait(); if (pk && sens) navFx(sens);

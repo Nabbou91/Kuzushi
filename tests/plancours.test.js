@@ -80,7 +80,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // 3. La fiche d'une option s'ouvre ; au retour, on retrouve son option
   await p.click('.pn-r[data-id="o:1"] > .pn-b'); await p.waitForTimeout(400); await p.click('.pn-r[data-id="o:1"] [data-act="pn-f"]'); await p.waitForTimeout(450);
   if (await p.evaluate(() => state.sub) !== 'fiche:demi-c:1') fail('ouvrir la fiche depuis le plan');
-  await p.evaluate(() => go('jeu')); await p.waitForTimeout(400);
+  await p.evaluate(() => retour()); await p.waitForTimeout(400);
   if (!await p.locator('#pn').count() || !await p.locator('.pn-r[data-id="o:1"].open').count()) fail('le plan est toujours ouvert au retour, comme on l\'a laissé');
   await p.click('.pn-r[data-id="o:1"] > .pn-b'); await p.waitForTimeout(350);
   // 4. Réviser : les options cachées, une ligne touchée se dévoile (sans ouvrir la fiche)

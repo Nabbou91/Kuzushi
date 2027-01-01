@@ -1364,7 +1364,7 @@ body.fk-stuck .fkenav{box-shadow:none}
 .fk-st .chip{padding:4px 3px;font-size:13px;line-height:1.15;white-space:normal;text-align:center;min-height:44px}
 #view:has(.fk-flip){padding-bottom:84px}
 /* la flèche de la bande est le « retour » de la fiche (geste du bord, Échap, bouton flottant) ; son nom ne sert qu'au bouton flottant */
-.fkenav .back.fk-back{height:40px;margin:0;padding:0;gap:0;font-size:0}.fk-bl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fkenav .back.fk-back{height:40px;margin:0;padding:0;gap:0;font-size:0}.fk-back>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ============================== PC (2.124) ==============================
    Grand écran : menu à gauche au lieu de la barre du bas, contenu plus large, fenêtres centrées,
