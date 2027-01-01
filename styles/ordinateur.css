@@ -46,3 +46,9 @@ body.bg-net :is(.daybtn small,.hs-x,.jr-next .tbtn){color:var(--ink);opacity:.86
   .at-side{margin:0 -14px;padding:0 14px 20px}.at-side .mj-r.ici{width:calc(100% + 20px);margin:0 -10px;padding:8px 10px;border-radius:12px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.at-side .mj-r.ici small{color:var(--ink2);opacity:1}.at-side .mj-me>.mj-r:first-child::before{display:none}
 }
 .bgt{font:500 15px/1.3 var(--t);letter-spacing:-.012em;color:var(--ink)}.bgt b{font-weight:500}
+/* 6.0 : d'une page à l'autre, le titre commence au même endroit. Une page étroite se cale à gauche du même cadre au lieu de se recentrer ; seuls une fiche
+   avec sa vidéo, des réponses à donner et la première ouverture gardent le milieu */
+@media (min-width:1000px){body:not(.studying,.rep-on,.onb-on) #view.screen{margin-left:max(0px,calc((100% - 1240px)/2));margin-right:0;padding-left:40px}
+.smw .sm-d h3,.smw .sm-d.now h3{gap:5px}
+/* Profil est déjà dans le menu : la tête de Koro-sensei n'y mène pas une deuxième fois, et le bouton de la page prend son coin */
+.screen header.top>.avatar{display:none}.screen header.top:is(:has(.mot),.top-tab:not(.jr-top))>:is([data-act=c-add],div:not(:first-child)){right:16px}}
