@@ -44,6 +44,7 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
 
 ## Notes de version
 
+- **6.3.1 — Le plein écran à la taille de l'iPhone.** Vu sur un vrai iPhone : dans l'app installée, la vidéo tournée était plus longue que l'écran. Le bouton pour quitter le plein écran, le bout de la barre et celui de la fiche sortaient de l'image. Tout tient maintenant dans l'écran, dans les deux sens. Le texte de l'étape passe en haut, pour ne plus cacher les jambes et le sol. Avec la fiche à côté de la vidéo, plus de rond coupé ni de voile sur les étapes : les flèches sont à la fin du texte.
 - **6.3.0 — Des couleurs mates.** Plus rien ne brille ni ne crie : Tako ressemble à un livre d'illustrations.
   - **Cinquante-trois affiches choisies en tournoi**, deux par deux, page par page : Garō à l'encre, Shanks, Musashi, Ryu, Goku et Tortue Géniale, les joueurs de Haikyū, Frieren, Luffy… Les anciennes qui n'ont pas gagné s'en vont.
   - **Des couleurs d'affiche imprimée** sur toutes les images, les héros des cours et les boutons. Les halos, les rayons et les étincelles sont partis ; le relief et la lumière sous le doigt restent.

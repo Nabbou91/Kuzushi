@@ -202,7 +202,10 @@ function vsStep(d){
   FK.holdT = null; vsSeekTo(n); vsDraw(); vsShowUi();
 }
 /* Grand format : téléphone tenu en paysage, ou paysage dessiné par l'app */
-function vsWide(){ const b = document.body, w = b.classList.contains("studying") && (b.classList.contains("vs-fake") || matchMedia("(orientation:landscape) and (max-height:560px)").matches);
+/* 6.3.1 : dans l'app installée, iOS compte 100vh sur tout l'écran (852), barre d'état comprise, alors que la page n'en a que 793 : tournée, elle
+   dépassait de 59 points, et le bouton pour sortir du plein écran avec. La vraie hauteur est donc mesurée (--eh). */
+function vsHaut(){ const h = Math.min(innerHeight, document.documentElement.clientHeight || innerHeight); if (vsHaut.h !== h) { vsHaut.h = h; document.documentElement.style.setProperty("--eh", h + "px"); } }
+function vsWide(){ vsHaut(); const b = document.body, w = b.classList.contains("studying") && (b.classList.contains("vs-fake") || matchMedia("(orientation:landscape) and (max-height:560px)").matches);
   if (!w && VS.side) { VS.side = false; b.classList.add("vs-solo"); } b.classList.toggle("vs-wide", w);
   if (VS.wide !== w) { VS.wide = w; document.getElementById("vstudy")?.classList.remove("spd"); vsZoomPose(w && VS.zf ? vsZoomPlein() : 1);
     if (!w) document.querySelector("#vstudy .vs-say")?.classList.remove("on");
@@ -319,7 +322,7 @@ function vsAdjPeint(el){
    Portrait partout, sauf sur la page d'une fiche avec sa vidéo : tourner l'iPhone y met la vidéo et la fiche côte à côte,
    et le bouton « Paysage » y force le paysage même si la rotation est verrouillée (comme le plein écran de YouTube).
    Il faut l'app 1.3 (plugin d'orientation) ; sans elle, l'app le dit et explique comment la mettre à jour. */
-function nOrient(){
+function nOrient(){ vsHaut();
   const O = NATIVE && CP("ScreenOrientation"), b = document.body; b.classList.toggle("can-rotate", !!O);
   /* Sans le plugin (app iPhone plus ancienne, ou Safari) : paysage dessiné par l'app. L'écran d'étude pivote d'un quart de tour,
      on tourne le téléphone vers la gauche. Rien ne change si l'iPhone est déjà tenu en paysage. */

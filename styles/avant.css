@@ -644,8 +644,8 @@ body.vs-wide .tabbar{display:none}
 body.vs-wide::before,body.vs-wide.sbar::after{display:none}
 /* Paysage dessiné par l'app (sans le plugin d'orientation) : tout l'écran d'étude pivote d'un quart de tour, dans le sens où on a tourné le téléphone */
 @media (orientation:portrait){
-  body.vs-fake.studying{position:fixed;top:0;left:0;width:100vh;height:100vw;min-height:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);overflow:hidden;--safe-t:0px;--W:100vh;--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
-  body.vs-fake.rot-l.studying{transform:translateY(100vh) rotate(-90deg);--sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-top,0px)}
+  body.vs-fake.studying{position:fixed;top:0;left:0;width:var(--eh,100dvh);height:100vw;min-height:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);overflow:hidden;--safe-t:0px;--W:var(--eh,100dvh);--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
+  body.vs-fake.rot-l.studying{transform:translateY(var(--eh,100dvh)) rotate(-90deg);--sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-top,0px)}
   body.vs-fake.studying #scroller,body.vs-fake.studying #aura{inset:0}}
 @media (prefers-reduced-motion:reduce){.vs-bub.on{animation:none}.vs-ov,.vs-knob,.vs-acts{transition:none}}
 .fav{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:0;background:var(--s2);color:var(--ink3);display:grid;place-items:center;cursor:pointer}
