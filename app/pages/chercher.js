@@ -131,7 +131,7 @@ function srDraw(){
 }
 function srVus(){ try { const L = JSON.parse(localStorage.getItem(SRK) || "[]"); return Array.isArray(L) ? L : []; } catch { return []; } }
 /* Ouvert par un toucher : le champ prend la main tout de suite, sinon l'iPhone garde son clavier fermé */
-function srOpen(){
+function srOpen(){ $("#toast")?.remove(); /* un message encore là recouvrirait le champ ; « Annuler » est la première proposition */
   if (state.onb || run || $("#ec-q")) return; SR.ix = null; SR.all = null;
   openSheet(`<div class="sr-h"><label class="sr-i">${I.search}<input id="ec-q" type="search" value="${esc(SR.q)}" placeholder="Chercher ou faire" aria-label="Chercher ou faire" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="sr-c" data-act="sr-cls" aria-label="Effacer" hidden>${I.close}</button></label><button class="sr-x" data-act="close-sheet">Fermer</button></div><p class="vh" role="status" id="sr-n"></p><div class="sr-r" id="ec-r"></div>`, false);
   const inp = $("#ec-q"), box = $("#ec-r"), sh = inp.closest(".sheet"); sh.classList.add("sr"); sh.setAttribute("aria-label", "Chercher ou faire"); if (!PC()) ambCopie(sh); inp.focus({preventScroll:true}); try { inp.setSelectionRange(0, 999); } catch {}

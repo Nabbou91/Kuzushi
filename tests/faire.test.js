@@ -44,5 +44,7 @@ const seed = `Object.defineProperty(navigator, 'standalone', {get:() => true}); 
   // 7. le reste est une recherche
   for (const q of ['double leg', 'front squat', 'sauvegarde', 'knee cut']) { const r = await rien(q); if (!r.g.length) fail('recherche ' + q); }
   if (await J(() => document.documentElement.scrollWidth) > 393) fail('débordement');
+  // un message « Annuler » encore affiché ne recouvre pas le champ quand on rouvre la recherche : il devient la première proposition
+  await p.evaluate(() => { closeSheet(true); go('jour'); SR.q = ''; pesee(71.3); srOpen(); }); await p.waitForTimeout(300); if (await p.evaluate(() => { const r = document.querySelector('#ec-q').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e?.id !== 'ec-q' && !e?.closest('.sr-i') || !/Annuler/.test(document.querySelector('#ec-r').textContent); })) errs.push('FAIL un message recouvre le champ de recherche : ' + await p.evaluate(() => { const r = document.querySelector('#ec-q').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.outerHTML.slice(0, 120) + ' | ' + document.querySelector('#ec-r').textContent.slice(0, 80); }));
   console.log(errs.length ? errs.join('\n') : `faire OK (${CS})`); if (errs.length) process.exitCode = 1; await b.close();
 })();
