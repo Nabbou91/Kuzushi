@@ -41,14 +41,15 @@ vec2 dep(vec2 p){return (cam.xy+(p-foc)*cam.z)/q.zw;}
 vec3 relief(vec2 p,bool pers){
   vec2 u0=(p-q.xy)/q.zw,d=dep(p);float lo=dot(abs(d)*q.zw,vec2(1));if(lo<.12){vec4 m=texture(m1,u0);return vec3(u0,pers?m.r:m.g);}
   /* un pas par point de déplacement, à peu près : presque rien au repos, de la précision quand l'angle est fort */
-  float n=floor(clamp(lo*(pers?1.3:.6)+4.,5.,float(PAS)*(pers?2.5:1.)))  ,pz=1.,pe=0.,z=1.;vec4 m=texture(m1,u0-d*(1.-zf));pe=1.-(pers?m.r:m.g);
+  float n=floor(clamp(lo*(pers?1.3:.6)+4.,5.,float(PAS)*(pers?2.5:1.))),pz=1.,pe=0.,z=1.;vec4 m=texture(m1,u0-d*(1.-zf));pe=1.-(pers?m.r:m.g);
   for(float i=1.;i<=n;i++){z=1.-i/n;m=texture(m1,u0-d*(z-zf));float e=z-(pers?m.r:m.g);if(e<=0.){for(int j=0;j<3;j++){float c=(z+pz)*.5;m=texture(m1,u0-d*(c-zf));if(c-(pers?m.r:m.g)<=0.)z=c;else pz=c;}z=(z+pz)*.5;break;}pz=z;pe=e;}
   return vec3(u0-d*(z-zf),z);}
 /* le vent : rien à la racine, tout à la pointe ; l'onde court le long de la mèche, et le retard (lag) tire la pointe */
 vec2 souple(vec2 u,float w){if(w<.01)return vec2(0);float f=u.y*4.+u.x*2.5;vec2 b=texture(no,u*vec2(.55,.42)+vec2(-tm*.021,tm*.009)).rg-.5;
   float s=sin(tm*1.55-w*2.6+f)*.62+sin(tm*2.7-w*4.4+f*1.9)*.24;return ((vec2(s,s*.34)*.9+b*2.2)*w*w*vent+lag*w)*vec2(1.,q.z/q.w);}
+float net(sampler2D t){return max(0.,log2(float(textureSize(t,0).x)/(q.z*dpr))-.25);}
 vec4 flou(sampler2D t,vec2 u,float r,float ph){ /* r : en points */
-  float R=r*float(textureSize(t,0).x)/q.z;if(R<.8)return texture(t,u);float l=max(0.,log2(R*.62)-.3);vec4 s=vec4(0);vec2 k=R/vec2(textureSize(t,0));
+  float R=r*float(textureSize(t,0).x)/q.z;if(R<.8)return textureLod(t,u,net(t));float l=max(0.,log2(R*.62)-.3);vec4 s=vec4(0);vec2 k=R/vec2(textureSize(t,0));
   for(int i=0;i<FLOU;i++){float j=float(i)+.5,a=j*2.39996+ph;s+=textureLod(t,clamp(u+vec2(cos(a),sin(a))*k*sqrt(j/float(FLOU)),.002,.998),l);}return s/float(FLOU);}
 `;
 /* La scène en un point : sa couleur (lumière linéaire, sans plafond), ce qui éclaire (pour les rayons), ce qui brille (pour l'éclat) */
@@ -59,18 +60,23 @@ Vu scene(vec2 p,float fl){
   /* le personnage */
   vec4 f=vec4(0);vec3 rc=vec3(0);vec4 mc=vec4(0),n2=vec4(0);
   #ifdef PERSO
-  {vec2 pc=p;float u_y=clamp((p.y-q.y)/q.w,0.,1.);pc.y+=soufl*(1.-u_y)*(1.-u_y*.3);rc=relief(pc,true);vec4 m=texture(m1,rc.xy);rc.xy-=souple(rc.xy,m.b);
+  {vec2 pc=p;float u_y=clamp((p.y-q.y)/q.w,0.,1.);pc.y+=soufl*(1.-u_y)*(1.-u_y*.3);float lo=dot(abs(dep(pc)*q.zw),vec2(1));
+   /* loin de lui, rien à chercher : son contour, flouté d'autant qu'il peut bouger, le dit d'un seul coup d'œil */
+   if(textureLod(tb,(pc-q.xy)/q.zw,log2((lo+14.)*float(textureSize(tb,0).x)/q.z)).a>.0008){
+   rc=relief(pc,true);vec4 m=texture(m1,rc.xy);rc.xy-=souple(rc.xy,m.b);
    {float dc=abs(rc.z-zf);f=flou(tb,rc.xy,max(0.,dc-.30)*flo*1.1+fl,ph);
     #if PAS>8
     /* au bord de ce qui dépasse, quatre rayons au lieu d'un : un contour sans marches d'escalier */
-    {vec2 k=normalize(dep(pc)*q.zw+1e-4)/q.zw*1.4;float gz=abs(texture(m1,rc.xy+k).r-texture(m1,rc.xy-k).r);if(gz>.035&&fl<.01){vec3 r1=relief(pc+vec2(.36,.14)/dpr,true),r2=relief(pc+vec2(-.14,.36)/dpr,true),r3=relief(pc+vec2(-.36,-.14)/dpr,true);vec2 so=souple(rc.xy,m.b);f=(f+textureLod(tb,r1.xy-so,0.)+textureLod(tb,r2.xy-so,0.)+textureLod(tb,r3.xy-so,0.))*.25;}}
+    if(lo>.6&&fl<.01){vec2 k=normalize(dep(pc)*q.zw+1e-4)/q.zw*1.4;if(abs(texture(m1,rc.xy+k).r-texture(m1,rc.xy-k).r)>.035){vec2 so=souple(rc.xy,m.b);float l=net(tb);for(int i=0;i<3;i++)f+=textureLod(tb,relief(pc+(i==0?vec2(.36,.14):i==1?vec2(-.14,.36):vec2(-.36,-.14))/dpr,true).xy-so,l);f*=.25;}}
     #endif
     } /* au-delà du bord, la dernière colonne continue (CLAMP_TO_EDGE) : un angle fort ne découvre jamais la limite de l'image */
-   mc=texture(m1,rc.xy);n2=texture(m2,rc.xy);}
+   mc=texture(m1,rc.xy);n2=texture(m2,rc.xy);}}
   #endif
   f*=aF;
   /* le décor : plus flou à mesure qu'il s'éloigne du visage */
-  vec3 rb=relief(p,false);vec4 mb=texture(m1,rb.xy),nb=texture(m2,rb.xy);vec2 ub=rb.xy-souple(rb.xy,nb.b)*.8;vec3 b;float av=0.;
+  vec3 rb=vec3((p-q.xy)/q.zw,0.),b=vec3(0);vec4 mb=vec4(0);o.m=0.;
+  if(f.a<.996){ /* là où il le cache en entier, le décor ne se calcule pas */
+  rb=relief(p,false);mb=texture(m1,rb.xy);vec2 ub=rb.xy-souple(rb.xy,texture(m2,rb.xy).b)*.8;
   #ifdef DECOR
   b=lin(flou(ta,clamp(ub,.002,.998),flo*(.35+1.5*max(0.,zf-rb.z))+fl,ph).rgb)*nu;
   #else
@@ -81,7 +87,6 @@ Vu scene(vec2 p,float fl){
   {float R=float(textureSize(tb,0).x);vec2 so=-lum.xy*vec2(9.,11.)/q.zw;float sh=textureLod(tb,rb.xy+so,log2(R/46.)).a*aF;b*=1.-OMB*sh*(1.-f.a)*(.55+.45*rb.z/max(zf,.1));
    b=mix(b,b*(c0*1.5+.25),.35*sh*(1.-f.a));}
   #endif
-  o.m=0.;
   #ifdef MOT
   /* le mot est une vraie chose dans la scène : il glisse entre le décor et lui, et prend son ombre */
   {vec2 um=(p-mq.xy-(cam.xy+(p-foc)*cam.z)*(mz-zf))/mq.zw;if(um.x>0.&&um.x<1.&&um.y>0.&&um.y<1.){vec4 t=texture(mo,um);if(t.a>.002){vec3 k=lin(t.rgb/t.a);
@@ -90,6 +95,7 @@ Vu scene(vec2 p,float fl){
    #endif
    b=mix(b,k,t.a);o.m=t.a*(1.-f.a);}}}
   #endif
+  }
   vec3 n=vec3((n2.rg-.50196)*2.,0.);n.z=sqrt(max(.02,1.-dot(n.xy,n.xy)));
   vec3 F=vec3(0);
   #ifdef PERSO

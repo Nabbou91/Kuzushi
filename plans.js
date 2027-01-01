@@ -21,7 +21,7 @@ const PL_AR = {jour:.585, repos:.60, seances:.475, chrono:.655, jeu:.53, ecole:.
 const PLN = {cv:null, gl:null, ko:false, v:null, inc:{x:0, y:0, tx:0, ty:0, m:0}, cam:{x:0, y:0, vx:0, vy:0}, tr:{x:0, y:0, vx:0, vy:0}, arr:9, elan:0, amp:0, vif:0, raf:0, der:0, t:0, D:0, s:0, niv:0, n:0, lent:0, ref:0, fige:false, av:null};
 const PL_ARR = 1.9; /* l'arrivée dure deux secondes */
 /* Du plus beau au plus sobre : la qualité du dessin (scene.js), et les pixels par point */
-const plNiv = () => { const d = clamp(devicePixelRatio || 1, 1, 3); return [[3, d], [2, Math.min(d, 2.5)], [2, Math.min(d, 2)], [1, Math.min(d, 1.6)]]; };
+const plNiv = () => { const d = +window.PLGL || clamp(devicePixelRatio || 1, 1, 3); /* PLGL : un essai, sans carte graphique, dessine à cette finesse-là */ return [[3, d], [2, Math.min(d, 2.5)], [2, Math.min(d, 2)], [1, Math.min(d, 1.6)]]; };
 function plGl(){
   if (PLN.gl || PLN.ko) return PLN.gl; const cv = document.createElement("canvas"); cv.className = "pl-c"; let gl = null;
   /* pas de carte graphique (un vieil ordinateur, un essai) : les images de repli suffisent, une toile calculée par le processeur ramerait */
