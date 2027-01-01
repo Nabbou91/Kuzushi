@@ -44,6 +44,7 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
 
 ## Notes de version
 
+- **6.0.1 — Ta séance, même un autre jour.** Une séance de salle commencée un autre jour que prévu passe en premier sur Le jour, et la pastille la suit partout comme les autres.
 - **6.0.0 — Tout à un ou deux touchers, et rien ne se perd.** L'app est refaite de l'intérieur, d'après ce qui se fait de mieux, pour que chaque chose soit plus près du pouce. Rien n'est retiré.
   - **Un seul bouton pour tout.** La loupe ronde, en bas à droite, cherche partout et **fait ce que tu écris** : « 72,4 » note ton poids, « genou droit 4 » une douleur, « 5 x 6 min » lance les rounds, « 3 min » un minuteur, « demain jambes » décale la séance, « annuler » défait la dernière chose.
   - **« Retour » te ramène d'où tu viens**, à la même hauteur, sur tous les écrans. Et quand le téléphone ferme Tako, il **rouvre la page où tu étais**, tout de suite.

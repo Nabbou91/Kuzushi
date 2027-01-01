@@ -90,7 +90,7 @@ function renderJour(){
   if (state.dayVia) { state.day = null; state.dayVia = false; } decAuto();
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = sessOn(wday()), w = blockWeek(), W = semWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent("var(--nuit2)");
-  const jourJ = !past && compOn(today()), main = jourJ ? null : list.find(s => !sessDone(s));
+  const jourJ = !past && compOn(today()), main = jourJ ? null : list.find(s => s.type === "salle" && sessStarted(s) && !sessDone(s)) || list.find(s => !sessDone(s)); /* ce qui est commencé d'abord, même prévu un autre jour */
   const next = jourJ ? [] : list.filter(s => s !== main && !sessDone(s)), big = (m, x) => `<div class="hero-s">${heroMot(m, x)}${past ? "" : jrRepos()}</div>`;
   const vide = !past && !Object.values(DB.week).flat().length; /* 2.148 : il est venu pour les cours, ou il a tout enlevé */
   const tm = addDays(today(), 1), see = !past && state.jwD > today() && state.jwD <= addDays(mondayOf(today()), 6) ? state.jwD : null;
