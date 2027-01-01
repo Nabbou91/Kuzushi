@@ -165,7 +165,7 @@ void main(){
   /* sous la date et les boutons du haut, pareil */
   float zh=hz.z>0.?1.-smoothstep(.45,1.,length((p-hz.xy)/hz.zw)):0.;z=max(z,zh);t2=max(t2,zh*.75);
   if(p3>.5){vec3 y=mat3(.8224621,.0331941,.0170827,.177538,.9668058,.0723974,0.,0.,.9105199)*x;x=mix(y,x,p3-1.);}
-  vec3 e=enc(x);{float L=dot(e,vec3(.3,.59,.11)),pc=mix(.5,.4,t2),kn=pc*.6;if(L>kn&&v.m<.99){z*=1.-v.m;float q_=mix(1.,(kn+(pc-kn)*(1.-exp((kn-L)/(pc-kn))))/L,z);vec3 te=enc(c1);te/=max(.2,dot(te,vec3(.3,.59,.11)));e*=q_*mix(vec3(1),te,min(.85,(1.-q_)*mix(1.5,.7,v.a)));}}
+  vec3 e=enc(x);{float L=dot(e,vec3(.3,.59,.11)),pc=mix(.5,.4,t2),kn=pc*.6;if(L>kn&&v.m<.99){z*=1.-v.m;float q_=mix(1.,(kn+(pc-kn)*(1.-exp((kn-L)/(pc-kn))))/L,z);vec3 te=enc(c1);te/=max(.2,dot(te,vec3(.3,.59,.11)));e*=q_*mix(vec3(1),te,min(.85,(1.-q_)*mix(1.1,.7,v.a)));}}
   /* un grain très fin : aucun dégradé ne fait de marches */
   e+=(ht(p*dpr+fract(tm)*61.)+ht(p*dpr*1.37+fract(tm)*17.)-1.)*gr;
   /* aucun bord net : la brume mange l'image en bas, et en haut dès qu'elle passe sous l'heure */

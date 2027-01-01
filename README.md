@@ -88,6 +88,7 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 
 ## Notes de version
 
+- **5.1.2 — Deux finitions.** La teinte sous la date est plus douce, et la main tendue de Pain ne déforme plus ce qu'on voit entre ses doigts.
 - **5.1.1 — Plus de relief, et des contours nets.** La scène tourne un peu plus sous le doigt : une main tendue sort vraiment de l'image. Les bords de ce qui dépasse sont lissés, et un angle fort ne laisse jamais voir la limite de l'image. Quand « C'est fait » arrive, la page dessous garde son image au lieu de sauter.
 - **5.1.0 — Les affiches en relief.** Le moteur est refait de zéro, d'après ce qui se fait de mieux : les scènes spatiales d'Apple, les écrans des grands jeux d'animé, les fonds animés.
   - **De vraies profondeurs.** Chaque point de l'image sait à quelle distance il est : la caméra tourne autour du visage, la main tendue avance, le sabre passe devant. Avant, c'étaient deux cartons qui glissaient.
