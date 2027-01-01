@@ -83,7 +83,8 @@ body[data-tab=nutrition] .screen header.top:is(:has(.mot),.top-tab:not(.jr-top))
 .bgt .ps-i{width:100%;aspect-ratio:9/16;border-radius:inherit}.bgt .ps-i img{width:auto;height:100%;left:50%;translate:-50% 0}
 @media (prefers-reduced-motion:reduce){.pl{animation:none}.di-l::after{transition:none}}
 .fin-c>*{flex:none}
-@media (max-width:359px){.sm-n small{display:none!important}.su-in .btn.cta.cta{padding:0 13px}.su-in>div{gap:2px}.su-in button[data-act=w-step]{width:40px}}
+/* la date tient sur une ligne, à côté de la loupe et de Koro-sensei : au-delà, elle sortait de la zone où l'image baisse pour elle */
+@media (max-width:359px){.daybtn b{font-size:15px;white-space:nowrap}.daybtn small{font-size:13px;white-space:nowrap}.daybtn small span{display:none}.sm-n small{display:none!important}.su-in .btn.cta.cta{padding:0 13px}.su-in>div{gap:2px}.su-in button[data-act=w-step]{width:40px}}
 /* Un écran large : l'affiche à droite, le texte à gauche, rien n'est écrit dessus */
 .pl-f.large{z-index:-1}
 @media (min-width:1000px){.sc .jo-b{padding-top:calc(var(--sc-b) - 34px)}.dj-p>.btn{max-width:380px}.screen .fo-l{grid-column:1/-1}
