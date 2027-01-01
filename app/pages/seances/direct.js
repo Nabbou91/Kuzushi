@@ -47,7 +47,7 @@ function diBooted(){ const r = DI.boot; DI.boot = null; if (!r || r.end - Date.n
 /* ---------- L'écran ---------- */
 function diWarm(ex, i, L, kg){
   const W = warmSets(ex, kg, warmFirst(L, i)); if (!W.length) return "";
-  return `<div class="di-wu"><p>${W.length > 1 ? "Avant, monte en charge" : "Avant, une série plus légère"}</p><div style="--n:${W.length}">${W.map((w, j) => { const k = `${wday()}:${state.sel}:${ex.k}:${j}`; return `<button data-act="wu" data-v="${k}" aria-pressed="${!!state.wu?.[k]}" aria-label="${esc(w.t)} × ${w.r}"><b>${esc(W.length > 2 ? w.t.replace(" seule", "").replace(" kg", "").replace("Poids du corps", "Corps") : w.t)}</b> × ${w.r}</button>`; }).join("")}</div></div>`;
+  return `<div class="di-wu"><p>${W.length > 1 ? "Avant, monte en charge" : "Avant, une série plus légère"}</p><div style="--n:${W.length}">${W.map((w, j) => { const k = `${wday()}:${state.sel}:${ex.k}:${j}`; return `<button data-act="wu" data-v="${k}" aria-pressed="${!!state.wu?.[k]}"><b>${esc(W.length > 2 ? w.t.replace(" seule", "").replace(" kg", "").replace("Poids du corps", "Corps") : w.t)}</b> × ${w.r}</button>`; }).join("")}</div></div>`;
 }
 function diLast(h, ex){
   if (!h) return ""; const d = pd(h.date), n = Math.round((pd(wday()) - d) / 864e5), when = n < 7 ? DAYN[d.getDay()] : n === 7 ? `${DAYN[d.getDay()]} dernier` : fmtDate(h.date, {day:"numeric", month:"long"});
@@ -72,7 +72,7 @@ function renderDirect(x){
   const quoi = timer.next && timer.total <= 15 ? "Enchaîne" : "Repos";
   ecris(rest ? `<div class="di di-r${neuf ? " in" : ""}">${head}
     <section class="di-c"><small class="di-k vh">${quoi}</small><b class="mot di-cd" id="di-cd" role="timer">${mmss(Math.ceil((timer.end - Date.now()) / 1000))}</b><i class="di-l" aria-hidden="true"></i>
-      <div class="di-adj"><button data-act="di-add" data-d="-15" aria-label="15 secondes de moins">− 15 s</button>${DI.did ? `<p class="di-did"><span>${esc(DI.did.t)}</span><button data-act="di-undo">Corriger</button></p>` : `<small aria-hidden="true">${quoi}</small>`}<button data-act="di-add" data-d="15" aria-label="15 secondes de plus">+ 15 s</button></div></section>
+      <div class="di-adj"><button data-act="di-add" data-d="-15">− 15 s</button>${DI.did ? `<p class="di-did"><span>${esc(DI.did.t)}</span><button data-act="di-undo">Corriger</button></p>` : `<small aria-hidden="true">${quoi}</small>`}<button data-act="di-add" data-d="15">+ 15 s</button></div></section>
     <section class="di-n"><div class="di-su"><div><p class="di-k">Ensuite, ${no.charAt(0).toLowerCase() + no.slice(1)}</p><h1>${esc(ex.n)}</h1></div><p class="di-q">${esc(diTxt(ex, d.kg, d.r))}</p></div>
       ${warn}${note ? `<p class="di-note">${esc(note)}</p>` : ""}
       ${e.d ? lv.y || lv.p ? `<p class="di-say${lv.w ? " w" : ""}">${[lv.y ? diGras(lv.y) : "", esc(lv.p || "")].filter(Boolean).join(" ")}</p>` : "" : why ? `<p class="di-say">${diGras(why)}</p>` : ""}${ex.bar && d.kg != null && (!e.d || d.kg !== num(doneSets(c, ex)[e.d - 1]?.kg)) ? `<p class="di-pl">${esc(diPlates(d.kg))}</p>` : ""}
@@ -206,7 +206,7 @@ offre("maintenant", () => { const s = !pastDay() && sessOn(today()).find(s => s.
 function diPastille(){
   const e = $("#encours"); if (!e) return; const s = !pastDay() && sessOn(today()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s)), c = s && getLog(today(), s.id), t = c ? Math.max(0, ...Object.values(c.sets || {}).flat().map(z => z?.t || 0)) : 0;
   const vu = !!s && Date.now() - t < 27e5 && $("#timer").hidden && !(state.tab === "seances" && state.sub === s.id) && !(state.tab === "jour" && !state.sub); e.hidden = !vu; if (!vu) return;
-  const E = exsToday(s, c).map(ex => exState(ex, c)), h = `<i aria-hidden="true"></i><span><b>${esc(motDe(s.name)[0])}</b><small>${pl(E.reduce((a, z) => a + z.d, 0), "série")} sur ${E.reduce((a, z) => a + z.n, 0)}</small></span>`;
-  e.dataset.k = s.id; if (e._h !== h) { e._h = h; e.innerHTML = h; e.setAttribute("aria-label", `Reprendre ${s.name}`); }
+  const E = exsToday(s, c).map(ex => exState(ex, c)), h = `<i aria-hidden="true"></i><span><span class="vh">Reprendre </span><b>${esc(motDe(s.name)[0])}</b><small>${pl(E.reduce((a, z) => a + z.d, 0), "série")} sur ${E.reduce((a, z) => a + z.n, 0)}</small></span>`;
+  e.dataset.k = s.id; if (e._h !== h) { e._h = h; e.innerHTML = h; }
 }
 quand("dessine", diPastille, 62); quand("minute", diPastille, 60); quand("repos-fini", diPastille);

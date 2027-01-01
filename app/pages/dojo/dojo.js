@@ -12,7 +12,7 @@ function cvNext(v){ const K = v.ch.map((c, i) => fkey(v, i)), lastD = K.map(k =>
   const l = Number.isInteger(lv) && lv < K.length ? lv : lastD ? K.map((k, i) => vk(k).seen === lastD ? i : -1).filter(i => i >= 0).pop() : -1, i = l >= 0 ? l : K.findIndex(k => vkStatus(k) === "apprendre");
   return i < 0 ? null : {i, w:l >= 0 ? "Reprendre" : cvProg(v).seen ? "Continuer" : "Commencer"}; }
 /* Une rangée d'affiches : elle défile de côté sur le téléphone, elle passe à la ligne sur PC */
-const cvCard = v => { const g = cvProg(v); return `<button class="cv-c" data-act="go" data-tab="ecole" data-sub="video:${v.id}" data-tenir="cours:${v.id}" aria-label="${esc(`${v.n}, ${cvNom(v)}, ${g.seen} fiche${g.seen > 1 ? "s" : ""} sur ${g.n}`)}"><span class="cv-i" data-cov="${esc(v.id)}">${cvImg(v)}</span><b>${esc(v.n)}</b><small>${g.seen ? `${g.seen} sur ${g.n}` : `${g.n} fiche${g.n > 1 ? "s" : ""}`}</small></button>`; };
+const cvCard = v => { const g = cvProg(v); return `<button class="cv-c" data-act="go" data-tab="ecole" data-sub="video:${v.id}" data-tenir="cours:${v.id}"><span class="cv-i" aria-hidden="true" data-cov="${esc(v.id)}">${cvImg(v)}</span><b>${esc(v.n)}</b><small>${g.seen ? `${g.seen} sur ${g.n}` : `${g.n} fiche${g.n > 1 ? "s" : ""}`}</small></button>`; };
 /* Les cours des amis pas encore pris ; sans rien de nouveau, la ligne Bibliothèque.
    2.148 : sans aucun cours à soi, ce sont eux qu'on montre en grand : choisir le premier est la seule chose à faire ici. */
 const amiCard = e => { const a = vAuthor(e) || e.by; return `<button class="cv-c" data-act="bib-see" data-k="${esc(e.id)}"><span class="cv-i">${cvImg({id:e.id, n:e.n, a:e.a, nf:e.nf, ch:[]})}</span><b>${esc(e.n)}</b><small>${e.nf} fiche${e.nf > 1 ? "s" : ""}${a && a !== cvNom(e) ? ` · ${esc(a)}` : ""}</small></button>`; };
@@ -36,7 +36,7 @@ function renderVideos(){
   ecris(`<header class="top"><div><h1 class="${nx ? "vh" : "mot"}">Dojo</h1></div><button class="ibtn" data-act="c-add" aria-label="Ajouter un cours">${I.add}</button></header>
     ${gMiniCard()}${ajCartes()}
     ${/* 4.10 : aucun cours encore : la première chose à faire est en haut, devant l'image */ VIDEOS.length || gJob() || (P().attend || []).length ? "" : `<section class="card cv-1"><h2>Fais ton premier cours</h2><p>Un lien YouTube, ou une vidéo de ${ICI().replace("ce ", "ton ")} : Tako l'écoute et en fait un cours.</p><button class="btn block cta" data-act="c-add">Ajouter un cours</button></section>`}
-    ${nx ? `<button class="dj-p" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}" aria-label="${esc(`${nx.w} : ${pv.ch[nx.i].n}, ${cvNom(pv)}, fiche ${nx.i + 1} sur ${g.n}`)}">${motHtml(djNom(pv))}<span class="dj-t">${esc(pv.ch[nx.i].n)}</span><small>Fiche ${nx.i + 1} sur ${g.n}</small><i class="dj-a" style="--p:${(g.seen / g.n * 100).toFixed(1)}%"></i><span class="btn block cta">${nx.w}</span></button>` : ""}
+    ${nx ? `<button class="dj-p" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}">${motHtml(djNom(pv))}<span class="dj-t">${esc(pv.ch[nx.i].n)}</span><small>Fiche ${nx.i + 1} sur ${g.n}</small><i class="dj-a" style="--p:${(g.seen / g.n * 100).toFixed(1)}%"></i><span class="btn block cta">${nx.w}</span></button>` : ""}
     ${three.length ? `<div class="cd-entries" style="--n:${three.length}">${three.join("")}</div>` : ""}
     ${drHomeCard()}
     ${VIDEOS.length ? `<section class="sec"><div class="h2row cv-h2"><h2>Mes cours</h2></div>

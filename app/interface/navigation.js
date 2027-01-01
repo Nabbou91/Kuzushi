@@ -43,6 +43,8 @@ function allerA(tab, sub = null, garde){
 function arrive(pk, t, garde){
   garde ||= NAV.last === "pop";
   toTop(); const nk = render.k, y = garde && pk !== nk ? state.scroll[nk] : 0, s = scroller(); if (y) { s.scrollTop = y; if (s.scrollTop < y - 2) requestAnimationFrame(() => { if (render.k === nk) s.scrollTop = y; }); }
+  /* VoiceOver et le clavier suivent : la page qui arrive commence à son titre */
+  if (pk && pk !== nk) { const h = view().querySelector(".pf-main h1") || view().querySelector("h1"); if (h) { h.tabIndex = -1; h.focus({preventScroll:true}); } }
   if (pk !== nk) annonce("arrive", pk, nk, NAV.last); mvCover(); enterFx(t !== state.tab);
 }
 /* 2.50 : les écrans glissent comme sur iPhone. On avance : le nouvel écran arrive de la droite ; on revient : il revient de la gauche ;

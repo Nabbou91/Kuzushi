@@ -10,7 +10,7 @@ const TN = {t:0, el:null, x:0, y:0, on:null, L:[], lache:0}; /* on : le menu ouv
 const tnItems = k => TENIR.filter(([d]) => k === d || d.endsWith(":") && k.startsWith(d)).flatMap(([d, f]) => { try { return [f(k.slice(d.length))].flat().filter(Boolean); } catch (e) { erreur(e, "raccourcis " + k); return []; } }).slice(0, 5);
 function tnOuvre(el){
   const L = TN.L = tnItems(el.dataset.tenir); if (!L.length) return false; tnFerme(true); hap("coche");
-  const m = document.createElement("div"); m.className = "tn"; m.innerHTML = `<div class="tn-m" role="menu" aria-label="Raccourcis">${L.map((z, i) => `<button role="menuitem" ${z.a || `data-act="tn-fait" data-k="${i}"`}><b>${esc(z.t)}</b>${z.s ? `<small>${esc(z.s)}</small>` : ""}</button>`).join("")}</div>`;
+  const m = document.createElement("div"); m.className = "tn"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "Raccourcis"); m.innerHTML = `<div class="tn-m" role="menu" aria-label="Raccourcis">${L.map((z, i) => `<button role="menuitem" ${z.a || `data-act="tn-fait" data-k="${i}"`}><b>${esc(z.t)}</b>${z.s ? `<small>${esc(z.s)}</small>` : ""}</button>`).join("")}</div>`;
   document.body.append(m); frTypo(m); el.classList.add("tn-de"); TN.on = m; TN.de = el;
   const M = m.firstChild, r = el.getBoundingClientRect(), w = M.offsetWidth, h = M.offsetHeight, haut = r.top > innerHeight / 2, x = clamp(r.left + r.width / 2 - w / 2, 12, innerWidth - w - 12), y = clamp(haut ? r.top - h - 12 : r.bottom + 12, 12, innerHeight - h - 12);
   M.style.cssText = `left:${x}px;top:${y}px;transform-origin:${r.left + r.width / 2 - x}px ${haut ? "100%" : "0"}`; void M.offsetWidth; m.classList.add("on");

@@ -22,7 +22,7 @@ async function vStudySync(){
   if (!kind) return vsClose();
   let el = document.getElementById("vstudy");
   if (!el || VS.vid !== r.v.id || VS.kind !== kind) {
-    vsClose(); el = document.createElement("div"); el.id = "vstudy"; el.className = "vstudy" + (kind === "yt" ? " is-yt" : "");
+    vsClose(); el = document.createElement("div"); el.id = "vstudy"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Vidéo"); el.className = "vstudy" + (kind === "yt" ? " is-yt" : "");
     const media = kind === "file" ? `<video src="${(vPlayer.urls ||= {})[r.v.id] ||= URL.createObjectURL(blob)}" playsinline preload="auto"></video>` : `<div class="vs-yt"><div id="vs-ytp"></div></div>`;
     /* 2.49 : façon YouTube. Les commandes sont sur la vidéo (un toucher les montre ou les cache), le bouton plein écran
        met en paysage, et les réglages de l'extrait sont dessous (ou sur la vidéo en paysage). */
@@ -33,7 +33,7 @@ async function vStudySync(){
           <div class="vs-mid"><button class="vs-o vs-fr p" data-act="vs-fr" data-v="-1" aria-label="Image précédente">${I_FPREV}</button><button class="vs-o vs-rs" data-act="vs-restart" aria-label="Recommencer l'extrait">${I_REPLAY}</button><button class="vs-o vs-pp" data-act="vs-play" aria-label="Lecture">${I.play}</button><span class="vs-o vs-ghost" aria-hidden="true"></span><button class="vs-o vs-fr n" data-act="vs-fr" data-v="1" aria-label="Image suivante">${I_FNEXT}</button></div>
           <div class="vs-bot"><span class="vs-tm"><span class="vs-t">0:00</span><span class="vs-dur"></span><span class="vs-ch"></span></span><button class="vs-o vs-rot" data-act="vs-rot" aria-label="Plein écran">${I_FS}</button></div></div>
         <div class="vs-scrub" role="slider" tabindex="0" aria-label="Position dans la vidéo"><div class="vs-track"><i class="vs-fill"></i><span class="vs-kw"><b class="vs-knob"></b></span><span class="vs-tip" aria-hidden="true"></span></div></div><span class="vs-slow" aria-hidden="true">Ralenti 0,5×</span></div>
-      <div class="vs-acts"><button data-act="vs-loop" aria-pressed="true">${I_LOOP}<span>Boucle</span></button><button data-act="vs-rate" aria-label="Vitesse"><b class="vs-rt">1×</b><span>Vitesse</span></button><button data-act="vs-full" aria-pressed="false">${I_ALL}<span>Entière</span></button><button data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}<span>Miroir</span></button>${kind === "file" ? `<button class="vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}<span>Fenêtre</span></button>` : ""}<button data-act="vs-adj">${I_ADJ}<span>Ajuster</span></button></div>`;
+      <div class="vs-acts"><button data-act="vs-loop" aria-pressed="true">${I_LOOP}<span>Boucle</span></button><button data-act="vs-rate"><b class="vs-rt">1×</b><span>Vitesse</span></button><button data-act="vs-full" aria-pressed="false">${I_ALL}<span>Entière</span></button><button data-act="vs-mir" aria-pressed="false" aria-label="Miroir : inverser gauche et droite">${I_MIR}<span>Miroir</span></button>${kind === "file" ? `<button class="vs-pip" data-act="vs-pip" aria-label="Petite fenêtre">${I_PIP}<span>Fenêtre</span></button>` : ""}<button data-act="vs-adj">${I_ADJ}<span>Ajuster</span></button></div>`;
     document.body.appendChild(el); VS.vid = r.v.id; VS.kind = kind;
     /* 2.127 : le lecteur arrive en fondu, et l'image n'apparaît qu'une fois prête (plus d'écran noir qui clignote) */
     if (!calm()) { el.classList.add("vs-in"); setTimeout(() => el.classList.remove("vs-in"), 500); }
