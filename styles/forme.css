@@ -16,7 +16,7 @@
 .crv-k{gap:6px 16px}.crv-k i{width:8px;height:8px;border-radius:50%}
 .su-say{font-weight:500;letter-spacing:-.012em}.su-n b{font-weight:550;letter-spacing:-.012em}.su-r strong{font:550 17px/1.2 var(--h);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.su-r strong small{letter-spacing:0}.su-sp path{stroke-width:1.6;opacity:.6}.su-s b{font-weight:550}
 .su-pl{font-weight:550;color:var(--ink)}.su-calh :is(h2,h3){font:600 17px/1.3 var(--h);letter-spacing:-.018em}.sheet .su-calh h2{font:600 24px/1.15 var(--h);letter-spacing:-.03em}
-.su-in button[data-act=w-step]{border-radius:14px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.su-in .wval input,.wcard .wval input{width:calc(var(--len,3.4)*.55em + .05em);font:500 min(44px,calc(112px/(var(--len,3.4)*.55)))/1.1 var(--h);letter-spacing:-.055em;font-variant-numeric:tabular-nums}.su-in,.su-ok{border-color:var(--fil)}
+.su-in button[data-act=w-step]{border-radius:14px;background:var(--touche);box-shadow:var(--e1);color:var(--ink)}.su-in .wval input,.wcard .wval input{width:calc(var(--len,3.4)*.55em + .12em);font:500 min(44px,calc(112px/(var(--len,3.4)*.55)))/1.1 var(--h);letter-spacing:-.055em;font-variant-numeric:tabular-nums}.su-in,.su-ok{border-color:var(--fil)}
 .su-ok .okmark{border-radius:50%;background:var(--plein);color:var(--on)}
 
 /* --- Yagura : sa peinture, puis ce qu'elle voit --- */

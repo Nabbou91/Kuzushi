@@ -206,7 +206,7 @@ offre("maintenant", () => { const s = !pastDay() && sessOn(today()).find(s => s.
    Trois quarts d'heure sans une série, elle se retire ; Le jour, lui, propose toujours de reprendre. */
 function diPastille(){
   const e = $("#encours"); if (!e) return; const s = !pastDay() && sessOn(today()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s)), c = s && getLog(today(), s.id), t = c ? Math.max(0, ...Object.values(c.sets || {}).flat().map(z => z?.t || 0)) : 0;
-  const vu = !!s && Date.now() - t < 27e5 && $("#timer").hidden && !(state.tab === "seances" && state.sub === s.id) && !(state.tab === "jour" && !state.sub); e.hidden = !vu; if (!vu) return;
+  const vu = !!s && Date.now() - t < 27e5 && $("#timer").hidden && !(state.tab === "seances" && state.sub === s.id) && !(state.tab === "jour" && !state.sub); e.hidden = !vu; document.body.classList.toggle("enc-on", vu); if (!vu) return;
   const E = exsToday(s, c).map(ex => exState(ex, c)), h = `<i aria-hidden="true"></i><span><span class="vh">Reprendre </span><b>${esc(motDe(s.name)[0])}</b><small>${pl(E.reduce((a, z) => a + z.d, 0), "série")} sur ${E.reduce((a, z) => a + z.n, 0)}</small></span>`;
   e.dataset.k = s.id; if (e._h !== h) { e._h = h; e.innerHTML = h; }
 }

@@ -30,7 +30,7 @@ function dessinePage(){
   if (hd && nu && TABS.some(z => z[0] === t)) hd.classList.add("top-tab");
   if (hs && nu && innerWidth < 360 && !navSub() && !hs.querySelector("[data-act=ec-search]")) { hs.classList.add("loupe"); hs.insertAdjacentHTML("beforeend", `<button class="ibtn" data-act="ec-search" aria-label="Chercher ou faire">${I.search}</button>`); }
   if (hd && nu && TABS.some(z => z[0] === t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages"><i class="oct" aria-hidden="true"></i></button>`);
-  document.body.classList.toggle("bas-on", !!view().querySelector(":scope>.fk-flip,:scope>.cd-bas")); /* le bas de l'écran est pris : la barre s'efface */
+  const rep = !!view().querySelector(":scope>.cd-bas"); document.body.classList.toggle("rep-on", rep); document.body.classList.toggle("bas-on", rep || !!view().querySelector(":scope>.fk-flip")); /* le bas de l'écran est pris (des réponses, les flèches d'une fiche) : la barre s'efface */
   tbTrait(); if (pk && sens) navFx(sens);
   annonce("dessine");
 }
