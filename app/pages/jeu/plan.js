@@ -1,4 +1,5 @@
 /* Tako · pages/jeu/plan.js
+   Le plan : un seul dessin pour celui d'un cours et pour ton jeu.
    ============================== LE PLAN (2.137, redessiné en 2.138) ==============================
    Un seul dessin pour le plan d'un cours et pour ton jeu.
    En haut, la carte : chaque position par son nom, et des flèches vers celles où ses options mènent. Toucher un nom y descend.

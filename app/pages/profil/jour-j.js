@@ -1,4 +1,5 @@
 /* Tako · pages/profil/jour-j.js
+   Le jour J d'une compétition : ton plan de jeu, et quoi faire entre deux combats.
    ============================== LA COMPÉTITION ==============================
    Deux écrans (refaits en 2.147). La préparation, dans l'ordre du temps : dans combien de jours, ce qu'on fait en ce moment, la suite, le
    poids, le sac. Et le jour J : ton plan de jeu en trois lignes, puis, entre les combats, un minuteur qui dit quoi faire minute par minute

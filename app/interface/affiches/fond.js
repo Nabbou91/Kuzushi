@@ -1,5 +1,5 @@
 /* Tako · interface/affiches/fond.js
-   Tako · les fonds d'écran : des illustrations fixes (images d'origine) ou l'image de l'utilisateur.
+   Les fonds d'écran : une illustration, ta photo, ou un fond privé.
    La tour Yagura, peinte ici de la 2.59 à la 4.8, est partie en 4.9 avec sa page (pages/jour/recuperation.js). */
 "use strict";
 /* ============================== FONDS (2.112) ==============================

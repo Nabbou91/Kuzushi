@@ -1,4 +1,5 @@
 /* Tako · interface/affiches/plans.js
+   Poser l'affiche dans la page et la faire vivre : le mot, la place, le mouvement, le passage d'une page à l'autre.
    ============================== L'AUTRE DIMENSION (5.0, moteur refait en 5.1) ==============================
    « Tu peux visuellement faire passer à une autre dimension ? Vraiment mieux », puis « il faut un ratio entre les couleurs, la place que prennent
    les fonds et la lisibilité des infos, sans être bombardé visuellement », et devant trois dosages : « Équilibre c'est parfait ». En 5.1 :

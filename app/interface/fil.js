@@ -1,4 +1,5 @@
 /* Tako · interface/fil.js
+   Le fil : les pages par où tu es passé, pour revenir d'où tu viens et reprendre où tu en étais.
    ============================== LE FIL (6.0) ==============================
    Les pages par où tu es passé. « Retour » ramène là d'où tu viens, telle que tu l'as laissée (le jour ouvert, la hauteur de la page), quel que
    soit le chemin. Avant, chaque page avait son parent écrit en dur, et neuf variables retenaient les exceptions : une fiche ouverte depuis

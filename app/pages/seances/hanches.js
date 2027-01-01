@@ -1,4 +1,5 @@
 /* Tako · pages/seances/hanches.js
+   Ouvrir les hanches : un test, puis trois étapes qui avancent toutes seules.
    ============================== OUVRIR LES HANCHES (4.14) ==============================
    Une routine qui se règle toute seule : on commence par ne plus rien pincer, puis on renforce en longueur, puis on entretient.
    Le test dit par où commencer : le téléphone, posé sur la cuisse, mesure l'ouverture ; quelques questions disent où ça gêne.

@@ -1,5 +1,6 @@
 /* Tako · donnees/historique.js
-   Ce qui a changé, et le défaire (6.0). À chaque enregistrement, Tako compare tes données à ce qu'elles étaient, morceau par morceau : une
+   Ce qui a changé depuis un mois, et le défaire, une chose à la fois.
+   (6.0) À chaque enregistrement, Tako compare tes données à ce qu'elles étaient, morceau par morceau : une
    séance notée, une pesée, un réglage, l'état d'une fiche. Ce qui a bougé est gardé un mois sur l'appareil, avec l'avant et l'après. D'où :
 
      geste("Série supprimée.", () => { … })   fait, enregistre, redessine, et « Annuler » remet exactement ce qui a bougé, rien d'autre

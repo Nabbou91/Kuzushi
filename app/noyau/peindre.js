@@ -1,5 +1,6 @@
 /* Tako · noyau/peindre.js
-   Écrire une page sans la refaire (6.0). Chaque page est un texte HTML ; avant, toucher un bouton jetait toute la page et la réécrivait : le
+   Écrire une page sans la refaire : seul ce qui change est touché.
+   (6.0) Chaque page est un texte HTML ; avant, toucher un bouton jetait toute la page et la réécrivait : le
    clavier se fermait, un volet se repliait, VoiceOver repartait du début, les courbes se retraçaient. Les bons outils d'aujourd'hui comparent
    ce qui était voulu et ce qui l'est maintenant, et ne touchent que la différence (React, et pour du HTML simple : idiomorph, Turbo 8).
 

@@ -1,0 +1,15 @@
+# Tests (`tests/`)
+
+Each `*.test.js` is a standalone Node script, no runner: it launches Chromium through Playwright with an iPhone 13 viewport, `colorScheme` from `CS`, service workers blocked, a frozen clock (`ctx.clock.setSystemTime`) and the `Europe/Paris` timezone. It seeds `localStorage["kuzushi.v1"]` with an init script, then drives the UI by clicking `[data-act=…]` and/or calling app globals inside `page.evaluate`. Failures go to an `errs` array with page errors, console errors and horizontal overflow; the script sets `process.exitCode`. GitHub, Google and YouTube are faked with `ctx.route(…)`.
+
+- **Import Playwright through `require('./pw')`**: it gives back text with normal spaces, serves a fake shared library (`BIBLIO`), keeps the heroes away (`ANIMS`; `HEROS=1` gives the real ones), removes `kuzushi.ici` at each opening unless `sessionStorage.reprise` is set. No test may depend on an outside server.
+- **Themes**: `VISUAL` in `run-tests.js` lists the tests that check appearance: those run light *and* dark, every other one light only. `JOBS=4` caps the parallelism (8 at most). A test stuck for more than 6 min is killed. Screenshots go to `tests/shots/` (gitignored).
+- **The eye** (`oeil.js`): each `page.screenshot()` is read again like someone studying on it: a text too pale, an icon without a size or a word cut off fails the test (`FAIL œil : …`; `OEIL=0` turns it off). 4.0.0 went online with a page in cream on cream: every test was green, none was looking. Take a screenshot of every new state, in both themes if it has its own colours, and **look at it yourself**: 6.0's « Ce qui a changé » passed its test as a raw bullet list.
+- **Four tests hold the house**: `architecture` (floors, names, buttons, headers, the map, screen-covering class names), `acces` (axe-core, WCAG 2.2 AA, on every page and sheet, and the focus), `horsligne` (the real service worker, offline, a broken domain), `version`. `relecture` holds one check per defect found when the whole code was read again in 4.14. A new page goes in `PAGES` of `acces.test.js`.
+- `force.test.js` and the bench run without a browser (`outils/monde.js`).
+
+Traps that cost a full run:
+- A test that counts elements right after a navigation may see the ghost of the page that leaves: wait 200 ms or scope to `#view`. Permanent buttons live outside it (`#encours`, `.tb-rond`, `#timer`).
+- CI is slow, has no graphics card and runs four tests at once: wait for the movement itself, never for a duration; posters draw at the density `window.PLGL`.
+- `ergonomie.test.js` asserts `.fs > h2` headings and target sizes; `jeu.test.js` pins texts like « Début du combat : on checke » and counts of `.pn-s`/`.pn-wi`; `plan.test.js` the map, the PC layout and the reading order; `debut.test.js` that `NEUF_V` has the version's major number.
+- After a change to the posters, run `plans` and `plans-ecrans` on the real images (`app/interface/affiches/CLAUDE.md`). For a movement, film it frame by frame: three defects were invisible on every screenshot.

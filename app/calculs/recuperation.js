@@ -1,5 +1,6 @@
 /* Tako · calculs/recuperation.js
-   Ta récupération, le calcul (Yagura, 櫓, la tour de guet : son nom jusqu'à la 4.9, d'où les yg, et encore celui de l'adresse et des données).
+   Ta récupération : suivre le plan, ou alléger, d'après tes séances.
+   (Yagura, 櫓, la tour de guet : son nom jusqu'à la 4.9, d'où les yg, et encore celui de l'adresse et des données).
    Il regarde tes séances (charge des derniers jours, réserves notées, charges en recul, jours sans repos), tes douleurs et, si tu le
    remplis, ton bilan du matin ; il compare à TA normale des 4 dernières semaines, dit où tu en es et règle la journée. La page est dans pages/jour/recuperation.js.
    Depuis la 2.145, le bilan du matin n'est plus obligatoire : deux semaines de séances notées suffisent. Tu peux annuler chaque

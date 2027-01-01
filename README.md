@@ -15,76 +15,32 @@ Le dépôt et l'adresse gardent l'ancien nom de l'app, Kuzushi.
 Tout reste sur l'appareil :
 
 - les séances, les réglages et ton jeu dans `localStorage` (clé `kuzushi.v1`) ;
-- les cours, les vidéos et une copie de chaque jour dans IndexedDB (`kuzushi-cours`, `kuzushi-videos`, `kuzushi-filet`).
+- les cours, les vidéos, une copie de chaque jour et un mois de changements dans IndexedDB (`kuzushi-cours`, `kuzushi-videos`, `kuzushi-filet`, `kuzushi-historique`).
 
 Rien ne part sans que tu le décides : la vidéo d'un cours à analyser va sur ton propre dépôt GitHub privé, un cours partagé part chiffré dans la bibliothèque, et la sauvegarde quotidienne sur GitHub est éteinte tant que tu ne l'allumes pas.
 Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 
 ## Structure
 
-| Fichier | Rôle |
+L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+
+| Dossier | Rôle |
 |---|---|
-| `index.html` | Page, balises iOS, images de lancement, et l'ouverture (Koro-sensei), qui paraît avant le reste |
-| `styles.css` | Tout le style, clair et sombre. Une règle écrite hors de `@layer avant` gagne toujours : on écrit en bas du fichier |
-| `catalog.js` | Catalogue intégré : exercices, étirements, disciplines, cardio, gabarits de programme |
-| `core.js` | Données, migration, calories |
-| `force.js` | Ta force, mouvement par mouvement : la charge de chaque série et sa raison, la décharge au bon moment, les blocages. Son banc d'essai est dans `outils/force/` |
-| `cadran.js` | Le cadran (un segment par chose à faire), les gravures, les plaques des cours |
-| `anime.js` | L'apparence de Tako : quelle affiche sur quelle page, ses couleurs partout, un héros par cours (les images, chiffrées, sont dans `heros/`) |
-| `scene.js` | Le moteur des affiches (WebGL 2) : le relief point par point, la lumière, ce qui brille, le vent, l'air, la brume, le passage d'une affiche à l'autre |
-| `plans.js` | Les affiches dans les pages : où elles se posent, le mot géant, la caméra et le doigt, quand la scène vit et quand elle s'arrête (sans carte graphique, deux images qui glissent) |
-| `ambiance.js` | L'ambiance : les couleurs de l'image de la page, reflétées jusqu'en bas (calculées sur l'appareil) |
-| `bg.js` | Les fonds d'écran (illustrations, ton image, fonds privés chiffrés) et leur page |
-| `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
-| `ia.js` | Gemini écrit les fiches d'un ami avec sa clé gratuite : le cours coupé en passages, les messages, la réparation des réponses, les contrôles du dépôt, le prof sévère qui note et corrige (les fiches de Claude aussi) ; mettre sa clé, accompagné ; le relais quand le Claude du dépôt est au bout de son quota |
-| `ajout.js` | Ajouter un cours : ce qu'on colle est reconnu (vidéo, liste, invitation, fiches), le cours se prend s'il existe déjà, se fait tout seul, ou se demande à un ami et arrive ensuite dans le Dojo ; inviter un ami |
-| `cours.js` | Import d'un fichier de fiches partagé, partage aux potes |
-| `atelier.js` (nommé `analyse.js` avant 2.122.3 : les bloqueurs de pub bloquent ce nom) | Vidéo en fichier → cours : envoi sur le dépôt GitHub privé, Whisper écoute, Claude écrit les fiches avec l'abonnement ; l'app recontrôle chaque ligne, publie, reprend après une coupure, file d'attente, import des fiches faites sur GitHub |
-| `biblio.js` | La Bibliothèque : les cours partagés entre amis, chiffrés, sans compte à créer |
-| `drill.js` | Les drills du club, écrits par l'un et vus par tous |
-| `outils/depot-fiches-claude/` | Copie du dépôt privé `kuzushi-fiches` : consigne de Claude, contrôle `verifie.js`, action GitHub |
-| `edition.js` | Corriger une fiche à la main, y compris celles livrées avec l'app |
-| `lexique.js` | Lexique du grappling : comment écrire chaque terme et ce que c'est, pour Whisper et Claude (copié dans le dépôt des fiches) et les cours déjà enregistrés |
-| `quiz.js` | S'entraîner sur les fiches : devine la suite dans la vidéo, que fais-tu ?, remets dans l'ordre ; fiche réussie validée, fiche ratée renvoyée en révision |
-| `revision.js` | Révision du jour : répétition espacée sur les fiches |
-| `mouv.js` | Les mouvements : page qui part, plaque du cours qui s'ouvre, fenêtres, geste retour, et l'écran de fin de séance |
-| `direct.js` | La séance de salle en direct : plein écran, une série notée d'un toucher, le repos en grand, la suite toute seule |
-| `guide.js` | Les séances guidées en plein écran : cardio, étirements, échauffement, chrono de rounds, et leurs pages |
-| `hanche.js` | Ouvrir les hanches : le test (le téléphone mesure l'ouverture), la routine en trois étapes, ce qui est décidé après chaque séance |
-| `driller.js` | Driller à deux : les techniques choisies, l'extrait en boucle, l'étape du moment en gros, chacun son tour |
-| `comparer.js` | Te comparer : ta vidéo sous celle de l'instructeur, calée au doigt, étape par étape |
-| `atlas.js` | « Par position » : tous les cours réunis, une page par position |
-| `attente.js` | Pendant une analyse : l'étape qui tourne vraiment et l'heure d'arrivée ; « Me prévenir » (notifications) |
-| `chercher.js` | La recherche partout : positions, fiches, vocabulaire, exercices, séances, réglages |
-| `ranger.js` | Ranger du doigt : glisser une séance d'un jour à l'autre, la semaine type, l'ordre du jour, les exercices d'une séance |
-| `filet.js` | Le filet : une copie de chaque jour sur l'appareil, « Revenir à un autre jour », et la reprise si la mémoire du navigateur a été vidée |
-| `debut.js` | La première ouverture (installer, toi, ta semaine, tes séances), l'aide, À propos et « Quoi de neuf » |
-| `comp.js` | La compétition : la préparation dans l'ordre du temps, et le jour J (plan de jeu, minuteur entre les combats, bilan) |
-| `tapis.js` | Le tapis sans rien remplir : les cours prévus comptés le lendemain, « C'est fait », la page d'un cours |
-| `suivi.js` | Les courbes qui se lisent au doigt, Progrès, la page d'un mouvement, le calendrier, le bilan du mois et Forme |
-| `jeu.js` | Mon jeu : tes positions, tes options, ses réactions ; partir d'un cours, réviser, exporter en PDF |
-| `progres.js` | Relie une fiche, une position et une technique, et le drill d'une situation |
-| `plan.js` | Le plan d'un cours et de ton jeu : la carte des positions, les options rangées par destination, les réactions, le mode Réviser |
-| `devine.js` | Devine la suite : la vidéo se coupe juste avant un geste, on répond de tête, elle montre la réponse |
-| `etude.js` | Étude d'une fiche : extrait en boucle, statut, maîtrise, note, favori, image |
-| `yagura.js` | Récupération, le calcul (elle s'appelait Yagura) : la fatigue lue dans les séances, les réglages du jour, les séries par muscle, le compte de la semaine |
-| `corps.js` | Ton corps : la silhouette, les muscles encore fatigués, les douleurs au toucher, la vignette de chaque exercice (dessin : [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter), licence MIT, préparé par `outils/corps/fabrique.js`) |
-| `recup.js` | Récupération et Ta semaine, ce qu'on voit : la fraîcheur sur 10, les jours qui viennent, la semaine jour par jour |
-| `perso.js` | Ce que tu crées : tes exercices, tes étirements, tes blocs de cardio, une nouvelle séance |
-| `screens.js` | Les écrans |
-| `app.js` | Actions, gestes (retour au toucher, feuilles, bord gauche), minuteurs, Apple Watch, démarrage |
-| `native.js` | Ce que seul l'iPhone permet (petit coup sous le doigt, app AltStore) |
-| `sw.js` | Service worker : cache hors ligne et mises à jour |
-| `manifest.webmanifest` | Nom, icônes, mode plein écran |
-| `pdffont.js` | Police du PDF pour les caractères non latins (Noto Sans JP, licence dans `fonts/LICENSE-NotoSansJP.txt`) ; chargée seulement si un PDF en a besoin |
-| `icons/`, `splash/`, `fonts/` | Icônes, écrans de lancement, polices locales |
+| `index.html` | La page, les images de lancement, l'ouverture (Koro-sensei), et la liste des scripts et des styles, dans l'ordre |
+| `app/` | Le code, rangé par étages : `noyau`, `donnees`, `calculs`, `services`, `interface`, puis `pages/`, un dossier par domaine |
+| `styles/` | Quinze feuilles : les jetons d'abord (couleurs, ombres, tailles), puis une par domaine |
+| `sw.js` | Hors ligne et mises à jour : il assemble les fichiers d'un même dossier sur le téléphone |
+| `heros/` | Les affiches, chiffrées |
+| `fonds/`, `icons/`, `splash/`, `fonts/` | Fonds d'écran, icônes, images de lancement, polices |
+| `outils/` | Le banc d'essai des charges, la version, la carte du code, le chiffrement des affiches, WebKit, et une copie du dépôt privé des fiches |
+| `tests/` | Cent trente essais dans un vrai navigateur, et l'œil qui relit chaque capture |
+| `native/` | L'ancienne app iPhone (AltStore) |
 
 ## Mettre en ligne une nouvelle version
 
-1. Modifier les fichiers.
-2. Changer `VERSION` dans `sw.js` et dans `core.js` (l'affichage), et chaque `?v=` d'`index.html` : les trois doivent être pareils (`npm test -- version` le vérifie).
-3. Ajouter une ligne en tête des notes ci-dessous.
-4. Pousser sur `main`. L'app s'installe la nouvelle version toute seule, jamais pendant une séance ou une vidéo.
+1. `node outils/version.js 6.0.1` : la version change partout à la fois.
+2. Ajouter une ligne en tête des notes ci-dessous.
+3. `npm test`, puis pousser sur `main`. L'app s'installe la nouvelle version toute seule, jamais pendant une séance ou une vidéo.
 
 ## Notes de version
 
@@ -351,7 +307,8 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 
 ## Licences
 
-Police Geist (Vercel) sous licence SIL Open Font License 1.1 (voir `fonts/`).
+Police Geist (Vercel) sous licence SIL Open Font License 1.1 (voir `fonts/`). Dans les PDF, Noto Sans JP pour les caractères non latins (`fonts/LICENSE-NotoSansJP.txt`).
+Le dessin du corps vient de [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter), licence MIT.
 
 ## Tests
 

@@ -1,5 +1,6 @@
 /* Tako · noyau/registre.js
-   Le tableau de branchement (6.0). Avant, le cœur de l'app connaissait chaque écran par son nom : un aiguillage de 249 cas pour les boutons,
+   Le tableau de branchement : chaque fichier y pose ses pages, ses boutons, ses cartes, et le cœur ne connaît personne.
+   (6.0) Avant, le cœur de l'app connaissait chaque écran par son nom : un aiguillage de 249 cas pour les boutons,
    une liste de trente fonctions à appeler après chaque dessin, et un seul cercle de 45 fichiers qui dépendaient tous les uns des autres.
    Maintenant chaque fichier se branche lui-même, à sa dernière ligne, et le cœur lit ces tableaux sans connaître personne :
 

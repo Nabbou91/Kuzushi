@@ -1,4 +1,5 @@
 /* Tako · interface/mouvements.js
+   Les passages : l'ancienne page s'efface, la nouvelle arrive, une carte s'ouvre en page.
    ============================== MOUVEMENTS (2.136) ==============================
    Une page ne disparaît plus d'un coup : l'ancienne s'efface pendant que la nouvelle arrive, la couverture d'un cours s'ouvre
    jusqu'à devenir sa page (et revient à sa place), une fenêtre redescend par où elle est montée, et le geste

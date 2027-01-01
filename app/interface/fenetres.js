@@ -28,7 +28,7 @@ function message(msg, action, fn, ms){
   const t = document.createElement("div"); t.className = "toast"; t.id = "toast"; t.setAttribute("role", "status");
   t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action)}</button>` : ""}`;
   if (action) t.querySelector("button").onclick = () => { fn(); t.remove(); };
-  document.body.appendChild(t); toastT = setTimeout(() => mvToastOut(t), ms || (action ? 5000 : 2600));
+  frTypo(t); document.body.appendChild(t); toastT = setTimeout(() => mvToastOut(t), ms || (action ? 5000 : 2600));
 }
 function feuilleDit(m, bad){ const b = $("#g-fst"); if (b?.isConnected) { b.hidden = !m; b.textContent = m || ""; b.classList.toggle("bad", !!bad); frTypo(b); } else if (m) toast(m); }
 

@@ -1,5 +1,6 @@
 /* Tako · pages/jour/recuperation.js
-   Récupération (4.9). « Améliore surtout ce qui date genre yagura ou autre » : jusque-là, c'était une tour dessinée au-dessus d'un tableau de
+   Récupération : ta fraîcheur, les jours qui viennent, et ton corps.
+   (4.9) « Améliore surtout ce qui date genre yagura ou autre » : jusque-là, c'était une tour dessinée au-dessus d'un tableau de
    sept lignes. Le calcul est dans calculs/recuperation.js ; ici, ce qu'on voit.
      le héros   dit l'état avant les mots : le feu, l'eau calme, la pause, la lune (aniEtat, heros.js) ;
      le cercle  ta fraîcheur, sur 10 : un segment par point, jamais plus que ce que l'état permet ;

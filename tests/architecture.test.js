@@ -18,6 +18,7 @@ const GROS = {'app/donnees/lexique.js':1, 'app/donnees/catalogue.js':1, 'app/int
 G.F.filter(f => !GROS[f] && G.I[f].src.length > 60000).forEach(f => fail(`${f} : ${Math.round(G.I[f].src.length / 1000)} Ko, à couper en deux`));
 /* 5. l'en-tête : chaque fichier dit ce qu'il fait, et son vrai nom */
 G.F.forEach(f => { const s = G.I[f].src, t = /^\/\* Tako · ([\w./-]+)\n([\s\S]*?)\*\//.exec(s); if (!t) fail(f + ' : il manque l\'en-tête « Tako · chemin », puis ce qu\'il fait'); else if ('app/' + t[1] !== f) fail(`${f} : l'en-tête dit ${t[1]}`); });
+if (!require('../outils/archi/carte').ajour()) fail('ARCHITECTURE.md : la carte n\'est plus à jour, relance « node outils/archi/carte.js »');
 /* 6. les couches du bas ne touchent pas à l'écran : elles tournent aussi sans navigateur (outils/force/monde.js) */
 const ECRAN = /\bdocument\.(?!hidden|visibilityState)|\bview\(\)|\.innerHTML\b/; G.F.filter(f => G_.couche(f) === 1 || G_.couche(f) === 2).forEach(f => G.I[f].src.split('\n').forEach((l, i) => { const x = l.replace(/\/\*.*?\*\//g, ''); if (ECRAN.test(x)) fail(`${f}:${i + 1} touche à l'écran : ${x.trim().slice(0, 90)}`); }));
 /* 7. les homonymes de style : un nom qui couvre l'écran (position:fixed) n'est écrit que par un fichier. En 6.0, le menu du doigt gardé s'appelait

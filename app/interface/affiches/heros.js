@@ -1,4 +1,5 @@
 /* Tako · interface/affiches/heros.js
+   Quelle affiche sur quelle page, à tour de rôle, et le héros de chaque cours.
    ============================== L'ANIMÉ (4.3, refait en 5.0) ==============================
    « Je suis plutôt dans le style animé japonais », « des animés qui existent », « que ça ait du rapport avec les pages », puis, devant la
    maquette : « C'est la DA que je veux ! Tu peux pas l'améliorer pour que ça fasse qu'un avec l'app ? » En 5.0, chaque page s'ouvre sur une

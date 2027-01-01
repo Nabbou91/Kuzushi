@@ -1,4 +1,5 @@
 /* Tako · calculs/force.js
+   La force, mouvement par mouvement : quelle charge, combien de reps, quand monter, tenir ou baisser.
    ============================== LA FORCE, MOUVEMENT PAR MOUVEMENT (4.8) ==============================
    L'utilisateur : « Les séances de musculation manque de précision, il faut que l'app sache vraiment quand augmenter ou baisser et
    faire des choix ». Avant, Tako ne lisait que la dernière séance : une mauvaise journée enlevait 7 %, une bonne ajoutait toujours le

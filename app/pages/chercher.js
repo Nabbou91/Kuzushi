@@ -1,4 +1,5 @@
 /* Tako · pages/chercher.js
+   Chercher ou faire : la loupe ronde trouve tout, et fait ce qu'on lui écrit.
    ============================== CHERCHER OU FAIRE (2.143, 6.0) ==============================
    Le bouton rond, sous le pouce. Un seul champ pour tout : ce qu'on veut faire (« 72,4 », « genou droit 4 », « 5 x 6 min », « demain jambes »,
    « annuler » : chaque fichier branche les siens avec offre("faire")), et tout ce qu'on peut trouver. Avant d'avoir écrit, ce qu'on a sans doute

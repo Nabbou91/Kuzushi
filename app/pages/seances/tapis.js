@@ -1,4 +1,5 @@
 /* Tako · pages/seances/tapis.js
+   Le tapis : un cours prévu se compte tout seul, et ce qu'il faut savoir avant d'y aller.
    ============================== LE TAPIS SANS RIEN REMPLIR (2.141) ==============================
    Personne ne note un cours en sortant du vestiaire. Un cours prévu dans la semaine se compte donc tout seul le lendemain, avec sa
    durée habituelle ; Aujourd'hui le dit (« Hier : Grappling, compté ») et un toucher l'enlève s'il n'a pas eu lieu.

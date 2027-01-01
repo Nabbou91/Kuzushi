@@ -1,4 +1,5 @@
 /* Tako · pages/dojo/driller.js
+   Driller à deux : une technique à la fois, toi puis ton partenaire, sans toucher l'écran.
    ============================== DRILLER À DEUX (2.143) ==============================
    Sur le tapis, le téléphone posé à côté : une technique à la fois, toi puis ton partenaire, sans toucher l'écran. En haut, l'extrait
    du cours tourne en boucle, sans le son ; dessous, en gros, l'étape que montre l'image et l'erreur à éviter à ce moment-là. Tako dit

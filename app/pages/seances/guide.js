@@ -1,4 +1,5 @@
 /* Tako · pages/seances/guide.js
+   Les séances guidées : cardio, étirements et rounds, une étape à la fois.
    ============================== LES SÉANCES GUIDÉES (2.141) ==============================
    Cardio, étirements, échauffement et rounds au tapis : une étape à la fois, en plein écran, le temps en très grand, lisible du
    bout de la pièce. Une étape finie appelle la suivante : un son et, si on le veut, la voix du téléphone disent ce qui vient.

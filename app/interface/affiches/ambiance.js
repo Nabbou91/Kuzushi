@@ -1,4 +1,5 @@
 /* Tako · interface/affiches/ambiance.js
+   Les couleurs de l'affiche, reflétées jusqu'en bas de la page.
    ============================== L'AMBIANCE (4.7) ==============================
    « j'aime bien les fonds, sauf que c'est juste un petit bout, et le reste de la page est vraiment monotone, sombre et uni. J'aimerais que
    tout le fond soit accordé avec l'image, et que ça fasse une ambiance avec. »

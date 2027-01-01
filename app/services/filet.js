@@ -1,4 +1,5 @@
 /* Tako · services/filet.js
+   Le filet : une copie de tes données chaque jour, rangée à part, au cas où la mémoire du navigateur se viderait.
    ============================== LE FILET (2.147) ==============================
    Tes données vivent dans la mémoire du navigateur (localStorage). iOS peut la vider ou la faire revenir en arrière, un stockage plein peut
    refuser d'écrire, et un geste de travers peut effacer une semaine. Une copie de chaque jour est donc rangée à part, dans IndexedDB

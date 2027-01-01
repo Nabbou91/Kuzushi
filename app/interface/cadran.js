@@ -1,4 +1,5 @@
 /* Tako · interface/cadran.js
+   Le cadran : un anneau, un segment par chose à faire ; et la plaque de chaque cours.
    ============================== LE CADRAN (4.0) ==============================
    La haute horlogerie d'art : un instrument exact, gravé à la main. La nuit, l'ivoire, une seule aiguille rouge.
      le cadran   des segments, un par chose à faire (les séances de ta semaine, les fiches d'un cours, les secondes d'un repos) :

@@ -1,5 +1,6 @@
 /* Tako · interface/rendu.js
-   Dessiner l'écran ouvert. Ce fichier ne connaît aucune page : il cherche celle de l'adresse (page, registre.js), l'écrit (peindre.js), puis
+   Dessiner l'écran ouvert : trouver sa page, l'écrire, et l'annoncer.
+   Ce fichier ne connaît aucune page : il cherche celle de l'adresse (page, registre.js), l'écrit (peindre.js), puis
    annonce « dessine » : les courbes, l'affiche, la vidéo et le reste se remettent en place d'eux-mêmes. */
 "use strict";
 let PAGE = null; /* la page ouverte : {ou, dessine, seul} */

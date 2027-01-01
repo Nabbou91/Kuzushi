@@ -1,4 +1,5 @@
 /* Tako · interface/tenir.js
+   Garder le doigt : les raccourcis d'un onglet, d'un cours ou d'une fiche.
    ============================== GARDER LE DOIGT (6.0) ==============================
    Le doigt gardé sur un onglet, un cours ou une fiche ouvre ses raccourcis juste à côté : un toucher au lieu de trois. Le doigt peut glisser
    jusqu'à l'un d'eux et se lever dessus, comme sur l'écran d'accueil de l'iPhone. Sur un ordinateur, c'est le clic droit. Rien n'est caché

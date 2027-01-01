@@ -1,4 +1,5 @@
 /* Tako · noyau/erreurs.js
+   Les pannes : notées sur l'appareil, jamais envoyées, et dites en clair.
    Une panne ne doit ni se taire ni tout emporter (6.0). Chaque erreur est gardée sur l'appareil (les trente dernières, jamais envoyées), avec
    l'écran et la version : Profil › À propos les montre et sait les copier, pour que le défaut se retrouve au lieu de se deviner. */
 "use strict";

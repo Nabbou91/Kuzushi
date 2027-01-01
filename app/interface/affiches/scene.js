@@ -1,4 +1,5 @@
 /* Tako · interface/affiches/scene.js
+   Le rendu d'une affiche : le relief, la lumière qui suit le doigt, l'éclat, l'air.
    ============================== LA SCÈNE (5.1) ==============================
    « Inspire toi de ce qui se fait de mieux et fait passer le moteur graphique visuel etc à un niveau encore bien mieux. »
 

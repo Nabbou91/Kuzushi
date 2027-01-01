@@ -1,4 +1,5 @@
 /* Tako · pages/dojo/comparer.js
+   Te comparer : ta vidéo joue sous celle de l'instructeur, la même étape au même moment.
    ============================== TE COMPARER (3.0) ==============================
    Tu te filmes, et ta vidéo joue sous celle de l'instructeur : la même étape, au même moment. Tu fais glisser la tienne jusqu'à ce
    qu'elle montre le même geste, et ce moment est calé. Caler les étapes suivantes rend le reste plus juste : entre deux moments calés,

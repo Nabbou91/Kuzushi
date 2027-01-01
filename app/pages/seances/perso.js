@@ -1,5 +1,6 @@
 /* Tako · pages/seances/perso.js
-   Tako · tes séances à toi (2.115).
+   Tes séances à toi : cardio sur mesure, tes exercices, tes étirements.
+   (2.115)
    - Cardio sur mesure : des blocs (échauffement, efforts en temps ou en distance, récupérations) que la séance guidée suit.
    - Ton catalogue : un exercice libre ou un étirement créé une fois est gardé (P().myEx, P().mySt) et se retrouve partout.
    - Dupliquer une séance, et un nom choisi à la main n'est plus jamais changé (s.nameSet).

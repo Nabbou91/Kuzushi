@@ -1,4 +1,5 @@
 /* Tako · pages/jeu/positions.js
+   Les positions : tout ce que tes cours t'apprennent depuis une même position.
    ============================== LES POSITIONS (2.143) ==============================
    Chaque cours a son plan (plan.js). Ici, tous tes cours n'en font qu'un : « je suis en headquarters, qu'est-ce que je sais faire
    d'ici ? » a une seule réponse, quel que soit le cours. Une page par position : ses options, rangées par l'endroit où elles mènent ;

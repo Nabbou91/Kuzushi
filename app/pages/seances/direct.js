@@ -1,4 +1,5 @@
 /* Tako · pages/seances/direct.js
+   La salle en direct : la séance en plein écran, un exercice à la fois, le repos entre deux.
    ============================== LA SALLE EN DIRECT (2.140) ==============================
    La séance de salle en plein écran, un exercice à la fois. Le téléphone est posé sur le banc : la charge et les reps se
    lisent de loin. Une série finie = un seul toucher (« Combien de reps te restait-il ? ») : elle est notée, le repos prend
