@@ -17,8 +17,10 @@
    porte : plans.js. Les cartes (profondeur, orientation, souplesse, éclat) : le paquet, kuzushi-fiches, anime/outils. */
 "use strict";
 const SC = {cv:null, gl:null, ko:false, T:new Map(), P:{}, R:null, p3:false, hdr:false, q:3};
-/* Les réglages du dessin, à part : tout ce qui se dose est ici */
-const SC_R = {amp:31, avance:.17, relief:.55, creux:.55, liser:.85, ombre:.42, sculpt:.16, halo:.85, rayons:.55, brume:.5, flou:1.5, vent:1, souffle:1, gamut:.4, grain:.011};
+/* Les réglages du dessin, à part : tout ce qui se dose est ici.
+   6.3 : « certaines images qui agressent pas trop les yeux, c'est mieux que les couleurs pétillantes ». Les images du paquet sont mates ; le moteur
+   ne leur remet ni éclat (halo), ni rayons, ni liseré brillant, ni couleurs plus larges que l'écran (gamut). Un peu de grain, comme un papier. */
+const SC_R = {amp:31, avance:.17, relief:.55, creux:.55, liser:.34, ombre:.42, sculpt:.13, halo:.08, rayons:.12, brume:.34, flou:1.5, vent:1, souffle:1, gamut:0, grain:.017};
 
 const SC_PLEIN = `#version 300 es
 in vec2 a;out vec2 v;void main(){v=a;gl_Position=vec4(a*2.-1.,0,1);}`;

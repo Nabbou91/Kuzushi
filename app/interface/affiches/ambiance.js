@@ -20,7 +20,7 @@
 const AMB_L = [[.0255, .0125], [.76, .85]];
 /* 4.7.1, le juste milieu : « pour les fond desfois c'est un peu trop ». La vivacité que la page ne dépasse pas, telle que l'œil la voit, près de l'image
    puis tout en bas (la nuit, le jour) ; et la part de lumière perdue en descendant. Mesuré à mi-chemin entre la 4.6, presque noire, et la 4.7.0 */
-const AMB_C = [[.13, .074], [.066, .038]], AMB_F = [.52, .45];
+const AMB_C = [[.074, .04], [.046, .026]], AMB_F = [.52, .45];
 /* Une couleur dans les mesures de l'œil (OKLab), ramenée sous la vivacité m, en douceur : un rouge vif perd beaucoup, un gris bleu presque rien */
 const amVif = (E, m) => { const l = Math.cbrt(.4122214708 * E[0] + .5363325363 * E[1] + .0514459929 * E[2]), a = Math.cbrt(.2119034982 * E[0] + .6806995451 * E[1] + .1073969566 * E[2]), b = Math.cbrt(.0883024619 * E[0] + .2817188376 * E[1] + .6299787005 * E[2]), L = .2104542553 * l + .793617785 * a - .0040720468 * b; let A = 1.9779984951 * l - 2.428592205 * a + .4505937099 * b, B = .0259040371 * l + .7827717662 * a - .808675766 * b;
   const c = Math.hypot(A, B); if (c < 1e-5) return; const k = m * (1 - Math.exp(-c / m)) / c; A *= k; B *= k; const x = (L + .3963377774 * A + .2158037573 * B) ** 3, y = (L - .1055613458 * A - .0638541728 * B) ** 3, z = (L - .0894841775 * A - 1.291485548 * B) ** 3;

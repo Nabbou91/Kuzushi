@@ -11,8 +11,10 @@ async function appShare(){
 /* ============================== À PROPOS, QUOI DE NEUF (3.0) ==============================
    Les mises à jour se font toutes seules : sans cette page, on ne saurait jamais qu'une nouveauté existe. Seulement ce qui change
    quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
-const NEUF_V = "6.0";
+const NEUF_V = "6.3";
 const NEUF = () => [
+  ["Des couleurs mates, et tes affiches", "Cinquante-trois dessins choisis en tournoi : Garō, Shanks, Musashi, Ryu, Goku… Plus rien ne brille ni ne crie, comme un livre d'illustrations.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
+  ["La vidéo, en grand", "En plein écran, glisse pour avancer, pince pour zoomer, et passe d'une étape à l'autre d'un toucher.", 'data-act="tab" data-tab="ecole"'],
   ["Un seul bouton pour tout", "La loupe ronde, en bas à droite. Écris ce que tu cherches, ou ce que tu veux faire : « 72,4 », « genou droit 4 », « 5 x 6 min », « demain jambes ».", 'data-act="ec-search"'],
   ["« Retour » te ramène d'où tu viens", "Toujours, et à la même hauteur. Et quand ton téléphone ferme Tako, il rouvre la page où tu étais.", 'data-act="tab" data-tab="ecole"'],
   ["Garde le doigt appuyé", "Sur un onglet, un cours ou une fiche : ses raccourcis s'ouvrent juste à côté.", 'data-act="tab" data-tab="ecole"'],
@@ -22,7 +24,6 @@ const NEUF = () => [
   ["Récupération, à la place de Yagura", "Ta fraîcheur sur 10, le jour où tu seras le plus frais, et ce qui change dans tes séances. Tout vient de ce que tu fais, rien à remplir.", 'data-act="go" data-tab="jour" data-sub="yagura"'],
   ["Ton corps, à toucher", "Touche un muscle pour savoir s'il est reposé, ou l'endroit qui te fait mal pour le noter. Et chaque exercice montre ce qu'il travaille.", 'data-act="go" data-tab="profil" data-sub="corps"'],
   ["Tes charges, vraiment calculées", "Tako estime ta force d'après toutes tes séries. Chaque charge dit pourquoi elle monte, tient ou baisse, et la fin d'une séance annonce la prochaine.", 'data-act="tab" data-tab="seances"'],
-  ["Sept nouvelles affiches", "Ippo et Thorfinn à la salle, Joe Yabuki entre deux séries, Rock Lee sur Progrès. Elles se relaient d'un jour à l'autre, et ta page prend leur lumière.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
   ["Clair ou sombre, au choix", "En haut du Profil : Clair, Sombre, ou Auto pour suivre ton téléphone.", 'data-act="tab" data-tab="profil"'],
   ["Chaque cours a son héros", "Il sort de la carte, et donne ses couleurs au cours. Touche-le sur la page du cours pour en changer.", 'data-act="tab" data-tab="ecole"']
 ];

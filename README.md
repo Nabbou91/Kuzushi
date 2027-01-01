@@ -44,6 +44,10 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
 
 ## Notes de version
 
+- **6.3.0 — Des couleurs mates.** Plus rien ne brille ni ne crie : Tako ressemble à un livre d'illustrations.
+  - **Cinquante-trois affiches choisies en tournoi**, deux par deux, page par page : Garō à l'encre, Shanks, Musashi, Ryu, Goku et Tortue Géniale, les joueurs de Haikyū, Frieren, Luffy… Les anciennes qui n'ont pas gagné s'en vont.
+  - **Des couleurs d'affiche imprimée** sur toutes les images, les héros des cours et les boutons. Les halos, les rayons et les étincelles sont partis ; le relief et la lumière sous le doigt restent.
+  - Les images pèsent 17 Mo au lieu de 21.
 - **6.2.0 — Le lecteur vidéo, en grand.** Refait d'après ce que font les meilleurs, surtout téléphone tourné.
   - **En plein écran, les gestes tombent juste.** La barre menait toujours au milieu de l'extrait et le double toucher à droite reculait : c'est réparé, dans les deux sens.
   - **Glisse de côté sur l'image** pour avancer ou revenir ; à l'arrêt, c'est image par image. **Pince** pour voir une prise de près, jusqu'à cinq fois ; pincée un peu, l'image remplit l'écran et s'en souvient.
