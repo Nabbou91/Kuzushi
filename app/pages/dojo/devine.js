@@ -114,4 +114,4 @@ agir({
   "dv dv-go dv-re dv-replay dv-again": (b, {k, v, a}) => dvAct(a, v, k)
 });
 touche(31, (ev, k) => { if (state.tab !== "ecole" || state.sub !== "devine") return false; const b = k === " " || k === "Enter" ? $('#view [data-act="dv-go"]') : /^r$/i.test(k) ? $('[data-act="dv-replay"]') : null; if (!b) return false; ev.preventDefault(); b.click(); return true; });
-page("ecole/devine", renderDevine);
+page("ecole/devine", renderDevine, {nom:"Devine la suite", passe:2});

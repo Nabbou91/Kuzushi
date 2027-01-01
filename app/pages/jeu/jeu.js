@@ -5,9 +5,9 @@ const jPlay = e => { const f = jFiche(jTechOf(e)); return f ? `<button class="jc
 /* Où mène une branche, en une ligne */
 /* 2.137 : aller à une situation, c'est ouvrir ton jeu et l'amener sous les yeux. Une situation cachée (x) vit sous la ligne de son action. */
 function jGoTo(id){
-  const inl = s => s && s.id !== JROOT && (s.x || (jEnd(s) && !jOut(s.id).length)), to = {st:"p:" + JROOT, o:null}; let s = jS(id), g = 0; navKeep();
+  const inl = s => s && s.id !== JROOT && (s.x || (jEnd(s) && !jOut(s.id).length)), to = {st:"p:" + JROOT, o:null}; let s = jS(id), g = 0;
   while (inl(s) && g++ < 60) { const e = jIn(s.id)[0]; if (!e) break; if (!to.o) to.o = "e:" + e.id; else if (e.w === "moi") pnOpen().add("e:" + e.id); s = jS(e.a); }
-  if (s && !inl(s)) to.st = "p:" + s.id; state.pnTo = to; state.crf = null; state.jxEdit = true;
+  if (s && !inl(s)) to.st = "p:" + s.id; state.pnTo = to; go("jeu", "mien");
 }
 /* Le choix du jeu, quand il y en a plusieurs ; créer, renommer et supprimer sont dans « Plus » */
 function jGameBar(){
@@ -47,9 +47,9 @@ function renderJeu(){
 function jMineView(){
   vSync();
   const M = pnJeu(), G = Object.keys(jGames()).length, n = jGames()[P().jeuId].n, vide = !M.nO && !M.nR;
-  ecris(`<button class="back" data-act="jx-home" data-pk="jeu/">${I.back}Mon jeu</button><header class="top pn-top"><div><h1 style="${bigT(mjNom(n), 34)}">${esc(mjNom(n))}</h1><p class="sub">${vide ? "Ton combat depuis le check : tes options, ses réactions, tes réponses." : mjSum(M) + (M.nR ? ` · ${pl(M.nR, "réaction")}` : "")}</p></div></header>
+  ecris(`${backTo("jeu", "Mon jeu")}<header class="top pn-top"><div><h1 style="${bigT(mjNom(n), 34)}">${esc(mjNom(n))}</h1><p class="sub">${vide ? "Ton combat depuis le check : tes options, ses réactions, tes réponses." : mjSum(M) + (M.nR ? ` · ${pl(M.nR, "réaction")}` : "")}</p></div></header>
     ${G > 1 ? jGameBar() : ""}${pnHtml(M)}
-    <details class="cf-adv"><summary>Plus <small>· partir d'un cours, plusieurs jeux</small></summary><div class="mj-plus">
+    <details class="cf-adv" data-menu><summary>Plus <small>· partir d'un cours, plusieurs jeux</small></summary><div class="mj-plus">
       ${VIDEOS.some(x => (x.ch || []).length > 1) ? `<button class="btn block sec" data-act="crf-from">${I.tecole}Ajouter le plan d'un cours</button>` : ""}
       <button class="btn block sec" data-act="jx-gedit">${I.pencil}Renommer${G > 1 ? " ou supprimer" : ""} ce jeu</button><button class="btn block sec" data-act="jx-gnew">${I.add}Nouveau jeu</button></div></details>`);
   pnAfter();
@@ -100,12 +100,11 @@ function jPlaceSheet(tid, fiche){
 function jAct(a, k, v, b){
   const j = jeu();
   if (a === "jx-open") { if (jGames()[k]) P().jeuId = k; if (v) state.pnTo = {st:v, o:null}; persist(); a = "jx-edit"; }
-  if (a === "jx-edit") { navKeep(); state.jxEdit = true; state.crf = null; state.pnO = new Set(); PN.back = null; closeSheet(); render(); toTop(); }
-  else if (a === "jx-home") { navKeep(); state.jxEdit = false; state.crfHide = false; PN.back = null; NAV.hint = "pop"; go("jeu"); }
+  if (a === "jx-edit") { state.pnO = new Set(); state.crfHide = false; PN.back = null; go("jeu", "mien"); }
   else if (a === "jx-add") { closeSheet(); setTimeout(() => jEdgeSheet(k, v), 60); }
   else if (a === "jx-e") { const e = jE(k); if (e) jEdgeSheet(e.a, e.w, e.id); }
   else if (a === "jx-s") jSitSheet(k);
-  else if (a === "jx-go") { if (v && jGames()[v] && v !== P().jeuId) { P().jeuId = v; persist(); } if (!jS(k)) return true; closeSheet(); jGoTo(k); if (state.tab !== "jeu" || state.sub) go("jeu"); else { render(); toTop(); } }
+  else if (a === "jx-go") { if (v && jGames()[v] && v !== P().jeuId) { P().jeuId = v; persist(); } if (!jS(k)) return true; jGoTo(k); }
   else if (a === "jx-fill") { const el = $("#" + k); if (el) { el.value = v; if (k === "jq-n") { const t = (DB.techs || []).find(t => t.n === v); if (t) sheetState.jx.t = t.id; } } }
   else if (a === "jx-save") { const z = sheetState.jx; let n = String($("#jq-n")?.value || "").trim().slice(0, 90), bn = String($("#jq-b")?.value || "").trim().slice(0, 50);
     if (!n) { toast(z.w === "moi" ? "Écris ce que tu fais." : "Écris ce qu'il fait."); return true; }
@@ -157,6 +156,10 @@ function jAct(a, k, v, b){
   return true;
 }
 famille("jx-", (a, b, {k, v}) => jAct(a, k, v, b));
-page("jeu", renderJeu, {affiche: s => aniG("jeu", !s && !state.crf && !state.jxEdit)});
+page("jeu", renderJeu, {nom: () => state.crf ? "Le plan" : state.jxEdit ? "Ton jeu" : "Mon jeu", affiche: s => aniG("jeu", !s && !state.crf && !state.jxEdit)});
 /* les techniques avaient leur page : elles vivent dans Mon jeu */
 quand("route", () => { if ((state.tab === "seances" || state.tab === "ecole") && state.sub === "techniques") { state.tab = "jeu"; state.sub = null; } }, 5);
+/* son adresse : « plan:<cours> », « mien » (ton jeu, ouvert), ou rien (la page Mon jeu) */
+quand("va", (tab, sub) => { if (tab !== "jeu") return; const m = /^plan:(.+)$/.exec(sub || ""); state.crf = m ? m[1] : null; state.jxEdit = sub === "mien"; return null; });
+/* de retour d'une fiche au plan : son option s'allume */
+quand("arrive", (de, ou) => { const m = /^ecole\/fiche:(.+):(\d+)$/.exec(de || ""); if (m && ou === "jeu/plan:" + m[1]) requestAnimationFrame(() => pnWas("o:" + m[2])); });

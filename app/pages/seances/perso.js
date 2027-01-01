@@ -149,3 +149,4 @@ agir({
   "st-del": (b, {k}) => { const L = mySt(), i = L.findIndex(t => t.id === k); if (i < 0) return; closeSheet(); geste("Étirement supprimé.", () => { L.splice(i, 1); Object.values(DB.sessions).forEach(s => { if (s.type === "mobilite" && s.items) s.items = s.items.filter(id => id !== k); }); }); }
 });
 page("seances/perso", renderPerso);
+offre("trouver", () => [{t:"Mes exercices", mots:"creer exercice etirement perso", a:`data-act="go-perso"`, s:() => "Ceux que tu as créés toi-même"}, {t:"Nouvelle séance", mots:"creer ajouter seance", a:`data-act="new-sess"`, s:() => "Salle, tapis, cardio ou étirements"}]);

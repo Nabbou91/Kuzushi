@@ -73,4 +73,4 @@ agir({
   "ed-save": (b, {k, v}) => { const err = editSave(k, v); if (err) { const e = $("#ed-err"); if (e) e.textContent = err; } },
   "ed-del": (b, {k, v}) => { const c = vidOf(k); c && c.ch.length < 2 ? toast("Un cours garde au moins une fiche.") : ficheRemove(k, +v); }
 });
-page("ecole/edit:", r => renderEdit(...r.split(":")));
+page("ecole/edit:", r => renderEdit(...r.split(":")), {passe:1});

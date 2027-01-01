@@ -46,7 +46,7 @@ const seed = `Object.defineProperty(navigator, 'standalone', {get:() => true}); 
   await J(() => go('ecole', 'video:c1')); await w(700);
   const C = await J(() => ({h:document.querySelector('.cv-t h1').textContent, go:document.querySelector('.vprog-go').innerText.trim(), ch:document.querySelectorAll('.cv-ch').length, k:document.querySelector('.cv-k').textContent, seg:document.querySelectorAll('.cv-hero .an path').length, li:document.querySelectorAll('.vrow').length, haut:document.querySelector('.cv-hero').getBoundingClientRect().top, plus:!!document.querySelector('.vc-plus:not([open]) [data-act="v-del-ask"], .vc-plus:not([open]) [data-act*="del"]'), lar:document.documentElement.scrollWidth}));
   if (!/pression/.test(C.h) || !/Commencer . fiche 1/.test(C.go) || C.ch !== 2 || C.k !== '' || C.seg !== 8 || C.li !== 8 || C.haut !== 0 || !C.plus || C.lar > 390) fail('page du cours : ' + JSON.stringify(C));
-  await p.click('.cr-go'); await w(600); if (!/Le cours/.test(await J(() => document.querySelector('#view .back')?.textContent || ''))) fail('le plan ne propose pas de revenir au cours');
+  await p.click('.cr-go'); await w(600); if (!/^Le passage de garde/.test(await J(() => document.querySelector('#view .back')?.textContent.trim() || ''))) fail('le plan ne propose pas de revenir au cours');
   await p.click('#view .back'); await w(700); if (await J(() => state.sub) !== 'video:c1') fail('retour du plan : ' + await J(() => state.sub));
 
   // 5. geste depuis le bord gauche : la page d'avant est dessous pendant le glissement, et rien ne rejoue ensuite

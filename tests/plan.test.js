@@ -78,7 +78,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (A[0] !== 1 || A[1]) fail('sans animation : ' + JSON.stringify(A));
   // 3.1.1 : la carte serrée : chaque mot entier, rien ne se touche, une seule pointe par passage commun
   for (const [nom, o] of [['téléphone', {...devices['iPhone 13'], viewport:{width:390, height:844}}], ['petit téléphone', {...devices['iPhone 13'], viewport:{width:320, height:640}}], ['PC', {viewport:{width:1440, height:900}}]]) {
-    const q = await open(o); await q.evaluate(() => { state.crf = 'plan-l'; go('jeu'); }); await q.waitForTimeout(400);
+    const q = await open(o); await q.evaluate(() => { go('jeu', 'plan:plan-l'); }); await q.waitForTimeout(400);
     const D = await q.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.font = '600 15px Geist, system-ui, sans-serif'; const m = document.querySelector('.pn-map').getBoundingClientRect();
       return {sw:document.documentElement.scrollWidth, nd:[...document.querySelectorAll('.pn-map .pn-nd')].map(e => { const b = e.querySelector('b'), s = e.querySelector('small'), r = e.getBoundingClientRect(); return {n:b.textContent, l:r.left, r:r.right, t:r.top, b:r.bottom, mot:Math.max(...b.textContent.split(' ').map(x => c.measureText(x).width - x.length * .024 * 15)), w:b.clientWidth, coupe:b.scrollHeight > b.clientHeight + 1, petit:s.scrollWidth > e.clientWidth, dehors:r.left < m.left - 1 || r.right > m.right + 1}; }), wi:document.querySelectorAll('.pn-map .pn-wi').length}; });
     if (D.nd.length !== 12 || D.wi !== Object.values(DENSE).flat().length || D.sw > o.viewport.width) fail(nom + ', carte serrée : ' + D.nd.length + ' positions, ' + D.wi + ' flèches, ' + D.sw + ' px');

@@ -35,3 +35,8 @@ agir({
 });
 page("profil/historique", renderHistorique);
 bloc("sauvegardes/retrouver", () => `<div class="list" style="margin-bottom:10px"><button class="li noic" data-act="ch-open"><span><b>Ce qui a changé</b><span>Un mois de changements, à annuler un par un.</span></span><span class="chev">${I.chev}</span></button></div>`, 10);
+/* Dans la recherche : « annuler », et le dernier changement tant qu'il est tout frais */
+const chDefait = h => () => { const r = hiDefait(h); state.draft = {}; ygState.memo = null; render(); toast(r.n ? "Remis comme avant." : "Ça a encore changé depuis : regarde « Ce qui a changé »."); };
+const chFrais = n => (HI.L || []).filter(h => h.n && !h.defait && !/^Annulé/.test(h.n)).slice(0, n);
+offre("faire", ({brut}) => /^(annule|annuler|defaire|defais|undo|revenir)$/.test(brut) ? [...chFrais(3).map((h, i) => ({t:`Annuler : ${h.n.replace(/\.$/, "")}`, s:fmtDate(ds(new Date(h.at)), {weekday:"long", day:"numeric", month:"long"}), fort:1, fait:chDefait(h)})), {t:"Ce qui a changé", s:"Un mois de changements, à annuler un par un", fort:1, a:`data-act="ch-open"`}] : null, 5);
+offre("maintenant", () => { const h = chFrais(1)[0]; return h && Date.now() - h.at < 6e5 && {t:"Annuler", s:h.n.replace(/\.$/, ""), fait:chDefait(h)}; }, 15);

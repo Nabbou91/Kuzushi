@@ -139,3 +139,4 @@ sorte("#" + HX_ID, renderHanche);
 bloc("fin-seance", hxQ);
 /* un signe à montrer d'abord : la page le dit, la séance ne se lance pas */
 quand("avant-guide", (id, x0) => { if (id !== HX_ID || x0 || !hxStop()) return; openSession(id); return true; });
+offre("trouver", () => !S(HX_ID) && {t:"Ouvrir les hanches", mots:"hanche mobilite souplesse adducteur fesse grand ecart papillon grenouille etirement test routine", a:`data-act="routine" data-k="hanche"`, s:() => "Un test, puis une routine qui se règle seule"});

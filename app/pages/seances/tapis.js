@@ -135,3 +135,5 @@ sorte("combat", renderCombat);
 quand("minute", () => { if (!document.hidden && matTick() && state.tab === "jour" && !$("#scrim") && !coucheOuverte()) render(); });
 quand("retour", () => { matTick(); }, 40);
 bloc("jour/suite", z => z.past || state.reorder ? "" : matHier(), 20);
+/* Dans la recherche : « grappling fait », « cours fait » */
+offre("faire", ({brut}) => { if (pastDay() || !/\b(fait|faite)\b/.test(brut)) return; const W = norm(brut).split(" ").filter(w => !/^(j|ai|c|est|fait|faite|le|la|mon|ma|un|une)$/.test(w)), s = sessOn(today()).find(s => s.type === "combat" && !sessDone(s) && (!W.length || W.every(w => (" " + norm(s.name)).includes(" " + w)) || /^(tapis|cours)$/.test(W[0]))); return s && {t:`${s.name} : c'est fait`, s:"Compté pour aujourd'hui", fort:1, fait:() => matOk(s.id)}; }, 52);

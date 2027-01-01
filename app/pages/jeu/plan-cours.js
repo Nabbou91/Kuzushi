@@ -26,15 +26,10 @@ function crfHash(){ const m = /^#plan=([^:]+)(?::(\d+))?$/.exec(location.hash ||
 function crfOpen(id, o = {}){
   const cv = vidOf(id); if (!cv?.ch?.length) return false;
   const steps = crfFlowList(crfFlow(cv)), stage = o.stage != null ? o.stage : o.step ? steps[+o.step]?.g.base : null, same = state.crf === id;
-  navKeep(); closeSheet(); $("#toast")?.remove();
-  /* le retour ramène d'où l'on vient : la page du cours ou une de ses fiches ; une fiche ouverte depuis le plan n'y compte pas */
-  if (!(same && state.crfFrom)) state.crfV = state.tab === "ecole" && [`video:${id}`, `fiche:${id}`].some(z => (state.sub || "") === z || (state.sub || "").startsWith(z + ":")) ? state.sub : null;
   if (!same) { state.pnO = new Set(); state.crfHide = false; state.cxShow = new Set(); state.crfAdv = false; state.crfPdfMode = "full"; state.crfPdfFull = false; }
-  state.tab = "jeu"; state.sub = null; state.mode = null; state.jxEdit = false; state.crf = id; state.crfFrom = null; PN.back = null;
-  if (stage != null) state.pnTo = {st:"p:" + stage, o:o.opt != null ? "o:" + o.opt : null};
-  render(); toTop(); return true;
+  PN.back = null; if (stage != null) state.pnTo = {st:"p:" + stage, o:o.opt != null ? "o:" + o.opt : null};
+  go("jeu", "plan:" + id); return true;
 }
-function crfClose(){ const from = state.crfV; navKeep(); state.crf = null; state.crfV = null; state.crfFrom = null; state.crfAdv = false; state.crfHide = false; PN.back = null; NAV.hint = "pop"; if (from) go("ecole", from); else { state.jxEdit = false; go("jeu"); } }
 /* La page d'un plan. Une seule vue (plan.js), et « Plus » pour le reste : vérifier, placer dans ton jeu, PDF. */
 function crfPlanView(v){
   const M = pnCours(v), marks = crfMarksRead(v.id);
@@ -51,8 +46,7 @@ function crfPlanView(v){
     ${vOk ? `<p class="small cf-vok">${I.check}Plan validé le ${esc(vRec.at || "")}. Une nouvelle analyse le redemandera.</p><button class="linkbtn" data-act="crf-ok-del">Annuler la validation</button>`
       : `<p class="small">Vérifie les options et là où elles mènent. Si tout est juste, valide.</p>${vIss.length ? `<ul class="small cf-vlist">${vIss.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small cf-vok">${I.check}Aucun défaut repéré.</p>`}<button class="btn block sec" data-act="crf-ok">Oui, ce plan est juste</button>`}
     ${vIss.length ? `<button class="btn block sec cf-tidy" style="margin-top:8px" data-act="crf-tidy">Remettre ce plan au propre</button><p class="small">${v.tidy ? `Déjà remis au propre le ${esc(v.tidy)}. ` : ""}Sans réanalyser la vidéo : Gemini range les positions, réécrit les réactions et ajoute les suites écrites dans les fiches.</p>` : ""}</section>`;
-  const from = state.crfV || "", back = /^video:/.test(from) ? "Le cours" : /^fiche:/.test(from) ? "La fiche" : "Mon jeu";
-  ecris(`<button class="back" data-act="crf-back" data-pk="${from ? "ecole/" + esc(from) : "jeu/"}">${I.back}${back}</button><header class="top pn-top"><div><h1 style="${bigT(v.n, 34)}">${esc(v.n)}</h1><p class="sub">${mjSum(M)}${M.nR ? ` · ${pl(M.nR, "réaction")}` : ""}</p></div></header>
+  ecris(`${backTo("jeu", "Mon jeu")}<header class="top pn-top"><div><h1 style="${bigT(v.n, 34)}">${esc(v.n)}</h1><p class="sub">${mjSum(M)}${M.nR ? ` · ${pl(M.nR, "réaction")}` : ""}</p></div></header>
     ${pnHtml(M)}
     <details class="cf-adv"${state.crfAdv ? " open" : ""}><summary>Plus <small>· ton jeu, PDF, vérifier le plan</small></summary>
     <section class="sec"><h2>Ce plan dans ton jeu</h2><p class="small">Chaque position reliée devient une situation, chaque fiche ton option, chaque réaction « s'il… → je… ». Rien n'est écrasé.</p><button class="btn block sec" data-act="crf-jeu">${I.tjeu}Placer dans « ${esc(jGames()[P().jeuId].n)} »</button></section>
@@ -233,8 +227,6 @@ function crfAct(a, k, v, b){
   if (a === "crf-open") return crfOpen(k), true;
   if (a === "crf-at") return crfOpen(v, {stage:k, opt:b?.dataset.i}), true;
   if (a === "crf-hide") { state.crfHide = !state.crfHide; state.cxShow = new Set(); if (state.crfHide) state.pnO = new Set(); render(); return true; }
-  if (a === "crf-back") { crfClose(); return true; }
-  if (a === "crf-go-back") { const o = /^fiche:.+:(\d+)$/.exec(state.sub || "")?.[1]; state.crfFrom = false; go("jeu"); if (state.crf && o != null) requestAnimationFrame(() => pnWas("o:" + o)); return true; }
   if (a === "crf-pdfmode") { state.crfPdfMode = v === "plan" || v === "steps" ? v : "full"; render(); return true; }
   if (a === "crf-pdffull") { state.crfPdfFull = !state.crfPdfFull; crfPdfPreview.c = {}; render(); return true; }
   if (a === "crf-jeu") { crfSheet(vidOf(state.crf)); return true; }

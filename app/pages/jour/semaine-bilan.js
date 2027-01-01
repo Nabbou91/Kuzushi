@@ -23,13 +23,13 @@ function smJours(B){
 function renderBilan(){
   setAccent("var(--nuit2)");
   const B = bilanWeek(), Pp = bilanProps(B), Y = YG(); (Y.bilans ||= {})[B.mon] = {...(Y.bilans[B.mon] || {}), seen:true}; persist();
-  const yg = state.bilVia === "yagura", low = B.mus.filter(m => m.prio && m.done < m.lo), mo = x => fmtDate(x, {month:"long"}), per = `Du ${smJour(B.mon)}${mo(B.mon) === mo(B.sun) ? "" : ` ${mo(B.mon)}`} au ${smJour(B.sun)} ${mo(B.sun)}`;
+  const low = B.mus.filter(m => m.prio && m.done < m.lo), mo = x => fmtDate(x, {month:"long"}), per = `Du ${smJour(B.mon)}${mo(B.mon) === mo(B.sun) ? "" : ` ${mo(B.mon)}`} au ${smJour(B.sun)} ${mo(B.sun)}`;
   /* la semaine entière, même ce qui reste à faire : le cercle a un segment par séance */
   const jours = Array.from({length:7}, (_, i) => addDays(B.mon, i)), plan = jours.reduce((a, d) => a + sessOn(d).filter(s => s.type !== "mobilite").length, 0), ok = Object.values(B.plan).reduce((a, z) => a + z[0], 0), plein = plan > 0 && ok >= plan, p = plan ? ok / plan : 0;
   const M = Object.values(B.miss).flat(), lead = plein ? "Toutes tes séances sont faites. Bravo." : M.length ? `Manqué : ${M.slice(0, 3).map(x => x.replace(/ · /g, " ")).join(" ; ")}${M.length > 3 ? `, et ${M.length - 3} autre${suPl(M.length - 3)}` : ""}.` : B.fin ? "" : ok ? "Rien de manqué pour l'instant." : "La semaine commence.";
   const ko = [...B.drop.slice(0, 3).map(n => ({n, v:"En recul", s:"deux séances de suite"})), ...(low.length && B.plan.salle[0] ? [{n:"Pas assez de séries", v:suCap(ygEt(low.map(m => m.n.toLowerCase())))}] : []), ...B.pains.map(([n, l]) => ({n:"Douleur", v:`${n}, ${l}`}))], kg = B.ws.d;
   const cor = [...(B.sleep != null ? [[hh(Math.round(B.sleep * 4) / 4), "de sommeil"]] : []), ...(B.ready != null ? [[`${f1(B.ready)}<small> / 5</small>`, "forme du matin"]] : []), ...(kg != null ? [[Math.abs(kg) < .05 ? "Stable" : `${kg > 0 ? "+" : "−"}${f1(Math.abs(kg))}<small> kg</small>`, "ton poids"]] : [])];
-  ecris(`${etRetour("jour", yg ? "yagura" : "", yg ? "Récupération" : "Le jour")}
+  ecris(`${etRetour()}
   ${etHaut(per, p, plan || 12, !plan && !B.tot ? "Ta semaine" : plein ? "Semaine complète" : plan ? `${ok} séance${suPl(ok)} sur ${plan}` : suH(B.tot), plan ? lead : B.tot ? "d'entraînement, sans rien de prévu." : `Rien de noté ${B.fin ? "cette semaine" : "pour l'instant"}.`)}
   <div class="yg-page yg-pb"><div>
     ${smJours(B)}
@@ -49,4 +49,5 @@ agir({
   "bil-ok bil-no": (b, {v, a}) => { const B = bilanWeek(), p = bilanProps(B).find(z => z.id === v), Y = YG(); if (!p) return; const rec = (Y.bilans ||= {})[B.mon] ||= {}; (rec.acc ||= {})[v] = a === "bil-ok";
       if (a === "bil-ok") bilanApply(p); ygLog(`Bilan du dimanche : ${a === "bil-ok" ? "accepté" : "refusé"} « ${p.t} ».`); ygState.memo = null; persist(); render(); toast(a === "bil-ok" ? "Appliqué pour la semaine prochaine." : "Noté : rien ne change."); }
 });
-page("jour/bilan", renderBilan, {affiche: () => aniR(aniPg("fin"), "etat")});
+page("jour/bilan", renderBilan, {nom:"Ta semaine", affiche: () => aniR(aniPg("fin"), "etat")});
+offre("trouver", () => ({t:"Ta semaine", mots:"bilan resume semaine dimanche reglage", a:`data-act="go" data-tab="jour" data-sub="bilan"`, s:() => "Ce que tu as fait, et la suite"}));

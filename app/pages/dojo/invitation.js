@@ -118,3 +118,4 @@ bloc("reglages", ajInvRow);
 /* la première ouverture : l'invitation du lien, ou celle déjà acceptée sur cet appareil */
 quand("invitation", () => AJ.lien?.c || (ajInv() ? clCfg() : undefined));
 quand("invitation-prendre", () => { if (AJ.lien) ajIci(); });
+offre("trouver", () => ({t:"Inviter un ami", mots:"partager envoyer application cle lien", a:`data-act="aj-invite"`, s:() => "Lui envoyer Tako"}));

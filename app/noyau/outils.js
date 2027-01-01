@@ -70,6 +70,13 @@ const cap1 = t => { t = String(t || "").trim(); return t ? t[0].toUpperCase() + 
 const pl = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
 const distTxt = m => m >= 1000 ? (m / 1000).toLocaleString("fr-FR", {maximumFractionDigits:2}) + " km" : m + " m";
 /* « 3 », « 2,5 » ou « 1:30 » → secondes */
+/* « 3 min », « 1:30 », « 90 s », « 1 min 30 », « 1 h » en secondes ; un nombre seul : des minutes jusqu'à 20, des secondes au-delà */
+function litDuree(t){
+  const x = String(t || "").trim(), n = v => +String(v || 0).replace(",", "."); let m = /^(\d{1,3}):(\d{2})$/.exec(x); if (m) return +m[1] * 60 + +m[2];
+  m = /^(\d{1,2}(?:[.,]\d)?)\s*h(?:eures?)?\s*(\d{1,2})?$/.exec(x); if (m) return Math.round(n(m[1]) * 3600 + n(m[2]) * 60);
+  m = /^(\d{1,3}(?:[.,]\d)?)\s*(?:min(?:utes?)?|mn|m|')\s*(\d{1,2})?\s*(?:s|sec|secondes?)?$/.exec(x); if (m) return Math.round(n(m[1]) * 60 + n(m[2]));
+  m = /^(\d{1,4})\s*(?:s|sec|secondes?)$/.exec(x); if (m) return +m[1]; m = /^\d{1,4}$/.exec(x); return m ? +x <= 20 ? +x * 60 : +x : null;
+}
 function parseMin(t){ t = String(t || "").trim().replace(",", "."); if (/^\d+:\d{1,2}$/.test(t)) { const [m, s] = t.split(":"); return +m * 60 + +s; } const n = parseFloat(t); return isFinite(n) ? Math.round(n * 60) : null; }
 
 /* Le bilan d'une séance de cardio : durée, distance, FC, et l'allure qui en découle */

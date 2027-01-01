@@ -56,7 +56,7 @@ const v1 = {v:1, logs:{}, prof:{name:'Léa', age:24, height:173, startW:71.4, bl
   if (!/24 ans · 173 cm/.test(R['Toi']) || !/cours à 19 h/.test(R['Niveau, horaires, bloc'].replace(/\s/g, ' ')) || R['Compétition'] !== 'Aucune date prévue' || R['Sauvegardes'] !== 'Jamais faite') fail('valeurs des réglages ' + JSON.stringify(R));
   await ov('profil'); await p.screenshot({path:OUT + '3-profil.png'});
   for (const s of await J(() => MENU.map(m => m[0]))) { await p.evaluate(z => go('profil', z), s); await p.waitForTimeout(120); await ov('profil/' + s); if (!await p.locator('#view h1').count()) fail('page vide : ' + s); }
-  await p.evaluate(() => go('profil', 'app')); await p.click('[data-act="pf-sound"][data-v="0"]'); await p.waitForTimeout(100); await p.click('.back'); await p.waitForTimeout(200);
+  await p.evaluate(() => { go('profil'); go('profil', 'app'); }); await p.click('[data-act="pf-sound"][data-v="0"]'); await p.waitForTimeout(100); await p.click('.back'); await p.waitForTimeout(200);
   if (!/sons coupés/.test(await J(() => document.querySelector('.pf-l [data-sub="app"]').innerText))) fail('la valeur ne suit pas le réglage');
 
   // 4. PC : la semaine en sept colonnes, la liste des réglages à côté de la page

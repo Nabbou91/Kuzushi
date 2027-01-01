@@ -14,19 +14,19 @@ function dessinePage(){
   annonce("route"); /* une adresse d'avant, une séance supprimée : chaque page sait corriger les siennes */
   PAGE = pageDe(state.tab, state.sub); if (!PAGE) { if (!PAGES.has(state.tab)) state.tab = "jour"; state.sub = null; PAGE = PAGES.get(state.tab); }
   /* 2.136 : l'écran qui part est mis de côté avant que le nouveau s'écrive (mouvements.js) */
-  const t = state.tab, nk = t + "/" + navSub(), pk = render.k; if (pk && pk !== nk) mvTake(pk, nk);
+  const t = state.tab, nk = t + "/" + navSub(), pk = render.k, sens = pk === nk ? null : filPas(nk); if (pk && sens) mvTake(pk, nk);
   aniTeinte(); themeColor(); /* 4.3 : les couleurs du héros de cette page, avant de l'écrire (l'ancienne vient de partir avec les siennes), et le tout haut de l'écran avec */
   document.body.dataset.tab = state.sub ? t + "-sub" : t; annonce("avant");
   document.querySelectorAll(".tabbar button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === TAB_OF(t) ? "page" : "false"));
-  render.k = nk; if (pk === nk) NAV.last = null;
-  const suite = state.sub && PAGE.ou !== t ? state.sub.slice(PAGE.ou.length - t.length - 1) : "", h = PAGE.dessine(suite); if (typeof h === "string") ecris(h);
-  /* le haut des onglets : les cinq titres au même endroit ; la loupe là où il y a de quoi chercher ; et toi */
+  render.k = nk; if (!sens) NAV.last = null;
+  const suite = state.sub && PAGE.ou !== t ? state.sub.slice(PAGE.ou.length - t.length - 1) : "", h = PAGE.dessine(PAGE.suite = suite); if (typeof h === "string") ecris(h);
+  /* le haut des onglets : les cinq titres au même endroit, et toi ; la loupe seulement quand l'écran est trop étroit pour le bouton rond */
   const hd = view().querySelector(".screen>header.top:first-child, header.top:first-child"), nu = !state.sub && !state.mode, hs = t === "profil" ? view().querySelector(":scope>header.top") : hd;
   if (hd && nu && TABS.some(z => z[0] === t)) hd.classList.add("top-tab");
-  if (hs && nu && ["seances", "jeu", "ecole", "profil"].includes(t) && !navSub() && !hs.querySelector("[data-act=ec-search]")) hs.insertAdjacentHTML("beforeend", `<button class="ibtn" data-act="ec-search" aria-label="Rechercher">${I.search}</button>`);
+  if (hs && nu && innerWidth < 360 && !navSub() && !hs.querySelector("[data-act=ec-search]")) hs.insertAdjacentHTML("beforeend", `<button class="ibtn" data-act="ec-search" aria-label="Rechercher">${I.search}</button>`);
   if (hd && nu && TABS.some(z => z[0] === t) && !hd.querySelector(".avatar")) hd.insertAdjacentHTML("beforeend", `<button class="avatar" data-act="me" aria-label="Profil et réglages"><i class="oct" aria-hidden="true"></i></button>`);
   document.body.classList.toggle("bas-on", !!view().querySelector(":scope>.fk-flip,:scope>.cd-bas")); /* le bas de l'écran est pris : la barre s'efface */
-  tbTrait(); if (pk && pk !== nk) navFx(pk, nk);
+  tbTrait(); if (pk && sens) navFx(sens);
   annonce("dessine");
 }
 /* 2.67.3 : si un écran plante (par exemple des fichiers de deux versions mélangés juste après une mise à jour), on le dit au lieu d'afficher une

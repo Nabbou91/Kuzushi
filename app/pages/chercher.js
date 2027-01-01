@@ -1,11 +1,13 @@
 /* Tako · pages/chercher.js
-   ============================== RECHERCHER (2.143) ==============================
-   Un seul champ pour tout : une position, une fiche, un mot du tapis (avec son sens, sur place), un cours, une technique de ton jeu,
+   ============================== CHERCHER OU FAIRE (2.143, 6.0) ==============================
+   Le bouton rond, sous le pouce. Un seul champ pour tout : ce qu'on veut faire (« 72,4 », « genou droit 4 », « 5 x 6 min », « demain jambes »,
+   « annuler » : chaque fichier branche les siens avec offre("faire")), et tout ce qu'on peut trouver. Avant d'avoir écrit, ce qu'on a sans doute
+   envie de faire maintenant (offre("maintenant")). On trouve une position, une fiche, un mot du tapis (avec son sens, sur place), un cours, une technique de ton jeu,
    un exercice (avec ta dernière fois), une séance, un réglage. Les noms français et anglais se valent (« demi-garde » trouve aussi
    « half guard »), une faute de frappe se rattrape, et ce qui porte exactement ce nom passe d'abord.
    Sur PC : « / » ou Ctrl + K, les flèches, Entrée. */
 "use strict";
-const SR = {q:"", ix:null, sel:-1, all:null, res:null};
+const SR = {q:"", ix:null, sel:-1, all:null, res:null, F:[]}; /* F : ce que les boutons « faire » exécutent */
 const SRK = "kuzushi.srch"; /* les derniers résultats ouverts, sur ce téléphone seulement */
 const SR_G = [["pos", "Positions", 4], ["mot", "Vocabulaire", 2], ["fiche", "Fiches", 6], ["cours", "Cours", 3], ["jeu", "Ton jeu", 4], ["ex", "Exercices", 4], ["sess", "Séances", 4], ["app", "Dans Tako", 4]];
 
@@ -42,20 +44,8 @@ function srAutres(q){
 }
 
 /* ---------- Ce qu'on peut trouver ---------- */
-const SR_CLE = {moi:"prenom age taille poids sexe ceinture heures tapis profil", entrainement:"niveau materiel horaire cours bloc 12 semaines reprise pause debutant muscle prioritaire compter", comp:"competition tournoi date affutage categorie",
-  corps:"douleur blessure mal genou epaule dos coude hanche cou", app:"son voix vibration coup doigt ouverture demarrage carte accueil verrouille veille", fond:"fond ecran image arriere plan oeuvre", rappels:"notification rappel alerte raccourci",
-  donnees:"sauvegarde exporter importer restaurer icloud fichier changer telephone", guide:"aide guide ami expliquer", regles:"reserve progression bloc explication rir", "fiches-claude":"claude cle github jeton token ia analyse",
-  montre:"apple watch montre frequence cardiaque sommeil", pc:"github ordinateur pc appareil synchroniser clavier", installer:"version mise a jour installer propos"};
-function srPages(){
-  const A = [["Thème clair ou sombre", "theme sombre clair noir blanc nuit jour mode dark couleur apparence", `data-act="tab" data-tab="profil"`, () => ({clair:"Clair", sombre:"Sombre"})[themeLu()] || "Comme ton téléphone"], ["Progrès", "courbe record charge mouvement calendrier statistique heures suivi", `data-act="go" data-tab="progres"`, () => suResume()], ["Ta semaine type", "ma semaine programme planning jours emploi temps ordre", `data-act="go" data-tab="seances" data-sub="semaine"`, () => "Ce qui revient, jour par jour"],
-    ["Chrono de rounds", "minuteur timer round sparring repos", `data-act="rnd-open"`, () => rndTxt(rndSet())], ["Ton poids et tes calories", "peser pesee balance calorie kcal proteine manger objectif seche masse forme", `data-act="tab" data-tab="nutrition"`, () => `${f1(curW())} kg`],
-    ["Récupération", "yagura fatigue fraicheur frais sommeil tour forme repos alleger lever pied muscle serie corps silhouette courbature", `data-act="go" data-tab="jour" data-sub="yagura"`, () => ygLigne()], ["Ta semaine", "bilan resume semaine dimanche reglage", `data-act="go" data-tab="jour" data-sub="bilan"`, () => "Ce que tu as fait, et la suite"], ["Mes exercices", "creer exercice etirement perso", `data-act="go-perso"`, () => "Ceux que tu as créés toi-même"],
-    ["Nouvelle séance", "creer ajouter seance", `data-act="new-sess"`, () => "Salle, tapis, cardio ou étirements"], ["Bibliothèque", "cours amis partager prendre", `data-act="go" data-tab="ecole" data-sub="biblio"`, () => "Les cours de tes amis"], ["Ajouter un cours", "video youtube lien importer analyse fiches invitation coller", `data-act="c-add"`, () => "Un lien YouTube ou ta vidéo, Tako fait le reste"], ["Inviter un ami", "partager envoyer application cle lien", `data-act="aj-invite"`, () => "Lui envoyer Tako"]];
-  if (!S(HX_ID)) A.push(["Ouvrir les hanches", "hanche mobilite souplesse adducteur fesse grand ecart papillon grenouille etirement test routine", `data-act="routine" data-k="hanche"`, () => "Un test, puis une routine qui se règle seule"]);
-  if (revStudied().length) A.push(["Réviser tes fiches", "revision question quiz carte", `data-act="rev-day"`, () => { const n = revQueue().length; return n ? pl(n, "fiche") + " à revoir" : "Rien à revoir aujourd'hui"; }]);
-  if (atOn()) A.push(["Par position", "position atlas plan cours", `data-act="go" data-tab="ecole" data-sub="positions"`, () => pl(pnTous().st.length, "position")]);
-  return [...A.map(([t, m, a, s]) => ({g:"app", id:"app:" + t, t, s, a, N:[norm(t)], B:norm(t) + " " + m})), ...MENU.map(([k, t, , s]) => { const n = t || "À propos et mises à jour"; return {g:"app", id:"app:" + k, t:n, s, a:`data-act="go" data-tab="profil" data-sub="${k}"`, N:[norm(n)], B:norm(n) + " " + (SR_CLE[k] || "")}; })];
-}
+/* Les pages, les actions et les réglages : chacun se présente lui-même (offre("trouver")) */
+const srPages = () => offres("trouver").map(z => ({g:"app", id:"app:" + (z.id || z.t), t:z.t, s:z.s, a:z.a, N:[norm(z.t)], B:norm(z.t) + " " + (z.mots || "")}));
 /* « 82,5 kg × 8, 8, 7, il y a 3 jours » : ta dernière fois, sans ouvrir la page */
 const srFois = d => { const n = dayDiff(today(), d); return !n ? "aujourd'hui" : n === 1 ? "hier" : `il y a ${suAgo(d)}`; };
 function srEx(e, dans){ const l = lastSets(e); return l ? `${suSets(e, l.sets)}, ${srFois(l.date)}` : dans || "Pas dans ton programme"; }
@@ -124,20 +114,26 @@ function srRang(o){
   if (z.g === "mot") return `<div class="sr-m"><b>${esc(jCap(z.t))}</b>${norm(z.en) !== norm(z.t) ? ` <i>${esc(z.en)}</i>` : ""}<p>${esc(jCap(s))}</p></div>`;
   return `<button class="sr-b" ${z.a} data-id="${esc(z.id)}"><span><b>${esc(z.t)}</b><small>${o.li ? srLigne(o.li, o.W) : esc(s)}</small></span>${I.chev}</button>`;
 }
+/* Une ligne qui fait, ou qui mène quelque part. La première, quand elle répond à ce qu'on a écrit, est le bouton plein : Entrée la fait */
+const srFaire = (z, i, plein) => { SR.F[i] = z; return `<button class="sr-b${plein ? " sr-fa" : ""}" ${z.a || `data-act="sr-fait" data-k="${i}"`}><span><b>${esc(z.t)}</b><small>${esc(z.s || "")}</small></span>${plein ? "" : I.chev}</button>`; };
+const srBrut = t => t.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2019`]/g, "'").replace(/\s+/g, " ");
 function srDraw(){
-  const box = $("#ec-r"), inp = $("#ec-q"), x = $(".sr-c"); if (!box || !inp) return; SR.q = inp.value; if (x) x.hidden = !SR.q; SR.sel = -1; const r = SR.res = srCherche(SR.q); let h = "";
-  if (r.q.length < 2) { const M = new Map(SR.ix.map(z => [z.id, z])), L = srVus().map(id => M.get(id)).filter(Boolean); h = L.length ? `<section class="sr-g"><h3>Récemment</h3>${L.map(z => srRang({z})).join("")}</section>` : `<p class="sr-0">Une position, une technique, un mot entendu en cours, un exercice, une séance, un réglage.</p>`; }
+  const box = $("#ec-r"), inp = $("#ec-q"), x = $(".sr-c"); if (!box || !inp) return; SR.q = inp.value; if (x) x.hidden = !SR.q; SR.sel = -1; SR.F = []; const r = SR.res = srCherche(SR.q), F = SR.q.trim() ? offres("faire", {brut:srBrut(SR.q)}) : [], fort = F.filter(z => z.fort), doux = F.filter(z => !z.fort); if (fort.length && r.fix) Object.assign(r, {n:0, R:[], fix:null}); r.n += F.length; let h = ""; /* un ordre bien écrit n'appelle pas de résultats approchants */
+  const faire = (L, n0, p) => L.length ? `<section class="sr-g sr-fo">${L.map((z, i) => srFaire(z, n0 + i, p && !i)).join("")}</section>` : "";
+  if (!SR.q.trim()) { const M = new Map(SR.ix.map(z => [z.id, z])), L = srVus().map(id => M.get(id)).filter(Boolean), N = offres("maintenant").slice(0, 4);
+    h = (N.length ? `<section class="sr-g"><h3>Maintenant</h3>${N.map((z, i) => srFaire(z, i)).join("")}</section>` : "") + `<div class="sr-ex"><p>Écris ce que tu cherches, ou ce que tu veux faire :</p><div class="chips">${offres("exemple").map(t => `<button class="chip" data-act="sr-mot" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>` + (L.length ? `<section class="sr-g"><h3>Récemment</h3>${L.map(z => srRang({z})).join("")}</section>` : ""); }
+  else if (r.q.length < 2) h = faire(F, 0, 1);
   else if (!r.n) h = `<p class="sr-0">Rien trouvé pour « ${esc(SR.q.trim())} ».</p>`;
-  else h = (r.fix ? `<p class="sr-0 sr-f">Résultats pour « ${esc(r.fix)} »</p>` : "") + r.R.map(({g, L}) => { const [, t, m] = SR_G.find(x => x[0] === g), n = SR.all === g ? 60 : r.R.length === 1 ? Math.max(m, 12) : m, reste = L.length - n;
-    return `<section class="sr-g"><h3>${t}</h3>${L.slice(0, n).map(srRang).join("")}${reste > 0 && SR.all !== g ? `<button class="sr-t" data-act="sr-all" data-k="${g}">Voir les ${L.length}</button>` : ""}</section>`; }).join("");
+  else h = faire(fort, 0, 1) + (r.fix ? `<p class="sr-0 sr-f">Résultats pour « ${esc(r.fix)} »</p>` : "") + r.R.map(({g, L}) => { const [, t, m] = SR_G.find(x => x[0] === g), n = SR.all === g ? 60 : r.R.length === 1 ? Math.max(m, 12) : m, reste = L.length - n;
+    return `<section class="sr-g"><h3>${t}</h3>${L.slice(0, n).map(srRang).join("")}${reste > 0 && SR.all !== g ? `<button class="sr-t" data-act="sr-all" data-k="${g}">Voir les ${L.length}</button>` : ""}</section>`; }).join("") + faire(doux, fort.length);
   box.innerHTML = h; frTypo(box); const n = $("#sr-n"); if (n) n.textContent = r.q.length < 2 ? "" : r.n ? pl(r.n, "résultat") : "Aucun résultat";
 }
 function srVus(){ try { const L = JSON.parse(localStorage.getItem(SRK) || "[]"); return Array.isArray(L) ? L : []; } catch { return []; } }
 /* Ouvert par un toucher : le champ prend la main tout de suite, sinon l'iPhone garde son clavier fermé */
 function srOpen(){
   if (state.onb || run || $("#ec-q")) return; SR.ix = null; SR.all = null;
-  openSheet(`<div class="sr-h"><label class="sr-i">${I.search}<input id="ec-q" type="search" value="${esc(SR.q)}" placeholder="Rechercher" aria-label="Rechercher dans Tako" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="sr-c" data-act="sr-cls" aria-label="Effacer" hidden>${I.close}</button></label><button class="sr-x" data-act="close-sheet">Fermer</button></div><p class="vh" role="status" id="sr-n"></p><div class="sr-r" id="ec-r"></div>`, false);
-  const inp = $("#ec-q"), box = $("#ec-r"), sh = inp.closest(".sheet"); sh.classList.add("sr"); sh.setAttribute("aria-label", "Rechercher"); if (!PC()) ambCopie(sh); inp.focus({preventScroll:true}); try { inp.setSelectionRange(0, 999); } catch {}
+  openSheet(`<div class="sr-h"><label class="sr-i">${I.search}<input id="ec-q" type="search" value="${esc(SR.q)}" placeholder="Chercher ou faire" aria-label="Chercher ou faire" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="sr-c" data-act="sr-cls" aria-label="Effacer" hidden>${I.close}</button></label><button class="sr-x" data-act="close-sheet">Fermer</button></div><p class="vh" role="status" id="sr-n"></p><div class="sr-r" id="ec-r"></div>`, false);
+  const inp = $("#ec-q"), box = $("#ec-r"), sh = inp.closest(".sheet"); sh.classList.add("sr"); sh.setAttribute("aria-label", "Chercher ou faire"); if (!PC()) ambCopie(sh); inp.focus({preventScroll:true}); try { inp.setSelectionRange(0, 999); } catch {}
   inp.addEventListener("input", () => { SR.all = null; srDraw(); box.scrollTop = 0; });
   inp.addEventListener("keydown", ev => { const B = [...box.querySelectorAll(".sr-b")];
     if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeSheet(); }
@@ -145,13 +141,15 @@ function srOpen(){
     else if (ev.key === "Enter") { ev.preventDefault(); const b = B[Math.max(0, SR.sel)]; if (b && SR.res?.n) b.click(); else if (b && SR.sel >= 0) b.click(); else inp.blur(); } });
   /* faire défiler les résultats range le clavier, comme dans les apps d'Apple */
   box.addEventListener("touchmove", () => { if (document.activeElement === inp) inp.blur(); }, {passive:true});
-  box.addEventListener("click", ev => { const b = ev.target.closest(".sr-b"); if (!b) return; const L = [b.dataset.id, ...srVus().filter(x => x !== b.dataset.id)].slice(0, 6); try { localStorage.setItem(SRK, JSON.stringify(L)); } catch {} }, true);
+  box.addEventListener("click", ev => { const b = ev.target.closest(".sr-b[data-id]"); if (!b) return; const L = [b.dataset.id, ...srVus().filter(x => x !== b.dataset.id)].slice(0, 6); try { localStorage.setItem(SRK, JSON.stringify(L)); } catch {} }, true);
   srDraw();
 }
 function srClick(a, k, v){
   if (a === "sr-all") { SR.all = k; srDraw(); return true; }
+  if (a === "sr-fait") { const z = SR.F[+k]; SR.q = ""; closeSheet(); z?.fait(); return true; }
+  if (a === "sr-mot") { const e = $("#ec-q"); e.value = v; srDraw(); e.focus({preventScroll:true}); return true; }
   if (a === "sr-cls") { const e = $("#ec-q"); e.value = ""; e.focus(); srDraw(); return true; }
-  if (a === "sr-jeu") { if (!jGames()[k]) return true; P().jeuId = k; const M = pnJeu(k), z = M.rows.get("e:" + v); state.pnTo = z ? {st:z.s.id, o:z.top.id} : null; state.tab = state.tab === "jeu" ? "jeu" : state.tab; closeSheet(); state.crf = null; state.jxEdit = true; go("jeu"); return true; }
+  if (a === "sr-jeu") { if (!jGames()[k]) return true; P().jeuId = k; const M = pnJeu(k), z = M.rows.get("e:" + v); state.pnTo = z ? {st:z.s.id, o:z.top.id} : null; go("jeu", "mien"); return true; }
   return false;
 }
 document.addEventListener("keydown", ev => {

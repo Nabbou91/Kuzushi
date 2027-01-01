@@ -88,7 +88,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   if (!HOME.open || HOME.create || !HOME.rev || !/\d+ options?/.test(HOME.t)) errs.push('accueil : ouvrir son jeu ' + JSON.stringify(HOME));
   await p.click('.mj-p'); await p.waitForTimeout(300);
   if (!await p.evaluate(() => state.jxEdit)) errs.push('ouvrir son jeu depuis l\'accueil');
-  await p.click('[data-act="jx-home"]'); await p.waitForTimeout(300); await p.click('.mj-r[data-v="p:dg"]'); await p.waitForTimeout(500);
+  await p.click('#view .back'); await p.waitForTimeout(300); await p.click('.mj-r[data-v="p:dg"]'); await p.waitForTimeout(500);
   if (await p.evaluate(() => { const t = document.querySelector('.pn-s[data-id="p:dg"]')?.getBoundingClientRect().top; return !(t > -4 && t < 700); })) errs.push('ouvrir son jeu à une position');
 
   /* Ajouter le plan d'un cours à son jeu, depuis « Plus » : le choix du cours, l'aperçu, puis il est dedans */

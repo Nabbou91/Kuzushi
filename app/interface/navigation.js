@@ -34,38 +34,22 @@ addEventListener("resize", () => { navBackSync.st = null; });
 /* 2.137 : dans Mon jeu, le plan d'un cours et ton jeu ouvert sont des pages à part entière : elles glissent, et chacune garde sa place */
 const navSub = () => state.sub && state.mode === "direct" ? state.sub + "~direct" : state.sub || (state.tab === "jeu" ? state.crf ? "plan:" + state.crf : state.jxEdit ? "mien" : "" : "");
 const navKeep = () => { if (render.k) state.scroll[render.k] = scrTop(); };
-function allerA(tab, sub = null){ if (updGo(tab, sub)) return; const tabChange = tab !== state.tab; navKeep(); if (!/^fiche:/.test(sub || "")) state.crfFrom = state.atFrom = null;
-  /* 2.145 : Récupération et le bilan de la semaine s'ouvrent de plusieurs endroits, et « retour » y ramène */
-  if (tab === "jour" && sub === "yagura" && state.sub !== "bilan") state.ygVia = state.tab; if (tab === "jour" && sub === "bilan") state.bilVia = state.sub;
-  state.tab = tab; state.sub = sub; state.mode = null; state.forD = state.newD = state.edJ = null; $("#toast")?.remove(); closeSheet(); const pk0 = render.k; render(); toTop();
-  /* 2.136 : revenir rouvre la page d'avant là où on l'avait laissée */
-  if (NAV.last === "pop" && pk0 !== render.k) { const y = state.scroll[render.k]; if (y) scroller().scrollTop = y; }
-  navLand(pk0, render.k); mvCover(); enterFx(tabChange); }
-/* 2.127 : en revenant d'une fiche à la page du cours, la liste s'ouvre sur cette fiche, qui s'allume un instant */
-function navLand(pk, nk){
-  const m = /^ecole\/fiche:([^:]+):(\d+)$/.exec(pk || ""), n = /^ecole\/video:(.+)$/.exec(nk || ""); if (!m || !n || m[1] !== n[1]) return;
-  const r = document.getElementById("vc" + m[2]), s = scroller(); if (!r || !s) return;
-  s.scrollTop = Math.max(0, r.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - s.clientHeight * .4);
-  r.classList.add("vc-was"); setTimeout(() => r.classList.remove("vc-was"), 1600);
+/* Aller à une adresse. Un onglet peut lire la sienne à sa façon (quand("va") rend la sous-page à garder : Mon jeu et ses plans) */
+function allerA(tab, sub = null, garde){
+  if (updGo(tab, sub)) return; const pk = render.k, t = state.tab, z = annonce("va", tab, sub); navKeep(); if (z !== undefined) sub = z;
+  state.tab = tab; state.sub = sub; state.mode = null; state.forD = state.newD = state.edJ = null; $("#toast")?.remove(); closeSheet(); render(); arrive(pk, t, garde);
 }
-/* Barre d'onglets : chaque onglet garde l'écran et la position où on l'a laissé. Retoucher l'onglet ouvert ramène à son accueil. */
-const TAB_KEEP = /^(yagura|bilan|semaine|techniques|video:|fiche:|[a-z0-9_-]+$)/;
-function goTab(tab){
-  if (tab === state.tab) { if (tab === "jeu" && navSub()) { navKeep(); state.crf = null; state.jxEdit = false; NAV.hint = "pop"; go(tab); } else if (state.sub) go(tab); else scroller().scrollTo?.({top:0, behavior:calm() ? "auto" : "smooth"}); return; }
-  const L = (state.lastSub ||= {}); L[state.tab] = state.sub && TAB_KEEP.test(state.sub) && !["quiz", "revision", "import", "analyse"].includes(state.sub) ? state.sub : null;
-  const sub = L[tab] && (tab !== "seances" || S(L[tab]) || /^semaine$/.test(L[tab])) ? L[tab] : null;
-  go(tab, sub);
-  const y = state.scroll[render.k]; if (y) requestAnimationFrame(() => { scroller().scrollTop = y; });
+/* La page est ouverte : tout en haut, ou là où on l'avait laissée (garde) ; puis chacun pose ce qu'il a à poser (quand("arrive")) */
+function arrive(pk, t, garde){
+  garde ||= NAV.last === "pop";
+  toTop(); const nk = render.k, y = garde && pk !== nk ? state.scroll[nk] : 0, s = scroller(); if (y) { s.scrollTop = y; if (s.scrollTop < y - 2) requestAnimationFrame(() => { if (render.k === nk) s.scrollTop = y; }); }
+  if (pk !== nk) annonce("arrive", pk, nk, NAV.last); mvCover(); enterFx(t !== state.tab);
 }
 /* 2.50 : les écrans glissent comme sur iPhone. On avance : le nouvel écran arrive de la droite ; on revient : il revient de la gauche ;
    on change d'onglet : fondu. Dans Safari, chaque écran avancé est une page de l'historique : le geste « retour » du navigateur marche. */
 const NAV = {hint:null, last:null, fromPop:false, skip:false};
-function navFx(pk, nk){
-  const [pt, ps] = pk.split("/"), [nt, ns] = nk.split("/");
-  let dir = NAV.hint || (pt !== nt ? (["progres", "profil"].includes(nt) || ns ? "push" : "tab") : !ns ? "pop" : "push");
-  /* 2.127 : d'une fiche à l'autre du même cours, la page glisse dans le sens de la lecture */
-  { const fa = /^fiche:([^:]+):(\d+)$/.exec(ps || ""), fb = /^fiche:([^:]+):(\d+)$/.exec(ns || ""); if (pt === nt && fa && fb && fa[1] === fb[1] && dir !== "pop") dir = +fb[2] > +fa[2] ? "next" : "prev"; }
-  NAV.hint = null; NAV.last = dir;
+function navFx(dir){
+  NAV.last = dir;
   if (!standalone()) {
     if (dir === "push" || dir === "next" || dir === "prev") { try { history.pushState({kz:1}, ""); } catch {} }
     else if (dir === "pop" && !NAV.fromPop && history.state?.kz) { NAV.skip = true; history.back(); }
@@ -99,8 +83,7 @@ function enterFx(tabChange, boot){
 
 /* ce que font ses boutons */
 agir({
-  tab: b => { if (b.closest(".tabbar")) goTab(b.dataset.tab); else go(b.dataset.tab); },
-  me: () => { state.profBack = TAB_OF(state.tab); go("profil"); },
+  me: () => go("profil"),
   go: b => go(b.dataset.tab, b.dataset.sub || null)
 });
 brancher({go:allerA});

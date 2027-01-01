@@ -49,3 +49,11 @@ agir({
   "kcal-reset": () => geste("Ajustement remis à zéro.", () => { P().kcalAdj = 0; })
 });
 page("nutrition", renderNutrition, {affiche: s => aniG("nutrition", !s)});
+/* Dans la recherche : « 72,4 », « je pèse 72 kg » */
+offre("faire", ({brut}) => {
+  const m = /^(?:(?:poids|pesee?|je pese|balance)\s*:?\s*)?(\d{2,3}(?:[.,]\d{1,2})?)\s*(kg|kilos?)?$/.exec(brut), v = m && num(m[1]), w = P().weights?.[today()]; if (!v || v < 30 || v > 250 || !/[a-z]/.test(brut) && Math.abs(v - curW()) > 12) return;
+  return {t:`Noter ${f1(v)} kg`, s:w != null ? `À la place de ${f1(w)} kg ce matin` : "Ton poids de ce matin", fort:1, fait:() => pesee(v)};
+}, 10);
+offre("exemple", () => `${f1(curW())} kg`, 10);
+offre("maintenant", () => { const W = P().weights || {}; if (W[today()] || new Date().getHours() > 11 || Object.keys(W).filter(d => dayDiff(today(), d) < 15).length < 3) return; return {t:"Noter ton poids", s:"Ou écris-le juste au-dessus", fait:() => { go("nutrition"); const e = $("#wIn"); e?.focus({preventScroll:true}); e?.select(); }}; }, 50);
+offre("trouver", () => ({t:"Ton poids et tes calories", mots:"peser pesee balance calorie kcal proteine manger objectif seche masse forme", a:`data-act="tab" data-tab="nutrition"`, s:() => `${f1(curW())} kg`}));

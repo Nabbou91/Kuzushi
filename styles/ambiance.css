@@ -5,9 +5,9 @@
    voiles prennent la couleur de l'endroit où ils sont (--va près du nom de la séance, --vm sous un titre, --vl sous ce qui le suit, --vp sous la plaque d'un cours, --vb en bas). */
 .am-c{position:absolute;inset:0;display:block;width:100%;height:100%}.am-c.vient{animation:amb-vient .42s ease backwards}@keyframes amb-vient{from{opacity:0}}
 .mv-old>.am-c{z-index:-3}.fin-oe>.am-c{z-index:-3}@media (min-width:1000px){.mv-old>.am-c{left:calc(-1*var(--side));width:100vw}}
-.amb-on .tb-fade{background:linear-gradient(0deg,var(--vb) 34%,color-mix(in srgb,var(--vb) 62%,transparent) 66%,transparent)}
+.amb-on .tb-fade{background:linear-gradient(0deg,var(--vb) 46%,color-mix(in srgb,var(--vb) 70%,transparent) 74%,transparent)}
 .amb-on .screen{--bg:var(--va);--mi:var(--vm)}.amb-on .cd-bas{background:linear-gradient(0deg,var(--vb) 74%,transparent)}.amb-on #view:has(.fk-flip)::after{background:linear-gradient(0deg,var(--vb) 34%,color-mix(in srgb,var(--vb) 62%,transparent) 66%,transparent)}
-.amb-on .tabbar{background:color-mix(in srgb,var(--lum) 9%,color-mix(in srgb,var(--vb) 66%,transparent))}
+.amb-on :is(.tabbar,.tb-rond){background:color-mix(in srgb,var(--lum) 9%,color-mix(in srgb,var(--vb) 66%,transparent))}
 .sheet,body.bg-on .sheet,.amb-on .cd-card{background:var(--surfo,var(--surf))}.amb-on body .sheet.sr{isolation:isolate;overflow:hidden;background:linear-gradient(180deg,var(--haut),var(--vm) 42%,var(--vb))}.sheet.sr>.am-c{z-index:-1}.amb-on .sheet.sr :is(.sr-b,.sr-m,.sr-t){background:color-mix(in srgb,var(--lum) 9%,transparent)!important}.amb-on .sheet.sr .sr-b.on{background:color-mix(in srgb,var(--lum) 20%,transparent)!important}
 html.amb-on .ob0{background:none}
 /* la nuit, la plaque d'un cours se fond dans la page, au lieu de s'arrêter net ; les noms d'une courbe ont un halo de la couleur de l'endroit */

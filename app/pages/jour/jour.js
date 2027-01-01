@@ -52,12 +52,15 @@ function jourCardsSheet(){
 /* 5.0 : la séance du jour. Un mot, géant, au bas de l'affiche (plans.js) ; dessous, le reste de son nom et ce qui attend, un bouton, puis la
    journée d'un coup d'œil. Le mot ouvre la séance. */
 const heroMot = (m, x = "", at = "") => `<${at ? "button" : "div"} class="hs-head"${at}>${motHtml(m)}</${at ? "button" : "div"}>${x ? `<p class="hs-x">${x}</p>` : ""}`;
+/* ce qu'on fait de la séance du moment, et le bouton qui le fait */
+const jrVerbe = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? (matSoon(s) ? "Préparer" : "C'est fait") : pastDay() || !(s.type === "cardio" ? cardioPhases(s) : mobPhases(s)).length ? "Ouvrir" : "Commencer";
+const jrAct = (s, verb) => `data-act="${verb === "C'est fait" ? "mat-ok" : s.type === "salle" && !pastDay() ? "di-open" : s.type !== "combat" && verb === "Commencer" ? "run" : "open"}" data-k="${s.id}"`;
 function heroSess(s, verb){
   const yd = s.type === "combat" ? ygMat(s.id) : s.type === "cardio" ? ygCardio(s.id) : s.type === "salle" && ygGym(s.id) ? ygDecisions().find(z => z.sid === s.id && z.type === "salle") : null, past = pastDay();
   const [m, reste] = motDe(s.name), min = durDe(s), deb = sessStarted(s), chg = s.type === "salle" && !past && !deb ? foResume(s, {kind:s.id, date:today(), sets:{}, forme:ygGym(s.id) === "fatigue" ? "fatigue" : "normal"}) : "";
   const quoi = s.type === "salle" ? exNames(s, 2) : s.type === "combat" ? `${heureDe(s)}, ${s.dur || 60} min` : isRestOn(wday()) && s.type === "mobilite" ? "Jour de repos" : "";
   const x = [deb ? "<b>En cours</b>" : "", reste ? `<b>${esc(reste)}</b>` : "", quoi ? `<span>${esc(quoi)}</span>` : "", chg ? `<b>${esc(chg)}</b>` : ""].filter(Boolean).join(" ");
-  const go = `<button class="btn block cta hs-go" data-act="${verb === "C'est fait" ? "mat-ok" : s.type === "salle" && !past ? "di-open" : s.type !== "combat" && verb === "Commencer" ? "run" : "open"}" data-k="${s.id}">${verb}${verb === "Commencer" && min ? `<small>${min} min</small>` : ""}</button>`, dec = decBtn(s, "ibtn hs-dec");
+  const go = `<button class="btn block cta hs-go" ${jrAct(s, verb)}>${verb}${verb === "Commencer" && min ? `<small>${min} min</small>` : ""}</button>`, dec = decBtn(s, "ibtn hs-dec");
   return `<div class="hero-s">${heroMot(m, x, ` data-act="open" data-k="${s.id}" aria-label="${esc(`${s.name}, ouvrir la séance`)}"`)}
     ${yd ? `<button class="hs-yg" data-act="go" data-tab="jour" data-sub="yagura"><b>${esc(ygNet(yd)[1] || yd.t)}.</b> <u>Pourquoi ?</u></button>` : ""}
     ${dec ? `<div class="hs-a">${go}${dec}</div>` : go}</div>`;
@@ -79,8 +82,9 @@ function jrRepos(){
   return `${L.length ? `<div class="jr-2">${L.map(([k, v, t]) => `<button ${k === "rev" ? `data-act="rev-day"` : `data-act="go" data-tab="jour" data-sub="yagura"`}><b>${v}</b><small>${t}</small></button>`).join("")}</div>` : ""}${due ? `<button class="btn block cta hs-go" data-act="rev-day">Réviser</button>` : ""}`;
 }
 /* la dernière fiche ouverte, pour la reprendre où tu en étais */
+const jrFiche = () => allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : vk(a.k).seen > vk(b.k).seen ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0];
 function reprendreCard(){
-  const A = allFiches().filter(z => vk(z.k).seen).sort((a, b) => vk(a.k).seen < vk(b.k).seen ? 1 : vk(a.k).seen > vk(b.k).seen ? -1 : (P().vlast?.[b.v.id] === b.i) - (P().vlast?.[a.v.id] === a.i))[0]; if (!A) return "";
+  const A = jrFiche(); if (!A) return "";
   return `<section class="sec"><h2>Reprendre</h2><button class="card ec-last" data-act="go" data-tab="ecole" data-sub="fiche:${A.v.id}:${A.i}"><span class="ec-th">${cvImg(A.v)}</span><span><b>${esc(A.c.n)}</b><small>${vAuthor(A.v) ? esc(vAuthor(A.v)) : esc(A.v.n)} · fiche ${A.i + 1} sur ${A.v.ch.length}</small></span></button></section>`;
 }
 function renderJour(){
@@ -88,7 +92,6 @@ function renderJour(){
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = sessOn(wday()), w = blockWeek(), W = semWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent("var(--nuit2)");
   const jourJ = !past && compOn(today()), main = jourJ ? null : list.find(s => !sessDone(s));
-  const verb = s => s.type === "salle" ? (sessStarted(s) ? "Reprendre" : "Commencer") : s.type === "combat" ? (matSoon(s) ? "Préparer" : "C'est fait") : pastDay() || !(s.type === "cardio" ? cardioPhases(s) : mobPhases(s)).length ? "Ouvrir" : "Commencer";
   const next = jourJ ? [] : list.filter(s => s !== main && !sessDone(s)), big = (m, x) => `<div class="hero-s">${heroMot(m, x)}${past ? "" : jrRepos()}</div>`;
   const vide = !past && !Object.values(DB.week).flat().length; /* 2.148 : il est venu pour les cours, ou il a tout enlevé */
   const tm = addDays(today(), 1), see = !past && state.jwD > today() && state.jwD <= addDays(mondayOf(today()), 6) ? state.jwD : null;
@@ -103,7 +106,7 @@ function renderJour(){
   <section class="sec jr-prog"><h2 class="vh">Au programme</h2>
     ${jourJ ? compHero() : state.reorder ? rangeJour()
       : vide ? `<div class="hero-s">${heroMot("Ta semaine", "Dis tes jours de tapis et de salle : Tako prépare les séances.")}<button class="btn block cta hs-go" data-act="onb-restart">Préparer ma semaine</button></div>`
-      : !list.length ? big("Repos", past ? "Rien de prévu ce jour-là" : "") : main ? heroSess(main, verb(main)) : big(past ? "Tout est fait" : "C'est fait", past ? "" : list.length > 1 ? `Tes ${list.length} séances du jour` : esc(list[0].name))}
+      : !list.length ? big("Repos", past ? "Rien de prévu ce jour-là" : "") : main ? heroSess(main, jrVerbe(main)) : big(past ? "Tout est fait" : "C'est fait", past ? "" : list.length > 1 ? `Tes ${list.length} séances du jour` : esc(list[0].name))}
     ${state.reorder || jourJ || list.length < 2 && main ? "" : list.length ? jrFil(list, main) : ""}
   </section>
   ${blocs("jour/suite", z)}
@@ -172,3 +175,6 @@ bloc("jour", () => jh("pesee") ? "" : `<section class="sec">${weighCard()}</sect
 bloc("jour", z => z.past || z.vide || z.see === z.tm ? "" : aheadCard(z.tm), 90);
 /* dans Profil › Ouverture et sons */
 bloc("reglages/app", () => `<div class="list pf-l" style="margin-top:14px"><button class="li noic" data-act="jour-cards"><span><b>Ce que Le jour affiche</b><span>${JOUR_CARDS.filter(([k]) => !jh(k)).map(z => z[1]).join(" · ") || "Seulement la séance du jour"}</span></span><span class="chev">${I.chev}</span></button></div>`);
+/* En haut de la recherche : la séance du moment, la dernière fiche */
+offre("maintenant", () => { const s = !pastDay() && !compOn(today()) && sessOn(today()).find(s => !sessDone(s)); if (!s || s.type === "salle" && sessStarted(s)) return; const v = jrVerbe(s), n = motDe(s.name)[0]; return {t:v === "C'est fait" ? `${n} : c'est fait` : `${v} ${n}`, s:s.type === "combat" ? `${heureDe(s)}, ${s.dur || 60} min` : durDe(s) ? `${durDe(s)} min` : TYPES[s.type].n, a:jrAct(s, v)}; }, 20);
+offre("maintenant", () => { const A = jrFiche(); return A && {t:A.c.n, s:`Reprendre la fiche ${A.i + 1} sur ${A.v.ch.length}, ${vAuthor(A.v) || A.v.n}`, a:`data-act="go" data-tab="ecole" data-sub="fiche:${esc(A.v.id)}:${A.i}"`}; }, 40);

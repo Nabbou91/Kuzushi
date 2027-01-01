@@ -180,7 +180,7 @@ function pnClick(a, k, v, b){
   if (a === "pn-back") { const z = PN.back; PN.back = null; if (z) pnLand(z.st, z.o); pnRet(); return true; }
   if (a === "pn-miss") { const z = [...M.rows.values()].filter(x => x.r.q), S0 = M.st.filter(s => s.q), n = z.length + S0.length; if (!n) return true; const i = (PN.miss = ((PN.miss ?? -1) + 1) % n);
     if (i < z.length) { const {r, s, top} = z[i]; if (r !== top && !pnOpen().has(top.id)) { pnOpen().add(top.id); pnRedo(s.id); } pnLand(s.id, r.id); } else pnLand(S0[i - z.length].id); return true; }
-  if (a === "pn-f") { if (M.src === "t") { state.atFrom = state.sub; state.crfFrom = null; } else state.crfFrom = k; go("ecole", `fiche:${k}:${+v || 0}`); return true; }
+  if (a === "pn-f") { go("ecole", `fiche:${k}:${+v || 0}`); return true; }
   return false;
 }
 /* La première ligne visible : montrer les réactions ne doit pas faire sauter la lecture */

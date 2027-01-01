@@ -121,4 +121,4 @@ agir({
   "qz-pick": (b, {v}) => qzPick(+v),
   "qz-next": () => qzNext()
 });
-page("ecole/quiz", renderQuiz);
+page("ecole/quiz", renderQuiz, {nom:"Les questions", passe:2});

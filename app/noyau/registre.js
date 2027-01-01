@@ -17,6 +17,8 @@
 /* --- Les pages. Adresse : « onglet », « onglet/sous-page », « onglet/debut: » (tout ce qui commence ainsi), « onglet/ » (le reste) --- */
 const PAGES = new Map();
 function page(ou, dessine, o = {}){ if (PAGES.has(ou)) throw new Error("page déjà prise : " + ou); PAGES.set(ou, {ou, dessine, ...o}); }
+/* o : affiche (l'image de la page), seul (sans cadre), nom (ce que dit le « retour » de la page suivante ; sinon l'onglet ou le titre),
+   passe (une page de passage : on ne la rouvre pas ; 1 jamais, 2 seulement tant que l'app reste ouverte) */
 /* La page la plus précise pour cet onglet et cette sous-page ; reste : ce qui suit « debut: » */
 function pageDe(tab, sub){
   if (!sub) return PAGES.get(tab) || null;
@@ -54,6 +56,12 @@ function annonce(moment, ...x){ let r; for (const {f} of MOMENTS.get(moment) || 
 const BLOCS = new Map();
 function bloc(place, f, rang = 50){ const L = BLOCS.get(place) || []; L.push({f, rang}); L.sort((a, b) => a.rang - b.rang); BLOCS.set(place, L); }
 const blocs = (place, ...x) => (BLOCS.get(place) || []).map(({f}) => { try { return f(...x) || ""; } catch (e) { erreur(e, "carte " + place); return ""; } }).join("");
+
+/* --- Ce qu'un fichier offre aux autres, en données (bloc, c'est de la page). offre("faire", …) : ce qu'on peut écrire dans la recherche ;
+   offre("maintenant", …) : ce qu'on a sans doute envie de faire ; offre("trouver", …) : une page, un réglage (pages/chercher.js) --- */
+const OFFRES = new Map();
+function offre(quoi, f, rang = 50){ const L = OFFRES.get(quoi) || []; L.push({f, rang}); L.sort((a, b) => a.rang - b.rang); OFFRES.set(quoi, L); }
+const offres = (quoi, ...x) => (OFFRES.get(quoi) || []).flatMap(({f}) => { try { return [f(...x)].flat().filter(Boolean); } catch (e) { erreur(e, "offre " + quoi); return []; } });
 
 /* --- Les touches du clavier --- */
 const TOUCHES = [];

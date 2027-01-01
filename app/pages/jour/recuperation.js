@@ -100,7 +100,7 @@ function etAfter(){
 /* ---------- La page ---------- */
 /* 5.0 : le mot dit l'état, une barre dit combien (k : son nom, p : sa part, n : ses segments) */
 const etHaut = (k, p, n, t, l) => `<section class="sec jr-prog et-p"><div class="hero-s"><h1 class="mot">${esc(t)}</h1><p class="et-n"><span>${esc(k)}</span>${anneau("etat", p, {n, vif:1, or:false, barre:1})}</p>${l ? `<p class="hs-x">${esc(l)}</p>` : ""}</div></section>`;
-const etRetour = (tab, sub, t) => `<header class="top et-h"><button class="back" data-act="go" data-tab="${tab}"${sub ? ` data-sub="${sub}"` : ""}>${I.back}<span>${t}</span></button></header>`;
+const etRetour = () => `<header class="top et-h">${backTo("jour", "Le jour")}</header>`;
 /* Ce que Tako a réglé aujourd'hui, et de quoi l'annuler */
 const etReglages = (D, C) => `${D.length ? `<section class="sec"><h2>Ce que ça change</h2><div class="yg-ds">${D.map(d => { const [a, b] = ygNet(d); return `<div class="yg-dec${d.on ? "" : " off"}"><div><b>${esc(a)}</b>${b ? `<p>${esc(b)}</p>` : ""}<small>${esc(d.why)}</small></div>${d.locked ? `<span class="yg-tag">Coupé</span>` : `<button class="yg-btn" data-act="yg-off" data-v="${d.id}" aria-label="${d.off ? "Rétablir" : "Annuler"} : ${esc(a)}">${d.off ? "Rétablir" : "Annuler"}</button>`}</div>`; }).join("")}</div></section>` : ""}
   ${C.length ? `<section class="sec"><h2>À surveiller</h2><div class="yg-ds">${C.map(x => `<div class="yg-dec"><div><b>${esc(x.n)}</b><small>${esc(x.t)}</small></div><button class="yg-btn" data-act="open" data-k="${x.k}" aria-label="Ouvrir la séance : ${esc(x.n)}">Voir</button></div>`).join("")}</div></section>` : ""}`;
@@ -111,8 +111,8 @@ function etRegarde(st){
 }
 function renderYagura(){
   setAccent("var(--nuit2)");
-  const st = ygState(), J = etJours(st), m = etMesure(st, J), D = ygDecisions(), C = ygConflicts(), c = checkin(), ck = ckDone(c), sea = state.ygVia === "seances";
-  ecris(`${etRetour(sea ? "seances" : "jour", "", sea ? "Séances" : "Le jour")}
+  const st = ygState(), J = etJours(st), m = etMesure(st, J), D = ygDecisions(), C = ygConflicts(), c = checkin(), ck = ckDone(c);
+  ecris(`${etRetour()}
   ${etHaut(m.t, m.v / m.n, m.n, ygTitre(st), ygLead(st))}
   <div class="yg-page"><div>
     ${etReglages(D, C)}${etBande(J, st)}${etRegarde(st)}
@@ -142,5 +142,6 @@ agir({
 });
 famille("et-", etClick);
 quand("dessine", ygAfter, 20);
-page("jour/yagura", renderYagura, {affiche: () => aniR(aniEtat(), "etat")});
+page("jour/yagura", renderYagura, {nom:"Récupération", affiche: () => aniR(aniEtat(), "etat")});
 bloc("seances", etTuiles);
+offre("trouver", () => ({t:"Récupération", mots:"yagura fatigue fraicheur frais sommeil tour forme repos alleger lever pied muscle serie corps silhouette courbature", a:`data-act="go" data-tab="jour" data-sub="yagura"`, s:() => ygLigne()}));

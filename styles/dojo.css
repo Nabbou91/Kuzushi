@@ -88,7 +88,7 @@
 .fk-st2{margin-top:26px;border-top:0;padding-top:0}.fk-st .chips{grid-template-columns:repeat(4,auto);gap:6px}.fk-st .chip{min-height:46px;font-size:clamp(13px,3.85vw,15px);padding:4px 3px}
 .fs.vc-tst{margin-top:24px;padding:14px 16px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}.fs.vc-tst::before{display:none}
 .fk-flip{bottom:max(10px,calc(var(--safe-b) - 8px - var(--vgap,0px)));gap:2px;padding:4px;border:0;border-radius:28px;background:var(--verre);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 .5px 0 var(--hi),inset 0 0 0 .5px var(--soft),0 18px 40px -16px rgba(0,0,0,.6)}
-.fk-flip button{width:60px;height:48px;border-radius:24px;background:none;color:var(--ink)}.fk-flip button svg{width:23px;height:23px}.fk-flip span{min-width:88px;font:550 15px/1 var(--h);letter-spacing:-.012em;color:var(--ink);font-variant-numeric:tabular-nums}
+.fk-flip button{width:60px;height:48px;border-radius:24px;background:none;color:var(--ink)}.fk-flip button svg{width:23px;height:23px}.fk-flip .fk-sur-n{width:auto;min-width:96px;padding:0 8px;font:550 15px/1 var(--h);letter-spacing:-.012em;font-variant-numeric:tabular-nums}
 #view:has(.fk-flip)::after{height:calc(max(10px,var(--safe-b)) + 78px);background:linear-gradient(0deg,var(--bg) 34%,color-mix(in srgb,var(--bg) 62%,transparent) 66%,transparent)}
 @media (max-width:999px){body.bas-on :is(.tabbar,.tb-fade){display:none}}
 
@@ -148,7 +148,7 @@ body[data-tab] .pn-v .cf-adv :is(.btn.sec,.chip:not([aria-pressed=true])){backgr
 /* ============================== 4.0 : CHERCHER ============================== */
 body .sheet.sr{background:linear-gradient(180deg,var(--haut),var(--bg) 40%)}.sr-h{padding-bottom:6px}.sr-i{height:50px;border-radius:16px;background:var(--fant);box-shadow:var(--creux)}.sr-i:focus-within{outline:0}
 .sr-g h3{margin:24px 0 10px;font:600 20px/1.2 var(--h);letter-spacing:-.022em;color:var(--ink)}
-.sr-g>:is(.sr-b,.sr-m,.sr-t),.sr-g>h3+*,.sr-g>:last-child,.sr-g>h3+:last-child{border-radius:0;background:var(--s1);padding-left:16px;padding-right:16px}.sr-g>h3+*{border-radius:var(--rs) var(--rs) 0 0}.sr-g>:last-child{border-radius:0 0 var(--rs) var(--rs)}.sr-g>h3+:last-child{border-radius:var(--rs)}
+.sr-g>:is(.sr-b,.sr-m,.sr-t),.sr-g>h3+*,.sr-g>:last-child,.sr-g>h3+:last-child{border-radius:0;background:var(--s1);padding-left:16px;padding-right:16px}.sr-g>h3+:is(.sr-b,.sr-m){border-radius:var(--rs) var(--rs) 0 0}.sr-g>:is(.sr-b,.sr-m,.sr-t):last-child{border-radius:0 0 var(--rs) var(--rs)}.sr-g>h3+:is(.sr-b,.sr-m):last-child{border-radius:var(--rs)}
 .sr-g>*+:is(.sr-b,.sr-m,.sr-t):not(h3+*)::before{left:16px;right:16px;height:0;background:none;border-top:.5px solid var(--fil)}.sr-b.on{background:var(--s2)}.sr-t{color:var(--ink);font-weight:550}.sr-b span>b,.sr-m b{font-weight:550;letter-spacing:-.012em}
 .vc-termes>summary,.fk-mots>summary{font:550 15px/1.4 var(--t);letter-spacing:-.012em;text-transform:none;color:var(--ink)}.vc-termes dl{font-size:15px;line-height:1.46}.vc-termes dt{font-weight:550}
 /* ---------- Réactions et suites, fiche par fiche ---------- */
@@ -175,3 +175,9 @@ body .sheet.sr{background:linear-gradient(180deg,var(--haut),var(--bg) 40%)}.sr-
 .fk-rev{border-radius:12px;background:var(--touche);box-shadow:var(--e1);font:550 15px var(--t);letter-spacing:-.012em}.src{padding:0;background:none;font:400 15px var(--t);letter-spacing:0;text-transform:none}.ci .vc-n{background:none;color:var(--ink3)}
 .pg-ft{border-radius:12px;background:var(--touche);box-shadow:var(--e1)}
 .rv-wk i{width:22px;height:22px;border-radius:50%;background:var(--fant)}.rv-wk i b{font-weight:500;color:var(--ink2)}.rv-wk i.on{background:var(--plein)}.rv-wk i.on b{color:var(--on)}.rv-wk i.td{box-shadow:inset 0 0 0 1px var(--ink)}.rv-wk i.fut{opacity:1;background:none}.rv-wk i.fut b{color:var(--ink3)}
+/* 6.0 : ce qu'on écrit peut aussi se faire : la réponse est le seul bouton plein */
+.sr-fo{margin-top:10px}.sheet.sr .sr-g>.sr-b.sr-fa{background:var(--plein)!important;color:var(--on);border-radius:var(--rs);min-height:64px;box-shadow:var(--e2)}.sr-g .sr-fa small{color:inherit;opacity:.82}.sr-fa.on{outline:2px solid var(--ink);outline-offset:2px}.sr-g.sr-fo>.sr-fa+.sr-b{margin-top:10px;border-radius:var(--rs) var(--rs) 0 0}.sr-g.sr-fo>.sr-fa+.sr-b:last-child,.sr-g.sr-fo>.sr-b:not(.sr-fa):only-child{border-radius:var(--rs)}.sr-fo>.sr-fa+.sr-b::before{display:none}
+.sr-ex{margin:20px 0 4px}.sr-ex p{margin:0 0 10px;font:400 15px/1.4 var(--t);color:var(--ink2)}
+/* la feuille s'ouvre depuis le bouton rond */
+@media (max-width:999px) and (prefers-reduced-motion:no-preference){body .sheet.sr{animation:sr-ouvre .36s cubic-bezier(.2,.75,.2,1)}}
+@keyframes sr-ouvre{from{clip-path:circle(28px at calc(100% - 42px) calc(100% - 44px))}to{clip-path:circle(142% at calc(100% - 42px) calc(100% - 44px))}}

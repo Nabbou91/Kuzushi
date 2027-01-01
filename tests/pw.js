@@ -6,7 +6,9 @@ const plat = v => typeof v === 'string' ? v.replace(/\u00a0/g, ' ') : Array.isAr
 const DANS = () => { for (const [O, k] of [[HTMLElement.prototype, 'innerText'], [Node.prototype, 'textContent']]) {
   const d = Object.getOwnPropertyDescriptor(O, k), g = d.get; Object.defineProperty(O, k, {...d, get(){ const v = g.call(this); return typeof v === 'string' ? v.replace(/\u00a0/g, ' ') : v; }}); } };
 /* 3.0.1 : « Tako 3.0 : beaucoup de choses ont changé » s'affiche après 2,5 s chez qui n'a pas encore vu la page : déjà dit, sauf dans debut.test.js */
-const DIT = () => { try { sessionStorage.setItem('kz-neuf', '1'); } catch {} };
+const DIT = () => { try { sessionStorage.setItem('kz-neuf', '1'); } catch {}
+  /* 6.0 : rechargée, l'app revient où l'on était (fil.js). Un essai recharge pour relire ce qui est gardé, comme si on rouvrait l'app bien plus tard ; seul fil.test.js veut la reprise */
+  try { if (!sessionStorage.getItem('reprise')) localStorage.removeItem('kuzushi.ici'); } catch {} };
 /* 4.4 : les héros arrivent d'eux-mêmes chez tout le monde, une demi-seconde après l'ouverture. Un essai ne les a que s'il les demande (anime-monde.js) ;
    deux milliards de millisecondes, pas plus : au-delà, l'horloge figée des essais comprend « tout de suite » ;
    HEROS=1 npm test : tous les essais avec les vrais héros déjà connus de l'app, pour chercher ce qu'ils gênent (à lire à la main : ceux qui parlent du musée échouent) */

@@ -93,6 +93,10 @@ agir({
 /* 2.121 : les cartes au clavier : espace montre la réponse, 1 ou ← « à revoir », 2 ou → « je savais » */
 touche(30, (ev, k) => { if (state.tab !== "ecole" || state.sub !== "cartes") return false; const v = k === "1" || k === "ArrowLeft" ? 0 : k === "2" || k === "ArrowRight" ? 2 : null, b = $(k === " " || k === "Enter" ? '[data-act="cd-show"]' : v == null ? "#rien" : `[data-act="cd-grade"][data-v="${v}"]`);
   if (b) { ev.preventDefault(); b.click(); } return true; });
-page("ecole/revision", renderRevision);
-page("ecole/cartes", renderCartes);
+page("ecole/revision", renderRevision, {nom:"La révision", passe:2});
+page("ecole/cartes", renderCartes, {nom:"Les cartes", passe:2});
 bloc("jour", z => { const r = !z.past && !(P().jourHide || []).includes("revision") && (z.jourJ || z.main || z.vide) ? revCard() : ""; return r && `<section class="sec">${r}</section>`; }, 50); /* un jour libre, elle est déjà en haut */
+/* Dans la recherche : « réviser pression » met ce cours en cartes ; sans rien de plus, la révision du jour */
+offre("faire", ({brut}) => { const m = /^(?:revise|reviser|revision|cartes?)\s+(.{2,})$/.exec(brut); if (!m) return; const W = norm(m[1]).split(" ").filter(w => w.length > 1 && !/^(le|la|les|de|du|des|mes|en|cartes?)$/.test(w)), v = W.length && VIDEOS.find(v => W.every(w => norm(v.n + " " + (v.a || "")).includes(w))); return v && {t:`Réviser en cartes : ${v.n}`, s:`${pl(Math.min(CARD_N, v.ch.length), "carte")}, les moins sues d'abord`, fort:1, fait:() => cardsStart("cours", v.id)}; }, 54);
+offre("maintenant", () => { const n = Math.min(REV_MAX, revQueue().length); return n && {t:`Réviser ${pl(n, "fiche")}`, s:"Environ 5 min", a:`data-act="rev-day"`}; }, 30);
+offre("trouver", () => revStudied().length && {t:"Réviser tes fiches", mots:"revision question quiz carte", a:`data-act="rev-day"`, s:() => { const n = revQueue().length; return n ? pl(n, "fiche") + " à revoir" : "Rien à revoir aujourd'hui"; }});

@@ -33,7 +33,7 @@ const v1 = L => ({v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStar
 
   // 3. la fiche, puis retour à la position, sur l'option qu'on lisait
   await tap('.pn-g:last-child [data-act="pn-f"][data-k="cours-b"]'); if (await sub() !== 'fiche:cours-b:1') fail('ouvrir la fiche : ' + await sub());
-  await p.evaluate(() => document.querySelector('[data-act="at-fback"]')?.click()); await run(400); if (await sub() !== 'pos:headquarters') fail('revenir de la fiche : ' + await sub());
+  await p.evaluate(() => document.querySelector('#view .back')?.click()); await run(400); if (await sub() !== 'pos:headquarters') fail('revenir de la fiche : ' + await sub());
   // ouverte depuis une position, son arrivée mène à la position ; ouverte depuis le cours, au plan de ce cours
   await p.evaluate(() => { const r = [...document.querySelectorAll('.pn-g:last-child .pn-b')][0]; if (r.getAttribute('aria-expanded') === 'false') r.click(); }); await run(300); await tap('.pn-g:last-child [data-act="pn-f"][data-k="cours-a"]');
   if (!/^Headquarters → Leg drag$/.test((await txt('.fk-path')).trim())) fail('le fil de la fiche : ' + await txt('.fk-path'));
@@ -42,7 +42,7 @@ const v1 = L => ({v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStar
   if (await p.evaluate(() => state.tab + ':' + state.crf) !== 'jeu:cours-a') fail('la fiche d\'un cours mène à son plan : ' + await p.evaluate(() => state.tab + ':' + state.crf));
 
   // 4. suivre le combat : Headquarters → Side control → Mount, puis revenir pas à pas
-  await p.evaluate(() => { state.atH = []; go('ecole', 'positions'); }); await run(300); await tap('[data-sub="pos:headquarters"]'); await tap('.pn-gh[data-k="p:Side control"]');
+  await p.evaluate(() => { go('ecole', null); go('ecole', 'positions'); }); await run(300); await tap('[data-sub="pos:headquarters"]'); await tap('.pn-gh[data-k="p:Side control"]');
   if (await sub() !== 'pos:side-control' || !/Headquarters/.test(await txt('.back')) || !/Depuis.*Headquarters.*Demi-garde|Depuis.*Demi-garde.*Headquarters/.test(await txt('.at-de'))) fail('aller là où ça mène : ' + await sub() + ' ' + await txt('.at-de'));
   await tap('.pn-gh[data-k="p:Mount"]'); if (await sub() !== 'pos:mount' || !/Aucun de tes cours/.test(await txt('.pn-end'))) fail('une arrivée sans suite : ' + await txt('#view')); await tap('.back'); if (await sub() !== 'pos:side-control') fail('un pas en arrière : ' + await sub());
   await tap('.back'); if (await sub() !== 'pos:headquarters' || !/Positions/.test(await txt('.back'))) fail('deux pas en arrière : ' + await sub()); await tap('.back'); if (await sub() !== 'positions') fail('la liste au bout : ' + await sub());

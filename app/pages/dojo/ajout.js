@@ -189,3 +189,4 @@ champ("[data-gfile]", {fini: t => { const f = fichier(t); if (f) gNewFile(f); }}
 champ("[data-cfile]", {fini: t => { const f = fichier(t); if (f) f.text().then(tx => { const err = courseOpen(tx); if (err) openSheet(`<h2>Fichier non reconnu</h2><p>${esc(err)}</p><p class="small">Il faut un fichier de fiches Tako (partagé depuis un cours) ou un résultat d'analyse (resultats/&lt;id&gt;.json).</p>`); }); }});
 quand("bibliotheque", ajArrive, 30); /* 4.10 : un cours demandé à un ami y est peut-être arrivé */
 quand("sans-invitation", ajSansFichier);
+offre("trouver", () => ({t:"Ajouter un cours", mots:"video youtube lien importer analyse fiches invitation coller", a:`data-act="c-add"`, s:() => "Un lien YouTube ou ta vidéo, Tako fait le reste"}));

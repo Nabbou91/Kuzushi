@@ -83,5 +83,5 @@ agir({
   "g-q-del": (b, {v}) => { const q = gQueue(); q.splice(+v, 1); gQSet(q); render(); toast("Retirée de la file."); },
   "g-clretry": () => { const J = gJob(); if (J) { ["clStop", "clErr", "noCl", "byCl", "fa", "fb", "tr", "dur", "trN", "draft", "holes"].forEach(x => delete J[x]); if (!clCfg().ami) delete J.ami; J.req.cl = {st:"send", at:Date.now(), jid:"k" + Date.now().toString(36), old:J.req.cl?.jid}; gSave(J); } gState.rn = 0; gState.err = null; gRun(); render(); }
 });
-page("ecole/analyse", renderAnalyse);
+page("ecole/analyse", renderAnalyse, {nom:"L'analyse", passe:1});
 quand("analyse", gTick);

@@ -9,7 +9,7 @@ function onClick(e){
   const sw = e.target.closest(".sw"); if (sw && sw.classList.contains("open") && !e.target.closest(".sw-del")) { sw.classList.remove("open"); return; }
   if (!sw) document.querySelectorAll(".sw.open").forEach(o => o.classList.remove("open"));
   const b = e.target.closest("[data-act]"); if (!b) return;
-  b.closest("details.cf-adv")?.removeAttribute("open"); /* un menu se referme quand on a choisi */
+  b.closest("details[data-menu]")?.removeAttribute("open"); /* un menu se referme quand on a choisi */
   /* le sens du glissement, si ce bouton change de page */
   NAV.hint = b.classList.contains("back") ? "pop" : b.closest(".tabbar") ? "tab" : null;
   try { joue(b.dataset.act, b, contexte(b, e)); } catch (err) { erreur(err, "bouton " + b.dataset.act); toast("Ce bouton n'a pas marché. C'est noté dans Profil › À propos."); }

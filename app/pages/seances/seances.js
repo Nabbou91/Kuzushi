@@ -78,7 +78,7 @@ function openSession(id){ const x = S(id); if (!x) return; if (x.type === "salle
 
 /* ce que font ses boutons */
 agir({
-  open: (b, {k}) => { const d = b.dataset.d; state.forD = d > today() ? d : null; state.sfrom = b.dataset.from || null; if (d) { const n = d < today() ? d : null; if (n !== (state.day || null)) { state.day = n; state.dayAt = Date.now(); state.draft = {}; } state.dayVia = !!n; state.dayPick = false; } openSession(k); },
+  open: (b, {k}) => { const d = b.dataset.d; state.forD = d > today() ? d : null; if (d) { const n = d < today() ? d : null; if (n !== (state.day || null)) { state.day = n; state.dayAt = Date.now(); state.draft = {}; } state.dayVia = !!n; state.dayPick = false; } openSession(k); },
   "new-sess": (b, {v}) => {
       if (!v) return newSessSheet();
       closeSheet();
@@ -93,6 +93,20 @@ agir({
 page("seances", renderSeances, {affiche: s => aniG("seances", !s)});
 /* une séance : sa page dépend de sa sorte, et chaque sorte se branche (sorte, interface/seance.js) */
 page("seances/", id => { const x = S(id); return (SORTES["#" + id] || SORTES[x.type])(x); },
-  {affiche: id => state.mode === "direct" ? aniR(aniPg("chrono"), "chrono", diRest()) : S(id) ? aniR(aniPg(aniGenre(S(id))), "seance", !state.mode && !pastDay()) : aniG("seances", false)});
+  {nom: id => S(id)?.name, affiche: id => state.mode === "direct" ? aniR(aniPg("chrono"), "chrono", diRest()) : S(id) ? aniR(aniPg(aniGenre(S(id))), "seance", !state.mode && !pastDay()) : aniG("seances", false)});
 /* une séance supprimée ou un vieux lien : la page de l'onglet, entière */
 quand("route", () => { if (state.tab === "seances" && state.sub && !S(state.sub) && !PAGES.has("seances/" + state.sub)) state.sub = null; }, 20);
+/* Dans la recherche : « demain jambes », « grappling vendredi », « pas de jambes » : cette fois seulement */
+const SQ_JOUR = {"apres demain":2, "aujourd'hui":0, aujourdhui:0, "ce soir":0, demain:1}, SQ_VIDE = /\b(le|la|les|l'|mettre|mets?|deplacer?|decaler?|bouger?|passer?|faire|fais|seance|a|au|pour|de|du|en|je|veux|plutot)\b/g;
+const SQ_TYPE = {combat:/^(tapis|cours|grappling|jjb|lutte|combat)$/, salle:/^(salle|muscu|musculation)$/, cardio:/^(cardio|course)$/};
+offre("faire", ({brut}) => {
+  let t = " " + brut + " ", to = null, non = /^(pas de|pas d'|sans|sauter?|saute|annuler?)\s/.test(brut); const jour = Object.keys(SQ_JOUR).find(j => t.includes(" " + j + " ")), dow = [0, 1, 2, 3, 4, 5, 6].find(d => t.includes(` ${DAYN[d].toLowerCase()} `));
+  if (jour != null) { to = addDays(today(), SQ_JOUR[jour]); t = t.replace(" " + jour + " ", " "); } else if (dow != null) { to = addDays(today(), (dow - pd(today()).getDay() + 7) % 7); t = t.replace(` ${DAYN[dow].toLowerCase()} `, " "); }
+  if (!to && !non) return; const W = norm(t.replace(/^ (pas de|pas d'|sans|sauter?|saute|annuler?)\s/, " ").replace(SQ_VIDE, " ")).split(" ").filter(Boolean); if (!W.length) return;
+  const tot = id => { for (let i = 0; i < 7; i++) { const d = addDays(today(), i); if (idsOn(d).includes(id) && !decFait(S(id), d)) return d; } return null; };
+  const T = Object.values(DB.sessions).filter(s => !daily(s.id)), nom = T.filter(s => W.every(w => (" " + norm(s.name)).includes(" " + w))); /* le nom d'abord ; « tapis », « muscu », seulement si aucune ne s'appelle ainsi */
+  const L = (nom.length ? nom : T.filter(s => W.length === 1 && SQ_TYPE[s.type]?.test(W[0]))).map(s => ({s, d:tot(s.id)})).filter(z => non && !to ? z.d : z.d !== to && !idsOn(to).includes(z.s.id)).sort((a, b) => (a.d || "9") < (b.d || "9") ? -1 : 1), z = L[0]; if (!z) return;
+  return non && !to ? {t:`${z.s.name} : pas ${decJour(z.d)}`, s:"Cette fois seulement", fort:1, fait:() => decTo(z.s.id, z.d, null)}
+    : {t:`${z.s.name} : ${decJour(to)}`, s:z.d ? `Au lieu ${/^[aeiouh]/.test(decJour(z.d)) ? "d'" : "de "}${decJour(z.d)}, cette fois seulement` : "En plus, cette fois seulement", fort:1, fait:() => decTo(z.s.id, z.d, to)};
+}, 50);
+offre("exemple", () => { const s = sessOn(today()).find(s => !daily(s.id) && !decFait(s, today())) || Object.values(DB.sessions).find(s => !daily(s.id) && decFrom(s.id)); return s && `demain ${motDe(s.name)[0].toLowerCase()}`; }, 40);

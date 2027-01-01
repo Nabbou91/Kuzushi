@@ -69,4 +69,4 @@ agir({
   "c-cancel": () => { state.cimp = null; go("ecole", null); },
   "c-share": (b, {k}) => courseShare(k)
 });
-page("ecole/import", renderImport);
+page("ecole/import", renderImport, {passe:1});

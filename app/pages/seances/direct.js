@@ -28,19 +28,19 @@ function diLeft(L, c){
 function diOpen(id){
   const x = S(id); if (!x) return; if (x.type !== "salle" || !x.ex.length || pastDay()) return openSession(id);
   if (diOn() && state.sub === id) return;
-  navKeep(); DI.from = {tab:state.tab, sub:state.sub};
+  navKeep();
   Object.assign(state, {sel:id, open:null, edit:null, quick:undefined, qd:null, tab:"seances", sub:id, mode:"direct"}); DI.ph = "";
   $("#toast")?.remove(); closeSheet(); audio(); render(); toTop(); keepAwake(); diKeep();
 }
 function diKeep(on = true){
   try { if (!on) return localStorage.removeItem(DI_K);
-    localStorage.setItem(DI_K, JSON.stringify({id:state.sub, d:today(), at:Date.now(), from:DI.from, rest:diRest() ? {end:timer.end, total:timer.total, label:timer.label, next:timer.next} : null})); } catch {}
+    localStorage.setItem(DI_K, JSON.stringify({id:state.sub, d:today(), at:Date.now(), rest:diRest() ? {end:timer.end, total:timer.total, label:timer.label, next:timer.next} : null})); } catch {}
 }
 /* Au démarrage : la séance était en direct il y a moins de quatre heures, on y revient, avec le repos qui reste */
 function diBoot(){
   let o = null; try { o = JSON.parse(localStorage.getItem(DI_K) || "null"); } catch {}
   const x = o && S(o.id); if (!x || o.d !== today() || x.type !== "salle" || Date.now() - o.at > 144e5 || sessDone(x)) { if (o) diKeep(false); return false; }
-  Object.assign(state, {sel:o.id, tab:"seances", sub:o.id, mode:"direct"}); DI.from = o.from || null; DI.boot = o.rest; return true;
+  Object.assign(state, {sel:o.id, tab:"seances", sub:o.id, mode:"direct"}); DI.boot = o.rest; return true;
 }
 function diBooted(){ const r = DI.boot; DI.boot = null; if (!r || r.end - Date.now() < 1500) return; startRest((r.end - Date.now()) / 1000, r.label, r.next); timer.total = r.total; render(); }
 
@@ -60,8 +60,8 @@ function renderDirect(x){
   if (!todo.includes(state.open)) state.open = todo[0];
   const i = state.open, ex = L[i], e = E[i], sug = suggest(ex, c), lv = live(ex, c, sug), d = draftFor(ex, c, sug, lv), nl = noLoad(ex), u = repsLabel(ex), rest = diRest(), nx = todo.find(j => j > i) ?? todo.find(j => j !== i), pn = painFor(ex), note = exNote(ex.k), ss = SS[i];
   const ph = (rest ? "r" : "s") + i + ":" + e.d, neuf = DI.ph !== ph; DI.ph = ph; if (DI.ch && DI.ch.k !== ex.k) diChOff();
-  const no = `Série ${e.d + 1} sur ${e.n}`, back = DI.from || {tab:"jour", sub:""};
-  const head = `<header class="di-top"><button class="back di-x" data-act="di-x" data-pk="${esc(back.tab)}/${esc(back.sub || "")}" aria-label="Quitter la séance en direct">${I.close}</button>
+  const no = `Série ${e.d + 1} sur ${e.n}`, back = filAvant()?.k || "jour/"; /* le geste « retour » montre cette page dessous */
+  const head = `<header class="di-top"><button class="back di-x" data-act="di-x" data-pk="${esc(back)}" aria-label="Quitter la séance en direct">${I.close}</button>
     <p>Exercice ${i + 1} sur ${L.length}<span>encore ${diLeft(L, c)} min</span></p><button class="di-m" data-act="di-more">Plus</button></header>
     <div class="di-bar" aria-hidden="true">${E.map((z, j) => `<i style="flex-grow:${z.n}"${j === i ? ` class="c"` : ""}><b style="width:${z.done ? 100 : Math.round(z.d / z.n * 100)}%"></b></i>`).join("")}</div>`;
   const warn = pn ? `<p class="di-pain">Douleur ${esc(pn.zone.toLowerCase())}, ${pn.level} sur 10. ${pn.level >= 6 ? "Remplace cet exercice aujourd'hui." : "Charge allégée, arrête si ça monte."}</p>` : "";
@@ -161,7 +161,7 @@ function diMore(){
 }
 function diClick(a, b){
   if (a === "di-open") diOpen(b.dataset.k);
-  else if (a === "di-x") { const f = DI.from || {}; diChOff(); diKeep(false); NAV.hint = "pop"; go(f.tab || "jour", f.sub || null); }
+  else if (a === "di-x") { diChOff(); diKeep(false); if (!retour()) go("jour"); }
   else if (a === "di-list") { diChOff(); diKeep(false); closeSheet(); state.mode = null; state.open = null; NAV.hint = "tab"; render(); toTop(); }
   else if (a === "di-more") diMore();
   else if (a === "di-to") diTo(+b.dataset.i);
@@ -199,3 +199,5 @@ champ(".di-f input", {frappe: t => { t.style.setProperty("--len", diLen(t.value)
 quand("avant", () => { document.body.classList.toggle("di-on", diOn()); }, 20);
 quand("repos", diTick);
 quand("repos-retour", f => { if (f.mode !== "direct") return; diOpen(f.sub); return true; });
+/* En haut de la recherche : la séance commencée */
+offre("maintenant", () => { const s = !pastDay() && sessOn(today()).find(s => s.type === "salle" && sessStarted(s) && !sessDone(s)); if (!s) return; const c = getLog(today(), s.id), E = exsToday(s, c).map(ex => exState(ex, c)), n = E.reduce((a, e) => a + e.d, 0), N = E.reduce((a, e) => a + e.n, 0); return {t:`Reprendre ${motDe(s.name)[0]}`, s:`${pl(n, "série")} sur ${N}`, a:`data-act="di-open" data-k="${esc(s.id)}"`}; }, 10);

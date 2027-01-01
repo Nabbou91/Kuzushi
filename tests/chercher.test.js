@@ -29,7 +29,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'202
   for (const q of ['g', 'zzzzz']) { r = await cherche(q); if (r.n) fail(`« ${q} » ne devrait rien donner : ` + JSON.stringify(r.P)); }
 
   // 2. l'écran : le champ prend la main, les groupes, le mot expliqué sur place, un résultat ouvert
-  await p.evaluate(() => go('ecole')); await run(300); await p.click('[data-act="ec-search"]'); await run(300); if (await p.evaluate(() => document.activeElement.id) !== 'ec-q' || !/Une position/.test(await p.textContent('#ec-r'))) fail('le champ n\'a pas la main');
+  await p.evaluate(() => go('ecole')); await run(300); await p.click('.tb-rond'); await run(300); if (await p.evaluate(() => document.activeElement.id) !== 'ec-q' || !/Écris ce que tu cherches/.test(await p.textContent('#ec-r'))) fail('le champ n\'a pas la main');
   await p.fill('#ec-q', 'leg drag'); await run(300); await p.screenshot({path:OUT + '1-leg-drag.png'}); const E = await p.evaluate(() => ({g:[...document.querySelectorAll('#ec-r h3')].map(x => x.innerText), m:document.querySelector('.sr-m p')?.innerText || '', w:document.documentElement.scrollWidth, s:document.querySelector('.sheet').scrollWidth - document.querySelector('.sheet').clientWidth}));
   if (E.g[0] !== 'Positions' || !E.g.includes('Vocabulaire') || !E.g.includes('Fiches') || E.m.length < 10 || E.w > 390 || E.s > 0) fail('résultats : ' + JSON.stringify(E));
   await p.click('#ec-r .sr-b'); await run(400); if (await p.evaluate(() => state.sub) !== 'pos:leg-drag' || await p.locator('#scrim').count()) fail('ouvrir un résultat : ' + await p.evaluate(() => state.sub));
@@ -38,8 +38,10 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:'202
   // un exercice donne la dernière fois et ouvre sa page ; rien trouvé le dit
   await p.fill('#ec-q', await p.evaluate(() => EX)); await run(200); if (!/80 kg × 5, 5, il y a 3 jours/.test(await p.textContent('#ec-r'))) fail('un exercice : ' + await p.textContent('#ec-r'));
   await p.fill('#ec-q', 'zzzzz'); await run(200); if (!/Rien trouvé/.test(await p.textContent('#ec-r'))) fail('rien trouvé'); await p.click('[data-act="close-sheet"]'); await run(300);
-  // la loupe est là où l'on cherche, pas pendant une séance
-  for (const t of ['seances', 'jeu', 'ecole', 'profil']) { await p.evaluate(t => go(t), t); await run(300); if (await p.locator('#view [data-act="ec-search"]').count() !== 1) fail('la loupe sur ' + t); }
+  // 6.0 : le bouton rond est sous le pouce sur toutes les pages à barre, et nulle part ailleurs ; sur un écran très étroit, la loupe reste en haut
+  const rond = () => p.evaluate(() => { const b = document.querySelector('.tb-rond'), r = b.getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return {vu:getComputedStyle(b).display !== 'none', w:r.width, droite:innerWidth - r.right, bas:Math.round(r.bottom - t.bottom), ecart:r.left - t.right, mots:[...document.querySelectorAll('.tabbar button span')].every(s => s.scrollWidth <= s.clientWidth + 1 && s.getBoundingClientRect().right < t.right), haut:document.querySelectorAll('#view [data-act="ec-search"]').length}; });
+  for (const t of ['jour', 'seances', 'jeu', 'ecole', 'nutrition', 'profil']) { await p.evaluate(t => go(t), t); await run(300); const r = await rond(); if (!r.vu || r.w < 48 || r.droite > 20 || r.bas || r.ecart < 4 || !r.mots || r.haut) fail('le bouton rond sur ' + t + ' : ' + JSON.stringify(r)); }
+  await p.setViewportSize({width:320, height:568}); await p.evaluate(() => go('ecole')); await run(300); { const r = await rond(); if (r.vu || r.haut !== 1 || !r.mots) fail('écran étroit : ' + JSON.stringify(r)); } await p.setViewportSize({width:390, height:844});
 
   // 3. ordinateur : « / » ouvre, les flèches choisissent, Entrée ouvre, Échap ferme ; Ctrl + K aussi
   const q = await mk(true), R = ms => q.clock.runFor(ms); await q.keyboard.press('/'); await R(200); if (!await q.locator('#ec-q').count()) fail('« / » n\'ouvre pas la recherche'); await q.keyboard.type('headquarters'); await R(300); await q.screenshot({path:OUT + '2-pc.png'});

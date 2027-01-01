@@ -99,3 +99,4 @@ famille("bib-", (a, b, {k}) => bibAct(a, k));
 page("ecole/biblio", renderBiblio);
 quand("bibliotheque", () => { if (state.tab === "ecole" && state.sub === "biblio") renderLibre(); }, 10);
 quand("bib-prenom", bibNameSheet);
+offre("trouver", () => ({t:"Bibliothèque", mots:"cours amis partager prendre", a:`data-act="go" data-tab="ecole" data-sub="biblio"`, s:() => "Les cours de tes amis"}));

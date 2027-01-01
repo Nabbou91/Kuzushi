@@ -86,3 +86,11 @@ agir({
 });
 sorte("cardio", renderCardio);
 sorte("mobilite", renderMob);
+/* Dans la recherche : « 5 x 6 », « 5 rounds de 6 min repos 1 » */
+offre("faire", ({brut}) => {
+  const m = /^(?:(?:chrono|rounds?|timer)\s+)?(\d{1,2})\s*(?:x|\*|fois|rounds?(?:\s+de)?)\s*(\d{1,2}(?::\d{2}|[.,]\d)?)\s*(?:min(?:utes?)?|mn|m|')?(?:\s*,?\s*(?:repos|pause)\s*:?\s*(\d{1,3}(?::\d{2}|[.,]\d)?)\s*(s|sec|secondes?|min|mn|m)?)?$/.exec(brut); if (!m) return;
+  const n = +m[1], w = parseMin(m[2]), r = m[3] ? /^s/.test(m[4] || "") || !m[4] && +m[3] > 5 ? +m[3] : parseMin(m[3]) : rndSet().r; if (n < 1 || n > 20 || w < 30 || w > 1200 || r > 300) return; const Z = {n, w, r};
+  return {t:rndTxt(Z), s:`Lancer le chrono, ${rndDur(Z)} min en tout`, fort:1, fait:() => { P().rnd = Z; persist(); startRunner(null, "rounds"); }};
+}, 30);
+offre("exemple", () => "5 x 6 min", 30);
+offre("trouver", () => ({t:"Chrono de rounds", mots:"minuteur timer round sparring repos", a:`data-act="rnd-open"`, s:() => rndTxt(rndSet())}));

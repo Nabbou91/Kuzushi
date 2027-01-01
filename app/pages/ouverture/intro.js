@@ -10,9 +10,11 @@ function peek(on){
 /* L'ouverture. Elle est déjà à l'écran (index.html), posée sur l'image de lancement ; quand l'app est prête, le cadran se ferme autour de
    Koro-sensei, puis il file se poser où est celui du jour : autour du poing du héros. La page entre au moment où le voile s'ouvre, pas
    après : elle clignotait (4.3). */
-function intro(){
+/* vite : on revient d'une autre app, la page d'avant est déjà prête : l'iris s'ouvre tout de suite */
+function intro(vite){
   const el = $("#intro"); if (!el) return; if (calm()) { el.remove(); introBarre(); return; }
   const t = Math.max(0, 240 - performance.now() + (window.INTRO || 0)); /* le temps que l'image de lancement finisse de s'effacer */
+  if (vite) { el.classList.add("vite"); setTimeout(introFin, t); return; }
   el.querySelector(".rond").insertAdjacentHTML("beforeend", anneau("intro", 1, {n:12, or:false}).replace(/<path class="lu" d="([^"]*)"\/>/, (_, d) => d.split("M").slice(1).map(x => `<path class="lu" d="M${x}"/>`).join("")));
   el.querySelectorAll(".lu").forEach((s, k) => s.animate([{opacity:0}, {opacity:1}], {duration:240, delay:t + k * 32, fill:"both"}));
   setTimeout(introFin, t + 640);

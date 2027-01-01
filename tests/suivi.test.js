@@ -84,7 +84,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:75, blockStart:'2026-
 
   // 7. une séance passée s'ouvre depuis le mouvement, et le retour y ramène
   await p.click('.su-s'); await run(400); if (await J(() => state.tab + '|' + state.day) !== 'seances|2026-12-16') fail('séance passée ouverte ' + await J(() => state.tab + '|' + state.day));
-  if (!/Mouvement/.test(await p.textContent('#view .back'))) fail('le retour dit Mouvement'); await p.click('#view .back'); await run(400); if (await J(() => state.tab + '|' + state.sub + '|' + state.day) !== 'progres|m:front-squat|null') fail('retour au mouvement ' + await J(() => state.tab + '|' + state.sub + '|' + state.day));
+  if (!/Front squat/.test(await p.textContent('#view .back'))) fail('le retour dit le mouvement'); await p.click('#view .back'); await run(400); if (await J(() => state.tab + '|' + state.sub + '|' + state.day) !== 'progres|m:front-squat|null') fail('retour au mouvement ' + await J(() => state.tab + '|' + state.sub + '|' + state.day));
   // ouvrir une séance ailleurs ne garde pas ce retour
   await J(() => go('seances')); await run(200); await p.click('.sm-r[data-act="open"]'); await run(300); if (!/Séances/.test(await p.textContent('#view .back'))) fail('retour vers Séances'); 
 

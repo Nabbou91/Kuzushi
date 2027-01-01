@@ -44,7 +44,7 @@ function logOff(id){
   geste(`${x.name} n'est plus compté${x.type === "mobilite" ? "e" : ""}.`, () => { delete DB.logs[k]; if (x.type === "combat") matSkipSet(D, id, true); });
 }
 /* Revenir d'une séance ouverte depuis Progrès ramène à Progrès (ou au mouvement) */
-const sessBack = () => state.sfrom ? backTo("progres", state.sfrom === "p" ? "Progrès" : "Mouvement", state.sfrom === "p" ? "" : state.sfrom) : backTo("seances", "Séances");
+const sessBack = () => backTo("seances", "Séances");
 
 /* « Un autre jour » : le bouton, et la semaine qui vient avec ce qui y est déjà */
 function decBtn(x, cls = "ibtn"){ const f = decFrom(x.id); return daily(x.id) || pastDay() && decFait(x, wday()) || !f && decFait(x, today()) ? "" : `<button class="${cls}" data-act="dec-open" data-k="${x.id}"${f ? ` data-d="${f}"` : ""} aria-label="${f ? "La faire un autre jour" : "Choisir un jour"}">${I.jour}</button>`; }

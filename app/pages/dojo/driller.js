@@ -162,3 +162,5 @@ function dgClick(a, k, v, b){
 famille("dg-", (a, b, {k, v}) => dgClick(a, k, v, b));
 GUIDES.drill = {dessine:dgDraw, dit:dgDit, fin:dgFin, ferme:dgOff};
 bloc("avant-cours", () => { const T = dgTravail(), n = T.length - 2; return T.length ? ligne(`data-act="dg-mien"`, "Driller", esc(T.slice(0, 2).map(z => z.c.n).join(", ") + (n > 0 ? ` et ${n > 1 ? `${n} autres` : "une autre"}` : ""))) : ""; }, 20);
+/* Dans la recherche : « driller double leg » */
+offre("faire", ({brut}) => { const m = /^(?:drill|drille|driller)\s+(.{3,})$/.exec(brut); if (!m) return; const W = norm(m[1]).split(" ").filter(w => w.length > 1 && !/^(le|la|les|de|du|des|au|en)$/.test(w)), z = W.length && allFiches().filter(z => W.every(w => (" " + norm(z.c.n)).includes(" " + w)))[0]; return z && {t:`Driller : ${z.c.n}`, s:z.v.n, fort:1, fait:() => dgSheet([{L:[dgIt(z.v, z.i)]}])}; }, 55);

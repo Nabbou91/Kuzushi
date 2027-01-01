@@ -34,10 +34,10 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const hub = await txt();
   if (!/Mon jeu/.test(hub) || !/Écris ton jeu/.test(hub) || !/Plans de cours/.test(hub) || !/Écrire mon jeu/.test(hub) || await p.locator('#view .btn.cta').count() !== 1 || await p.locator('.pn').count()) fail('page Mon jeu : ' + hub.slice(0, 300));
   await p.click('[data-act="jx-edit"]'); await p.waitForTimeout(300);
-  const t0 = await txt(); if (!/Ton jeu/.test(t0) || await p.locator('.pn-map, [data-act="crf-hide"]').count() || !/Début du combat : on checke/.test(t0) || !/Qu'est-ce que tu fais/.test(t0) || !await p.locator('[data-act="jx-home"]').count() || await p.locator('.pn-r').count()) fail('départ seul : ' + t0.slice(0, 300));
+  const t0 = await txt(); if (!/Ton jeu/.test(t0) || await p.locator('.pn-map, [data-act="crf-hide"]').count() || !/Début du combat : on checke/.test(t0) || !/Qu'est-ce que tu fais/.test(t0) || !/Mon jeu/.test(await p.textContent('#view .back')) || await p.locator('.pn-r').count()) fail('départ seul : ' + t0.slice(0, 300));
   await shot('0-vide'); await ov('vide');
   // Le retour ramène à la page Mon jeu, et « Écrire mon jeu » rouvre le plan
-  await p.click('[data-act="jx-home"]'); await p.waitForTimeout(300);
+  await p.click('#view .back'); await p.waitForTimeout(300);
   if (!/Plans de cours/.test(await txt())) fail('retour à la page Mon jeu');
   await p.click('[data-act="jx-edit"]'); await p.waitForTimeout(300);
   if (!/Début du combat : on checke/.test(await txt())) fail('rouvrir son jeu');

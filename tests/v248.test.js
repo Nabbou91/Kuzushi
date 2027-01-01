@@ -76,7 +76,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
     return {genou:G('genou', 'fiche').length, note:G('xylophone', 'fiche').map(o => o.li), tech:G('kimura', 'jeu').map(o => o.z.tech), none:R('zzzz').n, one:R('g').n}; });
   console.log('recherche', JSON.stringify(se));
   if (se.genou < 3 || se.note.length !== 1 || !/^Ta note/.test(se.note[0]) || se.tech[0] !== 't-x' || se.none || se.one) fail('recherche ' + JSON.stringify(se));
-  await p.evaluate(() => go('ecole')); await p.click('[data-act="ec-search"]'); await p.fill('#ec-q', 'leg drag'); await p.waitForTimeout(200);
+  await p.evaluate(() => go('ecole')); await p.click('.tb-rond'); await p.fill('#ec-q', 'leg drag'); await p.waitForTimeout(200);
   if (!await p.$('#ec-r .sr-b')) fail('résultats de recherche absents'); await shot(p, '4-recherche');
   await ctx.close();
   // ouverture sur la séance du jour (réglage), sauf s'il n'y a rien

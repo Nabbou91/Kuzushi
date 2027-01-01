@@ -61,18 +61,18 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   if (!/Aide/.test(guide) || !/Installer l'app/.test(guide) || !/Bibliothèque/.test(guide) || !/Sauvegarde/.test(guide)) fail('aide absente');
   await p.click('.ai-l summary >> nth=2'); if (await p.locator('.ai-l details[open]').count() !== 1) fail('aide : la question ne s\'ouvre pas'); await ov(p, 'guide');
   // le bord gauche part d'une ligne qu'on peut glisser pour supprimer (douleurs) : le retour passe quand même, rien n'est supprimé
-  await p.evaluate(() => { (DB.pains ||= []).push({id:"pain-t", zone:"genou", side:"gauche", start:today(), end:null, lv:{[today()]:3}}); persist(); go('profil', 'corps'); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { (DB.pains ||= []).push({id:"pain-t", zone:"genou", side:"gauche", start:today(), end:null, lv:{[today()]:3}}); persist(); go('profil'); go('profil', 'corps'); }); await p.waitForTimeout(400);
   const rowY = await p.evaluate(() => { const r = document.querySelector('.sw .li').getBoundingClientRect(); return r.top + r.height / 2; });
   if (!await p.evaluate(y => !!document.elementFromPoint(20, y).closest('.sw'), rowY)) fail('la ligne ne touche pas le bord');
   await drag(p, 20, rowY, 240, rowY + 4); await p.waitForTimeout(500);
   const pn = await p.evaluate(() => ({sub:state.sub, n:DB.pains.length}));
   console.log('bord gauche sur une ligne', JSON.stringify(pn)); if (pn.sub !== null || pn.n !== 1) fail('retour depuis une ligne glissable');
   // une fiche : retour au cours ; glisser au milieu de l'écran ne revient pas en arrière
-  await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:2')); await p.waitForTimeout(400);
+  await p.evaluate(() => { go('ecole', 'video:olivarez-outside'); go('ecole', 'fiche:olivarez-outside:2'); }); await p.waitForTimeout(400);
   await drag(p, 200, 420, 380, 426); await p.waitForTimeout(400);
   /* 2.96 : glisser sur le côté d'une fiche passe à la fiche voisine ; on reste dans les fiches du cours, pas de retour */
   const sb = await p.evaluate(() => state.sub); if (!/^fiche:olivarez-outside:/.test(sb || '')) fail('glisser hors du bord : retour inattendu ' + sb);
-  await p.evaluate(() => go('ecole', 'fiche:olivarez-outside:2')); await p.waitForTimeout(300);
+  await p.evaluate(() => { go('ecole', 'video:olivarez-outside'); go('ecole', 'fiche:olivarez-outside:2'); }); await p.waitForTimeout(300);
   // fiche : le contenu d'abord, puis « Où tu en es » et la note ; la vidéo absente tient sur une ligne
   const fk = await p.evaluate(() => { const H = [...document.querySelectorAll('.fs > h2, .fk-notes > summary')].map(h => /note/i.test(h.textContent) && h.tagName === 'SUMMARY' ? 'Ma note' : h.textContent); const mini = document.querySelector('.vloc-mini'); return {H, mini:mini ? Math.round(mini.getBoundingClientRect().height) : 0, file:!!document.querySelector('.vloc-mini input[data-vfile]')}; });
   console.log('fiche', JSON.stringify(fk));

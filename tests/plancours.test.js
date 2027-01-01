@@ -21,7 +21,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   const ov = async n => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) errs.push('OVERFLOW ' + n); };
   const txt = () => p.evaluate(() => document.querySelector('#view').innerText);
   const shot = async n => { try { await p.screenshot({path:OUT + n + '.png', fullPage:true, timeout:15000}); } catch {} };
-  const closePlan = async () => { const b = p.locator('#view .back[data-act="crf-back"]'); if (await b.count()) { await b.click(); await p.waitForTimeout(250); } };
+  const closePlan = async () => { const b = p.locator('#view .back'); if (await p.evaluate(() => state.tab === 'jeu' && !!state.crf)) { await b.click(); await p.waitForTimeout(250); } };
   /* 2.97 : valider le plan, l'envoyer dans le jeu et le PDF sont rangés dans « Plus d'options », replié par défaut. */
   const openAdv = async () => { if (await p.locator('.cf-adv:not([open]) > summary').count()) { await p.click('.cf-adv > summary'); await p.waitForTimeout(200); } };
   await p.evaluate(c => { courseSave(c); vSync(); go('jeu'); }, COURSE); await p.waitForTimeout(300);
@@ -259,9 +259,9 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   await p.evaluate(() => { state.pnO = new Set(); render(); }); await p.waitForTimeout(200);
   await p.click('.pn-r[data-id="o:12"] > .pn-b'); await p.waitForTimeout(400); await p.click('.pn-r[data-id="o:12"] [data-act="pn-f"]'); await p.waitForTimeout(500);
   const R1 = await p.evaluate(() => ({sub:state.sub || '', back:document.querySelector('#view .back')?.dataset.act || ''}));
-  await p.click('#view .back[data-act="crf-go-back"]'); await p.waitForTimeout(500);
+  await p.click('#view .back'); await p.waitForTimeout(500);
   const RB = await p.evaluate(() => ({tab:state.tab, crf:state.crf, plan:(e => { const r = e?.getBoundingClientRect(); return !!r && r.top > 0 && r.top < 760; })(document.querySelector('.pn-r[data-id="o:12"]')), sub:state.sub}));
-  if (!/^fiche:olivarez-outside:/.test(R1.sub) || R1.back !== 'crf-go-back' || RB.tab !== 'jeu' || RB.crf !== 'olivarez-outside' || !RB.plan || RB.sub) fail('retour d\'une fiche au plan : ' + JSON.stringify({R1, RB}));
+  if (!/^fiche:olivarez-outside:/.test(R1.sub) || R1.back !== 'retour' || RB.tab !== 'jeu' || RB.crf !== 'olivarez-outside' || !RB.plan || RB.sub) fail('retour d\'une fiche au plan : ' + JSON.stringify({R1, RB}));
   // 2.90 : PDF « Fiches complètes » (bouton, aperçu, contenu) et police non latine intégrée.
   const PF0 = await p.evaluate(() => { const v = vidOf('olivarez-outside'); const f = (o) => { const m = {}; const b = crfPdf(v, {...o, meta:m}); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return {pages:m.pages, bytes:b.length, obj:/\(Objectif\) Tj/.test(s), etapes:/tapes et d\xE9tails/.test(s) || /\(tapes/.test(s), err:/\(\xC0 \xE9viter\)/.test(s), font:/\/FontFile2/.test(s), annex:m.annex}; }; return {off:f({}), on:f({full:true})}; });
   if (!(PF0.on.pages > PF0.off.pages) || !PF0.on.obj || !PF0.on.etapes || !PF0.on.err || PF0.off.obj || PF0.off.font || PF0.on.font) fail('PDF fiches complètes (et police seulement si besoin) : ' + JSON.stringify(PF0));
@@ -357,7 +357,7 @@ const COURSE = {id:'demi-c', n:'Half guard system', a:'Coach', dur:600, src:'fil
   // la même convergence dans Mon jeu : trois options dans un seul bloc, une seule flèche
   const JC = await p.evaluate(async () => { jGames().gc = {n:'Convergence', s:[{id:'start', n:'Début du combat : on checke'}, {id:'dos', n:'Il est sur le dos'}],
       e:[{id:'e1', a:'start', b:'dos', w:'moi', n:'cheville et nuque'}, {id:'e2', a:'start', b:'dos', w:'moi', n:'cheville et poignet'}, {id:'e3', a:'start', b:'dos', w:'moi', n:'cheville et épaule'}]};
-    P().jeuId = 'gc'; state.crf = null; state.jxEdit = true; go('jeu'); await new Promise(r => setTimeout(r, 400));
+    P().jeuId = 'gc'; go('jeu', 'mien'); await new Promise(r => setTimeout(r, 400));
     return {pos:document.querySelectorAll('.pn-s').length, fils:document.querySelectorAll('.pn-wi[data-b="p:dos"]').length, bloc:document.querySelector('.pn-gh[data-k="p:dos"]').closest('.pn-g').querySelectorAll('.pn-r.moi').length, sub:document.querySelector('.pn-s[data-id="p:dos"] .pn-u').textContent}; });
   if (JC.pos !== 2 || JC.fils !== 1 || JC.bloc !== 3 || !/^Depuis : Début du combat/.test(JC.sub)) fail('Mon jeu : trois options vers une seule situation ' + JSON.stringify(JC));
   // la carte Bibliothèque de l'École garde son espace avec la carte qui suit

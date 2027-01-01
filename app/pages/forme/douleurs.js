@@ -54,3 +54,14 @@ agir({
 });
 famille("co-", (a, b, {e}) => coClick(a, b, e));
 page("profil/corps", renderDouleurs);
+/* Dans la recherche : « genou droit 4 », « mal au dos », « épaule gauche guérie » */
+const PZ_MOTS = {cou:"cou|nuque|cervicales?", epaule:"epaules?|clavicule|trapezes?", coude:"coudes?", main:"poignets?|doigts?|mains?|pouces?", cotes:"cotes?|thorax", dos:"bas du dos|dos|lombaires?|reins", hanche:"hanches?|aines?|adducteurs?|psoas", genou:"genoux?", cheville:"chevilles?|pieds?|orteils?"};
+const PZ_VIDE = /\b(j'ai|jai|ai|un peu|peu|tres|mal|douleurs?|blesse\w*|blessure|gene\w*|au|aux|a|la|le|l|du|de|mon|ma|mes|une?|droite?|gauche|gueris?|gueries?|sur|10|9|8|7|6|5|4|3|2|1)\b|[',:/]/g;
+offre("faire", ({brut}) => {
+  const k = Object.keys(PZ_MOTS).find(k => new RegExp(`\\b(${PZ_MOTS[k]})\\b`).test(brut)); if (!k || brut.replace(new RegExp(`\\b(${PZ_MOTS[k]})\\b`), " ").replace(PZ_VIDE, " ").trim()) return;
+  const seul = CO_SEUL.includes(k), side = seul ? "deux" : /\bdroite?\b/.test(brut) ? "droite" : /\bgauche\b/.test(brut) ? "gauche" : "deux", lv = +(/\b(10|[1-9])(?:\s*(?:\/|sur)\s*10)?$/.exec(brut)?.[1] || 0), z = {zone:k, side, lv}, n = painN(z).toLowerCase(), A = activePains().filter(p => p.zone === k), p = A.find(p => p.side === side) || (side === "deux" && A.length === 1 ? A[0] : null);
+  if (/\bgueri/.test(brut)) return p && {t:`C'est guéri : ${painN(p).toLowerCase()}`, s:"Tako rend leur charge aux exercices, petit à petit", fort:1, fait:() => geste("Guérie. Reprends progressivement.", () => { p.end = today(); state.draft = {}; })};
+  if (lv) return {t:`${p ? "Mettre à jour" : "Noter"} : ${p ? painN(p).toLowerCase() : n}, ${lv} sur 10`, s:lv >= 6 ? "Tako te proposera de remplacer ce qui charge cet endroit" : "Tako allège ce qui charge cet endroit", fort:1, fait:() => douleur(p ? {...z, id:p.id, side:p.side} : z)};
+  return {t:`${p ? "Dire comment va" : "Noter une douleur"} : ${p ? painN(p).toLowerCase() : n}`, s:"Il reste à dire combien, de 1 à 10", fort:side !== "deux" || /\b(mal|douleur|bless|gene)/.test(brut), fait:() => { if (p) return painSheet(p); painSheet(null); Object.assign(sheetState.pain, {zone:k, side}); coChoisi(); }};
+}, 20);
+offre("exemple", () => "genou droit 4", 20);

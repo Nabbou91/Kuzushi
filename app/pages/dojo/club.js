@@ -152,6 +152,6 @@ function drClick(a, v, k){
   return true;
 }
 famille("dr-", (a, b, {k, v}) => drClick(a, v, k));
-page("ecole/drill-new", renderDrillNew);
-page("ecole/drill:", renderDrill);
+page("ecole/drill-new", renderDrillNew, {passe:1});
+page("ecole/drill:", renderDrill, {nom:"Le drill"});
 bloc("jour", z => z.past ? "" : drJourCard(), 20);

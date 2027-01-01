@@ -104,3 +104,6 @@ agir({
   theme: (b, {v}) => themeSet(v)
 });
 quand("dessine", () => anAfter(), 12);
+/* Dans la recherche : « sombre », « mode clair », « thème auto » */
+offre("faire", ({brut}) => { const m = /^(?:(?:mode|theme)\s+)?(sombre|nuit|noir|dark|clair|blanc|light|auto|automatique)$/.exec(brut), t = m && (/^(sombre|nuit|noir|dark)$/.test(m[1]) ? "sombre" : /^auto/.test(m[1]) ? "" : "clair"); return m && t !== (themeLu() || "") && {t:t ? `Passer en ${t}` : "Suivre le thème du téléphone", s:"Toute l'app, tout de suite", fort:1, fait:() => themeSet(t)}; }, 60);
+offre("trouver", () => ({t:"Thème clair ou sombre", mots:"theme sombre clair noir blanc nuit jour mode dark couleur apparence", a:`data-act="tab" data-tab="profil"`, s:() => ({clair:"Clair", sombre:"Sombre"})[themeLu()] || "Comme ton téléphone"}));

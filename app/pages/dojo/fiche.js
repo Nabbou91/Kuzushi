@@ -58,20 +58,18 @@ function renderFiche(id, i){
   /* Révision : ce que cette fiche attend, et un toucher pour la revoir */
   const rq = revQueue().length, rd = srDue(k);
   const rev = rq ? `${rq} fiche${rq > 1 ? "s" : ""} à réviser aujourd'hui` : rd ? `Prochaine révision : ${fmtDate(rd, {day:"numeric", month:"short"})}` : "Révision du jour";
-  /* 2.90 : une fiche ouverte depuis le plan y revient d'un cran (au lieu du cours ou de l'accueil). */
-  const fromPlan = !!state.crfFrom && (state.crfFrom === v.id || state.crfFrom === state.crf) && (state.crf ? state.crf === v.id : !!state.jxEdit); /* 2.137 : aussi depuis ton jeu */
-  const atN = state.atFrom && pnTous().st.find(z => "pos:" + crSitKey(z.k) === state.atFrom)?.n; /* 2.143 : ouverte depuis une position, la fiche y revient */
+  /* ouverte depuis une position de l'atlas, ses positions y restent ; sinon elles ouvrent le plan du cours */
+  const atlas = /^ecole\/pos:/.test(filAvant()?.k || "");
   /* 2.99 : le fil du combat : d'où part cette fiche, et où elle t'amène ; chaque étape ouvre le plan à cet endroit */
   const W = crfWhere(v, i);
-  const pchip = (b, nx) => `<button class="fk-pstep${nx ? " nx" : ""}" ${atN && pnTous().by.has("p:" + b) ? `data-act="at-go" data-k="p:${esc(b)}"` : `data-act="crf-at" data-v="${esc(v.id)}" data-k="${esc(b)}"${nx || W.note ? "" : ` data-i="${i}"`}`}>${esc(b)}</button>`;
+  const pchip = (b, nx) => `<button class="fk-pstep${nx ? " nx" : ""}" ${atlas && pnTous().by.has("p:" + b) ? `data-act="at-go" data-k="p:${esc(b)}"` : `data-act="crf-at" data-v="${esc(v.id)}" data-k="${esc(b)}"${nx || W.note ? "" : ` data-i="${i}"`}`}>${esc(b)}</button>`;
   const pathHtml = W ? `<nav class="fk-path" aria-label="Place dans le combat"><span class="fk-pk${W.note ? " b" : ""}">${W.note ? "Les bases de" : "Depuis"}</span>${pchip(W.from)}${!W.note && W.to.length ? `<span class="fk-psep">→</span><span class="fk-pk">mène à</span>${W.to.map(b => pchip(b, 1)).join("")}` : ""}</nav>` : "";
   /* 2.99 : les réactions en cartes : « S'il … » (lui, orange) puis « Tu … » (toi, vert), et la fiche de ta réponse quand le cours la nomme */
   const rxHtml = (c.react || []).length ? `<div class="fk-rxs">${c.react.map((tx0, rn) => { const tx = crTx(tx0), z = crSplit(tx), j = crRef(v, i, tx, true);
     const go = j >= 0 ? `<button class="fk-rx-go" data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${j}">${I.chev}<span>Fiche : ${esc(v.ch[j].n)}</span></button>` : "";
     return z.lui ? `<div class="fk-rx" data-fx="react:${rn}"><p class="fk-rx-l"><b>S'il</b> ${esc(z.lui)}</p>${z.moi ? `<p class="fk-rx-m"><b>Toi :</b> ${esc(z.moi)}</p>` : ""}${go}</div>` : `<div class="fk-rx raw" data-fx="react:${rn}"><p>${esc(tx)}</p>${go}</div>`; }).join("")}</div>` : "";
   /* 2.124.1 : fiche réduite à l'essentiel : retour, titre, contenu, statut ; tout le reste dans « Plus » */
-  const backB = atN ? `<button class="back fk-back" data-act="at-fback" data-pk="ecole/${esc(state.atFrom)}" aria-label="Revenir : ${esc(atN)}">${I.back}<span class="fk-bl">${esc(atN)}</span></button>` : fromPlan ? `<button class="back fk-back" data-act="crf-go-back" data-pk="jeu/${state.crf ? "plan:" + esc(state.crf) : "mien"}" aria-label="${state.crf ? "Retour au plan" : "Retour à ton jeu"}">${I.back}<span class="fk-bl">${state.crf ? "Retour au plan" : "Ton jeu"}</span></button>`
-    : `<button class="back fk-back" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="Revenir : ${esc(v.n)}">${I.back}<span class="fk-bl">${esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n)}</span></button>`;
+  const backB = backTo("ecole", esc(v.n.length > 26 ? v.n.slice(0, 24) + "…" : v.n), "video:" + v.id, "fk-back");
   const noteOn = !!x.note, noteH = `<textarea class="fk-note" data-vnote="${esc(k)}" placeholder="Ce que tu as compris, ce qui coince, ce que ton coach a dit.">${esc(x.note || "")}</textarea>`;
   ecris(`
     <header class="fk-h2">${backB}${pathHtml}
@@ -114,7 +112,7 @@ function renderFiche(id, i){
     <button class="linkbtn fk-rm" data-act="fk-rm" data-k="${v.id}" data-v="${i}">Supprimer cette fiche</button>${v.raw ? `<button class="linkbtn fk-rm" style="color:var(--c-t,var(--c));text-decoration:none" data-act="go" data-tab="ecole" data-sub="edit:${v.id}:new${i}">${I.add}Ajouter une fiche après</button>` : ""}
     
       <p class="small fk-by">${v.rel?.by === "lien" ? "Fiche écrite par Gemini à partir du lien YouTube, chaque ligne contrôlée par Tako contre les phrases relevées par Gemini (pas d'écoute Whisper)" : v.rel?.by === "ia" ? `Fiche écrite par ${esc(v.rel.ia || "une IA")} à partir de ce que dit l'instructeur, chaque ligne contrôlée par Tako` : v.rel?.by === "main" ? "Fiche écrite sur ton téléphone avec une IA, chaque ligne contrôlée par Tako (écoute Whisper)" : v.rel?.ecoute === "whisper" ? "Fiche écrite par Claude à partir de ce que dit l'instructeur (écoute Whisper)" : v.by === "claude" ? "Fiche rédigée par Claude à partir de la source de Gemini" : v.raw ? "Fiche écrite par Gemini à partir de la vidéo" : `Fiche écrite à partir des sous-titres (${esc(v.lang)})`}${v.edited ? ", corrigée à la main" : ""}.</p></div></details>
-    <nav class="fk-flip" aria-label="Changer de fiche">${i > 0 ? `<button data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i - 1}" aria-label="Fiche précédente : ${esc(v.ch[i - 1].n)}">${I.back}</button>` : `<button disabled aria-label="Pas de fiche avant">${I.back}</button>`}<span>${i + 1} sur ${v.ch.length}</span>${i < v.ch.length - 1 ? `<button data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i + 1}" aria-label="Fiche suivante : ${esc(v.ch[i + 1].n)}">${I.chev}</button>` : `<button disabled aria-label="Pas de fiche après">${I.chev}</button>`}</nav>`);
+    <nav class="fk-flip" aria-label="Changer de fiche">${i > 0 ? `<button data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i - 1}" aria-label="Fiche précédente : ${esc(v.ch[i - 1].n)}">${I.back}</button>` : `<button disabled aria-label="Pas de fiche avant">${I.back}</button>`}<button class="fk-sur-n" data-act="go" data-tab="ecole" data-sub="video:${v.id}" aria-label="${i + 1} sur ${v.ch.length} : voir la liste">${i + 1} sur ${v.ch.length}</button>${i < v.ch.length - 1 ? `<button data-act="go" data-tab="ecole" data-sub="fiche:${v.id}:${i + 1}" aria-label="Fiche suivante : ${esc(v.ch[i + 1].n)}">${I.chev}</button>` : `<button disabled aria-label="Pas de fiche après">${I.chev}</button>`}</nav>`);
   vLocalCheck(v.id); capLoad(v); fkSpy();
 }
 
@@ -348,5 +346,5 @@ agir({
 champ("[data-vnote]", {fini: t => { vkSet(t.dataset.vnote, {note:t.value.slice(0, 2000)}); }});
 quand("dessine", fkFond, 36);
 quand("dessine", fkSpy, 70); /* la barre de la fiche se recolle et se resynchronise sur le nouvel écran */
-page("ecole/fiche:", r => renderFiche(...r.split(":")));
+page("ecole/fiche:", r => renderFiche(...r.split(":")), {nom:"La fiche"});
 quand("cours-remplace", id => { delete capTried[id]; delete capRan[id]; });

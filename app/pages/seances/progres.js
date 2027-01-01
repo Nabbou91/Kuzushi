@@ -25,7 +25,7 @@ function renderMouv(k){
   ${foBloqHtml(ex, t, where)}
   ${nx ? `<section class="jw-c"><div class="h2row"><h2>La prochaine fois</h2></div><p class="su-nx">${esc(nx.t)}</p><p>${diGras(nx.why)}</p></section>` : ""}
   ${foTable(ex)}
-  ${H.length ? `<section class="sec"><h2>Tes séances</h2><div class="su-l">${(all ? L : L.slice(0, 6)).map(h => `<button class="su-s" data-act="open" data-k="${esc(h.kind)}" data-d="${h.date}" data-from="m:${esc(k)}"${S(h.kind) ? "" : " disabled"}><span>${esc(fmtDate(h.date))}</span><b>${esc(suSets(ex, h.sets))}${h === t.best && H.length > 2 ? `<small>record</small>` : ""}</b></button>`).join("")}</div>
+  ${H.length ? `<section class="sec"><h2>Tes séances</h2><div class="su-l">${(all ? L : L.slice(0, 6)).map(h => `<button class="su-s" data-act="open" data-k="${esc(h.kind)}" data-d="${h.date}"${S(h.kind) ? "" : " disabled"}><span>${esc(fmtDate(h.date))}</span><b>${esc(suSets(ex, h.sets))}${h === t.best && H.length > 2 ? `<small>record</small>` : ""}</b></button>`).join("")}</div>
     ${L.length > 6 && !all ? `<button class="btn block sm sec" style="margin-top:10px" data-act="su-tout" data-k="${esc(k)}">Voir les ${L.length} séances</button>` : ""}</section>` : ""}
   </div></div>`);
 }
@@ -79,7 +79,7 @@ function renderProgres(){
 function suDay(d){
   const L = allLogs().filter(l => l.date === d && SL(l) && (logMin(l) || l.done)), miss = sessOn(d).filter(s => s.type !== "mobilite" && !L.some(l => l.kind === s.id) && !matOff(d, s.id));
   const say = l => { const s = SL(l); if (s.type === "salle") { const N = Object.keys(l.sets || {}).filter(k => doneSets(l, {k}).length).length; return `${N} mouvement${suPl(N)}, ${suH(logMin(l))}`; } return [l.minutes ? `${l.minutes} min` : s.dur ? `${s.dur} min` : "", l.km ? `${String(l.km).replace(".", ",")} km` : "", l.notes ? `« ${l.notes.slice(0, 60)}${l.notes.length > 60 ? "…" : ""} »` : ""].filter(Boolean).join(", "); };
-  const row = (s, t) => `<button class="sm-l" data-act="open" data-k="${esc(s.id)}" data-d="${d}" data-from="p"${s.gone ? " disabled" : ""}><span><b>${esc(s.name)}</b><small>${esc(t)}</small></span>${s.gone ? "" : I.chev}</button>`;
+  const row = (s, t) => `<button class="sm-l" data-act="open" data-k="${esc(s.id)}" data-d="${d}"${s.gone ? " disabled" : ""}><span><b>${esc(s.name)}</b><small>${esc(t)}</small></span>${s.gone ? "" : I.chev}</button>`;
   openSheet(`<h2>${esc(suCap(fmtDate(d, {weekday:"long", day:"numeric", month:"long"})))}</h2><div class="su-dl">${L.map(l => row(SL(l), say(l))).join("")}${miss.length && (d <= today()) ? miss.map(s => row(s, d === today() ? "prévue aujourd'hui" : "prévue, pas notée")).join("") : ""}${L.length || miss.length ? "" : `<p class="small">Rien ce jour-là.</p>`}</div>`);
 }
 
@@ -120,3 +120,4 @@ agir({
 famille(/^(su-|month-share$)/, (a, b) => suClick(b));
 page("progres", renderProgres, {affiche: s => aniG("progres", !s)});
 page("progres/m:", ex => { if (state.dayVia) { state.day = null; state.dayVia = false; } return renderMouv(ex); });
+offre("trouver", () => ({t:"Progrès", mots:"courbe record charge mouvement calendrier statistique heures suivi", a:`data-act="go" data-tab="progres"`, s:() => suResume()}));

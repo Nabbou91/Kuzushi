@@ -5,20 +5,20 @@
 /* 2.139 : chaque ligne dit ce qui est réglé maintenant (et non ce qu'on trouvera derrière) : la plupart du temps, inutile d'ouvrir.
    Les pages : toi, ton entraînement, l'app. Les icônes n'ont plus de couleur : elle ne disait rien. */
 const MENU = [
-  ["moi","Toi",I.user,() => { const p = P(); return [num(p.age) ? p.age + " ans" : "", num(p.height) ? p.height + " cm" : "", f1(curW()) + " kg", "ceinture " + (BELTS[p.belt] || BELTS.blanche)[0].toLowerCase()].filter(Boolean).join(" · "); }],
-  ["entrainement","Niveau, horaires, bloc",I.salle,() => `${({debutant:"Débutant", inter:"Intermédiaire", avance:"Avancé"})[P().level] || "Niveau à choisir"} · cours à ${hmTxt(clsStart())} · semaine ${Math.max(1, blockWeek())} sur 12`],
-  ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }],
-  ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }],
-  ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : P().launch === "ecole" ? "le Dojo" : "Le jour"} · sons ${P().sound === false ? "coupés" : "activés"}`],
-  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : b.id === "aucun" ? "Uni" : BGS[b.id]?.n || "Les affiches"; }],
-  ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours" : avEtat() === "on" ? "Quand un cours est prêt" : avEtat() ? "Éteints" : "Avec l'app Raccourcis de l'iPhone"],
-  ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0, M.lastGh || 0); return bkaOn() ? "Chaque jour, sur GitHub" : t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }],
-  ["guide","Aide",I.rules,() => "Installer, s'entraîner, apprendre, sauvegarder"],
-  ["regles","Comment ça marche",I.rules,() => "Réserve, progression, bloc, douleurs"],
-  ["fiches-claude","Claude pour les fiches",I.fiche,() => ajInv() ? `Avec l'invitation ${ajDe()}` : "Analyse tes cours et écrit les fiches"],
-  ["montre","Apple Watch",I.watch,() => "Le raccourci qui envoie tes données"],
-  ["pc","Sauvegardes GitHub",I.upload,() => bkaOn() ? "Chaque jour, toute seule" : "Tes données sur tous tes appareils"],
-  ["installer","",I.phone,() => "Tako " + VERSION]
+  ["moi","Toi",I.user,() => { const p = P(); return [num(p.age) ? p.age + " ans" : "", num(p.height) ? p.height + " cm" : "", f1(curW()) + " kg", "ceinture " + (BELTS[p.belt] || BELTS.blanche)[0].toLowerCase()].filter(Boolean).join(" · "); }, "prenom age taille poids sexe ceinture heures tapis profil"],
+  ["entrainement","Niveau, horaires, bloc",I.salle,() => `${({debutant:"Débutant", inter:"Intermédiaire", avance:"Avancé"})[P().level] || "Niveau à choisir"} · cours à ${hmTxt(clsStart())} · semaine ${Math.max(1, blockWeek())} sur 12`, "niveau materiel horaire cours bloc 12 semaines reprise pause debutant muscle prioritaire compter"],
+  ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }, "competition tournoi date affutage categorie"],
+  ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }, "douleur blessure mal genou epaule dos coude hanche cou"],
+  ["app","Ouverture et sons",I.phone,() => `S'ouvre sur ${P().launch === "seance" ? "ta séance" : P().launch === "ecole" ? "le Dojo" : "Le jour"} · sons ${P().sound === false ? "coupés" : "activés"}`, "son voix vibration coup doigt ouverture demarrage carte accueil verrouille veille"],
+  ["fond","Fond d'écran",I.image,() => { const b = bgPrefs(); return b.id === "image" ? "Ton image" : b.id === "aucun" ? "Uni" : BGS[b.id]?.n || "Les affiches"; }, "fond ecran image arriere plan oeuvre"],
+  ["rappels","Rappels",I.bell,() => NATIVE ? "Bilan du matin, collation, cours" : avEtat() === "on" ? "Quand un cours est prêt" : avEtat() ? "Éteints" : "Avec l'app Raccourcis de l'iPhone", "notification rappel alerte raccourci"],
+  ["donnees","Sauvegardes",I.save,() => { const M = DB.meta, t = Math.max(M.lastBackup || 0, M.lastFull || 0, M.lastGh || 0); return bkaOn() ? "Chaque jour, sur GitHub" : t ? "Dernière : " + fmtDate(ds(new Date(t)), {day:"numeric", month:"long"}) : "Jamais faite"; }, "sauvegarde exporter importer restaurer icloud fichier changer telephone"],
+  ["guide","Aide",I.rules,() => "Installer, s'entraîner, apprendre, sauvegarder", "aide guide ami expliquer"],
+  ["regles","Comment ça marche",I.rules,() => "Réserve, progression, bloc, douleurs", "reserve progression bloc explication rir"],
+  ["fiches-claude","Claude pour les fiches",I.fiche,() => ajInv() ? `Avec l'invitation ${ajDe()}` : "Analyse tes cours et écrit les fiches", "claude cle github jeton token ia analyse"],
+  ["montre","Apple Watch",I.watch,() => "Le raccourci qui envoie tes données", "apple watch montre frequence cardiaque sommeil"],
+  ["pc","Sauvegardes GitHub",I.upload,() => bkaOn() ? "Chaque jour, toute seule" : "Tes données sur tous tes appareils", "github ordinateur pc appareil synchroniser clavier"],
+  ["installer","",I.phone,() => "Tako " + VERSION, "version mise a jour installer propos"]
 ];
 const PM = (...ks) => ks.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(([k, t, ic, d]) => pfRow(ic, (k === "fiches-claude" && ajInv() ? "Ton invitation" : t) || (standalone() ? "À propos et mises à jour" : "Installer l'app"), d(), `data-act="go" data-tab="profil" data-sub="${k}"`, (state.sub || (pnPc() ? "moi" : "")) === k)).join("");
 function pfMenu(){
@@ -43,8 +43,8 @@ function pfCadre(html){
 const pfRetour = () => backTo("profil", "Profil");
 cadre("profil", pfCadre);
 function renderProfil(){
-  if (pnPc()) return pfMoi(); const pb = TABS.some(z => z[0] === state.profBack) ? state.profBack : "jour";
-  return backTo(pb, TABS.find(z => z[0] === pb)[1]) + `<header class="top"><div><h1 class="mot">${esc(P().name || "Profil")}</h1></div></header>${pfMenu()}`;
+  if (pnPc()) return pfMoi();
+  return backTo("jour", "Le jour") + `<header class="top"><div><h1 class="mot">${esc(P().name || "Profil")}</h1></div></header>${pfMenu()}`;
 }
 function pfMoi(){
   const p = P();
@@ -146,7 +146,7 @@ function pfDonnees(){
   vSeules().then(L => { const el = $("#vseules"); if (el && L.length) { el.innerHTML = ` ${L.length > 1 ? `${L.length} n'ont` : "Une n'a"} plus de cours, ${mb(L.reduce((a, z) => a + z.size, 0))}. <button class="linkbtn" data-act="v-seules">Retirer</button>`; frTypo(el); } }).catch(() => {});
   try { navigator.storage?.persisted?.().then(v => { const el = $("#persist"); if (el) el.textContent = v ? "oui" : "non (normal sur iPhone)"; }); } catch {}
 }
-page("profil", renderProfil, {affiche: s => aniG("profil", !s && !pnPc())}); /* sur un ordinateur, les réglages prennent toute la page */
+page("profil", renderProfil, {nom: () => "Profil", affiche: s => aniG("profil", !s && !pnPc())}); /* sur un ordinateur, les réglages prennent toute la page */
  page("profil/moi", pfMoi); page("profil/entrainement", pfEntrainement); page("profil/app", pfApp); page("profil/montre", pfMontre); page("profil/regles", pfRegles); page("profil/donnees", pfDonnees);
 /* une page qui n'existe plus : le menu ; et l'ancien lien vers la clé Gemini */
 quand("route", () => { if (state.tab !== "profil") return; if (state.sub === "gemini") state.sub = "fiches-claude"; if (state.sub && !PAGES.has("profil/" + state.sub)) state.sub = null; });
@@ -200,3 +200,5 @@ champ("[data-pf]", {fini: t => {
   persist(); if (state.tab === "nutrition" || f === "comp" || f === "compClass") renderSoon(); else toast("Enregistré.");
 }});
 quand("app-a-jour", nUpdateSheet);
+/* dans la recherche : chaque réglage, par son nom et ses mots */
+offre("trouver", () => MENU.map(([k, t, , s, mots]) => ({id:k, t:t || "À propos et mises à jour", mots, s, a:`data-act="go" data-tab="profil" data-sub="${k}"`})));

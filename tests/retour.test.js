@@ -16,7 +16,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
     const T = (x, y) => new Touch({identifier:1, target:el, clientX:x, clientY:y}), fire = (type, x, y) => el.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches:type === 'touchend' ? [] : [T(x, y)], changedTouches:[T(x, y)]}));
     fire('touchstart', ...pts[0]); for (const q of pts.slice(1)) { await new Promise(r => setTimeout(r, 16)); fire('touchmove', ...q); } fire('touchend', ...pts[pts.length - 1]); }, [pts, sel]);
   // 1. bouton retour flottant : caché en haut, visible après défilement, et il ramène en arrière
-  await p.evaluate(() => go('ecole', 'video:c-mine')); await p.waitForTimeout(500);
+  await p.evaluate(() => { go('ecole'); go('ecole', 'video:c-mine'); }); await p.waitForTimeout(500);
   const nb0 = await p.evaluate(() => document.getElementById('navback')?.classList.contains('on'));
   // 2.66.1 : « Retour » à moitié sous le haut de l'écran (sous la barre d'état sur iPhone) : le bouton flottant prend le relais
   await p.evaluate(() => { document.getElementById('scroller').scrollTop = 30; }); await p.waitForTimeout(400);
@@ -32,7 +32,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   await p.click('#navback'); await p.waitForTimeout(500);
   if (await p.evaluate(() => state.sub) !== null) fail('le bouton ramène à l\'École');
   // 2. glisser depuis le bord gauche revient en arrière
-  await p.evaluate(() => go('ecole', 'fiche:c-mine:2')); await p.waitForTimeout(500);
+  await p.evaluate(() => { go('ecole', 'video:c-mine'); go('ecole', 'fiche:c-mine:2'); }); await p.waitForTimeout(500);
   await touch([[20, 500], [40, 502], [80, 503], [130, 505], [170, 506]]); await p.waitForTimeout(700);
   const after = await p.evaluate(() => state.sub); if (after !== 'video:c-mine') fail('geste depuis le bord : ' + after);
   // 3. une fiche glissée vers la gauche : « Supprimer », puis Annuler
@@ -52,7 +52,7 @@ const v2 = {v:2, prof:{age:24, height:173, startW:71.4, blockStart:"2026-11-23",
   if (await p.evaluate(() => vidOf('c-mine').ch.length) !== 5 || await p.evaluate(() => state.sub) !== 'video:c-mine') fail('fiche supprimée depuis sa page');
   // 5. supprimer un cours : dans « Plus », en bas de sa page (2.136 : le Dojo montre des affiches, on ne les glisse plus)
   await p.evaluate(() => go('ecole', 'video:c-mine')); await p.waitForTimeout(400);
-  await p.click('details.vc-plus > summary'); await p.evaluate(() => document.querySelector('.vc-plus [data-act="c-del-ask"]').scrollIntoView({block:'center'})); await p.click('.vc-plus [data-act="c-del-ask"]'); await p.waitForTimeout(500); await p.click('#scrim [data-act="c-rm"]'); await p.waitForTimeout(400);
+  await p.click('details.vc-plus > summary'); await p.evaluate(() => document.querySelector('.vc-plus [data-act="c-del-ask"]').scrollIntoView({block:'center'})); await p.click('.vc-plus [data-act="c-del-ask"]'); await p.waitForTimeout(900); // sans vidéo à garder, rien à demander : « Annuler » suffit
   try { await p.screenshot({path:OUT + '3-supprimer-cours.png'}); } catch {}
   if (await p.evaluate(() => !!vidOf('c-mine'))) fail('cours supprimé depuis sa page');
   if (await p.evaluate(() => document.documentElement.scrollWidth) > 390) fail('débordement');

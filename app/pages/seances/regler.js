@@ -175,3 +175,4 @@ champ("#pick-q", {frappe: t => { if (state.pick) { state.pick.q = t.value; drawP
 champ('[id^="xe-"]', {fini: t => { xeField(t); }});
 champ("[data-sf]", {fini: (t, {x}) => { if (!x) return; const f = t.dataset.sf; if (f === "name") x.nameSet = 1; x[f] = f === "dur" ? clamp(Math.round(num(t.value) || 60), 10, 300) : (t.value.trim().slice(0, 40) || x.name); persist(); }});
 page("seances/semaine", renderSemaine);
+offre("trouver", () => ({t:"Ta semaine type", mots:"ma semaine programme planning jours emploi temps ordre", a:`data-act="go" data-tab="seances" data-sub="semaine"`, s:() => "Ce qui revient, jour par jour"}));
