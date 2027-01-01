@@ -3390,3 +3390,10 @@ html:not([data-ani$="-j"]) .sc :is(.hs-x,.fo-l,.sm-n p,.su-hd,.sub,.dj-p>small,.
 .pl-f::after{content:"";position:absolute;inset:0;background:radial-gradient(330px 96px at 24% 26px,color-mix(in srgb,var(--vd,#07060c) 66%,transparent),transparent)}.sc :is(.jr-top,.back){position:relative;z-index:3}
 /* le mot et la date passent sous l'heure dans un fondu long, sans ligne */
 body.sbar.scr:has(.pl)::after{height:84px;background:linear-gradient(var(--topc,var(--bg)) 4%,color-mix(in srgb,var(--topc,var(--bg)) 82%,transparent) 26%,color-mix(in srgb,var(--topc,var(--bg)) 40%,transparent) 58%,transparent)}
+/* 5.1 : la scène en relief. Quand la toile est là, elle dessine aussi la tête qui passe devant le mot, et le mot derrière elle (le vrai reste, transparent, pour VoiceOver) */
+.pl-f.gl{display:none}body .mot.mot-gl,.sc .mot.mot-gl{color:transparent;text-shadow:none}
+/* d'un onglet à l'autre : l'affiche d'avant reste et se dissout dans la nouvelle ; seuls les mots changent */
+/* « suit » reste sur l'affiche : retirer une classe qui coupe une animation la relancerait, et l'image s'éteindrait un instant */
+.pl.suit{animation:none}#view.passe{animation:none}#view.passe>:not(.pl,.pl-f){animation:navfade .2s linear}
+/* la scène baisse elle-même ses clairs sous la date et derrière le mot : le voile n'a presque plus rien à faire */
+.pl.gl>.pl-v{background:linear-gradient(color-mix(in srgb,var(--v) 46%,transparent),color-mix(in srgb,var(--v) 20%,transparent) 46px,transparent 96px),linear-gradient(transparent calc(var(--b) - 190px),color-mix(in srgb,var(--v) 14%,transparent) calc(var(--b) - 60px),color-mix(in srgb,var(--v) 34%,transparent) var(--b),transparent)}

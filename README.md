@@ -31,7 +31,8 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 | `force.js` | Ta force, mouvement par mouvement : la charge de chaque série et sa raison, la décharge au bon moment, les blocages. Son banc d'essai est dans `outils/force/` |
 | `cadran.js` | Le cadran (un segment par chose à faire), les gravures, les plaques des cours |
 | `anime.js` | L'apparence de Tako : quelle affiche sur quelle page, ses couleurs partout, un héros par cours (les images, chiffrées, sont dans `heros/`) |
-| `plans.js` | Les affiches en plans : le fond, le personnage et un mot géant qui glissent l'un devant l'autre (WebGL, ou deux images sans lui) |
+| `scene.js` | Le moteur des affiches (WebGL 2) : le relief point par point, la lumière, ce qui brille, le vent, l'air, la brume, le passage d'une affiche à l'autre |
+| `plans.js` | Les affiches dans les pages : où elles se posent, le mot géant, la caméra et le doigt, quand la scène vit et quand elle s'arrête (sans carte graphique, deux images qui glissent) |
 | `ambiance.js` | L'ambiance : les couleurs de l'image de la page, reflétées jusqu'en bas (calculées sur l'appareil) |
 | `bg.js` | Les fonds d'écran (illustrations, ton image, fonds privés chiffrés) et leur page |
 | `videos.js` | Cours vidéo et leurs fiches, vidéo gardée sur le téléphone (IndexedDB) |
@@ -87,6 +88,13 @@ Sauvegarder, restaurer, revenir à un autre jour : **Profil → Sauvegardes**.
 
 ## Notes de version
 
+- **5.1.0 — Les affiches en relief.** Le moteur est refait de zéro, d'après ce qui se fait de mieux : les scènes spatiales d'Apple, les écrans des grands jeux d'animé, les fonds animés.
+  - **De vraies profondeurs.** Chaque point de l'image sait à quelle distance il est : la caméra tourne autour du visage, la main tendue avance, le sabre passe devant. Avant, c'étaient deux cartons qui glissaient.
+  - **Une vraie lumière.** Elle part de la lune, d'une fenêtre ou d'un éclair, selon l'image, et suit ton doigt : un liseré sur l'épaule, une ombre derrière lui, des rayons qui passent autour. Ce qui brille vraiment (la foudre, le Rasengan, un Sharingan) déborde ; un tissu blanc, non.
+  - **De la vie.** Les mèches et les capes bougent et traînent derrière, il respire ; des braises, des feuilles ou des éclats volent devant lui et derrière lui.
+  - **D'un onglet à l'autre**, une affiche se dissout dans la suivante, dans la brume.
+  - **Les quarante-trois images refaites au propre**, à partir des originaux : plus de main qui part en fumée, de bord flou ni de bande noire ; les titres et mentions imprimés dessus ont disparu, et le ciel qui manquait au-dessus d'une tête est prolongé.
+  - En option, Profil › Fond d'écran : pencher le téléphone fait bouger l'affiche.
 - **5.0.2 — La tête ne se coupe plus.** Au Dojo et partout où le personnage passe devant le mot, son image se coupait encore net dès qu'on défilait : une unité oubliée annulait le fondu. Elle se dissout maintenant comme le reste.
 - **5.0.1 — Les affiches se fondent dans la page.** En défilant, l'image et le grand mot ne sont plus coupés net en haut : ils se dissolvent en flou sous l'heure, comme en bas. Le moteur est plus beau : couleurs presque entières au lieu d'un voile gris, halo autour de ce qui brille, ombres de la couleur de la scène, grain très fin qui efface les marches des dégradés, une lumière qui suit le doigt, et la page tirée vers le bas agrandit l'image. Derrière les mots, seules les zones trop claires baissent, pour que tout se lise.
 - **5.0.0 — L'autre dimension.** Chaque page s'ouvre sur **une affiche entière**, choisie une par une (quarante-trois), avec **un mot géant** posé dessus. L'image a de la **profondeur** : le personnage, le fond et le mot ne bougent pas ensemble sous le doigt, les cheveux et les flammes ondulent, puis tout s'arrête quand tu lis. Dessous, les infos sont **sans boîte**, sur la lumière de l'image. **Le jour** tient dans un écran : la séance, son bouton, et la journée sur un fil. **Séances** met un jour fini sur une ligne. **Entre deux séries**, le chrono se lit de loin. **Le Dojo** s'ouvre sur ton cours, **Forme** sur ton poids. Le thème clair et l'ordinateur ont la même chose. Les images arrivent dans l'ordre où tu en as besoin. Les œuvres de musée, qui servaient en attendant les héros, sont parties.

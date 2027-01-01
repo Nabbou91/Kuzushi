@@ -28,11 +28,13 @@ function aniLit(o){
   if (!o || typeof o !== "object" || !o.v || !o.plans) return null; const F = {}, C = {}, H = {}, T = {}, nom = k => /^[a-z0-9]{1,24}$/.test(k), nb = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
   for (const [k, x] of Object.entries(o.files || {})) if (nom(k) && /^[a-f0-9]{6,40}$/.test(x?.[0]) && x[1] > 0 && x[1] < 4e6) F[k] = [x[0], x[1]];
   const qui = x => ({n:aniTx(x.n), s:aniTx(x.s), a:aniTx(x.a)});
-  /* une affiche : a, son fond ; b, le personnage détaché ; m, la profondeur (rouge) et ce qui ondule (vert). l : sa lumière, o : son ombre */
-  for (const [k, x] of Object.entries(o.plans)) { const pn = aniCo(x?.pn, 7), pj = aniCo(x?.pj, 7), c = aniCo([x?.l, x?.o], 2), f = {}; for (const z of ["a", "b", "m"]) if (F[x?.f?.[z]]) f[z] = x.f[z]; if (!nom(k) || !pn || !pj || !c || !f.m || !f.a && !f.b || !nb(x.r, .9, 2.4)) continue;
-    C[k] = {...qui(x), f, r:x.r, l:c[0], o:c[1], pn, pj, fy:nb(x.fy, 0, 1) ? x.fy : .3, nu:Array.isArray(x.nu) && x.nu.length === 3 && x.nu.every(v => nb(v, 0, 1.2)) ? x.nu : null, h:!!x.h && !!f.b}; }
+  /* une affiche : a, son fond ; b, le personnage détaché ; d, ses cartes (profondeur, orientation, souplesse, éclat : scene.js). l : sa lumière, o : son ombre ;
+     v : le visage et sa profondeur, li : d'où vient la lumière, ra : ses rayons, br : la brume, ve : le vent, air : ce qui vole */
+  for (const [k, x] of Object.entries(o.plans)) { const pn = aniCo(x?.pn, 7), pj = aniCo(x?.pj, 7), c = aniCo([x?.l, x?.o], 2), f = {}; for (const z of ["a", "b", "d"]) if (F[x?.f?.[z]]) f[z] = x.f[z]; if (!nom(k) || !pn || !pj || !c || !f.a && !f.b || !nb(x.r, .9, 2.4)) continue; const fy = nb(x.fy, 0, 1) ? x.fy : .3, un = (v, d, M = 2) => nb(v, 0, M) ? v : d;
+    C[k] = {...qui(x), f, r:x.r, l:c[0], o:c[1], pn, pj, fy, v:aniNb(x.v, 3) || [.5, fy, .6], li:aniNb(x.li, 2) || [.5, .05], ra:un(x.ra, .4), br:un(x.br, .4), ve:un(x.ve, 1), fl:un(x.fl, 1), air:(Array.isArray(x.air) ? x.air.slice(0, 3) : []).map(z => { const c = SC_AIR[z?.[0]] && aniCo(z.slice(1, 4), 3); return c && [z[0], ...c, un(z[4], 1, 3)]; }).filter(Boolean), nu:Array.isArray(x.nu) && x.nu.length === 3 && x.nu.every(v => nb(v, 0, 1.2)) ? x.nu : null, h:!!x.h && !!f.b}; }
   for (const [k, x] of Object.entries(o.heros || {})) { const c = aniCo(x?.c, 3), p = aniCo(x?.p, 7), q = aniCo(x?.q, 7); if (nom(k) && F[x.f] && c && p && q) H[k] = {...qui(x), f:x.f, c, p, q, k:aniNb(x.k, 3) || [88, 4, -10], d:aniNb(x.d, 3) || [46, 0, -12], h:aniNb(x.h, 3) || [60, 0, 4], b:aniNb(x.b, 2) || [0, 0]}; }
   for (const k of ANI_T) { T[k] = (Array.isArray(o.tours?.[k]) ? o.tours[k] : []).filter(z => C[z]); if (!T[k].length) return null; } /* de quoi tenir debout : une affiche au moins partout, et un héros */
+  const sert = new Set([...Object.values(C).flatMap(c => Object.values(c.f)), ...Object.values(H).map(h => h.f)]); for (const f of Object.keys(F)) if (!sert.has(f)) delete F[f]; /* une image qui ne sert plus à cette version n'est pas prise */
   return Object.keys(H).length ? {v:String(o.v).slice(0, 24), files:F, plans:C, heros:H, tours:T} : null;
 }
 /* Le paquet gardé sur l'appareil : lu tout de suite, pour que la première page ait déjà ses couleurs */
