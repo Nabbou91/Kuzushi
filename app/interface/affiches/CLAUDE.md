@@ -10,6 +10,7 @@ The user's art direction since 4.3, in his words: « C'est la DA que je veux »,
 - **Official drawings of the original character only**: « c'est très moche parce que c'est pas le personnage d'origine, c'est un fan art, c'est moche, enlève ». No fan art, no invented outfit. Zerochan's « Official Art » tag is not a proof: read the source account, look for a signature.
 - « je veux que de la haute résolution, extrême résolution »: a source of 2 800 px or more, never enlarged, always cut from the original.
 - **The subject must speak of the page** (January 2027: « des animes en rapport avec les sports de combat ou la forme physique ou la forme tout court ou les séances »): combat for the mat, effort for the gym, rest for rest.
+- **What he likes best is the author's own hand** (6.1: 29 yes out of 36, the best score so far): the paintings and inks of art books, with a gesture of his sport. Advertising art of a character alone leaves him cold. Where to find them: `anime/dimension/LISEZMOI.md` of the private repo.
 - **These images are copyrighted: never one of them in clear in this public repo**, not in `outils/`, a test or a CI artifact. One exception he chose: Koro-sensei, the logo. In clear they live in the private repo (`anime/`); `heros/` here is the same pack encrypted with the shared library's code (it keeps the pictures from being shown on GitHub, it is not a secret). `node outils/heros/chiffre.js` refreshes it after a change; pushing is enough, no new version needed.
 
 ## The pack (`paquet.js`)
