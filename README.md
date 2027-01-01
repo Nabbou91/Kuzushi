@@ -44,6 +44,13 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
 
 ## Notes de version
 
+- **6.2.0 — Le lecteur vidéo, en grand.** Refait d'après ce que font les meilleurs, surtout téléphone tourné.
+  - **En plein écran, les gestes tombent juste.** La barre menait toujours au milieu de l'extrait et le double toucher à droite reculait : c'est réparé, dans les deux sens.
+  - **Glisse de côté sur l'image** pour avancer ou revenir ; à l'arrêt, c'est image par image. **Pince** pour voir une prise de près, jusqu'à cinq fois ; pincée un peu, l'image remplit l'écran et s'en souvient.
+  - **D'une étape à l'autre** avec deux boutons autour de lecture, et « Étape » fait tourner en boucle celle que tu regardes, sans quitter le plein écran.
+  - **Rien ne cache le geste** : à l'arrêt, un toucher enlève les boutons ; la légende s'en va après le temps de la lire ; la barre ne touche plus le trait du bas de l'iPhone.
+  - **Ajuster** se fait avec deux poignées sur la barre, la vidéo sous les yeux. La **vitesse** se choisit d'un coup, de 0,25× à 2×. Et le lecteur demande bien moins au téléphone.
+  - **Le jour** : ta nuit et ta forme se disent sur une seule ligne, puis la carte s'en va et l'image reste. Touche la ligne sous la date pour corriger.
 - **6.1.1 — Que du combat.** Trente affiches sans rapport avec la bagarre ou le dépassement s'en vont, et neuf portraits sur les cours ; six combattants les remplacent, tirés des nouvelles affiches. Les images pèsent 21 Mo au lieu de 31.
 - **6.1.0 — La main des auteurs.** Vingt-neuf affiches de plus, choisies une par une : Musashi à l'encre et à l'aquarelle (Vagabond), les peintures de Slam Dunk, Ryu et Sagat au corps à corps, le double-leg d'Eyeshield 21, Mash et ses haltères, Naruto et Sasuke endormis dans les feuilles. Les nouvelles passent d'abord, une par jour et par page.
 - **6.0.1 — Ta séance, même un autre jour.** Une séance de salle commencée un autre jour que prévu passe en premier sur Le jour, et la pastille la suit partout comme les autres.

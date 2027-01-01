@@ -98,7 +98,7 @@ function renderJour(){
      Sur PC, la journée est à gauche, le reste à droite. */
   const ouvert = state.dayPick || past;
   const z = {past, jourJ, main, vide, see, tm, m, dow}; /* ce que les cartes ont besoin de savoir de la journée */
-  ecris(`<header class="top jr-top"><div>${past ? `<h1${dayDiff(today(), wday()) === 1 ? "" : ` class="vh"`}>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1>` : `<h1 class="vh">Aujourd'hui</h1>`}<button class="daybtn" data-act="day-pick" aria-expanded="${!!ouvert}"><b>${esc((d => d.charAt(0).toUpperCase() + d.slice(1))(fmtDate(wday(), {weekday:"long", day:"numeric", month:"long"})))}${I.chev}</b><small>${past || !W.plan ? `Semaine ${Math.max(1, w)} sur 12` : W.ok >= W.plan ? "Semaine complète" : `${W.ok || "Aucune"} séance${W.ok > 1 ? "s" : ""} sur ${W.plan}<span> cette semaine</span>`}</small></button></div></header>
+  ecris(`<header class="top jr-top"><div>${past ? `<h1${dayDiff(today(), wday()) === 1 ? "" : ` class="vh"`}>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1>` : `<h1 class="vh">Aujourd'hui</h1>`}<button class="daybtn" data-act="day-pick" aria-expanded="${!!ouvert}"><b>${esc((d => d.charAt(0).toUpperCase() + d.slice(1))(fmtDate(wday(), {weekday:"long", day:"numeric", month:"long"})))}${I.chev}</b><small>${past || !W.plan ? `Semaine ${Math.max(1, w)} sur 12` : W.ok >= W.plan ? "Semaine complète" : `${W.ok || "Aucune"} séance${W.ok > 1 ? "s" : ""} sur ${W.plan}<span> cette semaine</span>`}</small></button>${past ? "" : ckLigne()}</div></header>
   ${ouvert ? weekDots() : ""}${see ? aheadCard(see, true) : ""}${pastBanner()}
   <div class="jo"><div class="jo-a">
   ${past ? "" : installCard() + (jh("checkin") ? "" : checkinCard())}
@@ -117,14 +117,19 @@ function renderJour(){
 }
 
 /* ============================== BILAN DU MATIN, DOULEURS, CHARGE ============================== */
+/* 6.2 : une fois la nuit et la forme dites, la carte s'en va et laisse voir l'image. Il reste une ligne sous la date ; un toucher
+   rouvre la carte (corriger, noter une douleur), un autre la referme. */
+function ckLigne(){
+  const c = checkin() || {}; if (!ckDone(c) || jh("checkin")) return ""; const r = readiness(c), sl = sleepOf(c);
+  return `<button class="ck-l1" data-act="ck-edit" aria-expanded="${!!state.ckEdit}" aria-label="Forme ce matin ${f1(r)} sur 5, modifier"><b${r <= 2.34 ? ` class="bas"` : ""}>Forme ${f1(r)}</b>${sl != null ? `, sommeil ${hh(sl)}` : ""}</button>`;
+}
 function checkinCard(){
   const c = checkin() || {}, done = ckDone(c);
-  if (done && !state.ckEdit) { const r = readiness(c);
-    return `<div class="card ck-sum"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="eyebrow">Forme ce matin</span><b class="ck-score" style="color:${r <= 2.34 ? "var(--warn)" : r >= 4 ? "var(--green-t)" : "var(--ink)"}">${f1(r)}<small> / 5</small></b></div><button class="btn sm sec" data-act="ck-edit">Modifier</button></div>
-      <p class="small">Sommeil ${sleepOf(c) != null ? hh(sleepOf(c)) : "–"} · ${esc(ckText(c))}</p>${activePains().length ? "" : `<button class="ck-pain" data-act="pain-new">Une douleur ? Note-la</button>`}</div>`; }
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 class="h3">Ce matin</h3><span class="small">2 taps</span></div>
-    <div class="ck-q"><div class="ck-l"><b>Sommeil</b><small>${c.sleepSrc === "montre" ? `Cette nuit : ${hh(c.sleepReal || c.sleepH)} d'après ta montre` : c.sleepH != null ? "Cette nuit : " + hh(c.sleepH) : "Combien d'heures cette nuit ?"}</small></div><div class="ck-grid sl" role="group" aria-label="Heures de sommeil">${SLEEPS.map(h => `<button data-act="ck" data-f="sleepH" data-v="${h}" aria-pressed="${c.sleepH === h}">${h === 5 ? "≤ 5" : h === 9 ? "9 +" : String(h).replace(".5", "½")}</button>`).join("")}</div></div>
-    <div class="ck-q"><div class="ck-l"><b>Forme</b><small>${c.forme ? esc(FORME[c.forme - 1]) : "Corps et tête, de 1 à 5"}</small></div><div class="ck-grid" role="group" aria-label="Forme">${[1,2,3,4,5].map(v => `<button data-act="ck" data-f="forme" data-v="${v}" aria-pressed="${c.forme === v}" aria-label="Forme : ${FORME[v-1]}">${v}</button>`).join("")}</div></div>
+  if (done && !state.ckEdit) return "";
+  const som = `<div class="ck-q"><div class="ck-l"><b>Sommeil</b><small>${c.sleepSrc === "montre" ? `Cette nuit : ${hh(c.sleepReal || c.sleepH)} d'après ta montre` : c.sleepH != null ? "Cette nuit : " + hh(c.sleepH) : "Combien d'heures cette nuit ?"}</small></div><div class="ck-grid sl" role="group" aria-label="Heures de sommeil">${SLEEPS.map(h => `<button data-act="ck" data-f="sleepH" data-v="${h}" aria-pressed="${c.sleepH === h}">${h === 5 ? "≤ 5" : h === 9 ? "9 +" : String(h).replace(".5", "½")}</button>`).join("")}</div></div>`, forme = `<div class="ck-q"><div class="ck-l"><b>Forme</b><small>${c.forme ? esc(FORME[c.forme - 1]) : "Corps et tête, de 1 à 5"}</small></div><div class="ck-grid" role="group" aria-label="Forme">${[1,2,3,4,5].map(v => `<button data-act="ck" data-f="forme" data-v="${v}" aria-pressed="${c.forme === v}" aria-label="Forme : ${FORME[v-1]}">${v}</button>`).join("")}</div></div>`, edit = state.ckEdit || done;
+  /* une question à la fois, sur une ligne basse : la nuit, puis la forme, puis plus rien */
+  if (!edit) return `<div class="card ck-un">${sleepOf(c) == null ? som : forme}</div>`;
+  return `<div class="card">${som}${forme}
     <button class="ck-pain" data-act="pain-new">Une douleur ? Note-la</button></div>`;
 }
 /* 2.145 : sous la séance du jour, pas avant elle. Une douleur qu'on n'a plus notée depuis une semaine demande si elle est guérie. */
@@ -155,8 +160,8 @@ agir({
   "day-pick": () => { state.dayPick = !state.dayPick; render(); },
   "day-set": (b, {v}) => { state.dayVia = false; state.jwD = null; state.day = v && v < today() ? v : null; state.dayAt = Date.now(); state.dayPick = !!state.day; state.draft = {}; state.quick = undefined; state.qd = null; state.open = null; state.edit = null; render(); if (state.day) toast(`Tu remplis ${dayLabel()}.`); },
   "hide-install": () => { DB.meta.hideInstall = true; persist(); render(); },
-  ck: (b, {v}) => { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (b.dataset.f === "sleepH") { delete c.sleepSrc; delete c.sleepReal; } if (ckDone(c)) { state.ckEdit = false; if (!was) { SFX.chime(); nRemind(); } } persist(); render(); },
-  "ck-edit": () => { state.ckEdit = true; render(); }
+  ck: (b, {v}) => { const c = (DB.checkins[today()] ||= {}); const was = ckDone(c); c[b.dataset.f] = +v; if (b.dataset.f === "sleepH") { delete c.sleepSrc; delete c.sleepReal; } if (ckDone(c)) { if (b.dataset.f === "forme") state.ckEdit = false; /* en corrigeant la nuit, la forme reste à portée */ if (!was) { SFX.chime(); nRemind(); } } persist(); render(); },
+  "ck-edit": () => { state.ckEdit = !state.ckEdit; render(); }
 });
 page("jour", renderJour, {affiche: s => aniR(aniJour(), "jour", !s && !state.reorder && !pastDay())});
 /* vingt minutes plus tard, on ne reprend pas sur un jour passé ; et Le jour se relit toujours au retour */

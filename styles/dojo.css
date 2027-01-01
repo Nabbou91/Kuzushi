@@ -49,6 +49,50 @@
 .vs-acts button,body.vs-wide .vs-acts button{height:38px;padding:0 2px;border-radius:11px;background:none;color:var(--ink2);font:500 15px/1 var(--t);letter-spacing:-.012em}.vs-acts button svg{display:none}.vs-acts button .vs-rt+span{display:none}.vs-acts .vs-rt{margin:0;padding:0;height:auto;font:500 15px/1 var(--t);letter-spacing:-.02em}
 .vs-acts button[aria-pressed=true],body.vs-wide .vs-acts button[aria-pressed=true]{background:var(--touche);box-shadow:var(--e1);color:var(--ink)}
 
+/* 6.2 : le lecteur. Tout se voit sur une image claire comme sur une sombre, et rien ne couvre le geste quand on le regarde :
+   pendant qu'un doigt cherche, agrandit ou ralentit, il ne reste que l'image et la barre. */
+.vs-media{touch-action:none}.vs-z{will-change:transform;transform-origin:50% 50%}body.vs-wide .vs-z{height:100%}
+.vs-acts button.vs-et,.vs-zm{display:none}.vstudy.zoom .vs-zm{display:grid;height:34px;padding:0 13px;border-radius:var(--r);font:500 13px var(--t);white-space:nowrap}
+.vs-ti{flex:1;min-width:0;display:grid;gap:2px}.vs-l2{display:none}
+.vs-rs{width:44px;height:40px;background:none}.vs-rs svg{width:20px;height:20px}.vs-tm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-scrub{height:28px}.vs-fr svg{width:20px;height:20px}
+/* choisir sa vitesse : la rangée devient les sept vitesses, celle d'à présent allumée */
+.vs-spds{display:none}.vstudy.spd .vs-acts>button{display:none!important}.vstudy.spd .vs-spds{display:contents}.vs-spds button{font-variant-numeric:tabular-nums}
+.vstudy.drag :is(.vs-mid,.vs-top,.vs-l2),.vstudy.pinch :is(.vs-mid,.vs-top,.vs-bot){opacity:0}.vs-mid,.vs-top,.vs-bot{transition:opacity .15s}
+.vstudy.drag .vs-ov{opacity:1;background:linear-gradient(transparent 62%,rgba(0,0,0,.6))}.vstudy.drag .vs-o{pointer-events:none}.vstudy.drag .vs-knob{opacity:1}
+.vs-say{position:absolute;left:50%;top:14px;z-index:6;transform:translate(-50%,-6px);display:grid;justify-items:center;gap:2px;padding:10px 18px;border-radius:var(--r);background:rgba(10,12,22,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:500 15px/1.3 var(--t);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s}
+.vs-say.on{opacity:1;transform:translate(-50%,0)}body.vs-wide .vs-say{top:66px}.vs-say b{font:600 28px/1.1 var(--t);letter-spacing:-.02em}.vs-say small{font:500 13px var(--t);color:rgba(255,255,255,.72)}
+/* la molette sous le doigt : ses traits avancent avec lui */
+.vs-say i{width:150px;height:14px;margin-top:6px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 1.5px,transparent 1.5px 10px);background-size:10px 100%;background-repeat:repeat-x;-webkit-mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent);mask:linear-gradient(90deg,transparent,#000 30% 70%,transparent)}
+body .vstudy.img .vs-say{top:auto;bottom:74px}
+/* --- le plein écran : rien sous l'encoche, rien sur le trait du bas de l'iPhone --- */
+body.vs-wide{--vgau:max(20px,var(--sl));--vdro:max(20px,var(--sr));--vbas:max(10px,env(safe-area-inset-bottom,0px))}@media (orientation:portrait){body.vs-fake{--vbas:12px}}
+body.vs-wide .vs-ov{background:linear-gradient(rgba(4,6,14,.62),transparent 30%,transparent 62%,rgba(4,6,14,.74))}body.vs-wide .vstudy.drag .vs-ov{background:linear-gradient(transparent 62%,rgba(4,6,14,.74))}
+body.vs-wide .vs-top{padding:14px var(--vdro) 0 var(--vgau);align-items:flex-start}body.vs-wide .vs-seg{font:600 15px/1.25 var(--t)}body.vs-wide .vs-l2{display:block;font:500 13px/1.3 var(--t);color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.7)}body.vs-wide .vs-ch{display:none}
+body.vs-wide .vs-mid{gap:44px}body.vs-wide .vs-pp{width:68px;height:68px}body.vs-wide .vs-sk{width:54px;height:54px}body.vs-wide .vs-sk svg{width:25px;height:25px}body.vs-wide .vs-fr{width:52px;height:52px;margin-top:-26px}body.vs-wide .vs-fr.p{left:var(--vgau)}body.vs-wide .vs-fr.n{right:var(--vdro)}
+body.vs-wide .vs-scrub{left:var(--vgau);right:var(--vdro);bottom:var(--vbas);height:34px;align-items:center;opacity:0;pointer-events:none;transition:opacity .2s}body.vs-wide .vstudy:is(.ui,.drag):not(.pinch) .vs-scrub{opacity:1;pointer-events:auto}
+body.vs-wide .vs-track{height:4px;border-radius:2px}body.vs-wide .vs-scrub.on .vs-track{height:7px;border-radius:4px}.vs-wide .vs-fill{border-radius:2px}body.vs-wide .vs-tip{bottom:20px}
+body.vs-wide .vs-bot{left:0;right:0;bottom:calc(var(--vbas) + 32px);height:42px;padding:0 calc(var(--vdro) - 10px) 0 var(--vgau)}body.vs-wide .vs-tm{font-size:15px}
+body.vs-wide .vs-acts{position:absolute;z-index:5;left:auto;right:calc(var(--vdro) + 82px);bottom:calc(var(--vbas) + 34px);display:flex;gap:0;width:auto;max-height:none;padding:0;opacity:0;pointer-events:none;transition:opacity .2s}body.vs-wide .vstudy.ui:not(.drag,.pinch) .vs-acts{opacity:1;pointer-events:auto}
+body.vs-wide .vs-acts button{flex:none;height:38px;padding:0 12px;text-shadow:0 1px 3px rgba(0,0,0,.6);color:rgba(255,255,255,.86)}body.vs-wide .vstudy.has-st .vs-acts button.vs-et{display:flex}
+body.vs-wide .vs-acts button[aria-pressed=true]{background:rgba(255,255,255,.2);box-shadow:none;color:#fff;text-shadow:none}
+body.vs-wide:not(.vs-fake):not(.can-rotate) .vs-acts{right:calc(var(--vdro) + 38px)}
+body.vs-wide .vs-capt{display:block;position:absolute;left:50%;bottom:calc(var(--vbas) + 8px);z-index:3;transform:translateX(-50%);width:max-content;max-width:min(calc(100% - var(--vgau) - var(--vdro)),620px);margin:0;padding:8px 16px;border-radius:var(--r);background:rgba(10,12,22,.66);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:500 17px/1.35 var(--t);text-align:center;text-wrap:balance;opacity:0;pointer-events:none}
+body.vs-wide .vs-capt.on.vu{animation:vscapt 5s both}body.vs-wide .vstudy:is(.ui,.drag,.pinch,.slow) .vs-capt{visibility:hidden}@keyframes vscapt{0%,100%{opacity:0}5%,92%{opacity:1}}
+/* ajuster l'extrait : la bande claire est ce qui tourne en boucle, entre deux poignées faites pour le pouce */
+.vs-an,.vs-bornes{display:none}.vstudy.adj .vs-acts>:not(.vs-bornes){display:none!important}.vstudy.adj .vs-acts{display:flex}.vstudy.adj .vs-bornes{display:flex;gap:2px;width:100%;justify-content:space-between}.vs-bornes button{flex:none;padding:0 9px!important;font-variant-numeric:tabular-nums}.vs-acts .vs-ok{background:var(--plein)!important;color:var(--on)!important;text-shadow:none!important;padding:0 14px!important}
+.vstudy.adj .vs-scrub{left:22px;right:22px;bottom:10px;height:40px;align-items:center}body.vs-wide .vstudy.adj .vs-scrub{left:calc(var(--vgau) + 12px);right:calc(var(--vdro) + 12px);bottom:calc(var(--vbas) - 2px)}
+.vstudy.adj .vs-track,body.vs-wide .vstudy.adj .vs-track{height:26px;border-radius:7px;background:linear-gradient(90deg,transparent var(--a),rgba(243,239,230,.3) var(--a) var(--b),transparent var(--b)),rgba(6,8,16,.62);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.24)}
+.vstudy.adj .vs-fill{display:none}.vstudy.adj .vs-knob{width:3px;height:26px;margin:-13px 0 0 -1.5px;border-radius:2px;opacity:1}.vstudy.adj .vs-tip{bottom:34px}
+.vstudy.adj .vs-an{display:block;position:absolute;top:-3px;bottom:-3px;width:14px;border-radius:5px;background:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.5)}.vs-an::after{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:2px;border-radius:1px;background:rgba(12,16,34,.45)}.vs-an.a{left:calc(var(--a) - 14px)}.vs-an.z{left:var(--b)}
+.vstudy.adj :is(.vs-rs,.vs-dur,.vs-tm,.vs-sk,.vs-fr,.vs-side){visibility:hidden}.vstudy.adj .vs-bot{bottom:46px}body.vs-wide .vstudy.adj .vs-bot{bottom:calc(var(--vbas) + 36px)}body.vs-wide .vstudy.adj .vs-acts{bottom:calc(var(--vbas) + 38px)}
+/* la fiche à côté : la place manque pour tout mettre sur une ligne */
+body.vs-wide:not(.vs-solo){--vdro:14px}body.vs-wide:not(.vs-solo) .screen{--vdro:max(20px,var(--sr))}body.vs-wide:not(.vs-solo) .vs-acts{left:var(--vgau);right:auto;bottom:calc(var(--vbas) + 72px)}body.vs-wide:not(.vs-solo) .vs-acts button{padding:0 9px}body.vs-wide:not(.vs-solo) .vstudy .vs-acts button.vs-et{display:none}body.vs-wide:not(.vs-solo) .vs-mid{gap:22px;bottom:60px}body.vs-wide:not(.vs-solo) .vs-ov{background:linear-gradient(rgba(4,6,14,.62),transparent 30%,transparent 42%,rgba(4,6,14,.8) 78%)}body.vs-wide:not(.vs-solo) .vstudy.adj .vs-acts{bottom:calc(var(--vbas) + 38px)}
+/* image tournée par l'app : un verre dépoli y serait coupé en deux */
+body.vs-fake .vstudy *{-webkit-backdrop-filter:none;backdrop-filter:none}body.vs-fake .vs-next{background:rgba(4,6,14,.8)}body.vs-fake .vs-mid .vs-o{background:rgba(18,18,22,.5)}
+@media (max-width:700px){body.vs-wide .vs-acts button{padding:0 9px;font-size:13px}}
+@media (hover:hover){body.vs-wide .vstudy:not(.ui){cursor:none}.vs-scrub:hover .vs-track{height:6px}}
+
 /* ============================== 4.0 : LA FICHE ==============================
    Ce qu'on lit le plus : le texte à même la page, sans cadre. D'où tu pars et où tu arrives, le geste, puis les étapes ; l'aiguille
    rouge est devant celle qui se joue. Rien d'éblouissant : la fiche se lit souvent le soir. */

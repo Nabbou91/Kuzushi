@@ -214,6 +214,7 @@ reviennent par le réseau.
 - `app/pages/dojo/cours.js` : La page d'un cours.
 - `app/pages/dojo/fiche.js` : Une fiche : les étapes, les réactions, les mots.
 - `app/pages/dojo/lecteur.js` : La vidéo d'une fiche : boucle, vitesse, barre, plein écran.
+- `app/pages/dojo/lecteur-gestes.js` : Les doigts sur la vidéo d'une fiche : toucher, glisser, pincer, chercher sur la barre, et la même chose quand l'image est tournée.
 - `app/pages/dojo/edition.js` : Modifier une fiche à la main, ou en écrire une.
 - `app/pages/dojo/revision.js` : Réviser : la série du jour, et les cartes.
 - `app/pages/dojo/quiz.js` : S'entraîner sur ses fiches : les questions, une par une.

@@ -18,6 +18,8 @@ const v1 = {v:1, logs, prof:{age:24, height:173, startW:71.4, blockStart:"2026-1
   await p.screenshot({path:OUT + '1-jour-avant.png'});
   for (const [f, v] of [['sleepH',5.5],['forme',3]]) await p.click(`[data-act="ck"][data-f="${f}"][data-v="${v}"]`);
   await p.click('[data-act="ck-edit"]'); await p.click('[data-act="ck"][data-f="forme"][data-v="2"]');
+  /* 6.2 : la carte s'efface une fois remplie ; il reste une ligne sous la date, qui la rouvre */
+  if (await p.locator('.ck-grid').count() || !/^Forme \d,\d, sommeil 5 h 30$/.test(await p.textContent('.ck-l1'))) errs.push('FAIL la carte du matin cache encore l\'image : ' + await p.textContent('.ck-l1')); await p.click('[data-act="ck-edit"]');
   const touche = (z, i = 0, v = 'f') => p.evaluate(([z, i, v]) => { const g = document.querySelector(`.sheet .co-g[data-vue="${v}"]`), r = g.getBoundingClientRect(), c = coFig(v), [x, y] = c.z[z][i]; return [r.left + x / c.w * r.width, r.top + y / c.h * r.height]; }, [z, i, v]).then(q => p.mouse.click(...q)); /* 4.9 : le doigt sur la silhouette */
   await p.click('[data-act="pain-new"]'); await p.waitForTimeout(450);
   await touche('genou'); if (await p.textContent('#pz-n') !== 'Genou droit') errs.push('FAIL le genou touché : ' + await p.textContent('#pz-n')); await p.click('[data-act="pain-side"][data-v="gauche"]'); await p.click('[data-act="pain-lv"][data-v="6"]');

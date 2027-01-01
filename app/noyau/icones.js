@@ -74,9 +74,8 @@ const slug = slugify;
    Posé hors de la page (qui est redessinée à chaque action) : la lecture ne s'interrompt pas quand on change un statut. */
 const I_REPLAY = sv('<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>');
 const I_MIR = sv('<path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7 4 17h5zM15 7l5 10h-5z"/>');
-const I_PIP = sv('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/>');
 const I_FPREV = sv('<path d="M15 6l-6 6 6 6"/>'), I_FNEXT = sv('<path d="M9 6l6 6-6 6"/>');
+const I_EPREV = sv('<path d="M19 6.2v11.6L9.4 12z" fill="currentColor"/><path d="M5.5 6v12"/>'), I_ENEXT = sv('<path d="M5 6.2v11.6l9.6-5.8z" fill="currentColor"/><path d="M18.5 6v12"/>');
 const I_FS = sv('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), I_FSX = sv('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>');
 const I_LOOP = sv('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>');
-const I_ALL = sv('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 14h18"/>'), I_ADJ = sv('<path d="M6 4v16M18 4v16M6 12h12"/>');
 const I_RW = sv('<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>'), I_FW = sv('<path d="M13 6l6 6-6 6M5 6l6 6-6 6"/>');

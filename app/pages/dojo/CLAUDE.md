@@ -2,11 +2,14 @@
 
 Video courses split into « fiches », with spaced repetition. **Reading comes first**: the user studies here.
 
-## A fiche (`fiche.js`) and its video (`lecteur.js`)
+## A fiche (`fiche.js`) and its video (`lecteur.js`, fingers in `lecteur-gestes.js`)
 
 - Steps in the author's order; `sur` puts the reason or the error under its step (`fkSur`), `vus` « À l'image »; `ctrl` first as « L'essentiel »; `fkMots` folds the terms with the course's own definition before the lexicon's. Steps and reactions are questions when « Cacher » is on (`fk-hide`). « C'est faux »: a long press or right click on `[data-fx]` → `fxGo`: the line goes to `retire`, is logged with `gErrsAdd` and sent to the next analysis.
 - `fkStepLoop(n)` loops one step (`VS.sl`), `vsTicks` marks them on the bar as chapter gaps, `.vs-capt` shows the current one in wide. `vsMiniSync` shrinks the video while the page scrolls; `vsPad` keeps `--vs-h` at the full height.
 - Seeks go through `vsSeekTo` (one at a time, the latest target waits, read by `vsNow`). Fine scrubbing when the finger rises, double-tap series add 5 s per tap, holding plays at 0.5×, a horizontal swipe changes fiche, swiping the video up goes full screen. `vsTick` redraws only when the time moves. YouTube gives a stale position after a seek: `VS.arm`, `cmLit` ignore it.
+- **Fingers go through `vsPt` and `vsBox`** (6.2), never `clientX` or `getBoundingClientRect`: in the landscape the app draws itself (`body.vs-fake`, what he uses on his iPhone) the page is turned a quarter but touch positions are not. Until 6.1 the bar always led to the middle and double-tapping right went back. `tests/lecteur-doigts.test.js` plays every gesture in both turns.
+- In wide: one finger sideways seeks on the picture (`vsImage`, 6 s across when paused), pinch zooms (`VS.z`, `vsZoomPose`), stops by itself where the picture fills the screen (`VS.zf`, kept), one finger moves a zoomed picture. `VS.drag` is true on the bar, `"img"` on the picture. « Ajuster » is two handles on the bar (`VS.adj`, `vsRange` returns its window). `vsStep` goes from step to step, then to the next fiche.
+- Nothing covers the movement while it is being watched: a tap hides the controls even when paused, the caption (`vsCapt`) leaves after the time to read it. `vsDraw` writes only what moved by half a point, and nothing when the bar is hidden.
 - In wide and full screen the video is alone (`body.vs-solo`); « Fiche » shows it beside (`VS.side`). A loop that is off ends with `vsNextOffer` (5 s). `wakeWanted` keeps the screen on.
 
 ## Reviewing

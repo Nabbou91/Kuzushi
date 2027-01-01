@@ -4,6 +4,8 @@
 /* --- la date, et derrière elle deux semaines --- */
 body[data-tab] .screen>header.top.jr-top.jr-top:first-child{min-height:52px;align-items:center}
 .daybtn{display:block;margin:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.daybtn b{display:flex;align-items:center;gap:6px;font:600 17px/1.3 var(--t);letter-spacing:-.018em}.daybtn b::first-letter{text-transform:uppercase}.daybtn small{display:block;font:400 15px/1.3 var(--t);color:var(--ink2)}
+/* la nuit et la forme, une fois dites : une ligne, l'image reste libre */
+.card>.ck-q:first-child{margin-top:0}.ck-l1{position:relative;display:block;margin:3px 0 0;padding:0;border:0;background:none;font:400 15px/1.35 var(--t);color:var(--ink2);text-align:left;cursor:pointer}.ck-l1::after{content:"";position:absolute;inset:-4px -12px -14px}.ck-l1 b{font-weight:600;color:var(--ink)}.ck-l1 b.bas{color:var(--ocre)}.sc .ck-l1{color:var(--iv2);text-shadow:0 1px 12px rgba(4,4,10,.6)}.sc .ck-l1 b{color:var(--iv)}.sc .ck-l1 b.bas{color:#ffc98a}
 .daybtn svg{width:15px;height:15px;color:var(--ink2);transform:rotate(90deg);transition:transform .2s}.daybtn[aria-expanded=true] svg{transform:rotate(-90deg)}
 .jr-top h1:not(.vh){margin-bottom:4px;font-size:34px}
 .jw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 0;margin:10px 0 6px;padding:10px 6px;border-radius:var(--rs);background:var(--surf);box-shadow:var(--e2)}

@@ -184,7 +184,7 @@ function fkSpy(){
 }
 function fkStepPaint(){
   FK.lis.forEach((li, i) => li.classList.toggle("on", i === FK.step));
-  const cp = document.querySelector("#vstudy .vs-capt"); if (cp) { const r = vsRoute(), st = r?.v ? drSteps(r.v.ch[r.i])[FK.step] : null; const tx = st ? `${FK.step + 1}. ${st[0]}` : ""; if (cp.textContent !== tx) cp.textContent = tx; cp.classList.toggle("on", !!tx);
+  const cp = document.querySelector("#vstudy .vs-capt"); if (cp) { const r = vsRoute(), st = r?.v ? drSteps(r.v.ch[r.i])[FK.step] : null; const tx = st ? `${FK.step + 1}. ${st[0]}` : ""; if (cp.textContent !== tx) { cp.textContent = tx; const l2 = document.querySelector("#vstudy .vs-l2"); if (l2) l2.textContent = tx; vsCapt(); } cp.classList.toggle("on", !!tx);
     /* 2.129 : comme les chapitres de YouTube, l'étape en cours s'écrit à côté du temps */
     const ch = document.querySelector("#vstudy .vs-ch"), cx = tx ? " · " + tx : ""; if (ch && ch.textContent !== cx) ch.textContent = cx; }
   const bar = document.getElementById("fk-stepbar"); if (!bar || !FK.steps.length) return;

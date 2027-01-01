@@ -49,7 +49,7 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.click('#vstudy [data-act="vs-next-no"]'); await p.waitForTimeout(150);
   // relecture depuis le début, vidéo entière, vitesse
   await p.click('[data-act="vs-play"]'); await p.waitForTimeout(300); if (await p.evaluate(() => VS.vd.currentTime > 11)) fail('relecture depuis le début');
-  await p.click('[data-act="vs-full"]'); await p.click('[data-act="vs-rate"]');
+  await p.click('[data-act="vs-full"]'); await p.click('[data-act="vs-rate"]'); await p.click('[data-act="vs-spd"][data-v="0.75"]');
   if (!await p.evaluate(() => VS.full && VS.vd.playbackRate === .75)) fail('vidéo entière ou vitesse');
   await p.click('[data-act="vs-full"]');
   // un détail : lecture 2 s avant, sans quitter la fiche
@@ -69,9 +69,11 @@ const CLIP = `VIDEOS.push({id:"clip", n:"Clip de test", a:"Test", src:"file", du
   await p.click('.fk-flip button:last-child'); await p.waitForTimeout(700);
   const N = await p.evaluate(() => ({sub:state.sub, s:VS.s, e:VS.e, n:document.querySelectorAll('#vstudy').length})); if (N.sub !== 'fiche:clip:2' || N.s !== 20 || N.e !== 60 || N.n !== 1) fail('fiche suivante ' + JSON.stringify(N));
   // ajuster l'extrait
-  await p.click('[data-act="vs-adj"]'); await p.waitForSelector('[data-act="seg-adj"]'); await p.click('[data-act="seg-adj"][data-v="1"][data-d="-5"]'); await p.waitForTimeout(200);
+  // 6.2 : ajuster se fait sur la barre, avec deux poignées ; la vidéo reste visible
+  await p.click('[data-act="vs-adj"]'); await p.click('.vs-bornes [data-v="1"]'); for (let k = 0; k < 5; k++) await p.click('[data-act="seg-adj"][data-v="-1"]'); await p.waitForTimeout(200);
   if (JSON.stringify(await p.evaluate(() => P().vseg['clip/finition'])) !== '[20,55]') fail('ajustement de l\'extrait');
-  await p.evaluate(() => closeSheet()); await p.waitForTimeout(300);
+  await p.click('#vstudy [data-act="seg-reset"]'); if (await p.evaluate(() => P().vseg['clip/finition'] || VS.e !== 60)) fail('extrait d\'origine');
+  await p.click('#vstudy .vs-ok'); await p.waitForTimeout(200); if (await p.evaluate(() => VS.adj || document.querySelector('.vs-an').offsetParent)) fail('réglage refermé');
   // 2.65 : glisser la vidéo vers le bas, comme YouTube. Un petit geste la remet en place ; un grand ramène à la liste du cours.
   const swipe = d => p.evaluate(async d => { const m = document.querySelector('#vstudy .vs-media'), r = m.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 40;
     const T = y => [new Touch({identifier:1, target:m, clientX:x, clientY:y})], fire = (n, y) => m.dispatchEvent(new TouchEvent(n, {touches:n === 'touchend' ? [] : T(y), changedTouches:T(y), bubbles:true, cancelable:true}));

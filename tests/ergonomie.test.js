@@ -25,7 +25,7 @@ const v1 = {v:1, logs:{}, prof:{age:24, height:173, startW:71.4, blockStart:"202
   const ov = async (p, n) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 390) fail('débordement ' + n); };
 
   const p = await mk(true);
-  await p.evaluate(() => { P().jourHide = []; persist(); render(); }); await p.waitForTimeout(150);
+  await p.evaluate(() => { P().jourHide = []; persist(); state.ckEdit = true; render(); }); await p.waitForTimeout(150);
   // Aujourd'hui : les neuf durées de sommeil tiennent sur une ligne (2.50), 44 px, de la même largeur que la forme
   const ck = await p.evaluate(() => { const card = document.querySelector('.ck-grid').closest('.card').getBoundingClientRect();
     const S = [...document.querySelectorAll('[data-f="sleepH"]')].map(b => b.getBoundingClientRect()), F = [...document.querySelectorAll('[data-f="forme"]')].map(b => b.getBoundingClientRect());
