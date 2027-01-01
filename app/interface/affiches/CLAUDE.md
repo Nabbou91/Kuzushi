@@ -38,4 +38,4 @@ The user's art direction since 4.3, in his words: « C'est la DA que je veux »,
 
 ## Checking
 
-`plans.test.js` and `plans-ecrans.test.js` run on invented images (`tests/plans-monde.js`). **After any change to the look or the pack, run both on the real ones, in both themes**: `ANIME=../kuzushi-fiches/anime CS=dark node tests/plans.test.js` (`PART=0/2` and `1/2` cut the second). A still picture hides what happens between two pages: film it frame by frame (`anime/outils/relief/film.js` in the private repo), then look in WebKit.
+`plans.test.js` and `plans-ecrans.test.js` run on invented images (`tests/plans-monde.js`). **After any change to the look or the pack, run both on the real ones, in both themes**: `ANIME=../kuzushi-fiches/anime CS=dark node tests/plans.test.js` (`PART=0/2` and `1/2` cut the second; one at a time, about two minutes each: without a graphics card the real images are heavy, so the measure that gives up the canvas, `plMesure`, is frozen there). A still picture hides what happens between two pages: film it frame by frame (`anime/outils/relief/film.js` in the private repo), then look in WebKit.
