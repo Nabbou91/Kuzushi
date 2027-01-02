@@ -8,12 +8,15 @@
    d'onglets touchait le trait du bas et « Continuer » sortait de l'écran à la fin d'une séance. */
 const hautSur = () => { const e = document.createElement("i"); e.style.cssText = "position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top,0px)"; document.documentElement.append(e); const v = parseFloat(getComputedStyle(e).paddingTop) || 0; e.remove(); return v; };
 function fitGap(){ const sa = standalone(), port = innerHeight >= innerWidth, sh = port ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width), g = sa && (!port || hautSur() > 0) ? Math.round(sh - innerHeight) : 0;
-  const gap = g > 0 && g < 140 ? g : 0, sig = gap + "|" + sa;
+  const gap = g > 0 && g < 140 ? g : 0, flou = sa && !NATIVE && /iP(hone|ad|od)/.test(navigator.userAgent) && innerHeight > 700 /* sur un petit écran, la place compte plus */ && hautSur() === 0, sig = gap + "|" + sa + "|" + flou;
   /* Safari renvoie un resize à chaque fois que sa barre d'adresse se replie : sans ce garde-fou, la page refaisait le fond à chaque fois. */
   if (fitGap.sig === sig) return; fitGap.sig = sig;
   document.documentElement.style.setProperty("--vgap", gap + "px");
   /* iOS (bug WebKit 301994) laisse une bande de 59 points sous la page dans l'app de l'écran d'accueil. Seul le fond de la
      page (html) s'y dessine : fond.js y prolonge la scène, la barre d'onglets reste flottante au-dessus. */
+  /* 6.4 : iOS 26 floute les 35 premiers points de ce qui défile sous l'heure (vu sur sa capture : la date et Koro-sensei étaient flous). Quand la page
+     commence sous la barre d'état, tout ce qui se lit en haut descend d'autant. */
+  document.documentElement.classList.toggle("ios-flou", flou);
   document.body?.classList.toggle("band", gap > 0); document.body?.classList.toggle("sbar", sa && !NATIVE); bgBand(); }
 ecoute(window, "resize", fitGap); ecoute(window, "orientationchange", () => setTimeout(fitGap, 300));
 function shell(){

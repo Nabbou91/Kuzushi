@@ -123,7 +123,7 @@ function renderSalle(x){
   const sib = sessions("salle").filter(s => s.id !== x.id), past = pastDay(), q = quickOn(c), fo = c.forme || "normal";
   /* 2.140 : la séance se fait en direct, plein écran (direct.js). Ici, le détail : ce qui est prévu, ce qui a été noté. */
   const line = [dn || past ? "" : quand ? decCap(decJour(quand)) : "Hors de ta semaine", dn ? `${dn} série${dn > 1 ? "s" : ""} sur ${tot}` : `${L.length} exercice${L.length > 1 ? "s" : ""}`, dn || !foDuree(x, c) ? "" : `${c.express ? 30 : foDuree(x, c)} min`].filter(Boolean).join(" · ");
-  const vals = [c.express ? "30 minutes" : "Séance complète", ({fatigue:"fatigué", normal:"forme normale", forme:"en forme"})[fo], q ? "notée après coup" : ""].filter(Boolean).join(" · ");
+  const vals = [c.express ? "30 minutes" : "Complète", ({fatigue:"fatigué", normal:"forme normale", forme:"en forme"})[fo], q ? "notée après coup" : ""].filter(Boolean).join(" · ");
   ecris(`${sessBack()}${pastBanner()}
   <header class="top"><div>${motSeance(x)}<p class="sub">${motReste(x)}${esc(line)}</p></div><div class="sl-b">${decBtn(x)}<button class="ibtn" data-act="edit-mode" aria-label="Modifier la séance">${I.pencil}</button></div></header>
   ${dn ? `<div class="progress" aria-hidden="true">${all.map(e => `<span><i style="width:${(Math.min(e.d, e.n) / e.n * 100).toFixed(0)}%"></i></span>`).join("")}</div>` : ""}

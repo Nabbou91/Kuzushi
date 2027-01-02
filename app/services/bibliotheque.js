@@ -130,6 +130,7 @@ async function bibSweep(){
 async function bibShare(id, quiet){
   const v = vidOf(id); if (!v || bibState.busy) return false;
   if (!quiet && !P().name) return annonce("bib-prenom", id), false;
+  if (SY.c && await bibImages(v) < 0) return false; /* 6.5 : un cours corrigé sur le PC repart avec les images que le téléphone y avait mises */
   const imgs = []; for (let i = 0; i < v.ch.length; i++) { const b = await VDB.get(fkey(v, i), "cap").catch(() => null); if (b?.size) imgs.push([i, b]); }
   (bibState.fail ||= {}); delete bibState.fail[id];
   const dessine = quiet ? renderLibre : render; bibState.busy = {what:"Envoi", n:0, tot:imgs.length + 2}; dessine();
@@ -171,6 +172,14 @@ async function bibUnshare(bid){
   bibState.busy = null; render();
 }
 
+/* Les images des fiches d'un cours déjà dans la Bibliothèque, quand cet appareil ne les a pas (un cours arrivé par la synchro) */
+async function bibImages(v){
+  const bid = P().bibOut?.[v.id]?.id || v.bib?.id; if (!bid) return 0; let n = 0;
+  try { const key = await bibKeyGet(), u8 = await bibGet(`c/${bid}.bin`); if (!u8) return 0; const o = await bibJson(key, u8);
+    for (const i of o.img || []) { const fk = v.ch[i] && fkey(v, i); if (!fk || await VDB.get(fk, "cap").catch(() => null)) continue; const b = await bibGet(`c/${bid}/${i}.bin`); if (!b) continue;
+      const blob = new Blob([await bibDec(key, b)], {type:"image/jpeg"}); await VDB.put(fk, blob, "cap"); capUrl[fk] = URL.createObjectURL(blob); n++; } } catch { return -1; }
+  return n; }
+quand("synchro-cours", async L => { let n = 0; for (const v of L) n += Math.max(0, await bibImages(v)); if (n) renderLibre(); });
 /* ---------- Prendre un cours ---------- */
 /* 4.10 : vers = true : le cours s'ouvre dès qu'il est là ; "arrive" : il était attendu, il se pose tout seul. Renvoie vrai s'il est pris */
 async function bibTake(bid, vers){

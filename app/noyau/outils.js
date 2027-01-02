@@ -2,7 +2,7 @@
    Les petits outils de tout le monde : dates, nombres, textes. Aucune donnée, aucun écran. */
 "use strict";
 function slugify(s){ return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase(); }
-const VERSION = "6.3.1";
+const VERSION = "6.5.0";
 /* 2.124 : grand écran avec souris (PC) : mise en page et mots adaptés (« cet ordinateur », clic droit…) */
 const PC = () => typeof matchMedia === "function" && matchMedia("(min-width:1000px) and (pointer:fine)").matches;
 /* 2.125 : une phrase d'explication ne s'affiche qu'aux trois premières ouvertures de l'app (le reste du temps, l'écran reste nu) */
@@ -27,6 +27,8 @@ const fin = x => x == null || x === "" ? "" : String(x).replace(".", ",");
 /* la largeur d'un nombre, en chiffres : une virgule prend moins de la moitié d'un chiffre */
 const lenOf = v => Math.max(1, [...String(v ?? "")].reduce((a, c) => a + (/[.,]/.test(c) ? .4 : 1), 0));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+/* une version plus récente qu'une autre */
+const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const uid = p => p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const DAYN = ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
 const ORDER = [1,2,3,4,5,6,0];

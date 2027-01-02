@@ -16,6 +16,7 @@ const MENU = [
   ["guide","Aide",I.rules,() => "Installer, s'entraîner, apprendre, sauvegarder", "aide guide ami expliquer"],
   ["regles","Comment ça marche",I.rules,() => "Réserve, progression, bloc, douleurs", "reserve progression bloc explication rir"],
   ["fiches-claude","Claude pour les fiches",I.fiche,() => ajInv() ? `Avec l'invitation ${ajDe()}` : "Analyse tes cours et écrit les fiches", "claude cle github jeton token ia analyse"],
+  ["appareils","Tes appareils",I.phone,() => apEtat(), "pc ordinateur telephone synchro synchroniser brancher appareil meme donnees"],
   ["montre","Apple Watch",I.watch,() => "Le raccourci qui envoie tes données", "apple watch montre frequence cardiaque sommeil"],
   ["pc","Sauvegardes GitHub",I.upload,() => bkaOn() ? "Chaque jour, toute seule" : "Tes données sur tous tes appareils", "github ordinateur pc appareil synchroniser clavier"],
   ["installer","",I.phone,() => "Tako " + VERSION, "version mise a jour installer propos"]
@@ -28,7 +29,7 @@ function pfMenu(){
     <h2 class="pgrp">Ton entraînement</h2>
     <div class="list pf-l">${pfRow(I.week, "Ta semaine type", w || "Aucune séance prévue", `data-act="go" data-tab="seances" data-sub="semaine"`)}${PM("entrainement")}${pfRow(I.nutrition, "Objectif et calories", `${GOALS[P().goal]} · ${n0(kcalFor(new Date().getDay()))} kcal aujourd'hui`, `data-act="tab" data-tab="nutrition"`)}${PM("comp", "corps")}</div>
     <h2 class="pgrp">L'app</h2>
-    <div class="list pf-l">${PM("donnees", "app", "fond", "rappels")}${blocs("reglages")}${PM("guide", "installer")}</div>
+    <div class="list pf-l">${PM(...(bkOk() || PC() ? ["appareils"] : []), "donnees", "app", "fond", "rappels")}${blocs("reglages")}${PM("guide", "installer")}</div>
     ${nProfileCard()}
     <details class="cmore pgrp-adv" data-k="pfadv"${state.cmore?.pfadv ? " open" : ""}><summary><b>Avancé</b><small>Claude, Apple Watch, GitHub</small></summary>
       <div class="list pf-l">${PM("fiches-claude", "montre", "pc")}</div>

@@ -80,6 +80,7 @@ async function bkGet(name){
       <button class="btn block" data-act="import-go">Récupérer</button>`);
   } catch (e) { toast(e.message || "La sauvegarde n'a pas pu être lue."); } }
 /* Le lien qui branche un autre appareil : le dépôt et la clé (comme l'invitation), plus s:1 qui ouvre la liste des sauvegardes */
-const bkLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, s:1}))}` : ""; };
-function bkUse(c){ const {sync, ...k} = c; clSet(k); clState.msg = ""; clState.list = null; setTimeout(() => annonce("sauvegardes-choisir"), 400); }
+const bkLink = () => { const c = clCfg(); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, s:1, ...(SY.c?.cle ? {k:SY.c.cle} : {})}))}` : ""; };
+/* avec la clé de la synchro (6.5), l'appareil prend tout ce que l'autre sait, puis le suit ; un ancien lien ouvre la liste des sauvegardes */
+function bkUse(c){ const {sync, k:cle, ...k} = c; clSet(k); clState.msg = ""; clState.list = null; if (cle) { syRejoint(cle); return setTimeout(() => annonce("synchro-branche"), 400); } setTimeout(() => annonce("sauvegardes-choisir"), 400); }
 const bkLast = () => { const A = bkaGet(), t = Math.max(A.at || 0, DB.meta.lastGh || 0); return t ? bkWhen(t) : ""; };

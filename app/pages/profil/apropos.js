@@ -11,8 +11,10 @@ async function appShare(){
 /* ============================== À PROPOS, QUOI DE NEUF (3.0) ==============================
    Les mises à jour se font toutes seules : sans cette page, on ne saurait jamais qu'une nouveauté existe. Seulement ce qui change
    quelque chose pour toi, chaque ligne mène à l'endroit. À une prochaine grande version : changer NEUF_V et la liste. */
-const NEUF_V = "6.3";
+const NEUF_V = "6.5";
 const NEUF = () => [
+  ["Ton PC, pareil que ton téléphone", "Branche-le une fois avec un lien. Ensuite, séances, poids, fiches et cours se suivent tout seuls, dans les deux sens.", 'data-act="go" data-tab="profil" data-sub="appareils"'],
+  ["Chaque chose à sa place", "Le même ordre sur toutes les pages, des visages dégagés, ta semaine entière d'un coup d'œil, et tes exercices sans défiler.", 'data-act="tab" data-tab="seances"'],
   ["Des couleurs mates, et tes affiches", "Cinquante-trois dessins choisis en tournoi : Garō, Shanks, Musashi, Ryu, Goku… Plus rien ne brille ni ne crie, comme un livre d'illustrations.", 'data-act="go" data-tab="profil" data-sub="oeuvres"'],
   ["La vidéo, en grand", "En plein écran, glisse pour avancer, pince pour zoomer, et passe d'une étape à l'autre d'un toucher.", 'data-act="tab" data-tab="ecole"'],
   ["Un seul bouton pour tout", "La loupe ronde, en bas à droite. Écris ce que tu cherches, ou ce que tu veux faire : « 72,4 », « genou droit 4 », « 5 x 6 min », « demain jambes ».", 'data-act="ec-search"'],
@@ -23,9 +25,7 @@ const NEUF = () => [
   ["Un lien, et le cours se fait", "Dans le Dojo, touche +, colle un lien YouTube ou choisis une vidéo. Tako l'écoute, écrit les fiches et te prévient. Pour un ami, un seul lien suffit : Profil, Inviter un ami.", 'data-act="c-add"'],
   ["Récupération, à la place de Yagura", "Ta fraîcheur sur 10, le jour où tu seras le plus frais, et ce qui change dans tes séances. Tout vient de ce que tu fais, rien à remplir.", 'data-act="go" data-tab="jour" data-sub="yagura"'],
   ["Ton corps, à toucher", "Touche un muscle pour savoir s'il est reposé, ou l'endroit qui te fait mal pour le noter. Et chaque exercice montre ce qu'il travaille.", 'data-act="go" data-tab="profil" data-sub="corps"'],
-  ["Tes charges, vraiment calculées", "Tako estime ta force d'après toutes tes séries. Chaque charge dit pourquoi elle monte, tient ou baisse, et la fin d'une séance annonce la prochaine.", 'data-act="tab" data-tab="seances"'],
-  ["Clair ou sombre, au choix", "En haut du Profil : Clair, Sombre, ou Auto pour suivre ton téléphone.", 'data-act="tab" data-tab="profil"'],
-  ["Chaque cours a son héros", "Il sort de la carte, et donne ses couleurs au cours. Touche-le sur la page du cours pour en changer.", 'data-act="tab" data-tab="ecole"']
+  ["Tes charges, vraiment calculées", "Tako estime ta force d'après toutes tes séries. Chaque charge dit pourquoi elle monte, tient ou baisse, et la fin d'une séance annonce la prochaine.", 'data-act="tab" data-tab="seances"']
 ];
 function renderNeuf(){
   neufVu(); ecris(backTo("profil", "À propos", "installer") + H("Quoi de neuf") + `<div class="list pf-l">${NEUF().map(([t, d, a]) => `<button class="li noic" ${a}><span><b>${t}</b><span>${d}</span></span><span class="chev">${I.chev}</span></button>`).join("")}</div>`);

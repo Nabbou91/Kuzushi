@@ -28,8 +28,8 @@ function renderPc(){
       <button class="btn block cta" style="margin-top:14px" data-act="bk-save"${BK.busy ? " disabled" : ""}>${BK.busy ? "Sauvegarde…" : "Sauvegarder maintenant"}</button>
       <p class="small bk-n">${last ? `Dernière sauvegarde d'ici : <b>${esc(last.replace(/^[AH]/, x => x.toLowerCase()))}</b>.` : `Rien n'a encore été sauvegardé depuis ${ICI()}.`} Un ami que tu as invité à faire ses fiches a la même clé : il pourrait ouvrir ces sauvegardes.</p>
     <section class="sec"><div class="h2row"><h2>Récupérer</h2><button class="tbtn" data-act="bk-load">Actualiser</button></div>${bkRows()}</section>
-    <details class="fk-plus"${state.fkPlus === "pc" ? " open" : ""}><summary>Sur un autre appareil</summary><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
-      <button class="btn block sec" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></details>`)
+    ${syOn() ? "" : `<details class="fk-plus"${state.fkPlus === "pc" ? " open" : ""}><summary>Sur un autre appareil</summary><div class="card"><ol class="steps"><li>Copie le lien et envoie-le-toi (mail, WhatsApp Web…).</li><li>Ouvre-le sur l'autre appareil (sur PC, dans <b>Chrome</b> ou <b>Edge</b>) : la liste de tes sauvegardes s'ouvre, choisis la plus récente.</li><li>Sur PC, l'icône <b>Installer</b> au bout de la barre d'adresse en fait une app.</li></ol>
+      <button class="btn block sec" style="margin-top:12px" data-act="bk-link">Copier le lien</button><p class="small">Il contient ta clé GitHub : ne le partage pas.</p></div></details>`}`)
     + (PC() ? `<section class="sec"><h2>Au clavier</h2><div class="card"><div class="kv">${clavier.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div></div></section>` : ""));
 }
 

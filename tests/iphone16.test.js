@@ -1,0 +1,19 @@
+// 6.4 : son iPhone 16, tel que ses captures le montrent (outils/iphone16.js). iOS 26 floute les 35 premiers points de la page, sous l'heure : rien ne
+// s'y lit. La semaine entière tient dans l'écran de Séances, et les exercices d'une séance se voient sans défiler.
+const ip = require('../outils/iphone16'), { chromium } = require('./pw');
+const CS = process.env.CS || 'light', OUT = __dirname + '/shots/' + CS + '-IP16-';
+const etat = {v:1, logs:{}, prof:{name:'Léa', age:24, height:173, startW:71.4, weights:{}}, meta:{onboarded:true, hideInstall:true, neuf:'9'}};
+(async () => {
+  const b = await chromium.launch(), errs = [], fail = m => errs.push('FAIL ' + m), ctx = await b.newContext({...ip.CTX, deviceScaleFactor:1, colorScheme:CS}); await ip.pose(ctx); await ctx.clock.setSystemTime(new Date('2026-12-23T10:00:00+01:00'));
+  await ctx.addInitScript(`sessionStorage.setItem('kz-intro','1'); if (!localStorage.getItem('kuzushi.v1')) localStorage.setItem('kuzushi.v1', ${JSON.stringify(JSON.stringify(etat))});`);
+  const fait = `(() => { const d = addDays(today(), -1); sessOn(d).forEach(s => putLog({kind:s.id, date:d, done:true, minutes:60, rpe:7})); persist(); render(); })()`;
+  const p = await ctx.newPage(), J = (f, a) => p.evaluate(f, a); p.on('pageerror', e => errs.push(e.message)); await ip.marges(p); await p.goto((process.env.BASE || 'http://localhost:8791') + '/'); await p.waitForFunction(() => typeof go === 'function' && document.querySelector('.tabbar')); await p.waitForTimeout(400);
+  if (!await J(() => document.documentElement.classList.contains('ios-flou') && innerHeight === 793)) fail('la page ne se sait pas sous une barre d\'état qui floute');
+  for (const [t, s] of [['jour'], ['seances'], ['jeu'], ['ecole'], ['nutrition'], ['progres'], ['profil'], ['jour', 'yagura'], ['jour', 'bilan'], ['seances', 'perso'], ['ecole', 'positions'], ['ecole', 'biblio'], ['profil', 'rappels'], ['seances', 'SALLE']]) {
+    await J(([t, s]) => go(t, s === 'SALLE' ? sessions('salle')[0].id : s), [t, s]); await p.waitForTimeout(350);
+    const h = await J(() => [...document.querySelectorAll('#view *')].filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && !e.closest('.vh,[hidden]') && e.checkVisibility?.({opacityProperty:true, visibilityProperty:true}) !== false).map(e => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(), fs = parseFloat(getComputedStyle(e).fontSize); /* une grande lettre commence plus bas que sa ligne */ return [Math.round(q.top + (fs > 40 ? fs * .2 : 0)), q.width, e.textContent.trim().slice(0, 24)]; }).filter(x => x[1] > 4 && x[0] > -20 && x[0] < 32)); if (h.length) fail(`${t} ${s || ''} : flou sous l'heure ${JSON.stringify(h)}`);
+    if (t === 'seances' && !s) { await J(fait); await p.waitForTimeout(200); const C = await J(() => { const t = document.querySelector('.sm-d.fini .tamp')?.getBoundingClientRect(); return t && [...document.querySelectorAll('.sm-d.fini .sm-r b')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }).every(r => r.right <= t.left || r.top >= t.bottom || r.bottom <= t.top); }); if (!C) fail('la coche d\'un jour fini couvre un nom');
+      const S = await J(() => { const T = document.querySelector('.tabbar').getBoundingClientRect().top, D = [...document.querySelectorAll('.sm-d')].map(e => e.getBoundingClientRect()); return {n:D.length, haut:Math.round(D[6].bottom - D[0].top), lignes:D.map(r => Math.round(r.height))}; }); if (S.n !== 7 || S.haut > 330) fail('la semaine ne tient pas ' + JSON.stringify(S)); await ip.photo(p, OUT + 'semaine.png', {dsf:1}); }
+  }
+  await b.close(); errs.forEach(e => console.log(e)); console.log(errs.length ? 'ECHEC' : 'iphone16 OK'); process.exitCode = errs.length ? 1 : 0;
+})();

@@ -147,6 +147,7 @@ reviennent par le réseau.
 - `app/services/filet.js` : Le filet : une copie de tes données chaque jour, rangée à part, au cas où la mémoire du navigateur se viderait.
 - `app/services/sauvegarde.js` : Sortir toutes tes données dans un fichier, et les reprendre.
 - `app/services/sauvegarde-depot.js` : La copie de tes données dans ton dépôt privé, à la main ou chaque jour.
+- `app/services/synchro.js` : Tes appareils disent toujours la même chose, sans rien toucher.
 - `app/services/miseajour.js` : Le service worker : hors ligne, et passer à une nouvelle version sans couper ce que tu fais.
 - `app/services/prevenir.js` : « Tes fiches sont prêtes » : l'abonnement de cet appareil aux notifications.
 - `app/services/partage.js` : Une séance dans un lien.
@@ -252,6 +253,7 @@ reviennent par le réseau.
 - `app/pages/profil/fond.js` : Fond d'écran : les affiches, un fond uni, une illustration ou ta photo.
 - `app/pages/profil/personnages.js` : Les personnages : qui est sur chaque affiche, et choisir le héros d'un cours.
 - `app/pages/profil/sauvegardes.js` : Les copies de tes données, à l'écran.
+- `app/pages/profil/appareils.js` : Ton téléphone et ton PC : les brancher une fois, puis voir qu'ils se suivent.
 - `app/pages/profil/filet.js` : Les copies du filet, à l'écran : revenir à l'état d'un autre jour.
 - `app/pages/profil/historique.js` : Ce qui a changé : un mois de changements, jour par jour, dits en clair.
 - `app/pages/profil/rappels.js` : Les notifications, à régler.

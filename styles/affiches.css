@@ -106,3 +106,31 @@ body.sbar.scr:has(.pl)::after{height:84px;background:linear-gradient(var(--topc,
 .pl.suit{animation:none}#view.passe{animation:none}#view.passe>:not(.pl,.pl-f){animation:navfade .2s linear}
 /* la scène baisse elle-même ses clairs sous la date et derrière le mot : le voile n'a presque plus rien à faire */
 .pl.gl>.pl-v{background:linear-gradient(color-mix(in srgb,var(--v) 46%,transparent),color-mix(in srgb,var(--v) 20%,transparent) 46px,transparent 96px),linear-gradient(transparent calc(var(--b) - 190px),color-mix(in srgb,var(--v) 14%,transparent) calc(var(--b) - 60px),color-mix(in srgb,var(--v) 34%,transparent) var(--b),transparent)}
+
+/* ============================== 6.4 : LA GRILLE ==============================
+   « la place de chaque chose, la répartition texte image boutons, les ratios ». Le mot au même endroit partout (PL_G), la même marge dessous, le même
+   rythme de lignes, et plus une boîte là où une ligne suffit. */
+.jr-row{display:grid;align-content:start;justify-items:start}
+.et-p{display:flow-root}
+/* La salle : les exercices sont des lignes, comme partout. Les réglages et la décharge tiennent sur une ligne chacun : on voit ses exercices tout de suite */
+.screen .exs{gap:0;margin-top:8px}.screen .ex,.screen .ex.ss{background:none;box-shadow:none;border-radius:0;overflow:visible;border-top:.5px solid var(--fil)}.screen .exh{padding:12px 0}.screen .exb{padding-left:0;padding-right:0}
+.screen .ex.ss{position:relative}.screen .ex.ss::before{content:"";position:absolute;left:-10px;top:12px;bottom:12px;width:2px;border-radius:1px;background:var(--ink2)}.exs .ex.ss+.ex.ss{margin-top:0}.screen .ex.ss+.ex.ss::before{top:-12px}
+.exh .mt{text-wrap:pretty}.exh .ld{font-size:20px}
+.screen details.cmore.sec.sl-set>summary{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:48px;padding-right:36px}.screen .sl-set>summary b{flex:none}.screen .sl-set>summary small{flex:1;min-width:0;font-size:15px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc>.sl-set~:is(.alert,.note){margin-top:0;padding:12px 0;border-radius:0;background:none;box-shadow:none;border-top:.5px solid var(--fil)}.sc>.sl-set~.sl-tip.sl-tip{margin:0;padding-bottom:12px}.sc>.sl-set~:is(.alert,.note)+.sl-tip.sl-tip{margin-top:-6px}.sc>.sl-set+.sl-tip.sl-tip{padding-top:12px;border-top:.5px solid var(--fil)}.screen .exs{margin-top:0}
+@media (max-width:999px){
+/* Séances : la semaine entière d'un coup d'œil. Un jour passé tient sur une ligne ; sinon la séance principale avec sa durée, et le reste du jour dessous, en petit */
+.sc .sm-n{margin:-10px 0 -5px}.sc .sm-n .tbtn{min-height:44px}
+.smw .sm-d,.smw .sm-d.now{grid-template-columns:56px minmax(0,1fr);padding:0}
+.smw h3{padding:6px 0 0}.smw .sm-d p{padding:5px 0;line-height:22px}
+.smw [data-rgl]{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;min-height:34px;padding:1px 0 2px;box-sizing:border-box}
+.smw .sm-d .sm-r{width:auto;min-height:24px;padding:0 0 1px;gap:6px;flex:0 1 auto;min-width:0}.smw .sm-d .sm-r b{flex:0 1 auto;font-size:15px;font-weight:450;color:var(--ink2)}.smw .sm-d .sm-r>span{font-size:13px;color:var(--ink3)}
+.smw .sm-d .sm-r:first-child{flex:1 0 100%;min-height:28px;padding:0}.smw .sm-d .sm-r:first-child b{flex:1;font-size:17px;font-weight:550;color:var(--ink)}.smw .sm-d .sm-r:first-child>span{font-size:15px;color:var(--ink2)}
+.smw .sm-d:not(.fini) .sm-r:not(:first-child){position:relative}.smw .sm-d:not(.fini) .sm-r:not(:first-child)::after{content:"";position:absolute;inset:-5px -7px -7px} /* le doigt a plus de place que le texte */
+.smw .sm-d:not(.fini) .sm-r:not(:first-child) .tamp{width:16px;height:16px;margin:0}.smw .sm-d:not(.fini) .sm-r:not(:first-child) .tamp svg{width:10px;height:10px}
+.smw .sm-d.fini [data-rgl]{flex-wrap:nowrap;column-gap:5px}.smw .sm-d.fini .sm-r{min-height:32px;padding:0;line-height:32px}.smw .sm-d.fini .sm-r b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:450;line-height:32px;color:var(--ink2)}.smw .sm-d.fini .sm-r:first-child{flex:0 1 auto}.smw .sm-d.fini .sm-r:first-child b{font-size:15px;font-weight:450;color:var(--ink2)}.smw .sm-d.fini .sm-r:first-child .tamp{top:6px}
+}
+/* La fiche : d'où l'on part et où l'on arrive sur une ligne, un titre à sa taille ; une étape de plus se lit sans défiler */
+@media (max-width:999px){.fk-h2 .fk-path{flex-wrap:nowrap;overflow:hidden}.fk-h2 .fk-path .fk-pstep{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.fk-h2 h1{font-size:24px}.vs-acts{padding-top:3px;padding-bottom:4px}}
+/* La série en cours : ce qu'on lit de loin, la charge et les reps, prend la place */
+@media (min-width:360px){.di-f input{font-size:min(92px,calc(162px / (var(--len) * .56)));height:96px;line-height:96px}.di-v>i{line-height:96px}.t2 .di-f input{height:66px;line-height:66px;font-size:min(70px,calc(150px / (var(--len) * .56)))}.t2 .di-v>i{line-height:66px}}

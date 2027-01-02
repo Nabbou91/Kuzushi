@@ -4,6 +4,8 @@ The user's art direction since 4.3, in his words: « C'est la DA que je veux »,
 
 **The recipe Équilibre, not to be pushed without asking**: the picture on the upper half (`PL_AR`), the information under it on the blurred dark light of the scene, no boxes; colours 80 %, light 92 %, a shadow around the character, motion reduced by more than half, a strong arrival that settles in two seconds.
 
+**The grid (6.4)**: « le visuel, l'utilisation, la place de chaque chose, la répartition texte image boutons, les ratios ». On every page one reads or touches the word ends at the same height (`PL_G`, 46 % of the screen) and has nearly the same size (`MOT_G`); only the moments seen from afar (timer, end, rest day, first opening) keep their large picture. The picture moves up by itself when the word would fall on the face (`C.fy`, in `plCadre`). `plans-ecrans.test.js` measures that the word does not jump from one page to the next.
+
 **Matte colours (6.3)**: « J'aime bien la DA de certaines images de l'app qui agressent pas trop les yeux c'est mieux que les couleurs pétillantes ». Thirteen duels on real screens: the matte version won five times out of five, even at the strongest dose; painting and ink beat anime twice out of twice; pale misty grounds beat dark ones. The recipe is baked into the pack (`mat` in `anime/outils/relief/cartes.py` of the private repo: vividness capped at 0.072 in OKLab, highlights folded above 0.60), the button colours follow it, and the engine adds nothing back: `halo`, `rayons`, `liser`, `gamut` in `SC_R` and `AMB_C` stay low, no particles. Any new picture goes through it.
 
 ## Rules about the images

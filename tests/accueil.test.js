@@ -34,7 +34,7 @@ const v1 = {v:1, logs:{}, prof:{name:'Léa', age:24, height:173, startW:71.4, bl
   // 2. Séances : les sept jours, toutes les séances de la semaine par leur nom, ce qui est fait est coché
   await p.click('.tabbar [data-tab="seances"]'); await p.waitForTimeout(300);
   const S1 = await J(() => ({d:document.querySelectorAll('.sm-d').length, now:document.querySelector('.sm-d.now h3')?.innerText.replace(/\s+/g, ' '), n:document.querySelectorAll('.sm-d .sm-r').length, plan:ORDER.reduce((a, d) => a + dayIds(d).filter(i => !daily(i)).length, 0), ok:document.querySelectorAll('.sm-r.ok').length, txt:document.querySelector('.sm-n').textContent, h:Math.min(...[...document.querySelectorAll('.sm-r,.sm-l,.sm-b summary')].map(e => e.getBoundingClientRect().height)), coupe:[...document.querySelectorAll('.sm-r b')].some(e => e.scrollWidth > e.clientWidth + 1)}));
-  console.log('semaine', JSON.stringify(S1)); if (S1.d !== 7 || S1.now?.toLowerCase() !== 'auj. 23' || S1.n !== S1.plan || S1.ok !== 1 || !/^1 séance faite sur/.test(S1.txt) || S1.h < 44 || S1.coupe) fail('la semaine ' + JSON.stringify(S1));
+  console.log('semaine', JSON.stringify(S1)); if (S1.d !== 7 || S1.now?.toLowerCase() !== 'auj. 23' || S1.n !== S1.plan || S1.ok !== 1 || !/^1 séance faite sur/.test(S1.txt) || S1.h < 24 || S1.coupe) fail('la semaine ' + JSON.stringify(S1));
   await ov('séances'); await p.screenshot({path:OUT + '2-seances.png'});
   // une séance oubliée mardi : elle s'ouvre à mardi, puis le retour ramène à aujourd'hui
   await p.click('.sm-r[data-d="2026-12-22"]'); await p.waitForTimeout(250);

@@ -2,7 +2,7 @@
 
 **The model.** `modele.js` holds everything Tako keeps in the global `DB`, read once at launch by `ouvrir.js` from `localStorage["kuzushi.v1"]` through `load()` → `normalize()` → `upgrade()` (very old v1 data goes through `migrate1`). `P()` is `DB.prof`: the profile and most settings. Mutate, then `persist()` (debounced save) and `render()`; better, do it inside `geste(words, () => { … })`. `normalize()` drops unknown top-level keys: a new top-level field must be added there, or it vanishes on reload. **Older saved data must always keep loading.** Reading never writes: anything that creates a default structure does it in `ouvrir.js`, before `hiEcart()`.
 
-**History (6.0, `historique.js`).** At each save Tako compares `DB` to what it was, piece by piece (« logs/2026-12-30_lun », « prof/weights/2026-12-30 »), and keeps the before and after for a month in IndexedDB `kuzushi-historique`. `geste` undoes at once; `hiDefait(h)` undoes one change from ten days ago without touching what came after (it says what changed again since, and `force` overrides). What Tako notes for itself goes in `HI_BRUIT`, or it shows up on the page « Ce qui a changé » as if the person had done it. Each change carries its time: it is also what two devices would need to agree, **but the phone ↔ PC sync is not to be written before the user agrees to it**. Courses are not in it.
+**History (6.0, `historique.js`).** At each save Tako compares `DB` to what it was, piece by piece (« logs/2026-12-30_lun », « prof/weights/2026-12-30 »), and keeps the before and after for a month in IndexedDB `kuzushi-historique`. `geste` undoes at once; `hiDefait(h)` undoes one change from ten days ago without touching what came after (it says what changed again since, and `force` overrides). What Tako notes for itself goes in `HI_BRUIT`, or it shows up on the page « Ce qui a changé » as if the person had done it. Each change carries its time: it is also what the phone ↔ PC sync reads (`app/services/synchro.js`, 6.5): a new top-level field syncs by itself, a new kind of list needs `HI_LISTES`. Courses are not in it.
 
 **Big things live elsewhere.** `P().courses` is an array in memory, saved in IndexedDB `kuzushi-cours` (`CDB`, `CS`): `flush()` strips it from localStorage only once that copy is confirmed, and falls back to localStorage if IndexedDB fails. Videos and images are in `kuzushi-videos`, three stores: `v` (videos), `cap` (images of fiches), `raw` (raw transcripts), through `VDB` (`videos.js`). Daily copies are in `kuzushi-filet` (`app/services/filet.js`).
 
@@ -31,6 +31,7 @@
 | `kuzushi.ici` | the thread of pages and where each one was, for half an hour (`app/interface/fil.js`) |
 | `kuzushi.avis` | `{id, ep, at}`, this device's push subscription |
 | `kuzushi.bkauto` | `{on, at, sig, ko}`, the daily GitHub backup, off until switched on |
+| `kuzushi.synchro` | `{cle, id, nom, br, blobs, app, reste, neuf}`: this device in the sync, its key included; the time of each change is in IndexedDB `kuzushi-synchro` |
 | `kuzushi.theme` | `clair` or `sombre`, absent = « Auto » |
 | `kuzushi.anime` | `{at, av, iv, m}`: the checked `pack.json`, when `heros/pack.bin` was last looked at, and by which version |
 | `kuzushi.fondcle` | the code of the private backgrounds |

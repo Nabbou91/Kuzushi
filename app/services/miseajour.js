@@ -23,7 +23,6 @@ function registerSW(){
        Après une mise en ligne, le serveur de GitHub peut encore donner quelques minutes l'ancien sw.js : une version qui n'est pas
        plus récente que celle-ci est ignorée (avant, l'app proposait de « recharger » vers l'ancienne, puis la nouvelle…). */
     const verOf = w => new Promise(ok => { try { const ch = new MessageChannel(); ch.port1.onmessage = e => ok(String(e.data || "")); w.postMessage("ver", [ch.port2]); setTimeout(() => ok(""), 3000); } catch { ok(""); } });
-    const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
     const prompt = async w => { if (!w || UPD.w === w) return; const v = await verOf(w);
       if (v && !newer(v, VERSION)) return;
       UPD.w = w;

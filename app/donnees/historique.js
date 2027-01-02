@@ -8,7 +8,7 @@
      hiListe()                                l'historique, du plus récent au plus ancien (Profil › Sauvegardes › Ce qui a changé)
 
    Un morceau a une adresse : « logs/2026-12-30_lun », « prof/weights/2026-12-30 », « week/3 ». Chaque changement porte son heure : c'est aussi ce
-   qu'il faudrait à deux appareils pour se mettre d'accord, le jour où tu le voudras. Les cours (gros, et rangés dans leur propre base) n'y sont pas. */
+   que deux appareils lisent pour se mettre d'accord (synchro.js). Les cours (gros, et rangés dans leur propre base) n'y sont pas. */
 "use strict";
 const HI = {p:null, vu:null, L:null, att:null, open(){ return idbOuvre(this, "kuzushi-historique", 1, db => db.createObjectStore("h", {keyPath:"at"})); }};
 const HI_JOURS = 31, HI_MAX = 500, HI_HORS = new Set(["courses", "pig"]); /* ce qui se recalcule, ou vit ailleurs */

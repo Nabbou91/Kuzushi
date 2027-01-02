@@ -34,7 +34,7 @@ const CL_RE = /#cle=([\w-]{20,})/;
 const clLink = ia => { const c = clCfg(), n = String(P()?.name || "").trim().slice(0, 30); return c.token ? `${location.origin}${location.pathname.replace(/index\.html$/, "")}#cle=${b64e(JSON.stringify({r:c.repo, t:c.token, ...(n ? {n} : {}), ...(ia ? {a:1} : {})}))}` : ""; };
 function clParse(txt){
   const m = CL_RE.exec(String(txt || "")); if (!m) return null;
-  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|gh[pousr]_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t, ...(o.a ? {ami:true} : {}), ...(o.s ? {sync:true} : typeof o.n === "string" && o.n.trim() ? {de:o.n.trim().slice(0, 30)} : {})} : null; } catch { return null; }
+  try { const o = JSON.parse(b64d(m[1])); return o && /^[\w.-]+\/[\w.-]+$/.test(o.r) && /^(github_pat_|gh[pousr]_)\w{20,}$/.test(o.t) ? {repo:o.r, token:o.t, ...(o.a ? {ami:true} : {}), ...(o.s ? {sync:true, ...(/^[\w+/]{43}=$/.test(o.k || "") ? {k:o.k} : {})} : typeof o.n === "string" && o.n.trim() ? {de:o.n.trim().slice(0, 30)} : {})} : null; } catch { return null; }
 }
 const ajInv = () => !!(clCfg().inv || clCfg().ami); /* cet appareil se sert de l'invitation d'un ami, pas de sa propre clé */
 /* Celui qui fait les cours : le nom de l'invitation, sinon le prénom le plus présent dans la Bibliothèque */

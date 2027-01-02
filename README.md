@@ -44,6 +44,18 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
 
 ## Notes de version
 
+- **6.5.0 — Ton PC, pareil que ton téléphone.** Tu branches l'autre appareil une fois (Profil, Tes appareils, Copier le lien) ; ensuite, tout se suit tout seul, dans les deux sens, sans bouton.
+  - Séances, poids, fiches, cours, Mon jeu, réglages : le changement le plus récent l'emporte, chose par chose. Noter une séance sur le téléphone et réviser sur le PC en même temps ne s'effacent pas.
+  - Sans réseau, rien ne se perd : ça part à la prochaine connexion. Ce qui arrive se voit, et s'annule, dans « Ce qui a changé ».
+  - Tout voyage chiffré dans ton dépôt privé ; même un ami invité ne peut pas le lire. Une mémoire vidée ou une vieille version de Tako ne peut rien effacer ailleurs.
+  - Les vidéos gardées sur un appareil, les sons, la taille du texte et le thème restent à chaque appareil.
+- **6.4.0 — Chaque chose à sa place.** Aucune fonction de plus : la disposition, les proportions, la lecture, reprises écran par écran sur un iPhone 16 simulé d'après de vraies captures.
+  - **La même grille partout** : le grand mot finit à la même hauteur et a la même taille sur toutes les pages. D'un onglet à l'autre, rien ne saute, et ce que tu viens chercher commence toujours au même endroit.
+  - **Les visages restent dégagés** : l'image monte toute seule quand le mot tomberait dessus.
+  - **Le haut de l'écran est net** : iOS floute ce qui passe sous l'heure, et la date, les retours et les boutons du haut étaient dedans. Ils sont descendus juste assez.
+  - **Séances** : ta semaine entière tient dans l'écran. Un jour fini tient sur une ligne ; sinon la séance principale d'abord, le tapis dessous.
+  - **Une séance de salle** : tes exercices se voient sans défiler, en lignes, sans une boîte autour de chacun.
+  - **La série en cours** : la charge et les reps sont plus grandes. **Une fiche** : un titre à sa taille, et plus d'étapes à l'écran.
 - **6.3.1 — Le plein écran à la taille de l'iPhone.** Vu sur un vrai iPhone : dans l'app installée, la vidéo tournée était plus longue que l'écran. Le bouton pour quitter le plein écran, le bout de la barre et celui de la fiche sortaient de l'image. Tout tient maintenant dans l'écran, dans les deux sens. Le texte de l'étape passe en haut, pour ne plus cacher les jambes et le sol. Avec la fiche à côté de la vidéo, plus de rond coupé ni de voile sur les étapes : les flèches sont à la fin du texte.
 - **6.3.0 — Des couleurs mates.** Plus rien ne brille ni ne crie : Tako ressemble à un livre d'illustrations.
   - **Cinquante-trois affiches choisies en tournoi**, deux par deux, page par page : Garō à l'encre, Shanks, Musashi, Ryu, Goku et Tortue Géniale, les joueurs de Haikyū, Frieren, Luffy… Les anciennes qui n'ont pas gagné s'en vont.
