@@ -19,7 +19,8 @@ function navBackSync(){
   if (!nb) { nb = document.createElement("button"); nb.id = "navback"; nb.type = "button"; nb.hidden = true; document.body.appendChild(nb);
     nb.addEventListener("click", () => { const b = view()?.querySelector(".back"); if (b) { NAV.hint = "pop"; b.click(); } });
     /* 2.121 : en lisant (on descend), le bouton s'efface pour ne pas couvrir le texte ; il revient dès qu'on remonte un peu */
-    const sc = $("#scroller"); let y0 = 0; sc?.addEventListener("scroll", () => { const y = sc.scrollTop, d = y - y0; document.body.classList.toggle("scr", y > 6); if (Math.abs(d) < 8) return; document.body.classList.toggle("nb-down", d > 0 && y > 80); y0 = y; }, {passive:true}); }
+    const sc = $("#scroller"); let y0 = 0, main = -1e4; /* 6.5 : la barre des onglets (barre-off) ne s'en va que si c'est le doigt ou la molette qui descend, jamais quand l'app va d'elle-même à un endroit */
+    for (const e of ["touchmove", "wheel"]) sc?.addEventListener(e, () => { main = performance.now(); }, {passive:true}); sc?.addEventListener("scroll", () => { const y = sc.scrollTop, d = y - y0; document.body.classList.toggle("scr", y > 6); if (Math.abs(d) < 8) return; const bas = d > 0 && y > 80; document.body.classList.toggle("nb-down", bas); if (!bas || performance.now() - main < 4000) document.body.classList.toggle("barre-off", bas); y0 = y; }, {passive:true}); }
   navBackSync.io?.disconnect(); nb.classList.remove("on");
   const b = view()?.querySelector(".back"); /* 2.124.1 : pas de bouton flottant sur une fiche (rien par-dessus le texte) */
   if (!b || b.matches(".fk-back,.di-x") || typeof IntersectionObserver !== "function") { nb.hidden = true; return; }

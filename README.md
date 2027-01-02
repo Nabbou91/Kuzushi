@@ -49,6 +49,7 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
   - Sans réseau, rien ne se perd : ça part à la prochaine connexion. Ce qui arrive se voit, et s'annule, dans « Ce qui a changé ».
   - Tout voyage chiffré dans ton dépôt privé ; même un ami invité ne peut pas le lire. Une mémoire vidée ou une vieille version de Tako ne peut rien effacer ailleurs.
   - Les vidéos gardées sur un appareil, les sons, la taille du texte et le thème restent à chaque appareil.
+  - **Tout l'écran pour lire** : la barre des onglets s'efface quand tu descends dans une page, et revient dès que tu remontes un peu.
 - **6.4.0 — Chaque chose à sa place.** Aucune fonction de plus : la disposition, les proportions, la lecture, reprises écran par écran sur un iPhone 16 simulé d'après de vraies captures.
   - **La même grille partout** : le grand mot finit à la même hauteur et a la même taille sur toutes les pages. D'un onglet à l'autre, rien ne saute, et ce que tu viens chercher commence toujours au même endroit.
   - **Les visages restent dégagés** : l'image monte toute seule quand le mot tomberait dessus.

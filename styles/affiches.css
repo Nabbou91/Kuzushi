@@ -134,3 +134,8 @@ body.sbar.scr:has(.pl)::after{height:84px;background:linear-gradient(var(--topc,
 @media (max-width:999px){.fk-h2 .fk-path{flex-wrap:nowrap;overflow:hidden}.fk-h2 .fk-path .fk-pstep{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.fk-h2 h1{font-size:24px}.vs-acts{padding-top:3px;padding-bottom:4px}}
 /* La série en cours : ce qu'on lit de loin, la charge et les reps, prend la place */
 @media (min-width:360px){.di-f input{font-size:min(92px,calc(162px / (var(--len) * .56)));height:96px;line-height:96px}.di-v>i{line-height:96px}.t2 .di-f input{height:66px;line-height:66px;font-size:min(70px,calc(150px / (var(--len) * .56)))}.t2 .di-v>i{line-height:66px}}
+/* 6.5 : « on peut pas enlever la barre du haut et du bas ? » Quand on descend dans une page, la barre des onglets s'en va et laisse tout l'écran ; elle
+   revient dès qu'on remonte un peu (body.barre-off, navigation.js), ou quand le clavier ou VoiceOver s'y pose */
+@media (max-width:999px){.tabbar,.tb-rond,.tb-fade{transition:transform .3s cubic-bezier(.3,.7,.2,1),opacity .2s linear}
+body.barre-off:not(:has(#scrim)) :is(.tabbar,.tb-rond):not(:focus-within,:focus-visible){transform:translateY(calc(100% + 44px + var(--safe-b)))}body.barre-off:not(:has(#scrim)) .tb-fade{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tabbar,.tb-rond,.tb-fade{transition:none}}

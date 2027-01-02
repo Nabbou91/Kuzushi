@@ -25,3 +25,5 @@ Knows how to draw, move, open, drag. Never knows which page exists: a page plugs
 **The dial (`cadran.js`).** `anneau(id, p, {n, now, vif, w})`: one segment per thing to do; a drawing never claims more than what is done. Koro-sensei is the logo (`.rd-tk`); no medal, no coin: the user dislikes them. `themeSet`/`themeNuit()`/`oeSombre()` say the theme: never call `matchMedia("(prefers-color-scheme: dark)")` to know it.
 
 **On a computer** the layout is CSS only (`styles/ordinateur.css`, from 1000 px; `--side` the sidebar): `PC()`/`ICI()` adapt wording, `pnPc` the plans. Shortcuts are plugged in with `touche`.
+
+**The tab bar leaves while one goes down a page** (6.5, he agreed on pictures with and without): `body.barre-off` (`navigation.js`), only under the finger or the wheel, never when the app scrolls by itself; back as soon as one goes up, on a new page, or when the focus is in it. The status bar stays as iOS draws it: putting the picture behind the clock leaves an empty strip at the bottom on some iOS 26 versions (WebKit 301994), and an icon already installed would probably keep its setting.
