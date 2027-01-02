@@ -90,7 +90,7 @@ function renderJour(){
   if (state.dayVia) { state.day = null; state.dayVia = false; } decAuto();
   const past = pastDay(), d = pd(wday()), dow = d.getDay(), list = sessOn(wday()), w = blockWeek(), W = semWeek(), m = macros(dow), title = past ? dayLabel() : "Aujourd'hui";
   setAccent("var(--nuit2)");
-  const jourJ = !past && compOn(today()), main = jourJ ? null : list.find(s => s.type === "salle" && sessStarted(s) && !sessDone(s)) || list.find(s => !sessDone(s)); /* ce qui est commencé d'abord, même prévu un autre jour */
+  const jourJ = !past && compOn(today()), main = jourJ ? null : sessTete(list);
   const next = jourJ ? [] : list.filter(s => s !== main && !sessDone(s)), big = (m, x) => `<div class="hero-s">${heroMot(m, x)}${past ? "" : jrRepos()}</div>`;
   const vide = !past && !Object.values(DB.week).flat().length; /* 2.148 : il est venu pour les cours, ou il a tout enlevé */
   const tm = addDays(today(), 1), see = !past && state.jwD > today() && state.jwD <= addDays(mondayOf(today()), 6) ? state.jwD : null;
@@ -101,13 +101,14 @@ function renderJour(){
   ecris(`<header class="top jr-top"><div>${past ? `<h1${dayDiff(today(), wday()) === 1 ? "" : ` class="vh"`}>${esc(title.charAt(0).toUpperCase() + title.slice(1))}</h1>` : `<h1 class="vh">Aujourd'hui</h1>`}<button class="daybtn" data-act="day-pick" aria-expanded="${!!ouvert}"><b>${esc((d => d.charAt(0).toUpperCase() + d.slice(1))(fmtDate(wday(), {weekday:"long", day:"numeric", month:"long"})))}${I.chev}</b><small>${past || !W.plan ? `Semaine ${Math.max(1, w)} sur 12` : W.ok >= W.plan ? "Semaine complète" : `${W.ok || "Aucune"} séance${W.ok > 1 ? "s" : ""} sur ${W.plan}<span> cette semaine</span>`}</small></button>${past ? "" : ckLigne()}</div></header>
   ${ouvert ? weekDots() : ""}${see ? aheadCard(see, true) : ""}${pastBanner()}
   <div class="jo"><div class="jo-a">
-  ${past ? "" : installCard() + (jh("checkin") ? "" : checkinCard())}
+  ${past ? "" : installCard()}
   <section class="sec jr-prog"><h2 class="vh">Au programme</h2>
     ${jourJ ? compHero() : state.reorder ? rangeJour()
       : vide ? `<div class="hero-s">${heroMot("Ta semaine", "Dis tes jours de tapis et de salle : Tako prépare les séances.")}<button class="btn block cta hs-go" data-act="onb-restart">Préparer ma semaine</button></div>`
       : !list.length ? big("Repos", past ? "Rien de prévu ce jour-là" : "") : main ? heroSess(main, jrVerbe(main)) : big(past ? "Tout est fait" : "C'est fait", past ? "" : list.length > 1 ? `Tes ${list.length} séances du jour` : esc(list[0].name))}
     ${state.reorder || jourJ || list.length < 2 && main ? "" : list.length ? jrFil(list, main) : ""}
   </section>
+  ${past || jh("checkin") ? "" : checkinCard() /* 6.5.1 : sous la séance, plus jamais sur l'image */}
   ${blocs("jour/suite", z)}
   </div><div class="jo-b">
   ${blocs("jour", z)}

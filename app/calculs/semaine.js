@@ -12,6 +12,10 @@ const quandDe = (s, L) => heureDe(s, L) || (s.type === "mobilite" ? /soir/i.test
 /* 4.8 : la durée d'une séance de salle suit ses séries du jour et ton rythme (force.js) */
 const durDe = (s, d = wday()) => s.type === "salle" ? foDuree(s, {kind:s.id, date:d, sets:{}, forme:"normal"}) : s.dur;
 const daily = id => dowsOf(id).length === 7;
+/* 6.5.1 : la séance du moment. Un échauffement ou des étirements n'occupent pas le grand titre devant une séance de salle, de tapis ou de cardio : ils
+   restent à leur place dans la journée. Ce qui est commencé d'abord ; une fois la grosse séance faite, l'échauffement oublié ne revient pas */
+const petite = s => s.type === "mobilite";
+function sessTete(L){ const R = L.filter(s => !sessDone(s)), der = L.findLastIndex(s => !petite(s) && sessDone(s)); return R.find(s => s.type === "salle" && sessStarted(s)) || R.find(s => !petite(s)) || R.find(s => L.indexOf(s) > der); }
 const planOf = d => sessOn(d).filter(s => s && !daily(s.id));
 
 /* ============================== SÉANCES ============================== */

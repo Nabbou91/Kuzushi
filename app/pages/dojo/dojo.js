@@ -38,10 +38,11 @@ function renderVideos(){
     ${/* 4.10 : aucun cours encore : la première chose à faire est en haut, devant l'image */ VIDEOS.length || gJob() || (P().attend || []).length ? "" : `<section class="card cv-1"><h2>Fais ton premier cours</h2><p>Un lien YouTube, ou une vidéo de ${ICI().replace("ce ", "ton ")} : Tako l'écoute et en fait un cours.</p><button class="btn block cta" data-act="c-add">Ajouter un cours</button></section>`}
     ${nx ? `<button class="dj-p" data-act="go" data-tab="ecole" data-sub="fiche:${pv.id}:${nx.i}">${motHtml(djNom(pv))}<span class="dj-t">${esc(pv.ch[nx.i].n)}</span><small>Fiche ${nx.i + 1} sur ${g.n}</small><i class="dj-a" style="--p:${(g.seen / g.n * 100).toFixed(1)}%"></i><span class="btn block cta">${nx.w}</span></button>` : ""}
     ${three.length ? `<div class="cd-entries" style="--n:${three.length}">${three.join("")}</div>` : ""}
-    ${drHomeCard()}
+    ${drSoon().length ? drHomeCard() : ""}
     ${VIDEOS.length ? `<section class="sec"><div class="h2row cv-h2"><h2>Mes cours</h2></div>
     ${(L => `<div class="cv-row" data-car="cours:${esc(L[0].v.id)}">${L.map(z => cvCard(z.v)).join("")}</div>`)(VIDEOS.map(v => ({v, s:v.ch.reduce((a, c, i) => { const s = vk(fkey(v, i)).seen || ""; return s > a ? s : a; }, "")})).sort((a, b) => a.s < b.s ? 1 : a.s > b.s ? -1 : 0))}${blocs("dojo")}</section>` : ""}
     ${(P().vhide || []).length ? `<p class="small" style="margin-top:8px">${P().vhide.length} cours retiré${P().vhide.length > 1 ? "s" : ""} · <button class="linkbtn" data-act="c-unhide">Rétablir</button></p>` : ""}
+    ${drSoon().length ? "" : drHomeCard() /* 6.5.1 : rien de prévu avec le club, tes cours passent devant */}
     <section class="sec" id="ec-amis">${cvAmis()}</section>
     ${vkQuick()}`);
   VIDEOS.forEach(v => { if (!capTried[v.id]) capLoad(v); if (!(v.id in vInfo)) vLocalCheck(v.id); });

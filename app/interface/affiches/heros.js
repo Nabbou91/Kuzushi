@@ -35,7 +35,7 @@ const aniGenre = s => !s ? "repos" : s.type === "combat" ? "tapis" : s.type === 
 /* Plusieurs pour une même page : elles se relaient, une par jour. S'il y en a sept, chaque lundi retrouverait toujours la même : le tour avance alors d'un cran de plus par semaine (4.7.1) */
 const aniRelais = (L, d) => { const j = Math.round(pd(d) / 864e5); return L[(j + (L.length % 7 ? 0 : Math.floor(j / 7))) % L.length]; };
 const aniPg = (g, d = today()) => ANI.f || aniRelais(ANI.m.tours[g], d);
-const aniJour = () => aniPg(compOn(today()) ? "tapis" : aniGenre(sessOn(today()).find(z => !sessDone(z))));
+const aniJour = () => aniPg(compOn(today()) ? "tapis" : aniGenre(sessTete(sessOn(today()))));
 /* Le cours dont parle cette page du Dojo : elle prend les couleurs de son héros */
 function aniCours(s){ const m = /^(?:video|fiche|carte|edit):([^:]+)/.exec(s || ""); if (m) return m[1]; const C = state.cards; return s === "cartes" && C?.scope === "cours" ? C.id : s === "devine" && state.dv?.scope === "cours" ? state.dv.id : null; }
 /* 4.9 : sur Récupération, l'affiche dit l'état avant les mots : prêt à soulever, prêt pour le tapis, ou le repos. Jamais celle qui est déjà sur Le jour */

@@ -125,10 +125,13 @@ body.sbar.scr:has(.pl)::after{height:84px;background:linear-gradient(var(--topc,
 .smw h3{padding:6px 0 0}.smw .sm-d p{padding:5px 0;line-height:22px}
 .smw [data-rgl]{display:flex;flex-wrap:wrap;align-items:center;column-gap:14px;min-height:34px;padding:1px 0 2px;box-sizing:border-box}
 .smw .sm-d .sm-r{width:auto;min-height:24px;padding:0 0 1px;gap:6px;flex:0 1 auto;min-width:0}.smw .sm-d .sm-r b{flex:0 1 auto;font-size:15px;font-weight:450;color:var(--ink2)}.smw .sm-d .sm-r>span{font-size:13px;color:var(--ink3)}
-.smw .sm-d .sm-r:first-child{flex:1 0 100%;min-height:28px;padding:0}.smw .sm-d .sm-r:first-child b{flex:1;font-size:17px;font-weight:550;color:var(--ink)}.smw .sm-d .sm-r:first-child>span{font-size:15px;color:var(--ink2)}
-.smw .sm-d:not(.fini) .sm-r:not(:first-child){position:relative}.smw .sm-d:not(.fini) .sm-r:not(:first-child)::after{content:"";position:absolute;inset:-5px -7px -7px} /* le doigt a plus de place que le texte */
-.smw .sm-d:not(.fini) .sm-r:not(:first-child) .tamp{width:16px;height:16px;margin:0}.smw .sm-d:not(.fini) .sm-r:not(:first-child) .tamp svg{width:10px;height:10px}
-.smw .sm-d.fini [data-rgl]{flex-wrap:nowrap;column-gap:5px}.smw .sm-d.fini .sm-r{min-height:32px;padding:0;line-height:32px}.smw .sm-d.fini .sm-r b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:450;line-height:32px;color:var(--ink2)}.smw .sm-d.fini .sm-r:first-child{flex:0 1 auto}.smw .sm-d.fini .sm-r:first-child b{font-size:15px;font-weight:450;color:var(--ink2)}.smw .sm-d.fini .sm-r:first-child .tamp{top:6px}
+.smw .sm-d .sm-r.tete{flex:1 0 100%;min-height:28px;padding:0}.smw .sm-d .sm-r.tete b{flex:1;font-size:17px;font-weight:550;color:var(--ink)}.smw .sm-d .sm-r.tete>span{font-size:15px;color:var(--ink2)}
+.smw .sm-d:not(.fini) .sm-r:not(.tete){position:relative}.smw .sm-d:not(.fini) .sm-r:not(.tete)::after{content:"";position:absolute;inset:-5px -7px -7px} /* le doigt a plus de place que le texte */
+.smw .sm-d:not(.fini) .sm-r:not(.tete) .tamp{width:16px;height:16px;margin:0}.smw .sm-d:not(.fini) .sm-r:not(.tete) .tamp svg{width:10px;height:10px}
+.smw .sm-d.fini [data-rgl]{flex-wrap:nowrap;column-gap:5px}.smw .sm-d.fini .sm-r{min-height:32px;padding:0;line-height:32px}.smw .sm-d.fini .sm-r b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:450;line-height:32px;color:var(--ink2)}.smw .sm-d.fini .sm-r.tete{flex:0 1 auto}.smw .sm-d.fini .sm-r.tete b{font-size:15px;font-weight:450;color:var(--ink2)}.smw .sm-d.fini .sm-r.tete .tamp{top:6px}
+.smw .sm-d.av .sm-r.tete:not(.ok) :is(b,span),.smw .sm-d.av .sm-r:not(.ok) :is(b,span){font-weight:450;color:var(--ink3)} /* un jour passé, ce qui n'a pas été fait s'efface */
+.smw .sm-d.fini [data-rgl]{column-gap:13px}.smw .sm-d.fini .sm-r b::after{content:""!important}.smw .sm-d.fini .sm-r .tamp{display:none}.smw .sm-d.fini .sm-r.tete .tamp{display:grid;position:absolute;right:0;top:6px;margin:0}
+.smw .sm-d .sm-r.tete{order:-1}.smw .sm-d .sm-r.pt:not(.tete){order:1}.smw .sm-d .sm-r.pt:not(.tete) b{font-size:14px;color:var(--ink3)}.smw .sm-d .sm-r.pt:not(.tete)>span,.smw .sm-d.av .sm-r.pt:not(.tete,.ok),.smw .sm-d.av .sm-r.pt:not(.tete) .tamp{display:none}
 }
 /* La fiche : d'où l'on part et où l'on arrive sur une ligne, un titre à sa taille ; une étape de plus se lit sans défiler */
 @media (max-width:999px){.fk-h2 .fk-path{flex-wrap:nowrap;overflow:hidden}.fk-h2 .fk-path .fk-pstep{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.fk-h2 h1{font-size:24px}.vs-acts{padding-top:3px;padding-bottom:4px}}
@@ -139,3 +142,6 @@ body.sbar.scr:has(.pl)::after{height:84px;background:linear-gradient(var(--topc,
 @media (max-width:999px){.tabbar,.tb-rond,.tb-fade{transition:transform .3s cubic-bezier(.3,.7,.2,1),opacity .2s linear}
 body.barre-off:not(:has(#scrim)) :is(.tabbar,.tb-rond):not(:focus-within,:focus-visible){transform:translateY(calc(100% + 44px + var(--safe-b)))}body.barre-off:not(:has(#scrim)) .tb-fade{opacity:0}}
 @media (prefers-reduced-motion:reduce){.tabbar,.tb-rond,.tb-fade{transition:none}}
+/* 6.5.1, sur sa vidéo : les cartes qu'il a allumées sur Le jour sont des lignes, comme le reste ; la question du matin vient sous la séance */
+.screen .card.yg-card,.screen .card.ck-un{padding:14px 0;border-radius:0;background:none;box-shadow:none;border-top:.5px solid var(--fil)}.screen .card.ck-un{margin-top:18px}
+.screen .today .kpis{gap:28px;justify-content:start;grid-template-columns:auto auto}.screen .today .kpi{padding:0;background:none;box-shadow:none}

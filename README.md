@@ -44,6 +44,11 @@ L'organisation du code, ses règles et la carte de chaque fichier : **[ARCHITECT
 
 ## Notes de version
 
+- **6.5.1 — Avec de vraies journées.** Vu sur une vidéo de l'app, sur un vrai iPhone, avec un échauffement et des étirements autour des séances.
+  - **Le grand titre va à ta vraie séance**, plus à l'échauffement de cinq minutes : il reste à sa place, dans la ligne du jour.
+  - **Ton sommeil se demande sous la séance**, plus jamais sur l'image.
+  - **Ta semaine tient de nouveau dans l'écran** : les petites séances sont sur une ligne discrète, et un étirement oublié ne laisse plus un jour ouvert.
+  - La barre des onglets ne revient plus toute seule avec le rebond du bas de page. Sur Le jour, les dernières boîtes sont devenues des lignes. Au Dojo, tes cours passent devant les drills du club quand rien n'est prévu.
 - **6.5.0 — Ton PC, pareil que ton téléphone.** Tu branches l'autre appareil une fois (Profil, Tes appareils, Copier le lien) ; ensuite, tout se suit tout seul, dans les deux sens, sans bouton.
   - Séances, poids, fiches, cours, Mon jeu, réglages : le changement le plus récent l'emporte, chose par chose. Noter une séance sur le téléphone et réviser sur le PC en même temps ne s'effacent pas.
   - Sans réseau, rien ne se perd : ça part à la prochaine connexion. Ce qui arrive se voit, et s'annule, dans « Ce qui a changé ».

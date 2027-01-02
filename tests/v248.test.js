@@ -22,7 +22,7 @@ const src = fs.readFileSync(__dirname + '/parcours.test.js', 'utf8').replace(/\r
   const ord = await p.evaluate(() => { const v = document.getElementById('view'), y = e => e ? e.getBoundingClientRect().top + document.getElementById('scroller').scrollTop : 1e9;
     return {prog:y([...v.querySelectorAll('h2')].find(h => h.textContent === 'Au programme')), yg:y(v.querySelector('.yg-card, [data-sub="yagura"]')), kcal:y(v.querySelector('.today')), ck:y(v.querySelector('.ck-q, .checkin, [data-act="ck"]'))}; });
   console.log('ordre', JSON.stringify(ord));
-  if (!(ord.prog < ord.yg && ord.prog < ord.kcal && ord.ck < ord.prog)) fail('séance pas en haut ' + JSON.stringify(ord));
+  if (!(ord.prog < ord.yg && ord.prog < ord.kcal && ord.prog < ord.ck && ord.ck < ord.yg)) fail('séance pas en haut ' + JSON.stringify(ord)); /* 6.5.1 : la question du matin est sous la séance, jamais sur l'image */
   // masquer les calories et Yagura
   await p.click('[data-act="jour-cards"]'); await p.click('[data-act="jour-card"][data-v="kcal"]'); await p.click('[data-act="jour-card"][data-v="yagura"]'); await p.click('.sheet [data-act="close-sheet"]'); await p.waitForTimeout(200);
   const hid = await p.evaluate(() => ({kcal:!!document.querySelector('#view .today'), yg:!!document.querySelector('#view .yg-card'), saved:P().jourHide}));

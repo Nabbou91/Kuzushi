@@ -5,7 +5,7 @@
 /* 2.139 : chaque ligne dit ce qui est réglé maintenant (et non ce qu'on trouvera derrière) : la plupart du temps, inutile d'ouvrir.
    Les pages : toi, ton entraînement, l'app. Les icônes n'ont plus de couleur : elle ne disait rien. */
 const MENU = [
-  ["moi","Toi",I.user,() => { const p = P(); return [num(p.age) ? p.age + " ans" : "", num(p.height) ? p.height + " cm" : "", f1(curW()) + " kg", "ceinture " + (BELTS[p.belt] || BELTS.blanche)[0].toLowerCase()].filter(Boolean).join(" · "); }, "prenom age taille poids sexe ceinture heures tapis profil"],
+  ["moi","Toi",I.user,() => { const p = P(); return [num(p.age) ? p.age + " ans" : "", num(p.height) ? p.height + " cm" : "", "ceinture " + (BELTS[p.belt] || BELTS.blanche)[0].toLowerCase()].filter(Boolean).join(" · "); }, "prenom age taille poids sexe ceinture heures tapis profil"],
   ["entrainement","Niveau, horaires, bloc",I.salle,() => `${({debutant:"Débutant", inter:"Intermédiaire", avance:"Avancé"})[P().level] || "Niveau à choisir"} · cours à ${hmTxt(clsStart())} · semaine ${Math.max(1, blockWeek())} sur 12`, "niveau materiel horaire cours bloc 12 semaines reprise pause debutant muscle prioritaire compter"],
   ["comp","Compétition",I.flame,() => { const c = compPlan(); return c ? `${fmtDate(P().comp, {day:"numeric", month:"long"})} · dans ${c.days} jour${c.days > 1 ? "s" : ""}` : "Aucune date prévue"; }, "competition tournoi date affutage categorie"],
   ["corps","Douleurs",I.heart,() => { const L = activePains(); return L.length ? L.map(p => `${painN(p)} ${painLevel(p)}/10`).join(" · ") : "Aucune en cours"; }, "douleur blessure mal genou epaule dos coude hanche cou"],
